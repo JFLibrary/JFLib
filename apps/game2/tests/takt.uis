@@ -1,0 +1,5 @@
+#!args --takt-fenster build/game2_takt.txt
+#!lock desktop
+#!timeout 120
+# (2026-12-16) the one real window of game 2: pictures that cost the GPU some milliseconds, for six seconds paced as before and for
+# six as now (src/takt.rs); the numbers are in build/game2_takt.txt, the test is that it runs to its end

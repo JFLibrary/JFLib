@@ -1,0 +1,19 @@
+// Die Umgebung einer Zelle der Stadt beim Backen der Welt (Spiel 2, vor Welle 5, S22): der Boden, die Brücken und die Gleise
+// der acht Nachbarn der Zelle i, k nach ihrem Auftrag (planen.jfs: umgebung_I_K), wie ihre eigenen Läufe sie bauen.  Das Backen nimmt
+// ihre Dreiecke nur für die aktiven Kanten der Kollision (eine Kante auf der Grenze zweier Zellen bleibt flach wie im Inneren
+// eines Netzes, die Figur bleibt an ihr nicht hängen) und schreibt nichts davon.
+//
+//   modeltool umgebung.jfs --lauf --param i=-4 --param k=-1 --daten umgebung=AUFTRAEGE/umgebung_-4_-1.json --geo DATEI
+
+let sa = import("../stadt/stadt_auftrag.jfs")
+let bz = import("../stadt/bezug.jfs")
+let F = import("../stadt/farben.jfs")
+
+model.name("Spiel 2: die Umgebung einer Zelle der Stadt")
+F.all()
+
+let i = int(params.get("i", -3))
+let k = int(params.get("k", -1))
+for a in model.read_data("umgebung") { sa.ausfuehren(a) }
+// (ein Modell braucht einen Teil: ganz am Rand der Stadt hat kein Nachbar Boden)
+model.add(geom.box(0.1, 0.1, 0.1).move(i * bz.ZELLE + 64.0, -50.0, k * bz.ZELLE + 64.0), "grau", "umgebung marke")

@@ -106,7 +106,13 @@ pub fn setup(ctx: &Ctx, c: &Call) -> Response {
     let t = now();
     let u = User { id: new_id(), username: String::from(name), role: Role::Admin, created: t, last_login: 0, disabled: false };
     let host = server_host(ctx);
-    let res = ctx.db.write(|_, tx| {
+    // set up meanwhile (or now readable as set up): checked again in the transaction
+    let mut already = false;
+    let res = ctx.db.write(|view, tx| {
+        if view.get(C_META, "server")?.and_then(|v| v.get("setup").and_then(|x| x.as_bool())).unwrap_or(false) {
+            already = true;
+            return Ok(());
+        }
         tx.put(C_USERS, &u.id, util::with(u.to_json(), "phc", Value::string(phc.as_str())));
         tx.put(C_HOSTS, &host.id, host.to_json());
         tx.put(C_META, "server", j::obj([("setup", Value::Bool(true)), ("created", Value::i64(t)), ("server_host", Value::string(host.id.as_str()))]));
@@ -114,6 +120,9 @@ pub fn setup(ctx: &Ctx, c: &Call) -> Response {
     });
     if res.is_err() {
         return util::internal("Die Einrichtung konnte nicht gespeichert werden");
+    }
+    if already {
+        return conflict("Der Server ist bereits eingerichtet");
     }
     if !r.server_name.trim().is_empty() {
         let _ = ctx.set_setting("server.name", r.server_name.trim());

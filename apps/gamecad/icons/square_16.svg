@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Platz, 16 px</title>
+  <path class="hi tint" fill="#C2D2E5" stroke="#1F5FA8" d="M2.5 3.5H13.5L12.5 12.5H3.5Z"/>
+  <rect class="ink" fill="#1D2228" x="7" y="7" width="2" height="2"/>
+</svg>

@@ -18,7 +18,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use img_core::{ImgOpt, Surface, ERR_CANCEL, ERR_DIMS, IMG_MAXDIM, IOF_EMBED_EXIF, IOF_EMBED_XMP};
+use img_core::{ImgOpt, Surface, ERR_CANCEL, ERR_DIMS, ERR_LIMIT, IMG_MAXDIM, IOF_EMBED_EXIF, IOF_EMBED_XMP};
 
 use crate::eans::HParams;
 use crate::efrm::{self, Colour, Dims, FrameHdr, ImgHdr};
@@ -71,6 +71,16 @@ pub fn encode(sf: &Surface, o: &Opts) -> Result<Vec<u8>, i32> {
 pub fn encode_px(px: &Px, o: &Opts) -> Result<Vec<u8>, i32> {
     if px.w == 0 || px.h == 0 || px.w > IMG_MAXDIM || px.h > IMG_MAXDIM || px.rgba.len() as u64 != px.w as u64 * px.h as u64 * 4 {
         return Err(ERR_DIMS);
+    }
+    // a profile the decoder refuses (img_jxl::icc::ICC_MAXSIZE) is not written: refused here
+    // before the pixels when it is too large itself, its predicted stream where it is written
+    // (eicc::write_icc, predicted once); one the lossy writer leaves out (sRGB-like, evdct.rs)
+    // counts not
+    if let (_, _, Some(p), _) = colour_of(px, o.icc)
+        && (o.lossless() || !crate::eicc::icc_srgb_like(p))
+        && p.len() as u64 > img_jxl::icc::ICC_MAXSIZE
+    {
+        return Err(ERR_LIMIT);
     }
     let mut cs = if o.lossless() { encode_lossless(px, o)? } else { crate::evdct::encode_lossy(px, o)? };
     let p = EncParams { flags: o.flags & (IOF_EMBED_EXIF | IOF_EMBED_XMP), quality: 0, exif: o.exif, xmp: o.xmp, cancel: None };
@@ -276,7 +286,7 @@ pub fn encode_lossless(px: &Px, o: &Opts) -> Result<Vec<u8>, i32> {
     // codestream
     let mut out = Jw::new();
     let ih = ImgHdr { w: px.w, h: px.h, bits: 8, alpha: px.alpha, xyb: false, colour, gray_icc, icc };
-    efrm::write_image(&mut out, &ih);
+    efrm::write_image(&mut out, &ih)?;
     if let Some((rf, _)) = patches.as_ref() {
         out.append(rf);
     }

@@ -1,0 +1,17 @@
+#!args --check
+#!timeout 900
+# game2 --check runs in the console: every test group of game 2, wave 4a (docs/GAME2.md "Welle 4a"): daten (the data files
+# orte.jfs and gang.jfs, the story's content without findings, the places where they must be), gang (the clips of standing,
+# walking and running on the figure's legs and, with the baked world, on its 56 bones: the loop closes, the lower foot on the
+# ground, the weights by speed), spiel (the scripted play in the replica of the market: the coachman's watch from the job to the
+# pay, the door, the bench, the drawers, the ledger, the creditor, the car; the closed door stops the figure, the door does not
+# shut on it, no getting out of a moving car; the same checksum twice), kamera (the camera over the shoulder, after wave 4: framing,
+# free look, walls, the figure hidden near the eye, steps, the car), speichern (a save at every mark laid over a new game and
+# played on: the same state as without saving; damaged saves refused), welt (the same play in the baked market: its collision
+# without the door's leaves, the workshop's furniture), menu (every text in German and English, their characters in the fonts)
+# bild (the baked world offscreen) and grenzen (before wave 5, S31: the figure and the car across the cells' borders without
+# catching on them), klang (wave 5: every sound's level, length and checksum, no clicks, the desk's limits and ceiling, silence; no
+# device is opened) and reparatur (wave 5: the workshop's bench: every fault with the keys and with the pointer, wrong parts, saves in
+# the middle, the customers), passanten (the ways of the town's people, the people on
+# the market for two minutes, the player, cars and a tram among them, a save in the middle).  welt, bild and grenzen need the baked world (python apps/game2/tools/welt.py: SKIP without it);
+# exit code 1 when a check fails.  The checksums of --sums are compared across the targets by hand (docs/GAME2.md).

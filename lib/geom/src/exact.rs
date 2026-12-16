@@ -383,11 +383,67 @@ impl Meet {
     }
 
     /// the point's coordinates, each the f64 nearest to the exact quotient (ties to even): equal points give
-    /// equal bits however their planes were chosen
+    /// equal bits however their planes were chosen.  (GAME2 before wave 5, S33) Computed in pairs of f64 first, which nearly
+    /// always tells the nearest one for certain (near_quotient); where it does not (a coordinate that is exactly 0, one
+    /// near the middle between two f64) the exact quotient decides, as it did for every one before: the same bits
     pub fn point(&mut self, p: &Pl, q: &Pl, r: &Pl) -> [f64; 3] {
-        let e = self.exact(p, q, r).clone();
-        [div_round(&e[0], &e[3]), div_round(&e[1], &e[3]), div_round(&e[2], &e[3])]
+        let dd: [(f64, f64); 4] = core::array::from_fn(|k| {
+            let d = det3_dd(minor(p, q, r, k));
+            if COF_SIGN[k] < 0.0 { (-d.0, -d.1) } else { d }
+        });
+        let perm = self.perm;
+        core::array::from_fn(|k| match near_quotient(dd[k], perm[k], dd[3], perm[3]) {
+            Some(x) => x,
+            None => {
+                let e = self.exact(p, q, r);
+                div_round(&e[k], &e[3])
+            }
+        })
     }
+}
+
+/// a + b of two pairs (rounded value, rest): the error below 8 eps^2 (|a| + |b|)
+#[inline]
+fn dd_add(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+    let (s, e) = two_sum(a.0, b.0);
+    fast_two_sum(s, e + (a.1 + b.1))
+}
+
+/// det3 (as det3_f64) in pairs of f64: within 2^-98 of its permanent (six products of three, each within 4 eps^2 of its
+/// size, and five sums; eps^2 is 2^-106)
+fn det3_dd(m: [[f64; 3]; 3]) -> (f64, f64) {
+    let [[a, b, c], [d, e, f], [g, h, i]] = m;
+    let t = |x: f64, y: f64, z: f64| {
+        let (u, v) = two_product(x, y);
+        let (s, w) = two_product(u, z);
+        fast_two_sum(s, w + v * z)
+    };
+    let pos = dd_add(dd_add(t(a, e, i), t(b, f, g)), t(c, d, h));
+    let neg = dd_add(dd_add(t(a, f, h), t(b, d, i)), t(c, e, g));
+    dd_add(pos, (-neg.0, -neg.1))
+}
+
+/// 2^-98: the error of det3_dd over its permanent, and more than the error of the steps below over the quotient
+const DD: f64 = 3.155_443_620_884_047e-30;
+
+/// The f64 nearest to n / d, for n and d known as det3_dd gives them (their errors below DD times np and dp), when that is
+/// certain: the quotient's distance to the f64 it rounds to, with every error, is less than half the gap to the next one.
+/// None: not certain (n may be 0, the middle of two f64 is near, d is small for its permanent, numbers near the ends of f64)
+fn near_quotient(n: (f64, f64), np: f64, d: (f64, f64), dp: f64) -> Option<f64> {
+    let abs = crate::math::abs;
+    if !(np > 1e-200 && np < 1e200 && dp > 1e-200 && dp < 1e200 && abs(d.0) > 1e-9 * dp) {
+        return None;
+    }
+    let q = n.0 / d.0;
+    // the rest n - q d over d: the correction of q
+    let (p, pe) = two_product(q, d.0);
+    let (r, re) = two_diff(n.0, p);
+    let c = (r + (re - pe + n.1 - q * d.1)) / d.0;
+    let (s, e) = two_sum(q, c);
+    let off = 2.0 * DD * ((np + abs(q) * dp) / abs(d.0) + abs(q));
+    // (the gap below |s| is the smaller one where they differ, at a power of two)
+    let half = 0.5 * (abs(s) - abs(s).next_down());
+    (s != 0.0 && (abs(e) + off) * 1.000_001 < half).then_some(s)
 }
 
 /// the sign of n - q * d (exact)

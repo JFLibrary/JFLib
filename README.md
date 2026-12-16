@@ -8,9 +8,9 @@ The library is designed to be used by AI Agents, not by Humans – Thus the enti
 
 JFLIB brings widgets, layout, text, 2D graphics, image formats, and platform integration
 together in one library. This repository contains both the library and its applications:
-from small GUI examples to Kritzel, jfWord, and the Build Manager. JFPainter, the image editor
+from small GUI examples to jfWord and the Build Manager. JFPainter, the image editor
 formerly called PaintCraft, has its own repository, [JFLibrary/JFPainter](https://github.com/JFLibrary/JFPainter);
-so do the network simulator JFNetworker, [JFLibrary/JFNetworker](https://github.com/JFLibrary/JFNetworker), and its scripting language
+so do the drawing app Kritzel, [JFLibrary/Kritzel](https://github.com/JFLibrary/Kritzel), the network simulator JFNetworker, [JFLibrary/JFNetworker](https://github.com/JFLibrary/JFNetworker), and its scripting language
 JFScript, [JFLibrary/JFScript](https://github.com/JFLibrary/JFScript).
 The Rust code uses `#![no_std]`, `core`, and `alloc`; an app of its own may use `std` and `std`
 crates (the feature `std` of `jflib`, [docs/GUIDE.md](docs/GUIDE.md)). Cargo builds the library and the apps,
@@ -92,7 +92,7 @@ without changing the application logic.
   text encodings (`formats`).
 - **2D for CAD, 3D and games:** a 2D renderer for large drawings with snapping, also without a
   GPU (`render2d`), a 3D engine with glTF import (`render3d`, `gltf`), and young building blocks
-  for games: `game`, `physics`, `geom`, `netchan`.
+  for games: `game`, `physics`, `anim`, `geom`, `netchan`.
 - **Shared UI core:** native desktop windows, the browser host, and the Android adapter
   use the same Rust widgets and renderer.
 - **Networking and security:** an HTTP/1.1 server and client, TLS 1.3 (private CAs, and a
@@ -175,7 +175,7 @@ The following table describes the build paths available in the current repositor
 | **Android** | Native APK, `--target android` | `androidGallery` and `jfWord`, ARM64 and x86-64 emulator; Android 8 / API 26 or later; threads, network, files, printing and the system's fonts as on the desktop, tested on the emulator and an Android 16 phone, the emulator's run also as the workflow `android.yml` ([Android plan](docs/ANDROID.md)) |
 | **macOS** | Native app for Apple silicon and Intel Macs, `--target mac` (`--arch x86_64`; built on a Mac) | AppKit windows, menus, Dock, notifications and services; GPU through Metal; `NAME.app` and `.dmg`, updates of the whole bundle; one program for both processors, macOS 13 or later; Metal on an Intel Mac's GPU is built but not tested ([Intel Mac plan](docs/INTEL_MAC.md)); no sound yet |
 | **iOS, iPadOS** | Native ARM64 app, `--target ios` (built on a Mac; `--sim` for the simulator) | `androidGallery` as an iPhone and iPad app: UIKit host, touch, the iPad's menu bar and pointer, Apple Pencil, keyboards, sensors, files, clipboard, GPU through Metal; iOS 16 or later |
-| **Web** | WebAssembly and a shared browser host, `--target web` | Includes `template`, `gallery`, `Kritzel`, and `jfWord` |
+| **Web** | WebAssembly and a shared browser host, `--target web` | Includes `template`, `gallery`, and `jfWord` |
 
 The documented browser test matrix covers Chromium and Firefox. Separate Safari/iOS
 validation has not yet been documented here. The `macos` style is independent of the
@@ -199,7 +199,7 @@ The first column is the app's folder under `apps/`: `cd apps/NAME`, then `cargo 
 | --- | --- | --- |
 | [`template`](apps/template/main.rs) | A click counter as a starting point for your own GUIs | Windows, Linux, Web |
 | [`gallery`](apps/gallery/main.rs) | A widget gallery for exploring controls, layout, and styles | Windows, Linux, Web |
-| [`Kritzel`](apps/Kritzel/README.md) | A drawing app with brushes, shapes, text, selections, and layers | Windows, Linux, Web |
+| [Kritzel](https://github.com/JFLibrary/Kritzel) | A drawing app with brushes, shapes, text, selections, layers, and transparency; now in its own repository and built from the crate `jflib` on crates.io | Windows, Linux, Web |
 | [JFPainter](https://github.com/JFLibrary/JFPainter) | An image editor with layers, history, effects, many image formats, and native plugins; formerly PaintCraft, now in its own repository and built from the crate `jflib` on crates.io | Windows, Linux, Web |
 | [`jfWord`](apps/jfWord/README.md) | A word processor with a ribbon, page view, text styles, tables, references, and DOCX support | Windows, Linux, Web, Android |
 | [`buildManager`](apps/buildManager/README.md) | A graphical build app for applications, styles, profiles, tests, and release packages | Windows, Linux |
@@ -324,8 +324,7 @@ smoke test and a README; the [developer guide](docs/GUIDE.md) (section 2) explai
 
 ```sh
 # Build individual apps
-python build_rs.py app Kritzel --target win
-python build_rs.py app Kritzel --target win
+python build_rs.py app gallery --target win
 python build_rs.py app jfWord --target win
 
 # Build Windows and Linux together; both Rust targets must be installed
@@ -335,7 +334,7 @@ python build_rs.py app jfWord --target both
 python build_rs.py run gallery --target win -- --theme dark
 
 # Optimized build in build/release/win/
-python build_rs.py app Kritzel --target win --release
+python build_rs.py app gallery --target win --release
 
 # Build all apps for a target, or just the library components
 python build_rs.py all --target win
@@ -368,7 +367,7 @@ An app's loadable modules, such as codectest's `jxlenc.dll` or `jxlenc.so`, are 
 rustup target add aarch64-pc-windows-msvc aarch64-unknown-linux-gnu
 python build_rs.py app gallery --target both --arch aarch64    # build/win-arm64/, build/linux-arm64/
 python build_rs.py test coretest --target linux --arch aarch64 # static Linux programs under qemu-aarch64 in WSL
-python tools/package.py Kritzel --arch aarch64                 # Kritzel_Setup_arm64.exe, kritzel_0.1.0_arm64.deb
+python tools/package.py template --arch aarch64                # template_Setup_arm64.exe, jfgui-template_0.1.0_arm64.deb
 ```
 
 The ARM64 programs are built on the x86-64 PC like the others; the x86-64 programs and packages do
@@ -631,7 +630,7 @@ JFLIB_STYLE=kde cargo run     # an app of your own: jflib::style is then the KDE
 under its own name (`jflib::style_kde::STYLE`) for a switch at run time. The apps of this repository
 name their style in their `Cargo.toml`.
 
-**The apps use the same styles. Here is Kritzel with Classic:**
+**The apps use the same styles. Here is [Kritzel](https://github.com/JFLibrary/Kritzel) with Classic:**
 
 ![Kritzel displaying the same JFLIB drawing in the Classic style](docs/images/readme/kritzel-classic.png)
 
@@ -699,11 +698,13 @@ rust-analyzer reads the Cargo workspace in the root `Cargo.toml` directly.
 | [Android plan](docs/ANDROID.md) | Bringing Android up to Windows, Linux and Apple: threads, network, file system, printing, system fonts; milestones, traps, tests (German) |
 | [Game engine plan](docs/GAME.md) | A game engine on render3d: decisions, crates, stages G7a to G7p from a first multiplayer game to procedural cities, tests (German) |
 | [Physics](docs/PHYSICS.md) | Collision for games: shapes, broad phase, rays, swept shapes, contacts; f64, the same bits on every target; tests and measurements (German) |
+| [Animation](docs/ANIM.md) | Skeletal animation for games: skeletons, clips with glTF's interpolations, blending, a state machine, root motion, two-bone IK and look-at; figures of rigid parts; the same bits on every target; tests, measurements (German) |
 | [Game core](docs/GAMECORE.md) | The game engine's core: entities and components, a fixed tick with interpolation, input actions bound to key positions with the pointer lock, cameras, the bridge to render3d; tests (German) |
 | [Modelling](docs/GEOM.md) | Models described in JFScript: lib/geom (meshes from primitives, profiles and operations, checks), apps/modeltool (pictures, report, glTF), what JFScript needs (German) |
 | [Transport](docs/TRANSPORT.md) | The network of games: WebSocket in netio, the browser's WebSocket, lib/netchan's channel over UDP and WebSocket; wire format, limits, tests, measurements (German) |
 | [Netcode](docs/NETCODE.md) | Multiplayer in lib/game: a server-authoritative tick, prediction and reconciliation, delta snapshots under 1200 bytes, lag compensation, rooms, bots; tests and measurements with 16 bots (German) |
 | [Game 1](docs/GAME1.md) | The first game on the engine (working name game1): a cartoon multiplayer shooter for the browser and the desktop; crates, map from JFScript, rules, tests, checksums, measurements (German) |
+| [Game 2](docs/GAME2.md) | The plan of the second game (working name game2): a German town in 1912 in a large world, single player, third person, desktop first; what the engine needs (animation, vehicles, cells, terrain, the town in JFScript, game systems) and the waves (German) |
 | [Android Gallery](apps/androidGallery/README.md) | APKs, Android prerequisites, input, and port status |
 | [Web and agent control](docs/AGENT_WEB.md) | Browser host and explicit CLI/JSON/MCP interfaces |
 | [jfWord](apps/jfWord/README.md) | Document editing and current feature coverage |
@@ -721,10 +722,10 @@ repository, that corresponds to the repository root.
 | `lib/pdf`, `lib/sheet_io`, `lib/dxf`, `lib/formats` | PDF; Excel and CSV; DXF; JSON, XML and text encodings |
 | `lib/diagram_core`, `lib/diagram_io`, `lib/diagram_view` | Diagrams of the Visio kind: the model, the files, the drawing |
 | `lib/gpu`, `lib/wgsl`, `lib/shader`, `lib/render2d`, `lib/render3d`, `lib/gltf` | The GPU layer, shaders, the 2D renderer for CAD, the 3D engine, glTF |
-| `lib/game`, `lib/game_render3d`, `lib/physics`, `lib/geom`, `lib/netchan` | Building blocks for games |
+| `lib/game`, `lib/game_render3d`, `lib/physics`, `lib/anim`, `lib/geom`, `lib/netchan` | Building blocks for games |
 | `lib/agent_core`, `lib/agent_io` | Contracts and transports for optional app control |
 | `lib/crypto`, `lib/compress`, `lib/datetime` | Cryptography, LZ4, time zones and cron schedules |
-| `lib/netio`, `lib/x509`, `lib/datastore`, `lib/cas` | HTTP, TLS, SSH, DNS; X.509 certificates; the journal database; backup repositories |
+| `lib/netio`, `lib/x509`, `lib/netfs`, `lib/datastore`, `lib/cas` | HTTP, TLS, SSH, DNS; X.509 certificates; S3, WebDAV and SFTP (files on servers); the journal database; backup repositories (also on those servers) |
 | `styles/` | The seven bundled styles |
 | `apps/` | Applications, examples, and their tests |
 | `plugins/`, `modules/` | Native extensions and loadable modules |
@@ -753,8 +754,8 @@ links lead nowhere.
 ## License
 
 JFLib is dual-licensed under the [MIT License](LICENSE-MIT) or the
-[Apache License 2.0](LICENSE-APACHE), at your option. The apps Kritzel and
-BackupCraft are released under the MIT License (their `license.txt`). Third-party code,
+[Apache License 2.0](LICENSE-APACHE), at your option. The app
+BackupCraft is released under the MIT License (its `license.txt`). Third-party code,
 data and fonts keep their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 and [styles/NOTICE.md](styles/NOTICE.md).
 

@@ -51,7 +51,7 @@ use alloc::vec::Vec;
 use crate::Error;
 
 /// a grid point
-type P = [i64; 2];
+pub(crate) type P = [i64; 2];
 
 /// The input's box is 2^GRID_BITS steps across its longer side (a step is 10^-9 of the extent).
 pub const GRID_BITS: i32 = 30;
@@ -305,14 +305,14 @@ fn round_even(v: f64) -> i64 {
     if r > 0.5 || (r == 0.5 && i & 1 == 1) { i + 1 } else { i }
 }
 
-struct Grid {
+pub(crate) struct Grid {
     o: [f64; 2],
     k: i32,
 }
 
 impl Grid {
     // the grid for points in the box lo..hi (None: no extent)
-    fn new(lo: [f64; 2], hi: [f64; 2]) -> Option<Grid> {
+    pub(crate) fn new(lo: [f64; 2], hi: [f64; 2]) -> Option<Grid> {
         let ext = crate::math::max(hi[0] - lo[0], hi[1] - lo[1]);
         if !(ext > 1e-290 && ext.is_finite()) {
             return None;
@@ -322,11 +322,11 @@ impl Grid {
         Some(Grid { o: lo, k: GRID_BITS - 1 - exp })
     }
 
-    fn to_int(&self, p: [f64; 2]) -> P {
+    pub(crate) fn to_int(&self, p: [f64; 2]) -> P {
         [round_even(scale2(p[0] - self.o[0], self.k)), round_even(scale2(p[1] - self.o[1], self.k))]
     }
 
-    fn to_f64(&self, q: P) -> [f64; 2] {
+    pub(crate) fn to_f64(&self, q: P) -> [f64; 2] {
         [self.o[0] + scale2(q[0] as f64, -self.k) + 0.0, self.o[1] + scale2(q[1] as f64, -self.k) + 0.0]
     }
 }
@@ -344,7 +344,7 @@ fn sgn(x: i128) -> i32 {
 }
 
 // the grid point nearest to where segments a-b and c-d cross properly (None: they do not)
-fn crossing(a: P, b: P, c: P, d: P) -> Option<P> {
+pub(crate) fn crossing(a: P, b: P, c: P, d: P) -> Option<P> {
     let (o1, o2) = (sgn(cross(a, b, c)), sgn(cross(a, b, d)));
     if o1 * o2 >= 0 {
         return None;
@@ -371,7 +371,7 @@ fn crossing(a: P, b: P, c: P, d: P) -> Option<P> {
 
 // a fraction n / d with d > 0, and whether the bound it is part of is open
 #[derive(Copy, Clone, Debug)]
-struct Bound {
+pub(crate) struct Bound {
     n: i128,
     d: i128,
     open: bool,
@@ -384,7 +384,7 @@ fn cmp_frac(a: &Bound, b: &Bound) -> core::cmp::Ordering {
 // Where the closed segment a-b enters the half-open pixel of h ([h - 1/2, h + 1/2) in x and y): the
 // parameter as a fraction and whether the entry is open (None: it does not meet it).  In doubled
 // coordinates relative to h the pixel is [-1, 1) x [-1, 1).
-fn pixel_entry(a: P, b: P, h: P) -> Option<Bound> {
+pub(crate) fn pixel_entry(a: P, b: P, h: P) -> Option<Bound> {
     use core::cmp::Ordering::*;
     let p = [2 * (a[0] - h[0]) as i128, 2 * (a[1] - h[1]) as i128];
     let q = [2 * (b[0] - h[0]) as i128, 2 * (b[1] - h[1]) as i128];
@@ -423,11 +423,11 @@ fn pixel_entry(a: P, b: P, h: P) -> Option<Bound> {
 // ---------------------------------------------------------------- snap rounding
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-struct Seg {
-    a: P,
-    b: P,
+pub(crate) struct Seg {
+    pub(crate) a: P,
+    pub(crate) b: P,
     // the input edge (index into Overlay::srcs)
-    src: u32,
+    pub(crate) src: u32,
 }
 
 // the pairs of segments whose boxes overlap, by a sweep over x
@@ -503,6 +503,23 @@ fn snap_round(segs: &[Seg]) -> Result<Vec<Seg>, Error> {
         }
     }
     Ok(out)
+}
+
+// Iterated snap rounding (Halperin and Packer): rounds until nothing changes.  Also the noding of plan's
+// networks of centre lines (plan/net.rs), on a grid of their own.
+pub(crate) fn snap_until_stable(mut segs: Vec<Seg>) -> Result<Vec<Seg>, Error> {
+    let mut rounds = 0;
+    loop {
+        let next = snap_round(&segs)?;
+        if next == segs {
+            return Ok(segs);
+        }
+        segs = next;
+        rounds += 1;
+        if rounds > MAX_ROUNDS {
+            return Err(Error::Invalid("Flächen: das Runden auf das Raster kommt nicht zur Ruhe".into()));
+        }
+    }
 }
 
 // ---------------------------------------------------------------- the overlay
@@ -636,18 +653,7 @@ impl Overlay {
             }
         }
         // snap rounding until nothing changes
-        let mut rounds = 0;
-        loop {
-            let next = snap_round(&segs)?;
-            if next == segs {
-                break;
-            }
-            segs = next;
-            rounds += 1;
-            if rounds > MAX_ROUNDS {
-                return Err(Error::Invalid("Flächen: das Runden auf das Raster kommt nicht zur Ruhe".into()));
-            }
-        }
+        let segs = snap_until_stable(segs)?;
         // equal segments are one edge
         let mut frags: Vec<(P, P, u32, bool)> =
             segs.iter().map(|s| if s.a < s.b { (s.a, s.b, s.src, true) } else { (s.b, s.a, s.src, false) }).collect();

@@ -1,6 +1,6 @@
 """Binary size report: code / data per library layer and app module.
 
-    python tools/sizereport.py [--target win|linux] [--app Kritzel] [--md]
+    python tools/sizereport.py [--target win|linux] [--app gallery] [--md]
 
 Reads the object files that build.py left in build/<target>/obj and the final
 executables. Sizes come from `llvm-size -A`; `.rodata` of text/font.* contains the

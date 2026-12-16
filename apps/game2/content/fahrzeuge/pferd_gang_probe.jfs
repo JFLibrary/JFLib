@@ -1,0 +1,49 @@
+// Das Wagenpferd in seinen Gängen (Spiel 2, Welle 5): jede Schlüsselpose von Stehen, Schritt und Trab (pferd_gang.jfs, gerechnet von
+// apps/game2/tools/pferdegang.py) durch die Prüfungen von Passung und Bewegung; ein Befund bricht den Bau ab.
+//   modeltool pferd_gang_probe.jfs --bewegung --no-images
+//   modeltool pferd_gang_probe.jfs --param streifen=gehen --cameras     ein Bilderstreifen: acht Posen eines Gangs nebeneinander
+// (der Boden für die Bilder; er ist nicht Teil des Pferds)
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let bau = import("pferd_bau.jfs")
+let G = import("pferd_gang.jfs")
+mat.all()
+fm.all()
+let streifen = params.get("streifen", "")
+if streifen == "" {
+  model.name("Wagenpferd: Stehen, Schritt, Trab")
+  let sk = bau.skelett()
+  for t in bau.bauen() { model.add(t.m, t.mat, t.name) }
+  for t in bau.geschirr() { model.add(t.m, t.mat, t.name) }
+  bau.skin(sk)
+  model.surface(["pferd rumpf", "pferd beine", "pferd stiefel"])
+  for clip in ["stehen", "gehen", "laufen"] {
+    let i = 0
+    for k in G.clips[clip].keys {
+      model.motion_pose("${clip}_${i}", sk, k.pose)
+      i += 1
+    }
+  }
+  bau.beweglichkeit()
+  model.budget(32000)
+  model.expect_motion()
+  model.expect_fit()
+} else {
+  // acht Pferde nebeneinander, jedes in seiner Pose, auf dem Boden dieses Schlüssels
+  model.name("Wagenpferd: ${streifen}")
+  let c = G.clips[streifen]
+  let n = len(c.keys)
+  for i in 0..8 {
+    let k = int(i * n / 8)
+    let x = 3.4 * i
+    let teile = bau.bauen()
+    for g in bau.geschirr() { teile.push(g) }
+    let sk = bau.skelett().rotate_y(90).move(x, 0, 0)
+    for t in teile { model.add(t.m.rotate_y(90).move(x, 0, 0), t.mat, "p${i} ${t.name}") }
+    bau.skin(sk, "p${i} ")
+    model.pose(sk, c.keys[k].pose, [0, -(c.get("boden", nil) == nil ? 0.0 : c.boden[k]), 0])
+  }
+  model.add(geom.box(30, 0.02, 3).move(11.9, -0.02, 0), "gehweg", "boden")
+  model.camera("streifen", [11.9, 1.6, 40.0], [11.9, 0.95, 0.0], 4.4, 3200, 400)
+  model.camera("nah", [5.0, 1.7, 8.5], [5.1, 0.95, 0.0], 34, 2000, 900)
+}

@@ -122,9 +122,15 @@ impl Ctx {
         plat::fs::join(&self.data, name)
     }
 
-    /// whether the first administrator exists
+    /// whether the first administrator exists (read so that a page that cannot be read is
+    /// an error -- Store::get gives None -- and counts as set up: it must not open the setup)
     pub fn is_set_up(&self) -> bool {
-        self.db.get(C_META, "server").and_then(|v| v.get("setup").and_then(|x| x.as_bool())).unwrap_or(false)
+        let mut set = true;
+        let r = self.db.write(|view, _| {
+            set = view.get(C_META, "server")?.and_then(|v| v.get("setup").and_then(|x| x.as_bool())).unwrap_or(false);
+            Ok::<(), datastore::StoreError>(())
+        });
+        r.is_err() || set
     }
 
     pub fn setting(&self, key: &str) -> String {

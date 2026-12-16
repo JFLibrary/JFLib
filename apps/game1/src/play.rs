@@ -17,7 +17,10 @@
 //
 //   Controls        the actions (ActionMap) and their defaults: WASD by place, Space, Ctrl, Shift, the mouse, R, Tab,
 //                   1 to 4 and the wheel for the weapons, the right button for the Praezisionsgewehr's zoom (the
-//                   client's alone: a smaller field of view and slower turning; the server knows nothing of it)
+//                   client's alone: a smaller field of view and slower turning; the server knows nothing of it); a
+//                   game pad's beside them (wave 4: the sticks walk and look, RT fires, LT zooms, A jumps, B crouches,
+//                   X reloads, Y and RB the next weapon, LB the one before, the D-pad the four, LS walks quietly, View
+//                   holds the scoreboard; Controls::PAD has the table), pad_defaults for a settings file from before
 //   Conn            Local (practice: a server with bots on the simulated network) or Online (NetLink)
 //   Play::frame     one frame: the ticks due with the input, the scene's Frame and effects, the HUD's state
 //   Play::ears      what to hear (ears.rs): the app takes ears.cues after every frame
@@ -46,6 +49,7 @@ use game1_core::shell::Shell;
 use game1_core::sim::MatchConfig;
 use physics::Filter;
 use plat::{KC_1, KC_2, KC_3, KC_4, KC_A, KC_C, KC_CONTROL_LEFT, KC_D, KC_R, KC_S, KC_SHIFT_LEFT, KC_SPACE, KC_TAB, KC_W};
+use plat::{PAD_A, PAD_B, PAD_BACK, PAD_DOWN, PAD_LB, PAD_LEFT, PAD_LS, PAD_LT, PAD_LX, PAD_LY, PAD_RB, PAD_RIGHT, PAD_RT, PAD_RX, PAD_RY, PAD_UP, PAD_X, PAD_Y};
 
 use crate::ears::Ears;
 use crate::local::{Local, LOCAL};
@@ -74,25 +78,82 @@ pub struct Controls {
     pub look_y: ActionId,
 }
 
+/// a game pad's button as a binding
+const fn pad(b: usize) -> Bind {
+    Bind::new(Source::PadButton(b as u8))
+}
+
 impl Controls {
+    /// a game pad's defaults: (action, its pad bindings); the sticks' axes after lib/game's radial dead zone, the left
+    /// stick's up is forward (the pad reports down positive), the right stick turns at PadSettings' rate.  Pausing is
+    /// the pad's Menu button, the app's (app.rs): like Esc it is no action
+    pub const PAD: [(&'static str, &'static [Bind]); 17] = [
+        ("forward", &[Bind::scaled(Source::PadAxis(PAD_LY as u8), -1.0)]),
+        ("strafe", &[Bind::new(Source::PadAxis(PAD_LX as u8))]),
+        ("jump", &[pad(PAD_A)]),
+        ("crouch", &[pad(PAD_B)]),
+        ("walk", &[pad(PAD_LS)]),
+        ("fire", &[pad(PAD_RT)]),
+        ("reload", &[pad(PAD_X)]),
+        ("weapon1", &[pad(PAD_UP)]),
+        ("weapon2", &[pad(PAD_RIGHT)]),
+        ("weapon3", &[pad(PAD_DOWN)]),
+        ("weapon4", &[pad(PAD_LEFT)]),
+        ("next_weapon", &[pad(PAD_Y), pad(PAD_RB)]),
+        ("prev_weapon", &[pad(PAD_LB)]),
+        ("zoom", &[pad(PAD_LT)]),
+        ("scores", &[pad(PAD_BACK)]),
+        ("look_x", &[Bind::new(Source::PadAxis(PAD_RX as u8))]),
+        ("look_y", &[Bind::new(Source::PadAxis(PAD_RY as u8))]),
+    ];
+
+    /// an action's pad defaults (Controls::PAD)
+    pub fn pad_of(name: &str) -> &'static [Bind] {
+        Controls::PAD.iter().find(|p| p.0 == name).map_or(&[], |p| p.1)
+    }
+
     /// the action map with its defaults -> (map, ids)
     pub fn map() -> (ActionMap, Controls) {
         let mut m = ActionMap::new();
-        let fwd = m.add("forward", ActionKind::Axis, &[Bind::key(KC_W), Bind::scaled(Source::Key(KC_S), -1.0)]);
-        let side = m.add("strafe", ActionKind::Axis, &[Bind::key(KC_D), Bind::scaled(Source::Key(KC_A), -1.0)]);
-        let jump = m.add("jump", ActionKind::Button, &[Bind::key(KC_SPACE)]);
-        let crouch = m.add("crouch", ActionKind::Button, &[Bind::key(KC_CONTROL_LEFT), Bind::key(KC_C)]);
-        let walk = m.add("walk", ActionKind::Button, &[Bind::key(KC_SHIFT_LEFT)]);
-        let fire = m.add("fire", ActionKind::Button, &[Bind::new(Source::Mouse(MOUSE_LEFT))]);
-        let reload = m.add("reload", ActionKind::Button, &[Bind::key(KC_R)]);
-        let weapon = [("weapon1", KC_1), ("weapon2", KC_2), ("weapon3", KC_3), ("weapon4", KC_4)].map(|(n, k)| m.add(n, ActionKind::Button, &[Bind::key(k)]));
-        let next_weapon = m.add("next_weapon", ActionKind::Button, &[Bind::new(Source::WheelDown)]);
-        let prev_weapon = m.add("prev_weapon", ActionKind::Button, &[Bind::new(Source::WheelUp)]);
-        let zoom = m.add("zoom", ActionKind::Button, &[Bind::new(Source::Mouse(MOUSE_RIGHT))]);
-        let scores = m.add("scores", ActionKind::Button, &[Bind::key(KC_TAB)]);
-        let look_x = m.add("look_x", ActionKind::Motion, &[Bind::new(Source::MouseX)]);
-        let look_y = m.add("look_y", ActionKind::Motion, &[Bind::new(Source::MouseY)]);
+        // (the keyboard's and the mouse's first, then the pad's: the keys page shows the first two of a line)
+        let mut add = |name: &str, kind: ActionKind, own: &[Bind]| {
+            let mut all: Vec<Bind> = own.to_vec();
+            all.extend_from_slice(Controls::pad_of(name));
+            m.add(name, kind, &all)
+        };
+        let fwd = add("forward", ActionKind::Axis, &[Bind::key(KC_W), Bind::scaled(Source::Key(KC_S), -1.0)]);
+        let side = add("strafe", ActionKind::Axis, &[Bind::key(KC_D), Bind::scaled(Source::Key(KC_A), -1.0)]);
+        let jump = add("jump", ActionKind::Button, &[Bind::key(KC_SPACE)]);
+        let crouch = add("crouch", ActionKind::Button, &[Bind::key(KC_CONTROL_LEFT), Bind::key(KC_C)]);
+        let walk = add("walk", ActionKind::Button, &[Bind::key(KC_SHIFT_LEFT)]);
+        let fire = add("fire", ActionKind::Button, &[Bind::new(Source::Mouse(MOUSE_LEFT))]);
+        let reload = add("reload", ActionKind::Button, &[Bind::key(KC_R)]);
+        let weapon = [("weapon1", KC_1), ("weapon2", KC_2), ("weapon3", KC_3), ("weapon4", KC_4)].map(|(n, k)| add(n, ActionKind::Button, &[Bind::key(k)]));
+        let next_weapon = add("next_weapon", ActionKind::Button, &[Bind::new(Source::WheelDown)]);
+        let prev_weapon = add("prev_weapon", ActionKind::Button, &[Bind::new(Source::WheelUp)]);
+        let zoom = add("zoom", ActionKind::Button, &[Bind::new(Source::Mouse(MOUSE_RIGHT))]);
+        let scores = add("scores", ActionKind::Button, &[Bind::key(KC_TAB)]);
+        let look_x = add("look_x", ActionKind::Motion, &[Bind::new(Source::MouseX)]);
+        let look_y = add("look_y", ActionKind::Motion, &[Bind::new(Source::MouseY)]);
         (m, Controls { fwd, side, jump, crouch, walk, fire, reload, weapon, next_weapon, prev_weapon, zoom, scores, look_x, look_y })
+    }
+
+    /// (after ActionMap::load) the pads' defaults where a settings file names an action without any pad's source: game
+    /// pads came with wave 4 and no page binds them yet, so such a line was written before (or by the keys page, which
+    /// keeps the pad's) -> the actions that got them
+    pub fn pad_defaults(m: &mut ActionMap) -> usize {
+        let mut n = 0;
+        let ids: Vec<ActionId> = m.ids().collect();
+        for a in ids {
+            let pads = Controls::pad_of(m.name(a));
+            if pads.is_empty() || m.binds(a).iter().any(|b| b.source.is_pad()) {
+                continue;
+            }
+            let mut binds = m.binds(a).to_vec();
+            binds.extend_from_slice(pads);
+            n += m.set_binds(a, &binds) as usize;
+        }
+        n
     }
 
     /// the weapon wanted after a tick's presses, `want` before them
@@ -235,6 +296,8 @@ pub struct Play {
     time: f64,
     last_ns: u64,
     pub ticks: u64,
+    /// (--stats, stats.rs) the own shots predicted, the hits and kills the server reported
+    pub counts: [u64; 3],
     /// the yaw the server gave the figure when it came back (applied once a life: the round and the deaths)
     spawned: Option<(u32, i32)>,
     /// the practice mode's time not yet run (us)
@@ -244,20 +307,21 @@ pub struct Play {
 impl Play {
     /// the practice mode on `map` in free-for-all (see practice_with)
     pub fn practice(name: &str, bots: usize, map: Arc<Map>, seed: u64) -> Play {
-        Play::practice_with(name, bots, Setup { map: 0, mode: MODE_FFA }, Arc::new(MapSet::one(0, map)), seed)
+        Play::practice_with(name, bots, Setup::default(), Arc::new(MapSet::one(0, map)), seed)
     }
 
-    /// the practice mode: a server with `bots` bots in this process (its room plays the map and the mode chosen, from
-    /// the first tick), the player over a millisecond of network
+    /// the practice mode: a server with `bots` bots in this process (its room plays the map, the mode and the
+    /// difficulty chosen, from the first tick), the player over a millisecond of network
     pub fn practice_with(name: &str, bots: usize, setup: Setup, maps: Arc<MapSet>, seed: u64) -> Play {
-        let cfg = MatchConfig { bots, seed, mode: setup.mode, map: setup.map, ..MatchConfig::default() };
+        let cfg = MatchConfig { bots, seed, mode: setup.mode, map: setup.map, difficulty: setup.difficulty, ..MatchConfig::default() };
         let mut l = Local::with_maps(seed, ServerOptions::default(), cfg, maps.clone());
         l.add_client(name, false, LOCAL, 0);
         Play::with(Conn::Local(Box::new(l)), maps, None)
     }
 
     /// a server over the network: UDP (desktop) or a WebSocket ("ws://host:port/game1", in the browser "/game1"); with
-    /// no room code it makes one and sends `choice` (the creator's map and mode), else it joins and plays the room's
+    /// no room code it makes one and sends `choice` (the creator's map, mode and difficulty), else it joins and plays the
+    /// room's
     pub fn online(ep: netchan::Endpoint, name: &str, room: Option<RoomCode>, choice: Option<Setup>, maps: Arc<MapSet>) -> Result<Play, String> {
         let opts = game::net::client::ClientOptions { name: String::from(name), room, ..Default::default() };
         let nc = NetClient::new(opts, Mover::default(), schema(), game1_core::sim::Match::empty_baseline());
@@ -297,6 +361,7 @@ impl Play {
             time: 0.0,
             last_ns: 0,
             ticks: 0,
+            counts: [0; 3],
             spawned: None,
             carry_us: 0,
         }
@@ -409,7 +474,7 @@ impl Play {
                 }
             }
             Conn::Online(link) => {
-                link.pump(&self.follow.map.world, now_ns);
+                link.pump(self.follow.world(), now_ns);
                 self.follow.update(&link.game);
                 if let Some(s) = self.choice {
                     if link.game.send_event(EV_SETUP, &s.encode()) {
@@ -419,9 +484,9 @@ impl Play {
                 let n = link.game.advance(now_ns);
                 for _ in 0..n {
                     let t = link.game.tick();
-                    let map = self.follow.at(t).clone();
+                    self.follow.at(t);
                     let i = self.follow.input(t, make(input));
-                    let t = link.game.step(&map.world, i);
+                    let t = link.game.step(self.follow.world(), i);
                     self.ticks += 1;
                     self.last_tick = Some(t);
                     if let Some(s) = link.game.predicted() {
@@ -537,6 +602,7 @@ impl Play {
         self.ears.keep(|id| rem.iter().any(|r| r.id == id));
         // the shells: the others' at the render time, the own ones from the predicted shots on
         let alpha = self.client().alpha();
+        self.counts[0] += fired.len() as u64;
         for (t, s) in fired.iter().filter(|(_, s)| s.held() == W_LAUNCHER) {
             self.shells.shot(&map.world, Shell::launch(own_id, *t, mover.eye(s), angle_q(self.yaw), pitch_q(self.pitch)));
         }
@@ -567,6 +633,8 @@ impl Play {
                     }
                 }
                 Some(GameEvent::Hit { head, kill, .. }) => {
+                    self.counts[1] += 1;
+                    self.counts[2] += kill as u64;
                     self.hud.hit = 0.25;
                     self.hud.hit_head = head;
                     self.hud.hit_kill = kill;

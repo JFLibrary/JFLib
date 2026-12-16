@@ -1,0 +1,5 @@
+#!args apps/game2/content/leute/leute.jfs --param art=magd --param stufe=0 --out build/modeltool-leute-magd --pruefen --bewegung --no-images --force
+#!timeout 900
+# (GAME2 wave 5) the people of game 2's town: a woman with an apron, a shawl and a basket (the near level of detail, content/leute/leute.jfs) through the fit check and the
+# motion check in the test poses and in every movement the game makes of it (content/leute/bewegungen.jfs, spiel/gang.jfs): exit 3
+# on a finding, the list then in build/modeltool-leute-magd.  What is allowed, and why, stands in mensch.jfs and pruefung.jfs.

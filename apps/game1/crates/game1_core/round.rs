@@ -1,14 +1,15 @@
 // round -- the rounds of a room of game 1 and what a client follows of them: the room's state as the snapshots carry it
-// (one entity of KIND_ROOM: the mode, the map, the phase and its schedule, the team scores, the winner), the creator's
-// choice of map and mode (a client event), the maps a room may play, and on a client the map it predicts each tick with
-// and the input it predicts with
+// (one entity of KIND_ROOM: the mode, the map, the phase and its schedule, the team scores, the winner, the bots'
+// difficulty), the creator's choice of map, mode and difficulty (a client event), the maps a room may play, and on a
+// client the map it predicts each tick with and the input it predicts with
 //
 //   MapSet    the maps by id: every map of map::MAPS parsed once (a server shares it between its rooms), or a test's own
-//   Setup     the creator's choice: a map id and a mode (two bytes on EV_SETUP)
+//   Setup     the creator's choice: a map id, a mode and the bots' difficulty (three bytes on EV_SETUP)
 //   Room      the replicated room state: state() / of(); still(t) and map_at(t), the schedule both sides apply
 //   still     from `still_from` until `start_at` every input is neutral (no buttons, no axes; the view still turns): the
 //             server applies it to every figure, a client that knows the schedule to its own input
-//   Follow    a client's side: the room of its newest snapshot, the map for the tick it predicts, the input of a tick
+//   Follow    a client's side: the room of its newest snapshot, the map for the tick it predicts, the input of a tick,
+//             the world it predicts in (the map and the other figures of its newest snapshot: they block, crowd.rs)
 //
 // Why a schedule and not a flag in the state: what the server decides alone (the end of a round, the creator's choice)
 // would reach a client a round trip after its own figure had gone on, and every client would be corrected.  The room
@@ -21,14 +22,23 @@
 // map of Room::map_at(tick), so it takes the new map with the first tick of the new round, before the snapshot of that
 // round comes; the snapshot's reconciliation then replays on the right map.  A snapshot of an older tick that matches
 // replays nothing.
+//
+// The others: a client predicts its own figure among the other figures as its newest snapshot has them (Follow::world;
+// their state after that tick, which is where the server's next tick begins).  A figure that stands is so exactly where
+// the server has it, and walking or sliding along it costs no correction; one that moves has gone on by the time the
+// prediction reaches the server's tick, and touching it may cost one.  At a round's start the server places everybody
+// anew: from that tick on, until a snapshot of the new round comes, the world holds nobody (the old places would be
+// figures that are no longer there).
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game::net::client::NetClient;
 use game::net::input::NetInput;
+use game::net::predict::Movement;
 use game::net::snapshot::{tick_diff, NetState, Snapshot};
 
+use crate::crowd::Crowd;
 use crate::map::{load, Map, MAPS};
 use crate::movement::Mover;
 use crate::rules::*;
@@ -71,29 +81,38 @@ impl MapSet {
     }
 }
 
-/// the creator's choice of map and mode (EV_SETUP)
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// the creator's choice of map, mode and the bots' difficulty (EV_SETUP)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Setup {
     pub map: u8,
     pub mode: u8,
+    /// DIFF_*
+    pub difficulty: u8,
+}
+
+impl Default for Setup {
+    /// map 0, free-for-all, Mittel
+    fn default() -> Self {
+        Setup { map: 0, mode: MODE_FFA, difficulty: DIFF_MEDIUM }
+    }
 }
 
 impl Setup {
-    pub fn encode(&self) -> [u8; 2] {
-        [self.map, self.mode]
+    pub fn encode(&self) -> [u8; 3] {
+        [self.map, self.mode, self.difficulty]
     }
 
-    /// two bytes, a mode the game has (whether the map exists the room decides: its MapSet)
+    /// three bytes, a mode and a difficulty the game has (whether the map exists the room decides: its MapSet)
     pub fn decode(d: &[u8]) -> Option<Setup> {
         match d {
-            [map, mode] if (*mode as usize) < MODES => Some(Setup { map: *map, mode: *mode }),
+            [map, mode, difficulty] if (*mode as usize) < MODES && (*difficulty as usize) < DIFFICULTIES => Some(Setup { map: *map, mode: *mode, difficulty: *difficulty }),
             _ => None,
         }
     }
 }
 
 /// the room's state (see the module header): the fields of its entity in this order
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Room {
     /// the mode and the map of the round (MODE_*, a map id)
     pub mode: u8,
@@ -115,10 +134,19 @@ pub struct Room {
     pub blue: i32,
     /// who won the last round: a figure (free-for-all) or a team (TEAM_*); 0: a draw, or none yet
     pub winner: u16,
-    /// the map and the mode of the round that begins at start_at
+    /// the map, the mode and the difficulty of the round that begins at start_at
     pub next: Setup,
     /// the kills that end this round
     pub limit: i32,
+    /// the bots' difficulty this round (DIFF_*)
+    pub difficulty: u8,
+}
+
+impl Default for Room {
+    /// before its first tick: setting up, everything 0, Mittel
+    fn default() -> Self {
+        Room { mode: MODE_FFA, map: 0, phase: PHASE_SETUP, round: 0, began: 0, until: 0, still_from: 0, start_at: 0, red: 0, blue: 0, winner: 0, next: Setup::default(), limit: 0, difficulty: DIFF_MEDIUM }
+    }
 }
 
 impl Room {
@@ -136,8 +164,9 @@ impl Room {
             self.red,
             self.blue,
             self.winner as i32,
-            self.next.map as i32 | (self.next.mode as i32) << 8,
+            self.next.map as i32 | (self.next.mode as i32) << 8 | (self.next.difficulty as i32) << 16,
             self.limit,
+            self.difficulty as i32,
         ];
         NetState::new(KIND_ROOM, &f)
     }
@@ -157,8 +186,9 @@ impl Room {
             red: f[8],
             blue: f[9],
             winner: f[10] as u16,
-            next: Setup { map: f[11] as u8, mode: (f[11] >> 8) as u8 },
+            next: Setup { map: f[11] as u8, mode: (f[11] >> 8) as u8, difficulty: (f[11] >> 16) as u8 },
             limit: f[12],
+            difficulty: f[13] as u8,
         })
     }
 
@@ -205,6 +235,13 @@ pub struct Follow {
     pub room: Option<Room>,
     /// the maps it took on since it began (tests)
     pub switches: u32,
+    /// the own figure is predicted among the others (false: in the map alone, as before part 2's wave 3; a measurement's
+    /// reference, with a room that does not block either: MatchConfig::block)
+    pub block: bool,
+    /// the map and the others of the newest snapshot (see the module header)
+    crowd: Crowd,
+    /// the tick of the snapshot the crowd was taken from
+    crowd_tick: Option<u32>,
 }
 
 impl Follow {
@@ -212,13 +249,38 @@ impl Follow {
     pub fn new(maps: Arc<MapSet>) -> Follow {
         let (id, map) = maps.first();
         let map = map.clone();
-        Follow { maps, map, id, room: None, switches: 0 }
+        let crowd = Crowd::new(&map, &Mover::default());
+        Follow { maps, map, id, room: None, switches: 0, block: true, crowd, crowd_tick: None }
     }
 
-    /// the room of the client's newest snapshot (after it decoded what came)
+    /// the room and the other figures of the client's newest snapshot (after it decoded what came)
     pub fn update(&mut self, c: &NetClient<Mover>) {
-        if let Some(r) = c.newest().and_then(Room::of_snapshot) {
+        let Some(s) = c.newest() else { return };
+        if let Some(r) = Room::of_snapshot(s) {
             self.room = Some(r);
+        }
+        if self.crowd_tick == Some(s.tick) {
+            return;
+        }
+        self.crowd_tick = Some(s.tick);
+        if self.stale(c.tick()) {
+            self.crowd.clear();
+            return;
+        }
+        let own = c.own_id();
+        let figs = |id: u16| s.get(id).is_some_and(|e| e.state.kind == KIND_FIG && id != own);
+        self.crowd.retain(figs);
+        for e in s.ents.iter().filter(|e| e.state.kind == KIND_FIG && e.id != own) {
+            let n = Mover::FIELDS.min(e.state.fields.len());
+            self.crowd.put(e.id, &Mover::from_fields(&e.state.fields[..n]));
+        }
+    }
+
+    /// whether tick t lies in a round whose start placed everybody anew after the crowd's snapshot
+    fn stale(&self, t: u32) -> bool {
+        match (self.room, self.crowd_tick) {
+            (Some(r), Some(c)) => r.phase != PHASE_PLAY && tick_diff(t, r.start_at) >= 0 && tick_diff(c, r.start_at) < 0,
+            _ => false,
         }
     }
 
@@ -231,7 +293,18 @@ impl Follow {
                 self.switches += 1;
             }
         }
+        // (another map's world, nobody in it; a round's start: nobody either, until its snapshot comes)
+        self.crowd.set_map(&self.map);
+        if self.stale(t) && !self.crowd.is_empty() {
+            self.crowd.clear();
+        }
         &self.map
+    }
+
+    /// the world to predict the own figure in, for the tick `at` was last asked for and the reconciliations of the
+    /// snapshots that come before the next one: the map and the others (`block` false: the map alone)
+    pub fn world(&self) -> &physics::World {
+        if self.block { self.crowd.world() } else { &self.map.world }
     }
 
     /// the input to predict tick t with: neutral before the room is known and while it stands still

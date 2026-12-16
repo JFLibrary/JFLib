@@ -12,6 +12,7 @@ plays the warning sound when it opens. Made with `python build_rs.py new audiote
 ```sh
 cargo run -p audiotest                                # Windows, Linux, macOS
 python build_rs.py test audiotest                     # tests/*.uis on Windows and Linux (WSL)
+python build_rs.py test audiotest --target mac        # on a Mac: silent.uis (zeros only)
 python build_rs.py app audiotest --target web         # then:
 node apps/audiotest/tests/audio_web.mjs build --engines=chromium,firefox
 python build_rs.py app audiotest --target android --android-abi x86_64   # then:
@@ -23,12 +24,14 @@ python apps/audiotest/tests/android_audio.py --serial emulator-5554 --apk build/
 | `tests/smoke.uis` | the UI headless; `expect sound` for the system sounds, the dialog's sound and the switch "Klänge an" |
 | `tests/play.uis` (`--test play`) | push and fill streams with the real output: written as the ring takes it, `finish` -> Ended, latency, pause / start / stop, volume, a device change, `play` / `play_file`; Windows: WASAPI loopback hears the tones at their frequency |
 | `tests/sounds.uis` (`--test sounds`) | the system sounds: dry run, every kind, Windows: what `PlaySound` played reaches the device |
+| `tests/silent.uis` (`--test silent`) | the real output with zeros only and every volume 0, never heard (also on the Mac mini with its speaker, and in the iOS simulator): how often and how much the device pulls (timed against the stream's rate), latency, the device's name, a fill stream's end after which the device asks no more, a push stream, pause / start / stop, a device change, `play()`'s mixer closing after 2 s and opening again |
 | `tests/pulse.uis` (`--test pulse`) | Linux: the PulseAudio server (WSLg's, pipewire-pulse) lists the stream, corks it while paused, reports its latency; a system sound from a scratch sound theme |
 | `tests/audio_web.mjs` | Chromium and Firefox: an AnalyserNode hears the 440 Hz tone through the SharedArrayBuffer ring and through posted buffers, the chime; `Blocked` until a click |
 | `tests/android_audio.py` | an emulator or device: audioserver plays the app's AAudio track; the self-test (`jfgui_SELFTEST=audio`, `src/selftest.rs`) passes |
 
-Without an output device the device tests report `SKIP`, not a failure. Their tones are quiet
-(-26 dBFS) and short, but audible.
+Without an output device the device tests report `SKIP`, not a failure. The tones of `play`,
+`sounds` and `pulse` are quiet (-26 dBFS) and short, but audible: those scripts run on Windows,
+Linux, Android and in the browser only (`#!only`); `silent` is the one for macOS (and iOS).
 
 ## Files
 

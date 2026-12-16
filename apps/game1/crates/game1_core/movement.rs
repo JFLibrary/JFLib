@@ -13,13 +13,24 @@
 // or sends off a shell (sim.rs); the client shows its muzzle flash at once.  The state is
 // rounded onto the grid at the end: the controller reads only position, velocity and crouched, and a rounding of
 // under a millimetre never puts the capsule into anything (its skin is 5 mm).
+//
+// Among the other figures (step_among, crowd.rs): the world holds their capsules besides the map, and the controller
+// stops at them and slides along them like along a wall.  A figure that stands on another one's head (a figure's capsule
+// right under its feet, no ground of the map as near) slides off it: its wish gets the direction away from that
+// figure's axis (its own steering keeps only what does not lead towards the axis), and it cannot jump.  So nobody
+// stands on a head and nobody climbs higher on others than a jump reaches (the maps' walls are built for that).
+// Movement::step is step_among without an own body: on the server the room's world holds every figure and the step
+// leaves out the figure's own capsule, on a client the world holds only the others.
 
-use physics::{CharacterController, CharacterInput, CharacterParams, CharacterState, Filter, Shape, Vec3};
+use alloc::vec::Vec;
+
+use physics::{BodyId, CharacterController, CharacterInput, CharacterParams, CharacterState, Contact, Filter, Shape, Vec3, World};
 
 use game::net::input::NetInput;
 use game::net::predict::Movement;
 use game::net::quant::{angle_f, axis_f, pos_q, vec_f};
 
+use crate::crowd::{LAYER_FIG, LAYER_MAP};
 use crate::guns::Guns;
 use crate::rules::{BTN_CROUCH, BTN_JUMP, BTN_WALK, EYE_BELOW_TOP, W_SPARK};
 
@@ -173,21 +184,40 @@ impl Mover {
         let r = self.ctrl.params().radius;
         point.y >= centre.y + 0.5 * self.height(crouched) - r
     }
-}
 
-impl Movement for Mover {
-    type State = MoveState;
-    const FIELDS: usize = 9;
+    /// whether a figure in state `cs` stands on another one's head in `world` (a figure's capsule within the controller's
+    /// ground probe under its feet, no ground of the map as near; `own`: its own capsule there, left out) -> the
+    /// horizontal unit direction off it: away from that figure's axis (right on the axis: `ahead`)
+    pub fn on_head(&self, world: &World, own: Option<BodyId>, cs: &CharacterState, ahead: Vec3) -> Option<Vec3> {
+        // (the controller's own probe for ground: three skins)
+        let down = Vec3::new(0.0, -3.0 * self.ctrl.params().skin, 0.0);
+        let shape = self.ctrl.capsule(cs.crouched);
+        let at = self.ctrl.capsule_iso(cs);
+        let (body, hit) = world.cast(&shape, &at, down, &Filter { mask: LAYER_FIG, exclude: own })?;
+        if world.cast(&shape, &at, down, &Filter::mask(LAYER_MAP)).is_some_and(|(_, g)| g.fraction <= hit.fraction) {
+            return None;
+        }
+        let axis = world.body(body)?.iso.pos;
+        Some(Vec3::new(cs.position.x - axis.x, 0.0, cs.position.z - axis.z).try_normalize().unwrap_or(ahead))
+    }
 
-    fn step(&self, map: &physics::World, s: &MoveState, input: &NetInput, dt: f64) -> MoveState {
+    /// one tick among the other figures: `world` holds the map and their capsules (crowd::Crowd), `own` the figure's own
+    /// capsule in it, which the step leaves out (None: it is not there, as in a client's world); see the module header
+    pub fn step_among(&self, world: &World, own: Option<BodyId>, s: &MoveState, input: &NetInput, dt: f64) -> MoveState {
         let buttons = input.buttons as u32;
         if s.dead() {
             return MoveState { vel: [0; 3], flags: F_DEAD | (s.flags & KEPT) | buttons << 16, ..*s };
         }
         let cs = CharacterState { velocity: s.velocity(), crouched: s.crouched(), ..CharacterState::new(s.feet()) };
-        let wish = game::camera::walk_dir(angle_f(input.yaw), axis_f(input.move_z), axis_f(input.move_x));
-        let ci = CharacterInput { wish, run: buttons & BTN_WALK as u32 == 0, jump: buttons & BTN_JUMP as u32 != 0, crouch: buttons & BTN_CROUCH as u32 != 0 };
-        let (n, ev) = self.ctrl.step(&cs, map, &Filter::ALL, &ci, dt);
+        let yaw = angle_f(input.yaw);
+        let wish = game::camera::walk_dir(yaw, axis_f(input.move_z), axis_f(input.move_x));
+        let mut ci = CharacterInput { wish, run: buttons & BTN_WALK as u32 == 0, jump: buttons & BTN_JUMP as u32 != 0, crouch: buttons & BTN_CROUCH as u32 != 0 };
+        if let Some(off) = self.on_head(world, own, &cs, game::camera::walk_dir(yaw, 1.0, 0.0)) {
+            // (off the head at full speed: the own steering without its part towards the axis, no jump)
+            let inward = wish.dot(off).min(0.0);
+            ci = CharacterInput { wish: off + wish - off * inward, run: true, jump: false, ..ci };
+        }
+        let (n, ev) = self.ctrl.step(&cs, world, &Filter { mask: u32::MAX, exclude: own }, &ci, dt);
         // the weapons
         let mut guns = s.guns();
         let fired = guns.step(input.buttons, (s.flags >> 16) as u16);
@@ -211,7 +241,51 @@ impl Movement for Mover {
         let v = n.velocity;
         let mut n = MoveState { pos: [pos_q(p.x), pos_q(p.y), pos_q(p.z)], vel: [pos_q(v.x), pos_q(v.y), pos_q(v.z)], flags, gun: 0, mags: 0 };
         guns.put(&mut n);
-        n
+        self.out_of_others(world, own, n)
+    }
+
+    /// the state moved out of the other figures' capsules it is inside of, by the depth and FIG_CLEAR (not into the map):
+    /// the controller stops `skin` before a contact along its motion, which along a capsule it slides past can be a
+    /// fraction of a millimetre across it, and the rounding onto the grid (up to 0.85 mm) may then leave the figure inside;
+    /// the other figure would push itself out at its next step, a standing one too, which its client had not predicted.
+    /// A figure that is not inside another one stays as it is (two that stand touching never creep)
+    fn out_of_others(&self, world: &World, own: Option<BodyId>, s: MoveState) -> MoveState {
+        let figs = Filter { mask: LAYER_FIG, exclude: own };
+        let shape = self.ctrl.capsule(s.crouched());
+        let skin = self.ctrl.params().skin;
+        let mut s = s;
+        let mut cs: Vec<(BodyId, Contact)> = Vec::new();
+        for _ in 0..2 {
+            let at = self.ctrl.capsule_iso(&CharacterState { crouched: s.crouched(), ..CharacterState::new(s.feet()) });
+            cs.clear();
+            world.contacts(&shape, &at, 0.0, &figs, &mut cs);
+            let Some(c) = cs.iter().map(|x| x.1).filter(|c| c.depth > 0.0).reduce(|a, b| if b.depth > a.depth { b } else { a }) else { break };
+            let push = c.normal * (c.depth + FIG_CLEAR);
+            let len = push.length();
+            let go = match world.cast(&shape, &at, push, &Filter::mask(LAYER_MAP)) {
+                None => 1.0,
+                Some((_, h)) => (h.fraction - skin / len).max(0.0),
+            };
+            if !(go > 0.0) {
+                break;
+            }
+            let p = s.feet() + push * go;
+            s.pos = [pos_q(p.x), pos_q(p.y), pos_q(p.z)];
+        }
+        s
+    }
+}
+
+/// the gap a figure keeps from another one it would end a tick inside of (m: more than the grid's rounding, 0.85 mm)
+const FIG_CLEAR: f64 = 0.001;
+
+impl Movement for Mover {
+    type State = MoveState;
+    const FIELDS: usize = 9;
+
+    /// step_among without an own body: `map` is a client's world (the map and the others, crowd.rs) or the map alone
+    fn step(&self, map: &physics::World, s: &MoveState, input: &NetInput, dt: f64) -> MoveState {
+        self.step_among(map, None, s, input, dt)
     }
 
     fn to_fields(s: &MoveState, out: &mut [i32]) {

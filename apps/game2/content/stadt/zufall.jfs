@@ -1,0 +1,82 @@
+// Zufall für die Stadt (Spiel 2, Welle 3b): ein Strom aus einem Samen, bitgleich auf allen Zielen.  Nur ganze Zahlen
+// (ein linearer Kongruenzgenerator modulo 2^31, die Produkte bleiben unter 2^62) und eine Division am Ende: dieselben
+// Häuser unter Windows, Linux, macOS und im Browser.
+//
+//   let r = zufall.neu(zufall.samen("Markt 7"))
+//   zufall.zahl(r)            eine Zahl in [0, 1)
+//   zufall.zw(r, 2.6, 2.9)    eine Zahl zwischen a und b
+//   zufall.ganz(r, 2, 4)      eine ganze Zahl von a bis b
+//   zufall.ja(r, 0.3)         wahr mit der Wahrscheinlichkeit p
+//   zufall.wahl(r, [..])      ein Element
+//   zufall.gewichtet(r, [[3, "a"], [1, "b"]])
+
+let _M = 2147483648
+
+/// der Samen eines Textes (FNV-1a, 32 Bit)
+fn samen(text) {
+  return str(text).hash() % _M
+}
+
+/// ein Samen gemischt: ein linearer Schritt und ein Quadrat, zweimal (ein Generator allein ist affin: nahe Samen gäben
+/// Zahlen, die um denselben Abstand auseinander liegen, und Häuser derselben Zeile glichen sich)
+fn _misch(x) {
+  let y = x
+  for k in 0..2 {
+    y = (y * 1103515245 + 12345) % _M
+    y = (y * y + 1013904223 + y / 7) % _M
+  }
+  return y
+}
+
+/// ein neuer Strom aus einem gemischten Samen
+fn neu(s) {
+  let z = {s: _misch((s % _M + _M) % _M)}
+  zahl(z)
+  return z
+}
+
+/// ein zweiter Strom aus diesem (für einen Teil, der sich nicht mit den anderen verschieben soll)
+fn zweig(z, name) {
+  return neu((z.s + samen(name)) % _M)
+}
+
+/// eine Zahl in [0, 1)
+fn zahl(z) {
+  z.s = (z.s * 1103515245 + 12345) % _M
+  // die oberen Bits sind die besseren: zweimal gemischt
+  let t = (z.s * 69069 + 1) % _M
+  return t / 2147483648.0
+}
+
+fn zw(z, a, b) {
+  return a + (b - a) * zahl(z)
+}
+
+fn ganz(z, a, b) {
+  return a + int(zahl(z) * (b - a + 1))
+}
+
+fn ja(z, p) {
+  return zahl(z) < p
+}
+
+fn wahl(z, liste) {
+  return liste[int(zahl(z) * len(liste))]
+}
+
+/// ein Element nach Gewicht: paare [[gewicht, wert], ...]
+fn gewichtet(z, paare) {
+  let summe = 0.0
+  for p in paare { summe += p[0] }
+  let x = zahl(z) * summe
+  for p in paare {
+    x -= p[0]
+    if x < 0 { return p[1] }
+  }
+  return paare[len(paare) - 1][1]
+}
+
+/// eine Zahl auf ein Raster gerundet (Maße auf 5 cm)
+fn raster(x, r = 0.05) {
+  return math.round(x / r) * r
+}

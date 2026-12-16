@@ -1,0 +1,13 @@
+// Ein offener Tourenwagen des Verkehrs (Spiel 2, Welle 5): der Wagen der Stilprobe (../stilprobe/auto_bau.jfs) in einem Lack, den das
+// Spiel färbt (lack_farbe: hell und neutral; src/bild_verkehr.rs hat die Farben), mit schwarzem Leder statt rotem.
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let auto = import("../stilprobe/auto_bau.jfs")
+model.name("Tourenwagen des Verkehrs")
+mat.all()
+fm.all()
+let TAUSCH = {lack: "lack_farbe", leder_rot: "leder_schwarz"}
+for t in auto.bauen() { model.add(t.m, TAUSCH.get(t.mat, t.mat), t.name) }
+model.budget(45000)
+model.expect_fit()
+model.camera("schraeg", [3.2, 1.9, 3.6], [0.0, 0.8, 0.0], 40)

@@ -5,7 +5,8 @@
 // outlines are checked against what was drawn; and the reader pdf::read (rcheck.rs: the read_*
 // groups) with its renderer (rdraw.rs: the render_* groups), and forms made, filled in and
 // flattened (rform.rs: form), files encrypted and written again in full (rcrypt.rs: crypt),
-// documents signed and their signatures checked (rsign.rs: sign).
+// documents signed and their signatures checked (rsign.rs: sign); and (U25d, rfuzz.rs: read_fuzz,
+// render_fuzz) the reader and the renderer fuzzed with a fixed seed through incremental updates.
 // Console program; exit code 1 when a check fails.
 //
 //   python build_rs.py app pdftest
@@ -60,6 +61,7 @@ mod rsign;
 mod rdraw;
 mod rdump;
 mod rform;
+mod rfuzz;
 mod rrender;
 mod reader;
 mod sample;
@@ -182,7 +184,7 @@ fn run() -> i32 {
     let only = plat::arg_value("--only").map(String::from);
     let mut failed = 0;
     let mut total = 0;
-    for (group, f) in checks::GROUPS.iter().chain(rcheck::GROUPS).chain(rdraw::GROUPS).chain(rform::GROUPS).chain(rcrypt::GROUPS).chain(rsign::GROUPS) {
+    for (group, f) in checks::GROUPS.iter().chain(rcheck::GROUPS).chain(rdraw::GROUPS).chain(rform::GROUPS).chain(rcrypt::GROUPS).chain(rsign::GROUPS).chain(rfuzz::GROUPS) {
         if only.as_ref().is_some_and(|o| !group.starts_with(o.as_str())) {
             continue;
         }

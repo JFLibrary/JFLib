@@ -133,6 +133,8 @@ struct VsOut {
     @location(2) uv: vec2f,
     // relative to the scene's origin, as the eye
     @location(3) world: vec3f,
+    // (GAME2 wave 4b) the detail levels' cross-fade: the high 8 bits of the entry (cull.wgsl), 0 when it does not fade
+    @location(4) @interpolate(flat) fade: u32,
 }
 
 @group(0) @binding(0) var<uniform> view: View;
@@ -177,9 +179,13 @@ const NO_TEXTURE: u32 = 0xffffffffu;
 // the mode byte of repeating, trilinear sampling: the sampler's own
 const TRILINEAR_REPEAT: u32 = 128u;
 
+// (GAME2 wave 4b) an entry of a visible list: the slot in its low 24 bits (the high 8: the cross-fade, cull.wgsl)
+const SLOT_BITS: u32 = 0xffffffu;
+
 @vertex
 fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VsOut {
-    let inst = instances[visible[pc.first + ii]];
+    let entry = visible[pc.first + ii];
+    let inst = instances[entry & SLOT_BITS];
     let v = vertices[vi];
     let p = vec4f(v.position_u.xyz, 1.0);
     let world = vec4f(dot(inst.m0, p), dot(inst.m1, p), dot(inst.m2, p), 1.0);
@@ -190,7 +196,24 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VsOut
     out.material = inst.material;
     out.uv = vec2f(v.position_u.w, v.normal_v.w);
     out.world = world.xyz;
+    out.fade = entry >> 24u;
     return out;
+}
+
+// (GAME2 wave 4b) the pixel is not this level's in the cross-fade: an 8 x 8 Bayer pattern's threshold against the coarser
+// level's share q / 128 (fade: q, bit 7 for the finer level); 0 keeps every pixel
+fn faded(fade: u32, p: vec2f) -> bool {
+    if fade == 0u {
+        return false;
+    }
+    let x = u32(p.x) & 7u;
+    let y = u32(p.y) & 7u;
+    // the Bayer index from the bits of x and y interleaved (x ^ y in the even places)
+    let a = x ^ y;
+    let b = ((a & 1u) << 5u) | ((y & 1u) << 4u) | ((a & 2u) << 2u) | ((y & 2u) << 1u) | ((a & 4u) >> 1u) | ((y & 4u) >> 2u);
+    // the coarser level takes the pattern's cells below its share
+    let coarse = b * 2u < (fade & 0x7fu);
+    return coarse == ((fade & 0x80u) != 0u);
 }
 
 // one array (0 .. 4 sRGB, 5 .. 9 linear) at an explicit level (bilinear inside it)
@@ -330,7 +353,7 @@ struct ShadowOut {
 // a vertex of a cascade (its view_proj, orthographic): casters nearer the sun than the cascade's near plane
 // are flattened onto it (pancaking), so they cast without a depth range reaching the sun
 fn shadow_position(vi: u32, ii: u32) -> vec4f {
-    let inst = instances[visible[pc.first + ii]];
+    let inst = instances[visible[pc.first + ii] & SLOT_BITS];
     let v = vertices[vi];
     let p = vec4f(v.position_u.xyz, 1.0);
     let world = vec4f(dot(inst.m0, p), dot(inst.m1, p), dot(inst.m2, p), 1.0);
@@ -349,7 +372,7 @@ fn vs_depth(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) ->
 fn vs_shadow(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> ShadowOut {
     var out: ShadowOut;
     out.position = shadow_position(vi, ii);
-    let inst = instances[visible[pc.first + ii]];
+    let inst = instances[visible[pc.first + ii] & SLOT_BITS];
     let v = vertices[vi];
     out.material = inst.material;
     out.uv = vec2f(v.position_u.w, v.normal_v.w);
@@ -698,7 +721,8 @@ fn fs_mask(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4f {
     let py = dpdyFine(f.world);
     let m = materials[f.material];
     let c = base_color(m, f.uv, dx, dy);
-    if c.w < m.alpha_cutoff {
+    // (GAME2 wave 4b) and the pixels another level of a cross-fade takes
+    if c.w < m.alpha_cutoff || faded(f.fade, f.position.xy) {
         discard;
     }
     return shade(m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front);
@@ -777,4 +801,202 @@ fn fs_blend(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location(0) vec4f
     let a = clamp(c.w, 0.0, 1.0);
     let s = shade(m, c, f.normal, f.uv, f.world, dx, dy, px, py, !front);
     return vec4f(s.xyz * a, a);
+}
+
+// ---------------------------------------------------------------- impostors (GAME2 wave 4b)
+//
+// An impostor (Renderer::add_impostor, impostor.rs) is a mesh of one quad whose four vertices carry the impostor instead of
+// a surface: position xyz the centre of its sphere in the mesh's frame, u its radius, normal x the corner (0 ..= 3), normal
+// y the frames a side of its hemi-octahedral atlas, normal z and v the texture words of its albedo (sRGB, alpha the
+// coverage) and its normals (in the mesh's frame, 0 ..= 1).  vs_impostor turns the quad toward the eye (the cascades':
+// toward the sun) around the instance's centre, the radius times the instance's scale; the fragment shaders take the four
+// frames of the atlas around the direction from the instance's centre to the eye (in the instance's frame), project the
+// pixel's point of the quad into each, blend them bilinearly, drop what their coverage leaves out (and, in a cross-fade,
+// the other level's pixels) and light the albedo with the atlas's normal turned into the world, through the same shading
+// as every mesh.  Lists of impostors are MASK lists drawn by these pipelines without culling (impostor runs: lib.rs).
+
+struct ImpOut {
+    @builtin(position) position: vec4f,
+    // the quad's point and the impostor's centre, relative to the origin
+    @location(0) world: vec3f,
+    @location(1) @interpolate(flat) centre: vec3f,
+    // its radius in the world, the frames a side
+    @location(2) @interpolate(flat) radius_frames: vec2f,
+    @location(3) @interpolate(flat) slot: u32,
+    @location(4) @interpolate(flat) words: vec2u,
+    @location(5) @interpolate(flat) material: u32,
+    @location(6) @interpolate(flat) fade: u32,
+    // the instance's rotation: its axes (columns) in the world (the instances are the vertex stage's alone)
+    @location(7) @interpolate(flat) rx: vec3f,
+    @location(8) @interpolate(flat) ry: vec3f,
+    @location(9) @interpolate(flat) rz: vec3f,
+}
+
+// a direction of the upper hemisphere to the square -1 ..= 1 (hemi-octahedral; below the horizon: on it)
+fn hemi_oct(d: vec3f) -> vec2f {
+    let n = vec3f(d.x, max(d.y, 0.0), d.z);
+    let a = n / max(abs(n.x) + abs(n.y) + abs(n.z), 1e-20);
+    return vec2f(a.x + a.z, a.x - a.z);
+}
+
+// the square back to a direction (unit length)
+fn hemi_oct_dir(p: vec2f) -> vec3f {
+    let a = 0.5 * (p.x + p.y);
+    let b = 0.5 * (p.x - p.y);
+    return normalize(vec3f(a, 1.0 - abs(a) - abs(b), b));
+}
+
+// a frame's camera: right and up across its direction d (up from world y, or x for d along y)
+fn imp_right(d: vec3f) -> vec3f {
+    let up0 = select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), abs(d.y) > 0.999);
+    return normalize(cross(up0, d));
+}
+
+// the quad of an impostor around its instance's centre, turned toward `toward` (a direction from the centre)
+fn impostor_vertex(vi: u32, ii: u32, eye_or_sun: bool) -> ImpOut {
+    let entry = visible[pc.first + ii];
+    let slot = entry & SLOT_BITS;
+    let inst = instances[slot];
+    let v = vertices[vi];
+    let c = vec4f(v.position_u.xyz, 1.0);
+    let cw = vec3f(dot(inst.m0, c), dot(inst.m1, c), dot(inst.m2, c));
+    let s = length(vec3f(inst.m0.x, inst.m1.x, inst.m2.x));
+    let r = v.position_u.w * s;
+    var d = vec3f(0.0, 1.0, 0.0);
+    if eye_or_sun {
+        // a cascade: its depth axis points to the sun (the third row of its orthographic view_proj)
+        d = vec3f(view.view_proj[0].z, view.view_proj[1].z, view.view_proj[2].z);
+    } else if view.dir.w != 0.0 {
+        d = -view.dir.xyz;
+    } else {
+        d = view.eye.xyz - cw;
+    }
+    let dl = length(d);
+    d = select(vec3f(0.0, 0.0, 1.0), d / dl, dl > 1e-20);
+    let right = imp_right(d);
+    let up = cross(d, right);
+    let k = u32(v.normal_v.x);
+    let sx = select(-1.0, 1.0, (k & 1u) != 0u);
+    let sy = select(-1.0, 1.0, (k & 2u) != 0u);
+    let p = cw + (right * sx + up * sy) * r;
+    var out: ImpOut;
+    out.position = view.view_proj * vec4f(p, 1.0);
+    if eye_or_sun {
+        out.position.z = min(out.position.z, out.position.w);
+    }
+    out.world = p;
+    out.centre = cw;
+    out.radius_frames = vec2f(r, v.normal_v.y);
+    out.slot = slot;
+    out.words = vec2u(bitcast<u32>(v.normal_v.z), bitcast<u32>(v.normal_v.w));
+    out.material = inst.material;
+    out.fade = entry >> 24u;
+    let si = 1.0 / max(s, 1e-20);
+    out.rx = vec3f(inst.m0.x, inst.m1.x, inst.m2.x) * si;
+    out.ry = vec3f(inst.m0.y, inst.m1.y, inst.m2.y) * si;
+    out.rz = vec3f(inst.m0.z, inst.m1.z, inst.m2.z) * si;
+    return out;
+}
+
+@vertex
+fn vs_impostor(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> ImpOut {
+    return impostor_vertex(vi, ii, false);
+}
+
+@vertex
+fn vs_impostor_shadow(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> ImpOut {
+    return impostor_vertex(vi, ii, true);
+}
+
+// what an impostor shows at a pixel: albedo (linear, alpha the coverage) and the normal in the world
+struct ImpSample {
+    albedo: vec4f,
+    normal: vec3f,
+}
+
+// the four frames around the view (from the instance's centre toward the eye, or the sun: `sun`), blended; dq: the
+// derivatives of the pixel's point in the impostor's frame (units of its radius), taken in uniform control flow
+fn impostor_sample(f: ImpOut, q: vec3f, dqx: vec3f, dqy: vec3f, sun: bool, normals: bool) -> ImpSample {
+    let rx = f.rx;
+    let ry = f.ry;
+    let rz = f.rz;
+    var dw = view.eye.xyz - f.centre;
+    if sun {
+        dw = vec3f(view.view_proj[0].z, view.view_proj[1].z, view.view_proj[2].z);
+    } else if view.dir.w != 0.0 {
+        dw = -view.dir.xyz;
+    }
+    let dobj = normalize(vec3f(dot(dw, rx), dot(dw, ry), dot(dw, rz)) + vec3f(0.0, 1e-20, 0.0));
+    let n = max(f.radius_frames.y, 2.0);
+    let g = (hemi_oct(dobj) * 0.5 + 0.5) * (n - 1.0);
+    let g0 = clamp(floor(g), vec2f(0.0), vec2f(n - 2.0));
+    let w = clamp(g - g0, vec2f(0.0), vec2f(1.0));
+    var out: ImpSample;
+    out.albedo = vec4f(0.0);
+    var nsum = vec3f(0.0);
+    for (var k = 0u; k < 4u; k++) {
+        let o = vec2f(f32(k & 1u), f32(k >> 1u));
+        let fi = g0 + o;
+        let wk = select(1.0 - w.x, w.x, o.x > 0.5) * select(1.0 - w.y, w.y, o.y > 0.5);
+        let df = hemi_oct_dir(fi / (n - 1.0) * 2.0 - 1.0);
+        let right = imp_right(df);
+        let up = cross(df, right);
+        // the pixel's point in the frame's picture, kept half a texel inside it
+        let inner = clamp(vec2f(dot(q, right), -dot(q, up)) * 0.5 + 0.5, vec2f(0.002), vec2f(0.998));
+        let uv = (fi + inner) / n;
+        let ddx = vec2f(dot(dqx, right), -dot(dqx, up)) * 0.5 / n;
+        let ddy = vec2f(dot(dqy, right), -dot(dqy, up)) * 0.5 / n;
+        out.albedo += wk * sample_texture(f.words.x, uv, ddx, ddy);
+        if normals {
+            nsum += wk * (sample_texture(f.words.y, uv, ddx, ddy).xyz * 2.0 - 1.0);
+        }
+    }
+    let no = normalize(nsum + vec3f(0.0, 1e-6, 0.0));
+    out.normal = rx * no.x + ry * no.y + rz * no.z;
+    return out;
+}
+
+// the pixel's point in the impostor's frame, in units of its radius
+fn impostor_q(f: ImpOut) -> vec3f {
+    let p = (f.world - f.centre) / max(f.radius_frames.x, 1e-20);
+    return vec3f(dot(p, f.rx), dot(p, f.ry), dot(p, f.rz));
+}
+
+// the material an impostor is lit with: its instance's, without textures, matte and not metallic (the atlas holds the colour)
+fn impostor_material(mi: u32) -> Material {
+    var m = materials[mi];
+    m.base_color = vec4f(1.0);
+    m.textures = vec4u(NO_TEXTURE);
+    m.emissive_texture = NO_TEXTURE;
+    m.metallic = 0.0;
+    m.roughness = 0.85;
+    m.flags = m.flags & ~4u;
+    return m;
+}
+
+@fragment
+fn fs_impostor(f: ImpOut) -> @location(0) vec4f {
+    let q = impostor_q(f);
+    let dqx = dpdxFine(q);
+    let dqy = dpdyFine(q);
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    let i = impostor_sample(f, q, dqx, dqy, false, true);
+    if i.albedo.w < 0.5 || faded(f.fade, f.position.xy) {
+        discard;
+    }
+    let m = impostor_material(f.material);
+    return shade(m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false);
+}
+
+// the cascades: the coverage of the frames around the sun
+@fragment
+fn fs_impostor_shadow(f: ImpOut) {
+    let q = impostor_q(f);
+    let dqx = dpdxFine(q);
+    let dqy = dpdyFine(q);
+    let i = impostor_sample(f, q, dqx, dqy, true, false);
+    if i.albedo.w < 0.5 {
+        discard;
+    }
 }

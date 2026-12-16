@@ -317,6 +317,9 @@
 //   shapeops  (JD21, shapeops.rs) the shape operations on rectangles, an ellipse, a turned
 //             rectangle, an ArcTo shape and a shape with a hole: arcs stay arcs, the results
 //             written and read back with the same rows, formulas and frames, stretched results
+//   fuzz      (U25e, fuzz.rs) the readers of the VSDX family and of VDX fuzzed with a fixed seed:
+//             XML parts changed with Visio's tokens and packed again; read, display lists built,
+//             written and read back; no panic, every call in time, the peak memory bounded
 //   vss       (JD17, vss.rs) the binary stencils of 2003-2010: compound files (cfbkit.rs) and
 //             VisioDocument streams (vsskit.rs) built here, hostile variants of both, cut and
 //             mutated files; the local .vss of SWDB_DE read, written as .vssx and read back, and
@@ -414,6 +417,11 @@ mod stencil_wireframe;
 mod stencil_sw;
 // (JD36) the business process stencils of P3
 mod stencil_bp;
+// (U25e) fixed-seed fuzzing of the readers
+#[path = "../../codectest/fuzzkit.rs"]
+#[allow(dead_code)]
+mod fuzzkit;
+mod fuzz;
 mod stencil_business;
 mod stencil_layers;
 mod stencil_rules;
@@ -1153,6 +1161,10 @@ fn run() -> i32 {
         vss::run(&mut h);
         if h.on("vss/sample") {
             vss_sample::run(&mut h);
+        }
+        // (U25e) the readers of the VSDX family and of VDX fuzzed with a fixed seed
+        if h.under("fuzz") {
+            fuzz::run(&mut h);
         }
         // (JD21) line jumps
         if h.on("jumps") {

@@ -1,0 +1,5 @@
+#!args apps/game2/content/pflanzen/linde.jfs --out build/modeltool-pflanzen --no-images --force
+#!timeout 600
+# (GAME2 wave 4b) a tree of game 2 from its files (as a game's content tool reads them): built, checked (closed, outward,
+# budget) and fit-checked, since linde.jfs calls model.expect_fit(): exit 3 on a finding.  The inspection sheet (orange and
+# blue): modeltool apps/game2/content/pflanzen/linde.jfs --pruefen; the pictures: --beauty --tex 1024.

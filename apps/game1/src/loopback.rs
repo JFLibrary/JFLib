@@ -67,7 +67,7 @@ pub fn run(secs: u64) -> i32 {
         }
         host.round(now);
         for ((k, l), fw) in links.iter_mut().enumerate().zip(follows.iter_mut()) {
-            l.pump(&fw.map.world, now);
+            l.pump(fw.world(), now);
             fw.update(&l.game);
             if room.is_none() && l.game.phase() == Phase::Playing {
                 room = l.game.welcome().map(|w| w.room);
@@ -76,7 +76,7 @@ pub fn run(secs: u64) -> i32 {
                 let t = l.game.tick();
                 let m = fw.at(t).clone();
                 let i = fw.input(t, d.input(&m, k, &l.game));
-                l.game.step(&m.world, i);
+                l.game.step(fw.world(), i);
             }
             l.flush();
         }

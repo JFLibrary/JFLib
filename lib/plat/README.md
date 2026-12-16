@@ -136,8 +136,8 @@ change a value, move the focus, expand, scroll) come back to the app.
 ## Sound, sensors and secrets
 
 `plat::audio` plays streams the app fills, short sounds mixed together (WAV and Ogg Vorbis) and
-the system's own sounds, on Windows, Linux, Android and in the browser; macOS and iOS have no
-sound yet. `plat::sensors` reads the motion sensors (accelerometer, gyroscope, magnetic field,
+the system's own sounds, on Windows, Linux, macOS, iOS, Android and in the browser (macOS and iOS
+through Core Audio's output unit, without the system's own sounds yet). `plat::sensors` reads the motion sensors (accelerometer, gyroscope, magnetic field,
 the device's rotation) and the location on Android, iOS and in the browser. `plat::secret` keeps
 passwords, tokens and keys in the system's store (the Credential Manager, the Secret Service, the
 keychain, the Android Keystore, a WebCrypto key in the browser) and never falls back to a plain

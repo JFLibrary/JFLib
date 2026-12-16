@@ -41,8 +41,9 @@
 // default device itself (linux_audio.rs); the browser WebAudio, an AudioWorklet fed from a
 // SharedArrayBuffer ring or posted buffers, started after a user gesture (State::Blocked
 // before; web_audio.rs, web/audio.js); Android AAudio through the JNI host (android_audio.rs,
-// android/bridge.c).  macOS and iOS have no backend yet.  No device or service:
-// AudioError::Unavailable.
+// android/bridge.c); macOS and iOS Core Audio's output unit (AUHAL on the default output device, RemoteIO with the
+// app's audio session), its render callback on Core Audio's IO thread, a new default device followed by a listener
+// (apple_audio.rs).  No device or service: AudioError::Unavailable.
 //
 // play() mixes into one stream of 48 kHz stereo that opens on demand and ends after 2 s of
 // silence (each sound converted to 48 kHz once, while it plays).  System sounds: Windows the
@@ -196,8 +197,10 @@ pub(crate) struct Core {
     /// the server's id of the stream (PulseAudio: the sink input; tests)
     pub(crate) server_id: AtomicU32,
     /// (tests) act as if the default device changed / the connection broke
-    #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+    #[cfg_attr(not(any(windows, target_os = "linux", target_vendor = "apple")), allow(dead_code))]
     pub(crate) test_change: AtomicBool,
+    /// how often the platform asked the stream for frames (Feed::render: a device callback, a top-up; tests)
+    renders: AtomicU64,
 }
 
 impl Core {
@@ -288,6 +291,7 @@ impl Feed {
     pub(crate) fn render(&mut self, out: &mut [f32], dev_rate: u32) -> bool {
         let core = self.core.clone();
         let ch = core.channels as usize;
+        core.renders.fetch_add(1, Ordering::Relaxed);
         self.apply_flush();
         if core.rearm.swap(false, Ordering::AcqRel) {
             self.done = false;
@@ -346,7 +350,7 @@ impl Feed {
     }
 
     /// whether the stream wants to play now (not paused / stopped, not at its end)
-    #[cfg_attr(target_os = "android", allow(dead_code))] // AAudio asks by calling back
+    #[cfg_attr(any(target_os = "android", target_vendor = "apple"), allow(dead_code))] // AAudio and Core Audio ask by calling back
     pub(crate) fn wants_device(&self) -> bool {
         self.core.want() == W_PLAY && !self.core.ended.load(Ordering::Acquire)
     }
@@ -406,6 +410,7 @@ impl Stream {
             ended: AtomicBool::new(false),
             server_id: AtomicU32::new(u32::MAX),
             test_change: AtomicBool::new(false),
+            renders: AtomicU64::new(0),
         });
         let name: String = if cfg.name.is_empty() { crate::vfs::app_id() } else { cfg.name.chars().filter(|&c| c != '\0').take(128).collect() };
         let dev = native::open(Feed::new(core.clone(), fill), &name)?;
@@ -568,13 +573,22 @@ impl Stream {
         self.core.server_id.load(Ordering::Relaxed)
     }
 
-    /// (tests) act as if the default device changed (Windows: reopen on the default device)
-    /// or the server went away (Linux: the connection is dropped and made anew); the stream
-    /// plays on, device_changes() counts it.  Elsewhere nothing happens.
+    /// (tests) act as if the default device changed (Windows: reopen on the default device;
+    /// macOS, iOS: the output unit made anew) or the server went away (Linux: the connection is
+    /// dropped and made anew); the stream plays on, device_changes() counts it.  Elsewhere
+    /// nothing happens.
     #[doc(hidden)]
     pub fn test_device_change(&self) {
         self.core.test_change.store(true, Ordering::Release);
         self.kick();
+    }
+
+    /// (tests) how often the platform asked this stream for frames: device callbacks (Android,
+    /// macOS, iOS), buffer top-ups (Windows, Linux), the browser worker's pumps; it stands
+    /// still while the device does not play (paused, stopped, at the end)
+    #[doc(hidden)]
+    pub fn renders(&self) -> u64 {
+        self.core.renders.load(Ordering::Relaxed)
     }
 }
 
@@ -898,6 +912,13 @@ pub fn play_gains(s: &Sound, left: f32, right: f32) -> Result<Voice, AudioError>
     Ok(Voice { ctl })
 }
 
+/// (tests) the state of play()'s mixer stream: None before the first sound, Ended after
+/// MIX_IDLE_MS of silence (the next play() opens a new stream)
+#[doc(hidden)]
+pub fn mixer_state() -> Option<State> {
+    MIXER.lock().as_ref().map(|m| m.stream.state())
+}
+
 /// play a WAV or Ogg Vorbis file once (see play; without `audio.output` the file is not read)
 pub fn play_file(path: &str) -> Result<Voice, AudioError> {
     if !crate::policy::audio_allowed() {
@@ -1090,7 +1111,11 @@ mod native;
 #[path = "android_audio.rs"]
 mod native;
 
-#[cfg(not(any(windows, target_os = "linux", target_arch = "wasm32", target_os = "android")))]
+#[cfg(target_vendor = "apple")]
+#[path = "apple_audio.rs"]
+mod native;
+
+#[cfg(not(any(windows, target_os = "linux", target_arch = "wasm32", target_os = "android", target_vendor = "apple")))]
 mod native {
     use super::{AudioError, Feed};
     pub(crate) struct Dev;

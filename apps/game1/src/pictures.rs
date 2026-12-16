@@ -16,6 +16,11 @@
 //   oben                    the whole map from above at a steep angle
 //   bild_1 ..               from the map's own viewpoints: a marker "@bild GRAD NICKEN" (the eye at the middle of its
 //                           box, looking GRAD left of -Z and NICKEN degrees up)
+//   wege                    the bots' ways from straight above (nav.rs): level links white, stairs yellow, ramps orange,
+//                           drops magenta with a point where they land; way points white, those of high places cyan
+//   spuren_allein           where eight bots, each alone in a room, went in a minute (every 0.1 s a dot: blue on the
+//                           ground, red 1 m or more above the lowest way point), over the ways
+//   spuren_kampf            the same for eight bots in one room that fight
 
 use alloc::format;
 use alloc::string::String;
@@ -24,7 +29,9 @@ use alloc::vec::Vec;
 
 use game::Vec3;
 use game1_core::map::{Map, SIDE_BLUE, SIDE_RED};
-use game1_core::rules::{PELLETS, W_RIFLE, W_SCATTER, ZOOM};
+use game1_core::nav::{HIGH, LINK_DROP, LINK_RAMP, LINK_STAIRS};
+use game1_core::rules::{PELLETS, RATE, W_RIFLE, W_SCATTER, ZOOM};
+use game1_core::sim::{Match, MatchConfig};
 use gpu::Device;
 
 use crate::look::{Pose, VmState};
@@ -54,10 +61,16 @@ impl Studio {
     }
 
     fn save(&mut self, name: &str, f: &Frame) {
+        self.save_over(name, f, &mut |_| {});
+    }
+
+    /// a picture with something drawn over it (into its RGBA bytes, SIZE)
+    fn save_over(&mut self, name: &str, f: &Frame, over: &mut dyn FnMut(&mut [u8])) {
         self.v.frame = f.clone();
         let (w, h) = SIZE;
         match self.off.frame(&self.dev, &mut self.v, true, true) {
-            Ok(Some(img)) => {
+            Ok(Some(mut img)) => {
+                over(&mut img);
                 let path = format!("{}/{}.png", self.dir, name);
                 if plat::write_file(&path, &img_png::encode(&img, w as usize, h as usize, w as usize * 4, false)) {
                     out(&format!("pictures: {}\n", path));
@@ -191,7 +204,7 @@ fn map_set(dev: &Device, map: Arc<Map>, dir: &str) -> u32 {
     let mut s = Studio { dev: dev.clone(), v, off, dir: String::from(dir), failed: 0 };
     // figures on every third way point at least 9 m from the eye (for the scale), half of them turned to the camera,
     // each with another weapon
-    let points = map.points.clone();
+    let points = map.nav.points.clone();
     let mut time = 10.0;
     let mut shot = |s: &mut Studio, name: &str, eye: Vec3, yaw: f64, pitch: f64, fov: f64| {
         time += 1.0;
@@ -229,7 +242,121 @@ fn map_set(dev: &Device, map: Arc<Map>, dir: &str) -> u32 {
         let pitch = m.tag().parse::<f64>().unwrap_or(0.0);
         shot(&mut s, &format!("bild_{}", k + 1), m.centre(), m.arg() * deg, pitch * deg, fov_100());
     }
+    ways(&mut s, &map);
     s.failed
+}
+
+/// a colour (r, g, b, alpha 0 ..= 255) over a pixel of a picture of SIZE as the offscreen view reads it back (b, g, r, a)
+fn blend(img: &mut [u8], x: i32, y: i32, rgba: [u8; 4]) {
+    let (w, h) = (SIZE.0 as i32, SIZE.1 as i32);
+    if x < 0 || y < 0 || x >= w || y >= h {
+        return;
+    }
+    let i = ((y * w + x) * 4) as usize;
+    let a = rgba[3] as u32;
+    for k in 0..3 {
+        img[i + k] = ((img[i + k] as u32 * (255 - a) + rgba[2 - k] as u32 * a) / 255) as u8;
+    }
+}
+
+/// a filled disc
+fn disc(img: &mut [u8], cx: f64, cy: f64, r: f64, rgba: [u8; 4]) {
+    let n = r as i32 + 1;
+    for dy in -n..=n {
+        for dx in -n..=n {
+            if (dx * dx + dy * dy) as f64 <= r * r {
+                blend(img, cx as i32 + dx, cy as i32 + dy, rgba);
+            }
+        }
+    }
+}
+
+/// a line of discs from a to b
+fn stroke(img: &mut [u8], a: (f64, f64), b: (f64, f64), r: f64, rgba: [u8; 4]) {
+    let len = physics::math::sqrt((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1));
+    let steps = (len / (r * 0.7).max(0.5)) as i32 + 1;
+    for k in 0..=steps {
+        let t = k as f64 / steps as f64;
+        disc(img, a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, r, rgba);
+    }
+}
+
+/// where a point of the world shows in a picture of SIZE taken with frame f (None: behind the camera)
+fn project(f: &Frame, p: Vec3) -> Option<(f64, f64)> {
+    let (w, h) = (SIZE.0 as f64, SIZE.1 as f64);
+    let (dir, right, up) = game::camera::basis(f.yaw, f.pitch);
+    let d = p - f.eye;
+    let z = d.dot(dir);
+    if z < 0.3 {
+        return None;
+    }
+    let t = physics::math::sin(f.fov * 0.5) / physics::math::cos(f.fov * 0.5);
+    Some((w * 0.5 * (1.0 + d.dot(right) / (z * t * (w / h))), h * 0.5 * (1.0 - d.dot(up) / (z * t))))
+}
+
+/// the bots' ways and where bots went (see the module header)
+fn ways(s: &mut Studio, map: &Arc<Map>) {
+    let nav = &map.nav;
+    let (lo, hi) = game1_core::map::bounds_of(&map.data.collision_soup().0);
+    let (cx, cz) = ((lo[0] + hi[0]) as f64 * 0.5, (lo[2] + hi[2]) as f64 * 0.5);
+    let (sx, sz) = ((hi[0] - lo[0]) as f64, (hi[2] - lo[2]) as f64);
+    let height = 100.0;
+    let ext = (sz * 0.5).max(sx * 0.5 * 9.0 / 16.0) + 2.0;
+    let f = Frame { eye: Vec3::new(cx, height, cz), yaw: 0.0, pitch: -core::f64::consts::FRAC_PI_2 + 0.002, fov: 2.0 * physics::math::atan2(ext, height), time: 50.0, ..Frame::default() };
+    let low = nav.points.iter().map(|p| p.y).fold(f64::INFINITY, f64::min);
+    let graph = |img: &mut [u8]| {
+        // the links: one way first (drops), then both ways
+        for (a, ls) in nav.links.iter().enumerate() {
+            for l in ls {
+                let (Some(pa), Some(pb)) = (project(&f, nav.points[a]), project(&f, nav.points[l.to])) else { continue };
+                let colour = match l.kind {
+                    LINK_STAIRS => [255, 212, 0, 255],
+                    LINK_RAMP => [255, 128, 0, 255],
+                    LINK_DROP => [255, 0, 255, 210],
+                    _ => [255, 255, 255, 120],
+                };
+                stroke(img, pa, pb, if l.kind == LINK_DROP { 1.2 } else { 1.6 }, colour);
+                if l.kind == LINK_DROP {
+                    // (where it lands: a point a little before the lower way point)
+                    let t = 0.85;
+                    disc(img, pa.0 + (pb.0 - pa.0) * t, pa.1 + (pb.1 - pa.1) * t, 3.0, colour);
+                }
+            }
+        }
+        for (k, p) in nav.points.iter().enumerate() {
+            let Some(q) = project(&f, *p) else { continue };
+            if nav.high(k) {
+                disc(img, q.0, q.1, 7.0, [0, 0, 0, 255]);
+                disc(img, q.0, q.1, 5.0, [0, 230, 255, 255]);
+            } else {
+                disc(img, q.0, q.1, 4.5, [0, 0, 0, 255]);
+                disc(img, q.0, q.1, 3.0, [255, 255, 255, 255]);
+            }
+        }
+    };
+    s.save_over("wege", &f, &mut |img| graph(img));
+    // where bots went in a minute: each alone, and eight that fight
+    for (name, rooms) in [("spuren_allein", (0..8u64).map(|k| (1usize, 31 + k)).collect::<Vec<_>>()), ("spuren_kampf", alloc::vec![(8usize, 31u64)])] {
+        let mut trail: Vec<Vec3> = Vec::new();
+        for (bots, seed) in rooms {
+            let mut m = Match::new(MatchConfig { bots, seed, ..MatchConfig::default() }, map.clone());
+            for t in 1..=60 * RATE {
+                game::net::server::RoomSim::step(&mut m, t, 1.0 / RATE as f64, &[]);
+                if t % 6 == 0 {
+                    trail.extend(m.figures().values().filter(|f| !f.state.dead()).map(|f| f.state.feet()));
+                }
+            }
+        }
+        s.save_over(name, &f, &mut |img| {
+            graph(img);
+            for p in &trail {
+                if let Some(q) = project(&f, *p) {
+                    let colour = if p.y - low >= HIGH { [230, 30, 30, 255] } else { [30, 90, 255, 200] };
+                    disc(img, q.0, q.1, 2.2, colour);
+                }
+            }
+        });
+    }
 }
 
 /// `game1 --map-pictures DIR [FILE.g1m ...]` -> exit code

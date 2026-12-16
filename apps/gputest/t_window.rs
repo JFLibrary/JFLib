@@ -112,6 +112,18 @@ pub fn open_window(t: &mut T) -> Option<i32> {
     Some(w)
 }
 
+/// minimise (min) or restore window w; a test on a desktop in use (jfgui_TEST_NOACTIVATE) does both
+/// without activating anything (Windows: SW_SHOWMINNOACTIVE / SW_SHOWNOACTIVATE; SW_MINIMIZE hands
+/// the keyboard to the next window, SW_RESTORE takes it)
+fn minimise(w: i32, min: bool) {
+    #[cfg(windows)]
+    if plat::env("jfgui_TEST_NOACTIVATE").is_some() {
+        plat::win_test(plat::WT_SHOW, w, [if min { 7 } else { 4 }, 0, 0, 0]);
+        return;
+    }
+    plat::win_cmd(w, if min { WCMD_MINIMIZE } else { WCMD_RESTORE });
+}
+
 fn near(a: [u8; 4], b: [u8; 4]) -> bool {
     a.iter().zip(b.iter()).all(|(x, y)| (*x as i32 - *y as i32).abs() <= 1)
 }
@@ -196,13 +208,13 @@ fn window_checks(t: &mut T, g: &crate::Gpu, w: i32) -> Option<()> {
         }
     }
     // minimise / restore
-    plat::win_cmd(w, WCMD_MINIMIZE);
+    minimise(w, true);
     let min = pump_until(2000, || plat::win_state(w) & WST_MINIMIZED != 0);
     t.ok(min, "window minimised");
     let r = sc.acquire();
     t.ok(matches!(r, Ok(None)), "minimised: acquire = Ok(None)");
     drop(r);
-    plat::win_cmd(w, WCMD_RESTORE);
+    minimise(w, false);
     let wayland = cfg!(not(windows)) && platform_wayland();
     let back = pump_until(if wayland { 200 } else { 2000 }, || plat::win_state(w) & WST_MINIMIZED == 0);
     pump(100);

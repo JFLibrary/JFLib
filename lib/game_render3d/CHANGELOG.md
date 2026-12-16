@@ -8,6 +8,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- `Figure` and `FigurePart` (G7i): a figure of rigid parts on an anim skeleton, its parts render3d instances moved by the posed bones (`part_transform`, `placement`, `FigureStats`)
+- `SkinnedFigure` (G7i, game 2 wave 2a): lib/anim's skeleton drives render3d's GPU skinning; the parts of a skinned figure (`SkinnedPart`), their joints from a pose each frame (inverse binds as render3d takes them)
+- (game 2 wave 3a) `cells::CellScene` (a streamed cell's meshes, instances and KTX2 textures in a render3d scene, at most `TEXTURES_PER_UPDATE` textures per update), `follow` (the scene origin after the cells' Origin), `KtxTexture`, `KtxTextureRgba`, `material_desc`, `sampling`
+- (game 2 wave 4b) a streamed cell's levels of detail: `cells::CellLods` (beside each cell file: `path`, `encode`, `decode`, checked when read) and `CellLodsAsset`, `CellScene::set_lods(on)` (off by default), `cell_meshes(id)`; `CellScene::set_bytes_per_update(bytes)` (texture uploads spread over frames by size) and `reserve_textures(renderer, size)`
+- (game 2 before wave 5, S22) `CellScene::set_mesh_bytes_per_update(bytes)`: a cell's meshes go up over several updates within a byte budget (one mesh always goes), the cell goes into the scene whole with its last mesh; `mesh_bytes(&CellMesh)`, `CellScene::meshes_up(id)`, `CellScene::reserve_meshes(&mut Renderer, cells)` (room in the mesh pools for the largest cells first), `CellScene::set_drop_off_thread(on)` (textures and levels no cell needs freed on a worker); `CellSceneStats::meshes_up`, `mesh_bytes_up`, `uploading`; `cell_meshes` stays empty for a cell that is not shown
+- (game 2 before wave 5, S31) `CellScene::set_free_uploaded(on)` and `CellScene::release_meshes(&mut Streamer)`: a texture's file goes once it is up, the meshes of the cells in the scene leave the CPU (a cell shown again reads its file anew); off by default
+- (game 2 before wave 5, S33) `CellScene::set_state`, `replace_world` and `swap`: a world baked anew while it is drawn -- textures and materials the new pack still has stay on the GPU under their new numbers, a changed cell takes the old one's place in one update once its textures, levels and meshes are up; `swapping()`, `held()`
+- (game 2 wave 5) `horizon::Horizon`: a streamed world near and far -- full detail in small cells around the eye, stand-ins for everything, all of them always there; a near cell and its stand-in change places within one frame, out of the camera's view or once it is near (`Eye`, `before`, `after`, `set_proxies`: stand-ins that cast into the last cascade). `CellScene::set_hold`, `complete`, `let_in` (cells wait for their moment), `set_out`, `set_role`, `set_views`, `placing`
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.

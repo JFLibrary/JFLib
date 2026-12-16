@@ -1,0 +1,502 @@
+// Der Boden der Stadt aus dem Plan (Spiel 2, Welle 4c, GameCAD GC6): je Zelle von 128 m die Flächen, die GameCAD
+// ableitet (citymap.jfs: ground), als Platten auf ihren Höhen, die Bordsteine mit Rinne und Gullys an den Kanten der
+// Fahrbahnen und Plätze (ground_lines: kerb), die Ufermauern (bank), das Wasser des Flusses über seinem Bett.  Die Flächen
+// einer Zelle überdecken sich nicht und füllen sie.
+//
+// Höhen: Fahrbahn und Platz (road, plaza) oben bei y = -0.15, alles andere (Gehweg, Gasse, Weg, Platz ohne Straße, Hof,
+// Grün, Gleise, Land) bei y = 0; das Wasser 2 m unter dem Gehweg, die Sohle 3,4 m.  Das Gelände kommt mit GC5: bis
+// dahin ist die Stadt flach, der Fluss in sie eingeschnitten.
+//
+// Profile von Bordstein und Rinne wie strassen.jfs (Welle 3b): der Bordstein liegt im Gehweg an der Kante der
+// Fahrbahn, die Rinne davor auf der Fahrbahn.
+//
+// Das Pflaster folgt seinem Weg (Welle 5, Nutzer vom 15.12.2026): Fahrbahnen und Gassen liegen in Reihen quer zu ihrer
+// Richtung, von Bordstein zu Bordstein, und drehen sich mit jeder Biegung; an einer Kreuzung läuft die größere Straße durch, die
+// andere endet an ihrer Kante.  Plätze haben Reihen aus Kleinpflaster, darin die Straßenbahn auf einem Streifen aus Großpflaster;
+// Gehwege Platten in Bahnen längs, Rinnen drei Reihen Steine, Bordsteine ihre Fugen.  Die Wege kommen aus dem Plan (wege(): ihre
+// Achsen und Breiten) und stehen im Auftrag der Zelle (geplant()).
+//
+// Dafür liegt über jeder Platte solcher Flächen ihr Belag (Teile "belag *", geom.paving): nur die Oberseite, einen halben
+// Millimeter höher, nur im Bild.  Die Platte selbst (Material nur_stoss, unsichtbar) ist das, worauf man geht und fährt: sie ist
+// Dreieck für Dreieck dieselbe wie vorher (modeltool zellkern.rs: ONLY_COLLISION, ONLY_PICTURE).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let st = import("strassen.jfs")
+
+let TIEF = 0.15           // die Fahrbahn unter dem Gehweg
+let BS = 0.2              // Bordstein
+let KANTE = 0.008         // (nach Welle 4) so weit steht seine Oberkante über dem Gehweg
+let RI = 0.42             // Rinne
+let GULLY = 18.0          // Abstand der Gullys
+let WASSER = -2.0         // der Wasserspiegel
+let BETT = -3.4           // die Sohle
+let MAUER = 0.6           // die Ufermauer
+let UEBER = 0.0005        // (Welle 5) so weit liegt der Belag über seiner Platte
+let GLEIS = 1.75          // der Streifen der Straßenbahn auf einem Platz: halbe Breite
+
+// die Regeln der Passung: alle Böden liegen an- und ineinander wie die Platten von strassen.jfs; die Ufermauer steht im
+// Boden an ihrer Seite, das Wasser an ihr, die Sohle unter ihr
+let BOEDEN = ["gehweg", "bordstein", "fahrbahn", "platz", "rinne", "gully", "hof", "gasse", "pfad", "gruen", "land", "gleisbett", "ufermauer",
+              "uferkante", "flussbett", "wasser fluss", "bankett"]
+model.allow(BOEDEN, BOEDEN)
+// (Welle 5) der Belag liegt auf seiner Platte: was auf ihr steht, steht auch in ihm, und er schwebt nicht
+model.sheet(["belag *"])
+model.allow("belag *", "*")
+model.exempt("belag *", ["free_end", "floats", "hidden", "coincident", "open", "penetrates"])
+model.exempt(BOEDEN, ["hidden", "coincident"])
+// eine Platte des Bodens, die schmal ausläuft (eine Gasse zwischen zwei Höfen), ist kein Stab, der frei endet
+model.exempt(BOEDEN, "free_end")
+// was auf dem Boden steht, steht 2 cm in ihm (die unterste Stufe, Prellsteine, die Füße der Masten, Laternen, Möbel,
+// Bäume), auf jeder Art von Boden
+model.allow(["stufe", "prellstein", "mast fuss", "haltestelle pfosten", "* stamm", "bogenlampe fuss", "brunnen stufe", "litfass fuss",
+             "pumpe sockel", "bank gestell", "denkmal stufe", "sockel", "laterne *"], BOEDEN, 0.021)
+// (auf dem Bordstein, der 8 mm höher liegt, 2,8 cm)
+model.allow(["stufe", "prellstein", "mast fuss", "haltestelle pfosten", "* stamm", "bogenlampe fuss", "brunnen stufe", "litfass fuss",
+             "pumpe sockel", "bank gestell", "denkmal stufe", "sockel", "laterne *"], "bordstein", 0.03)
+
+/// Material und Name des Teils einer Fläche nach Art und Belag (weiler: die Zelle liegt in einem Weiler: die Höfe aus
+/// gestampfter Erde, der Rand der Dorfstraße aus Kies)
+fn _wie(a, weiler = false) {
+  let k = a.kind
+  let s = a.surface
+  let belag = fn(cobble, sonst) { return s == "cobble" ? cobble : (s == "gravel" ? "kies" : (s == "earth" ? "erde" : sonst)) }
+  if k == "road" { return {mat: belag("pflaster", "pflaster"), name: "fahrbahn", oben: -TIEF, dicke: 0.2} }
+  if k == "plaza" { return {mat: belag("marktpflaster", "pflaster"), name: "platz", oben: -TIEF, dicke: 0.2} }
+  if k == "walk" { return {mat: weiler ? "kies" : "gehweg", name: "gehweg", oben: 0.0, dicke: TIEF} }
+  if k == "lane" { return {mat: belag("katzenkopf", "pflaster"), name: "gasse", oben: 0.0, dicke: TIEF} }
+  if k == "path" { return {mat: belag("katzenkopf", "kies"), name: "pfad", oben: 0.0, dicke: TIEF} }
+  if k == "square" { return {mat: belag("marktpflaster", "pflaster"), name: "platz", oben: 0.0, dicke: TIEF} }
+  if k == "yard" { return {mat: weiler ? "erde" : "hofpflaster", name: "hof", oben: 0.0, dicke: TIEF} }
+  if k == "green" {
+    let m = s == "park" || s == "garden" || s == "cemetery" ? "rasen" : (s == "field" ? "erde" : (s == "farmyard" ? "kies" : "wiese"))
+    return {mat: m, name: "gruen", oben: 0.0, dicke: TIEF}
+  }
+  if k == "rail" { return {mat: "schotter", name: "gleisbett", oben: 0.0, dicke: TIEF} }
+  if k == "water" { return nil }
+  return {mat: "wiese", name: "land", oben: 0.0, dicke: TIEF}
+}
+
+/// (Welle 5) die Wege des Plans, denen ein Belag folgt, die wichtigsten zuerst (an Kreuzungen laufen sie durch): {art ("strasse",
+/// "gasse", "gleis", "platz"), punkte, breite (Fahrbahn oder Gasse), ganz (mit Gehwegen), radius}; ein Platz: seine
+/// Richtung (die Straßenbahn, die ihn kreuzt, sonst seine längste Seite durch seine Mitte) und sein Ring
+fn wege(plan) {
+  let out = []
+  let rang = fn(a, b) { return a.width != b.width ? b.width - a.width : a.id - b.id }
+  let strassen = [w for w in plan.streets]
+  strassen.sort(fn(a, b) { return (a.class == "main") != (b.class == "main") ? (a.class == "main" ? -1 : 1) : rang(a, b) })
+  for w in strassen { out.push({art: "strasse", punkte: w.points, breite: w.width, ganz: w.full_width, radius: w.radius}) }
+  let gassen = [w for w in plan.lanes]
+  gassen.sort(rang)
+  for w in gassen { out.push({art: "gasse", punkte: w.points, breite: w.width, ganz: w.width, radius: w.radius}) }
+  for w in plan.paths { out.push({art: "gasse", punkte: w.points, breite: w.width, ganz: w.width, radius: w.radius}) }
+  for w in plan.trams { out.push({art: "gleis", punkte: w.points, breite: 2 * GLEIS, ganz: 2 * GLEIS, radius: 0.0}) }
+  for s in plan.squares {
+    let achse = nil
+    for w in plan.trams {
+      if achse == nil && len([p for p in w.points if im_ring(s.ring, p[0], p[1])]) > 0 { achse = w.points }
+      // (eine Bahn, die ihn kreuzt, ohne dort einen Punkt zu haben)
+      for k in 0..(len(w.points) - 1) {
+        let a = w.points[k]
+        let b = w.points[k + 1]
+        if achse == nil && im_ring(s.ring, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) { achse = [a, b] }
+      }
+    }
+    if achse == nil {
+      let n = len(s.ring)
+      let mx = 0.0
+      let mz = 0.0
+      let lang = 0.0
+      let d = [1.0, 0.0]
+      for k in 0..n {
+        let a = s.ring[k]
+        let b = s.ring[(k + 1) % n]
+        mx += a[0] / n
+        mz += a[1] / n
+        let l = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+        if l > lang {
+          lang = l
+          d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+        }
+      }
+      achse = [[mx - 20 * d[0], mz - 20 * d[1]], [mx + 20 * d[0], mz + 20 * d[1]]]
+    }
+    out.push({art: "platz", punkte: achse, ring: s.ring, breite: 0.0, ganz: 0.0, radius: 0.0})
+  }
+  return out
+}
+
+/// die Wege, die der Zelle näher als 25 m kommen (nur sie stehen in ihrem Auftrag)
+fn _wege_der(zelle, alle, seite) {
+  let x0 = zelle[0] * seite - 25.0
+  let z0 = zelle[1] * seite - 25.0
+  let x1 = x0 + seite + 50.0
+  let z1 = z0 + seite + 50.0
+  let nah = fn(p) {
+    let n = len(p)
+    for k in 0..(n - 1) {
+      let a = p[k]
+      let b = p[k + 1]
+      if math.max(a[0], b[0]) > x0 && math.min(a[0], b[0]) < x1 && math.max(a[1], b[1]) > z0 && math.min(a[1], b[1]) < z1 { return true }
+    }
+    return false
+  }
+  return [w for w in alle if nah(w.ring ?? w.punkte)]
+}
+
+/// Der Belag einer Fläche nach ihrer Art: Teile [{m, mat, name}] über ihrer Platte (ringe: ihre Umrisse), nil: sie behält den ihrer
+/// Platte (Kies, Erde, Höfe, Grün, Land)
+fn belag_teile(a, ringe, wege, w) {
+  let k = a.kind
+  if w.mat == "kies" || w.mat == "erde" { return nil }
+  let von = fn(art, halb) { return [{points: w.punkte, half: halb(w)} for w in wege if w.art == art] }
+  let y = w.oben + UEBER
+  let reihen = {tile: 3.2, rows: true}
+  if k == "road" {
+    let st = von("strasse", fn(w) { return w.breite / 2 + 0.02 })
+    if len(st) == 0 { return nil }
+    // (die Rundungen der Ecken gehen mit der Straße, zu der sie gehören)
+    for w in von("strasse", fn(w) { return w.breite / 2 + w.radius + 3.0 }) { st.push(w) }
+    return [ht.teil(geom.paving(ringe, st, y, reihen), "strassenpflaster", "belag fahrbahn")]
+  }
+  if k == "lane" {
+    let ga = von("gasse", fn(w) { return w.breite / 2 + 0.02 })
+    if len(ga) == 0 { return nil }
+    for w in von("gasse", fn(w) { return w.breite / 2 + w.radius + 3.0 }) { ga.push(w) }
+    return [ht.teil(geom.paving(ringe, ga, y, reihen), "gassenpflaster", "belag gasse")]
+  }
+  if k == "path" {
+    let ga = von("gasse", fn(w) { return w.breite / 2 + 3.0 })
+    if len(ga) == 0 { return nil }
+    return [ht.teil(geom.paving(ringe, ga, y, reihen), "gassenpflaster", "belag pfad")]
+  }
+  if k == "walk" {
+    let st = von("strasse", fn(w) { return w.ganz / 2 + 0.3 })
+    // (um einen Platz läuft der Gehweg mit seinem Rand)
+    for w in wege {
+      if w.art == "platz" {
+        let r = [p for p in w.ring]
+        r.push(w.ring[0])
+        st.push({points: r, half: 6.0})
+      }
+    }
+    for w in von("strasse", fn(w) { return w.ganz / 2 + w.radius + 4.0 }) { st.push(w) }
+    for w in von("gasse", fn(w) { return w.breite / 2 + 6.0 }) { st.push(w) }
+    if len(st) == 0 { return nil }
+    return [ht.teil(geom.paving(ringe, st, y, {tile: 4.0}), "gehwegplatten", "belag gehweg")]
+  }
+  if k == "plaza" || k == "square" {
+    // die Richtung des Platzes, zu dem die Fläche gehört (der erste, in dem einer ihrer Punkte liegt, sonst der nächste der Zelle)
+    let platz = nil
+    for w in wege {
+      if w.art == "platz" && platz == nil && len([p for p in ringe[0] if im_ring(w.ring, p[0], p[1])]) > 0 { platz = w }
+    }
+    for w in wege { if w.art == "platz" && platz == nil { platz = w } }
+    if platz == nil { return nil }
+    let gl = von("gleis", fn(w) { return GLEIS })
+    let t = []
+    if len(gl) > 0 {
+      let m = geom.paving(ringe, gl, y, {tile: 3.2, rows: true, only: true})
+      if m.tris > 0 { t.push(ht.teil(m, "strassenpflaster", "belag gleis")) }
+    }
+    t.push(ht.teil(geom.paving(ringe, [{points: platz.punkte, half: 1000.0, on: true}], y, {tile: 2.8, rows: true, without: gl}), "kleinpflaster", "belag platz"))
+    return t
+  }
+  return nil
+}
+
+/// eine Platte aus Ringen [[x, z], ..] (äußere und Löcher): oben bei y = oben, dicke stark
+fn platte(ringe, oben, dicke) {
+  return geom.region(ringe, dicke).rotate_x(90).move(0, oben, 0)
+}
+
+/// die Fläche eines Rings in den Zahlen von x und z (äußere Ringe des Exports negativ, Löcher positiv)
+fn _flaeche(r) {
+  let a = 0.0
+  let n = len(r)
+  for i in 0..n {
+    let q = r[(i + 1) % n]
+    a += r[i][0] * q[1] - q[0] * r[i][1]
+  }
+  return a / 2
+}
+
+/// ob (x, z) im Ring p [[x, z], ..] liegt (gerade oder ungerade)
+fn im_ring(p, x, z) {
+  let innen = false
+  let n = len(p)
+  for i in 0..n {
+    let a = p[i]
+    let b = p[(i + 1) % n]
+    if (a[1] > z) != (b[1] > z) {
+      let xs = a[0] + (z - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+      if xs > x { innen = !innen }
+    }
+  }
+  return innen
+}
+
+/// die Ringe einer Fläche in Gruppen: je äußerer Ring mit seinen Löchern (jede Gruppe eine eigene Platte: zwei Stücke,
+/// die sich an einer Kante oder Ecke berühren, werden so keine Kante mit vier Flächen)
+fn gruppen(ringe) {
+  let aussen = []
+  let loecher = []
+  for r in ringe {
+    if _flaeche(r) < 0 { aussen.push([r]) } else { loecher.push(r) }
+  }
+  for h in loecher {
+    let drin = false
+    for g in aussen {
+      if !drin && im_ring(g[0], h[0][0], h[0][1]) {
+        g.push(h)
+        drin = true
+      }
+    }
+  }
+  return aussen
+}
+
+/// Punkte entlang eines Linienzugs alle abstand Meter, die Enden frei: [[x, z, Grad]]
+fn entlang(p, abstand, rand) {
+  let out = []
+  let s0 = rand
+  let gesamt = 0.0
+  let k = 0
+  while k < len(p) - 1 {
+    let a = p[k]
+    let b = p[k + 1]
+    let L = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    while s0 <= gesamt + L && L > 1.5 {
+      let t = (s0 - gesamt) / L
+      if t * L > 0.5 && (1 - t) * L > 0.5 {
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / math.pi])
+      }
+      s0 += abstand
+    }
+    if s0 < gesamt + L { s0 = gesamt + L }
+    gesamt += L
+    k += 1
+  }
+  return out
+}
+
+/// ein Linienzug umgekehrt als Pfad auf der Höhe y: die Fläche, die links von ihm lag, liegt dann rechts (das +x des
+/// Profils einer Sweep)
+fn _pfad(p, y) {
+  let q = [[a[0], y, a[1]] for a in p]
+  q.reverse()
+  return q
+}
+
+/// Die Flächen einer Zelle als Platten: Teile [{m, mat, name}]; weiler: die Zelle liegt in einem Weiler; einrasten (vor Welle
+/// 5, S31): die Punkte der Ringe auf den Grenzen der Zellen so, wie die Nachbarzelle sie hat (einrasten): die Oberseiten
+/// zweier Zellen treffen sich an der Grenze Punkt für Punkt.  Die Seitenflächen dort nimmt der Bäcker aus der Kollision
+/// (modeltool --zellen --grenzen-offen): dann ist eine Kante an der Grenze eine Kante zweier Dreiecke, die die Kollision flach
+/// nennt (mit den Seitenflächen waren es vier, rund 80 % der Kanten an den Grenzen waren aktiv)
+fn flaechen(cell, weiler = false, einrasten_an = false) {
+  let t = []
+  for a in cell.flaechen {
+    let w = _wie(a, weiler)
+    let ringe = einrasten_an ? [r for r in [einrasten(q, cell.grenzpunkte) for q in a.rings] if len(r) >= 3] : a.rings
+    if len(ringe) == 0 {
+      // (nichts)
+    } else if w != nil {
+      for g in gruppen(ringe) {
+        let b = belag_teile(a, g, cell.wege ?? [], w)
+        t.push(ht.teil(platte(g, w.oben, w.dicke).uv(1), b == nil ? w.mat : "nur_stoss", w.name))
+        for q in b ?? [] { t.push(q) }
+      }
+    } else {
+      // das Wasser: der Spiegel und die Sohle (aus Steinen)
+      for g in gruppen(ringe) {
+        t.push(ht.teil(platte(g, WASSER, 0.04).uv(3), "flusswasser", "wasser fluss"))
+        t.push(ht.teil(platte(g, BETT, 0.25).uv(1.5), "flussbett", "flussbett"))
+      }
+    }
+  }
+  return t
+}
+
+/// Die Kanten einer Zelle: Bordsteine mit Rinne und Gullys (kerb, die Fahrbahn links der Linie), Ufermauern mit einer
+/// Kante aus Sandstein (bank, das Wasser links).  Teile
+/// die Stücke des Zugs p, die nicht unter einer der Brücken liegen (ihre Achse a b, ihre Breite): dort stehen ihre
+/// Widerlager, die Fahrbahn läuft über das Ufer
+fn _ohne_bruecken(p, bruecken) {
+  let out = []
+  let cur = []
+  for i in 0..(len(p) - 1) {
+    let mx = (p[i][0] + p[i + 1][0]) / 2
+    let mz = (p[i][1] + p[i + 1][1]) / 2
+    let unter = false
+    for br in bruecken {
+      let dx = br.b[0] - br.a[0]
+      let dz = br.b[1] - br.a[1]
+      let l2 = dx * dx + dz * dz
+      let t = ((mx - br.a[0]) * dx + (mz - br.a[1]) * dz) / l2
+      let qx = br.a[0] + dx * t - mx
+      let qz = br.a[1] + dz * t - mz
+      let hb = br.width / 2 + 0.3
+      if t > 0 && t < 1 && qx * qx + qz * qz < hb * hb { unter = true }
+    }
+    if unter {
+      if len(cur) > 1 { out.push(cur) }
+      cur = []
+    } else {
+      if len(cur) == 0 { cur.push(p[i]) }
+      cur.push(p[i + 1])
+    }
+  }
+  if len(cur) > 1 { out.push(cur) }
+  return out
+}
+
+/// Bordsteine, Rinnen, Gullys und Ufermauern einer Zelle (unter den Brücken der Liste keine Ufermauer); weiler: statt der
+/// Bordsteine ein Bankett aus Erde, das schräg von der Fahrbahn zum Rand hinaufführt (eine Dorfstraße aus Kies hat keine
+/// Bordsteine, Rinnen und Gullys)
+fn kanten(cell, bruecken = [], weiler = false) {
+  let bord = []
+  let rinne = []
+  let gullys = []
+  let mauern = []
+  let kronen = []
+  for l in cell.linien {
+    if len(l.points) < 2 { continue }
+    let p = l.closed ? [q for q in l.points] : l.points
+    if l.closed { p.push(l.points[0]) }
+    if l.kind == "kerb" && weiler {
+      bord.push(geom.sweep([[-0.02, -TIEF - 0.02], [0.62, -TIEF - 0.02], [0.62, -TIEF + 0.005], [-0.02, 0.005]], _pfad(p, 0), false, 20))
+    } else if l.kind == "kerb" {
+      // umgekehrt: die Fahrbahn rechts (+x des Profils); der Bordstein im Gehweg, oben gefast zur Fahrbahn, die Rinne davor
+      let pf = _pfad(p, 0)
+      // (nach Welle 4: die Oberkante 8 mm über dem Gehweg; bündig mit ihm gewannen beide Flächen abwechselnd die Tiefe.  Die
+      // Fase flach, 6 mm auf 3 cm (11 Grad): die Figur sucht beim Steigen 2 cm hinter der Kante begehbaren Boden, eine Fase
+      // von 45 Grad ist steiler als ihre 40 und hielt sie auf dem Markt fest (game2 --check welt); die Stirn reicht bis 2 mm
+      // über den Gehweg, so steht sein Rand nirgends aus der Fase)
+      // (Welle 5) ihre UV laufen mit der Kante: die Fugen der Bordsteine quer, in der Rinne drei Reihen Steine längs (das Pflaster
+      // hat 18 Reihen auf 3,2 m, hier sind es 3 auf 42 cm)
+      let weg = [[q[0], q[2]] for q in pf]
+      bord.push(geom.sweep([[-BS, -TIEF - 0.12], [0, -TIEF - 0.12], [0, KANTE - 0.006], [-0.03, KANTE], [-BS, KANTE]], pf, false, 20).uv_path(weg, {tile: 4.0}))
+      rinne.push(geom.sweep([[0, -TIEF - 0.1], [RI, -TIEF - 0.1], [RI, -TIEF + 0.004], [0, -TIEF + 0.004]], pf, false, 30).uv_path(weg, {tile: 3.2, across: (RI / 3) / (3.2 / 18)}))
+      // die Gullys auf der Rinne: ihre Mitte RI / 2 rechts des umgekehrten Zugs (links der Linie)
+      for q in entlang(p, GULLY, GULLY / 2) {
+        // links der Richtung (dx, dz): (dz, -dx)
+        let lx = math.sin_deg(q[2])
+        let lz = -math.cos_deg(q[2])
+        gullys.push(st.gully(q[0] + lx * RI / 2, q[1] + lz * RI / 2, q[2]))
+      }
+    } else if l.kind == "bank" {
+      // das Wasser liegt links der Linie, umgekehrt rechts: die Mauer links des umgekehrten Zugs (-x), von der Sohle bis
+      // 2 cm unter den Boden, darauf eine Kante aus Sandstein, 6 cm über dem Wasser vorstehend
+      for z in l.stuecke ?? _ohne_bruecken(p, bruecken) {
+        let pf = _pfad(z, 0)
+        mauern.push(geom.sweep([[-MAUER, BETT - 0.25], [0, BETT - 0.25], [0, -0.02], [-MAUER, -0.02]], pf, false, 25))
+        kronen.push(geom.sweep([[-0.45, -0.02], [0.06, -0.02], [0.06, 0.09], [0.03, 0.12], [-0.45, 0.12]], pf, false, 25))
+      }
+    }
+  }
+  let t = []
+  if len(bord) > 0 && weiler {
+    t.push(ht.teil(geom.merge(bord).uv(1), "erde", "bankett"))
+  } else if len(bord) > 0 {
+    t.push(ht.teil(geom.merge(bord), "bordstein", "bordstein"))
+    t.push(ht.teil(geom.merge(rinne), "strassenpflaster", "rinne"))
+  }
+  if len(gullys) > 0 { t.push(ht.teil(geom.merge(gullys), "gusseisen", "gully")) }
+  if len(mauern) > 0 {
+    t.push(ht.teil(geom.merge(mauern).uv(1), "quader", "ufermauer"))
+    t.push(ht.teil(geom.merge(kronen).uv(1), "sandstein", "uferkante"))
+  }
+  return t
+}
+
+/// die Flächen und Linien des Plans nach Zellen: {"i,k": {zelle: [i, k], flaechen: [..], linien: [..], grenzpunkte: ..}}
+/// ((vor Welle 5, S31) grenzpunkte: die Punkte auf den Grenzen der Zellen, _grenzpunkte, für alle Zellen dieselben)
+fn nach_zellen(plan) {
+  let z = {}
+  let gp = _grenzpunkte(plan)
+  let hol = fn(c) {
+    let k = "${c[0]},${c[1]}"
+    let e = z[k] ?? {zelle: c, flaechen: [], linien: [], grenzpunkte: gp}
+    z[k] = e
+    return e
+  }
+  for a in plan.ground { hol(a.cell).flaechen.push(a) }
+  for l in plan.ground_lines { hol(l.cell).linien.push(l) }
+  return z
+}
+
+/// (vor Welle 5, S31) die Punkte der Flächen auf den Grenzen der Zellen, je Grenzlinie in Gruppen: Punkte, die höchstens
+/// 3 mm nach dem vorigen liegen, sind einer, der kleinste der Gruppe (der Export rundet einen Schnittpunkt mit der Grenze in
+/// jeder Zelle für sich auf Millimeter: 2,863 in der einen, 2,864 in der anderen; die Oberseiten der Platten träfen sich dort
+/// nicht in einer Kante, ein Splitter von 1 mm bliebe für die Kollision aktiv): {zelle, linien: {"x:-384": {"2.864": 2.863, ..}}}
+fn _grenzpunkte(plan) {
+  let zelle = plan.town.cell
+  let auf = fn(v) { return math.floor(v / zelle) * zelle == v }
+  let werte = {}
+  let dazu = fn(k, v) {
+    let l = werte[k] ?? []
+    l.push(v)
+    werte[k] = l
+  }
+  for a in plan.ground {
+    for r in a.rings {
+      for p in r {
+        if auf(p[0]) { dazu("x:${p[0]}", p[1]) }
+        if auf(p[1]) { dazu("z:${p[1]}", p[0]) }
+      }
+    }
+  }
+  let linien = {}
+  for k in werte.keys() {
+    let l = werte[k]
+    l.sort()
+    let m = {}
+    let start = l[0]
+    let vor = l[0]
+    for v in l {
+      if v - vor > 0.003 { start = v }
+      m["${v}"] = start
+      vor = v
+    }
+    linien[k] = m
+  }
+  return {zelle: zelle, linien: linien}
+}
+
+/// (vor Welle 5, S31) ein Ring [[x, z], ..] mit seinen Punkten auf den Grenzen der Zellen eingerastet (_grenzpunkte), doppelte
+/// Punkte hintereinander entfernt
+fn einrasten(r, gp) {
+  let auf = fn(v) { return math.floor(v / gp.zelle) * gp.zelle == v }
+  let out = []
+  for p in r {
+    let q = p
+    if auf(p[0]) && !auf(p[1]) {
+      let m = gp.linien["x:${p[0]}"]
+      if m != nil && m["${p[1]}"] != nil { q = [p[0], m["${p[1]}"]] }
+    } else if auf(p[1]) && !auf(p[0]) {
+      let m = gp.linien["z:${p[1]}"]
+      if m != nil && m["${p[0]}"] != nil { q = [m["${p[0]}"], p[1]] }
+    }
+    if len(out) == 0 || out[len(out) - 1][0] != q[0] || out[len(out) - 1][1] != q[1] { out.push(q) }
+  }
+  while len(out) > 1 && out[0][0] == out[len(out) - 1][0] && out[0][1] == out[len(out) - 1][1] { out.pop() }
+  return out
+}
+
+/// (vor Welle 5, S33) eine Zelle aus nach_zellen() als Auftrag, der für flaechen() und kanten() alles sagt: die Ringe schon eingerastet,
+/// die Ufer schon in Stücken ohne die Brücken; alle_wege: die Wege des Plans (wege()), von denen die der Zelle im Auftrag stehen
+fn geplant(cell, bruecken, alle_wege = []) {
+  let fl = [{kind: a.kind, surface: a.surface, rings: [r for r in [einrasten(q, cell.grenzpunkte) for q in a.rings] if len(r) >= 3]} for a in cell.flaechen]
+  let li = []
+  for l in cell.linien {
+    let e = {kind: l.kind, closed: l.closed, points: l.points}
+    if l.kind == "bank" && len(l.points) >= 2 {
+      let p = [q for q in l.points]
+      if l.closed { p.push(l.points[0]) }
+      e.stuecke = _ohne_bruecken(p, bruecken)
+    }
+    li.push(e)
+  }
+  let e = {zelle: cell.zelle, flaechen: fl, linien: li}
+  if len(alle_wege) > 0 { e.wege = _wege_der(cell.zelle, alle_wege, cell.grenzpunkte.zelle) }
+  return e
+}

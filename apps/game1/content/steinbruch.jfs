@@ -115,15 +115,24 @@ for s in rot {
 }
 
 // Wegpunkte der Bots (je einer und sein Gegenstück): die Sohle in drei Bahnen, die Baracke, die Terrassen mit Rampe
-// und Treppe, der Felsrücken mit Rampen und Spalt
+// und Treppe, der Felsrücken mit Rampen und Spalt; auf den hohen Orten mit dem Namen des Ortes und dem seines Gegenstücks
+let fw = ["Felsrücken West", "Felsrücken Ost"]
+let tn = ["Terrasse Nord", "Terrasse Süd"]
 let wege = [[-37, 0, -15], [-37, 0, -4.5], [-37, 0, 7], [-35.5, 0, 0], [-35.5, 0, -3.8], [-35.5, 0, 3.8],
             [-30, 0, -11], [-30, 0, -2], [-29, 0, 5], [-22, 0, -11.5], [-22, 0, -3.5], [-21, 0, 5], [-20, 0, 12],
-            [-13, 0, -12.5], [-13, 0, -3.5], [-14, 0, 3.5], [-12, 0, 10.5], [-4, 0, -12], [-3, 0, -4], [-4, 0, 4],
-            [0, 0, -4.5], [-15, 0, 0], [-6, 2.2, 0], [-2.5, 2.2, 0],
-            [-8, 0, -9.0], [-8, th, -14.8], [-16, th, -16.5], [-27, th, -16], [-2, th, -16], [10, th, -16], [24, th, -17], [29.5, th, -17], [38.5, 0, -17]]
+            [-13, 0, -12.5], [-13, 0, -4.8], [-14, 0, 3.5], [-12, 0, 10.5], [-4, 0, -12], [-3, 0, -4], [-4, 0, 4],
+            [0, 0, -4.5], [-15, 0, 0], [-6, 2.2, 0, fw], [-2.5, 2.2, 0, fw],
+            [-8, 0, -9.0], [-8, th, -14.8, tn], [-16, th, -16.5, tn], [-27, th, -16, tn], [-2, th, -16, tn], [10, th, -16, tn], [24, th, -17, tn],
+            [29.5, th, -17, tn], [38.5, 0, -17]]
 for w in wege {
-  model.add(mk.move(w[0], w[1], w[2]), "markierung", "@weg")
-  model.add(mk.move(-w[0], w[1], -w[2]), "markierung", "@weg")
+  let name = "@weg"
+  let gegen = "@weg"
+  if w.len() > 3 {
+    name = "@weg ${w[3][0]}"
+    gegen = "@weg ${w[3][1]}"
+  }
+  model.add(mk.move(w[0], w[1], w[2]), "markierung", name)
+  model.add(mk.move(-w[0], w[1], -w[2]), "markierung", gegen)
 }
 model.add(mk, "markierung", "@weg")          // die Mitte des Spalts (ihr eigenes Gegenstück)
 

@@ -142,7 +142,7 @@ PLURALS = {
 CATEGORIES = {"zero", "one", "two", "few", "many", "other"}
 # complete today (2026-11-02): in --check a missing or untranslated text is an error there too,
 # so they stay complete; the other apps' gaps are reported only
-COMPLETE = ("BackupCraft", "Kritzel", "androidGallery", "audiotest", "buildManager", "datagallery", "diagramtest", "dndtest",
+COMPLETE = ("BackupCraft", "androidGallery", "audiotest", "buildManager", "datagallery", "diagramtest", "dndtest",
             "docktest", "editortest", "fontpicktest", "gallery", "mdviewtest", "permprompt", "prefstest", "spelltest", "svgtest",
             "template", "lib")
 
@@ -798,7 +798,7 @@ def summary(rep):
 
 def app_path(p):
     """the folder an app's word names: an absolute path as it is; a path (".", "..\\BrowserGUI",
-    "apps/kritzel") from the current folder first, else from the repository; a bare name the
+    "apps/gallery") from the current folder first, else from the repository; a bare name the
     repository's apps/NAME first (the short name), else a folder of that name here"""
     here = Path.cwd()
     if p.is_absolute():

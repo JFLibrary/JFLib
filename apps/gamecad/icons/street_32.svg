@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Straße, 32 px</title>
+  <rect class="body" fill="#DCDEE1" x="2" y="8" width="28" height="16"/>
+  <path class="ink" stroke="#1D2228" d="M2 7.5H30M2 24.5H30"/>
+  <path class="ink" stroke="#1D2228" d="M2 11.5H30M2 20.5H30"/>
+  <path class="tint" stroke="#1F5FA8" d="M2 16.5H7M10 16.5H16M19 16.5H25M28 16.5H30"/>
+</svg>

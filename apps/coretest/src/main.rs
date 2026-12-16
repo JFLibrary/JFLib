@@ -1,5 +1,5 @@
 // coretest -- self-checks of the foundation crates (datetime, crypto, compress, datastore,
-// cas, netio incl. TLS and SSH, netpkt incl. DHCP, DNS, NTP, syslog, RIP and OSPF, base::rng,
+// cas with its stores on servers, netfs (S3 against a test server of its own, s3srv.rs), netio incl. TLS and SSH, netpkt incl. DHCP, DNS, NTP, syslog, RIP and OSPF, base::rng,
 // base::metrics, base::cmdtree, base::hashring, base::lru, agent_core::jmap, the BPDUs of netpkt::stp, ICMPv6 and Neighbor Discovery of
 // netpkt::icmpv6, the address selection of netpkt::addrsel, the BGP messages of netpkt::bgp,
 // TFTP and FTP of netpkt::tftp and netpkt::ftp, BER, SNMP and the MIB of netpkt::ber, snmp and
@@ -12,6 +12,7 @@
 // The group cookie checks netpkt::cookie (cookiet.rs), the group tlscore netpkt::tls and netpkt::x509
 // against netio::tls (tlscoret.rs).
 // The group pattern checks base::pattern: wildcards and regular expressions (patternt.rs).
+// The group ini fuzzes base::ini and base::settings with a fixed seed (inifuzz.rs, U25).
 // JFScript's checks (script, its VM, standard library, language services, modules) are its program
 // scripttest (https://github.com/JFLibrary/JFScript).
 // Console program; exit code 1 when a check fails.
@@ -19,7 +20,12 @@
 //   python build_rs.py app coretest
 //   build/win/coretest.exe [--only NAME] [--bench] [--vectors FILE]  (FILE: tools/crypto_check.py,
 //                                     tools/wycheproof_check.py, tools/limbo_check.py)
+//   build/linux/coretest --ds-crash-child DIR SEED / --ds-crash-verify DIR SEED LAST   (dstool.rs,
+//                                     driven by tools/ds_crash.py)
+//   build/linux/coretest --ds-bench DIR [--load] [--records N]   lib/datastore with many records
+//                                     (dsbench.rs)
 //   (build_rs.py test runs it through tests/all.uis; --script is ignored)
+//   build/linux/coretest --s3-serve PORT | --netfs-against s3 ...   tools/netfs_interop.py (netfsx.rs)
 //   Android (docs/ANDROID.md, AN0): a program without a UI, python tools/android_console.py coretest;
 //   the groups and parts that need what plat lacks there so far (processes: ssh) say "not on
 //   Android yet" instead (the network groups since AN2; fs, watch, datastore and cas since AN3)
@@ -33,6 +39,9 @@ use alloc::format;
 use alloc::string::String;
 
 mod cast;
+mod casdavt;
+mod casremt;
+mod cassftpt;
 mod cmst;
 mod crypto;
 mod dhcpt;
@@ -48,16 +57,28 @@ mod httpclientt;
 mod charsett;
 mod jmapt;
 mod xmlt;
+mod inifuzz;
 mod lz;
 mod lzs;
 mod metricst;
+mod davsrv;
+mod netfsdavt;
+mod netfssftpt;
+mod netfst;
+mod netfsx;
 mod netpktt;
 mod ntpt;
 mod platx;
 mod rngt;
+mod s3srv;
+mod sftpsrv;
 #[cfg(not(target_os = "android"))]
 mod sshd;
+mod dsbench;
+mod dstool;
 mod store;
+mod store2;
+mod store3;
 mod tlst;
 mod tlsweb;
 mod systrust;
@@ -72,6 +93,9 @@ mod tlscoret;
 mod snmpv3t;
 mod cmdtreet;
 mod httpmsgt;
+mod h2t;
+mod quict;
+mod h3t;
 mod hashringt;
 mod lrut;
 mod stpt;
@@ -135,6 +159,15 @@ impl T {
 
 fn run() -> i32 {
     let args = plat::args();
+    // the datastore tools when their flag is the first argument, before any other mode: the
+    // arguments after it are theirs (a flag where their folder belongs is refused, never a
+    // second mode -- `--ds-bench --bench` is no crypto benchmark)
+    match args.get(1).map(String::as_str) {
+        Some("--ds-crash-child") => return dstool::crash_child(),
+        Some("--ds-crash-verify") => return dstool::crash_verify(),
+        Some("--ds-bench") => return dsbench::bench(),
+        _ => {}
+    }
     let only = plat::arg_value("--only").map(String::from);
     if let Some(f) = plat::arg_value("--vectors") {
         return crypto::vectors(&f);
@@ -184,6 +217,7 @@ fn run() -> i32 {
         ("http", Some(httpt::run)),
         ("httpclient", Some(httpclientt::run)),
         ("cas", Some(cast::run)),
+        ("netfs", Some(netfst::run)),
         ("tls", Some(tlst::run)),
         ("tlsweb", Some(tlsweb::run)),
         ("systrust", Some(systrust::run)),
@@ -198,6 +232,7 @@ fn run() -> i32 {
         ("jmap", Some(jmapt::run)),
         ("charsets", Some(charsett::run)),
         ("xml", Some(xmlt::run)),
+        ("ini", Some(inifuzz::run)),
         ("dhcp", Some(dhcpt::run)),
         ("dnsmsg", Some(dnsmsgt::run)),
         ("dnsres", Some(dnsrt::run)),
@@ -208,6 +243,9 @@ fn run() -> i32 {
         ("metrics", Some(metricst::run)),
         ("cmdtree", Some(cmdtreet::run)),
         ("httpmsg", Some(httpmsgt::run)),
+        ("h2", Some(h2t::run)),
+        ("quic", Some(quict::run)),
+        ("h3", Some(h3t::run)),
         ("hashring", Some(hashringt::run)),
         ("lru", Some(lrut::run)),
         ("stp", Some(stpt::run)),
@@ -249,20 +287,33 @@ fn run() -> i32 {
 
 /// the servers and clients of other programs' tests (tools/tls_check.py, tools/ssh_interop.py ...;
 /// Android: without the SSH ones)
+/// the port after a mode's flag: None without the flag; Err (printed) when no port follows it
+fn port_arg(args: &[String], flag: &str) -> Option<Result<u16, ()>> {
+    if !args.iter().any(|a| a == flag) {
+        return None;
+    }
+    let v = plat::arg_value(flag).unwrap_or_default();
+    Some(v.parse().map_err(|_| plat::write_stderr(format!("{}: not a port: {:?}\n", flag, v).as_bytes())))
+}
+
 fn server_modes(args: &[String]) -> Option<i32> {
     if let Some(d) = plat::arg_value("--tls-pki") {
         return Some(tlst::write_pki(&d));
     }
-    if let Some(p) = plat::arg_value("--tls-serve").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-serve") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlst::serve(p, args.iter().any(|a| a == "--mtls")));
     }
-    if let Some(p) = plat::arg_value("--tls-echo").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-echo") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlst::echo(p));
     }
-    if let Some(p) = plat::arg_value("--tls-get").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-get") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlst::get(&plat::arg_value("--host").unwrap_or_else(|| String::from("localhost")), p, args.iter().any(|a| a == "--mtls")));
     }
-    if let Some(p) = plat::arg_value("--tls-anvil-client").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-anvil-client") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlst::anvil_client(p));
     }
     if plat::arg_value("--acme-pebble").is_some() {
@@ -270,6 +321,23 @@ fn server_modes(args: &[String]) -> Option<i32> {
     }
     if args.iter().any(|a| a == "--dane-tool") {
         return Some(dnsrt::dane_tool(args));
+    }
+    if let Some(p) = port_arg(args, "--s3-serve") {
+        let Ok(p) = p else { return Some(2) };
+        return Some(netfsx::serve(p));
+    }
+    if args.iter().any(|a| a == "--lock-nothread") {
+        return Some(casremt::nothread());
+    }
+    if args.iter().any(|a| a == "--lock-deep-stack") {
+        return Some(casremt::deep_stack());
+    }
+    if args.iter().any(|a| a == "--netfs-against") {
+        let Some(k) = plat::arg_value("--netfs-against") else {
+            plat::write_stdout(b"--netfs-against needs a kind (s3, dav)\n");
+            return Some(2);
+        };
+        return Some(netfsx::against(&k));
     }
     if args.iter().any(|a| a == "--mdns-tool") {
         return Some(mdnst::tool(args));
@@ -289,19 +357,66 @@ fn server_modes(args: &[String]) -> Option<i32> {
     if let Some(d) = plat::arg_value("--tls-core-pki") {
         return Some(tlscoret::write_pki(&d));
     }
-    if let Some(p) = plat::arg_value("--tls-core-serve").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-core-serve") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlscoret::serve(p));
     }
-    if let Some(p) = plat::arg_value("--tls-core-get").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--tls-core-get") {
+        let Ok(p) = p else { return Some(2) };
         return Some(tlscoret::get(p));
     }
     #[cfg(not(target_os = "android"))]
-    if let Some(p) = plat::arg_value("--ssh-serve").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--h2-serve") {
+        let Ok(p) = p else { return Some(2) };
+        return Some(h2t::serve(p));
+    }
+    #[cfg(not(target_os = "android"))]
+    if let Some(f) = plat::arg_value("--hpack-tool") {
+        return Some(h2t::hpack_tool(&f));
+    }
+    #[cfg(not(target_os = "android"))]
+    if let Some(p) = port_arg(args, "--quic-serve") {
+        let Ok(p) = p else { return Some(2) };
+        return Some(quict::serve(p));
+    }
+    if let Some(p) = port_arg(args, "--h3-serve") {
+        let Ok(p) = p else { return Some(2) };
+        return Some(h3t::serve(p));
+    }
+    // a client mode without its URL: said so, status 2 (not the default groups' run)
+    for flag in ["--h3-client", "--quic-client", "--h2-client"] {
+        if args.iter().any(|a| a == flag) && plat::arg_value(flag).is_none() {
+            plat::write_stdout(format!("{} needs a URL\n", flag).as_bytes());
+            return Some(2);
+        }
+    }
+    if let Some(u) = plat::arg_value("--h3-client") {
+        return Some(h3t::client(&u));
+    }
+    if args.iter().any(|a| a == "--qpack-tool") {
+        return Some(h3t::qpack_tool());
+    }
+    if let Some(u) = plat::arg_value("--quic-client") {
+        return Some(quict::client(&u));
+    }
+    #[cfg(not(target_os = "android"))]
+    if let Some(u) = plat::arg_value("--h2-client") {
+        return Some(h2t::client(&u));
+    }
+    #[cfg(not(target_os = "android"))]
+    if let Some(p) = port_arg(args, "--ssh-serve") {
+        let Ok(p) = p else { return Some(2) };
         return Some(sshd::serve(p));
     }
     #[cfg(not(target_os = "android"))]
-    if let Some(p) = plat::arg_value("--ssh-core-serve").and_then(|p| p.parse().ok()) {
+    if let Some(p) = port_arg(args, "--ssh-core-serve") {
+        let Ok(p) = p else { return Some(2) };
         return Some(sshcoret::serve(p));
+    }
+    #[cfg(not(target_os = "android"))]
+    if let Some(p) = port_arg(args, "--ssh-client") {
+        let Ok(p) = p else { return Some(2) };
+        return Some(sshd::client_tool(p));
     }
     #[cfg(not(target_os = "android"))]
     if let Some(f) = plat::arg_value("--ssh-key") {

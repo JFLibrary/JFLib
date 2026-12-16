@@ -1,0 +1,270 @@
+# game1 with a game pad, headless (the script's pad 0: no real pad, no system input; docs/GAME1.md "Tests"): the start
+# menu walked with the D-pad and the left stick (round; the text boxes are no stops), a choice by left / right and by A;
+# the settings by A, their pages by RB / LB, the page of the pad (its look by left / right and A, kept in the file: `cmd 2`
+# reads the settings again as the next start would), the full screen by A, F11 and the platform (kept, and applied again
+# from the file), back with B; the practice by A plays with the pad and without the pointer lock (no pause menu, no lock
+# asked); the sticks, RT and the D-pad in the game, F11 in the game's view; Menu pauses and B plays on, Menu and A on
+# "Weiterspielen", Esc pauses pad play too (no lock takes it); the pause menu walked, its settings and back, the room left
+# by A.  A script's run never sounds and never touches the person's settings (mem://).
+pad connect 0 xbox Testpad
+wait 100
+expect "Üben gegen Bots" focused
+expect text:"Gamepad: Steuerkreuz wählt, A bestätigt." exists
+shot build/game1_start_pad.png
+# the D-pad walks the buttons, round past the end
+pad press 0 down
+pad release 0 down
+expect "Einstellungen" focused
+pad press 0 down
+pad release 0 down
+expect "Beenden" focused
+pad press 0 down
+pad release 0 down
+expect #113 focused
+pad press 0 up
+pad release 0 up
+expect "Beenden" focused
+# up to the bots: right chooses Schwer, left Mittel again
+pad press 0 up
+pad release 0 up
+pad press 0 up
+pad release 0 up
+pad press 0 up
+pad release 0 up
+pad press 0 up
+pad release 0 up
+expect "Raum erstellen" focused
+pad press 0 up
+pad release 0 up
+expect #115 focused
+expect #115 value 1
+pad press 0 right
+pad release 0 right
+expect #115 value 2
+pad press 0 left
+pad release 0 left
+expect #115 value 1
+# the left stick walks too; A takes the next mode, round
+pad axis 0 ly -0.8
+pad axis 0 ly 0
+expect #114 focused
+pad press 0 a
+pad release 0 a
+expect #114 value 1
+pad press 0 a
+pad release 0 a
+expect #114 value 0
+# the settings by A
+pad axis 0 ly 0.8
+pad axis 0 ly 0
+pad press 0 down
+pad release 0 down
+pad press 0 down
+pad release 0 down
+pad press 0 down
+pad release 0 down
+pad press 0 down
+pad release 0 down
+expect "Einstellungen" focused
+pad press 0 a
+pad release 0 a
+wait 600
+expect #200 focused
+expect "Empfindlichkeit der Maus: 1.00" exists
+# RB to the page of the pad (the fifth)
+pad press 0 rb
+pad release 0 rb
+pad press 0 rb
+pad release 0 rb
+pad press 0 rb
+pad release 0 rb
+pad press 0 rb
+pad release 0 rb
+wait 600
+expect text:"Gamepad: Testpad" exists
+expect "Empfindlichkeit des Gamepads: 1.00" exists
+expect text:"Springen: A" exists
+expect text:"Nächste Waffe: Y oder RB" exists
+expect text:"Pause: Menü" exists
+shot build/game1_settings_pad.png
+pad press 0 down
+pad release 0 down
+expect #240 focused
+pad press 0 right
+pad release 0 right
+pad press 0 right
+pad release 0 right
+expect "Empfindlichkeit des Gamepads: 1.10" exists
+pad press 0 down
+pad release 0 down
+expect #241 focused
+expect "Totzone der Sticks: 15 %" exists
+pad press 0 left
+pad release 0 left
+pad press 0 left
+pad release 0 left
+expect "Totzone der Sticks: 13 %" exists
+pad press 0 down
+pad release 0 down
+pad press 0 a
+pad release 0 a
+expect "Gamepad oben/unten umkehren" checked
+expect "Gamepad links/rechts umkehren" unchecked
+pad press 0 down
+pad release 0 down
+pad press 0 down
+pad release 0 down
+expect "Zurück" focused
+# B: back, the settings written; read again as the next start would
+pad press 0 b
+pad release 0 b
+wait 600
+expect #200 missing
+expect "Üben gegen Bots" focused
+cmd 2
+wait 600
+pad press 0 down
+pad release 0 down
+pad press 0 a
+pad release 0 a
+wait 600
+expect "Empfindlichkeit des Gamepads: 1.10" exists
+expect "Totzone der Sticks: 13 %" exists
+expect "Gamepad oben/unten umkehren" checked
+# LB to the picture: the full screen by A, kept in the file (`cmd 2` applies the file's again: it stays)
+pad press 0 lb
+pad release 0 lb
+pad press 0 lb
+pad release 0 lb
+wait 600
+expect "Vollbild (F11)" unchecked
+expect window main windowed
+pad press 0 down
+pad release 0 down
+pad press 0 down
+pad release 0 down
+pad press 0 down
+pad release 0 down
+pad press 0 down
+pad release 0 down
+pad press 0 down
+pad release 0 down
+expect "Vollbild (F11)" focused
+pad press 0 a
+pad release 0 a
+expect "Vollbild (F11)" checked
+expect window main fullscreen
+cmd 2
+wait 600
+expect window main fullscreen
+expect "Vollbild (F11)" checked
+# F11 (the command table's key in a menu): windowed, and so in the file
+key f11
+wait 100
+expect window main windowed
+expect "Vollbild (F11)" unchecked
+cmd 2
+wait 600
+expect window main windowed
+# the platform enters and leaves full screen by itself: the setting follows
+system fullscreen on
+wait 100
+expect "Vollbild (F11)" checked
+cmd 2
+wait 600
+expect window main fullscreen
+system fullscreen off
+wait 100
+expect "Vollbild (F11)" unchecked
+cmd 2
+wait 600
+expect window main windowed
+pad press 0 b
+pad release 0 b
+wait 600
+expect "Üben gegen Bots" focused
+# the practice by A: pad play, no lock asked, no pause menu
+pad press 0 a
+expect text:"Ein schneller Cartoon-Shooter, auch im Team." missing
+pad release 0 a
+wait 1500
+expect "Weiterspielen" missing
+pad axis 0 ly -1
+wait 500
+pad axis 0 ly 0
+pad axis 0 rx 0.8
+wait 300
+pad axis 0 rx 0
+pad press 0 rt
+wait 400
+pad release 0 rt
+pad press 0 down
+pad release 0 down
+wait 700
+pad press 0 rt
+wait 60
+pad release 0 rt
+wait 300
+shot build/game1_pad.png
+# F11 in the game's view (it takes every key while the game plays)
+keydown f11 code 68
+keyup f11 code 68
+wait 100
+expect window main fullscreen
+keydown f11 code 68
+keyup f11 code 68
+wait 100
+expect window main windowed
+expect "Weiterspielen" missing
+# Menu pauses, B plays on
+pad press 0 start
+pad release 0 start
+wait 100
+expect "Weiterspielen" exists
+expect "Weiterspielen" focused
+expect text:"Gamepad: Steuerkreuz wählt, A bestätigt, B oder Menü spielt weiter." exists
+shot build/game1_pause_pad.png
+pad press 0 b
+pad release 0 b
+wait 100
+expect "Weiterspielen" missing
+# Menu, then A on "Weiterspielen"
+pad press 0 start
+pad release 0 start
+wait 100
+expect "Weiterspielen" exists
+pad press 0 a
+pad release 0 a
+wait 100
+expect "Weiterspielen" missing
+# Esc pauses pad play (no lock takes it)
+keydown esc code 41
+keyup esc code 41
+wait 100
+expect "Weiterspielen" exists
+# the pause menu: its settings and back with B, then the room left
+pad press 0 down
+pad release 0 down
+expect "Einstellungen" focused
+pad press 0 a
+pad release 0 a
+wait 600
+expect #200 exists
+pad press 0 b
+pad release 0 b
+wait 600
+expect "Weiterspielen" focused
+pad press 0 down
+pad release 0 down
+pad press 0 down
+pad release 0 down
+expect "Raum verlassen" focused
+pad press 0 a
+pad release 0 a
+wait 600
+expect "Üben gegen Bots" exists
+expect "Weiterspielen" missing
+pad disconnect 0
+wait 100
+expect text:"Gamepad: Steuerkreuz wählt, A bestätigt." missing
+expect_nowarn

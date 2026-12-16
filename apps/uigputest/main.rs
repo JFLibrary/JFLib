@@ -3073,7 +3073,8 @@ fn t_adapter() -> i32 {
     ok(r(Discrete, true) < r(Integrated, false), "the adapter that drives the display before one that does not");
     ok(r(Integrated, false) < r(Discrete, false), "neither drives it: integrated first");
     ok(r(Cpu, false).is_none() && r(Virtual, true).is_none() && r(Other, true).is_none(), "CPU, virtual and other adapters: never");
-    let w = plat::win_create("uigputest", 200, 150, plat::PWF_SYSFRAME, plat::PW_NOOWNER, 40, 40);
+    let (x, y) = plat::screen::test_place(40, 40);
+    let w = plat::win_create("uigputest", 200, 150, plat::PWF_SYSFRAME, plat::PW_NOOWNER, x, y);
     let display = plat::win_display_adapter(w);
     out(&format!("  the display's adapter: {display:04x?}"));
     match gpu::Instance::new() {
@@ -3152,7 +3153,8 @@ fn t_hwnd() -> i32 {
         out("SKIP: no device");
         return 0;
     };
-    let w = plat::win_create("uigputest", 300, 200, plat::PWF_SYSFRAME, plat::PW_NOOWNER, 60, 60);
+    let (x, y) = plat::screen::test_place(60, 60);
+    let w = plat::win_create("uigputest", 300, 200, plat::PWF_SYSFRAME, plat::PW_NOOWNER, x, y);
     plat::win_test(plat::WT_NOANIM, w, [0; 4]);
     plat::win_show(w, plat::PWS_SHOWNA);
     pump(100);
@@ -3215,7 +3217,8 @@ fn t_hwnd() -> i32 {
     out(&format!("  after hiding and showing it: {:06x}", seen()));
     plat::win_destroy(w);
     // the same with a child that holds the swapchain
-    let w = plat::win_create("uigputest", 300, 200, plat::PWF_SYSFRAME, plat::PW_NOOWNER, 60, 60);
+    let (x, y) = plat::screen::test_place(60, 60);
+    let w = plat::win_create("uigputest", 300, 200, plat::PWF_SYSFRAME, plat::PW_NOOWNER, x, y);
     plat::win_test(plat::WT_NOANIM, w, [0; 4]);
     plat::win_show(w, plat::PWS_SHOWNA);
     pump(100);

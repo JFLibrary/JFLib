@@ -15,6 +15,10 @@
 //   assets.update() -> Vec<Change> finished decodes become Ready or Failed; assets nobody holds a handle of (for
 //                                  `linger` updates) are unloaded: their value goes, their path is forgotten;
 //                                  what happened, for those who keep something per asset (the GPU's copies)
+//   (GAME2 before wave 5, S33) files that are made anew while a game runs: assets.expect(path, stamp) refuses a file that is not
+//                                  the one meant (Asset::stamp), assets.restart(&h) reads an entry again whatever it is doing,
+//                                  assets.forget(path) lets the next load of a path read it anew beside the old entry,
+//                                  assets.reload_error(&h) says why a reload kept the old value
 //   Handle<T>                      a reference: Clone counts one more, Drop one less; AssetId (index, generation)
 //                                  names the entry, also after it is gone (a stale id finds nothing)
 //
@@ -36,6 +40,12 @@ use core::task::{Context, Poll, Waker};
 pub trait Asset: Sized + Send + 'static {
     /// decode `bytes` (the file at the handle's path); `files` reads a file beside it by a relative name (None: none)
     fn decode(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> Result<Self, String>;
+
+    /// (GAME2 before wave 5, S33) which file this is, for Assets::expect: a number that another content of the file changes.
+    /// FNV-1a over the bytes unless a kind has a cheaper one (a cell file: the hash in its header, which its decode checks)
+    fn stamp(bytes: &[u8]) -> u64 {
+        crate::worldstate::stamp(bytes)
+    }
 }
 
 /// the raw bytes of a file (an Asset for anything a game decodes itself)
@@ -143,14 +153,16 @@ enum Slot<T> {
 
 /// a finished decode into the slot -> what changed: the new value, or for a reload that failed the old value again
 /// (no change: nothing to put up anew), else Failed
-fn finish<T>(slot: &mut Slot<T>, r: Result<T, String>, id: AssetId) -> Option<Change> {
+/// ((GAME2 before wave 5, S33) the error of a reload that kept the old value into `kept`)
+fn finish<T>(slot: &mut Slot<T>, r: Result<T, String>, id: AssetId, kept: &mut Option<String>) -> Option<Change> {
     match (r, core::mem::replace(slot, Slot::Failed(String::new()))) {
         (Ok(v), _) => {
             *slot = Slot::Ready(v);
             Some(Change::Ready(id))
         }
-        (Err(_), Slot::Reloading(old, _)) => {
+        (Err(err), Slot::Reloading(old, _)) => {
             *slot = Slot::Ready(old);
+            *kept = Some(err);
             None
         }
         (Err(err), _) => {
@@ -167,6 +179,8 @@ struct Entry<T> {
     slot: Slot<T>,
     /// updates without a handle so far
     idle: u32,
+    /// (GAME2 before wave 5, S33) why the last reload kept the old value (None: it did not, or is still running)
+    kept: Option<String>,
 }
 
 /// what a store holds now
@@ -193,6 +207,10 @@ pub struct Assets<T: Asset> {
     linger: u32,
     decoded: u64,
     unloaded: u64,
+    /// (GAME2 before wave 5) Background: an unloaded value is dropped on a worker thread
+    drop_off_thread: bool,
+    /// (GAME2 before wave 5, S33) which file a path has to be (Asset::stamp); a path without an entry: any
+    expected: BTreeMap<String, u64>,
 }
 
 impl<T: Asset> Default for Assets<T> {
@@ -214,8 +232,12 @@ pub fn sibling(path: &str, rel: &str) -> Option<String> {
 }
 
 /// read path through the VFS and decode it (the job of a load)
-fn read_decode<T: Asset>(path: &str) -> Result<T, String> {
+/// ((GAME2 before wave 5, S33) `expected`: the stamp its file has to have)
+fn read_decode<T: Asset>(path: &str, expected: Option<u64>) -> Result<T, String> {
     let bytes = plat::read_file(path).ok_or_else(|| format!("{path}: not readable"))?;
+    if expected.is_some_and(|e| T::stamp(&bytes) != e) {
+        return Err(format!("{path}: another file than expected (it is being made anew)"));
+    }
     let mut files = |rel: &str| sibling(path, rel).and_then(|p| plat::read_file(&p));
     T::decode(&bytes, &mut files).map_err(|e| format!("{path}: {e}"))
 }
@@ -245,7 +267,56 @@ impl<T: Asset> Assets<T> {
             linger: 0,
             decoded: 0,
             unloaded: 0,
+            drop_off_thread: false,
+            expected: BTreeMap::new(),
         }
+    }
+
+    /// (GAME2 before wave 5, S33) the file of `path` has to have this stamp (Asset::stamp; None: any file again): one that has
+    /// another is refused as one that does not decode, by every read that begins after this.  For files that are made anew
+    /// while a game reads them: a game that knows which ones belong together (worldstate::WorldState) takes no other
+    pub fn expect(&mut self, path: &str, stamp: Option<u64>) {
+        match stamp {
+            Some(s) => {
+                self.expected.insert(String::from(path), s);
+            }
+            None => {
+                self.expected.remove(path);
+            }
+        }
+    }
+
+    /// (S33) no path is expected to be a certain file any more
+    pub fn expect_any(&mut self) {
+        self.expected.clear();
+    }
+
+    /// (S33) the next load of `path` reads its file anew, as another entry; who holds the one so far keeps it (its value, its
+    /// id), and it is unloaded as any other once nobody does
+    pub fn forget(&mut self, path: &str) {
+        self.paths.remove(path);
+    }
+
+    /// (S33) why the last reload of an asset kept its old value (None: it took the new one, or is still running)
+    pub fn reload_error(&self, h: &Handle<T>) -> Option<&str> {
+        self.entry(h.id()).and_then(|e| e.kept.as_deref())
+    }
+
+    /// (S33) as reload, but for an asset that is being read as well: that read is given up (its file may be the old one, or have
+    /// changed meanwhile) and begins again; a value so far stays until the new one has come
+    pub fn restart(&mut self, h: &Handle<T>) {
+        if let Some(Some(e)) = self.entries.get_mut(h.id().index as usize) {
+            if e.generation == h.id().generation {
+                // (dropping a job gives it up: one that runs finishes for nothing, one that waits never starts)
+                e.slot = match core::mem::replace(&mut e.slot, Slot::Failed(String::new())) {
+                    Slot::Reloading(v, _) => Slot::Ready(v),
+                    Slot::Loading(_) => Slot::Failed(String::new()),
+                    s => s,
+                };
+            }
+        }
+        self.queue.retain(|&i| i != h.id().index);
+        self.reload(h);
     }
 
     /// how it decodes
@@ -257,6 +328,20 @@ impl<T: Asset> Assets<T> {
     /// unloads it; a load of its path before then takes it again, without reading it anew)
     pub fn set_linger(&mut self, updates: u32) {
         self.linger = updates;
+    }
+
+    /// (GAME2 before wave 5) with Background loading, the value of an entry update unloads is dropped on a worker thread
+    /// (plat::task::spawn_blocking) instead of in update: a dense cell of game 2's town holds about 300 MB, and freeing it
+    /// took 35 ms of the frame that dropped it.  The entry itself goes as before (Change::Unloaded, its id and path free
+    /// again); only the memory comes back a little later.  false, the default: dropped in update; Frames always drops it
+    /// there
+    pub fn set_drop_off_thread(&mut self, on: bool) {
+        self.drop_off_thread = on;
+    }
+
+    /// (S31) whether values are dropped on a worker thread (set_drop_off_thread with Background loading)
+    pub(crate) fn drops_off_thread(&self) -> bool {
+        self.drop_off_thread && matches!(self.mode, Loading::Background)
     }
 
     fn entry(&self, id: AssetId) -> Option<&Entry<T>> {
@@ -281,7 +366,7 @@ impl<T: Asset> Assets<T> {
         if !path.is_empty() {
             self.paths.insert(path.clone(), index);
         }
-        self.entries[index as usize] = Some(Entry { path, generation, key: Rc::downgrade(&key), slot, idle: 0 });
+        self.entries[index as usize] = Some(Entry { path, generation, key: Rc::downgrade(&key), slot, idle: 0, kept: None });
         Handle { key, _t: PhantomData }
     }
 
@@ -309,8 +394,8 @@ impl<T: Asset> Assets<T> {
         }
         let slot = match self.mode {
             Loading::Background => {
-                let p = String::from(path);
-                Slot::Loading(Some(plat::task::spawn_blocking(move || read_decode::<T>(&p))))
+                let (p, expected) = (String::from(path), self.expected.get(path).copied());
+                Slot::Loading(Some(plat::task::spawn_blocking(move || read_decode::<T>(&p, expected))))
             }
             Loading::Frames { .. } => Slot::Loading(None),
         };
@@ -353,6 +438,17 @@ impl<T: Asset> Assets<T> {
     pub fn get_id(&self, id: AssetId) -> Option<&T> {
         match self.entry(id) {
             Some(Entry { slot: Slot::Ready(v) | Slot::Reloading(v, _), .. }) => Some(v),
+            _ => None,
+        }
+    }
+
+    /// (GAME2 before wave 5, S31) the value once Ready, to change in place (while it is read again by reload: the one so far,
+    /// which the new one replaces when it comes).  A game frees what it no longer needs of a decoded asset this way: the
+    /// CPU copy of a streamed cell's meshes once they are on the GPU (cells::Cell::release_meshes)
+    pub fn get_mut(&mut self, h: &Handle<T>) -> Option<&mut T> {
+        let id = h.id();
+        match self.entries.get_mut(id.index as usize) {
+            Some(Some(Entry { generation, slot: Slot::Ready(v) | Slot::Reloading(v, _), .. })) if *generation == id.generation => Some(v),
             _ => None,
         }
     }
@@ -414,19 +510,21 @@ impl<T: Asset> Assets<T> {
         let i = h.id().index;
         let mode = self.mode;
         let Some(Some(e)) = self.entries.get_mut(i as usize) else { return };
+        let expected = self.expected.get(&e.path).copied();
         if e.generation != h.id().generation || e.path.is_empty() || matches!(e.slot, Slot::Loading(_) | Slot::Reloading(..)) {
             return;
         }
         let job = match mode {
             Loading::Background => {
                 let p = e.path.clone();
-                Some(plat::task::spawn_blocking(move || read_decode::<T>(&p)))
+                Some(plat::task::spawn_blocking(move || read_decode::<T>(&p, expected)))
             }
             Loading::Frames { .. } => {
                 self.queue.push_back(i);
                 None
             }
         };
+        e.kept = None;
         e.slot = match core::mem::replace(&mut e.slot, Slot::Loading(None)) {
             Slot::Ready(v) => Slot::Reloading(v, job),
             _ => Slot::Loading(job),
@@ -444,7 +542,7 @@ impl<T: Asset> Assets<T> {
             if let Some(r) = poll_job(job) {
                 let id = AssetId { index: i as u32, generation: e.generation };
                 self.decoded += 1;
-                out.extend(finish(&mut e.slot, r, id));
+                out.extend(finish(&mut e.slot, r, id, &mut e.kept));
             }
         }
         // ---- Frames: decode here, the oldest first, until the budget is spent
@@ -467,8 +565,8 @@ impl<T: Asset> Assets<T> {
                 first = false;
                 let id = AssetId { index: i, generation: e.generation };
                 self.decoded += 1;
-                let r = read_decode::<T>(&e.path);
-                out.extend(finish(&mut e.slot, r, id));
+                let r = read_decode::<T>(&e.path, self.expected.get(&e.path).copied());
+                out.extend(finish(&mut e.slot, r, id, &mut e.kept));
             }
         }
         // ---- unloading: entries without a handle for more than `linger` updates
@@ -487,7 +585,16 @@ impl<T: Asset> Assets<T> {
                 self.paths.remove(&e.path);
             }
             // (a job still running is cancelled: its Blocking goes, a job not started never starts)
-            self.entries[i] = None;
+            let old = self.entries[i].take();
+            // ((GAME2 before wave 5) the value to a worker to drop: a job's closure is dropped on the worker even when it is
+            // cancelled, which dropping its Blocking here does)
+            if self.drop_off_thread && matches!(self.mode, Loading::Background) {
+                if let Some(Entry { slot: Slot::Ready(v) | Slot::Reloading(v, _), .. }) = old {
+                    drop(plat::task::spawn_blocking(move || drop(v)));
+                }
+            } else {
+                drop(old);
+            }
             self.free.push(i as u32);
             self.unloaded += 1;
             out.push(Change::Unloaded(id));

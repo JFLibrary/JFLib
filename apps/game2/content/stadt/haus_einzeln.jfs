@@ -1,0 +1,44 @@
+// Ein Haus der Grammatik (haus.jfs) allein, aus Parametern: zum Ansehen, für die Prüfung der Passung jeder Spielart und
+// für Nahbilder.  Ohne Parameter ein Fachwerkhaus von 8 m mit Nachbarn an beiden Seiten (die Nachbarn fehlen hier: an
+// ihren Seiten bleibt die Wand ohne Fenster).
+//   modeltool haus_einzeln.jfs --param samen=17 --param breite=9.5 --param ecke=rechts --beauty
+//   Parameter: samen, breite, tiefe, links, rechts (0/1), ecke (links/rechts), nummer, art, dach, eg, og, name
+
+let F = import("farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let haus = import("haus.jfs")
+
+model.name("Ein Haus der Stadt")
+F.all()
+let v = {}
+for k in ["art", "dach", "eg", "name"] {
+  let x = params.get(k, nil)
+  if x != nil { v[k] = str(x) }
+}
+if params.get("og", nil) != nil { v.og = int(params.get("og", 2)) }
+let ecke = params.get("ecke", nil)
+let pl = haus.plan({
+  breite: float(params.get("breite", 8.0)),
+  tiefe: params.get("tiefe", nil),
+  samen: int(params.get("samen", 1)),
+  links: int(params.get("links", 1)) == 1 && ecke != "links",
+  rechts: int(params.get("rechts", 1)) == 1 && ecke != "rechts",
+  ecke: ecke == nil ? nil : str(ecke),
+  nummer: int(params.get("nummer", 7)),
+  vorgaben: v,
+})
+let h = haus.bauen(pl)
+ht.add(h.teile, fn(m) { return m.move(-pl.W / 2, 0, 0) })
+print("Haus: ${pl.art}, ${pl.og + 1} Geschosse, Dach ${pl.dach}, Erdgeschoss ${pl.eg}, ${pl.W} x ${pl.D} m, Traufe ${h.info.traufe}, First ${h.info.hoehe}, ${len(h.info.tueren)} Türen, ${len(h.info.fenster)} Fenster")
+// der Gehweg davor und der Hof dahinter, damit das Haus auf etwas steht (wie in der Stadt)
+model.add(ht.kiste(-pl.W / 2 - 1.0, -0.15, -pl.D - 4.0, pl.W / 2 + 1.0, 0.0, 3.0).uv(1), "gehweg", "gehweg")
+// die unterste Stufe und die Prellsteine stehen 2 cm im Boden (wie in der Stadt im Gehweg)
+model.allow(["stufe", "prellstein"], "gehweg", 0.021)
+model.budget(80000)
+model.expect_fit()
+model.camera("vorn", [pl.W * 0.35, 1.7, 9.0], [0, 4.5, 0], 52)
+model.camera("schraeg", [pl.W * 0.9 + 4, 9.0, 12.0], [0, 5.0, -2], 45)
+model.camera("hinten", [-pl.W * 0.6 - 3, 6.0, -pl.D - 9.0], [0, 4.5, -pl.D / 2], 48)
+model.camera("oben", [-pl.W - 6, h.info.hoehe + 4, 10.0], [0, h.info.traufe, -pl.D / 2], 45)
+model.camera("schild", [0.5, 2.6, 3.2], [0, 2.7, 0], 40)
+model.sun([0.62, 0.62, 0.48], 1.0, 1.0)

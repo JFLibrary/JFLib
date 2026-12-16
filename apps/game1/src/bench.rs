@@ -1,14 +1,21 @@
 // bench -- game 1's measurements (`game1 --bench`, release build; docs/GAME1.md, "Messwerte")
 //
-//   frame      the client's scene offscreen at 1920 x 1080 with 16 figures walking, turning, shooting (muzzle flashes,
+//   frame      the client's scene offscreen at 1920 x 1080 (the full picture: shadows high, FXAA, 100 %, as on every GPU
+//              before the automatic choice; the line before it names that choice) with 16 figures walking, turning, shooting (muzzle flashes,
 //              tracers, impacts), eight shells in flight and bursts, the weapon in front of the camera: the time of a frame waited for (CPU and GPU one
 //              after the other), the frames a second with two in flight, the GPU's time from its timestamps
-//   graphics   the same scene with each choice of the settings' page "Grafik": shadows, edges, resolution
+//   graphics   the same scene with each choice of the settings' page "Grafik": shadows, edges, resolution, and the
+//              defaults (what "automatic" chose on this GPU by its class, render3d::Quality)
 //   server     a room with 16 bots and nobody connected: the time of a tick (bots thinking, moving, shooting); and a
 //              server with 16 clients over the simulated network (typical weather): the time of NetServer::step
 //              (with the snapshots of every second tick)
 //   bandwidth  per client of that session: up and down, payload with netchan's header and with IPv4 and UDP
-//   maps       (`--bench-maps`) the frame's scene on every map: triangles drawn and collided, the time of a frame
+//   maps       (`--bench-maps`) the frame's scene on every map: triangles drawn and collided, the time of a frame with
+//              the full picture (shadows high, 100 %); the same with the shadows low at 75 % (what the weakest GPUs take
+//              by default) and, where the GPU's class chooses neither, with the defaults
+//   parts      (with frame and maps) where the GPU's time goes, p50 of each part on its own (render3d's timestamps):
+//              uploads and culling, the sun's cascades (culling and depth passes), the main pass, what follows it
+//              (the occlusion test's second phase, particles, FXAA)
 
 use alloc::format;
 use alloc::vec::Vec;
@@ -31,6 +38,47 @@ fn stats(v: &mut [f64]) -> (f64, f64, f64, f64) {
     v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
     let mean = v.iter().sum::<f64>() / v.len() as f64;
     (mean, v[v.len() / 2], v[(v.len() * 99 / 100).min(v.len() - 1)], v[v.len() - 1])
+}
+
+/// where the GPU's time of these frames went: p50 of each part on its own (stamps: start, uploads, culling, end;
+/// cascades: culling and depth pass each; draw: the main passes, both phases; occlusion: pyramid, phase 2's culling,
+/// phase 2's pass with the particles and FXAA)
+fn parts(st: &[render3d::FrameStats]) -> alloc::string::String {
+    let mut front = Vec::new();
+    let mut cull = Vec::new();
+    let mut depth = Vec::new();
+    let mut main = Vec::new();
+    let mut after = Vec::new();
+    for f in st {
+        let Some(t) = f.stamps else { continue };
+        front.push(t[2] - t[0]);
+        cull.push(f.cascades.iter().map(|c| c[0]).sum::<f64>());
+        depth.push(f.cascades.iter().map(|c| c[1]).sum::<f64>());
+        main.push(f.draw - f.occlusion[2]);
+        after.push(f.occlusion.iter().sum::<f64>());
+    }
+    if front.is_empty() {
+        return alloc::string::String::from("no timestamps");
+    }
+    let p = |v: &mut Vec<f64>| stats(v).1;
+    format!(
+        "uploads and culling {:.2} ms, shadows {:.2} (culling {:.2}, depth {:.2}), main pass {:.2}, after it (FXAA, particles) {:.2}",
+        p(&mut front),
+        p(&mut cull.iter().zip(&depth).map(|(a, b)| a + b).collect()),
+        p(&mut cull),
+        p(&mut depth),
+        p(&mut main),
+        p(&mut after)
+    )
+}
+
+/// shadows high, FXAA, 100 %: what every GPU of level Voll drew before the automatic choice by its class
+const FULL: Gfx = Gfx { shadows: ShadowMode::High, fxaa: true, scale: 100 };
+
+/// what "automatic" comes to on the view's GPU: its class, shadows and resolution
+fn auto_text(v: &View) -> alloc::string::String {
+    let Some(q) = v.quality() else { return alloc::string::String::from("not attached") };
+    format!("class {:?}, {}", q.class, Gfx::default().resolve(&q).text())
 }
 
 /// the weapon in hand in a frame of the measurement: another every second
@@ -82,10 +130,13 @@ fn frames(quick: bool) {
     };
     let (w, h) = (1920u32, 1080u32);
     let mut v = View::new(game1_core::map::werft());
+    // (the full picture, as measured before the automatic choice by the GPU's class: comparable on every GPU)
+    v.gfx = FULL;
     if let Err(e) = v.attach_to(&dev) {
         out(&format!("bench frame: attach: {}\n", e));
         return;
     }
+    out(&format!("bench frame: automatic here: {}\n", auto_text(&v)));
     let mut off = match Off::new(&dev, w, h) {
         Ok(o) => o,
         Err(e) => {
@@ -113,13 +164,16 @@ fn frames(quick: bool) {
     let (mean, p50, p99, max) = stats(&mut times);
     // the GPU's own time
     let mut gpu = Vec::new();
+    let mut split = alloc::string::String::new();
     if let Some((_, s)) = v.parts_mut() {
         s.collect_stats();
-        for st in s.take_stats() {
+        let all = s.take_stats();
+        for st in &all {
             if let Some(t) = st.stamps {
                 gpu.push(t[3] - t[0]);
             }
         }
+        split = parts(&all);
     }
     let (_, g50, g99, _) = stats(&mut gpu);
     // two in flight: frames a second
@@ -145,6 +199,7 @@ fn frames(quick: bool) {
         gpu.len(),
         fps
     ));
+    out(&format!("bench frame, the GPU's parts p50: {}\n", split));
 }
 
 fn server(quick: bool) {
@@ -237,7 +292,7 @@ fn graphics(quick: bool) {
             return;
         }
     };
-    let full = Gfx { shadows: ShadowMode::High, fxaa: true, scale: 100 };
+    let full = FULL;
     let cases = [
         ("shadows high, FXAA, 100 %", full),
         ("shadows low", Gfx { shadows: ShadowMode::Low, ..full }),
@@ -247,12 +302,16 @@ fn graphics(quick: bool) {
         ("67 %", Gfx { scale: 67, ..full }),
         ("50 %", Gfx { scale: 50, ..full }),
         ("shadows off, no FXAA, 50 %", Gfx { shadows: ShadowMode::Off, fxaa: false, scale: 50 }),
+        ("shadows low, 75 %", Gfx { shadows: ShadowMode::Low, fxaa: true, scale: 75 }),
+        ("shadows off, 75 %", Gfx { shadows: ShadowMode::Off, fxaa: true, scale: 75 }),
+        ("automatic (the defaults)", Gfx::default()),
     ];
     let mut v = View::new(game1_core::map::werft());
     let (Ok(()), Ok(mut off)) = (v.attach_to(&dev), Off::new(&dev, 1920, 1080)) else {
         out("bench graphics: no target\n");
         return;
     };
+    out(&format!("bench graphics: automatic here: {}\n", auto_text(&v)));
     if let Some((_, s)) = v.parts_mut() {
         s.set_stats(true);
     }
@@ -302,10 +361,22 @@ pub fn maps(quick: bool) -> i32 {
             return 0;
         }
     };
-    for info in game1_core::map::MAPS {
+    let weak = Gfx { shadows: ShadowMode::Low, fxaa: true, scale: 75 };
+    // the full picture and the weak one (as measured before the automatic choice), then the defaults where they are
+    // neither on this GPU
+    let q = render3d::Quality::of(&dev);
+    let auto = Gfx::default().resolve(&q);
+    out(&format!("bench maps: {}, level {:?}; automatic here: class {:?}, {}\n", dev.info().name, dev.level(), q.class,
+                 if auto == FULL.resolve(&q) { "the full picture" } else if auto == weak.resolve(&q) { "shadows low, 75 %" } else { "measured on its own" }));
+    let mut sets = alloc::vec![FULL, weak];
+    if auto != FULL.resolve(&q) && auto != weak.resolve(&q) {
+        sets.push(Gfx::default());
+    }
+    for (info, gfx) in sets.iter().flat_map(|g| game1_core::map::MAPS.iter().map(move |m| (m, *g))) {
         let Some(map) = game1_core::map::load(info.id) else { continue };
         let drawn: usize = map.data.parts.iter().filter(|p| p.flags & game1_core::map::PART_DRAW != 0).map(|p| p.indices.len() / 3).sum();
         let mut v = View::new(map.clone());
+        v.gfx = gfx;
         let (Ok(()), Ok(mut off)) = (v.attach_to(&dev), Off::new(&dev, 1920, 1080)) else {
             out("bench maps: no target\n");
             return 1;
@@ -331,20 +402,25 @@ pub fn maps(quick: bool) -> i32 {
             }
         }
         let mut gpu = Vec::new();
+        let mut split = alloc::string::String::new();
         if let Some((_, s)) = v.parts_mut() {
             s.collect_stats();
-            gpu.extend(s.take_stats().iter().filter_map(|st| st.stamps.map(|t| t[3] - t[0])));
+            let all = s.take_stats();
+            gpu.extend(all.iter().filter_map(|st| st.stamps.map(|t| t[3] - t[0])));
+            split = parts(&all);
         }
         out(&format!(
-            "map {} {:<11} {:>5} drawn, {:>5} collision triangles, {} instances: GPU p50 {:.2} ms, a frame waited for p50 {:.2} ms\n",
+            "map {} {:<11} {:>5} drawn, {:>5} collision triangles, {} instances{}: GPU p50 {:.2} ms, a frame waited for p50 {:.2} ms\n",
             info.id,
             info.name,
             drawn,
             map.triangles(),
             v.stats.instances,
+            if gfx == weak { ", shadows low, 75 %" } else if gfx == FULL { "" } else { ", automatic" },
             stats(&mut gpu).1,
             stats(&mut times).1
         ));
+        out(&format!("  the GPU's parts p50: {}\n", split));
     }
     0
 }

@@ -1,0 +1,37 @@
+[package]
+name = "animtest"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+
+[[bin]]
+name = "animtest"
+path = "src/main.rs"
+test = false
+bench = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rt.workspace = true
+plat.workspace = true
+physics.workspace = true
+anim.workspace = true
+# the glTF group: files made in the test (formats: their JSON), read back through lib/gltf
+gltf.workspace = true
+formats.workspace = true
+# the rigid-part figures (lib/game_render3d's Figure) against render3d offscreen, the pictures, the measurement
+game.workspace = true
+game_render3d.workspace = true
+render3d.workspace = true
+gpu.workspace = true
+img_png.workspace = true
+
+[build-dependencies]
+jflib-build.workspace = true

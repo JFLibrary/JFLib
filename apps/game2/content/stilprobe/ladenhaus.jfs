@@ -1,0 +1,14 @@
+// Das Haus mit dem Laden des Uhrmachers als eigenes Modell.  modeltool ladenhaus.jfs --beauty --tex 1024
+let mat = import("material.jfs")
+let ht = import("haus_teile.jfs")
+let laden = import("ladenhaus_bau.jfs")
+model.name("Ladenhaus des Uhrmachers")
+mat.all()
+let m = laden.masse()
+ht.add(laden.bauen(), fn(x) { return x.move(-m.w / 2, 0, m.d / 2) })
+model.budget(40000)
+model.expect_size(8.6, 12.78, 11.06, 0.01)
+// die Passung als Prüfung des Modells: ein Befund (etwas schwebt, steckt ungewollt in etwas, endet frei, eine
+// Öffnung bleibt leer) bricht den Bau ab (Exit-Code 3); was gewollt ineinander steckt, sagen die Module
+model.expect_fit()
+model.camera("close", [-1.4, 2.4, 6.4], [-1.4, 2.0, 4.3], 42)

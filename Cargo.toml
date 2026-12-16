@@ -55,6 +55,7 @@ members = [
     "lib/netpkt",
     "lib/datastore",
     "lib/netio",
+    "lib/netfs",
     "lib/netchan",
     "lib/cas",
     "lib/update",
@@ -72,6 +73,7 @@ members = [
     "lib/diagram_view",
     "lib/dxf",
     "lib/physics",
+    "lib/anim",
     "lib/game",
     "lib/game_render3d",
     "lib/geom",
@@ -101,7 +103,6 @@ members = [
     "apps/BackupCraft/crates/bc_tape",
     "apps/BackupCraft/crates/bc_vm",
     "apps/BackupCraft/crates/bc_volume",
-    "apps/Kritzel",
     "apps/agenttest",
     "apps/androidGallery",
     "apps/appimagert",
@@ -169,6 +170,7 @@ members = [
     "apps/diagramiotest",
     "apps/inputtest",
     "apps/physicstest",
+    "apps/animtest",
     "apps/gametest",
     "apps/gamedemo",
     "apps/modeltool",
@@ -176,6 +178,9 @@ members = [
     "apps/game1",
     "apps/game1/crates/game1_core",
     "apps/game1-server",
+    "apps/gamecad",
+    "apps/game2",
+    "apps/game2/crates/game2_core",
 ]
 
 # The one version of the library (rt::VERSION; `build_rs.py release` writes it, docs/VERSIONING.md)
@@ -237,6 +242,7 @@ wgsl = { package = "jflib-wgsl", path = "lib/wgsl", version = "=0.2.2" }
 netpkt = { package = "jflib-netpkt", path = "lib/netpkt", version = "=0.2.2" }
 datastore = { package = "jflib-datastore", path = "lib/datastore", version = "=0.2.2" }
 netio = { package = "jflib-netio", path = "lib/netio", version = "=0.2.2" }
+netfs = { package = "jflib-netfs", path = "lib/netfs", version = "=0.2.2" }
 netchan = { package = "jflib-netchan", path = "lib/netchan", version = "=0.2.2" }
 cas = { package = "jflib-cas", path = "lib/cas", version = "=0.2.2" }
 update = { package = "jflib-update", path = "lib/update", version = "=0.2.2" }
@@ -250,6 +256,7 @@ pdf = { package = "jflib-pdf", path = "lib/pdf", version = "=0.2.2" }
 diagram_view = { package = "jflib-diagram-view", path = "lib/diagram_view", version = "=0.2.2" }
 dxf = { package = "jflib-dxf", path = "lib/dxf", version = "=0.2.2" }
 physics = { package = "jflib-physics", path = "lib/physics", version = "=0.2.2" }
+anim = { package = "jflib-anim", path = "lib/anim", version = "=0.2.2" }
 game = { package = "jflib-game", path = "lib/game", version = "=0.2.2" }
 game_render3d = { package = "jflib-game-render3d", path = "lib/game_render3d", version = "=0.2.2" }
 geom = { package = "jflib-geom", path = "lib/geom", version = "=0.2.2" }
@@ -292,8 +299,9 @@ codegen-units = 16
 strip = "symbols"
 
 # the crates whose speed matters in development builds too (build_rs.py's compute_crate): pixels and
-# codecs stay fast in the tests (pdf draws pages), Kritzel draws with its own pixel loops, physicstest's references run
-# hundreds of thousands of queries, modeltool's checks build meshes of a few 100 000 triangles
+# codecs stay fast in the tests (pdf draws pages), physicstest's references run
+# hundreds of thousands of queries, modeltool's checks build meshes of a few 100 000 triangles, animtest poses
+# a hundred figures per frame
 [profile.dev.package.jflib-gfx]
 opt-level = 2
 
@@ -391,10 +399,10 @@ opt-level = 2
 [profile.dev.package.jflib-physics]
 opt-level = 2
 
-[profile.dev.package.jflib-geom]
+[profile.dev.package.jflib-anim]
 opt-level = 2
 
-[profile.dev.package.Kritzel]
+[profile.dev.package.jflib-geom]
 opt-level = 2
 
 # text_shape and the crates it pins from crates.io: optimised as build_rs.py's earlier Cargo build of them did

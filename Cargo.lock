@@ -40,23 +40,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "Kritzel"
-version = "0.1.0"
-dependencies = [
- "jflib-agent-core",
- "jflib-build",
- "jflib-fx",
- "jflib-gfx",
- "jflib-img-core",
- "jflib-img-png",
- "jflib-plat",
- "jflib-rt",
- "jflib-style-winui",
- "jflib-text",
- "jflib-ui",
-]
-
-[[package]]
 name = "a11ytest"
 version = "0.1.0"
 dependencies = [
@@ -93,6 +76,24 @@ dependencies = [
  "jflib-render3d",
  "jflib-style-winui",
  "jflib-ui",
+]
+
+[[package]]
+name = "animtest"
+version = "0.1.0"
+dependencies = [
+ "jflib-anim",
+ "jflib-build",
+ "jflib-formats",
+ "jflib-game",
+ "jflib-game-render3d",
+ "jflib-gltf",
+ "jflib-gpu",
+ "jflib-img-png",
+ "jflib-physics",
+ "jflib-plat",
+ "jflib-render3d",
+ "jflib-rt",
 ]
 
 [[package]]
@@ -282,6 +283,7 @@ dependencies = [
  "jflib-gfx",
  "jflib-img-all",
  "jflib-img-av1",
+ "jflib-img-avif",
  "jflib-img-bmp",
  "jflib-img-core",
  "jflib-img-dds",
@@ -296,6 +298,8 @@ dependencies = [
  "jflib-img-jxr",
  "jflib-img-pdn",
  "jflib-img-png",
+ "jflib-img-tga",
+ "jflib-img-tiff",
  "jflib-img-webp",
  "jflib-plat",
  "jflib-rt",
@@ -326,6 +330,7 @@ dependencies = [
  "jflib-datetime",
  "jflib-eapm",
  "jflib-formats",
+ "jflib-netfs",
  "jflib-netio",
  "jflib-netpkt",
  "jflib-plat",
@@ -533,6 +538,58 @@ dependencies = [
 ]
 
 [[package]]
+name = "game2"
+version = "0.1.0"
+dependencies = [
+ "game2_core",
+ "jflib-anim",
+ "jflib-base",
+ "jflib-build",
+ "jflib-crypto",
+ "jflib-game",
+ "jflib-game-render3d",
+ "jflib-geom",
+ "jflib-gltf",
+ "jflib-gpu",
+ "jflib-img-png",
+ "jflib-physics",
+ "jflib-plat",
+ "jflib-render3d",
+ "jflib-rt",
+ "jflib-style-winui",
+ "jflib-text",
+ "jflib-ui",
+]
+
+[[package]]
+name = "game2_core"
+version = "0.1.0"
+dependencies = [
+ "jflib-anim",
+ "jflib-game",
+ "jflib-physics",
+ "jflib-rt",
+]
+
+[[package]]
+name = "gamecad"
+version = "0.1.0"
+dependencies = [
+ "jflib-build",
+ "jflib-geom",
+ "jflib-gfx",
+ "jflib-gpu",
+ "jflib-img-png",
+ "jflib-plat",
+ "jflib-render2d",
+ "jflib-rt",
+ "jflib-style-netlab",
+ "jflib-text",
+ "jflib-ui",
+ "jfscript",
+]
+
+[[package]]
 name = "gamedemo"
 version = "0.1.0"
 dependencies = [
@@ -557,8 +614,10 @@ version = "0.1.0"
 dependencies = [
  "jflib-base",
  "jflib-build",
+ "jflib-compress",
  "jflib-game",
  "jflib-game-render3d",
+ "jflib-geom",
  "jflib-gltf",
  "jflib-gpu",
  "jflib-img-png",
@@ -663,6 +722,7 @@ version = "0.2.2"
 dependencies = [
  "jflib-agent-core",
  "jflib-agent-io",
+ "jflib-anim",
  "jflib-archive",
  "jflib-base",
  "jflib-cas",
@@ -710,6 +770,7 @@ dependencies = [
  "jflib-img-tiff",
  "jflib-img-webp",
  "jflib-netchan",
+ "jflib-netfs",
  "jflib-netio",
  "jflib-netpkt",
  "jflib-pdf",
@@ -754,6 +815,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "jflib-anim"
+version = "0.2.2"
+dependencies = [
+ "jflib-gltf",
+ "jflib-physics",
+]
+
+[[package]]
 name = "jflib-appimagert"
 version = "0.2.2"
 dependencies = [
@@ -795,6 +864,7 @@ dependencies = [
  "jflib-compress",
  "jflib-crypto",
  "jflib-formats",
+ "jflib-netfs",
  "jflib-plat",
  "jflib-rt",
 ]
@@ -819,6 +889,7 @@ version = "0.2.2"
 name = "jflib-datastore"
 version = "0.2.2"
 dependencies = [
+ "jflib-compress",
  "jflib-crypto",
  "jflib-formats",
  "jflib-plat",
@@ -938,6 +1009,7 @@ name = "jflib-game"
 version = "0.2.2"
 dependencies = [
  "jflib-base",
+ "jflib-compress",
  "jflib-netchan",
  "jflib-physics",
  "jflib-plat",
@@ -948,6 +1020,7 @@ dependencies = [
 name = "jflib-game-render3d"
 version = "0.2.2"
 dependencies = [
+ "jflib-anim",
  "jflib-game",
  "jflib-gltf",
  "jflib-gpu",
@@ -961,6 +1034,8 @@ dependencies = [
 name = "jflib-geom"
 version = "0.2.2"
 dependencies = [
+ "jflib-gfx",
+ "jflib-img-png",
  "jflib-rt",
 ]
 
@@ -1286,6 +1361,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "jflib-netfs"
+version = "0.2.2"
+dependencies = [
+ "jflib-crypto",
+ "jflib-datetime",
+ "jflib-formats",
+ "jflib-netio",
+ "jflib-netpkt",
+ "jflib-plat",
+ "jflib-rt",
+]
+
+[[package]]
 name = "jflib-netio"
 version = "0.2.2"
 dependencies = [
@@ -1357,8 +1445,10 @@ dependencies = [
 name = "jflib-render3d"
 version = "0.2.2"
 dependencies = [
+ "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",
+ "jflib-img-dds",
  "jflib-rt",
 ]
 
@@ -1584,16 +1674,25 @@ name = "modeltool"
 version = "0.1.0"
 dependencies = [
  "jflib-agent-core",
+ "jflib-anim",
  "jflib-build",
+ "jflib-compress",
  "jflib-crypto",
+ "jflib-game",
+ "jflib-game-render3d",
  "jflib-geom",
+ "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",
+ "jflib-img-dds",
  "jflib-img-png",
+ "jflib-physics",
  "jflib-plat",
  "jflib-render3d",
  "jflib-rt",
  "jflib-style-winui",
+ "jflib-text",
+ "jflib-text-shape",
  "jflib-ui",
  "jfscript",
 ]
@@ -1819,12 +1918,16 @@ name = "render3dtest"
 version = "0.1.0"
 dependencies = [
  "jflib-build",
+ "jflib-game",
+ "jflib-game-render3d",
+ "jflib-geom",
  "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",
  "jflib-img-core",
  "jflib-img-jpeg",
  "jflib-img-png",
+ "jflib-physics",
  "jflib-plat",
  "jflib-render3d",
  "jflib-rt",

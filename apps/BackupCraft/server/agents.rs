@@ -51,8 +51,8 @@ pub fn enroll(ctx: &Ctx, c: &Call) -> Response {
     let Some(r) = EnrollRequest::from_json(&c.body) else { return bad("Ungültige Anfrage") };
     let key = crypto::hex(&crypto::blake3::hash(r.code.trim().to_uppercase().as_bytes()));
     let mut pc = None;
-    if ctx.db.write(|data, tx| {
-        pc = data.get(C_PAIRING).and_then(|codes| codes.get(&key)).cloned();
+    if ctx.db.write(|view, tx| {
+        pc = view.get(C_PAIRING, &key)?;
         if pc.is_some() {
             tx.delete(C_PAIRING, &key);
         }

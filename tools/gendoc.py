@@ -2,6 +2,7 @@
 """gendoc.py -- docs/API.md from the doc comments of the Rust library (lib).
 
     python tools/gendoc.py             # writes docs/API.md and its copy lib/jflib/docs/API.md
+                                       # (its relative links rebased for that folder)
     python tools/gendoc.py --check     # writes nothing; exit 1 when docs/API.md is stale
     python tools/gendoc.py --missing   # also list the public items without a comment
     python tools/gendoc.py --check --api   # ... and sum up the API changes since the last
@@ -44,7 +45,8 @@ from project_sources import entrypoint, project_sources
 ROOT = Path(__file__).resolve().parents[1]
 LIB = ROOT / "lib"
 OUT = ROOT / "docs" / "API.md"
-# the copy in the facade's package (lib/jflib/Cargo.toml: `cargo publish` takes it from git)
+# the copy in the facade's package (lib/jflib/Cargo.toml: `cargo publish` takes it from git), its
+# relative links rebased for that folder (crates_accept.facade_doc)
 FACADE_COPY = ROOT / "lib" / "jflib" / "docs" / "API.md"
 
 # ---------------------------------------------------------------- configuration
@@ -145,6 +147,7 @@ CRATES = [
     ("netpkt", "network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, "
      "syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng", "full"),
     ("eapm", "EAP-MD5 and EAP-PWD as peer and server state machines without I/O", "full"),
+    ("netfs", "files on servers: S3 (SigV4), WebDAV and SFTP clients on netio, ranges, checked listings", "full"),
     ("cas", "content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC",
      "full"),
     ("update", "signed app updates: check, download, apply at the next start, health marker, rollback",
@@ -162,6 +165,7 @@ CRATES = [
     ("diagram_view", "draws diagram pages (the display list of diagram_core) on render2d and gfx", "full"),
     ("dxf", "DXF import (ASCII): tables, blocks and entities of model space, without a GPU", "full"),
     ("physics", "Collision, deterministic queries and rigid bodies with joints for games", "full"),
+    ("anim", "Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK", "full"),
     ("game", "The game core: a world of entities and components, a fixed tick, input actions, cameras", "full"),
     ("game_render3d", "The bridge from the game core to render3d: entities with a mesh as scene instances", "full"),
     ("geom", "Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks", "full"),
@@ -1126,9 +1130,11 @@ def main():
               f"({w.count} items, {len(w.missing)} without a comment)")
         rc = 1 if stale else 0
     else:
-        for out in (OUT, FACADE_COPY):
+        import crates_accept
+        copy = crates_accept.facade_doc(FACADE_COPY.name, text).encode("utf-8")
+        for out, d in ((OUT, data), (FACADE_COPY, copy)):
             out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_bytes(data)
+            out.write_bytes(d)
         print(f"wrote {rel(OUT)}: {len(data)} bytes, {w.count} items, {len(w.missing)} without a comment")
         rc = 0
     if "--missing" in args:

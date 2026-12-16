@@ -197,7 +197,7 @@ impl Cascade {
     }
 }
 
-/// the renderer's shadow map, its environment's cube (G5c) and group 2
+/// the renderer's shadow map, its environment's cube (G5c), (GAME2 wave 2b) its detail table, and group 2
 pub(crate) struct ShadowMap {
     pub tex: Texture,
     pub layers: Vec<TextureView>,
@@ -207,31 +207,34 @@ pub(crate) struct ShadowMap {
     env: Texture,
     env_view: TextureView,
     env_sampler: Sampler,
+    /// (GAME2 wave 2b) look.wgsl's details (look.rs; draw.wgsl's entry points do not read it)
+    details: Buffer,
     pub layout: BindGroupLayout,
     pub group: BindGroup,
 }
 
 impl ShadowMap {
-    pub fn new(dev: &Device) -> Result<ShadowMap> {
+    pub fn new(dev: &Device, details: &Buffer) -> Result<ShadowMap> {
         let layout = dev.create_bind_group_layout(&[
             Binding { binding: 0, kind: BindingKind::Texture, stages: Stages::FRAGMENT },
             Binding { binding: 1, kind: BindingKind::Sampler, stages: Stages::FRAGMENT },
             Binding { binding: 2, kind: BindingKind::Texture, stages: Stages::FRAGMENT },
             Binding { binding: 3, kind: BindingKind::Sampler, stages: Stages::FRAGMENT },
+            Binding { binding: 4, kind: BindingKind::StorageBufferRead, stages: Stages::FRAGMENT },
         ])?;
         let sampler = dev.create_sampler(&SamplerDesc { compare: Some(Compare::GreaterEqual), mip: Filter::Nearest, ..SamplerDesc::LINEAR })?;
         let env_sampler = dev.create_sampler(&SamplerDesc::LINEAR)?;
         let env = crate::env::placeholder(dev)?;
         let env_view = env.create_view(&ViewDesc { dim: ViewDim::Cube, base_mip: 0, mips: 0, base_layer: 0, layers: 0 })?;
         let (tex, layers, array) = ShadowMap::texture(dev, 1)?;
-        let group = ShadowMap::make_group(dev, &layout, &array, &sampler, &env_view, &env_sampler)?;
-        Ok(ShadowMap { tex, layers, array, size: 1, sampler, env, env_view, env_sampler, layout, group })
+        let group = ShadowMap::make_group(dev, &layout, &array, &sampler, &env_view, &env_sampler, details)?;
+        Ok(ShadowMap { tex, layers, array, size: 1, sampler, env, env_view, env_sampler, details: details.clone(), layout, group })
     }
 
     /// (G5c) a new environment cube (the old one goes when the GPU is done with it)
     pub fn set_env(&mut self, dev: &Device, env: Texture) -> Result<()> {
         let view = env.create_view(&ViewDesc { dim: ViewDim::Cube, base_mip: 0, mips: 0, base_layer: 0, layers: 0 })?;
-        self.group = ShadowMap::make_group(dev, &self.layout, &self.array, &self.sampler, &view, &self.env_sampler)?;
+        self.group = ShadowMap::make_group(dev, &self.layout, &self.array, &self.sampler, &view, &self.env_sampler, &self.details)?;
         self.env = env;
         self.env_view = view;
         Ok(())
@@ -256,9 +259,17 @@ impl ShadowMap {
         Ok((tex, layers, array))
     }
 
-    fn make_group(dev: &Device, layout: &BindGroupLayout, array: &TextureView, sampler: &Sampler, env: &TextureView, env_sampler: &Sampler) -> Result<BindGroup> {
+    fn make_group(dev: &Device, layout: &BindGroupLayout, array: &TextureView, sampler: &Sampler, env: &TextureView, env_sampler: &Sampler, details: &Buffer) -> Result<BindGroup> {
         dev.create_bind_group(&BindGroupDesc { layout, entries: &[BindEntry { binding: 0, resource: Resource::Texture(array) }, BindEntry { binding: 1, resource: Resource::Sampler(sampler) },
-                                                                 BindEntry { binding: 2, resource: Resource::Texture(env) }, BindEntry { binding: 3, resource: Resource::Sampler(env_sampler) }] })
+                                                                 BindEntry { binding: 2, resource: Resource::Texture(env) }, BindEntry { binding: 3, resource: Resource::Sampler(env_sampler) },
+                                                                 BindEntry { binding: 4, resource: Resource::Buffer { buffer: details, offset: 0, size: 0 } }] })
+    }
+
+    /// (GAME2 wave 2b) a larger detail table (look.rs): group 2 binds it
+    pub fn set_details(&mut self, dev: &Device, details: &Buffer) -> Result<()> {
+        self.group = ShadowMap::make_group(dev, &self.layout, &self.array, &self.sampler, &self.env_view, &self.env_sampler, details)?;
+        self.details = details.clone();
+        Ok(())
     }
 
     /// a map of this size (a new one, the old one goes when the GPU is done with it)
@@ -267,11 +278,101 @@ impl ShadowMap {
             return Ok(());
         }
         let (tex, layers, array) = ShadowMap::texture(dev, size)?;
-        self.group = ShadowMap::make_group(dev, &self.layout, &array, &self.sampler, &self.env_view, &self.env_sampler)?;
+        self.group = ShadowMap::make_group(dev, &self.layout, &array, &self.sampler, &self.env_view, &self.env_sampler, &self.details)?;
         self.tex = tex;
         self.layers = layers;
         self.array = array;
         self.size = size;
         Ok(())
     }
+}
+
+/// (GAME2 wave 4b) the most planes of the casters' test of a cascade (in its uniform block after the view's 60 floats)
+pub(crate) const CASTER_PLANES: usize = 12;
+
+/// (GAME2 wave 4b) the camera's view swept toward the sun, as planes (inward unit normal n, d: inside where n.p + d >= 0, world
+/// coordinates): a point the camera can see lies in the view's half-spaces (its four sides, its near plane, its far plane
+/// when it has one); a caster shadows a point p only from p + t L (t >= 0, L toward the sun), so it lies in the view swept
+/// along L.  The sweep keeps every half-space whose inward normal does not point against L (n.L >= 0) and gains, for each
+/// pair of one that does (a) and one that does not (b), their positive combination (b.L) a + (-a.L) b, which is parallel to
+/// L: valid for the sweep whether or not the two faces share an edge (a positive combination of valid inequalities), and
+/// tight along the silhouette edges they share.  A caster whose sphere lies outside one of them shadows nothing the camera
+/// sees; the cascades' culling leaves it out (cull.wgsl in_view).  Empty for a sun of no direction.
+pub(crate) fn caster_planes(cam: &crate::Camera, sun: V3) -> Vec<(V3, f64)> {
+    let l = math::norm(sun);
+    if !(l[0].is_finite() && l[1].is_finite() && l[2].is_finite()) || math::dot(l, l) < 0.5 {
+        return Vec::new();
+    }
+    let (e, f, u) = (cam.eye, cam.forward, cam.up);
+    let r = math::cross(f, u);
+    let mut faces: Vec<(V3, f64)> = Vec::with_capacity(6);
+    let mut face = |n: V3, at: V3| {
+        let m = math::norm(n);
+        faces.push((m, -math::dot(m, at)));
+    };
+    match cam.ortho {
+        Some(h) => {
+            let (hw, hh) = (0.5 * h * cam.aspect, 0.5 * h);
+            face(r, math::sub(e, math::mul(r, hw)));
+            face(math::mul(r, -1.0), math::add(e, math::mul(r, hw)));
+            face(u, math::sub(e, math::mul(u, hh)));
+            face(math::mul(u, -1.0), math::add(e, math::mul(u, hh)));
+        }
+        None => {
+            let ty = math::tan(cam.fov_y * 0.5);
+            let tx = ty * cam.aspect;
+            // the sides through the eye: inward normals f t + side
+            face(math::add(r, math::mul(f, tx)), e);
+            face(math::add(math::mul(r, -1.0), math::mul(f, tx)), e);
+            face(math::add(u, math::mul(f, ty)), e);
+            face(math::add(math::mul(u, -1.0), math::mul(f, ty)), e);
+        }
+    }
+    face(f, math::add(e, math::mul(f, cam.near)));
+    if cam.far.is_finite() {
+        face(math::mul(f, -1.0), math::add(e, math::mul(f, cam.far)));
+    }
+    let mut out: Vec<(V3, f64)> = Vec::with_capacity(CASTER_PLANES);
+    for &(n, d) in &faces {
+        if math::dot(n, l) >= 0.0 {
+            out.push((n, d));
+        }
+    }
+    for &(a, da) in &faces {
+        let al = math::dot(a, l);
+        if al >= 0.0 {
+            continue;
+        }
+        for &(b, db) in &faces {
+            let bl = math::dot(b, l);
+            if bl <= 0.0 {
+                continue;
+            }
+            let n = math::add(math::mul(a, bl), math::mul(b, -al));
+            let len = math::len(n);
+            // (nearly opposite faces combine to nearly nothing: no plane, the test only keeps more)
+            if len > 1e-9 {
+                out.push((math::mul(n, 1.0 / len), (da * bl - db * al) / len));
+            }
+        }
+    }
+    out.truncate(CASTER_PLANES);
+    out
+}
+
+/// (GAME2 wave 4b) the casters' planes after a cascade's view block: relative to origin, a little outwards for what rounding to
+/// f32 costs (as the view's planes), 4 floats each, CASTER_PLANES of them (unused ones keep everything)
+pub(crate) fn caster_block(planes: &[(V3, f64)], origin: V3) -> [f32; 4 * CASTER_PLANES] {
+    let mut out = [0.0f32; 4 * CASTER_PLANES];
+    for k in 0..CASTER_PLANES {
+        let p = match planes.get(k) {
+            Some(&(n, d)) => {
+                let d = d + math::dot(n, origin);
+                [n[0] as f32, n[1] as f32, n[2] as f32, (d + (d.abs() + math::len(origin)) * 5e-7) as f32]
+            }
+            None => [0.0, 0.0, 0.0, 1.0],
+        };
+        out[4 * k..4 * k + 4].copy_from_slice(&p);
+    }
+    out
 }

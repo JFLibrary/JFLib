@@ -1,0 +1,4 @@
+#!args --test casters
+# (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall into the camera's view
+# (Scene::set_shadow_casters): a town of boxes, five cameras, four suns, plain and soft shadows, near the origin and at 1e6;
+# every picture the same as without the test, fewer casters drawn; Voll and Basis

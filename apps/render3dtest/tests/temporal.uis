@@ -1,0 +1,5 @@
+#!args --test temporal,filter
+#!timeout 900
+# (GAME2 wave 5) the anti-aliasing over time against the mean of many pictures shifted by parts of a pixel: still, walking
+# (its flicker beside FXAA's), a box that moves and a limb that bends leave nothing behind, its histories, refusals; the
+# anisotropic filter and the normals' spread; Voll and Basis

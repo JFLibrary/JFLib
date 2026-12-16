@@ -1,0 +1,5 @@
+#!args --test fade
+# (GAME2 wave 4b) the detail levels' cross-fade (Scene::set_lod_fade): two plates at one place, the finer and the coarser
+# level, against the 8 x 8 pattern on the CPU pixel for pixel above, in and below the band; the visible lists' entries; both
+# phases of the occlusion test and the plain culling; mirrored, MASK; the cascades unfaded; a flight whose coarse share
+# never falls; Voll and Basis

@@ -8,6 +8,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- Blowfish and OpenBSD's `bcrypt_pbkdf` (`blowfish::Blowfish`, `blowfish::bcrypt_pbkdf(password, salt, rounds, out)`), the key derivation of OpenSSH's encrypted key files; not constant time (S-box lookups), meant for passphrases on this machine; checked against Python's bcrypt 5.0.0 and OpenSSL's Blowfish
+
+### Changed
+
+- `gcm::AesGcm` is `Clone`
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

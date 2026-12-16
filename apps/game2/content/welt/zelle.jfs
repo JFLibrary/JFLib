@@ -1,0 +1,22 @@
+// Eine Zelle der ganzen Stadt zum Backen der Welt (Spiel 2, vor Welle 5, S22): was die Zelle i, k besitzt, nach ihrem Auftrag
+// (planen.jfs; seit S33: der Plan selbst wird hier nicht gelesen).  welt.py backt jede Zelle mit --eine-zelle (alles des Laufs in
+// diese Zelle, auch ein Hof, der 20 m in die nächste reicht; nach den Mitten der Teile geschnitten fehlten diese Stücke, kein anderer
+// Lauf baut sie) und mit dem, was umgebung.jfs baut, für die Kanten der Kollision an den Grenzen.
+//
+//   modeltool planen.jfs --lauf --daten-nach AUFTRAEGE
+//   modeltool zelle.jfs --lauf --param i=-4 --param k=-1 --daten zelle=AUFTRAEGE/zelle_-4_-1.json --geo DATEI
+//   python apps/game2/tools/welt.py --stadt            (alle 72 Zellen der Stadt und des Weilers in eine Welt)
+
+let sa = import("../stadt/stadt_auftrag.jfs")
+let F = import("../stadt/farben.jfs")
+
+model.name("Spiel 2: eine Zelle der Stadt zum Backen")
+F.all()
+
+let i = int(params.get("i", -3))
+let k = int(params.get("k", -1))
+let s = sa.ausfuehren(model.read_data("zelle"))
+print("Zelle ${i},${k}: ${s.haeuser} Häuser, ${s.zwickel} Zwickel, ${s.moebel} Möbel, ${s.baeume} Bäume")
+for a in s.anker {
+  print("Anker ${a.name}: ${math.round(a.at[0] * 100) / 100} ${math.round(a.at[1] * 100) / 100} ${math.round(a.at[2] * 100) / 100} Gier ${math.round(a.gier * 10) / 10}")
+}

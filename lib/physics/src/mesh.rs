@@ -59,7 +59,7 @@ impl Default for MeshOptions {
 
 /// A static triangle mesh with its tree.  Triangles have two sides.  Triangles without area (all three
 /// corners on a line) are left out: they cannot be hit and their edges belong to their neighbours.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TriMesh {
     vertices: Vec<[f32; 3]>,
     /// the triangles in the order of the tree's leaves
@@ -89,6 +89,138 @@ fn v3(p: &[f32; 3]) -> Vec3 {
     Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)
 }
 
+/// the checked triangle list: the triangles with an area (their corners) and their index in the caller's list, and the
+/// caller's count
+#[allow(clippy::type_complexity)]
+fn kept_triangles(positions: &[[f32; 3]], indices: &[u32]) -> Result<(Vec<[u32; 3]>, Vec<u32>, usize), MeshError> {
+    if indices.len() % 3 != 0 || indices.len() / 3 > MAX_TRIANGLES {
+        return Err(MeshError::IndexCount);
+    }
+    if positions.iter().any(|p| !(p[0].is_finite() && p[1].is_finite() && p[2].is_finite())) {
+        return Err(MeshError::NotFinite);
+    }
+    if indices.iter().any(|&i| i as usize >= positions.len()) {
+        return Err(MeshError::IndexRange);
+    }
+    let n_in = indices.len() / 3;
+    let mut kept: Vec<[u32; 3]> = Vec::with_capacity(n_in);
+    let mut kept_ids: Vec<u32> = Vec::with_capacity(n_in);
+    for t in 0..n_in {
+        let v = [indices[3 * t], indices[3 * t + 1], indices[3 * t + 2]];
+        let (a, b, c) = (v3(&positions[v[0] as usize]), v3(&positions[v[1] as usize]), v3(&positions[v[2] as usize]));
+        if (b - a).cross(c - a) == Vec3::ZERO {
+            continue;
+        }
+        kept.push(v);
+        kept_ids.push(t as u32);
+    }
+    Ok((kept, kept_ids, n_in))
+}
+
+/// (GAME2 wave 3a) the active-edge bits [`TriMesh::new`] would give each triangle of the caller's list, with the threshold
+/// `active_edge_cos` ([`MeshOptions`]); 0 for a triangle without area.  Computed over a whole surface and cut into pieces,
+/// they make the pieces meet shapes as the whole does ([`TriMesh::with_edge_flags`]).  The bits of a triangle do not
+/// depend on the order of the triangles: an edge's flags come from the two triangles that share it (welded by position)
+pub fn active_edge_flags(positions: &[[f32; 3]], indices: &[u32], active_edge_cos: f64) -> Result<Vec<u8>, MeshError> {
+    let (kept, kept_ids, n_in) = kept_triangles(positions, indices)?;
+    let flags = edge_flags(positions, &kept, active_edge_cos);
+    let mut out = vec![0u8; n_in];
+    for (k, &i) in kept_ids.iter().enumerate() {
+        out[i as usize] = flags[k];
+    }
+    Ok(out)
+}
+
+/// the edge flags of the triangles `tris` (see TriMesh::flags)
+fn edge_flags(vertices: &[[f32; 3]], tris: &[[u32; 3]], cos_flat: f64) -> Vec<u8> {
+    let nv = vertices.len();
+    // weld the vertices by position (-0 = +0): the canonical id is the first index of a position
+    let key = |i: u32| {
+        let p = vertices[i as usize];
+        ((p[0] + 0.0).to_bits(), (p[1] + 0.0).to_bits(), (p[2] + 0.0).to_bits())
+    };
+    let mut by_pos: Vec<u32> = (0..nv as u32).collect();
+    by_pos.sort_unstable_by(|&a, &b| key(a).cmp(&key(b)).then(a.cmp(&b)));
+    let mut canon = vec![0u32; nv];
+    let mut k = 0;
+    while k < by_pos.len() {
+        let first = by_pos[k];
+        let kk = key(first);
+        let mut j = k;
+        while j < by_pos.len() && key(by_pos[j]) == kk {
+            canon[by_pos[j] as usize] = first;
+            j += 1;
+        }
+        k = j;
+    }
+    // the edges, each with its triangle and its place in it, sorted by the welded pair
+    let mut edges: Vec<(u32, u32, u32, u8)> = Vec::with_capacity(tris.len() * 3);
+    for (t, v) in tris.iter().enumerate() {
+        for e in 0..3 {
+            let (p, q) = (canon[v[e] as usize], canon[v[(e + 1) % 3] as usize]);
+            edges.push((p.min(q), p.max(q), t as u32, e as u8));
+        }
+    }
+    edges.sort_unstable();
+    let mut flags = vec![0u8; tris.len()];
+    let mut i = 0;
+    while i < edges.len() {
+        let mut j = i + 1;
+        while j < edges.len() && edges[j].0 == edges[i].0 && edges[j].1 == edges[i].1 {
+            j += 1;
+        }
+        if j - i == 2 {
+            let (t1, e1) = (edges[i].2 as usize, edges[i].3 as usize);
+            let (t2, e2) = (edges[i + 1].2 as usize, edges[i + 1].3 as usize);
+            let f1 = edge_sides(vertices, tris, t1, e1, t2, e2, &canon, cos_flat);
+            let f2 = edge_sides(vertices, tris, t2, e2, t1, e1, &canon, cos_flat);
+            flags[t1] |= f1;
+            flags[t2] |= f2;
+        } else {
+            // open or shared by more than two: active on both sides
+            for &(_, _, t, e) in &edges[i..j] {
+                flags[t as usize] |= (1 << e) | (8 << e);
+            }
+        }
+        i = j;
+    }
+    flags
+}
+
+/// the flag bits of edge e1 of triangle t1 against its neighbour t2 (edge e2)
+#[allow(clippy::too_many_arguments)]
+fn edge_sides(vertices: &[[f32; 3]], tris: &[[u32; 3]], t1: usize, e1: usize, t2: usize, e2: usize, canon: &[u32], cos_flat: f64) -> u8 {
+    let both = (1u8 << e1) | (8u8 << e1);
+    if cos_flat > 1.0 {
+        return both; // every edge active: no handling of ghost collisions
+    }
+    let (v1, v2) = (tris[t1], tris[t2]);
+    // a consistent winding runs the shared edge the other way round in the neighbour
+    if canon[v1[e1] as usize] != canon[v2[(e2 + 1) % 3] as usize] {
+        return both;
+    }
+    let tri = |t: usize| {
+        let v = tris[t];
+        [v3(&vertices[v[0] as usize]), v3(&vertices[v[1] as usize]), v3(&vertices[v[2] as usize])]
+    };
+    let [a, b, c] = tri(t1);
+    let [p, q, r] = tri(t2);
+    let (Some(n1), Some(n2)) = ((b - a).cross(c - a).try_normalize(), (q - p).cross(r - p).try_normalize()) else {
+        return both;
+    };
+    if n1.dot(n2) >= cos_flat {
+        return 0; // flat: inactive on both sides
+    }
+    let opposite = tri(t2)[(e2 + 2) % 3];
+    let edge_start = tri(t1)[e1];
+    let h = n1.dot(opposite - edge_start);
+    if h < 0.0 {
+        1u8 << e1 // convex seen from the front
+    } else {
+        8u8 << e1 // concave from the front: convex from the back
+    }
+}
+
 /// the distance between two boxes (0 when they touch or overlap)
 fn box_gap(a: &Aabb, b: &Aabb) -> f64 {
     let dx = max(0.0, max(a.min.x - b.max.x, b.min.x - a.max.x));
@@ -106,42 +238,169 @@ impl TriMesh {
 
     /// a mesh as [`TriMesh::new`] makes it, with the threshold of the active edges and the leaf size of `opt`
     pub fn with_options(positions: &[[f32; 3]], indices: &[u32], opt: &MeshOptions) -> Result<TriMesh, MeshError> {
-        if indices.len() % 3 != 0 || indices.len() / 3 > MAX_TRIANGLES {
+        TriMesh::build(positions, indices, opt, None)
+    }
+
+    /// (GAME2 wave 3a) a mesh whose active edges the caller gives, one byte per triangle of the caller's list (the bits of
+    /// [`TriMesh::edge_flags`]; a triangle left out for having no area ignores its byte); `opt.active_edge_cos` is not
+    /// used.  A piece of a larger surface (a cell of a streamed world) built with the flags [`active_edge_flags`]
+    /// computed over the whole surface meets a shape at its open border as the whole mesh would: the edge it shares with
+    /// the next piece stays flat.  IndexCount also when `flags` does not have one byte per triangle
+    pub fn with_edge_flags(positions: &[[f32; 3]], indices: &[u32], flags: &[u8], opt: &MeshOptions) -> Result<TriMesh, MeshError> {
+        if flags.len() as u64 * 3 != indices.len() as u64 {
             return Err(MeshError::IndexCount);
         }
-        if positions.iter().any(|p| !(p[0].is_finite() && p[1].is_finite() && p[2].is_finite())) {
-            return Err(MeshError::NotFinite);
+        TriMesh::build(positions, indices, opt, Some(flags))
+    }
+
+    /// (GAME2 round after wave 4) the tree's order of the triangles: per stored triangle its index in the caller's list.  With
+    /// [`TriMesh::nodes`] what [`TriMesh::with_tree`] takes to make the mesh again without building its tree
+    pub fn tree_order(&self) -> &[u32] {
+        &self.ids
+    }
+
+    /// (GAME2 round after wave 4) the mesh a build made, from its tree instead of building one: the same positions, indices
+    /// and flags (empty: its own active edges at `opt.active_edge_cos`, as [`TriMesh::with_options`]; else one byte per
+    /// triangle as [`TriMesh::with_edge_flags`]), the tree's order ([`TriMesh::tree_order`]) and nodes ([`TriMesh::nodes`])
+    /// of a mesh built from them.  Checked, not trusted (a file may hold them): the order names each triangle with an area
+    /// once; the nodes are one tree from node 0 (an inner node's children after it, every node reached once, no deeper than
+    /// the traversals' stack), its leaves hold every stored triangle once, every box is the box of what lies in it (equal as
+    /// numbers: the sign of a zero is the caller's, as the build left it).  Then the mesh is the built one, bit for bit, in
+    /// linear time.  IndexCount for counts that do not fit, IndexRange for an order or a tree that is not one, NotFinite.
+    /// `opt.max_leaf` is not used
+    pub fn with_tree(positions: &[[f32; 3]], indices: &[u32], flags: &[u8], opt: &MeshOptions, order: &[u32], nodes: &[BvhNode]) -> Result<TriMesh, MeshError> {
+        let (kept, kept_ids, n_in) = kept_triangles(positions, indices)?;
+        if !flags.is_empty() && flags.len() != n_in {
+            return Err(MeshError::IndexCount);
         }
-        if indices.iter().any(|&i| i as usize >= positions.len()) {
+        if order.len() != kept.len() {
+            return Err(MeshError::IndexCount);
+        }
+        // the order: each triangle with an area once
+        let mut state = vec![0u8; n_in];
+        for &i in &kept_ids {
+            state[i as usize] = 1;
+        }
+        for &o in order {
+            match state.get_mut(o as usize) {
+                Some(s) if *s == 1 => *s = 2,
+                _ => return Err(MeshError::IndexRange),
+            }
+        }
+        let tris: Vec<[u32; 3]> = order.iter().map(|&o| [indices[3 * o as usize], indices[3 * o as usize + 1], indices[3 * o as usize + 2]]).collect();
+        // the tree: from node 0, children after their parent, each node once, its leaves over the triangles once
+        if tris.is_empty() != nodes.is_empty() {
             return Err(MeshError::IndexRange);
         }
-        let n_in = indices.len() / 3;
-        let mut kept: Vec<[u32; 3]> = Vec::with_capacity(n_in);
-        let mut kept_ids: Vec<u32> = Vec::with_capacity(n_in);
-        let mut boxes: Vec<([f32; 3], [f32; 3])> = Vec::with_capacity(n_in);
-        for t in 0..n_in {
-            let v = [indices[3 * t], indices[3 * t + 1], indices[3 * t + 2]];
-            let (a, b, c) = (v3(&positions[v[0] as usize]), v3(&positions[v[1] as usize]), v3(&positions[v[2] as usize]));
-            if (b - a).cross(c - a) == Vec3::ZERO {
-                continue;
+        let n = nodes.len();
+        let mut seen = vec![false; n];
+        let mut covered = 0usize;
+        let mut next_tri = vec![false; tris.len()];
+        let mut work: Vec<(usize, usize)> = if n > 0 { vec![(0, 1)] } else { Vec::new() };
+        while let Some((i, depth)) = work.pop() {
+            if seen[i] || depth + 2 > STACK {
+                return Err(MeshError::IndexRange);
             }
-            let mut lo = positions[v[0] as usize];
-            let mut hi = lo;
-            for &i in &v[1..] {
-                let p = positions[i as usize];
-                for k in 0..3 {
-                    if p[k] < lo[k] {
-                        lo[k] = p[k];
+            seen[i] = true;
+            let nd = &nodes[i];
+            if nd.count == 0 {
+                let f = nd.first as usize;
+                if f <= i || f + 1 >= n {
+                    return Err(MeshError::IndexRange);
+                }
+                work.push((f + 1, depth + 1));
+                work.push((f, depth + 1));
+            } else {
+                let (f, c) = (nd.first as usize, nd.count as usize);
+                if f.checked_add(c).is_none_or(|e| e > tris.len()) {
+                    return Err(MeshError::IndexRange);
+                }
+                for t in &mut next_tri[f..f + c] {
+                    if *t {
+                        return Err(MeshError::IndexRange);
                     }
-                    if p[k] > hi[k] {
-                        hi[k] = p[k];
+                    *t = true;
+                }
+                covered += c;
+            }
+        }
+        if covered != tris.len() || seen.iter().any(|s| !s) {
+            return Err(MeshError::IndexRange);
+        }
+        // every box the box of what lies in it, from the leaves up (children lie after their parent): as the build makes it,
+        // each triangle's box from its corners in order, grown in the leaf's order
+        let mut boxes: Vec<([f32; 3], [f32; 3])> = vec![([0.0; 3], [0.0; 3]); n];
+        for i in (0..n).rev() {
+            let nd = &nodes[i];
+            let (mut lo, mut hi) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
+            let mut grow = |a: &[f32; 3], b: &[f32; 3]| {
+                for k in 0..3 {
+                    if a[k] < lo[k] {
+                        lo[k] = a[k];
+                    }
+                    if b[k] > hi[k] {
+                        hi[k] = b[k];
                     }
                 }
+            };
+            if nd.count == 0 {
+                let f = nd.first as usize;
+                grow(&boxes[f].0, &boxes[f].1);
+                grow(&boxes[f + 1].0, &boxes[f + 1].1);
+            } else {
+                for v in &tris[nd.first as usize..(nd.first + nd.count) as usize] {
+                    let mut a = positions[v[0] as usize];
+                    let mut b = a;
+                    for &j in &v[1..] {
+                        let p = positions[j as usize];
+                        for k in 0..3 {
+                            if p[k] < a[k] {
+                                a[k] = p[k];
+                            }
+                            if p[k] > b[k] {
+                                b[k] = p[k];
+                            }
+                        }
+                    }
+                    grow(&a, &b);
+                }
             }
-            kept.push(v);
-            kept_ids.push(t as u32);
-            boxes.push((lo, hi));
+            if lo != nd.min || hi != nd.max {
+                return Err(MeshError::IndexRange);
+            }
+            boxes[i] = (nd.min, nd.max);
         }
+        let ids = order.to_vec();
+        let flags = if flags.is_empty() { edge_flags(positions, &tris, opt.active_edge_cos) } else { ids.iter().map(|&i| flags[i as usize] & 0x3f).collect() };
+        let aabb = match nodes.first() {
+            Some(nd) => nd.aabb(),
+            None => Aabb::EMPTY,
+        };
+        Ok(TriMesh { vertices: positions.to_vec(), tris, ids, flags, nodes: nodes.to_vec(), aabb, input_triangles: n_in as u32 })
+    }
+
+    /// the mesh with the caller's flags, or the flags of its own active edges
+    fn build(positions: &[[f32; 3]], indices: &[u32], opt: &MeshOptions, given: Option<&[u8]>) -> Result<TriMesh, MeshError> {
+        let (kept, kept_ids, n_in) = kept_triangles(positions, indices)?;
+        let boxes: Vec<([f32; 3], [f32; 3])> = kept
+            .iter()
+            .map(|v| {
+                let mut lo = positions[v[0] as usize];
+                let mut hi = lo;
+                for &i in &v[1..] {
+                    let p = positions[i as usize];
+                    for k in 0..3 {
+                        if p[k] < lo[k] {
+                            lo[k] = p[k];
+                        }
+                        if p[k] > hi[k] {
+                            hi[k] = p[k];
+                        }
+                    }
+                }
+                (lo, hi)
+            })
+            .collect();
         let (nodes, order) = bvh::build(&boxes, opt.max_leaf.clamp(1, 16));
         let tris: Vec<[u32; 3]> = order.iter().map(|&k| kept[k as usize]).collect();
         let ids: Vec<u32> = order.iter().map(|&k| kept_ids[k as usize]).collect();
@@ -149,94 +408,11 @@ impl TriMesh {
             Some(n) => n.aabb(),
             None => Aabb::EMPTY,
         };
-        let mut m = TriMesh { vertices: positions.to_vec(), tris, ids, flags: Vec::new(), nodes, aabb, input_triangles: n_in as u32 };
-        m.flags = m.active_edges(opt.active_edge_cos);
-        Ok(m)
-    }
-
-    /// the edge flags (see `flags`)
-    fn active_edges(&self, cos_flat: f64) -> Vec<u8> {
-        let nv = self.vertices.len();
-        // weld the vertices by position (-0 = +0): the canonical id is the first index of a position
-        let key = |i: u32| {
-            let p = self.vertices[i as usize];
-            ((p[0] + 0.0).to_bits(), (p[1] + 0.0).to_bits(), (p[2] + 0.0).to_bits())
+        let flags = match given {
+            Some(f) => ids.iter().map(|&i| f[i as usize] & 0x3f).collect(),
+            None => edge_flags(positions, &tris, opt.active_edge_cos),
         };
-        let mut by_pos: Vec<u32> = (0..nv as u32).collect();
-        by_pos.sort_unstable_by(|&a, &b| key(a).cmp(&key(b)).then(a.cmp(&b)));
-        let mut canon = vec![0u32; nv];
-        let mut k = 0;
-        while k < by_pos.len() {
-            let first = by_pos[k];
-            let kk = key(first);
-            let mut j = k;
-            while j < by_pos.len() && key(by_pos[j]) == kk {
-                canon[by_pos[j] as usize] = first;
-                j += 1;
-            }
-            k = j;
-        }
-        // the edges, each with its triangle and its place in it, sorted by the welded pair
-        let mut edges: Vec<(u32, u32, u32, u8)> = Vec::with_capacity(self.tris.len() * 3);
-        for (t, v) in self.tris.iter().enumerate() {
-            for e in 0..3 {
-                let (p, q) = (canon[v[e] as usize], canon[v[(e + 1) % 3] as usize]);
-                edges.push((p.min(q), p.max(q), t as u32, e as u8));
-            }
-        }
-        edges.sort_unstable();
-        let mut flags = vec![0u8; self.tris.len()];
-        let mut i = 0;
-        while i < edges.len() {
-            let mut j = i + 1;
-            while j < edges.len() && edges[j].0 == edges[i].0 && edges[j].1 == edges[i].1 {
-                j += 1;
-            }
-            if j - i == 2 {
-                let (t1, e1) = (edges[i].2 as usize, edges[i].3 as usize);
-                let (t2, e2) = (edges[i + 1].2 as usize, edges[i + 1].3 as usize);
-                let f1 = self.edge_sides(t1, e1, t2, e2, &canon, cos_flat);
-                let f2 = self.edge_sides(t2, e2, t1, e1, &canon, cos_flat);
-                flags[t1] |= f1;
-                flags[t2] |= f2;
-            } else {
-                // open or shared by more than two: active on both sides
-                for &(_, _, t, e) in &edges[i..j] {
-                    flags[t as usize] |= (1 << e) | (8 << e);
-                }
-            }
-            i = j;
-        }
-        flags
-    }
-
-    /// the flag bits of edge e1 of triangle t1 against its neighbour t2 (edge e2)
-    fn edge_sides(&self, t1: usize, e1: usize, t2: usize, e2: usize, canon: &[u32], cos_flat: f64) -> u8 {
-        let both = (1u8 << e1) | (8u8 << e1);
-        if cos_flat > 1.0 {
-            return both; // every edge active: no handling of ghost collisions
-        }
-        let (v1, v2) = (self.tris[t1], self.tris[t2]);
-        // a consistent winding runs the shared edge the other way round in the neighbour
-        if canon[v1[e1] as usize] != canon[v2[(e2 + 1) % 3] as usize] {
-            return both;
-        }
-        let [a, b, c] = self.tri(t1);
-        let [p, q, r] = self.tri(t2);
-        let (Some(n1), Some(n2)) = ((b - a).cross(c - a).try_normalize(), (q - p).cross(r - p).try_normalize()) else {
-            return both;
-        };
-        if n1.dot(n2) >= cos_flat {
-            return 0; // flat: inactive on both sides
-        }
-        let opposite = self.tri(t2)[(e2 + 2) % 3];
-        let edge_start = self.tri(t1)[e1];
-        let h = n1.dot(opposite - edge_start);
-        if h < 0.0 {
-            1u8 << e1 // convex seen from the front
-        } else {
-            8u8 << e1 // concave from the front: convex from the back
-        }
+        Ok(TriMesh { vertices: positions.to_vec(), tris, ids, flags, nodes, aabb, input_triangles: n_in as u32 })
     }
 
     /// stored triangle t's corners in the mesh's frame

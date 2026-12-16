@@ -10,15 +10,24 @@
 //   doc.lights_of(scene) -> Vec<LightRef>         (G5c) each node's KHR_lights_punctual light with its world matrix
 //   gltf::decompose(&matrix) -> Trs               translation, rotation, scale (a mirror: x negative), shear
 //   gltf::write_document(&doc) -> Result<Vec<u8>>   (G7g) a Document as a .glb: meshes, materials by their factors,
-//        nodes, scenes; load reads the same Document back (textures, images and lights: Unsupported)
+//        nodes, scenes; load reads the same Document back (textures, images, lights, skins, animations: Unsupported)
+//   doc.skins, doc.animations, doc.morphs, doc.rigs   (G7i, rig.rs) skins (joints, inverse bind matrices, the
+//        skeleton root), animations (samplers with their key times and values, channels on a node's translation,
+//        rotation, scale or morph weights, STEP / LINEAR / CUBICSPLINE), morph targets (read, not applied), the
+//        nodes' skins and weights; doc.animation_error says why they were left out
 //
 // Files are untrusted input: every index, offset, length and count is checked, sizes and counts are limited
 // (Limits), and a file that breaks a rule is an Err, never a panic.  A file whose extensionsRequired names
 // anything but KHR_lights_punctual (Draco, meshopt, KTX2 / basisu, quantization, texture transforms, ...) is
-// Error::Unsupported; other extensions and what this model has no place for (animations, skins, cameras,
-// tangents, colours, further uv sets) are ignored.  KHR_lights_punctual (G5c) is read as untrusted as the rest:
-// types, colours, intensities, ranges and cone angles checked, the lights limited.  URIs that leave the file's
-// folder (absolute paths, "..", a scheme) are refused before the closure sees them.
+// Error::Unsupported; other extensions and what this model has no place for (cameras, tangents, colours, further
+// uv sets) are ignored.  (GAME2 wave 2a) JOINTS_n and WEIGHTS_n are read with the skins (Document::vertex_skins).  KHR_lights_punctual (G5c) is read as
+// untrusted as the rest: types, colours, intensities, ranges and cone angles checked, the lights limited.  URIs
+// that leave the file's folder (absolute paths, "..", a scheme) are refused before the closure sees them.
+//
+// (G7i) Skins, animations and morph targets are read as strictly as the rest, but apart: a file whose skins,
+// animations or morph targets break a rule (or Limits::animation_values) loads as it did before they were read,
+// with all four lists empty, Document::animation_error the error and a note -- what loaded before G7i still loads
+// to the same meshes, materials, nodes and scenes.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -31,8 +40,10 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 mod read;
+mod rig;
 mod write;
 
+pub use rig::{AnimPath, AnimSampler, Animation, Channel, Interpolation, Morph, MorphTarget, NodeRig, SKIN_SETS_MAX, Skin, VertexSkin};
 pub use write::write_document;
 
 /// what went wrong; the text says where
@@ -92,6 +103,10 @@ pub struct Limits {
     pub image_bytes: u64,
     /// (G5c) lights of KHR_lights_punctual
     pub lights: usize,
+    /// (G7i) numbers of skins, animations and morph targets together: the key times and values of every animation
+    /// sampler, 16 per inverse bind matrix, 3 per vertex of a morph target's positions and normals (an accessor
+    /// read twice counts twice); over it the four lists stay empty (Document::animation_error)
+    pub animation_values: u64,
 }
 
 impl Limits {
@@ -108,6 +123,7 @@ impl Limits {
         image_pixels: 8192 * 8192,
         image_bytes: 2 << 30,
         lights: 1 << 16,
+        animation_values: 64 << 20,
     };
 }
 
@@ -135,6 +151,23 @@ pub struct Document {
     pub lights: Vec<Light>,
     /// what was read but left out: points and lines, unused images, unknown attributes, ... (once each)
     pub notes: Vec<String>,
+    /// (G7i) the skins, in the file's order
+    pub skins: Vec<Skin>,
+    /// (G7i) the animations, in the file's order
+    pub animations: Vec<Animation>,
+    /// (G7i) the morph targets of the meshes that have them (ascending mesh index)
+    pub morphs: Vec<Morph>,
+    /// (G7i) the nodes with a skin or morph weights of their own (ascending node index)
+    pub rigs: Vec<NodeRig>,
+    /// (G7i) why skins, animations and morph targets were left out (they broke a rule or a limit; the rest of the
+    /// file loaded): None when they were read, or the file has none
+    pub animation_error: Option<Error>,
+    /// (GAME2 wave 2a) the joints and weights of the primitives that have them (JOINTS_n, WEIGHTS_n; ascending mesh, then
+    /// primitive): read after the skins (left out when they are), checked against them
+    pub vertex_skins: Vec<VertexSkin>,
+    /// (GAME2 wave 2a) why the joints and weights were left out (they broke a rule or Limits::animation_values; the skins,
+    /// animations and morph targets loaded as before): None when they were read, or the file has none
+    pub vertex_skin_error: Option<Error>,
 }
 
 /// a mesh: primitives with a material each
@@ -395,16 +428,27 @@ impl Document {
     }
 }
 
+/// (GAME2 foundation round, S35) as `load`, but no image is decoded: Image::width and height as its file says, rgba empty; for a program that has
+/// its textures elsewhere (compressed for the GPU beside the model) and would decode them for nothing.  A file `load` refuses for an
+/// image's content may be read here
+pub fn load_without_images(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document> {
+    load_images(bytes, files, limits, false)
+}
+
 /// read a .glb or a .gltf (by its first bytes); `files` gives the bytes of a relative URI the file names
 pub fn load(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document> {
+    load_images(bytes, files, limits, true)
+}
+
+fn load_images(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits, images: bool) -> Result<Document> {
     if bytes.len() as u64 > limits.file_bytes {
         return Err(Error::Limit(format!("the file has {} bytes, the limit is {}", bytes.len(), limits.file_bytes)));
     }
     if bytes.starts_with(b"glTF") {
         let (json, bin) = glb_chunks(bytes)?;
-        read::document(json, bin, files, limits)
+        read::document(json, bin, files, limits, images)
     } else {
-        read::document(bytes, None, files, limits)
+        read::document(bytes, None, files, limits, images)
     }
 }
 

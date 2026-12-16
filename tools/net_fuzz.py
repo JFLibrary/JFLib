@@ -40,7 +40,28 @@ build/net_fuzz and runs every target on its own thread for N seconds (default 60
                                 message's own keys (the budget holds), the NSEC / NSEC3 / DS proofs
   mdns                          netio::mdns's engine (a responder with a service, a querier) on
                                 any datagram: what it sends parses, fits, unicast only to the asker
+  ssh_server, ssh_client        netpkt::ssh's core before a login: a server fed a client's bytes,
+                                a client fed a server's (curve25519 and mlkem768x25519 seeds);
+                                no panic, and the footprint() it reports (its buffers, not every
+                                allocation nor the peak) under 4 MiB after every step
+  ssh_files                     OpenSSH key files (unencrypted ones decoded: a key read signs and
+                                verifies) and known_hosts files
   http_netio, http_netpkt       netio's request reader over a stream in pieces, netpkt's heads
+  hpack                         HPACK blocks: refused or read; what is read encodes and reads
+                                back the same; the table within its size
+  h2_server, h2_client          netpkt::h2's core fed a client's / a server's bytes (preface,
+                                SETTINGS, requests with bodies and trailers, answers): no panic,
+                                the footprint() it reports bounded after every step
+  quic_frames, quic_params      QUIC's frames and transport parameters: refused or read; what is
+                                read writes and reads back the same
+  quic_endpoint                 a datagram before any connection: headers, header protection,
+                                Retry tags, a server's answer (never 3 times what came)
+  qpack                         QPACK's encoder stream and field sections into a decoder; what
+                                it reads encodes and reads back the same
+  quic_conn                     frames into an established QUIC connection (a server's, 1-RTT),
+                                then what it sends through its client and back
+  h3_server                     a client's control, QPACK encoder and request streams into an
+                                HTTP/3 server
   http_client                   netio's client on a response stream: status lines, interim
                                 answers, framing, Content-Encoding decoded, Set-Cookie into a jar
   url                           Url::parse (its text parses to the same URL), join, proxy URLs

@@ -1,0 +1,14 @@
+// Das Stück Straße der Stilprobe als eigenes Modell: Gehweg, Bordstein mit Ecke, Rinne mit Gully, Pflaster.
+//   modeltool strasse.jfs --beauty --tex 1024
+let mat = import("material.jfs")
+let ht = import("haus_teile.jfs")
+let strasse = import("strasse_bau.jfs")
+model.name("Straße: Gehweg, Bordstein, Rinne, Pflaster")
+mat.all()
+ht.add(strasse.bauen(-8.0, -6.0, 6.0, 8.0), fn(x) { return x })
+model.budget(12000)
+model.expect_size(14.0, nil, 14.0, 0.001)
+// die Passung als Prüfung des Modells: ein Befund (etwas schwebt, steckt ungewollt in etwas, endet frei, eine
+// Öffnung bleibt leer) bricht den Bau ab (Exit-Code 3); was gewollt ineinander steckt, sagen die Module
+model.expect_fit()
+model.camera("close", [3.2, 1.1, 5.0], [1.6, -0.1, 2.4], 40)

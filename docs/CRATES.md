@@ -601,6 +601,11 @@ Braucht eine eigene Zusage. Namen und Versionen lassen sich danach nur noch zur�
    JFNetworker baut damit ohne `[patch.crates-io]`. Die Fassade von 0.1.0 kennt ihn nicht (eine veröffentlichte Version
    bleibt, wie sie ist); seit 2026-11-10 ist er auf `main` ein offizieller Stil wie die anderen vier: `jflib::style_netlab`,
    `JFLIB_STYLE=netlab`, `cargo jflib package --styles netlab`. Das nächste Release bringt das mit.
+   **Kritzel (2026-12-16):** [JFLibrary/Kritzel](https://github.com/JFLibrary/Kritzel) (der Name bleibt, App-ID `org.jfreund.Kritzel`), mit `jflib = "0.2"`
+   von crates.io und einem neuen ersten Commit. Dort kam die Transparenz dazu. Hier entfernt: `apps/Kritzel`. Die Prüfungen,
+   die es als Test-App nahmen, nehmen jetzt andere: `x11check.py window` das `template` mit der Titelleiste der Bibliothek
+   (das Bild in der Zwischenablage prüft `linuxtest --test clip --png 1`), `gui_ipc_check.py` jfWord, die Browser-Prüfungen
+   `template`, `gallery` und jfWord, `measure.py` `gallery` und `template`. Die Fixture `small.png` liegt bei `dndtest`.
 2. `cargo publish --workspace --dry-run`, dann in Abhängigkeitsreihenfolge hochladen. Vorher die aktuellen Limits von
    crates.io für neue Crates prüfen, bei 57 Stück kann das dauern. Stand 2026-11-08: `cargo publish --workspace
    --dry-run` baut und packt alle 60 Crates in ihrer Reihenfolge (Exit 0, ohne Warnungen); `cargo publish` in einem
@@ -646,10 +651,14 @@ ohne Git-Tag: Der Changelog führt es mit allem seither zu `[0.1.0] - 2026-11-08
 `v0.1.0` kommt auf den Commit, der hochgeladen wird; liegt der Upload nicht am 2026-11-08, das Datum im Changelog
 nachziehen.
 
-Die Doku im Paket der Fassade: `lib/jflib/docs/GUIDE.md` und `API.md` liegen seit 2026-11-08 als Kopien in Git
-(gleicher Inhalt, Git speichert sie nur einmal), damit `cargo publish --workspace` sie aus jeder Kopie mitnimmt.
+Die Doku im Paket der Fassade: `lib/jflib/docs/GUIDE.md` und `API.md` liegen seit 2026-11-08 als Kopien in Git,
+damit `cargo publish --workspace` sie aus jeder Kopie mitnimmt. Seit 2026-12-05 sind ihre relativen Links auf den
+eigenen Ordner umgerechnet (`../lib/x.rs` wird `../../../lib/x.rs`, `VFS.md` wird `../../../docs/VFS.md`, ein Link
+auf die jeweils andere Kopie bleibt; `rebase_links` in `tools/crates_accept.py`), vorher führten sie ins Leere.
 `tools/gendoc.py` schreibt beide API.md, `python tools/crates_accept.py --template` die Anleitung, `build_rs.py check`
-vergleicht. Die Zeile `/lib/jflib/docs` in `.gitignore` ist damit überholt, sie stört aber nicht (die beiden
+vergleicht. `lib/jflib/build.rs` macht für `jflib::guide` auf docs.rs aus den Links der Kopie GitHub-Adressen; es liest
+Markdown wie `rebase_links` (seit 2026-12-13 auch Titel, `<Pfade>` und Definitionen `[name]: pfad`, nie in Code), und
+`FacadeDocsTest` in `tools/tests/test_devkit.py` prüft, dass beide dieselben Links finden. Die Zeile `/lib/jflib/docs` in `.gitignore` ist damit überholt, sie stört aber nicht (die beiden
 Dateien sind mit `git add -f` aufgenommen); sie fällt weg, sobald `.gitignore` ohnehin geändert wird.
 
 Die Namen `jflib`, `jflib-rt` und `jflib-ui` waren am 2026-11-04 noch frei. Reserviert ist damit nichts.

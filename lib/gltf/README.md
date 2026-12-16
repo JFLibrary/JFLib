@@ -49,8 +49,10 @@ your closure sees them, so a file cannot make you read other files. A file whose
 quantization, texture transforms) is `Error::Unsupported`, because each of them changes what the
 data means.
 
-Not read: animations, skins, morph targets, cameras, tangents, vertex colours and further sets of
-texture coordinates.
+Skins, animations and morph targets (read, not applied) are read apart from the rest, and so are the
+joints and weights of the vertices (`JOINTS_n`, `WEIGHTS_n`, normalised; `Document::vertex_skins`):
+a file whose rig part breaks a rule still loads, without that part and with the error named. Not
+read: cameras, tangents, vertex colours and further sets of texture coordinates.
 
 ## How to get it
 

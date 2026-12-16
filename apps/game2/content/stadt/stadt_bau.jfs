@@ -1,0 +1,22 @@
+// Die Stadt aus dem Plan bauen (Spiel 2, Welle 4c, GameCAD GC6): ein Bereich der Stadt mit allem, was der Plan (stadtplan.jfs: GameCADs
+// Export des Entwurfs 2) dort hat.  (Vor Welle 5, S33) In zwei Hälften: stadt_planen.jfs liest den Plan und sagt, was zu bauen ist,
+// stadt_auftrag.jfs baut es; hier beides in einem Lauf (stadt.jfs, markt.jfs, ../spiel/lage.jfs).  Die Welt des Spiels backt sie
+// getrennt (../welt/planen.jfs, zelle.jfs: apps/game2/tools/welt.py).
+//
+//   let sb = import("stadt_bau.jfs")
+//   let s = sb.bauen({x0: .., z0: .., x1: .., z1: ..}, {haeuser: true, ...})   -> {zellen, haeuser, anker, kameras}
+
+let sp = import("stadt_planen.jfs")
+let sa = import("stadt_auftrag.jfs")
+
+/// Baut den Bereich b {x0, z0, x1, z1} mit den Wahlen o (stadt_planen.auftrag).  Gibt {haeuser, zwickel, moebel, baeume, anker, info,
+/// kameras, stilprobe}
+fn bauen(b, o = {}) {
+  return sa.ausfuehren(sp.auftrag(b, o))
+}
+
+/// die Zählung je Zelle, und als Zeilen
+let zellen = sa.zellen
+let zellen_zeilen = sa.zellen_zeilen
+/// was die Bäume eines Laufs taten: je Art wie viele, die kleinste Größe, die nicht gebauten
+let baum_stat = sp.baum_stat

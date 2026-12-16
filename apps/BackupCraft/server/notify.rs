@@ -136,18 +136,21 @@ fn deliver(p: &Plan) -> Result<String, String> {
 }
 
 /// change the meta/notify record (created when missing)
-fn meta(ctx: &Ctx, f: impl FnOnce(&mut Value)) {
-    let _ = ctx.db.write(|data, tx| {
-        let mut v = data.get(C_META).and_then(|c| c.get("notify")).cloned().unwrap_or_else(|| j::obj([("last_at", Value::i64(0))]));
-        f(&mut v);
-        tx.put(C_META, "notify", v);
-        Ok::<(), datastore::StoreError>(())
-    });
+fn meta(ctx: &Ctx, f: impl FnOnce(&mut Value)) -> Result<(), datastore::StoreError> {
+    ctx.db
+        .write(|view, tx| {
+            let mut v = view.get(C_META, "notify")?.unwrap_or_else(|| j::obj([("last_at", Value::i64(0))]));
+            f(&mut v);
+            tx.put(C_META, "notify", v);
+            Ok::<(), datastore::StoreError>(())
+        })
+        .map(|_| ())
 }
 
 fn record(ctx: &Ctx, r: &Result<String, String>, what: &str) {
     let t = now();
-    meta(ctx, |v| {
+    // (the status of the last delivery only: a store that refuses it is reported elsewhere)
+    let _ = meta(ctx, |v| {
         v.insert("last_at", Value::i64(t));
         v.insert("last_ok", Value::Bool(r.is_ok()));
         v.insert("last_message", Value::string(match r {
@@ -394,9 +397,15 @@ pub fn daily(ctx: &Ctx) {
     if sent >= today {
         return;
     }
-    meta(ctx, |v| {
+    // marked first: a summary is never sent twice; not marked, none goes out (the next tick
+    // tries again)
+    if meta(ctx, |v| {
         v.insert("daily_sent", Value::i64(today));
-    });
+    })
+    .is_err()
+    {
+        return;
+    }
     let (subject, text, html, payload) = summary_message(ctx);
     match plan(ctx, &subject, &text, &html, payload) {
         Ok(p) => {

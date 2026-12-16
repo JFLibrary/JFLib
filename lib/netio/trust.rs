@@ -4,6 +4,8 @@
 //
 //   presented_ca(&chain, name, now)  the CA at the end of a server's chain that issued the
 //                                    server certificate, valid now and for `name`
+//   system_connector(extra) / system_connector_h2(extra)   https to public servers (h2: HTTP/2
+//                                        offered first)
 //   connector(ServerTrust, identity, seen)   for Client::with_connector; a CA that is unknown
 //                                    (Ask) or not the pinned one ends the handshake with
 //                                    HttpError::Tls(UNTRUSTED) and lands in `seen`
@@ -94,11 +96,29 @@ fn http11() -> Vec<String> {
 /// https to public servers (the system's certificate authorities and `extra`); resumes the
 /// sessions of servers it reached before
 pub fn system_connector(extra: Vec<Cert>) -> Connector {
+    system_with(extra, http11())
+}
+
+/// as system_connector, offering HTTP/2 first (ALPN h2, http/1.1): a Client speaks HTTP/2 to a
+/// server that takes it.  Not for wss:// (a WebSocket upgrade needs HTTP/1.1) nor a Session
+/// (HTTP/1.1 only: it refuses a connection that agreed on h2)
+pub fn system_connector_h2(extra: Vec<Cert>) -> Connector {
+    system_with(extra, alloc::vec![String::from("h2"), String::from("http/1.1")])
+}
+
+fn system_with(extra: Vec<Cert>, alpn: Vec<String>) -> Connector {
     let sessions = Arc::new(Sessions::default());
     Arc::new(move |url: &Url, tcp: TcpStream| {
-        let cfg = ClientConfig { alpn: http11(), sessions: Some(sessions.clone()), ..ClientConfig::new(Trust::System(extra.clone()), &url.host) };
+        let cfg = ClientConfig { alpn: alpn.clone(), sessions: Some(sessions.clone()), ..ClientConfig::new(Trust::System(extra.clone()), &url.host) };
         tls::connect(Box::new(tcp), cfg).map(|s| Box::new(s) as Box<dyn Stream>).map_err(|e| HttpError::Tls(format!("{}", e)))
     })
+}
+
+/// the TLS settings of HTTP/3 to public servers (Client::quic): the system's certificate
+/// authorities and `extra`, sessions of the servers it reached before (resumption, no 0-RTT)
+pub fn system_quic(extra: Vec<Cert>) -> crate::client::QuicTls {
+    let sessions = Arc::new(Sessions::default());
+    Arc::new(move |host: &str, _port: u16| ClientConfig { alpn: alloc::vec![String::from("h3")], sessions: Some(sessions.clone()), ..ClientConfig::new(Trust::System(extra.clone()), host) })
 }
 
 pub fn connector(trust: ServerTrust, identity: Option<Identity>, seen: Arc<Mutex<Option<Presented>>>) -> Connector {

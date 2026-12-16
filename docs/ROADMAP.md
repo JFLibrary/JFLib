@@ -2523,18 +2523,113 @@ Sicherheit:
   versiegelten Pakete); `gametest --netsum` blieb `4118995e45c0c067`. Kosten: 94 µs Server-Zeit je ACCEPT, die Flut über
   UDP 199 statt 460 MB/s auf einem i7-1165G7. Die Fuzz-Ziele `packet` und `endpoint` für `tools/net_fuzz` gingen an die
   Sicherheits-Sitzung.
-- **P1** · *teilweise* (2026-11-27, Sicherheitsplan 2d) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und
+- **P1** · *erledigt* (2026-12-05, U25a bis U25e) · Fuzzing der Datei-Parser. `tools/net_fuzz.py` und
   `tools/cov_fuzz.py` decken zstd, LZ4, X.509, DNS, HTTP, TLS, die IP-Reassembly und `netpkt` ab, dazu inzwischen
   DEFLATE, zlib, gzip und Brotli (`compress`: die einmaligen Decoder, die Stream-Decoder in Stücken gegen sie und die
-  Encoder in Rundreisen), `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze, seit
-  2026-11-28 auch JPEG 2000 und JBIG2 (`img_jp2`, `img_jbig2`). Es fehlen `archive` (ZIP, OPC), die übrigen
-  Bild-Decoder und die Schriften (bisher nur abgeschnittene und gekippte Kopien in den
-  Python-Prüfungen, [`tools/imgtest_common.py`](../tools/imgtest_common.py),
-  `tools/font_check.py --fuzz`), `doc_io` (RTF und HTML aus der Zwischenablage, die jedes andere
-  Programm füllen kann), `diagram_io`, `dxf`, `gltf`, `img_svg`, `spell` (`.aff`, `.dic`) und
-  `pdf::read` mit seinem Renderer (bisher nur Mutationen in `pdftest` und Läufe mit festem Seed:
-  Struktur, Filter, CMaps, Type-1-, CFF- und TrueType-Programme, CCITT, Funktionen). Mit
-  `panic = "abort"` beendet jeder Panic in einem Parser die ganze App.
+  Encoder in Rundreisen), `formats::json`, `formats::xml` (`Reader`, `Lenient`) und die Zeichensätze, seit 2026-11-28
+  auch JPEG 2000 und JBIG2 (`img_jp2`, `img_jbig2`). U25 hat die übrigen Datei-Parser in fünf Teilen gefuzzt: jeder
+  Parser bekommt in seiner Test-App eine Gruppe mit festem Seed, die in der Suite läuft
+  ([`apps/codectest/fuzzkit.rs`](../apps/codectest/fuzzkit.rs): Mutationen auf Byte-Ebene und nach Format, die Zeit
+  jedes Aufrufs unter 1 s, der Spitzenspeicher unter 1 GiB; `JFLIB_FUZZ_SCALE=N` für längere Läufe, `JFLIB_FUZZ_TRACE=1`
+  nennt jede Eingabe vor ihrem Aufruf, `JFLIB_FUZZ_DUMP=DIR` schreibt die Seeds); gesucht wurde vorher mit libFuzzer
+  (cargo-fuzz, abdeckungsgeführt, mit Debug-Assertions und Überlaufprüfung, außerhalb des Repos; Seeds wie in den Apps
+  und lokale Dateien). **U25a** (archive, sheet_io, doc_io, base::ini): `codectest --archive --only fuzz` (ZIP: Bytes,
+  Kopffelder nach ihrer Signatur, Datensätze vor dem Bauen geändert, je 10 000; CFB aus diagramiotests `cfbkit.rs` und
+  LibreOffices .doc/.xls in Bytes und Feldern, je 8000; OPC: Teile als Text geändert und neu gepackt, 8000; was gelesen
+  wird, schreibt sich und liest sich gleich zurück), `codectest --sheet --only xlsx_fuzz` (4000) und `csv_fuzz` (6000),
+  jfWord `--self-test-fuzz`, auch Teil von `--self-test` (RTF und HTML der Zwischenablage, DOCX als Modell und als
+  `DocxFile`, Literaturlisten, Fragment, Quellenbibliothek: 10 600; was ein Leser liefert, geht durch alle Writer und
+  zurück), coretest `ini` (6000, mit den Zusagen von `ini.rs`: der geschriebene Text liest sich als dieselben Einträge,
+  `get` nach `set`, die Einstellungen im Schema). Seeds: die eigenen Writer, handgeschriebene Eingaben und Dateien von
+  LibreOffice aus synthetischem Text (`apps/codectest/fixtures/lo`, `apps/jfWord/fixtures/lo`). libFuzzer: 12 Ziele je
+  30 min (RTF und HTML eine Stunde, ZIP nach dem Fix noch einmal 30 min), zusammen rund 7 CPU-Stunden und 48 Mio. Läufe
+  (von 0,43 Mio. bei HTML bis 11,8 Mio. bei der Quellenbibliothek). Gefunden und behoben: ein ZIP64-Locator nahe dem
+  Ende von u64 ließ `archive::read` beim Suchen des Endsatzes überlaufen (Panic mit Überlaufprüfung, wie im Debug-Build
+  eines Nutzers der Library; Test `codectest --archive` `zip64/locator_u64_end`, der ohne den Fix mit Überlaufprüfung
+  abbricht). Alle neuen Gruppen laufen auch mit Überlaufprüfung (`CARGO_PROFILE_DEV_OVERFLOW_CHECKS=true`) durch.
+  **U25b** (die Bild-Decoder): `codectest --fuzz` (`img_fuzz.rs`, in der Suite über `tests/fuzz.uis`; `--fuzz-file NAME
+  DATEI [--maxpx N] [--maxmem M]` für einen Fund): PNG, JPEG, BMP, GIF, TIFF, TGA, DDS, WebP, AVIF, HEIF, JPEG XL, JPEG XR, PDN und
+  PSD, jede Datei durch die Decode-Funktion ihres Codecs (bis zu vier Frames, ICC, EXIF und XMP kopiert, gerade und
+  vormultipliziert), `probe` und `img_core::io::decode_ex` unter 2^22 Pixeln und 256 MiB, dazu `exif` und die ICC-Leser;
+  Seeds aus jedem Encoder in allen Optionen, die er kennt, aus `fixtures/` und handgebaute BMPs (OS/2, Bitfields, RLE8,
+  RLE4, 1 Bit, V5), TGAs (Palette, RLE, Grau) und PSDs; mutiert in Bytes, an Ort und Stelle (die Größen von Boxen,
+  Chunks und Segmenten bleiben stimmig) und nach Format (ein PNG-Chunk mit neuer CRC, die Bilddaten eines PNG entpackt,
+  geändert und neu gepackt, TIFF-Verzeichniseinträge): 58 000 Eingaben in rund 11 s. libFuzzer: 17 Ziele (jeder Codec,
+  `exif`, `icc`, `decode_ex` auf allem) je 20 bis 60 min, zusammen rund 11 CPU-Stunden und 27,5 Mio. Läufe (von 0,1 Mio.
+  bei JPEG XR und PDN bis 6,4 Mio. bei BMP). Gefunden und behoben: `img_core::io::core_decode` (PNG, JPEG, BMP, GIF)
+  rechnete `w * h * 4` auch für einen Kopf, den `dims_check` schon mit `ERR_DIMS` abgelehnt hatte: mit Speicherbudget
+  kam `ERR_LIMIT` statt `ERR_DIMS`, bei 2^32 - 1 × 2^32 - 1 lief das Produkt über (Test `codectest --limits` „core“,
+  schlägt ohne den Fix fehl); `img_jxl` erlaubte ein ICC-Profil von 256 MiB, und 229 Byte, deren Histogramm jedes
+  Profilbyte in null Bits kodiert, ließen schon `probe` 256 MiB anlegen und 3 bis 4 s rechnen; jetzt höchstens 16 MiB
+  (Test `--hostile` `jxl_icc`, ohne den Fix 3 s); `img_jp2`s Prüfung gegen `ImgDec::maxmem` lief bei Köpfen nahe 2^32
+  über (Panic mit Überlaufprüfung; Test `--hostile` `jp2_mem/huge`; die Ziele von `net_fuzz` setzen kein `maxmem`).
+  Andere Eingaben, die im instrumentierten Debug-Build 19 bis über 60 s brauchten (JPEG XL, PDN), brauchen im Build der
+  Apps 18 bis 201 ms. Offen zur Entscheidung: das Standardbudget `IMG_MAXPX_DEF` = 2^28 Pixel lässt eine JPEG von 288
+  Byte über den klassischen Weg (`img_core::io::decode` ohne `ImgDec`) rund 1 GiB anlegen und 1,3 s rechnen. **U25c**
+  (Schriften, SVG, fontconf, der Cache von fontdb): `fonttest --selftest` hat einen Abschnitt mit festem Seed
+  (`mutate.rs`): die 13 Fixtures (TrueType, CFF, CID, TTC, eine Mac-cmap, CBDT, die variablen Fonts, CFF2) in Bytes, an
+  Ort und Stelle in einer Tabelle (die Größen bleiben, die Änderung erreicht den Parser der Tabelle) und in einem
+  Eintrag des Tabellenverzeichnisses (Offset und Länge an Grenzwerten oder auf eine andere Tabelle) geändert, jede durch
+  den Durchgang von `--fuzz` (Metriken, Namen, jedes Glyph, die cmap, Zeichnen, ein synthetischer Stil, jede zweite mit
+  komplexem Textlayout): 1200; variable Fonts an Instanzen: 1000; fontconf-Dateien als Text: 4000; der Cache von fontdb
+  in Bytes, meist mit neu berechneter FNV-Prüfsumme, damit die Änderung die Datensätze dahinter erreicht: 3000. `svgtest
+  --test fuzz` (`fuzz.rs`): die Fixtures und zwei handgeschriebene Dokumente auf der Ebene der SVG-Tokens geändert
+  (Zahlen, Einheiten, Pfaddaten, Transformationen, Verweise auf ids, CSS, Entities, Elemente), gelesen und gezeichnet:
+  10 000. libFuzzer: 6 Ziele (font, font_var, font_shape, svg, fontconf, fontdb_cache) je 30 bis 60 min, zusammen rund
+  4,3 CPU-Stunden und 2,7 Mio. Läufe; Seeds dazu lokal die Schriften unter /usr/share/fonts, Icons und /etc/fonts.
+  Gefunden und behoben: eine Zeile mit Text von rechts nach links ohne Shaping (`text/bidi.rs`) addierte Vorschübe und
+  Kerning mit Überlauf und rechnete die Carets in i32, eine Schrift, deren Kerning den Stift über das Ende von i32
+  schiebt, ließ das überlaufen (Panic mit Überlaufprüfung); jetzt sättigt der Stift wie in geshapten Läufen, die Carets
+  entstehen in i64 (Test: `fonttest --selftest` „bidi kerning past the end of i32“, `mini.ttf` mit 16 Einheiten je Em
+  und jedem Kerning-Paar −32 768; bricht ohne den Fix mit Überlaufprüfung ab). Nicht behoben (fremde Crate): HarfRusts
+  `ShaperFont::new` geht über alle Paarsätze von GPOS, und `text_shape` baut ihn für jedes Skript-Segment jedes Aufrufs
+  neu; eine mutierte Schrift von 709 KB braucht so für den Durchgang von `fonttest --fuzz` 2,1 s (den `ShaperFont` je
+  `Engine` einmal zu bauen, wäre der Weg). Langsame fontconf-Eingaben des instrumentierten Builds brauchen im Build der
+  Apps höchstens 43 ms. **U25d** (`pdf::read` mit dem Renderer): `pdftest` hat zwei neue Gruppen (`rfuzz.rs`), die an
+  xref, FlateDecode und der Verschlüsselung vorbeikommen, an denen Byte-Mutationen sonst scheitern: eine Seed-Datei (das
+  Sample, das Formular des Writers, die Fixtures mit RC4 und AES-128, Seiten, die viel zeichnen) wird geöffnet, ein oder
+  zwei ihrer Objekte werden geändert (die entpackten Daten eines Streams, ein Content-Stream auf der Ebene seiner
+  Operatoren und Operanden, ein Wert eines Dictionarys durch einen Grenzwert, einen Verweis auf sich selbst, ein
+  riesiges Array oder einen riesigen String) und als inkrementelles Update gespeichert (`pdf::edit::Update`);
+  `read_fuzz` liest dann alles, was der Leser bietet, jede achte Datei schreibt es auch ganz neu und liest sie wieder
+  (5000), `render_fuzz` zeichnet die ersten zwei Seiten bei 36 dpi (600); die ganze Suite von pdftest: 2847 von 2847.
+  libFuzzer: 5 Ziele (`pdf_read` beliebiger Dateien mit Revisionen, inkrementellem und vollem Neuschreiben;
+  `pdf_render`; `pdf_content`, die Eingabe als Content-Stream einer Seite mit Schriften, Bildern, Form, Muster und
+  Shading; `pdf_font`, die Eingabe als eingebettetes TrueType-, Type-1-, CFF-, OpenType- oder CID-Programm; `pdf_image`,
+  die Eingabe als Bilddaten hinter DCT, JPX, JBIG2, CCITT, Flate mit Prädiktoren, LZW, RunLength, ASCIIHex, ASCII85) je
+  30 bis 60 min, zusammen rund 3,8 CPU-Stunden, aber nur 145 000 Läufe: die Ziele sind langsam (die
+  AES-256-Schlüsselableitung, das volle Neuschreiben, das Zeichnen). Gefunden: nichts, das abstürzt oder hängt. Langsame
+  Eingaben des instrumentierten Builds brauchen im Build der Apps unter 0,2 s zum Lesen; ein Content-Stream, der
+  mehrfach mit `50 0 0 50 0 0 cm` vergrößert und dann gestrichelt zeichnet, braucht bei 50 dpi 1,1 s, innerhalb des
+  Arbeitsbudgets des Renderers (`render_budget`: 20 s je Seite). **U25e** (`diagram_io`, `dxf`, `gltf`, `spell`):
+  `diagramiotest --check` hat die Gruppe `fuzz` (`fuzz.rs`): die Muster aller sechs Formate der VSDX-Familie und
+  JFDiagrammers Testzeichnungen, ein XML-Teil (meist eine Seite, das Dokument, die Master) mit Tokens von Visios Schema
+  geändert (Zellen mit Grenzwerten, Zeilen, Abschnitte, Shapes, Connects, Textmarken) und neu gepackt: 2000;
+  VDX-Zeichnung, -Schablone und -Bitmap als Text: 3000; jede gelesen, die Anzeigeliste jeder Seite gebaut, als VSDX
+  geschrieben und wieder gelesen (die binären Schablonen hatten schon abgeschnittene und mutierte Dateien in `vss.rs`).
+  `render2dtest --test dxf`: Zeichnungen paarweise geändert (Wert, Gruppencode, ein Paar entfernt, vervielfacht,
+  verschoben, ein Entity-Typ, ein Abschnittsmarker; FIXTURE, R12, drei von ezdxf, jede dritte durch die Abbildung auf
+  render2d): 400, neben den 600 schon vorhandenen Byte-Mutationen. `render3dtest --test gltf`: Dateien formatbewusst
+  geändert (Zahlen, Namen und Arrays des JSON, die .glb mit stimmigen Chunk-Längen neu gebaut, ihr Binär-Chunk): 3000,
+  neben den 1200 vorhandenen. `spelltest --test fuzz` (`fuzz.rs`): die Wörterbücher von app://hunspell und kleine mit
+  FLAG long, num und UTF-8, Komposita, REP, MAP, ICONV, BREAK zeilenweise und in Bytes geändert, geladen, Wörter
+  geprüft, Vorschläge gesucht: 800; Trennmuster: 3000. libFuzzer: 7 Ziele (vsdx, vdx, vss, dxf, gltf, spell, hyphen) je
+  30 min, zusammen rund 3,5 CPU-Stunden und 21 Mio. Läufe. Gefunden: nichts, das abstürzt oder hängt. Alle neuen Gruppen
+  von U25b bis U25e laufen auch mit Überlaufprüfung durch. Offen zur Entscheidung (nicht geändert): die Standardgrenzen,
+  die eine kleine Datei viel anlegen lassen: `IMG_MAXPX_DEF` = 2^28 Pixel (siehe U25b) und `gltf::Limits::DEFAULT` (1
+  GiB Puffer samt den Nullen von Accessoren ohne bufferView, 64 Mio. Eckpunkte: 385 Byte mit `count: 5e6` ergeben 5 Mio.
+  Eckpunkte eines Dreiecksfächers); HarfRusts `ShaperFont` (siehe U25c). Für `cov_fuzz` der Sicherheits-Sitzung lohnen
+  sich als Ziele: `archive::read`, `archive::cfb::File::read` mit `stream`, `archive::opc::Package::read`,
+  `sheet_io::xlsx::Workbook::open` mit `sheet`, `sheet_io::csv::read`, `doc_io::clipboard_rtf_decode`,
+  `clipboard_html_decode`, `decode_docx` und `DocxFile::open`, `decode_bibliography`, `base::ini::Ini::parse`, die
+  Codecs von `img_all` über `img_core::io::decode_ex` mit `ImgDec::maxmem` (das `img_jp2`-Ziel setzt keins) und
+  `img_core::exif`, `icc_cms`, `text::Text::load_mem` mit dem Durchgang von `fonttest --fuzz` (eine Zeile von rechts
+  nach links eingeschlossen), `img_svg::Svg::parse` mit `rasterize`, `text::fontconf::FontConf::parse`,
+  `FontDb::load_cache` (mit neu berechneter Prüfsumme), `pdf::read::Document::open_with` mit `render` und `text` (ohne
+  AES-256-Seeds, sonst sehr langsam), Content-Streams, eingebettete Schriftprogramme und Bilddaten in einer festen
+  Seite, `diagram_io::vsdx::read` und `vdx::read` mit dem Bau der Anzeigelisten, `dxf::load`, `gltf::load`,
+  `spell::Dictionary::from_bytes` mit `check` und `suggest`, `spell::Hyphenator::from_dic`. Mit `panic = "abort"`
+  beendet jeder Panic in einem Parser die ganze App.
 - **P2** · *teilweise* (2026-11-21, U6) · `unsafe` außerhalb von `rt` und `simd` prüfen: `plat` hat rund 3000
   Stellen mit `unsafe`, `gpu` rund 300. Durchgesehen sind die Wege, auf denen Daten anderer Programme ankommen
   ([PLAT_INPUTS.md](PLAT_INPUTS.md): Zwischenablage und Drag and Drop unter Windows und Wayland, das Wayland- und das
@@ -2911,7 +3006,7 @@ Crates, die einer JF-App folgen:
   `tools/setup_check.py` (Windows oder Wine). Arabisch und Hebräisch stehen seit 2026-11-22 in
   der richtigen Reihenfolge (Abschnitt 5, RTL-Layout; gesehen mit `setup_check.py --shots` unter
   Wine). Offen: die Fragen der .deb (debconf) sind deutsch.
-- **P2** · *teilweise* (2026-11-22, U10) · `netchan` außer der Sicherheit: Neben den Paketen ein zuverlässiger,
+- **P2** · *erledigt* (2026-12-05, U10, U28a, U28b, U28c) · `netchan` außer der Sicherheit: Neben den Paketen ein zuverlässiger,
   geordneter Teilkanal über UDP und WebSocket ([`netchan/src/reliable.rs`](../lib/netchan/src/reliable.rs),
   [TRANSPORT.md](TRANSPORT.md) „Zuverlässige Nachrichten“): `send_reliable` nimmt Nachrichten bis 1 MiB, in Stücken von
   einer Nutzlast (die neue Paketart RELIABLE mit den Folgenummern und Acks von DATA), wiederholt nach `Lost` oder einer
@@ -2919,35 +3014,377 @@ Crates, die einer JF-App folgen:
   setzt zusammen und liefert genau einmal in Reihenfolge, Gegenüber, die das Protokoll brechen, werden getrennt. DATA
   blieb gleich (`gametest --netsum` blieb `4118995e45c0c067`). Geprüft in `nettest --test reliable` (ein Hauptbuch
   gegen Verlust, Duplikate, Umordnung, den Umlauf der Nummern, das Tempo, die Grenzen, feindliche Gegenüber) und über
-  echte Sockets (`udp`, `wschan`). Offen: unzuverlässige Nachrichten über einer Nutzlast (der Netcode teilt seine
-  Schnappschüsse selbst), eine Staukontrolle nach dem Netz, NAT-Traversal, Android (steht unter G7d Teil 2).
-- **P2** · *teilweise* (2026-11-22, U8) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
+  echte Sockets (`udp`, `wschan`). Seit U28a (2026-12-05) unzuverlässige Nachrichten über einer Nutzlast
+  ([`netchan/src/frag.rs`](../lib/netchan/src/frag.rs), TRANSPORT.md „Unzuverlässige Nachrichten in Stücken“):
+  transparent in `send` bis `max_unreliable` (64 KiB), als 2 bis 255 Pakete der neuen Art FRAGMENT, ganz oder gar nicht
+  beim Empfänger, ein `Delivered` oder `Lost` je Nachricht unter der Nummer des ersten Stücks (endet die Verbindung vorher,
+  keines von beiden); beim Empfänger höchstens
+  16 Nachrichten im Bau, 4 × `max_unreliable` Bytes und über UDP 1 s, eine zu große ganz verworfen, kaputte Köpfe getrennt. DATA
+  blieb gleich (`netsum` unverändert). Geprüft in `nettest --test frag` (170 Prüfungen: ein Hauptbuch je Nachricht gegen
+  Verlust, Duplikate und Umordnung, ganze Nachrichten gegen (1 − p)^n, die Grenzen, Fluten erster Stücke, Speicher,
+  Zeitlimit, kaputte Köpfe), über echte Sockets (`udp`: 40 Nachrichten bis 64 KiB hin und zurück) und im Fuzzing.
+  Seit U28b (2026-12-05) eine Staukontrolle über UDP ([`netchan/src/cc.rs`](../lib/netchan/src/cc.rs),
+  TRANSPORT.md „Staukontrolle“): NewReno wie RFC 9002: alle Pakete mit Nutzlast zählen im Fenster, Pacing nur für den zuverlässigen Teilkanal (`send` geht sofort), Verlust nach drei Paketen
+  oder 9/8 der Umlaufzeit (das `Lost` der App blieb), Fast Retransmit, der zuverlässige Teilkanal im Fenster und unter
+  `reliable_bytes_per_s`, mindestens mit der Hälfte des Fensters; `send` nur beratend (`congestion()`, auf Wunsch
+  `Error::Congested`); bei vollem Fenster höchstens zwei Proben je Zeitgrenze, anhaltender Stau nach RFC 9002 §7.6.
+  DATA blieb gleich (`netsum` unverändert). Geprüft in `nettest --test cc` (73 Prüfungen) an einem
+  simulierten Engpass gegen ein TCP Reno aus dem Lehrbuch: Leitung voll, auf 64 kB/s 2,7 % statt 56 % Verlust, neben TCP
+  Verhältnis 1,00, 0,90 und 0,77 auf drei Leitungen (auf der kleinsten von neun, 0,5 MB/s mit 20 ms, 3,59), zwei Flüsse Jain 1,0, Wechsel der Rate, 1 % Verlust wie TCP, die Grenzen des Servers,
+  Spielverkehr. Seit U28c (2026-12-05) NAT-Traversal ([`netchan/src/rendezvous.rs`](../lib/netchan/src/rendezvous.rs),
+  [`host.rs`](../lib/netchan/src/host.rs), TRANSPORT.md „NAT-Traversal“): `Host`, ein UDP-Socket, der annimmt und
+  verbindet; ein netchan-Server als Rendezvous (WHOAMI wie STUN, REGISTER, `introduce`), PUNCH mit MAC unter einem
+  Stanzschlüssel, beantwortet an die Absenderadresse, die Verbindung mit gepinntem Schlüssel des Gastgebers; ohne Erfolg
+  in 3 s oder nach einem Fehlschlag weitergeleitet über den Server (RELAYED, Ende zu Ende versiegelt, unter
+  `relay_bytes_per_s`; den Gastgeber beglaubigt das nur mit dem Schlüssel aus seinem REGISTER, und auch diesen liefert
+  das Rendezvous im INTRO: Gegen ein Rendezvous, das lügt, schützt es nicht). Geprüft in `nettest --test nat` (68 Prüfungen) in einem simulierten Internet mit NATs nach RFC
+  4787: alle 25 Paare aus fünf Arten wie erwartet (weitergeleitet nur symmetrisch gegen Port-Restricted oder
+  symmetrisch), dasselbe NAT über das LAN, gefälschte und wiederholte PUNCH, jemand in der Mitte, fremde Weiterleitung,
+  Fluten; dazu zwei echte `Host`s auf Loopback in `udp`. Gemeldet, nicht geändert: Der Gastgeber braucht mit
+  PERMISSIONS `net.connect` für seine Peers (`plat::policy`). Offen außerhalb dieses Pakets: Messungen zwischen echten
+  Rechnern und hinter echten NATs, Android (G7d Teil 2).
+- **P2** · *teilweise* (2026-12-06, U26c) · `cas` (BackupCraft): Der Speicher ist eine Schnittstelle,
   `cas::Store` ([`cas/store.rs`](../lib/cas/store.rs)): Objekte nach Art und Name, wie S3, SFTP oder WebDAV sie
   halten (`get`, `get_range`, `put`, `delete`, `list`, `init`, `lock`). Ein `put` ist atomar und dauerhaft;
   Chunks und die Reparatur eines verlorenen Index lesen nur Bereiche. Der Ordner ist die erste Umsetzung
   (`cas::Folder`, auch auf Mounts wie `mem://`), `Repo::create_in` / `open_in` nehmen jede andere. Behoben: Ließ
   sich der Ordner der Snapshots nicht lesen, nahm gc das für „keine Snapshots“ und löschte jedes Paket; jetzt
   bricht es ab. Geprüft in `coretest --only cas` (der ganze Ablauf im Ordner und in einem Speicher des Tests,
-  dazu ein Speicher, der Fehler macht), mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: Speicher
-  für S3, SFTP und WebDAV in der Bibliothek; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich
-  sichern, bräuchten geteilte Sperren und einen Index, der nachgeladen wird).
-- **P2** · *teilweise* (2026-11-22, U9) · `datastore`: Indizes und Verschlüsselung auf der Platte sind da.
-  Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)) liegen im RAM neben den Daten, jeder Commit hält sie
-  aktuell: auf einem Feld (`Index::field("owner.id")`, ein Array gibt je Element einen Schlüssel) oder einer
-  Funktion des Datensatzes (`Index::by`), auf Wunsch eindeutig (`unique()`: eine Transaktion, die das bräche, wird
-  vor dem Schreiben abgelehnt, `StoreError::Conflict`); `find`, `find_one`, `range` in beide Richtungen mit
-  Grenze, `count_key`. Schlüssel sind Strings, Wahrheitswerte und ganze Zahlen, genau. Verschlüsselung
-  ([`datastore/seal.rs`](../lib/datastore/seal.rs)): `Store::open_encrypted` und `Journal::open_encrypted` mit einem
-  32-Byte-Schlüssel versiegeln Snapshots, jeden Rahmen des Logs und jede Zeile eines Journals
-  (XChaCha20-Poly1305); eine Schlüssel-ID im Snapshot unterscheidet einen falschen Schlüssel von Schaden
-  (`StoreError::Key`, nie „repariert“). `rekey` verschlüsselt einen Speicher, wechselt den Schlüssel oder
-  entschlüsselt, über einen Snapshot und ohne Zwischenzustand; `Journal::rekey` schreibt die Monate neu und ist
-  nach einer Unterbrechung wiederholbar. Behoben: Unter Windows schlug ein zweites `compact()` ohne Transaktion
-  dazwischen fehl (das Log wurde ein zweites Mal geöffnet). Geprüft in `coretest --only datastore` (95, auch unter
-  Wine; ein Zufallsmodell gegen `filter`), mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Offen: weiter
-  alles im RAM und als JSON; Indizes werden nicht gespeichert (nach jedem Öffnen neu angelegt); Löschen und
-  Zurückspielen ganzer Dateien durch jemanden, der den Ordner schreiben kann, findet die Verschlüsselung nicht;
-  nicht auf Android und im Web.
+  dazu ein Speicher, der Fehler macht), mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`.
+  Seit U26a (2026-12-05) S3: der neue Crate `netfs` ([`netfs/src/s3.rs`](../lib/netfs/src/s3.rs)) ist ein
+  allgemeiner S3-Client auf dem HTTP-Client von `netio` (SigV4, Bereiche, Listen in Seiten; was der Server
+  antwortet, wird geprüft: ein Body ohne Länge, ein falscher Bereich, eine abgeschnittene, sich wiederholende
+  oder kaputte Liste sind Fehler, nie eine Teilliste; Wiederholungen nach vorübergehenden Fehlern, die Uhr des
+  Servers nach RequestTimeTooSkewed). `cas::remote::S3Store` ([`cas/remote/s3.rs`](../lib/cas/remote/s3.rs))
+  legt ein Repository wie den Ordner ab; die Sperre ([`cas/remote/lock.rs`](../lib/cas/remote/lock.rs)) sind
+  Sperrobjekte, geschrieben und zweimal gelistet (sicher unter der starken Konsistenz von S3), verwaist nach
+  30 Minuten nach der Uhr des Servers, alle 5 Minuten von einem Thread aufgefrischt; wer seine verliert (von
+  außen entfernt, nach der Serveruhr verwaist, 25 Minuten ohne Auffrischung), schreibt nicht mehr (`InUse`).
+  Nach dem Review behoben: die 25 Minuten zählen den Ruhezustand mit (die größere Spanne von monotoner und
+  Wanduhr, `Stamp`; die monotone Uhr steht unter Linux und Apple im Ruhezustand), eine Auffrischung, deren
+  Liste oder Schreiben erst danach fertig wird, gilt nicht; startet der Thread nicht, wird die Sperre nicht
+  genommen; eine Liste ohne Serverzeit (`Date`) nimmt keine Sperre statt der lokalen Uhr; eine Seite mit
+  weniger Einträgen als ihr `KeyCount`, ein kurzer Bereich vor dem Ende des Objekts und ein 416 für einen
+  Bereich mitten im Objekt sind Fehler. Aus dem zweiten Review: als verloren gilt die Sperre, wenn das eigene
+  Sperrobjekt nach der Serveruhr verwaist ist (nicht mehr bei einem fremden daneben: ein Neuling, der aufgibt,
+  ließ sonst den Halter verlieren); ein gescheitertes Schreiben der Sperre wird wieder entfernt (ein Versuch:
+  scheitert auch das Entfernen, sperrt das Objekt bis zum Ablauf seiner Frist); der
+  Auffrisch-Thread hat 256 KiB Stack (eine Auffrischung ist eine ganze Anfrage mit TLS); unsichere
+  `LockTimes` lehnt `acquire` ab; `Config::aws` nimmt nur Regionen und Bucket-Namen nach den Regeln von S3
+  (beide gehen in den Hostnamen). Geprüft in `coretest --only
+  netfs` (70: die vier SigV4-Beispiele der AWS-Doku, ein S3-Server des Tests, der seine Antworten absichtlich
+  bricht) und `--only cas` (der ganze Ablauf in S3, die Sperre bis zu drei gleichzeitigen Anwärtern und
+  verlorenen Sperren, auf einer Uhr des Tests Ruhezustand und verspätete Auffrischungen, ein Thread, der unter
+  `prlimit` nicht startet, gc bricht bei abgeschnittener Liste ohne Löschen ab; jede dieser Prüfungen fiel mit dem
+  jeweils entfernten Schutz durch), mit `tools/netfs_interop.py` (curl `--aws-sigv4` gegen den Testserver,
+  `rclone serve s3` 1.76 gegen netfs und cas: 66 Prüfungen), BackupCraft `http_smoke.py` und
+  `tools/bc_crash.py`.
+  Seit U26b (2026-12-05) WebDAV: `netfs::dav` ([`netfs/src/dav.rs`](../lib/netfs/src/dav.rs)) mit PROPFIND
+  (jeder Eintrag direkt im gefragten Ordner, jede Datei mit Größe und Zeit, sonst ein Fehler), MOVE, LOCK.
+  `cas::remote::DavStore` ([`cas/remote/dav.rs`](../lib/cas/remote/dav.rs)) schreibt nach `tmp/`, fragt die
+  Größe zurück und verschiebt auf den freien Namen (atomar); `repo.json` und ein erneut gespeicherter Snapshot
+  ersetzen eine Datei, und ein überschreibendes MOVE entfernt das Ziel zuerst (RFC 4918): darum wird die alte
+  Fassung erst nach `tmp/` beiseitegeschoben, die neue auf den freien Namen verschoben und die alte entfernt;
+  scheitert das, kommt die alte zurück, und wo auch das scheitert, liest der Speicher sie aus `tmp/`, bis der
+  nächste Halter sie zurücklegt. Gesperrt wird mit dem LOCK des Servers, wo er Klasse 2 hat,
+  sonst mit den Sperrobjekten (dafür bekam `remote::lock` `LockKeeper` und `hold`). Behoben noch vor dem
+  Merge: ein gescheitertes MOVE von `repo.json` löschte die Temp-Datei und damit die letzte vollständige
+  Konfiguration. Aus dem Review von U26a auch hier: ohne `Date` nimmt `DavStore` keine Sperre mit
+  Sperrobjekten (und räumt `tmp/` nicht auf), Bereiche werden wie bei S3 geprüft, `LockKeeper::renew` fragt
+  zwischen seinen Schritten, ob die Auffrischung noch rechtzeitig kommt. Aus dem Review von U26b: ein Server
+  darf seine Sperre kürzer gewähren als erbeten (nginx-dav-ext: eine Minute); `Dav::lock` und `refresh` lesen
+  die gewährte Zeit aus `lockdiscovery`, `DavStore` frischt dann innerhalb dieser Zeit auf (verloren nach
+  drei Vierteln); ohne Angabe, oder bei einer kürzer gewährten Auffrischung, hält er keine Server-Sperre.
+  Ebenfalls aus dem Review: MOVE wird von netfs nicht wiederholt (nicht idempotent), `DavStore` wiederholt es
+  selbst, solange die Quelle da ist, und erkennt ein ausgeführtes MOVE mit verlorener Antwort; Ordner, die
+  da sind, aber MKCOL mit 403 ablehnen, gelten als da; `LOCK` wird vor dem LOCK als Datei geschrieben (keine
+  Lock-null-Ressource wie bei Apache mod_dav_fs, an der jede Liste scheiterte); Namen in `tmp/` tragen die
+  Zeit, damit von zwei beiseitegelegten Fassungen die spätere gelesen wird.
+  Aus dem dritten Review (CodeRabbit, 2026-12-06, nach dem Merge von U26b in U26a): ein gescheitertes Ersetzen
+  hinterlässt die alte Fassung, nie eine nur hochgeladene neue (s. o.; vorher blieb die neue in `tmp/` und wurde
+  gelesen, und ein erneut gespeicherter Snapshot konnte ganz verloren gehen); eine nie veröffentlichte neue
+  Fassung in `tmp/` wird nie gelesen. Sperrobjekte tragen im Namen die Lebensdauer ihres Halters, und ein
+  Neuling mit kürzeren Zeiten wartet die längere ab (sonst übernahm er eine Sperre, die der Halter noch hielt);
+  verwaist erst nach mehr als `stale_s` (die Zeiten des Servers sind abgeschnittene Sekunden); `stale_s`
+  höchstens einen Tag. Ein Schreiben oder Löschen, das nach einem vorübergehenden Fehler wiederholt würde, fragt
+  vorher die Sperre (S3 `put_if` / `delete_if`, WebDAV `delete_if` und die MOVE-Schleife), damit nach dem Verlust
+  nichts mehr geschrieben wird. Was bleibt, steht im Kopf von `lock.rs`: ein Schreiben, das schon unterwegs ist,
+  kann keiner dieser Speicher abweisen (kein Fencing auf S3, WebDAV, SFTP). `Dav` sendet Basic-Zugangsdaten nur
+  über https oder an diesen Rechner; S3-Listen kommen URL-kodiert (jeder Schlüssel lässt sich listen), müssen eine
+  Länge haben, die Serverzeit ist die der letzten Seite, HEAD auf einen fehlenden Bucket ist ein Fehler, HTTP-Daten
+  mit Feldern außerhalb ihres Bereichs sind keine Zeit. Nicht prüfbar bleibt jede Seite ohne `KeyCount`, die
+  Schlüssel auslässt (manche Server lassen `KeyCount` weg). `netfs_interop.py` erreicht https-Endpunkte mit dem
+  Vertrauen des Systems und schreibt nur an einen leeren Ort.
+  Aus dem vierten Review (CodeRabbit, 2026-12-06): die Zeit seit der letzten Auffrischung zählt den
+  Ruhezustand auch dann, wenn die Wanduhr währenddessen zurückgestellt wurde (neu `plat::boot_time_us`:
+  CLOCK_BOOTTIME unter Linux und Android, wo die monotone Uhr im Ruhezustand steht); eine Sperre, deren
+  Nehmen selbst `lost_ms` dauerte, wird nicht ausgegeben; eine verspätete Auffrischung einer aufgegebenen
+  Sperre lässt die nächste derselben Instanz in Ruhe (Generation je Sperre); `S3Store` bewertet jedes
+  Sperrobjekt nach dem `Date` seiner eigenen Listenseite. `DavStore` legt die alte Fassung nur zurück,
+  solange die Sperre gehalten wird, löscht beim Löschen zuerst die beiseitegelegten Fassungen, schaut als
+  Leser nach einem Fehlgriff noch einmal am Platz nach (eine Ersetzung, die zwischen seinen Blicken fertig
+  wurde) und fragt beim Aufräumen von `tmp/` vor jedem Löschen die Sperre. `netfs`: ein PROPFIND ohne den
+  Ordner selbst ist ein Fehler (sonst galt er als leer, und gc hätte Packs gelöscht), ebenso ein zu tiefes
+  gemeinsames Präfix, ein `Last-Modified`, das kein Datum ist, ein 416 mitten im Objekt (ohne Längenangabe
+  über die Größe nachgefragt) und ein fehlschlagender GET nach dem 404 eines HEAD; „this machine“ folgt
+  genau der Regel, nach der netio einen Proxy umgeht. Bleibt, als Lücke in netio (Bereich der
+  Sicherheits-Sitzung): ein Client mit Verbindungspool sendet ein unbeantwortetes PUT oder DELETE von sich
+  aus noch einmal; Speicher mit Sperre sollen einen Client ohne Pool bekommen (dokumentiert).
+  Aus dem fünften Review (CodeRabbit, 2026-12-06): ein fallen gelassener Guard wartet auf eine laufende
+  Auffrischung; ein Schreiben wartet auf eine laufende Auffrischung und startet nach einer gescheiterten erst nach
+  einer gelungenen; Wiederholungen eines Schreibens nur unter der Sperre, unter der es begann
+  (`LockState::ticket` / `still`); eine Auffrischung, die erst nach `lost_ms` scheitert, verliert die Sperre; das
+  eigene Sperrobjekt gilt nach derselben Regel als verwaist wie für Neulinge; das Neuschreiben einer Auffrischung
+  wird nur rechtzeitig wiederholt (`LockRoom::write_if`). `DavStore`: jedes Löschen fragt die Sperre auch vor dem
+  ersten Versuch, ein 202 gilt erst, wenn die Datei weg ist, ältere beiseitegelegte Fassungen gehen vor dem
+  Beiseiteschieben der aktuellen, eine beim Aufräumen verlorene Sperre wird nicht ausgegeben, unsichere Zeiten
+  werden vor dem LOCK abgelehnt, `get_range` sieht, was `get` sieht, und `init` nimmt die Reste eines
+  abgebrochenen Anlegens nicht für ein Repository (ebenso `S3Store` ein verwaistes Sperrobjekt). `netfs`: doppelte
+  Schlüssel in einer Liste sind ein Fehler, signierte Anfragen gehen über http nur an diesen Rechner (sonst
+  `Config::plain_http`), `http_time` prüft die Form vor dem Parsen. `Repo::create_in` schaut unter der Sperre
+  noch einmal nach `repo.json`; Änderungen an `repo.json` bauen auf dem gespeicherten Stand auf. Dokumentiert:
+  fehlende Mitglieder einer PROPFIND-Antwort sind nicht erkennbar, die Grenze ohne Fencing.
+  Aus dem sechsten Review (CodeRabbit, 2026-12-06): Prüfung und Ticket eines Schreibens in einem Schritt
+  (`LockState::begin`), ein Schreiben ohne Sperre endet, sobald inzwischen eine genommen wurde, das Ticket einer
+  früheren Sperre frischt keine spätere auf, eine Sperre erst nach dem Start ihres Threads, die nächste
+  Auffrischung `refresh_ms` nach dem Beginn der letzten; `DavStore` lädt nach `tmp/` nur unter der Sperre hoch,
+  Ersetzungen und Löschungen von `repo.json` und Snapshots einer Instanz laufen nacheinander, die Server-Sperre
+  wird nur innerhalb von `lost_ms` erneut erbeten; `netfs`: eine 404 gilt nur mit `NoSuchKey` als fehlender
+  Schlüssel, doppelte Namen auch innerhalb einer Seite, Bucket-Namen nach den S3-Regeln, `http_time` liest auch
+  RFC 850 und asctime, PROPFIND verlangt den Ordner selbst als bestätigte Collection, dreistellige Statuscodes und
+  hrefs desselben Servers, ein 202 auf das Löschen eines Ordners zählt erst, wenn er weg ist; `Repo` liest nach
+  einem unklaren Schreiben von `repo.json` die Aufbewahrungsfrist neu, bevor es löscht. Dokumentiert: eine
+  Serveruhr, die um mehr als die Lease vorspringt, lässt einen Neuling eine noch gehaltene Sperre übernehmen.
+  Aus dem siebten Review (CodeRabbit, 2026-12-06): ein Löschen hält die Sperre von `repo.json` von der
+  Prüfung der Aufbewahrung bis zum DELETE (eine Erhöhung unterwegs, auch mit verlorener Antwort, kommt vorher
+  und zählt oder wartet); `put_if`, `delete_if` und `refresh_if` fragen auch vor dem ersten Versuch
+  (`Error::Stopped`; bei S3 nach dem Hash des Bodys); http nur an diesen Rechner nach dem Host, an den die
+  Anfrage geht (ein Bucket-Name vor einer Loopback-Adresse ist ein anderer), und TLS nur für das Schema
+  „https“, das netio dafür nimmt (auch bei `Dav`); eine Listing-Seite eines anderen Präfixes, ein Sperrname auf
+  zwei Seiten und ein Name zweimal in einer PROPFIND-Antwort sind Fehler; `DavStore` fragt einen vorhandenen
+  Ordner mit '/' ab, räumt in `tmp/` nur seine eigenen Dateien weg (Objektname mit 24 Hex-Ziffern) und nimmt
+  einen Ort mit fremden Dateien in `tmp/` oder `locks/` nicht für ein neues Repository. Dokumentiert: Wiederholungen
+  sind nur ohne zweiten Schreiber desselben Namens sicher (`Retry::NONE`, ein Client ohne Pool), `boot_time_us`
+  ist auf einem Android-Kernel ohne CLOCK_BOOTTIME `time_us` (auch an `Stamp`). Aus dem achten Review: der
+  Wettlauf-Test gibt den PUT erst frei, wenn das Löschen seinen Snapshot gelesen hat; Fehler der Testserver, die
+  einem Listing gelten, warten auf eines (`DupEntry`, `NoSelf`, `SelfUntyped` nicht beim Depth-0-PROPFIND),
+  `OtherPrefix` nennt stets ein anderes Präfix; `netfs_interop.py` reserviert den Ort eines WebDAV-Laufs auf
+  dem Server (MOVE ohne Überschreiben auf `<Lauf>.claim`), benennt Läufe nach Zeit und 16 Zufallsbytes und
+  meldet ein gescheitertes Listing samt möglicher Reste; das Aufräumen von `tmp/` ist als bestmöglich
+  dokumentiert. Aus dem neunten Review: der zweite Wettlauf-Test sieht den Start der Erhöhung, bevor er das
+  DELETE freigibt; PROPFIND-Fehler des Testservers warten auf einen Pfad innerhalb von `fault_path`;
+  `tmp_name` kennt Altstände nur von `repo.json` und Snapshots; ein Delimiter direkt nach dem Präfix ergibt
+  ein eigenes CommonPrefix (`reports//`); eine Reservierung, deren MOVE-Antwort verloren ging, gilt nur
+  bei fehlender Quelle und vorhandenem Ziel als eigene, sonst wird der mögliche Rest genannt. Aus dem zehnten
+  Review: beide Wettlauf-Tests prüfen direkt, dass die Sperre von `repo.json` während des gehaltenen PUT bzw.
+  DELETE belegt ist (ein Leser kehrt nicht zurück); die Doku trennt `Stopped` vor dem ersten Versuch vom
+  Fehler des Versuchs davor; `netfs_interop.py` nennt auch die eigene Claim-Datei und nach einem unklaren
+  MKCOL den Laufordner als möglichen Rest.
+  Geprüft in `coretest --only netfs`
+  (188, mit einem WebDAV-Server des Tests, der seine
+  Antworten bricht) und `--only cas` (421: der ganze Ablauf mit Server-Sperre und mit Sperrobjekten, halb
+  gespeicherte PUTs, das gescheiterte Ersetzen von `repo.json` und eines Snapshots, Wiederholungen nach dem
+  Verlust der Sperre, gc bei kaputtem PROPFIND; jeder Schutz fiel entfernt durch), mit
+  `netfs_interop.py` gegen `rclone serve webdav` (116; rclone beantwortet ein MKCOL auf einen vorhandenen
+  Ordner mit 201 statt 405), BackupCraft `http_smoke.py` und `tools/bc_crash.py`.
+  Seit U26c (2026-12-05) SFTP: `netfs::sftp` ([`netfs/src/sftp/mod.rs`](../lib/netfs/src/sftp/mod.rs), das
+  Protokoll ohne I/O in [`proto.rs`](../lib/netfs/src/sftp/proto.rs)) über jeden `netio::Stream`, also einen
+  Kanal von `netio::ssh`: Anfragen im Flug, kurze READs nachgefragt, Größe und CLOSE nach dem Schreiben
+  geprüft, `fsync@openssh.com`, `posix-rename@openssh.com`, neue Sitzung nach abgerissener Verbindung.
+  `cas::remote::SftpStore` ([`cas/remote/sftp.rs`](../lib/cas/remote/sftp.rs)): exklusiv in `tmp/`, gesynct,
+  geprüft, atomar umbenannt; ohne posix-rename wird eine vorhandene Datei wie bei WebDAV ersetzt (die alte
+  beiseite, die neue auf den freien Namen, bei einem Fehler die alte zurück);
+  Sperrobjekte nach der Uhr des Servers (Zeit einer dafür geschriebenen Datei; ein Sperrobjekt, das ohne
+  seine Zeit gelistet wird, nimmt keine Sperre, statt als verwaist zu gelten). Wie beim Review von U26b:
+  `Sftp::rename` wird nach abgerissener Verbindung nicht wiederholt (nicht idempotent), `SftpStore` wiederholt
+  selbst, solange die Quelle da ist und die Sperre gehalten wird, und erkennt ein ausgeführtes; Namen in
+  `tmp/` tragen die Zeit. Aus dem dritten Review von U26a übernommen: das Beiseiteschieben ohne posix-rename
+  (vorher wurde die alte Datei erst entfernt und eine neue `repo.json` aus `tmp/` gelesen), `Sftp::remove_if`
+  und die Prüfung der Sperre vor jedem neuen Versuch; aus dem vierten Review dasselbe wie bei `DavStore`
+  (zurücklegen nur mit Sperre, zweiter Blick an den Platz, beiseitegelegte Fassungen zuerst löschen,
+  Aufräumen nur mit Sperre), dazu fragt `SftpStore` die Uhr des Servers vor dem Listen der Sperren statt
+  danach; aus dem fünften Review ebenso wie bei `DavStore` (Löschen nur mit Sperre auch vor dem ersten Versuch,
+  ältere beiseitegelegte Fassungen zuerst, keine Sperre nach Verlust beim Aufräumen, `get_range` und `init`),
+  dazu `Sftp::write_file_if` für das Neuschreiben der Sperrobjekte; aus dem sechsten Review die Tickets aus
+  `LockState::begin`, der Upload nach `tmp/` nur unter der Sperre und nacheinander laufende Ersetzungen; aus dem
+  siebten Review die Regel für `tmp/` (`remote::tmp_name`: nur eigene Uploads, beiseitegelegte Fassungen und
+  Uhrproben `tmp/clock.<Suffix>` werden weggeräumt, fremde Dateien in `tmp/` oder `locks/` machen den Ort
+  ungeeignet für ein neues Repository), `Sftp::write_file_if` und `remove_if` fragen auch vor dem ersten
+  Versuch (`Error::Stopped`), und ein Listing, das einen Namen zweimal nennt, ist ein Fehler. Aus dem Review
+  von github-actions (2026-12-09): ein exklusives Schreiben, dessen Verbindung nach dem OPEN abriss, schreibt
+  seine eigene Datei auf einer neuen Sitzung noch einmal (ohne EXCL); `go` wird auch vor einem Versuch nach
+  gescheiterten neuen Sitzungen gefragt; ein Strom, der beim Abräumen einer Pipeline bricht, beendet die
+  Sitzung; `read_file` ohne Größe weist eine Datei über der Grenze ab statt sie abgeschnitten zu liefern;
+  `SftpStore` kennt angelegte Ordner nur nach vollem Pfad (eine Wurzel „tmp“ bekommt ihr eigenes `tmp/`),
+  ein Löschen entfernt Altstände jeder Art (ein gelöschtes Pack kommt beim Aufräumen nicht zurück), und
+  Uhrproben in `tmp/` gehören nur `SftpStore`. Aus CodeRabbits Review von #78 (2026-12-09): `go` wird erst
+  gefragt, wenn die Sitzung bereitsteht, ohne gehaltene Sperre, und die Sitzung gleich danach genommen; eine
+  Sitzung, die bei einer Operation brach (auch hinter einem anderen Fehler, im CLOSE), wird verworfen; ein
+  Schreiben, dessen Größe der Server nicht nennt, ist ein Fehler; Dateinamen, die kein UTF-8 sind, werden
+  abgewiesen statt verändert; `netfs_interop.py` zählt eine SFTP-Sitzung, die nicht zustande kam, als Fehler
+  statt auf `Folder` auszuweichen. Aus CodeRabbits zweitem Review von #78: die Grenzen des Servers werden
+  eingehalten, nie angehoben (die Paketgrenze je Anfrage samt Handle); ein exklusives Schreiben wird nach
+  dem OPEN nicht wiederholt, `SftpStore` nimmt dann einen neuen Namen; `Sftp::rename_if` fragt die Sperre,
+  sobald die Sitzung steht; READDIR ohne Fortschritt und ein Fehler nach OPENDIR sind Fehler, kein NotFound;
+  auch Pfade in Anfragen müssen UTF-8 sein; ein CLOSE mit falschem Antworttyp verwirft die Sitzung. Aus
+  CodeRabbits drittem Review von #78: ohne `fsync@openssh.com` keine Puts, außer `SftpStore::allow_unsynced`;
+  ein exklusives Schreiben wird nach dem gesendeten OPEN nie wiederholt; beim Abräumen einer Pipeline zählt der
+  Antworttyp; `read_file` liest bis zum Dateiende; Handles höchstens 256 Bytes, INIT-Erweiterungen ganz; die
+  Tests weichen nie auf `Folder` aus, synchronisieren über einen Handshake und brechen nur die Snapshot-Liste
+  ab. Begründet nicht geändert: Prüfung und Senden unter einer Sperre (das wäre Fencing). Danach: Lesen von
+  `repo.json` und Snapshots wartet auf die Ersetzungen des Speichers (auch `DavStore`); ein exklusives Schreiben
+  folgt vor dem OPEN dem Retry. Begründet nicht geändert: ein fsync des Ordners nach dem Umbenennen (SFTP hat
+  keines; OpenSSH synct nur Datei-Handles). Daraus in `cas`: ein Index, dessen Pack fehlt (ein Löschen von gc,
+  das ein Absturz des Servers zurücknahm), wird beim Öffnen nicht geladen und von `gc`/`repair_index`
+  entfernt. Behoben
+  noch vor dem Merge:
+  ohne posix-rename ersetzte `put` nur `repo.json`, andere Objekte nicht (der Store-Vertrag verlangt es;
+  die Bit-Kipp-Probe des Ablaufs fiel). Geprüft in `coretest --only netfs` (183: Codec in beide Richtungen,
+  ein SFTP-Server des Tests, der Verbindungen abreißt, kurz antwortet, halb speichert, falsche IDs und zu
+  große Pakete schickt; mit U26a und U26b 269) und `--only cas` (583; die Schutzmechanismen fielen entfernt
+  durch), mit
+  `netfs_interop.py` gegen OpenSSH 10.2 (sshd + sftp-server über `netio::ssh`, 66 Prüfungen; OpenSSHs `sftp`
+  und curls `sftp://` daneben), BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Die Bibliothek nimmt jeden
+  Kanal; Tests und Interop starten sftp-server bis auf Weiteres per Exec (Pfad nötig), weil `netio::ssh` den
+  Request „subsystem“ noch nicht kennt (Übergabe an die Sicherheits-Sitzung). Offen: der Start über das
+  Subsystem, sobald `netio::ssh` ihn hat (reine SFTP-Zugänge mit `ForceCommand internal-sftp` erlauben kein Exec); Apache mod_dav und MinIO nicht geprüft (nicht
+  installiert, keine MinIO-Binärdateien mehr); WebDAV nur mit Basic-Anmeldung (kein Digest); BackupCraft
+  bietet die Speicher noch nicht an; weiterhin ein Halter je Repository (mehrere Prozesse, die zugleich sichern, bräuchten
+  geteilte Sperren und einen Index, der nachgeladen wird; das Sperrobjekt hat dafür schon `exclusive`).
+- **P2** · *teilweise* (2026-11-22, U9; 2026-12-05, U27a) · `datastore`: Indizes und Verschlüsselung (U9), die
+  Datensätze in einer Seitendatei auf der Platte statt im RAM (U27a). Indizes ([`datastore/index.rs`](../lib/datastore/index.rs)):
+  jeder Commit hält sie aktuell, auf einem Feld (`Index::field("owner.id")`, ein Array gibt je Element einen
+  Schlüssel) oder einer Funktion des Datensatzes (`Index::by`; nach einem Öffnen erst, wenn `add_index` ihn
+  wieder anmeldet, also vor dem ersten Schreiben), auf Wunsch eindeutig (`unique()`: eine
+  Transaktion, die das bräche, wird vor dem Schreiben abgelehnt, `StoreError::Conflict`); `find`, `find_one`,
+  `range` in beide Richtungen mit Grenze, `count_key`. Schlüssel sind Strings, Wahrheitswerte und ganze Zahlen,
+  genau. Verschlüsselung ([`datastore/seal.rs`](../lib/datastore/seal.rs)): `Store::open_encrypted` und
+  `Journal::open_encrypted` mit einem 32-Byte-Schlüssel versiegeln jede Seite, jeden Rahmen des Logs und jede
+  Zeile eines Journals (XChaCha20-Poly1305); eine Schlüssel-ID in der Meta-Seite unterscheidet einen falschen
+  Schlüssel von Schaden (`StoreError::Key`, nie „repariert“). `rekey` verschlüsselt einen Speicher, wechselt den
+  Schlüssel oder entschlüsselt, ohne Zwischenzustand; `Journal::rekey` schreibt die Monate neu und ist nach einer
+  Unterbrechung wiederholbar. Behoben (U9): Unter Windows schlug ein zweites `compact()` ohne Transaktion
+  dazwischen fehl (das Log wurde ein zweites Mal geöffnet).
+
+  Auf der Platte (U27a): Die Datensätze liegen in B+-Bäumen aus Seiten zu 4 KiB in `data.jfs`
+  ([`datastore/page.rs`](../lib/datastore/page.rs), [`btree.rs`](../lib/datastore/btree.rs)), das WAL davor bleibt
+  (ein fsync je Commit mit `Options::durable`, ohne keiner; Rahmen wie bisher). Ein Checkpoint schreibt die geänderten Seiten per Copy-on-Write an
+  freie Stellen, synct und schreibt dann die Meta-Seite in den anderen von zwei Slots; jeder Zeiger trägt die
+  Prüfsumme seiner Seite (im Klartext zweimal xxHash64: gegen Schaden und Seiten aus anderer Zeit, nicht gegen
+  Absicht; versiegelt das AEAD-Tag), so fallen eine beschädigte und eine aus früherem Stand zurückgelegte Seite
+  beim Lesen auf (BLAKE3 kostete 20 µs je Seite: `crypto::blake3` ist portabler Code ohne SIMD, 194 MB/s).
+  Öffnen liest die Meta-Seite und das WAL seit dem letzten Checkpoint, nicht mehr jeden Datensatz. Kodierung: JSON in Seiten und WAL (nach Abwägung gegen eine Binärkodierung). Indizes sind
+  Bäume derselben Datei, die Checkpoints mit den Datensätzen ändern, und passen nach jedem Absturz zu ihnen;
+  `Index::field` steht mit dem Pfad im Katalog und wird ab jedem Öffnen ohne `add_index` gepflegt, `Index::by` mit
+  einer Version (`Index::version`); ein neuer Index wird in Stücken gebaut. Scheitert der Ersatz eines Index mit `Conflict`, bleibt der alte erhalten -- außer bei einem nach dem Öffnen nicht wieder angemeldeten `Index::by`, dessen Sammlung sich geändert hat: den verwirft schon der Checkpoint vor dem Neubau. Die Closure von `write` liest über
+  eine `View` statt `&Data` (bricht die API); neu sind `scan` (in Stücken, ohne die Sperre dazwischen),
+  `vacuum`, `check`, `damage` und `Options::cache_bytes`. Eine beschädigte Seite lassen die Leser aus (`scan` endet dort mit `Corrupt`), `damage()`
+  nennt sie, Commits werden abgelehnt, bis ein Öffnen mit `repair` den lesbaren Rest rettet. Eine beschädigte
+  neueste Meta-Seite gilt nur dann als Absturz beim Schreiben, wenn das WAL lückenlos an die vorige anschließt,
+  sonst `Corrupt` (ein stilles Zurückfallen auf die vorige fand der erste Testlauf). Ein Speicher von 0.2 wird
+  beim ersten Öffnen umgewandelt. Grenzen: ids bis 1000 Bytes, Namen bis 255, Pfad oder Version eines Index bis
+  1000, ein Indexeintrag bis 1 KiB (Textschlüssel und id zusammen 1020), ein Datensatz bis 16 MiB JSON, 1 Mio. Werte und 200 000 je Array oder Objekt, ein Text darin (auch ein Feldname) bis 8 MiB, kein Wert in mehr als 32 Arrays oder Objekten, eine Transaktion bis 400 000 Datensätze und 4 Mio. JSON-Werte. Nach der
+  Review (CodeRabbit) behoben, je mit einem Test, der ohne den Fix fehlschlägt: eine abgebrochene Umwandlung
+  hinterließ eine leere Meta-Seite, und das nächste Öffnen löschte die Dateien von 0.2; eine gewachsene
+  Rahmenlänge galt als zerrissenes Ende und schnitt den letzten bestätigten Rahmen ab; eine Reparatur ohne
+  gültige Meta-Seite leerte die Seitendatei (jetzt `data.bad`), schnitt ein Log nach einem Checkpoint bei 0 ab
+  und prüfte einen anderen Schlüssel erst, nachdem sie Dateien geändert hatte; ein Checkpoint, der die Datei
+  kürzt, schnitt die Seiten des vorigen ab; eine neueste Meta-Seite mit beschädigter Magic oder fremder
+  Schlüssel-ID wurde still übergangen; `drop_index` galt erst ab dem nächsten Checkpoint (ein Absturz brachte
+  einen eindeutigen Index über ein Duplikat zurück); ein ersetzter Index war nach einem `Conflict` weg; die
+  Wiedergabe einer Reparatur brach an einer beschädigten Seite ab; ein beschädigter Katalog ließ sich nicht
+  reparieren; `check()` las aus dem Cache. Aus der zweiten Review (Claude): eine nicht lesbare Dateigröße galt als
+  leere Datei und leerte sie; eine leere `data.jfs` neben einem Log nach einem Checkpoint schnitt das Log bei 0
+  ab; ein Speicher von 0.2 mit ids über 1000 Bytes ließ sich nicht mehr öffnen (mit `repair` jetzt ohne sie
+  umgewandelt und genannt); eine zerrissene Meta-Seite von `add_index` oder `drop_index` verlangte `repair`
+  (jetzt trägt auch die versiegelte Meta-Seite die Seq im Kopf, gleiche Seq heißt: nichts verloren); ein
+  einzelner Lesefehler sperrte alle Writes. Aus der dritten Review (CodeRabbit): eine Reparatur schrieb eine
+  leere Meta-Seite vor dem Wiedereinspielen (abgebrochen, schnitt die nächste das Log ab), eine kleine
+  beschädigte Seitendatei wurde ohne Meldung neu angelegt, ein geleerter Meta-Slot galt als unbenutzt,
+  `add_index` über einer beschädigten Seite sperrte keine Commits, `check()` las die Freiliste nicht, ein
+  Datensatz von 0.2 über 16 MiB verhinderte die Umwandlung auch mit `repair`; dazu BackupCraft: ein nicht
+  lesbarer Setup-Eintrag konnte neue Schlüssel anlegen lassen, das Entfernen eines Hosts prüfte den Commit
+  nicht. Ein Meta-Write ohne Sync, ein nicht dauerhaft geleertes Log oder eine
+  nach dem Umbenennen nicht wieder geöffnete Seitendatei sperren jetzt weitere Writes bis zum nächsten Öffnen
+  (ohne Fehlerinjektion in `plat` nicht testbar). Aus der siebten Review (CodeRabbit): nach `vacuum` und
+  `rekey` stand im anderen Meta-Slot die leere erste Meta-Seite der neuen Datei, und eine Reparatur nach
+  einem beschädigten Slot fiel auf einen leeren Speicher zurück (jetzt geht die Meta-Seite in beide Slots);
+  ein Speicher von 0.2 ohne lesbaren Snapshot wurde mit einem falschen Schlüssel und `repair` leer
+  umgewandelt und sein Log gelöscht (jetzt prüfen die Rahmen den Schlüssel, und was eine Reparatur nicht
+  nutzen konnte, bleibt als `<Name>.bad`); die Umwandlung hält keine Kopie des Logs mehr. Aus der achten
+  Review (CodeRabbit): blieb nach einer dauerhaften Meta-Seite von `drop_index` das Leeren des Logs aus, hing
+  das nächste Öffnen neue Rahmen lückenlos an die alte Marke, und eine später beschädigte Meta-Seite spielte
+  ein Duplikat in den alten eindeutigen Index (jetzt leert das Öffnen ein solches Log, bevor geschrieben wird);
+  `check()` übersah eine ältere, gültige Meta-Seite im aktiven Slot; ein Log, das sich nicht syncen oder
+  zurückschneiden ließ, sperrte keine weiteren Writes; die Dateien von 0.2 gingen schon vor dem Ende des
+  Öffnens, und was eine Reparatur behalten sollte, ging nach einem Absturz oder einem gescheiterten
+  Umbenennen verloren (jetzt nennt `legacy.keep` sie vor der Meta-Seite, entfernt wird erst am Ende; bestätigt nichts den Schlüssel, bleibt auch ein Log mit zerrissenem letzten Rahmen). Aus der neunten Review
+  (CodeRabbit): ein Log, das sich nach einem Checkpoint nicht leeren ließ, nahm weitere Rahmen hinter den
+  alten an (jetzt gesperrt bis zum nächsten Öffnen); `check()` übersah im anderen Slot eine andere Meta-Seite
+  derselben Generation; ein Rahmen der anderen Art (versiegelt im Klartext-Speicher oder umgekehrt, die Magic
+  liegt außerhalb der Prüfsumme) galt trotz gültiger Meta-Seite als falscher Schlüssel, so dass auch
+  `repair` nicht half (jetzt Schaden); `drop_index` ließ den Katalogeintrag einer leeren Sammlung stehen. Aus der zehnten Review (CodeRabbit): zwei
+  verschiedene Meta-Seiten derselben Generation öffnete der Speicher still mit Slot 0 (jetzt wie ein beschädigter
+  Slot: ohne anschließendes Log `Corrupt`); ein Indexbau hielt die Einträge eines ganzen Stücks Datensätze im
+  Speicher (jetzt höchstens 16 MiB) und ließ nach einem Fehler in einer Reparatur seine Seiten unerreichbar in der
+  Datei liegen (im Test 7152 statt 2525 belegte Seiten); die Aufräumarbeit an Dateien von 0.2 hielt einen
+  fehlgeschlagenen `stat` für eine fehlende Datei; ohne `durable` synchronisierte der Speicher trotzdem Ordner. Dazu: ein kleiner Rahmen konnte
+  über die ids in jedem Vorwärtsschlüssel ein Vielfaches an Indexeinträgen im Speicher erzeugen, ohne dass die
+  Log-Schwelle einen Checkpoint auslöste (jetzt höchstens 64 MiB Einträge je Transaktion, und die Einträge im
+  Speicher zählen zur Schwelle `snapshot_bytes`). Aus der elften Review (CodeRabbit): auch die
+  Einträge, die ein Löschen wegnimmt, und die eines wieder angemeldeten `Index::by` zählen zu diesen Grenzen;
+  der Name einer `.bad`-Datei kommt aus einem Listing statt aus einem `stat`, der fehlschlagen kann. Auf
+  Nachfrage: das Öffnen schreibt beim Wiedereinspielen Checkpoints, sobald die Änderungen im Speicher die
+  Schwelle überschreiten (ein Log, das mit einer größeren geschrieben wurde); der Indexbau prüft seine 16 MiB
+  auch innerhalb eines Datensatzes; zwei verschiedene Meta-Seiten einer Generation mit gleicher Seq oder ohne
+  `wal.log` sind `Corrupt`; `plat` liefert unter macOS und iOS kein Listing mehr, das nach einem
+  `readdir`-Fehler Einträge auslässt (dort nicht gebaut: das Apple-Target ist hier nicht installiert). Aus der zwölften Review
+  (CodeRabbit): das Öffnen spielt das Log Rahmen für Rahmen aus den gelesenen Bytes ein, ohne alle Nutzlasten
+  zu kopieren; unveränderte Indexschlüssel einer Änderung werden nicht im Speicher gehalten; die Slot-Kopie ohne
+  `wal.log` gilt nur für eine Meta-Seite der ersten Generation (eine spätere neben einem beschädigten Slot
+  wäre sonst still verloren); die Reparatur eines Gleichstands baut die Indizes neu. Die Checkpoints beim Einspielen gelten auch für eine Reparatur, ein gescheiterter beendet das Öffnen; `.bad`-Namen werden ohne Groß- und Kleinschreibung verglichen. Aus der dreizehnten Review (CodeRabbit):
+  `check()` prüft jeden Indexeintrag gegen die Datensätze (ein Eintrag zu einem gelöschten Datensatz fiel keinem
+  Leser auf); keine Checkpoints beim Einspielen über einem unsicheren Katalog; ein Schaden im Checkpoint einer
+  Reparatur führt zum toleranten Neuschreiben statt zum Abbruch; in einem Log von 0.2 bestätigt schon der erste
+  gelesene Rahmen die Art des Speichers. Aus der vierzehnten Review (CodeRabbit): die Indexprüfung von
+  `check()` liest jeden Rückwärtseintrag einmal (linear, nicht quadratisch je Datensatz); eine Reparatur, die die
+  Indizes ohnehin neu baut, hält beim Einspielen keine Indexschlüssel; Dateien von 0.2 neben einem Speicher, den
+  eine Reparatur mit verlorenen Datensätzen öffnet, bleiben als `.bad`. Aus der fünfzehnten Review
+  (CodeRabbit): eine Freiliste mit einer belegten Seite fiel nicht auf, und der Checkpoint einer Reparatur überschrieb
+  deren Datensätze (jetzt prüfen es `check()` und `repair`, dieses vor dem Einspielen; ein normales Öffnen nicht, es
+  müsste dafür alle Bäume lesen); ein doppelter Schlüssel im Rückwärtseintrag verdeckte einen überzähligen Eintrag;
+  `legacy.keep` entstand erst nach dem Neuschreiben. Aus der sechzehnten Review (CodeRabbit): `check()` verglich die
+  Schlüssel eines `Index::field` nicht mit den Datensätzen (jetzt rechnet es sie neu aus; beim `Index::by` kennt sie
+  nur die Funktion); eine Umwandlung, die mit `repair` Datensätze auslässt, löschte das Log, das sie noch enthielt;
+  ein normales Öffnen räumte übrig gebliebene Dateien von 0.2 weg, ohne die umgewandelten Bäume zu lesen; ein
+  Snapshot von 0.2 mit beschädigter Magic oder Schlüssel-ID galt als falscher Schlüssel, und `repair` kam nie zum
+  älteren; ein Scan hielt zwei Stücke zugleich. Aus der siebzehnten Review (CodeRabbit): eine Reparatur übernahm
+  einen Datensatz, der kein JSON ist, und ließ dafür den Feldindex weg (jetzt fehlt nur dieser Datensatz, und
+  `check()` liest jeden Datensatz als JSON); begann ein umgewandelter Speicher ohne gültige Meta-Seite wieder beim
+  Log, räumte das Öffnen die übrig gebliebenen Dateien von 0.2 weg; ein bis auf die Magic abgeschnittener Snapshot
+  von 0.2 galt als falscher Schlüssel. Aus der achtzehnten Review (CodeRabbit): lagen noch Dateien von 0.2 da, prüfte
+  ein normales Öffnen die Bäume erst nach dem Einspielen und die Freiliste gar nicht, ein Checkpoint konnte also eine
+  belegte Seite überschreiben (jetzt beides vorher); ein Snapshot von 0.2 mit falscher Magic, hinter der Schlüssel-ID
+  oder vor der vollen Mindestlänge abgeschnitten, galt noch als falscher Schlüssel; zwei Datensätze ohne gültiges
+  UTF-8 in verschiedenen Sammlungen wurden gleich benannt (jetzt stehen Sammlung und id in Anführungszeichen und
+  maskiert, so liest sich kein Paar wie ein anderes). Nicht begrenzt: eine Reparatur, die die Indizes neu baut, hält die
+  Änderungen des Logs im Speicher (das Log liest das Öffnen ohnehin ganz).
+  Geprüft in `coretest --only datastore` (496, unter Wine 484: acht Checks schreiben in eine offene Datei, vier erzwingen ein scheiterndes Umbenennen über die Pfadgrenze von Linux; ein Zufallsmodell gegen eine `BTreeMap` mit
+  Teilen, Zusammenlegen, Überlaufseiten, kleinen Checkpoints und Wiederöffnen, im Klartext und versiegelt;
+  20 000 Datensätze und einer zu 3 MiB; Meta-Slots, beschädigte und alte Seiten, Umwandlung, `vacuum`; das
+  Index-Zufallsmodell über Wiederöffnen), mit `tools/ds_crash.py` (2205 Kills unter Linux, im Klartext und
+  versiegelt, mit Checkpoint-Schwellen von 64 und 8 KiB, 175 unter Wine: nie eine bestätigte Transaktion verloren)
+  und mit BackupCraft `http_smoke.py` und `tools/bc_crash.py`. Gemessen mit `coretest --ds-bench` (1 Mio. Datensätze zu
+  etwa 150 Bytes mit einem Index, Release-Builds, auf einer Maschine unter der Last anderer Builds, daher
+  Spannen): Laden 19–35 s (0.2: 42–64 s); Öffnen, bis die erste Abfrage gehen kann, 0 ms (0.2: 3,6–19 s, mit dem
+  neu angelegten Index); Speicher beim Abfragen 69 MB (0.2: 1006 MB); `get` 13–15 µs (0.2: 3–6 µs), `find` mit
+  1000 Treffern 7,5–8,6 ms (0.2: 2,2–9,6 ms), `range` von 20 40 µs (0.2: 40–55 µs), `filter` über alles
+  1,3–1,5 s (0.2: 0,12–0,26 s: jeder Datensatz wird aus JSON gelesen). Passt alles in den Cache (100 000
+  Datensätze), ist `get` 6 µs (0.2: 3 µs) und `find` gleich schnell.
+  Offen: Wer den Ordner schreiben kann, kann die ganze Seitendatei samt WAL zurücklegen oder das Ende des WAL
+  abschneiden, ohne dass es auffällt (U27b: Kette über WAL und Meta-Seiten, Anker außerhalb des Ordners,
+  verkettete Journale); nicht im Web (U27c: OPFS in `plat`; auf Android ist `datastore` seit AN3 da); Lesen
+  und Schreiben teilen eine Sperre (`filter` und `list` halten Commits auf).
 - **P3** · *teilweise* · `doc_*` (jfWord): DOCX nur im eigenen Profil vollständig, andere
   Dateien nur als Textstücke; kein ODT, XLSX oder PPTX; RTF und HTML nur für die Zwischenablage.
 - **P3** · *teilweise* · `eapm`: nur EAP-MD5 und EAP-PWD (für den Simulator). WPA-Enterprise

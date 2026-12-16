@@ -5,7 +5,8 @@
 //                                  element commands (curves / mluc / XYZ / LUT grids predicted
 //                                  and shuffled), the rest inserted
 //   write_icc(jw, icc)             U64 size + the predicted bytes entropy coded with the 41
-//                                  ICC contexts (prefix codes, LZ77)
+//                                  ICC contexts (prefix codes, LZ77); ERR_LIMIT for a predicted
+//                                  stream past img_jxl::icc::ICC_MAXSIZE (the decoder's bound)
 
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
@@ -256,7 +257,7 @@ pub fn predict_icc(icc: &[u8]) -> Vec<u8> {
         let mut cadd: Vec<u8> = Vec::new();
         let mut dadd: Vec<u8> = Vec::new();
         let sane = |ts: usize| ts > 8 && ts < LIMIT;
-        if pos > tstart + tsize && tsize < LIMIT {
+        if tsize < LIMIT && pos > tstart.saturating_add(tsize) {
             t = 0;
         }
         if let Some(&index) = tagmap.get(&pos)
@@ -297,7 +298,7 @@ pub fn predict_icc(icc: &[u8]) -> Vec<u8> {
         if t == mab || t == mba {
             let sub = kw(icc, pos);
             if pos + 12 < size && (sub == curv || sub == vcgt) && be32(icc, pos + 4) == 0 {
-                let num = be32(icc, pos + 8) as usize * 2;
+                let num = (be32(icc, pos + 8) as usize).saturating_mul(2);
                 if num > 16 && num < (1 << 28) && pos + 12 + num <= size {
                     let mut p2 = pos + 12;
                     let mut c2 = cadd.clone();
@@ -314,17 +315,19 @@ pub fn predict_icc(icc: &[u8]) -> Vec<u8> {
                 }
             }
             if pos == tstart + 24 && pos + 4 < size {
-                clutstart = tstart + be32(icc, pos) as usize;
+                clutstart = tstart.saturating_add(be32(icc, pos) as usize);
             }
-            if pos == clutstart && clutstart + 16 < size {
+            if pos == clutstart && clutstart.saturating_add(16) < size {
                 let numi = icc[tstart + 8] as usize;
                 let numo = icc[tstart + 9] as usize;
                 let width = icc[clutstart + 16] as usize;
                 let stride = width * numo;
+                // the grid points of up to 255 inputs: a product past usize saturates and is
+                // too large below (a profile's numbers, any of them)
                 let mut num = width * numo;
                 for i in 0..numi {
                     if clutstart + i < size {
-                        num *= icc[clutstart + i] as usize;
+                        num = num.saturating_mul(icc[clutstart + i] as usize);
                     }
                 }
                 if (width == 1 || width == 2) && num > 64 && num < (1 << 28) && pos + num <= size && pos > stride * 4 {
@@ -427,9 +430,13 @@ pub fn write_u64(jw: &mut Jw, v: u64) {
     }
 }
 
-/// WriteICC
-pub fn write_icc(jw: &mut Jw, icc: &[u8]) {
+/// WriteICC; a predicted stream the decoder would refuse (past img_jxl::icc::ICC_MAXSIZE) is
+/// Err(ERR_LIMIT), nothing written
+pub fn write_icc(jw: &mut Jw, icc: &[u8]) -> Result<(), i32> {
     let enc = predict_icc(icc);
+    if enc.len() as u64 > img_jxl::icc::ICC_MAXSIZE {
+        return Err(img_core::ERR_LIMIT);
+    }
     write_u64(jw, enc.len() as u64);
     let mut toks = Vec::with_capacity(enc.len());
     for i in 0..enc.len() {
@@ -444,6 +451,7 @@ pub fn write_icc(jw: &mut Jw, icc: &[u8]) {
     let mut streams = alloc::vec![toks];
     let code = eans::build(&p, 41, &mut streams, Some(jw));
     eans::write_tokens(&streams[0], &code, jw);
+    Ok(())
 }
 
 // ------------------------------------------------------------- sRGB detection  [jxl-plus]

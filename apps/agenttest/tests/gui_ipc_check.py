@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise opt-in native IPC in real Gallery/Kritzel event loops without user files."""
+"""Exercise opt-in native IPC in real Gallery/jfWord event loops without user files."""
 
 import argparse
 import base64
@@ -26,6 +26,8 @@ def launch(exe, enabled, size="1000x800"):
         startup.wShowWindow = 0
         options.update(startupinfo=startup, creationflags=0x08000000)
     args = [str(exe), "--auto-close", "30000" if enabled else "2500", "--size", size]
+    if exe.stem == "jfWord":
+        args.append("--editor")  # a blank document instead of the start page
     if enabled:
         args.append("--agent")
     return subprocess.Popen(args, **options)
@@ -157,7 +159,7 @@ def main():
     parser.add_argument("--bin-dir", type=Path, required=True)
     args = parser.parse_args()
     suffix = ".exe" if os.name == "nt" else ""
-    exes = [(args.bin_dir / (name + suffix)).resolve(strict=True) for name in ("gallery", "Kritzel")]
+    exes = [(args.bin_dir / (name + suffix)).resolve(strict=True) for name in ("gallery", "jfWord")]
     children = []
     checks = 0
     try:
@@ -207,24 +209,28 @@ def main():
         with agent.Connection(addresses[0]) as gallery:
             checks += click_with_last_revision(gallery, gallery_cli)
         checks += click_reaches(exes[0])
-        with agent.Connection(addresses[1]) as kritzel:
-            initial = call(kritzel, "image.inspect")
-            original = initial["value"]
-            resized = call(kritzel, "image.resize", {"width": 8, "height": 6}, initial["revision"])
-            assert (resized["value"]["width"], resized["value"]["height"]) == (8, 6)
+        with agent.Connection(addresses[1]) as word:
+            text = "Grüße über die Verbindung"
+            first = lambda: call(word, "document.inspect")["value"]["paragraphs"][0]
+            initial = call(word, "document.inspect")
+            paragraph = initial["value"]["paragraphs"][0]["id"]
+            written = call(word, "document.text.replace", {"paragraph": paragraph, "start": 0, "end": 0, "text": text}, initial["revision"])
+            assert first()["text"] == text
             checks += 1
-            filled = call(kritzel, "image.layer.fill", {"argb": 0xFF123456}, resized["revision"])
-            assert call(kritzel, "image.pixel", {"x": 2, "y": 3})["value"]["argb"] == 0xFF123456
+            whole = {"paragraph": paragraph, "start": 0, "end": len(text.encode())}
+            bold = call(word, "document.text.format", {**whole, "format": {"bold": True}}, written["revision"])
+            assert call(word, "document.text.format.inspect", whole)["value"]["bold"] is True
             checks += 1
-            undone = call(kritzel, "image.undo", revision=filled["revision"])
-            restored = call(kritzel, "image.undo", revision=undone["revision"])["value"]
-            assert (restored["width"], restored["height"]) == (original["width"], original["height"])
+            undone = call(word, "document.undo", revision=bold["revision"])
+            assert not call(word, "document.text.format.inspect", whole)["value"]["bold"]
+            call(word, "document.undo", revision=undone["revision"])
+            assert first()["text"] == ""
             checks += 1
             # an app with action_revision: the window's frames leave it, a stale one is refused
-            state = kritzel.request("state/inspect", {"limit": 500})["result"]
+            state = word.request("state/inspect", {"limit": 500})["result"]
             time.sleep(0.1)
-            assert kritzel.request("state/inspect", {"limit": 1})["result"]["revision"] == state["revision"]
-            stale = kritzel.request("actions/execute", {"action": "image.layer.fill", "input": {"argb": 0xFF000000}, "expectedRevision": state["revision"] + 1})
+            assert word.request("state/inspect", {"limit": 1})["result"]["revision"] == state["revision"]
+            stale = word.request("actions/execute", {"action": "document.text.replace", "input": {"paragraph": paragraph, "start": 0, "end": 0, "text": "zu spät"}, "expectedRevision": state["revision"] + 1})
             assert stale["error"]["data"]["code"] == "revision_conflict"
             checks += 1
         for child, address in zip(enabled, addresses):

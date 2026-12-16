@@ -1,0 +1,270 @@
+// game2 -- Spiel 2 (working name), wave 4a (docs/GAME2.md): a small town in the summer of 1912 in the third person.  The
+// great-uncle's workshop at the market, a coachman's pocket watch to repair, the creditor, the uncle's old car.  Windows,
+// Linux and macOS (S7: the desktop first).
+//
+//   game2                          the window: start menu, the game, pause (save, load, quit) (src/app.rs)
+//   game2 --welt DIR               the baked world from DIR (default: game2-welt beside the program;
+//                                  python apps/game2/tools/welt.py bakes it; (S31) the window takes game2-stadt there
+//                                  first, the whole town, when welt.py --stadt baked it: src/welt.rs)
+//   game2 --beobachten             (before wave 5, S33) the world on the disk is watched: when welt.py baked it anew, the cells
+//                                  that changed take the place of the old ones in the running game (src/frisch.rs)
+//   game2 --welt WELT --tausch-bilder DIR   (S33) the same offscreen: a picture, a wait for a new bake of WELT, the picture after it
+//   game2 --ohne-leben             (wave 5) the whole town without its traffic, tram and people; --stumm: without sound
+//   game2 --bankbilder DIR [--nur taschenuhr,laden]   (wave 5) the workshop's bench offscreen: every device closed, opened, running
+//   game2 --klang DIR              (wave 5) every sound, the lasting sources and seven scenes as WAV files with liste.txt:
+//                                  nothing is played (src/klang/dateien.rs)
+//   game2 --leute-bilder DIR       (wave 5) the town's people offscreen: every kind, their walks, the market, a street, a lane
+//                                  (--nur NAME, --messen: what they cost) (src/leute_bilder.rs)
+//   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
+//   game2 --abend                  the evening light instead of the morning's
+//   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
+//   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
+//                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
+//   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
+//                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
+//   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
+//                                  inside, the car; morning and evening) (src/bilder.rs)
+//   game2 --verkehr-bilder DIR [--nur NAME,..]   (wave 5) pictures of the tram and the traffic offscreen (src/bilder_verkehr.rs)
+//   game2 --bench                  the frame's time offscreen at 1920 x 1080 (src/messung.rs): the quarter loading as in the
+//                                  window (with and without the textures' budget), three views, the scripted play; CPU and
+//                                  the GPU's passes per frame, the slowest frames
+//   game2 --ao-voll                (with --bilder, --bench) the ambient occlusion at full resolution as until S19
+//   game2 --bench --bench-teil stadt  (before wave 5) walking, driving and flying along the tram line through the town
+//   game2 --ruhe DIR [--ruhe-teil orte,ursachen,streifen,bewegt,zeit]   (2026-12-15) how calm the picture is while one walks,
+//                                  against a reference of many samples a pixel (src/ruhe.rs)
+//   game2 --takt-fenster [FILE]     (2026-12-16) the pacing of the pictures measured in a real window of its own, no game (the
+//                                  suite's, tests/takt.uis: src/taktfenster.rs)
+//   game2 --kanten zeitlich|fxaa|aus, --anisotropie N   (2026-12-16) the anti-aliasing and the textures' filter in place of the GPU's own
+//   game2 --ansichten DIR [--gegen DIR2]   (foundation round) the town from sixteen places, compared with other pictures of them
+//                                  (src/ansichten.rs)
+//   game2 --behalten               (S31) the CPU's copies of the cells' meshes and textures stay (as until S31)
+//   game2 --nah R                  (S35) full detail up to R metres instead of 80
+//   game2 --rate N                 (S35) N pictures a second in the window at most instead of 80 (takt.rs; 0: as many as the display shows)
+//   game2 --speicher [--ohne-gpu]  (S35) what the game holds in memory and on the GPU, loaded at the market (src/ledger.rs)
+//
+// The parts: game2_core (crates/game2_core: places, gait, story, the state and its tick, saves, the scripted play), the
+// baked world on disk (welt.rs), the scene (szene.rs: render3d in a ui.gpu_view or offscreen), the window (app.rs), the
+// pictures and the measurement (bilder.rs), the tests (t_*.rs).
+#![no_std]
+#![no_main]
+#![deny(unsafe_code)]
+
+extern crate alloc;
+
+mod ansichten;
+mod app;
+mod bild_bank;
+mod bild_leute;
+mod bild_verkehr;
+mod bilder;
+mod bilder_verkehr;
+mod frisch;
+mod fuhrpark;
+mod klang;
+mod ledger;
+mod leute_bilder;
+mod messung;
+mod ruhe;
+mod szene;
+mod takt;
+mod taktfenster;
+mod t_auto;
+mod t_boden;
+mod t_daten;
+mod t_grenzen;
+mod t_kamera;
+mod t_klang;
+mod t_leben;
+mod t_menu;
+mod t_passanten;
+mod t_reparatur;
+mod t_spiel;
+mod t_takt;
+mod t_tausch;
+mod t_verkehr;
+mod texte;
+mod tiefe;
+mod wegebau;
+mod welt;
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+/// the app's own version: version= of apps/game2/PACKAGE
+pub const APP_VERSION: &str = rt::app_version!();
+
+pub fn out(s: &str) {
+    plat::write_stdout(s.as_bytes());
+}
+
+/// the value of an option (`--name VALUE`)
+pub fn arg(name: &str) -> Option<String> {
+    let a: Vec<String> = plat::args();
+    a.iter().position(|x| x == name).and_then(|i| a.get(i + 1)).cloned()
+}
+
+pub fn flag(name: &str) -> bool {
+    plat::args().iter().any(|a| a == name)
+}
+
+/// the counters of a test group and its first failures
+pub struct Ctx {
+    pub group: &'static str,
+    pub checks: u64,
+    pub failed: u64,
+    pub skipped: bool,
+    pub quick: bool,
+    shown: u32,
+}
+
+impl Ctx {
+    pub fn new(group: &'static str, quick: bool) -> Ctx {
+        Ctx { group, checks: 0, failed: 0, skipped: false, quick, shown: 0 }
+    }
+
+    /// count a check; print the message of the first 12 failures of the group
+    pub fn check(&mut self, ok: bool, msg: impl FnOnce() -> String) -> bool {
+        self.checks += 1;
+        if !ok {
+            self.failed += 1;
+            if self.shown < 12 {
+                self.shown += 1;
+                out(&format!("FAIL {}: {}\n", self.group, msg()));
+            }
+        }
+        ok
+    }
+
+    /// a note in the output (measured values)
+    pub fn note(&self, s: &str) {
+        out(&format!("  {}: {}\n", self.group, s));
+    }
+
+    /// the group cannot run here (no baked world, no GPU)
+    pub fn skip(&mut self, why: &str) {
+        self.skipped = true;
+        out(&format!("SKIP {}: {}\n", self.group, why));
+    }
+}
+
+/// the options of a run with the window (the others are handled before it)
+const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--nah", "--rate", "--zeiten", "--kanten", "--anisotropie",
+    // the UI library's own (lib/ui)
+    "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
+    "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
+
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben"];
+
+fn run_groups(names: &[&str], quick: bool) -> i32 {
+    let (mut checks, mut failed) = (0u64, 0u64);
+    for &name in names {
+        let Some(&group) = ALL.iter().find(|g| **g == name) else {
+            out(&format!("game2: unknown group {} (groups: {})\n", name, ALL.join(" ")));
+            return 2;
+        };
+        let mut c = Ctx::new(group, quick);
+        let t0 = plat::time_us();
+        match group {
+            "daten" => t_daten::run(&mut c),
+            "gang" => t_daten::gang(&mut c),
+            "spiel" => t_spiel::spiel(&mut c),
+            "kamera" => t_kamera::run(&mut c),
+            "speichern" => t_spiel::speichern(&mut c),
+            "welt" => t_spiel::welt(&mut c),
+            "menu" => t_menu::run(&mut c),
+            // ((before wave 5, S31) the figure and the car across the cells' borders)
+            "grenzen" => t_grenzen::run(&mut c),
+            // ((before wave 5, S33) a freshly baked cell in the running game)
+            "tausch" => t_tausch::run(&mut c),
+            // (wave 5)
+            "verkehr" => t_verkehr::run(&mut c),
+            "passanten" => t_passanten::run(&mut c),
+            "reparatur" => t_reparatur::run(&mut c),
+            "klang" => t_klang::run(&mut c),
+            "boden" => t_boden::run(&mut c),
+            "auto" => t_auto::run(&mut c),
+            // (2026-12-16) even motion on displays of 60 to 165 Hz
+            "takt" => t_takt::run(&mut c),
+            "leben" => t_leben::run(&mut c),
+            _ => bilder::test(&mut c),
+        }
+        let ms = (plat::time_us() - t0) / 1000;
+        out(&format!("{:<10} {:>8} checks, {} failed{} ({} ms)\n", group, c.checks, c.failed, if c.skipped { ", skipped" } else { "" }, ms));
+        checks += c.checks;
+        failed += c.failed;
+    }
+    out(&format!("game2: {} von {} Prüfungen bestanden\n", checks - failed, checks));
+    if failed == 0 { 0 } else { 1 }
+}
+
+fn run() -> i32 {
+    let quick = flag("--quick");
+    if flag("--version") || flag("-V") {
+        out(&format!("game2 {} (JFLib {})\n", APP_VERSION, plat::VERSION));
+        return 0;
+    }
+    if flag("--sums") {
+        return t_spiel::sums();
+    }
+    if let Some(dir) = arg("--bilder") {
+        return bilder::run(&dir);
+    }
+    // (wave 5) the tram and the traffic
+    if let Some(dir) = arg("--verkehr-bilder") {
+        return bilder_verkehr::run(&dir);
+    }
+    // (wave 5) pictures of the town's people, their measurement
+    if let Some(dir) = arg("--leute-bilder") {
+        return leute_bilder::run(&dir);
+    }
+    // (wave 5) the people's ways from the plan and the baked town (tools/wege.py)
+    if let Some(datei) = arg("--wegebau") {
+        return wegebau::run(&datei);
+    }
+    // ((before wave 5, S33) a picture, a real bake, the picture after the swap)
+    if let Some(dir) = arg("--tausch-bilder") {
+        return t_tausch::bilder(&dir);
+    }
+    // ((2026-12-15) how calm the picture is while one walks)
+    if let Some(dir) = arg("--ruhe") {
+        return ruhe::run(&dir);
+    }
+    if let Some(dir) = arg("--ansichten") {
+        return ansichten::run(&dir);
+    }
+    if flag("--speicher") {
+        return ledger::run();
+    }
+    // ((2026-12-16) the pacing of the pictures in a real window of its own: tests/takt.uis)
+    if flag("--takt-fenster") {
+        return taktfenster::run();
+    }
+    if let Some(dir) = arg("--bankbilder") {
+        return bilder::bank(&dir);
+    }
+    if let Some(dir) = arg("--klang") {
+        return klang::dateien::schreiben(&dir);
+    }
+    if flag("--bench") {
+        return messung::bench();
+    }
+    if let Some(name) = arg("--test") {
+        let names: Vec<&str> = name.split(',').collect();
+        return run_groups(&names, quick);
+    }
+    if flag("--check") {
+        return run_groups(ALL, quick);
+    }
+    // (a misspelt option opens no window: what is left here starts the game, with its sound)
+    if let Some(x) = plat::args().iter().skip(1).filter(|_| !flag("--script")).find(|a| a.starts_with("--") && !FENSTER.contains(&a.as_str())) {
+        out(&format!("game2: unknown option {x}\n"));
+        return 2;
+    }
+    app::launch()
+}
+
+ui::main!({
+    ui::i18n::set_catalog(ui::i18n::Catalog::from_tsv(texte::UI_TSV).with_library_languages());
+    run()
+});

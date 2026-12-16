@@ -7,6 +7,7 @@
 // ranges, listings with names no repository writes, a listing that fails (gc stops instead of
 // taking every chunk), and the repair that reads a pack's end only.  Last a folder whose pack
 // folders are links to another repository's: gc never removes that repository's packs.
+// Then cas::remote's S3Store against a test server (casremt.rs).
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -24,25 +25,25 @@ use plat::sync::Mutex;
 
 use crate::T;
 
-struct Rng(u64);
+pub(crate) struct Rng(pub u64);
 
 impl Rng {
-    fn next(&mut self) -> u64 {
+    pub fn next(&mut self) -> u64 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
         self.0
     }
-    fn bytes(&mut self, n: usize) -> Vec<u8> {
+    pub fn bytes(&mut self, n: usize) -> Vec<u8> {
         (0..n).map(|_| self.next() as u8).collect()
     }
 }
 
-fn tmp(name: &str) -> String {
+pub(crate) fn tmp(name: &str) -> String {
     plat::fs::join(&plat::temp_dir().unwrap_or_else(|| String::from(".")), &format!("coretest-{}-{}", name, plat::random_u64() % 1_000_000_000))
 }
 
-fn rm(dir: &str) {
+pub(crate) fn rm(dir: &str) {
     if let Some(list) = plat::fs::read_dir(dir) {
         for e in list {
             let p = plat::fs::join(dir, &e.name);
@@ -57,7 +58,7 @@ fn rm(dir: &str) {
 }
 
 /// store a byte buffer as a stream
-fn put(w: &mut cas::Writer, data: &[u8]) -> Vec<cas::ChunkId> {
+pub(crate) fn put(w: &mut cas::Writer, data: &[u8]) -> Vec<cas::ChunkId> {
     let mut pos = 0;
     let mut read = |b: &mut [u8]| {
         let n = b.len().min(data.len() - pos).min(1_000_003);
@@ -68,7 +69,7 @@ fn put(w: &mut cas::Writer, data: &[u8]) -> Vec<cas::ChunkId> {
     w.put_stream(&mut read, &|| false).map(|(ids, _)| ids).unwrap_or_default()
 }
 
-fn content(r: &Repo, ids: &[cas::ChunkId]) -> Vec<u8> {
+pub(crate) fn content(r: &Repo, ids: &[cas::ChunkId]) -> Vec<u8> {
     let mut out = Vec::new();
     for id in ids {
         out.extend(r.read_chunk(id).unwrap_or_default());
@@ -203,6 +204,8 @@ pub fn run(t: &mut T) {
     store(t, "mem", &|| Box::new(mem.clone()));
     faults(t);
     links(t);
+    // the stores on servers (cas::remote): casremt.rs
+    crate::casremt::run(t);
 }
 
 // gc of a folder repository whose data folder, or one of its pack folders, is a link to
@@ -294,24 +297,51 @@ fn chunking(t: &mut T) {
     t.check("keyed gear", other.split(&data) != a);
 }
 
-fn opts(master: [u8; 32], recovery: Option<[u8; 32]>, signer: &Keypair) -> CreateOptions {
+pub(crate) fn opts(master: [u8; 32], recovery: Option<[u8; 32]>, signer: &Keypair) -> CreateOptions {
     CreateOptions { id: String::from("repo-1"), chunk_avg: 64 * 1024, compression: Codec::Lz4, master, recovery, signer: signer.public, immutable_days: 0 }
 }
 
-fn file(name: &str, ids: &[cas::ChunkId], size: usize) -> Node {
+pub(crate) fn file(name: &str, ids: &[cas::ChunkId], size: usize) -> Node {
     Node { name: String::from(name), kind: NodeKind::File, size: size as u64, chunks: Vec::from(ids), mtime_ns: 1_700_000_000_000_000_000, ..Node::default() }
 }
 
-fn snap(id: &str, roots: Vec<Node>, imm: i64) -> Snapshot {
+pub(crate) fn snap(id: &str, roots: Vec<Node>, imm: i64) -> Snapshot {
     Snapshot { id: String::from(id), created: 1_800_000_000, job_id: String::from("job"), job_name: String::from("Job"), host: String::from("host"), roots, full: true, immutable_until: imm, ..Snapshot::default() }
 }
 
-fn dir_of(tid: cas::ChunkId) -> Node {
+pub(crate) fn dir_of(tid: cas::ChunkId) -> Node {
     Node { name: String::from("/x"), kind: NodeKind::Dir, tree: Some(tid), ..Node::default() }
 }
 
+// a store whose every call fails (where the store under test could not be made)
+pub(crate) struct Refusing;
+
+impl Store for Refusing {
+    fn location(&self) -> String {
+        String::from("sftp: no session")
+    }
+    fn init(&self) -> CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn lock(&self) -> CasResult<StoreLock> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn get(&self, _: Kind, _: &str) -> CasResult<Option<Vec<u8>>> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn put(&self, _: Kind, _: &str, _: &[u8]) -> CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn delete(&self, _: Kind, _: &str) -> CasResult<()> {
+        Err(CasError::Io(String::from("no session")))
+    }
+    fn list(&self, _: Kind) -> CasResult<Vec<(String, u64)>> {
+        Err(CasError::Io(String::from("no session")))
+    }
+}
+
 /// a repository's life in the store mk() hands out (each call: a new handle on the same place)
-fn store(t: &mut T, tag: &str, mk: &dyn Fn() -> Box<dyn Store>) {
+pub(crate) fn store(t: &mut T, tag: &str, mk: &dyn Fn() -> Box<dyn Store>) {
     let c = |s: &str| format!("{tag}: {s}");
     let master = [1u8; 32];
     let rec_secret = [2u8; 32];
@@ -493,6 +523,30 @@ fn store(t: &mut T, tag: &str, mk: &dyn Fn() -> Box<dyn Store>) {
     let g = repo.gc(&mut |_, _| true);
     t.check(&c("gc after a lost index keeps the snapshot's packs"), g.is_ok_and(|g| g.packs_deleted == 0) && packed > 0 && repo.stored_bytes() == packed);
     t.check(&c("and the snapshot readable"), repo.chunk_count() > 0 && repo.load_snapshot("s4").is_ok_and(|s| repo.read_tree(&s.roots[0].tree.unwrap_or([0; 32])).is_ok()));
+    // an index whose pack is gone (a gc's delete of the index undone by a crash of a server
+    // that cannot sync its folders): not loaded -- it serves neither reads nor deduplication --
+    // and removed by the next repair
+    let packs_of = || mk().list(Kind::Pack).unwrap_or_default().into_iter().map(|(n, _)| n).collect::<alloc::collections::BTreeSet<String>>();
+    let before = packs_of();
+    let mut w = repo.writer();
+    let extra = put(&mut w, &Rng(91).bytes(300_000));
+    let wrote = w.finish().is_ok();
+    let gone: Vec<String> = packs_of().difference(&before).cloned().collect();
+    drop(repo);
+    for n in &gone {
+        let _ = mk().delete(Kind::Pack, n);
+    }
+    let repo = match Repo::open_in(mk(), Unlock::Master(&master)) {
+        Ok(r) => r,
+        Err(e) => {
+            t.check(&format!("{} ({:?})", c("a repository with an index whose pack is gone opens"), e), false);
+            return;
+        }
+    };
+    t.check(&c("an index whose pack is gone is not loaded"), wrote && !gone.is_empty() && !extra.is_empty() && extra.iter().all(|id| !repo.has_chunk(id)));
+    let fixed = repo.repair_index();
+    let left = mk().list(Kind::Index).unwrap_or_default();
+    t.check(&format!("{} ({:?})", c("... and removed by the repair"), fixed.as_ref().err()), fixed.is_ok() && gone.iter().all(|n| !left.iter().any(|(m, _)| m == n)) && repo.load_snapshot("s4").is_ok());
     if tag == "folder" {
         // what a crash leaves in the folder (a temporary sibling, a pack below another
         // prefix) is no object

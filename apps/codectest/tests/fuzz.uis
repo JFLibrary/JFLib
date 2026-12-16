@@ -1,0 +1,6 @@
+#!args --fuzz
+# codectest is a console program: --fuzz runs img_fuzz.rs (U25b: the image decoders fuzzed with a
+# fixed seed: the encoders' files and fixtures mutated in bytes, in place and by format, each
+# through the codec's decode, probe and img_core's decode_ex; no panic, every call within a
+# second, the peak memory bounded) and ignores the script (build_rs.py test passes --script); a
+# failing check exits with code 1

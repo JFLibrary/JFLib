@@ -31,7 +31,9 @@
 //   --selftest                         known-answer checks on the synthetic fixtures in
 //                                      apps/fonttest/tests/fixtures and tests/varfont (variable
 //                                      fonts: tools/var_fixtures.py), tests/cff2 and cff2ref
-//                                      (CFF2: tools/cff2_fixtures.py) (tests/selftest.uis)
+//                                      (CFF2: tools/cff2_fixtures.py) (tests/selftest.uis); then
+//                                      (U25c, mutate.rs) the fixtures, fontconf and fontdb's cache
+//                                      fuzzed with a fixed seed
 //   --scan [OUT] [--cache F] [--rescan] fontdb scan: families and faces
 //   --find FAMILY WEIGHT ITALIC        fontdb find
 //   --conf FAMILY [LANG]               fontconf: the system's rules (files read), the
@@ -59,6 +61,11 @@ use text::{GcRef, Text, FM_FLAGS, FMF_BOLD, FMF_CFF, FMF_ITALIC, FMF_OBLIQUE, FM
            SUBPIXEL_NONE, SUBPIXEL_RGB, SUBPIXEL_VBGR, SUBPIXEL_VRGB};
 use ui::Style;
 
+#[path = "../codectest/fuzzkit.rs"]
+#[allow(dead_code)]
+mod fuzzkit;
+mod mutate;
+
 ui::main!(fonttest());
 
 const NSIZES: usize = 20;
@@ -69,6 +76,7 @@ static CMP_SIZES: [i32; NSIZES] = [
 ];
 static NAME_IDS: [u32; 5] = [FN_FAMILY, FN_STYLE, FN_FULL, FN_TYPO_FAMILY, FN_TYPO_STYLE];
 static SAMPLE: &str = "Hamburgefonstiv AVATAR Äöü ß € fi \u{2192} \u{1F600} \u{4E2D}";
+static SAMPLE_RTL: &str = "Hallo fi ffl \u{FB01} \u{1D11E} \u{4E2D} \u{627}\u{644}\u{639}\u{631}\u{628}\u{64A}\u{629} \u{5E2}\u{5D1}\u{5E8}\u{5D9}\u{5EA} 123 (x) \u{1F600}\u{301}\u{200D} \u{200F}";
 
 struct Ft {
     t: Text,
@@ -614,59 +622,73 @@ impl Ft {
 
     fn cmd_fuzz(&mut self, ai: usize) -> i32 {
         if let Some(data) = plat::read_file(&self.arg_at(ai + 1)) {
-            let n = Text::face_count(&data);
-            for face in 0..n.clamp(0, 4) as u32 {
-                let id = self.t.load_mem(&data, face);
-                if id < 0 {
-                    continue;
-                }
-                let f = id as u32;
-                let m = self.t.metrics(f).unwrap_or_default();
-                for w in NAME_IDS {
-                    let _ = self.t.name(f, w).len();
-                }
-                // every glyph: box + path
-                let ng = (m.nglyphs as u32).min(20000);
-                self.t.gp = text::Gp { x: 0.0, y: 100.0, sx: 0.01, sy: 0.01, dx: 0, dy: 0 };
-                let mut layers = Vec::new();
-                for g in 0..ng {
-                    self.t.glyph_box(f, g);
-                    self.t.path.reset();
-                    self.t.glyph_path(f, g);
-                    self.t.adv(f, g);
-                    self.t.layers(f, g, 8, &mut layers);
-                    self.t.kern(f, g, g.wrapping_mul(8).wrapping_add(3) % ng);
-                }
-                let mut cp = 0u32;
-                while cp < 0x11_0000 {
-                    self.t.glyph(f, cp);
-                    self.t.has(f, cp);
-                    cp += 1;
-                    if cp >= 0x3000 {
-                        cp += 96;
-                    }
-                }
-                // render text at a few sizes (glyph cache, colour glyphs, direct fills)
-                let mut sf = Surface::new(400, 300, FMT_PARGB);
-                let mut dc = Dc::new(400, 300);
-                dc.begin(&sf);
-                dc.set_color(0xFF10_2030);
-                self.t.set_font(f, 14 * 256);
-                self.t.draw(&mut dc, &mut sf, 4, 20, SAMPLE.as_bytes());
-                self.t.set_font(f, 300 * 256);
-                self.t.draw(&mut dc, &mut sf, 4, 280, SAMPLE.as_bytes());
-                let s = self.t.style(f, FS_SYN_BOLD | FS_SYN_ITALIC | FS_SHARP);
-                if s >= 0 {
-                    self.t.set_font(s as u32, 18 * 256);
-                    self.t.draw(&mut dc, &mut sf, 4, 60, SAMPLE.as_bytes());
-                }
-                dc.end();
-                self.t.set_font(FONT_REG, 14 * 256);
-                self.t.unload(f);
-            }
+            self.walk(&data, false);
         }
         out("fuzz ok\n");
         0
+    }
+
+    /// load every face of a (possibly broken) font from memory and use everything: metrics,
+    /// names, every glyph's box, path, advance, layers and kerning, the cmap, drawing at three
+    /// sizes and a synthetic style (shape: with complex text layout)  (--fuzz, st_mutated)
+    fn walk(&mut self, data: &[u8], shape: bool) {
+        let n = Text::face_count(data);
+        for face in 0..n.clamp(0, 4) as u32 {
+            let id = self.t.load_mem(data, face);
+            if id < 0 {
+                continue;
+            }
+            let f = id as u32;
+            let m = self.t.metrics(f).unwrap_or_default();
+            for w in NAME_IDS {
+                let _ = self.t.name(f, w).len();
+            }
+            // every glyph: box + path
+            let ng = (m.nglyphs as u32).min(20000);
+            self.t.gp = text::Gp { x: 0.0, y: 100.0, sx: 0.01, sy: 0.01, dx: 0, dy: 0 };
+            let mut layers = Vec::new();
+            for g in 0..ng {
+                self.t.glyph_box(f, g);
+                self.t.path.reset();
+                self.t.glyph_path(f, g);
+                self.t.adv(f, g);
+                self.t.layers(f, g, 8, &mut layers);
+                self.t.kern(f, g, g.wrapping_mul(8).wrapping_add(3) % ng);
+            }
+            let mut cp = 0u32;
+            while cp < 0x11_0000 {
+                self.t.glyph(f, cp);
+                self.t.has(f, cp);
+                cp += 1;
+                if cp >= 0x3000 {
+                    cp += 96;
+                }
+            }
+            // render text at a few sizes (glyph cache, colour glyphs, direct fills)
+            let mut sf = Surface::new(400, 300, FMT_PARGB);
+            let mut dc = Dc::new(400, 300);
+            dc.begin(&sf);
+            dc.set_color(0xFF10_2030);
+            let was = self.t.set_shaping(shape);
+            self.t.set_font(f, 14 * 256);
+            self.t.draw(&mut dc, &mut sf, 4, 20, SAMPLE.as_bytes());
+            self.t.set_font(f, 300 * 256);
+            self.t.draw(&mut dc, &mut sf, 4, 280, SAMPLE.as_bytes());
+            // a line with right-to-left text: laid out in visual order (bidi.rs, shaping off)
+            for size in [9, 40] {
+                self.t.set_font(f, size * 256);
+                self.t.draw(&mut dc, &mut sf, 4, 200, SAMPLE_RTL.as_bytes());
+            }
+            let s = self.t.style(f, FS_SYN_BOLD | FS_SYN_ITALIC | FS_SHARP);
+            if s >= 0 {
+                self.t.set_font(s as u32, 18 * 256);
+                self.t.draw(&mut dc, &mut sf, 4, 60, SAMPLE.as_bytes());
+            }
+            self.t.set_shaping(was);
+            dc.end();
+            self.t.set_font(FONT_REG, 14 * 256);
+            self.t.unload(f); // and the synthetic style derived from it
+        }
     }
 
     // ------------------------------------------------------------------ --bench
@@ -1766,6 +1788,8 @@ impl Ft {
         for f in ["mini.ttf", "mini.otf", "mini.ttc", "cbdt.ttf", "mac.ttf", "cid.otf"] {
             self.st_fuzz(&format!("{FX}{f}"));
         }
+        // ---- (U25c) mutated fixtures, fontconf and fontdb's cache: no panic, in time (mutate.rs)
+        self.st_mutated();
         // ---- result
         if self.st_fail == 0 {
             out("selftest: all checks passed\n");

@@ -1,4 +1,5 @@
 #!args --check
 # game1-server --check runs in the console: a room with 16 bots for a minute of ticks (they shoot and end each other),
 # then the server on 127.0.0.1 (never 0.0.0.0) with a client over UDP that makes a room with three bots, chooses Team
-# for it in its setup phase and gets snapshots of a round 1 in Team; exit code 0 = every check passed
+# and the bots' difficulty Schwer for it in its setup phase and gets snapshots of a round 1 in Team with Schwer; exit
+# code 0 = every check passed

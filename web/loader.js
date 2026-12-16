@@ -296,7 +296,8 @@ canvas.onpointerdown=e=>{
   if(!e.isPrimary && !touch)return;
   if(lockWanted && !touch && document.pointerLockElement!==canvas) lockNow(true); // (G7a) the user's gesture
   e.preventDefault();if(shadow)shadow.follow=false;input.focus({preventScroll:true});
-  if(!document.pointerLockElement)canvas.setPointerCapture(e.pointerId); // (throws while the pointer is locked)
+  // (throws while the pointer is locked, and in Chrome while a lock asked for is on its way: the press goes on all the same)
+  if(!document.pointerLockElement) try {canvas.setPointerCapture(e.pointerId);} catch {}
   if(touch) finger(0,e); else event(2,button(e),...pos(e),pen(e),mods(e));
 };
 canvas.onpointermove=e=>{

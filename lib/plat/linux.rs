@@ -114,6 +114,15 @@ pub fn time_us() -> u64 {
     ts[0] as u64 * 1_000_000 + ts[1] as u64 / 1000
 }
 
+/// microseconds since boot, the time the machine slept included (CLOCK_BOOTTIME; time_us's
+/// CLOCK_MONOTONIC stands still while it sleeps)
+pub fn boot_time_us() -> u64 {
+    let mut ts = [0i64; 2];
+    // SAFETY: CLOCK_BOOTTIME (7) into a timespec.
+    unsafe { syscall3(SYS_CLOCK_GETTIME, 7, ts.as_mut_ptr() as usize, 0) };
+    ts[0] as u64 * 1_000_000 + ts[1] as u64 / 1000
+}
+
 /// wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (CLOCK_REALTIME)
 pub fn unix_time_ns() -> i64 {
     let mut ts = [0i64; 2];

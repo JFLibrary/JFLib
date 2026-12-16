@@ -1,0 +1,32 @@
+// Welche Bewegungen ein Mensch der Stadt macht und was die Prüfung der Bewegung an ihm gelten lässt (leute.jfs).
+let W = import("bewegungen.jfs")
+
+/// die Clips eines Menschen: [{name, keys}]; gang: die Clips von ../spiel/gang.jfs
+fn fuer(art, gang) {
+  let aus = []
+  // (die Hände locker, wie das Spiel sie hält: gesten.rs)
+  let nimm = fn(von, namen) { for n in namen { aus.push({name: n, keys: [{t: k.t, pose: W.hand.merge(k.pose)} for k in von[n].keys]}) } }
+  if art == "alter" {
+    nimm(W.clips, ["gehen_alt", "stehen_alt"])
+  } else if art == "dame" || art == "magd" || art == "maedchen" {
+    nimm(W.clips, ["gehen_frau"])
+    nimm(gang, ["stehen"])
+  } else {
+    nimm(gang, ["stehen", "gehen", "laufen"])
+  }
+  nimm(W.clips, ["reden", "hoeren", "schauen", "warten", "sitzen", "gruss"])
+  if art == "arbeiter" || art == "magd" { nimm(W.clips, ["fegen"]) }
+  return aus
+}
+
+/// je Regel, warum
+fn beweglichkeit(art) {
+  // die Hüllen sind einzeln gewichtet: der Ärmel dreht sich als Ganzes in der Schulter, nur der Ellbogen biegt ihn; die Hose
+  // ebenso im Knie.  Was die Prüfung dort als Dehnung und Falte misst, ist die Beuge
+  model.motion_allow(["calf_*", "thigh_*"], ["collapse", "stretch", "self"], 0.6)
+  model.motion_allow(["upperarm_*", "forearm_*"], "stretch", 0.7)
+  if art == "dame" || art == "magd" || art == "maedchen" || art == "alter" {
+    // ein Rock hängt zwischen den Beinen: er folgt beiden halb, sitzend spannt er sich über die Knie
+    model.motion_allow(["thigh_*", "calf_*", "pelvis"], ["drift", "lag", "leak", "joint", "flip", "stretch", "self", "collapse", "twist"])
+  }
+}

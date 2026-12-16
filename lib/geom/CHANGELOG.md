@@ -8,6 +8,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- `geom::height` (game 2 wave 1c): `Heightfield` (f32 heights with spacing, origin and up to 8 weight layers; bilinear `height` and `normal`, `surface` on render3d's triangle split, `mesh` of a region for collision, `layer_weights`, `downsampled`, `checksum`) and `Landscape`, game 2's deterministic test landscape
+- (game 2 wave 2c) `geom::subdiv`: Catmull-Clark subdivision surfaces from cages (`Cage`, `Crease`, `Step`) with semi-sharp creases, builders, extrude / solidify / offset; `geom::skin`: bone-heat weights (`Skeleton`, `Bone`, `Rule`, `Options`, `weights`), `transfer` between meshes, `rigid`, linear blend skinning (`deform`), `bone_distance`; `geom::shape`: copies along a path, jitter, bend, ellipse
+- (GameCAD GC3) `plan`: the plan geometry of a town from a network of drawn ways: `Network::build` (lines with widths and corner radii, rings; issues as `Issue`), `streets()` (the street area as pieces with clean junctions and squares, without round caps), `Streets::blocks` (the land between the streets), `parcels` (`ParcelOptions`: front widths, depth, seed; slivers, spikes and land-locked pieces go to a neighbour or the yard; each parcel's fronts are what it holds at the end; `MIN_LAND_TIP`), `bridges` (where a way crosses water) and queries (`Nearest`, `Components`)
+- (game 2 lettering) `geom::fill::Fill`: a region of contours with holes (even-odd or non-zero) cut into triangles (`new`: pieces without holes by region's decomposition with cutters, each by ear clipping), its boundary moved inward with mitred corners (`inset`), extruded into a closed solid with a chamfered front edge (`extrude`: raised letters of a sign); `MAX_CUT_ROUNDS`, `MITRE_LIMIT`, `SLIVER_RATIO`
+- (game 2 wave 4b) `geom::simplify`: levels of detail by quadric-error half-edge collapses -- `simplify(mesh, &Options)` -> `Simplified { mesh, error, dropped, .. }` (`Options`: a triangle target, a largest error, pieces below a size dropped whole, borders and UV seams locked or sliding along themselves), `deviation(a, b)` (how far one surface is from the other, both ways), `lod_chain(mesh, ratios, &Options)`; hard edges, material borders and silhouettes kept (link condition, flip check); the same bits on every target
+- (game 2 wave 4b) `Mesh::closest_points(points)`: for each point the closest point of the surface, the outward normal of its triangle and the distance (one bounding volume hierarchy for all points; ties go to the lower triangle, the same answers on every target)
+- (game 2 before wave 5, S32) `simplify::Options::max_distance`: no point of the surface a collapse takes away ends up farther than this from the surface that stays (default: no limit, the same results as before); `simplify::pieces(mesh)` and `Piece`: a mesh's connected pieces as simplify drops them
+
+### Changed
+
+- (game 2 before wave 5, S33) Boolean operations and `geom::bevel` take about a fifth less time, with the same bits: a corner's coordinates come from pairs of f64 where these decide the nearest f64 (else from the exact quotient, as before), and a face that a plane does not cut is moved, not copied
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.

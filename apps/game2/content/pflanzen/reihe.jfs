@@ -1,0 +1,28 @@
+// Alle Pflanzen nebeneinander (Spiel 2, Runde nach Welle 4): je Art ein Baum, dazu Strauch und Hecke, auf einer Wiese; die
+// Bilder für den Vergleich der Arten in Straßenentfernung und von oben.
+//   modeltool --szene reihe.jfs --out DIR [--param samen=2]        (Kameras: reihe, reihe_auge, oben, schraeg)
+let pf = import("pflanzen.jfs")
+pf.materialien()
+model.material("wiese", {color: "#58753a", roughness: 0.95})
+model.name("Pflanzen nebeneinander")
+let samen = int(params.get("samen", 1))
+let x = 0.0
+let reihe = ["linde", "kastanie", "platane", "apfel", "birne"]
+for art in reihe {
+  let r = pf.masse(art).krone_r
+  x += r
+  for t in pf.baum(art, samen) {
+    model.add(t.m.move(x, 0, 0), t.mat, t.name)
+  }
+  x += r + 2.0
+}
+for t in pf.busch(samen) { model.add(t.m.move(x + 1.5, 0, 0), t.mat, t.name) }
+for t in pf.hecke(6.0, samen) { model.add(t.m.move(x + 7.0, 0, 0), t.mat, t.name) }
+let ende = x + 11.0
+model.add(geom.box(ende + 400.0, 0.1, 400.0).move(ende / 2.0, -0.1, -150.0), "wiese", "wiese")
+model.allow("wiese", ["*"])
+let mx = ende / 2.0
+model.camera("reihe", [mx, 1.7, 52.0], [mx, 6.0, 0.0], 55, 1920, 1080)
+model.camera("reihe_auge", [mx - 10.0, 1.7, 30.0], [mx - 10.0, 7.0, 0.0], 70, 1920, 1080)
+model.camera("oben", [mx, 75.0, 0.5], [mx, 0.0, 0.0], 55, 1920, 1080)
+model.camera("schraeg", [mx - 20.0, 28.0, 45.0], [mx, 4.0, 0.0], 50, 1920, 1080)

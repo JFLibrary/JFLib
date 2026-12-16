@@ -1,0 +1,289 @@
+// Die Wagen hinter dem Pferd (Spiel 2, Welle 5): eine offene Droschke mit zurückgelegtem Verdeck und ein zweirädriger Karren mit
+// seiner Ladung, beide um 1912.  Der Bezug: vorn +z, die Räder auf y = 0; bei der Droschke liegt der Ursprung mitten zwischen den
+// Achsen (z = ±ACHSE), beim Karren unter seiner Achse.  Das Spiel (game2_core verkehr.rs, src/bild_verkehr.rs) stellt das Pferd davor:
+// die Mitte seines Rumpfs bei PFERD_D bzw. PFERD_K, die Scheren reichen bis an seinen Bauchgurt.
+//
+// Die Namen sagen, was sich bewegt: "radsatz v *", "radsatz h *" (die Räder), "vorderwagen *" (Achse, Federn, Scheren: um den
+// Reibnagel bei z = ACHSE gelenkt); alles Übrige ist der Wagen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let auto = import("../stilprobe/auto_bau.jfs")
+let pf = import("pferd_bau.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+
+let ACHSE = 0.80
+let PFERD_D = 2.75
+let PFERD_K = 2.05
+let RV = 0.40                 // die Räder der Droschke vorn und hinten, des Karrens
+let RH = 0.50
+let RK = 0.62
+let SPUR = 0.66               // die halbe Spur
+let BOCK = [0.86, 0.62]       // die Droschke: wo die Füße des Kutschers stehen (y), die Mitte seines Sitzes (z)
+let BRETT = [0.80, 0.07]      // der Karren: dasselbe
+let SITZ = 0.44               // der Sitz über den Füßen (fahrer_bau.jfs)
+let SCHERE = [0.385, 1.045]   // die Scheren am Pferd: x, y
+
+// ---- die Regeln der Passung
+for n in ["radsatz *"] { model.allow(n, n) }
+model.allow("radsatz *", ["vorderwagen *", "gestell *"])
+model.allow(["vorderwagen *"], ["vorderwagen *", "gestell *", "kasten *", "bock *"])
+model.allow(["gestell *"], ["gestell *", "kasten *", "bock *", "kotfluegel *"])
+model.allow(["kasten *", "bock *", "verdeck *", "kotfluegel *", "laterne *", "laternenhalter"], ["kasten *", "bock *", "verdeck *", "kotfluegel *", "laterne *", "laternenhalter", "gestell *"])
+model.allow(["fond *"], ["fond *", "kasten *", "verdeck *", "gestell *"])
+model.allow(["bett *", "ladung *"], ["bett *", "ladung *", "gestell *", "schere *"])
+model.allow("schere *", ["schere *", "gestell *", "bett *"])
+model.exempt(["vorderwagen *", "gestell *", "kasten *", "bock *", "verdeck *", "kotfluegel *", "bett *", "schere *", "ladung *", "laternenhalter"], ["free_end"])
+
+/// die Maserung entlang z
+fn _mz(q, s) { return q.rotate_y(90).uv(s).rotate_y(-90) }
+fn _rohr(r, p, n = 10) { return geom.sweep(profile.circle(r, n), p, false, 40) }
+
+/// ein Wagenrad, die Achse entlang x, die Mitte im Ursprung: Reifen aus Eisen, Felge, Speichen, Nabe mit Kappe nach außen
+fn rad(r, n, seite, eisen) {
+  let t = []
+  t.push(teil(geom.lathe([[r - 0.012, -0.022], [r, -0.020], [r, 0.020], [r - 0.012, 0.022]], 44, 30).rotate_z(90), eisen, "reif"))
+  t.push(teil(geom.lathe([[r - 0.062, -0.022], [r - 0.010, -0.024], [r - 0.010, 0.024], [r - 0.062, 0.022], [r - 0.066, 0.0]], 44, 30).rotate_z(90).uv(0.5), "wagenholz", "felge"))
+  // die Speichen leicht nach außen gestürzt (die Nabe liegt 2 cm weiter innen)
+  let sp = geom.cone(0.019, r - 0.045 - 0.065, 8, 0.013).scale(1.3, 1, 1).move(0, 0.065, 0)
+  t.push(teil(sp.rotate_x(90).radial(n).rotate_z(90).uv(0.4), "wagenholz", "speichen"))
+  let nabe = geom.lathe([[0, -0.095], [0.052, -0.095], [0.066, -0.06], [0.078, -0.02], [0.078, 0.03], [0.062, 0.07], [0.048, 0.10], [0, 0.10]], 20, 35).rotate_z(seite > 0 ? -90 : 90)
+  t.push(teil(nabe.uv(0.4), "wagenholz", "nabe"))
+  t.push(teil(geom.merge(geom.lathe([[0.066, 0.052], [0.072, 0.052], [0.072, 0.072], [0.060, 0.072]], 20, 30), geom.lathe([[0, 0.095], [0.044, 0.095], [0.040, 0.135], [0, 0.140]], 18, 35)).rotate_z(seite > 0 ? -90 : 90), "messing", "kappe"))
+  return t
+}
+
+fn _raeder(t, r, z, n, name, x = SPUR) {
+  for s in [1, -1] {
+    for p in rad(r, n, s, "eisen") { t.push(teil(p.m.move(s * x, r, z), p.mat, "${name} ${p.name}")) }
+  }
+}
+
+/// eine Ellipsenfeder längs (zwei Bögen aus Blättern) bei x zwischen y0 und y1, l lang, die Mitte bei z
+fn _feder(x, y0, y1, z, l) {
+  let f = []
+  let m = (y0 + y1) / 2
+  for lage in 0..3 {
+    let k = 1.0 - 0.22 * lage
+    for sg in [1, -1] {
+      let p = []
+      for i in 0..9 {
+        let u = -1.0 + i / 4.0
+        p.push([x, m + sg * ((y1 - y0) / 2 * (1 - u * u * k * k) - 0.010 * lage - 0.004), z + u * l / 2 * k])
+      }
+      f.push(geom.sweep(profile.rect(0.042, 0.009), p, false, 50))
+    }
+  }
+  for sg in [1, -1] { f.push(geom.cylinder(0.014, 0.052, 10).rotate_z(90).move(x + 0.026, m, z + sg * (l / 2 - 0.004))) }
+  return geom.merge(f)
+}
+
+/// die Scheren (der Gabelbaum) von z0, y0 bis an den Bauchgurt des Pferds in zp, das Ortscheit für die Stränge
+fn _scheren(z0, y0, zp, breit) {
+  let t = []
+  let ho = []
+  for s in [1, -1] {
+    let p = [[s * breit, y0, z0], [s * breit, y0 + 0.02, z0 + 0.25], [s * (SCHERE[0] + 0.02), SCHERE[1] - 0.07, zp - 1.02], [s * SCHERE[0], SCHERE[1], zp - 0.30], [s * SCHERE[0], SCHERE[1] + 0.005, zp + 0.28], [s * (SCHERE[0] - 0.02), SCHERE[1] + 0.02, zp + 0.48]]
+    ho.push(geom.sweep(profile.ellipse(0.024, 0.030, 10), p, false, 60))
+  }
+  // die Querhölzer: an der Deichselbrust und das Ortscheit, an dessen Enden die Stränge hängen (pferd_bau.jfs: ORTE.strang)
+  let zo = zp + pf.ORTE.strang[2] + 0.015
+  ho.push(kiste(-SCHERE[0] - 0.03, SCHERE[1] - 0.115, zo - 0.10, SCHERE[0] + 0.03, SCHERE[1] - 0.045, zo - 0.04).bevel(0.010, 2))
+  ho.push(geom.sweep(profile.ellipse(0.020, 0.026, 10), [[-0.375, pf.ORTE.strang[1] - 0.005, zo], [0, pf.ORTE.strang[1] - 0.012, zo - 0.012], [0.375, pf.ORTE.strang[1] - 0.005, zo]], false, 60))
+  t.push(teil(_mz(geom.merge(ho), 0.6), "wagenholz", "holz"))
+  let be = [geom.cylinder(0.011, 0.075, 8).rotate_x(90).move(0, pf.ORTE.strang[1] - 0.02, zo - 0.085)]
+  for s in [1, -1] {
+    be.push(geom.lathe([[0, 0], [0.031, 0], [0.031, 0.03], [0, 0.03]], 12, 35).rotate_z(s * -90).move(s * 0.355, pf.ORTE.strang[1] - 0.005, zo))
+    be.push(geom.lathe([[0, 0], [0.026, 0], [0.024, 0.04], [0, 0.048]], 12, 35).rotate_x(90).move(s * (SCHERE[0] - 0.02), SCHERE[1] + 0.02, zp + 0.465))
+  }
+  t.push(teil(geom.merge(be), "messing", "beschlag"))
+  return t
+}
+
+/// die Droschke.  Teile
+fn droschke() {
+  let t = []
+  _raeder(t, RV, ACHSE, 12, "radsatz v")
+  _raeder(t, RH, -ACHSE, 14, "radsatz h")
+  // ---- der Vorderwagen: Achse, Federn, Drehschemel, Scheren (um z = ACHSE gelenkt)
+  let vw = [geom.cylinder(0.022, 2 * SPUR - 0.06, 12).rotate_z(90).move(SPUR - 0.03, RV, ACHSE)]
+  for s in [1, -1] {
+    vw.push(_feder(s * 0.36, RV + 0.012, 0.655, ACHSE, 0.74))
+    vw.push(kiste(math.min(s * 0.335, s * 0.385), RV - 0.03, ACHSE - 0.03, math.max(s * 0.335, s * 0.385), RV + 0.03, ACHSE + 0.03))
+  }
+  vw.push(kiste(-0.40, 0.645, ACHSE - 0.035, 0.40, 0.685, ACHSE + 0.035))
+  vw.push(geom.lathe([[0.20, 0], [0.235, 0], [0.235, 0.016], [0.20, 0.016]], 28, 30).move(0, 0.684, ACHSE))
+  // (zwei Arme vom Drehschemel zu den Scheren)
+  for s in [1, -1] { vw.push(geom.sweep(profile.rect(0.035, 0.035), [[s * 0.30, 0.665, ACHSE - 0.02], [s * 0.36, 0.665, ACHSE + 0.22], [s * 0.40, 0.685, ACHSE + 0.50]], false, 40)) }
+  t.push(teil(geom.merge(vw).uv(0.5), "lack_schwarz", "vorderwagen gestell"))
+  for p in _scheren(ACHSE + 0.36, 0.700, PFERD_D, 0.40) { t.push(teil(p.m, p.mat, "vorderwagen schere ${p.name}")) }
+  // ---- das Gestell hinten, der Langbaum
+  let ge = [geom.cylinder(0.024, 2 * SPUR - 0.06, 12).rotate_z(90).move(SPUR - 0.03, RH, -ACHSE)]
+  for s in [1, -1] {
+    ge.push(_feder(s * 0.40, RH + 0.012, 0.70, -ACHSE, 0.86))
+    ge.push(kiste(math.min(s * 0.375, s * 0.425), RH - 0.03, -ACHSE - 0.03, math.max(s * 0.375, s * 0.425), RH + 0.03, -ACHSE + 0.03))
+    ge.push(kiste(math.min(s * 0.36, s * 0.44), 0.685, -ACHSE - 0.05, math.max(s * 0.36, s * 0.44), 0.692, -ACHSE + 0.05))
+  }
+  ge.push(geom.sweep(profile.rect(0.05, 0.045), [[0, RH + 0.03, -ACHSE], [0, 0.40, -0.35], [0, 0.40, 0.25], [0, 0.60, 0.55], [0, 0.70, ACHSE - 0.10], [0, 0.716, ACHSE + 0.10]], false, 40))
+  ge.push(geom.cylinder(0.12, 0.022, 20).move(0, 0.698, ACHSE))
+  t.push(teil(geom.merge(ge).uv(0.5), "lack_schwarz", "gestell hinten"))
+  // ---- der Kasten: zwei geschwungene Seiten, Boden mit Einstieg, Rückwand, Vorderwand
+  let W = 0.50
+  let seite = [[0.46, 0.70], [0.40, 0.96], [0.30, 1.00], [0.24, 0.80], [0.10, 0.62], [-0.18, 0.60], [-0.34, 0.86], [-0.44, 1.10], [-0.60, 1.20], [-0.95, 1.22], [-1.16, 1.28], [-1.21, 1.12], [-1.16, 0.84], [-1.00, 0.68], [-0.62, 0.60], [-0.36, 0.47], [0.20, 0.47], [0.34, 0.56]]
+  // (die Punkte [z, y]; geom.region zeichnet x-y und zieht nach z: um -90 Grad gedreht liegt z auf x)
+  let sm = geom.region([[[-p[0], p[1]] for p in seite]], 0.030).rotate_y(90)
+  let seiten = []
+  for s in [1, -1] { seiten.push(sm.move(s > 0 ? W - 0.030 : -W, 0, 0)) }
+  t.push(teil(geom.merge(seiten).uv(1), "lack_farbe", "kasten seiten"))
+  let ka = [kiste(-W + 0.01, 0.480, -0.40, W - 0.01, 0.515, 0.22)]
+  ka.push(kiste(-W + 0.01, 0.66, -1.10, W - 0.01, 0.70, -0.36))
+  ka.push(kiste(-W + 0.01, 0.490, -0.40, W - 0.01, 0.69, -0.37))
+  ka.push(kiste(-W + 0.01, 0.490, 0.19, W - 0.01, 0.74, 0.22))
+  ka.push(kiste(-W + 0.01, 0.70, 0.19, W - 0.01, 0.74, ACHSE + 0.14))
+  ka.push(kiste(-W + 0.01, 0.68, -1.185, W - 0.01, 1.27, -1.150))
+  t.push(teil(geom.merge(ka).uv(1), "lack_farbe", "kasten boden"))
+  t.push(teil(kiste(-W + 0.04, 0.513, -0.36, W - 0.04, 0.519, 0.18).uv(0.6), "gummi", "kasten belag"))
+  // ein goldener Strich auf den Seiten
+  let st = []
+  for s in [1, -1] { st.push(geom.sweep(profile.circle(0.0045, 6), [[s * W, p[1], p[0]] for p in [[-0.52, 1.12], [-0.62, 1.15], [-0.96, 1.17], [-1.13, 1.20], [-1.16, 1.08], [-1.11, 0.88], [-0.97, 0.735], [-0.62, 0.655], [-0.40, 0.56], [-0.44, 0.80], [-0.52, 1.00]]], true, 60)) }
+  t.push(teil(geom.merge(st), "gold", "kasten linien"))
+  // die Trittstufe je Seite an zwei Eisen
+  let tr = []
+  for s in [1, -1] {
+    tr.push(kiste(math.min(s * 0.50, s * 0.68), 0.285, -0.22, math.max(s * 0.50, s * 0.68), 0.300, 0.02).bevel(0.005, 1))
+    for z in [-0.17, -0.04] { tr.push(geom.sweep(profile.rect(0.020, 0.010), [[s * 0.46, 0.480, z], [s * 0.50, 0.40, z], [s * 0.52, 0.286, z], [s * 0.62, 0.283, z]], false, 40)) }
+  }
+  t.push(teil(geom.merge(tr).uv(0.5), "lack_schwarz", "kasten tritt"))
+  // ---- die Bank der Fahrgäste (die des Wagens der Stilprobe), das Verdeck dahinter zusammengelegt
+  for p in auto.sitzbank(0.70, W - 0.030, -0.44, "fond", 0.08).teile { t.push(teil(p.m, p.mat == "lack" ? "lack_farbe" : "leder_schwarz", p.name)) }
+  let vd = []
+  for i in 0..4 {
+    // vier Spriegel mit Tuch dazwischen, hinten übereinander gefaltet
+    let y = 1.270 + 0.034 * i
+    let z = -1.235 - 0.014 * i
+    vd.push(geom.sweep(profile.rounded(0.135 - 0.012 * i, 0.034, 0.014, 3), [[W + 0.012, y - 0.06, -0.97 - 0.02 * i], [W + 0.012, y, z + 0.10], [W - 0.10, y + 0.004, z], [-W + 0.10, y + 0.004, z], [-W - 0.012, y, z + 0.10], [-W - 0.012, y - 0.06, -0.97 - 0.02 * i]], false, 50))
+  }
+  t.push(teil(geom.merge(vd).uv(0.5), "verdeck", "verdeck tuch"))
+  let vb = []
+  for s in [1, -1] {
+    vb.push(geom.cylinder(0.022, 0.034, 12).rotate_z(s * -90).move(s * (W - 0.004), 1.195, -0.93))
+    for q in [[1.262, -1.12], [1.330, -1.16]] { vb.push(geom.sweep(profile.rect(0.008, 0.018), [[s * (W + 0.022), 1.195, -0.93], [s * (W + 0.072), q[0], q[1]]], false, 40)) }
+  }
+  t.push(teil(geom.merge(vb), "messing", "verdeck buegel"))
+  // ---- der Bock: zwei Streben, das Fußbrett mit Spritzblech, der Sitz mit einer niedrigen Lehne
+  let by = BOCK[0]
+  let bz = BOCK[1]
+  let bo = []
+  for s in [1, -1] {
+    bo.push(geom.region([[[-(bz - 0.24), 0.72], [-(ACHSE + 0.13), 0.72], [-(ACHSE + 0.62), by - 0.03], [-(ACHSE + 0.62), by], [-(bz + 0.28), by], [-(bz + 0.17), by + SITZ - 0.09], [-(bz - 0.20), by + SITZ - 0.09]]], 0.028).rotate_y(90).move(s > 0 ? 0.36 : -0.388, 0, 0))
+  }
+  bo.push(kiste(-0.40, by + SITZ - 0.115, bz - 0.21, 0.40, by + SITZ - 0.085, bz + 0.18))
+  bo.push(kiste(-0.36, 0.735, bz - 0.22, 0.36, by + SITZ - 0.10, bz - 0.195))
+  t.push(teil(geom.merge(bo).uv(1), "lack_farbe", "bock wangen"))
+  t.push(teil(kiste(-0.42, by - 0.030, ACHSE + 0.06, 0.42, by, ACHSE + 0.64).uv(0.8), "eiche", "bock fussbrett"))
+  let sb = geom.sweep(profile.rounded(0.84, 0.022, 0.008, 2), [[0, by - 0.012, ACHSE + 0.60], [0, by + 0.03, ACHSE + 0.70], [0, by + 0.24, ACHSE + 0.76], [0, by + 0.36, ACHSE + 0.74]], false, 60)
+  t.push(teil(sb.uv(0.6), "leder_schwarz", "bock spritzblech"))
+  let ki = cage.box(0.78, 0.115, 0.42, 4, 1, 2).move(0, by + SITZ - 0.095, bz - 0.005)
+  t.push(teil(ki.mesh(2), "leder_schwarz", "bock polster"))
+  let le = []
+  for s in [1, -1] { le.push(_rohr(0.011, [[s * 0.37, by + SITZ - 0.10, bz - 0.19], [s * 0.37, by + SITZ + 0.17, bz - 0.23]], 8)) }
+  le.push(_rohr(0.011, [[-0.375, by + SITZ + 0.165, bz - 0.23], [0.375, by + SITZ + 0.165, bz - 0.23]], 8))
+  for s in [1, -1] { le.push(_rohr(0.011, [[s * 0.37, by + SITZ + 0.165, bz - 0.23], [s * 0.39, by + SITZ + 0.12, bz + 0.02], [s * 0.385, by + SITZ - 0.095, bz + 0.12]], 8)) }
+  t.push(teil(geom.merge(le), "messing", "bock lehne"))
+  // ---- Kotflügel über den Hinterrädern, zwei Laternen am Bock
+  let ko = []
+  for s in [1, -1] {
+    let p = []
+    for w in list.linspace(20, 158, 12) { p.push([s * SPUR, RH + (RH + 0.075) * math.sin_deg(w), -ACHSE + (RH + 0.075) * math.cos_deg(w)]) }
+    ko.push(geom.sweep(profile.rounded(0.17, 0.016, 0.007, 2), p, false, 50))
+    ko.push(geom.sweep(profile.rect(0.018, 0.010), [[s * 0.49, 0.95, -0.99], [s * 0.60, RH + (RH + 0.075) * 0.94 - 0.004, -0.99]], false, 40))
+    ko.push(geom.sweep(profile.rect(0.018, 0.010), [[s * 0.49, 0.80, -0.50], [s * 0.60, RH + (RH + 0.075) * 0.85 - 0.004, -0.50]], false, 40))
+  }
+  t.push(teil(geom.merge(ko).uv(0.6), "lack_schwarz", "kotfluegel hinten"))
+  for s in [1, -1] {
+    for p in auto.lampe(0.14, 0.15) { t.push(teil(p.m.move(s * 0.500, by + 0.17, bz + 0.20), p.mat, "laterne ${p.name}")) }
+    t.push(teil(kiste(math.min(s * 0.37, s * 0.45), by + 0.225, bz + 0.17, math.max(s * 0.37, s * 0.45), by + 0.245, bz + 0.21), "messing", "laternenhalter"))
+    t.push(teil(geom.sweep(profile.rect(0.018, 0.018), [[s * 0.376, by + 0.235, bz + 0.19], [s * 0.376, by + 0.05, bz + 0.23]], false, 40), "messing", "laternenhalter"))
+  }
+  return t
+}
+
+/// der Karren.  ladung: "faesser" oder "saecke".  Teile
+fn karren(ladung) {
+  let t = []
+  _raeder(t, RK, 0.0, 14, "radsatz h", 0.70)
+  let Z0 = -1.28
+  let Z1 = 0.86
+  let Y = 0.80
+  let W = 0.585
+  // die Achse aus Holz mit eisernen Schenkeln, zwei Längsbäume, die vorn in die Scheren übergehen
+  t.push(teil(geom.merge(kiste(-0.56, RK - 0.055, -0.065, 0.56, RK + 0.055, 0.065).bevel(0.01, 2)).uv(0.6), "wagenholz", "gestell achse"))
+  t.push(teil(geom.cylinder(0.030, 1.42, 12).rotate_z(90).move(0.71, RK, 0), "eisen", "gestell schenkel"))
+  let ba = []
+  for s in [1, -1] { ba.push(kiste(s > 0 ? 0.375 : -0.445, RK + 0.045, Z0 + 0.06, s > 0 ? 0.445 : -0.375, Y - 0.028, Z1 + 0.10).bevel(0.010, 2)) }
+  for z in [Z0 + 0.08, -0.55, 0.32, Z1 - 0.12] { ba.push(kiste(-W + 0.01, Y - 0.085, z, W - 0.01, Y - 0.026, z + 0.07).bevel(0.008, 1)) }
+  t.push(teil(_mz(geom.merge(ba), 0.7), "wagenholz", "gestell baeume"))
+  // der Boden aus Brettern, die Borde aus je zwei Brettern mit Rungen, vorn und hinten ein Schott
+  let bo = []
+  for k in 0..7 { bo.push(kiste(-W + 0.168 * k, Y - 0.030, Z0, -W + 0.168 * k + 0.160, Y, Z1).bevel(0.004, 1)) }
+  for s in [1, -1] {
+    for y in [Y + 0.005, Y + 0.185] {
+      bo.push(kiste(s > 0 ? W - 0.002 : -W - 0.024, y, Z0 + 0.01, s > 0 ? W + 0.024 : -W + 0.002, y + 0.172, Z1 - 0.01).bevel(0.005, 1))
+    }
+  }
+  t.push(teil(_mz(geom.merge(bo), 0.9), "wagenbrett", "bett boden"))
+  let qu = []
+  for y in [Y + 0.0, Y + 0.18] {
+    qu.push(kiste(-W, y, Z0 + 0.02, W, y + 0.172, Z0 + 0.046).bevel(0.005, 1))
+    qu.push(kiste(-W, y, Z1 - 0.046, W, y + 0.172, Z1 - 0.02).bevel(0.005, 1))
+  }
+  // das Sitzbrett quer über den Borden
+  qu.push(kiste(-W - 0.05, Y + 0.385, BRETT[1] - 0.15, W + 0.05, Y + SITZ - 0.020, BRETT[1] + 0.15).bevel(0.008, 2))
+  for s in [1, -1] { qu.push(kiste(s > 0 ? W - 0.03 : -W - 0.03, Y + 0.34, BRETT[1] - 0.13, s > 0 ? W + 0.03 : -W + 0.03, Y + 0.39, BRETT[1] + 0.13).bevel(0.006, 1)) }
+  t.push(teil(geom.merge(qu).uv(0.9), "wagenbrett", "bett schotten"))
+  let ru = []
+  for s in [1, -1] {
+    for z in [Z0 + 0.10, -0.42, 0.28, Z1 - 0.10] { ru.push(kiste(s > 0 ? W + 0.018 : -W - 0.062, Y - 0.10, z, s > 0 ? W + 0.062 : -W - 0.018, Y + 0.37, z + 0.055).bevel(0.008, 1)) }
+    for z in [Z0 + 0.10, -0.42, 0.28, Z1 - 0.10] { ru.push(kiste(s > 0 ? W - 0.05 : -W - 0.03, Y - 0.080, z + 0.005, s > 0 ? W + 0.03 : -W + 0.05, Y - 0.035, z + 0.05)) }
+  }
+  t.push(teil(geom.merge(ru).uv(0.6), "wagenholz", "bett rungen"))
+  // die Scheren aus den Längsbäumen
+  for p in _scheren(Z1 - 0.10, 0.725, PFERD_K, 0.41) { t.push(teil(p.m, p.mat, "schere ${p.name}")) }
+  // zwei Stützen unter dem Bett am Ende (steht der Karren ohne Pferd, ruht er auf ihnen)
+  let su = []
+  for s in [1, -1] { su.push(kiste(s > 0 ? 0.39 : -0.43, 0.30, Z0 + 0.12, s > 0 ? 0.43 : -0.39, RK + 0.06, Z0 + 0.16)) }
+  t.push(teil(geom.merge(su).uv(0.6), "wagenholz", "gestell stuetzen"))
+  // ---- die Ladung
+  if ladung == "faesser" {
+    let h = 0.66
+    let fass = geom.lathe([[0, 0.02], [0.205, 0.02], [0.212, 0], [0.222, 0], [0.252, h * 0.25], [0.264, h * 0.5], [0.252, h * 0.75], [0.222, h], [0.212, h], [0.205, h - 0.02], [0, h - 0.02]], 24, 35)
+    let reif = []
+    for y in [[0.035, 0.228], [0.155, 0.247], [h - 0.195, 0.247], [h - 0.075, 0.228]] { reif.push(geom.lathe([[y[1] - 0.004, y[0]], [y[1] + 0.008, y[0] + 0.004], [y[1] + 0.008, y[0] + 0.036], [y[1] - 0.004, y[0] + 0.040]], 24, 35)) }
+    let fa = []
+    let re = []
+    for q in [[-0.285, -0.968], [0.290, -0.965], [-0.270, -0.436], [0.275, -0.434]] {
+      let g = q[0] * 190 + q[1] * 70
+      fa.push(fass.rotate_y(g).move(q[0], Y - 0.002, q[1]))
+      re.push(geom.merge(reif).rotate_y(g).move(q[0], Y - 0.002, q[1]))
+    }
+    t.push(teil(maser_y(geom.merge(fa), 0.5), "eiche_hell", "ladung faesser"))
+    t.push(teil(geom.merge(re).uv(0.5), "eisen", "ladung reifen"))
+  } else {
+    // Säcke: liegend in zwei Lagen, jeder ein weicher Quader mit Zipfeln
+    let sa = []
+    let i = 0
+    for q in [[-0.28, 0.0, -0.96, 8], [0.29, 0.0, -0.92, -6], [-0.27, 0.0, -0.36, -5], [0.28, 0.0, -0.32, 9], [-0.02, 0.205, -0.80, 82], [0.04, 0.205, -0.38, 97]] {
+      let c = cage.box(0.50, 0.23, 0.60, 3, 2, 4)
+      c = c.soft_scale([0, 0.115, 0], 0.5, [0.96, 1.10, 1.0])
+      c = c.soft_move([0.12 * math.sin_deg(i * 80), 0.23, 0.10 * math.cos_deg(i * 130)], 0.22, [0, -0.035, 0])
+      c = c.soft_move([0, 0.12, 0.30], 0.14, [0, 0.0, 0.05])
+      sa.push(c.mesh(2).rotate_y(q[3]).move(q[0], Y - 0.004 + q[1], q[2]))
+      i += 1
+    }
+    t.push(teil(geom.merge(sa).uv(0.35), "sack", "ladung saecke"))
+  }
+  return t
+}
+
+/// die Maserung entlang y
+fn maser_y(q, s) { return q.rotate_z(90).uv(s).rotate_z(-90) }

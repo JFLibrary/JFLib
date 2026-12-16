@@ -1,0 +1,4 @@
+#!args --test impostor
+# (GAME2 wave 4b) impostors (render3d::impostor::bake, Renderer::add_impostor) against the object drawn as meshes: along
+# frames, between them, turned and scaled, the sun's shadow, the cross-fade into the impostor, the look path; the bake's
+# bytes and conventions; refusals; Voll and Basis

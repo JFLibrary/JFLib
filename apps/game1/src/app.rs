@@ -1,33 +1,48 @@
 // app -- game 1's window: a ui.gpu_view over the whole window (scene.rs) with the HUD and the menus drawn over it
 //
-//   start menu      name, server (desktop; the browser plays on the server the page came from), room code, the map
-//                   and the mode (map::MAPS, rules::MODE_NAMES: for a new room and the practice; joining plays the
-//                   room's); create a room, join one by its code, practice against bots in this process, settings
+//   start menu      name, server (desktop; the browser plays on the server the page came from), room code, the map,
+//                   the mode and the bots' difficulty (map::MAPS, rules::MODE_NAMES, rules::DIFF_NAMES: for a new room
+//                   and the practice; joining plays the room's); create a room, join one by its code, practice against
+//                   bots in this process, settings
 //   playing         a click into the view locks the pointer (that click fires nothing: game::Input); the HUD: health,
 //                   ammo, crosshair, hit marker, kill feed, the room's code, the round (time, limit, the team scores),
 //                   the names over the figures in sight in Team; Tab holds the scoreboard (by team in Team); the end of a
 //                   round shows the winner and the scoreboard
-//   pause           the lock ended (Esc is the lock's, docs/GAME.md G7a): continue, settings, leave the room
-//   settings        settings.rs: mouse, keys, picture, sound; kept with lib/game's ActionMap/MouseSettings (Input::store)
-//                   and the game's own keys in config://settings.ini
+//   pause           the lock ended (Esc is the lock's, docs/GAME.md G7a): the room (code, map, mode, the bots'
+//                   difficulty), continue, settings, leave the room
+//   settings        settings.rs: mouse, keys, picture, sound, game pad; kept with lib/game's ActionMap/MouseSettings/
+//                   PadSettings (Input::store) and the game's own keys in config://settings.ini
 // Every menu takes the keyboard's focus when it opens (Tab, arrows, Enter) and rolls when the window is too small for it.
 // The sounds of a frame (play.rs: ears) go to the player of sound.rs; a run with --script or --mute has no output.
 // Without a room the view shows the chosen map from a slowly circling camera.
+//
+// Game pads (wave 4; the user's decisions of 2026-11-24, docs/GAME.md G7a): a pad plays without the pointer lock.  The
+// menus walk with it (pads.rs: the D-pad or the left stick, A, B, LB / RB); A on a way into a room or on "Weiterspielen",
+// B or Menu in the pause starts playing with the pad, and that press reaches the input as it is: lib/game starts pad play
+// with it and swallows it (it fires nothing), as the lock's click.  While a menu is open the input sees the pads without
+// their presses (pads::masked), so nothing else starts it.  Menu (or Esc, which no lock takes then) pauses: the pad is
+// let go (Input::pad_frame with none: lib/game's pause); playing under the lock, Menu ends the lock.  A click asks for
+// the lock as before and the lock ends pad play.
+// Full screen (the setting "Vollbild", F11): the desktop's window as the settings keep it, applied at the start; when the
+// window manager or the user leaves it by itself the setting follows (UIC_FULLSCREEN).  The browser asks the page's
+// Fullscreen API only from the click on the setting (a gesture), keeps nothing and leaves F11 to the browser.
 
 use alloc::format;
 use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::sync::Arc;
+use alloc::vec::Vec;
 use core::cell::RefCell;
 
 use base::settings::{Schema, Settings};
 use game::audio::Speakers;
-use game::input::{Input, MouseSettings};
+use game::input::{Input, MouseSettings, PadSettings};
 use game::net::client::Phase;
 use game::{FirstPerson, Vec3};
 use game1_core::map::{Map, MAPS};
 use game1_core::round::{MapSet, Setup};
-use game1_core::rules::{gun_of, GAME_NAME, HEALTH, HEALTH_UNIT, MODES, MODE_NAMES, MODE_TEAM, PHASE_END, PHASE_SETUP, TEAM_NAMES, TEAM_NONE, WEAPONS, WS_PATH, W_NONE};
+use game1_core::rules::{gun_of, DIFFICULTIES, DIFF_NAMES, GAME_NAME, HEALTH, HEALTH_UNIT, MODES, MODE_NAMES, MODE_TEAM, PHASE_END, PHASE_SETUP, TEAM_NAMES, TEAM_NONE, WEAPONS, WS_PATH, W_NONE};
+use plat::Gamepad;
 use ui::*;
 
 #[path = "settings.rs"]
@@ -36,6 +51,7 @@ pub mod settings;
 use settings::{choice_load, choice_store, Menu, Options, Pace};
 
 use crate::look;
+use crate::pads::{masked, PadMenu};
 use crate::play::{Controls, Play};
 use crate::scene::{Frame, View};
 use crate::sound::{Cue, Player};
@@ -46,6 +62,7 @@ const ID_SERVER: u32 = 111;
 const ID_CODE: u32 = 112;
 const ID_MAP: u32 = 113;
 const ID_MODE: u32 = 114;
+const ID_DIFF: u32 = 115;
 const ID_CREATE: u32 = 120;
 const ID_JOIN: u32 = 121;
 const ID_PRACTICE: u32 = 122;
@@ -56,12 +73,22 @@ const ID_LEAVE: u32 = 126;
 const ID_BACK: u32 = 127;
 const ID_PANEL: u32 = 140;
 const ID_ROLL: u32 = 141;
+/// what the start menu's text boxes hold (lib/ui's textbox: bytes with the closing NUL; 0 held nothing, until
+/// 2026-12-04 none of the three took a character): a name (the room keeps MAX_NAME characters of it, more may be typed),
+/// an address with its port, a code or a link with one
+const CAP_NAME: u32 = 4 * game::net::room::MAX_NAME as u32 + 32;
+const CAP_SERVER: u32 = 300;
+const CAP_CODE: u32 = 300;
 pub const TIMER_FRAME: u32 = 1;
 pub const CMD_QUIT: u32 = 1;
 /// (scripts: `cmd 2`) the settings from their file again, as at the next start
 pub const CMD_RELOAD: u32 = 2;
 /// (scripts: `cmd 3`, the practice) the round ends now as at the kill limit: the end of a round to look at
 pub const CMD_ROUND_END: u32 = 3;
+/// F11 (the command table): the window's full screen on or off (the desktop; the browser keeps F11 for itself)
+pub const CMD_FULL: u32 = 4;
+/// the browser's build
+const WEB: bool = cfg!(target_arch = "wasm32");
 
 static SCHEMA: Schema = Schema::new(1, &[]);
 const SETTINGS: &str = "config://settings.ini";
@@ -83,13 +110,23 @@ pub struct Game1 {
     name: String,
     server: String,
     code: String,
-    /// the start menu's choice: the map (an index of map::MAPS) and the mode (MODE_*)
+    /// the start menu's choice: the map (an index of map::MAPS), the mode (MODE_*), the bots' difficulty (DIFF_*)
     map_pick: i32,
     mode_pick: i32,
+    diff_pick: i32,
     sens: i32,
     fov: i32,
     inv_y: i32,
     inv_x: i32,
+    /// the pad's look (Input::pad_settings): the sensitivity and the dead zone in hundredths, inverted
+    pad_sens: i32,
+    pad_dz: i32,
+    pad_inv_y: i32,
+    pad_inv_x: i32,
+    /// the menus' pad state (pads.rs)
+    padm: PadMenu,
+    /// the setting "Vollbild" was applied to the window (once at the start, again after `cmd 2`)
+    fs_applied: bool,
     message: String,
     orbit: f64,
     last_us: u64,
@@ -105,6 +142,8 @@ pub struct Game1 {
     shown: u8,
     /// the frames drawn a second, counted twice a second: since when, from which frame, the number
     rate: (u64, u64, f64),
+    /// (--stats) the measurements of a room (stats.rs)
+    stats: Option<crate::stats::Stats>,
 }
 
 impl Game1 {
@@ -115,6 +154,9 @@ impl Game1 {
         let scripted = plat::args().iter().any(|a| a == "--script");
         let settings = Settings::open(if scripted { "mem://game1/settings.ini" } else { SETTINGS }, &SCHEMA);
         input.load(settings.ini(), "input");
+        // (a line of the keys from before the pads: their defaults beside it)
+        input.edit_map(Controls::pad_defaults);
+        let ps = *input.pad_settings();
         let ini = settings.ini();
         let name = String::from(ini.get("game1", "name").unwrap_or("Spieler"));
         let server = String::from(ini.get("game1", "server").unwrap_or(""));
@@ -123,6 +165,7 @@ impl Game1 {
         let choice = choice_load(ini, "game1");
         let map_pick = MAPS.iter().position(|m| m.id == choice.map).unwrap_or(0) as i32;
         let mode_pick = choice.mode as i32;
+        let diff_pick = choice.difficulty as i32;
         let m = *input.mouse();
         let view = Rc::new(RefCell::new(View::new(Game1::map_of(&maps, map_pick))));
         let speak = !scripted && !plat::args().iter().any(|a| a == "--mute");
@@ -141,10 +184,17 @@ impl Game1 {
             code: String::new(),
             map_pick,
             mode_pick,
+            diff_pick,
             sens: (m.sensitivity * 100.0) as i32,
             fov,
             inv_y: m.invert_y as i32,
             inv_x: m.invert_x as i32,
+            pad_sens: (ps.sensitivity * 100.0 + 0.5) as i32,
+            pad_dz: (ps.dead_zone * 100.0 + 0.5) as i32,
+            pad_inv_y: ps.invert_y as i32,
+            pad_inv_x: ps.invert_x as i32,
+            padm: PadMenu::default(),
+            fs_applied: false,
             message: String::new(),
             orbit: 0.0,
             last_us: 0,
@@ -156,6 +206,7 @@ impl Game1 {
             pace: Pace::default(),
             shown: 0,
             rate: (0, 0, 0.0),
+            stats: crate::stats::Stats::wanted(),
         };
         g.apply();
         g
@@ -168,7 +219,7 @@ impl Game1 {
 
     /// the start menu's choice
     pub fn setup(&self) -> Setup {
-        Setup { map: MAPS.get(self.map_pick as usize).map_or(MAPS[0].id, |m| m.id), mode: (self.mode_pick as usize).min(MODES - 1) as u8 }
+        Setup { map: MAPS.get(self.map_pick as usize).map_or(MAPS[0].id, |m| m.id), mode: (self.mode_pick as usize).min(MODES - 1) as u8, difficulty: (self.diff_pick as usize).min(DIFFICULTIES - 1) as u8 }
     }
 
     /// the picture and the volumes as the settings have them (every frame: a change shows at once)
@@ -186,18 +237,52 @@ impl Game1 {
         self.input.set_mouse(m);
     }
 
+    /// the pad as the settings have it (a value the page did not move stays as the file had it, unrounded)
+    fn pad_now(&mut self) {
+        let mut p: PadSettings = *self.input.pad_settings();
+        let hundredths = |v: f64| (v * 100.0 + 0.5) as i32;
+        if hundredths(p.sensitivity) != self.pad_sens {
+            p.sensitivity = self.pad_sens as f64 / 100.0;
+        }
+        if hundredths(p.dead_zone) != self.pad_dz {
+            p.dead_zone = self.pad_dz as f64 / 100.0;
+        }
+        p.invert_y = self.pad_inv_y != 0;
+        p.invert_x = self.pad_inv_x != 0;
+        self.input.set_pad_settings(p);
+    }
+
     /// (scripts) the settings from their file again: what the next start would read
     fn reload(&mut self) {
         let fresh = Game1::new(self.maps.clone());
         self.input = fresh.input;
         self.opts = fresh.opts;
-        (self.map_pick, self.mode_pick) = (fresh.map_pick, fresh.mode_pick);
+        (self.map_pick, self.mode_pick, self.diff_pick) = (fresh.map_pick, fresh.mode_pick, fresh.diff_pick);
         (self.sens, self.fov, self.inv_x, self.inv_y) = (fresh.sens, fresh.fov, fresh.inv_x, fresh.inv_y);
+        (self.pad_sens, self.pad_dz, self.pad_inv_x, self.pad_inv_y) = (fresh.pad_sens, fresh.pad_dz, fresh.pad_inv_x, fresh.pad_inv_y);
         self.settings = fresh.settings;
+        // (the full screen as the file has it, as at the start)
+        self.fs_applied = false;
+    }
+
+    /// the window in full screen or not (the setting "Vollbild", F11): kept on the desktop; the browser asks the page's
+    /// Fullscreen API from the click that led here and keeps nothing (module header)
+    fn set_fullscreen(&mut self, ui: &mut Ui, on: bool) {
+        ui.window_fullscreen(0, on);
+        if !WEB {
+            self.opts.fullscreen = on;
+            self.save();
+        }
+    }
+
+    /// the window is in full screen (or asked to be: window_state follows the app at once)
+    fn fullscreen(ui: &mut Ui) -> bool {
+        ui.window_state(0) & UWS_FULLSCREEN != 0
     }
 
     fn save(&mut self) {
         self.mouse_now();
+        self.pad_now();
         let setup = self.setup();
         let ini = self.settings.ini_mut();
         choice_store(ini, "game1", setup);
@@ -217,7 +302,9 @@ impl Game1 {
         2.0 * physics::math::atan2(t / (16.0 / 9.0), 1.0)
     }
 
-    fn start(&mut self, ui: &mut Ui, how: u32) {
+    /// into a room (`how`: ID_CREATE, ID_JOIN, ID_PRACTICE); by a pad (`pad`): without the lock, the pad's press starts
+    /// pad play (frame)
+    fn start(&mut self, ui: &mut Ui, how: u32, pad: bool) {
         self.message.clear();
         let name = game::net::room::clean_name(&self.name).unwrap_or_else(|| String::from("Spieler"));
         self.name = name.clone();
@@ -247,7 +334,9 @@ impl Game1 {
             Ok(p) => {
                 self.play = Some(p);
                 self.input.release_all();
-                ui.pointer_lock(true);
+                if !pad {
+                    ui.pointer_lock(true);
+                }
                 ui.focus(ID_VIEW);
             }
             Err(e) => self.message = format!("Keine Verbindung: {}", e),
@@ -255,10 +344,17 @@ impl Game1 {
     }
 
     fn leave(&mut self, ui: &mut Ui) {
+        if let (Some(s), Some(p)) = (self.stats.as_mut(), self.play.as_ref()) {
+            s.end(ui, ID_VIEW, plat::task::now_us(), self.view.borrow().stats.frames, p);
+        }
         if let Some(mut p) = self.play.take() {
             p.close();
         }
         ui.pointer_lock(false);
+        // (pad play ends with the room: the next way into one starts it again with its own press)
+        if self.input.pad_playing() {
+            self.input.pad_frame(&[], 0.0);
+        }
         self.sound.stop();
         self.sound.play(Cue::Click, None);
         self.settings_open = false;
@@ -279,10 +375,11 @@ impl Game1 {
         self.sound.update(dt, &ear.view(), if self.speak { Some(&mut speakers) } else { None });
     }
 
-    /// a button of a menu over the panel's whole width -> pressed (and heard)
+    /// a button of a menu over the panel's whole width, a pad's stop (A presses it) -> pressed (and heard)
     fn press(&mut self, ui: &mut Ui, id: u32, label: &str) -> bool {
         ui.next_size(-1, 0);
-        let hit = ui.button(id, label) & EV_ACT != 0;
+        self.padm.stop(id);
+        let hit = ui.button(id, label) & EV_ACT != 0 || self.padm.hit(ui, id);
         if hit {
             self.sound.play(Cue::Click, None);
         }
@@ -313,48 +410,98 @@ impl Game1 {
         ui.scroll_end();
     }
 
+    /// (frame) a pad's press in a menu that leads into play: A on "Raum erstellen", "Raum beitreten" or "Üben gegen Bots"
+    /// (into a room without the lock), A on "Weiterspielen", B or Menu in the pause -> it does (the press is no more the
+    /// menus': it reaches the input as it is and starts pad play)
+    fn pad_into_play(&mut self, ui: &mut Ui) -> bool {
+        if self.settings_open {
+            return false;
+        }
+        let f = ui.focused();
+        if self.play.is_none() {
+            if matches!(f, ID_CREATE | ID_JOIN | ID_PRACTICE) && self.padm.hit(ui, f) {
+                self.sound.play(Cue::Click, None);
+                self.start(ui, f, true);
+                return self.play.is_some();
+            }
+            return false;
+        }
+        if self.input.playing() {
+            return false;
+        }
+        let go = (f == ID_CONTINUE && self.padm.hit(ui, f)) | self.padm.back() | self.padm.menu();
+        if go {
+            self.sound.play(Cue::Click, None);
+            ui.focus(ID_VIEW);
+        }
+        go
+    }
+
+    /// what the menus say about the pads (a pad is connected)
+    fn pad_hint(&self, ui: &mut Ui, text: &str) {
+        if self.padm.connected > 0 {
+            ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, text);
+        }
+    }
+
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
         let web = cfg!(target_arch = "wasm32");
-        Game1::panel(ui, w, h, 380, (if web { 540 } else { 640 }) + if self.message.is_empty() { 0 } else { 24 });
+        let pads = if self.padm.connected > 0 { 22 } else { 0 };
+        Game1::panel(ui, w, h, 380, (if web { 540 } else { 640 }) + pads + if self.message.is_empty() { 0 } else { 24 });
         ui.heading(1, TS_TITLE, GAME_NAME);
         ui.text(TS_BODY | TX_SECONDARY, "Ein schneller Cartoon-Shooter, auch im Team.");
         ui.spacer(6);
         ui.text(TS_CAPTION, "Name");
         ui.next_size(-1, 0);
-        ui.textbox(ID_NAME, Some("Spieler"), &mut self.name, 0);
+        ui.textbox(ID_NAME, Some("Spieler"), &mut self.name, CAP_NAME);
         if !web {
             ui.text(TS_CAPTION, "Server (Adresse:Port)");
             ui.next_size(-1, 0);
-            ui.textbox(ID_SERVER, Some("127.0.0.1"), &mut self.server, 0);
+            ui.textbox(ID_SERVER, Some("127.0.0.1"), &mut self.server, CAP_SERVER);
         }
         ui.text(TS_CAPTION, "Raumcode zum Beitreten");
         ui.next_size(-1, 0);
-        ui.textbox(ID_CODE, Some("z. B. K7QX3M"), &mut self.code, 0);
-        // the map and the mode of a new room (kept in the settings as soon as they change)
-        let (map_was, mode_was) = (self.map_pick, self.mode_pick);
+        ui.textbox(ID_CODE, Some("z. B. K7QX3M"), &mut self.code, CAP_CODE);
+        // the map, the mode and the bots' difficulty of a new room (kept in the settings as soon as they change)
+        let was = (self.map_pick, self.mode_pick, self.diff_pick);
         ui.text(TS_CAPTION, "Karte");
         ui.next_size(-1, 0);
         let names: alloc::vec::Vec<&str> = MAPS.iter().map(|m| m.name).collect();
-        ui.combobox(ID_MAP, &mut self.map_pick, &names);
-        ui.text(TS_CAPTION, "Spielart");
+        self.padm.combobox(ui, ID_MAP, &mut self.map_pick, &names);
+        // (the mode and the bots side by side: the menu fits a window of 720 pixels)
         ui.next_size(-1, 0);
-        ui.combobox(ID_MODE, &mut self.mode_pick, &MODE_NAMES);
+        ui.box_begin(0, BOX_H, 8);
+        for (id, caption) in [(ID_MODE, "Spielart"), (ID_DIFF, "Bots")] {
+            ui.next_size(-1, 0);
+            ui.box_begin(0, BOX_V, 8);
+            ui.text(TS_CAPTION, caption);
+            ui.next_size(-1, 0);
+            if id == ID_MODE {
+                self.padm.combobox(ui, ID_MODE, &mut self.mode_pick, &MODE_NAMES);
+            } else {
+                self.padm.combobox(ui, ID_DIFF, &mut self.diff_pick, &DIFF_NAMES);
+            }
+            ui.box_end();
+        }
+        ui.box_end();
         self.map_pick = self.map_pick.clamp(0, MAPS.len() as i32 - 1);
         self.mode_pick = self.mode_pick.clamp(0, MODES as i32 - 1);
-        if (map_was, mode_was) != (self.map_pick, self.mode_pick) {
+        self.diff_pick = self.diff_pick.clamp(0, DIFFICULTIES as i32 - 1);
+        if was != (self.map_pick, self.mode_pick, self.diff_pick) {
             self.sound.play(Cue::Click, None);
             self.save();
         }
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, "Gilt für neue Räume und das Üben.");
         ui.spacer(6);
+        // (a pad's A on these three starts in pad_into_play, before the input sees the pads)
         if self.press(ui, ID_CREATE, "Raum erstellen") {
-            self.start(ui, ID_CREATE);
+            self.start(ui, ID_CREATE, false);
         }
         if self.press(ui, ID_JOIN, "Raum beitreten") {
-            self.start(ui, ID_JOIN);
+            self.start(ui, ID_JOIN, false);
         }
         if self.press(ui, ID_PRACTICE, "Üben gegen Bots") {
-            self.start(ui, ID_PRACTICE);
+            self.start(ui, ID_PRACTICE, false);
         }
         if self.press(ui, ID_SETTINGS, "Einstellungen") {
             self.settings_open = true;
@@ -362,6 +509,7 @@ impl Game1 {
         if !web && self.press(ui, ID_QUIT, "Beenden") {
             ui.quit();
         }
+        self.pad_hint(ui, "Gamepad: Steuerkreuz wählt, A bestätigt.");
         if !self.message.is_empty() {
             ui.text(TS_CAPTION | TX_WRAP, &self.message);
         }
@@ -369,11 +517,14 @@ impl Game1 {
     }
 
     fn menu_pause(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        Game1::panel(ui, w, h, 340, 230);
+        Game1::panel(ui, w, h, 340, 262 + if self.padm.connected > 0 { 30 } else { 0 });
         ui.heading(1, TS_TITLE, "Pause");
         let room = self.play.as_ref().map(|p| p.hud.room.clone()).unwrap_or_default();
         if !room.is_empty() {
             ui.text(TS_BODY | TX_WRAP, &format!("Raum {} – den Code weitergeben, um gemeinsam zu spielen", room));
+        }
+        if let Some(r) = self.play.as_ref().and_then(|p| p.hud.round) {
+            ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &room_line(&r));
         }
         ui.spacer(6);
         if self.press(ui, ID_CONTINUE, "Weiterspielen") {
@@ -386,6 +537,7 @@ impl Game1 {
         if self.press(ui, ID_LEAVE, "Raum verlassen") {
             self.leave(ui);
         }
+        self.pad_hint(ui, "Gamepad: Steuerkreuz wählt, A bestätigt, B oder Menü spielt weiter.");
         Game1::panel_end(ui);
     }
 }
@@ -414,6 +566,11 @@ pub fn endpoint(server: &str) -> Result<netchan::Endpoint, String> {
     {
         Err(String::from("auf diesem Gerät gibt es kein Netz"))
     }
+}
+
+/// what a room plays: map, mode, the bots' difficulty ("Werft · Jeder gegen jeden · Bots: Mittel")
+pub fn room_line(r: &game1_core::round::Room) -> String {
+    format!("{} · {} · Bots: {}", MAPS.iter().find(|m| m.id == r.map).map_or("?", |m| m.name), MODE_NAMES[r.mode as usize % MODES], DIFF_NAMES[r.difficulty as usize % DIFFICULTIES])
 }
 
 /// a colour with alpha
@@ -551,7 +708,7 @@ impl Game1 {
         if let Some(r) = round.filter(|r| r.phase == PHASE_SETUP) {
             // the room waits for its creator's choice: nobody moves yet
             let line = String::from("Raum wird eingerichtet …");
-            let what = format!("{} · {}", MODE_NAMES[r.next.mode as usize % MODES], MAPS.iter().find(|m| m.id == r.next.map).map_or("?", |m| m.name));
+            let what = format!("{} · {} · Bots: {}", MODE_NAMES[r.next.mode as usize % MODES], MAPS.iter().find(|m| m.id == r.next.map).map_or("?", |m| m.name), DIFF_NAMES[r.next.difficulty as usize % DIFFICULTIES]);
             text(ui, cx - text_w(&line, s(24.0)) / 2, cy - s(40.0), &line, s(24.0), true, 0xFFFF_E080);
             text(ui, cx - text_w(&what, s(16.0)) / 2, cy - s(12.0), &what, s(16.0), false, 0xFFFF_FFFF);
         } else if end {
@@ -730,13 +887,53 @@ impl App for Game1 {
         let inp = ui.gpu_view(ID_VIEW, &self.view, self.ver).clone();
         let dt = if self.last_us == 0 { 0.0 } else { now_us.saturating_sub(self.last_us) as f64 * 1e-6 };
         self.last_us = now_us;
+        // (the full screen as the settings have it: once at the start, the desktop's window)
+        if !self.fs_applied {
+            self.fs_applied = true;
+            if !WEB {
+                ui.window_fullscreen(0, self.opts.fullscreen);
+            }
+        }
+        // the pads: the menus' steps of this frame; a press that leads into play goes first (module header)
+        let pads: Vec<Gamepad> = ui.gamepads().to_vec();
+        self.padm.begin(&pads, now_us);
+        let into_play = self.pad_into_play(ui);
         let in_room = self.play.is_some();
         let menu = !in_room || self.settings_open;
-        // the input: keys while the view has the focus, the mouse while the game plays
+        // the input: keys while the view has the focus, the mouse while the game plays, the pads always (their presses
+        // only while it plays, and the one that leads into play)
         self.input.set_lock(ui.pointer_lock_state());
+        let mut pause = false;
         if inp.ev & EV_FOCUS != 0 {
             while let Some(k) = ui.key_event_take() {
+                if k.down && !k.repeat {
+                    // (Esc while playing with a pad: no lock takes it, it pauses here; F11: the full screen, the
+                    // command table's key where the view does not take the keys)
+                    pause |= k.code == plat::KC_ESCAPE && self.input.pad_playing();
+                    if k.code == plat::KC_F11 && !WEB {
+                        let on = !Game1::fullscreen(ui);
+                        self.set_fullscreen(ui, on);
+                    }
+                }
                 self.input.key(k.code, k.down);
+            }
+        }
+        // (a capture of the keys' page sees no pad: it would bind it to a line of the keys)
+        if self.menu.capture.is_none() {
+            let shown = menu || !self.input.playing();
+            if shown && !into_play {
+                self.input.pad_frame(&masked(&pads), dt);
+            } else {
+                self.input.pad_frame(&pads, dt);
+                pause |= self.padm.menu();
+            }
+        }
+        if pause {
+            if self.input.pad_playing() {
+                // (the pad let go: lib/game's pause, everything held released)
+                self.input.pad_frame(&[], 0.0);
+            } else {
+                ui.pointer_lock(false);
             }
         }
         if in_room && !menu {
@@ -781,6 +978,9 @@ impl App for Game1 {
             }
         }
         self.input.end_frame();
+        if let (Some(s), Some(p)) = (self.stats.as_mut(), self.play.as_ref()) {
+            s.frame(ui, ID_VIEW, now_us, drawn, p);
+        }
         self.hear(dt);
         ui.timer(TIMER_FRAME, if self.opts.fps == 0 { 1 } else { self.pace.wait_ms(now_us) });
         if in_room {
@@ -807,6 +1007,12 @@ impl App for Game1 {
                 3 => ui.focus_quiet(settings::ID_TABS),
                 _ => {}
             }
+        } else if menu != 0 && self.menu.capture.is_none() {
+            // a pad's up and down walk the menu's stops
+            self.padm.end(ui);
+        }
+        if menu == 0 {
+            self.padm.idle();
         }
         // a server that refused or ended: back to the start
         if let Some(p) = &self.play {
@@ -832,6 +1038,15 @@ impl App for Game1 {
                 }
             }
             UIC_ESCAPE if self.settings_open => self.close_settings(),
+            CMD_FULL if !WEB => {
+                let on = !Game1::fullscreen(ui);
+                self.set_fullscreen(ui, on);
+            }
+            UIC_FULLSCREEN if arg == 0 && !WEB => {
+                // (the window manager or the user left or entered full screen by itself: the setting follows)
+                self.opts.fullscreen = Game1::fullscreen(ui);
+                self.save();
+            }
             UIC_CLOSE => {
                 // (the window closes with the settings open: what was changed counts)
                 if self.settings_open {

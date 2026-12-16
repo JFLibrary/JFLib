@@ -63,17 +63,17 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [scene.rs](#render3dsceners) · [shadow.rs](#render3dshadowrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
-  <br>[lib.rs](#gltf-crate-root) · [write.rs](#gltfwriters)
+  <br>[lib.rs](#gltf-crate-root) · [rig.rs](#gltfrigrs) · [write.rs](#gltfwriters)
 - [shader](#shader) -- SPIR-V: module builder, disassembler, validator, std140 / std430 layouts, the benchmark shaders
   <br>[lib.rs](#shader-crate-root) · [bench.rs](#shaderbenchrs) · [dis.rs](#shaderdisrs) · [layout.rs](#shaderlayoutrs) · [module.rs](#shadermodulers) · [msl.rs](#shadermslrs) · [parse.rs](#shaderparsers) · [reflect.rs](#shaderreflectrs) · [samples.rs](#shadersamplesrs) · [spv.rs](#shaderspvrs) · [val.rs](#shadervalrs)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [win_audio.rs (Windows)](#platwin_audiors-windows) · [linux_audio.rs (Linux)](#platlinux_audiors-linux) · [screen.rs](#platscreenrs) · [hotkey.rs](#plathotkeyrs) · [present_copy.rs](#platpresent_copyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [fuzz.rs](#platfuzzrs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [win_audio.rs (Windows)](#platwin_audiors-windows) · [linux_audio.rs (Linux)](#platlinux_audiors-linux) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [present_copy.rs](#platpresent_copyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [fuzz.rs](#platfuzzrs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -81,7 +81,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datetime](#datetime) -- timestamps, civil dates, RFC 3339, IANA time zones with DST, cron schedules
   <br>[lib.rs](#datetime-crate-root) · [cron.rs](#datetimecronrs) · [tz.rs](#datetimetzrs)
 - [crypto](#crypto) -- hashes, MACs, KDFs, Argon2id, AEAD, X25519, Ed25519, sealed boxes (no randomness inside)
-  <br>[lib.rs](#crypto-crate-root) · [aead.rs](#cryptoaeadrs) · [aes.rs](#cryptoaesrs) · [argon2.rs](#cryptoargon2rs) · [b64.rs](#cryptob64rs) · [blake2b.rs](#cryptoblake2brs) · [blake3.rs](#cryptoblake3rs) · [bn.rs](#cryptobnrs) · [chacha.rs](#cryptochachars) · [ecdsa.rs](#cryptoecdsars) · [ed25519.rs](#cryptoed25519rs) · [ed448.rs](#cryptoed448rs) · [gcm.rs](#cryptogcmrs) · [hmac.rs](#cryptohmacrs) · [p256.rs](#cryptop256rs) · [p384.rs](#cryptop384rs) · [poly1305.rs](#cryptopoly1305rs) · [rsa.rs](#cryptorsars) · [sealbox.rs](#cryptosealboxrs) · [sha2.rs](#cryptosha2rs) · [sha3.rs](#cryptosha3rs) · [x25519.rs](#cryptox25519rs) · [sha1.rs](#cryptosha1rs) · [keywrap.rs](#cryptokeywraprs) · [cmac.rs](#cryptocmacrs) · [md5.rs](#cryptomd5rs) · [mlkem.rs](#cryptomlkemrs) · [eappwd.rs](#cryptoeappwdrs)
+  <br>[lib.rs](#crypto-crate-root) · [aead.rs](#cryptoaeadrs) · [aes.rs](#cryptoaesrs) · [argon2.rs](#cryptoargon2rs) · [b64.rs](#cryptob64rs) · [blake2b.rs](#cryptoblake2brs) · [blake3.rs](#cryptoblake3rs) · [blowfish.rs](#cryptoblowfishrs) · [bn.rs](#cryptobnrs) · [chacha.rs](#cryptochachars) · [ecdsa.rs](#cryptoecdsars) · [ed25519.rs](#cryptoed25519rs) · [ed448.rs](#cryptoed448rs) · [gcm.rs](#cryptogcmrs) · [hmac.rs](#cryptohmacrs) · [p256.rs](#cryptop256rs) · [p384.rs](#cryptop384rs) · [poly1305.rs](#cryptopoly1305rs) · [rsa.rs](#cryptorsars) · [sealbox.rs](#cryptosealboxrs) · [sha2.rs](#cryptosha2rs) · [sha3.rs](#cryptosha3rs) · [x25519.rs](#cryptox25519rs) · [sha1.rs](#cryptosha1rs) · [keywrap.rs](#cryptokeywraprs) · [cmac.rs](#cryptocmacrs) · [md5.rs](#cryptomd5rs) · [mlkem.rs](#cryptomlkemrs) · [eappwd.rs](#cryptoeappwdrs)
 - [x509](#x509) -- X.509 certificates: strict parsing, path validation with name constraints, a private Ed25519 CA's builder, the DER reader and writer (netio::x509 and netpkt::x509 are this crate)
   <br>[lib.rs](#x509-crate-root) · [cms.rs](#x509cmsrs) · [csr.rs](#x509csrrs) · [der.rs](#x509derrs) · [ip.rs](#x509iprs) · [key.rs](#x509keyrs) · [ocsp.rs](#x509ocsprs) · [pkcs12.rs](#x509pkcs12rs)
 - [compress](#compress) -- DEFLATE, zlib, gzip, Brotli, LZ4, Zstandard, CRC-32, Adler-32 and xxHash, codec ids
@@ -89,13 +89,15 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datastore](#datastore) -- an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest
   <br>[lib.rs](#datastore-crate-root) · [index.rs](#datastoreindexrs) · [journal.rs](#datastorejournalrs)
 - [netio](#netio) -- HTTP/1.1 server and client, TLS 1.3 subset, X.509 of a private CA, SSH-2, DNS
-  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [http.rs](#netiohttprs) · [mdns/mod.rs](#netiomdnsmodrs) · [mdns/engine.rs](#netiomdnsenginers) · [mdns/run.rs](#netiomdnsrunrs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
+  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [h2.rs](#netioh2rs) · [quic.rs](#netioquicrs) · [h3.rs](#netioh3rs) · [http.rs](#netiohttprs) · [mdns/mod.rs](#netiomdnsmodrs) · [mdns/engine.rs](#netiomdnsenginers) · [mdns/run.rs](#netiomdnsrunrs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
 - [netpkt](#netpkt) -- network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng
-  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
+  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs) · [hpack.rs](#netpkthpackrs) · [h2.rs](#netpkth2rs) · [qpack.rs](#netpktqpackrs) · [h3.rs](#netpkth3rs) · [quic/mod.rs](#netpktquicmodrs) · [quic/crypto.rs](#netpktquiccryptors) · [quic/endpoint.rs](#netpktquicendpointrs) · [quic/frame.rs](#netpktquicframers) · [quic/packet.rs](#netpktquicpacketrs) · [quic/params.rs](#netpktquicparamsrs) · [quic/recovery.rs](#netpktquicrecoveryrs) · [quic/stream.rs](#netpktquicstreamrs) · [quic/conn.rs](#netpktquicconnrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
+- [netfs](#netfs) -- files on servers: S3 (SigV4), WebDAV and SFTP clients on netio, ranges, checked listings
+  <br>[lib.rs](#netfs-crate-root) · [src/dav.rs](#netfssrcdavrs) · [src/s3.rs](#netfssrcs3rs) · [src/sftp/mod.rs](#netfssrcsftpmodrs) · [src/sftp/proto.rs](#netfssrcsftpprotors) · [src/sigv4.rs](#netfssrcsigv4rs)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
-  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
+  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/dav.rs](#casremotedavrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [remote/sftp.rs](#casremotesftprs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
 - [update](#update) -- signed app updates: check, download, apply at the next start, health marker, rollback
   <br>[lib.rs](#update-crate-root) · [appimage.rs](#updateappimagers) · [apply.rs](#updateapplyrs) · [fetch.rs](#updatefetchrs) · [manifest.rs](#updatemanifestrs)
 - [archive](#archive) -- bounded ZIP32 containers (stored and DEFLATE)
@@ -121,15 +123,17 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
   <br>[lib.rs](#dxf-crate-root) · [src/fonts.rs](#dxfsrcfontsrs) · [src/mtext.rs](#dxfsrcmtextrs) · [src/strings.rs](#dxfsrcstringsrs)
 - [physics](#physics) -- Collision, deterministic queries and rigid bodies with joints for games
-  <br>[src/bvh.rs](#physicssrcbvhrs) · [src/character.rs](#physicssrccharacterrs) · [src/gjk.rs](#physicssrcgjkrs) · [src/hull.rs](#physicssrchullrs) · [src/joint.rs](#physicssrcjointrs) · [src/mass.rs](#physicssrcmassrs) · [src/math.rs](#physicssrcmathrs) · [src/mesh.rs](#physicssrcmeshrs) · [src/query.rs](#physicssrcqueryrs) · [src/shape.rs](#physicssrcshapers) · [src/sim.rs](#physicssrcsimrs) · [src/tree.rs](#physicssrctreers) · [src/world.rs](#physicssrcworldrs)
+  <br>[src/bvh.rs](#physicssrcbvhrs) · [src/character.rs](#physicssrccharacterrs) · [src/gjk.rs](#physicssrcgjkrs) · [src/hull.rs](#physicssrchullrs) · [src/joint.rs](#physicssrcjointrs) · [src/mass.rs](#physicssrcmassrs) · [src/math.rs](#physicssrcmathrs) · [src/mesh.rs](#physicssrcmeshrs) · [src/query.rs](#physicssrcqueryrs) · [src/shape.rs](#physicssrcshapers) · [src/sim.rs](#physicssrcsimrs) · [src/tree.rs](#physicssrctreers) · [src/vehicle.rs](#physicssrcvehiclers) · [src/world.rs](#physicssrcworldrs)
+- [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
+  <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
-  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/input.rs](#gamesrcinputrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/sparse.rs](#gamesrcsparsers) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
+  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cellfile/compact.rs](#gamesrccellfilecompactrs) · [src/cellgrid.rs](#gamesrccellgridrs) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs) · [src/worldstate.rs](#gamesrcworldstaters)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
-  <br>[lib.rs](#game_render3d-crate-root) · [src/models.rs](#game_render3dsrcmodelsrs)
+  <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/horizon.rs](#game_render3dsrchorizonrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
-  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/region.rs](#geomsrcregionrs)
+  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/bvh.rs](#geomsrcbvhrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs) · [src/simplify.rs](#geomsrcsimplifyrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
-  <br>[lib.rs](#netchan-crate-root) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/seal.rs](#netchansrcsealrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
+  <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/rendezvous.rs](#netchansrcrendezvousrs) · [src/seal.rs](#netchansrcsealrs) · [src/host.rs](#netchansrchostrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
   <br>[lib.rs](#sheet_io-crate-root) · [src/csv.rs](#sheet_iosrccsvrs) · [src/xlsx.rs](#sheet_iosrcxlsxrs) · [src/xlsx_write.rs](#sheet_iosrcxlsx_writers)
 - [img_jp2](#img_jp2) -- JPEG 2000 decoder
@@ -14123,7 +14127,8 @@ FONT_ICON: u32 = 3
 - **`fn get_font(&self) -> (u32, i32)`**
   text_get_font() -> (font, size_fx)
 - **`fn ascent(&self) -> i32`**
-  ceil(ascender px)
+  ceil(ascender px) (rounded in i64: at a small unitsPerEm and a large size units_fx can
+  be 2^31 - 128, where + 255 in i32 overflowed; U25 review)
 - **`fn descent(&self) -> i32`**
   ceil(descender px), positive
 - **`fn line_h(&self) -> i32`**
@@ -14905,6 +14910,8 @@ outline -- glyph outline buffer, path emitter and the operations of synthetic st
   shear(k), transform(from, a, b, c, d), translate(from, dx, dy)
   owner_set / owner_is        "prepared" tracking: a box query leaves the untransformed
                               outline of (font context, glyph) in the buffer
+  polygons(tolerance)         (GAME2 lettering) the contours as polygons in font units (f64),
+                              curves flattened to a tolerance: glyphs as geometry (3D letters)
 
 Points f32 x, y (font units, y up) + u8 tags; contour ends u32 (last point index).
 TrueType contours (OLT_ON / OLT_OFF) follow the implied-midpoint rules; cubic contours
@@ -14966,6 +14973,19 @@ F_INV30: f32 = 0.033333335
 - **`fn emit(&self, path: &mut Path, gp: &Gp, zones: Option<&Zones>)`**
   append every contour to the path (gp transform, composite offset dx / dy honoured;
   zones: FS_SHARP vertical fitting)  [ol_emit]
+- **`fn polygons(&self, tolerance: f64) -> Vec<Vec<[f64; 2]>>`**
+  (GAME2 lettering) Every contour of the buffer as a polygon in font units (y up), in f64: TrueType contours
+  walked like [`Outline::emit`] (implied on-curve points between two control points), cubic contours from their
+  first on-curve point; each curve cut into equal steps of its parameter, as many as Wang's bound needs for no
+  point of the curve to lie farther than `tolerance` font units from the polygon (at most [`POLY_MAX_STEPS`] per
+  curve; a tolerance not above 0 gives that many).  Straight edges keep their two points.  The first point is not
+  repeated at the end; a contour of fewer than three points is left out, as are consecutive equal points.  Only
+  + - \* / and comparisons on the points as they are (no transform, no zones), so the same numbers on every target.
+
+```rust
+/// the most steps [`Outline::polygons`] cuts one curve into
+POLY_MAX_STEPS: usize = 64
+```
 
 - **`fn cubic(path: &mut Path, p: [f32; 8])`**
   flatten the cubic {p0, c1, c2, p3} (device px; p0 is the current point) into the path,
@@ -22994,6 +23014,24 @@ ahead (shaders_spv.rs) on Vulkan, handed to the browser as text on WebGPU.
        with its own lens in front of the world: the world's depth 0 ..= 0.5, its own 0.5 ..= 1); scene.set_outline (lines
        from the depth buffer) and set_antialias (FXAA): post.rs, post.wgsl; scene.set_particles, add_emitter, emit,
        set_time (billboards moved in a compute shader, sorted, one draw): particles.rs, particles.wgsl
+  (G7h) Quality::of(&device): the GPU's class (GpuClass: Software, Low, Medium, High from the adapter's kind, vendor
+       and name) and the defaults that follow, shadows and the scene's size, for an app's automatic settings (quality.rs)
+  (GAME2 wave 1c, G7j) scene.set_terrain(Some(&TerrainDesc)), update_terrain(&source), invalidate_terrain(min, max): a
+       heightfield as geometry clipmaps around the camera, levels of doubling spacing, their samples pulled from a
+       TerrainSource as the camera moves, a morph towards each window's edge, four material layers blended by weights,
+       in the camera's first pass and the sun's cascades (terrain.rs, terrain.wgsl)
+  (GAME2 wave 2a, G7i) renderer.add_skinned_mesh(&MeshData, &SkinData), add_posed_mesh(skinned), scene.set_joints(id,
+       &palette): skinning on the GPU, a compute pass at the start of the frame writes each posed mesh's vertices from the
+       bind pose and its instance's joints (linear blend skinning, four joints per vertex); bounds from the posed joints
+       (skin.rs, skin.wgsl)
+  (GAME2 wave 2b) the picture of style 1, each part a scene's choice: scene.set_ao (GTAO on the ambient light),
+       set_soft_shadows (PCSS, cascades blended), set_bloom, set_auto_exposure, set_grading (a 3D table), set_sky_light;
+       MaterialDesc::detail, TerrainDesc::triplanar and normals (look.rs, look.wgsl, look_terrain.wgsl); a scene with AO,
+       bloom, an automatic exposure or grading is drawn in linear light and finished by the passes of hdr.rs, hdr.wgsl
+  (GAME2 wave 3a) RendererDesc::compressed_textures: on a device with BC textures every texture array is BC7 (a byte a
+       texel); renderer.add_texture_levels(&TextureLevels): a texture with its mip levels given, BC7 blocks or RGBA8, up as
+       it is or converted on the CPU into the arrays' format (BC7 decoded where the device has none); ktx2: the KTX2
+       container of such textures, a writer and a reader of the subset (ktx2.rs, texture.rs)
 
 Conventions: reverse Z (depth 1 at the near plane, compare Greater, clear with DEPTH_CLEAR; a far plane
 of f64::INFINITY is the default), right-handed world, faces counter-clockwise from outside, light in the
@@ -23027,6 +23065,49 @@ BLOCKS_WGSL: &str = include_str!("blocks.wgsl")
 /// (G7f) outlines and FXAA; the particles
 POST_WGSL: &str = include_str!("post.wgsl")
 PARTICLES_WGSL: &str = include_str!("particles.wgsl")
+/// (GAME2 wave 1c) the terrain's shaders: draw.wgsl with terrain.wgsl appended (they shade as the instances do)
+TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+/// (GAME2 wave 2b) the picture of style 1: draw.wgsl with look.wgsl appended (the main pass's look); the terrain's (draw.wgsl,
+/// terrain.wgsl, look.wgsl, look_terrain.wgsl); the passes after a scene in linear light
+LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgs ...
+TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+HDR_WGSL: &str = include_str!("hdr.wgsl")
+/// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
+TEMPORAL_WGSL: &str = include_str!("temporal.wgsl")
+VS_MOTION_SPV: &[u32] = spv::VS_MOTION
+FS_MOTION_SPV: &[u32] = spv::FS_MOTION
+FS_RESOLVE_SPV: &[u32] = spv::FS_RESOLVE
+FS_SHARPEN_SPV: &[u32] = spv::FS_SHARPEN
+FS_LOOK_SPV: &[u32] = spv::FS_LOOK
+/// (GAME2 wave 4b) impostors: draw.wgsl's vertex shaders and fragment shaders, look.wgsl's of the picture of style 1
+VS_IMPOSTOR_SPV: &[u32] = spv::VS_IMPOSTOR
+FS_IMPOSTOR_SPV: &[u32] = spv::FS_IMPOSTOR
+VS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::VS_IMPOSTOR_SHADOW
+FS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::FS_IMPOSTOR_SHADOW
+FS_LOOK_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR
+FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR
+FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK
+FS_LOOK_SPLIT_SPV: &[u32] = spv::FS_LOOK_SPLIT
+FS_LOOK_SPLIT_MASK_SPV: &[u32] = spv::FS_LOOK_SPLIT_MASK
+FS_BLEND_LOOK_SPV: &[u32] = spv::FS_BLEND_LOOK
+FS_TERRAIN_LOOK_SPV: &[u32] = spv::FS_TERRAIN_LOOK
+FS_TERRAIN_LOOK_SPLIT_SPV: &[u32] = spv::FS_TERRAIN_LOOK_SPLIT
+VS_HDR_SPV: &[u32] = spv::VS_HDR
+FS_AO_SPV: &[u32] = spv::FS_AO
+FS_AO_BLUR_SPV: &[u32] = spv::FS_AO_BLUR
+FS_COMPOSE_SPV: &[u32] = spv::FS_COMPOSE
+FS_DOWN0_SPV: &[u32] = spv::FS_DOWN0
+FS_DOWN_SPV: &[u32] = spv::FS_DOWN
+FS_UP_SPV: &[u32] = spv::FS_UP
+FS_FINAL_SPV: &[u32] = spv::FS_FINAL
+CS_HISTOGRAM_SPV: &[u32] = spv::CS_HISTOGRAM
+CS_EXPOSURE_SPV: &[u32] = spv::CS_EXPOSURE
+VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN
+FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN
+VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH
+/// (GAME2 wave 2a) the skinning pass (skin.wgsl): its WGSL, and its entry point compiled
+SKIN_WGSL: &str = include_str!("skin.wgsl")
+CS_SKIN_SPV: &[u32] = spv::CS_SKIN
 CULL_VM_SPV: &[u32] = spv::CULL_VM
 VS_FULL_SPV: &[u32] = spv::VS_FULL
 FS_OUTLINE_SPV: &[u32] = spv::FS_OUTLINE
@@ -23071,6 +23152,10 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
     encode the colours to sRGB, by the definition, as an sRGB target's hardware does (true, the default: what a
     window's swapchain or a view of lib/ui shows).  false: the linear light as it is (tests that compare light, an
     app that encodes later).  sRGB formats are encoded by the hardware and float formats stay linear either way
+  - `compressed_textures: bool` -- (GAME2 wave 3a) keep textures in BC7 (a byte a texel instead of four) when the device has BC textures
+    (Features::texture_bc; Renderer::compressed_textures says whether it is so).  add_texture_levels then puts BC7 blocks
+    up as they are; add_texture's texels are encoded on the CPU (img_dds's fast mode: slow for many textures, meant for
+    a few made at run time).  false (the default): RGBA8 arrays, BC7 levels decoded on the CPU
 
 **`impl RendererDesc`**
 
@@ -23100,6 +23185,16 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 
 - **`struct MaterialId(pub u32)`**
   a material of a Renderer.  (G7f) As MeshId: a place and how often it was used before (Renderer::remove_material)
+
+- **`struct MeshViews`**
+  (GAME2 foundation round, S35) in which views of a scene a mesh's instances are drawn (Renderer::set_mesh_views): the camera's, and
+  as a caster of the sun's shadow each cascade's, the nearest first
+  - `camera: bool`
+  - `cascades: [bool; CASCADES_MAX]`
+
+**`impl MeshViews`**
+
+- **`const ALL: MeshViews = MeshViews { camera: true, cascades: [true; CASCADES_MAX] }`**
 
 - **`enum AlphaClass`**
   how a material's alpha is drawn, and so the lists and pipelines its instances take (docs/RENDER3D.md "Listen je
@@ -23178,6 +23273,8 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   - `double_sided: bool` -- glTF's doubleSided: back faces are not culled; they are lit with their normal turned round (the whole shading
     normal, as the glTF sample viewer turns the tangent frame).  Both sides cast shadows (every material does)
   - `toon: Option<Toon>` -- (G7f) the cartoon look in place of glTF's BRDF (None: PBR)
+  - `detail: Option<look::Detail>` -- (GAME2 wave 2b) detail textures at a finer scale, fading with distance (look.rs Detail; drawn by scenes with look.wgsl's
+    pipelines, which a renderer with such a material gives every scene)
 
 **`impl MaterialDesc`**
 
@@ -23213,6 +23310,15 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 - **`fn add_mesh(&mut self, m: &MeshData) -> Result<MeshId>`**
   a mesh into the pools (they grow; nothing waits).  The vertices must be there in equal numbers, the
   indices in threes and in range, positions finite.
+- **`fn add_impostor(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId>`**
+  (GAME2 wave 4b) an impostor (impostor::bake) as a mesh: its two atlases as textures (albedo sRGB, normals linear, trilinear),
+  a quad of four vertices that carry the impostor (draw.wgsl: the sphere's centre and radius, the corner, the frames a
+  side, the texture words); its sphere the baked one.  An instance of it, or a mesh's detail level that names it, is drawn
+  facing the camera with the pictures of the four directions around the view, lit like a mesh (its instance's material
+  gives the lights' response, matte); its lists are MASK lists (the pictures' coverage).  remove_mesh takes the textures
+  with it.  Invalid for a bake whose atlases do not hold frames \* size squared texels or whose sphere is not finite
+- **`fn is_impostor(&self, mesh: MeshId) -> bool`**
+  (GAME2 wave 4b) whether a mesh is an impostor (add_impostor)
 - **`fn remove_mesh(&mut self, id: MeshId) -> Result<()>`**
   (G7f) a mesh goes: its id is invalid from now on, its vertices and indices are used again (once the frames that may
   still draw it are done, store.rs), its place gets the next mesh with a new id.  Invalid for a mesh the renderer does
@@ -23221,6 +23327,13 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   prepared before the removal does not record (Invalid): it prepares again
 - **`fn mesh_count(&self) -> u32`**
   (G7f) live meshes
+- **`fn reserve_meshes(&mut self, vertices: u32, indices16: u32, indices32: u32) -> Result<()>`**
+  (GAME2 before wave 5) room for this many vertices, 16-bit and 32-bit indices in all in the meshes' pools, made now: a
+  pool grows by doubling and copying everything it holds, and when a streamed world holds 2 GB of meshes the copy of
+  the last doubling stalled its frame for 0.7 s.  A pool that has the room stays as it is; the pools never shrink.  A pool
+  grows at most to what the device binds as one storage buffer (Limits::max_storage_binding; the scenes bind each pool
+  whole): a request beyond it reserves that much.  Err when the device refuses a buffer that large (the pools before it
+  in the order vertices, 16-bit, 32-bit indices keep what they grew to)
 - **`fn pool_use(&self) -> [(u32, u32, u32); 3]`**
   (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
   elements below the end that removals left (ranges, handed out again before the end grows)
@@ -23229,8 +23342,14 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   (G5d) a mesh's detail levels: other meshes (or none) for its instances below a projected size, thresholds
   falling, at most LODS_MAX; empty: none.  The visibility picks per instance from the camera's distance (the shadow
   cascades take the camera's pick, so a shadow matches its caster); the sphere culling takes for the mesh's instances
-  grows to hold every level (cull_sphere).  Scenes send all their instances again with their next frame.  Invalid
-  for meshes the renderer does not have and thresholds not finite, not above 0 or not falling
+  grows to hold every level (cull_sphere).  Scenes send the mesh's instances again with their next frame ((GAME2 before
+  wave 5, S32) until then every instance they had).  Invalid for meshes the renderer does not have and thresholds not
+  finite, not above 0 or not falling
+- **`fn set_mesh_views(&mut self, mesh: MeshId, v: MeshViews) -> Result<()>`**
+  (GAME2 foundation round, S35) in which views of its scenes a mesh's instances are drawn (MeshViews::ALL unless set; a new mesh
+  has all).  A scene takes it with its next prepare.  Invalid for a mesh the renderer does not have
+- **`fn mesh_views(&self, mesh: MeshId) -> MeshViews`**
+  (S35) in which views a mesh's instances are drawn
 - **`fn lods(&self, mesh: MeshId) -> &[Lod]`**
   (G5d) a mesh's detail levels (empty: none)
 - **`fn cull_sphere(&self, mesh: MeshId) -> Option<([f64; 3], f64)>`**
@@ -23240,16 +23359,35 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   a texture into the array of its size class with all its mip levels (texture.rs: resampled when it is
   not 128, 256, 512, 1024 or 2048 square).  The upload goes with the next submission.  (G7f) A layer a removed
   texture left is used first
+- **`fn add_texture_levels(&mut self, d: &TextureLevels) -> Result<TextureId>`**
+  (GAME2 wave 3a) a texture with its mip levels given (TextureLevels: a class's size, every level; a KTX2 file's,
+  ktx2::Ktx2::levels): BC7 blocks go into BC7 arrays as they are and are decoded on the CPU into RGBA8 arrays (the
+  same texels: BC7 decodes exactly); RGBA8 levels go into RGBA8 arrays as they are and are encoded into BC7 arrays.
+  No resampling and no mip levels of its own (add_texture's)
+- **`fn reserve_textures(&mut self, size: u32, srgb: bool, layers: u32) -> Result<()>`**
+  (GAME2 wave 3a) the texture arrays are BC7 (RendererDesc::compressed_textures on a device with BC textures)
+  (GAME2 wave 4b) room for `layers` textures of `size` texels (128 ..= 2048, a power of two) in one colour space, made
+  now: an array grows by copying every layer it holds, so a stream of textures that grows it several times stalls a
+  frame each time (a world's textures can be reserved before they stream in).  Invalid for another size; nothing when
+  there is room; at most the device's array layers
+- **`fn compressed_textures(&self) -> bool`**
 - **`fn remove_texture(&mut self, id: TextureId) -> Result<()>`**
   (G7f) a texture goes: its id is invalid from now on, its layer is used again by the next texture of its class and
   colour space (the arrays do not shrink).  Invalid for a texture the renderer does not have and one that a material
   names (set_material without it, or remove_material, first).  A scene prepared before the removal does not record
   (Invalid): it prepares again
 - **`fn texture_info(&self, id: TextureId) -> Option<TextureInfo>`**
+- **`fn set_anisotropy(&mut self, samples: u16) -> Result<u16>`**
+  (GAME2 wave 5) textures seen at a slant keep their detail along them: up to `samples` along the longer side of a pixel's
+  print (1, as at first: trilinear; 2, 4, 8, 16), at most what the device has (Limits::max_anisotropy; 1 without
+  Features::anisotropy) -> what it is now.  For textures with Sampling::LINEAR; frames in flight keep the old sampler
+- **`fn anisotropy(&self) -> u16`**
 - **`fn texture_count(&self) -> u32`**
   live textures
 - **`fn texture_bytes(&self) -> u64`**
   bytes of GPU memory the texture arrays take
+- **`fn texture_classes(&self) -> Vec<(u32, bool, u32, u32, u64)>`**
+  (GAME2 foundation round, S35) the texture arrays there are: (texels a side, sRGB, layers in use, layers, bytes)
 - **`fn texture_array(&self, class: u32, srgb: bool) -> Option<&Texture>`**
   (tests) the array of a size class and colour space (layers: TextureInfo::layer), None without a texture
 - **`fn add_material(&mut self, m: &Material) -> Result<MaterialId>`**
@@ -23393,6 +23531,10 @@ notes: uv sets other than 0, world matrices with shear (drawn without it).
   let doc = ::gltf::load(&bytes, &mut |uri| read(dir, uri), &::gltf::Limits::DEFAULT)?;
   let imported = render3d::gltf::upload(&mut renderer, &doc, None)?;
   for i in &imported.instances { scene.add(*i)?; }
+
+(GAME2 wave 2a) upload_skins: the primitives with joints and weights as skinned meshes (Renderer::add_skinned_mesh), the
+scene's nodes with a skin as figures (SkinnedNode); a figure's posed meshes and joints are the caller's (lib/game_render3d's
+SkinnedFigure: from an anim pose).  upload draws such a node as any other, in its bind pose, at its world matrix.
 ```
 
 - **`struct Imported`**
@@ -23410,6 +23552,370 @@ notes: uv sets other than 0, world matrices with shear (drawn without it).
 
 - **`fn upload(r: &mut Renderer, doc: &g::Document, scene: Option<usize>) -> Result<Imported>`**
   the document's meshes, textures, materials, and the instances of `scene` (None: the document's)
+
+- **`fn upload_with(r: &mut Renderer, doc: &g::Document, scene: Option<usize>, textures: &mut dyn FnMut(usize, bool) -> Option<crate::ktx2::Ktx2>) -> Result<Imported>`**
+  (GAME2 foundation round, S35) as `upload`, with textures from elsewhere: `textures` is asked for each (image, sRGB) a material takes
+  and gives its levels ready for the GPU (a KTX2 file baked beside the model); None: the document's own image
+
+- **`struct SkinnedNode`**
+  (GAME2 wave 2a) a node of the scene with a skin and a mesh: a figure
+  - `node: usize`
+  - `skin: usize` -- the document's skin (its joints, inverse bind matrices; anim::Rig::from_skin makes its skeleton)
+  - `parts: Vec<(MeshId, MaterialId)>` -- per primitive of the node's mesh with joints and weights: its skinned mesh (the bind pose; Renderer::add_posed_mesh
+    makes a figure's own) and its material
+
+- **`struct ImportedSkins`**
+  (GAME2 wave 2a) what upload_skins made of a Document
+  - `meshes: Vec<Vec<Option<MeshId>>>` -- the skinned mesh of each primitive with joints and weights: meshes[mesh][primitive] (None: none)
+  - `nodes: Vec<SkinnedNode>` -- the scene's nodes with a skin, in the scene's order
+  - `notes: Vec<String>` -- what was left out (once each)
+
+- **`fn upload_skins(r: &mut Renderer, doc: &g::Document, imported: &Imported, scene: Option<usize>) -> Result<ImportedSkins>`**
+  (GAME2 wave 2a) the primitives of a Document with joints and weights (Document::vertex_skins) as skinned meshes: per vertex
+  the four strongest joints (gltf::VertexSkin::strongest), as many joints as the largest skin of a node that draws the mesh
+  (or its largest joint + 1), the materials those of `imported` (upload of the same document; glTF's default material where
+  a primitive has none).  The nodes of `scene` (None: the file's) with a skin come back as figures.  Left out with a note: a
+  primitive whose skin has more than SKIN_JOINTS_MAX joints.  Errors as add_skinned_mesh's
+
+### `render3d/impostor.rs`
+
+Source: [`lib/render3d/impostor.rs`](../lib/render3d/impostor.rs)
+
+```text
+impostor -- (GAME2 wave 4b) impostors: a mesh (or the parts of a tree) baked into pictures from a hemisphere of directions,
+drawn far away as one quad facing the camera (draw.wgsl vs_impostor, the fragment shaders after it; docs/RENDER3D.md
+"Impostoren").
+
+  bake(&parts, frames, size)        on the CPU: frames x frames pictures of `size` texels on a hemi-octahedral grid of
+                                    directions (the upper hemisphere: a tree is seen from the side and above), each an
+                                    orthographic view of the parts' sphere along its direction: albedo (sRGB, alpha the
+                                    coverage of 2 x 2 samples per texel), normals in the parts' frame (0 ..= 1; alpha the
+                                    depth), MASK parts with their holes; empty texels take the colour of the nearest covered
+                                    ones (bilinear filtering at an edge fetches no black)
+  Renderer::add_impostor(&bake)     both atlases as textures, a quad of four vertices carrying the impostor (lib.rs): a mesh
+                                    like any other for instances and detail levels (the last level of a tree), its lists
+                                    drawn by the impostor pipelines
+
+The directions: a point p of the square -1 ..= 1 is the direction (a, 1 - |a| - |b|, b) normalized with a = (p.x + p.y) / 2,
+b = (p.x - p.y) / 2; frame (i, j) is p = (i, j) / (frames - 1) * 2 - 1.  A frame's camera looks along -d with right =
+normalize(y x d) (x x d for d along y) and up = d x right; a point q (relative to the centre, in units of the radius) is at
+(q.right, -q.up) / 2 + 1/2 of the frame's picture (rows from the top).  The shaders use the same conventions.
+Deterministic: + - * / and square roots in f32 and f64, the same bytes on every target.
+```
+
+- **`struct ImpostorPart<'a>`**
+  a part of what an impostor shows: triangles with normals and uv in the parts' common frame, its colour (linear RGBA) times
+  an optional texture (RGBA, sRGB colour, repeating, sampled nearest), below `alpha_cutoff` a hole (MASK)
+  - `positions: &'a [[f32; 3]]`
+  - `normals: &'a [[f32; 3]]`
+  - `uvs: &'a [[f32; 2]]`
+  - `indices: &'a [u32]`
+  - `base_color: [f32; 4]`
+  - `texture: Option<TextureData<'a>>`
+  - `alpha_cutoff: Option<f32>`
+
+- **`struct ImpostorBake`**
+  the baked pictures of an impostor (bake): `frames` x `frames` pictures of `size` texels in two square atlases of
+  frames \* size texels (rows from the top, 4 bytes a texel), the sphere they show (centre and radius in the parts' frame)
+  - `frames: u32`
+  - `size: u32`
+  - `albedo: Vec<u8>` -- sRGB colour, alpha the coverage
+  - `normal: Vec<u8>` -- the normal in the parts' frame as n / 2 + 1/2, alpha the depth toward the camera (0 the far side of the sphere, 1 the near)
+  - `center: [f32; 3]`
+  - `radius: f32`
+
+**`impl ImpostorBake`**
+
+- **`fn atlas(&self) -> u32`**
+  the side of the atlases in texels
+
+```rust
+/// the most frames a side and texels a frame (an atlas of at most 2048 texels: render3d's largest class)
+IMPOSTOR_ATLAS_MAX: u32 = 2048
+```
+
+- **`fn hemi_oct_dir(px: f64, py: f64) -> [f64; 3]`**
+  the direction of a point of the square (see the module header)
+
+- **`fn frame_axes(d: V3) -> (V3, V3)`**
+  a frame's camera: (right, up) across its direction d
+
+- **`fn frame_dir(i: u32, j: u32, frames: u32) -> V3`**
+  the direction of frame (i, j) of `frames` a side
+
+- **`fn bake(parts: &[ImpostorPart], frames: u32, size: u32) -> Option<ImpostorBake>`**
+  the impostor of `parts`: `frames` x `frames` pictures of `size` texels (frames 2 ..= 32, frames \* size at most
+  IMPOSTOR_ATLAS_MAX, size at least 8); None for nothing to bake (no triangles) or sizes out of range
+
+### `render3d/ktx2.rs`
+
+Source: [`lib/render3d/ktx2.rs`](../lib/render3d/ktx2.rs)
+
+```text
+ktx2 -- (GAME2 wave 3a) the KTX2 container (Khronos KTX 2.0) for the textures render3d draws: the subset a streamed world
+needs, written and read without a library
+
+  Ktx2 { format, srgb, size, levels }      a square texture with every mip level (TextureLevels' rules: 128 ..= 2048
+                                           texels, a power of two, down to 1 x 1)
+  ktx2.write() -> bytes                    the file: header, level index, a Basic Data Format Descriptor, one key
+                                           (KTXwriter), the levels from the smallest to the largest, each aligned
+  Ktx2::read(bytes) -> Result<Ktx2>        the file back; refuses everything outside the subset and every length, offset
+                                           or count that does not fit (the levels must lie where the specification puts
+                                           them: the smallest first, each aligned, after the descriptor and the
+                                           key-value data), never panics
+  ktx2.with_levels(|l| ...)                TextureLevels for Renderer::add_texture_levels
+
+The subset (docs/GAMECORE.md "Komprimierte Texturen"): vkFormat VK_FORMAT_BC7_UNORM_BLOCK (145) and BC7_SRGB_BLOCK (146),
+VK_FORMAT_R8G8B8A8_UNORM (37) and R8G8B8A8_SRGB (43); 2D (pixelDepth 0, one face, layerCount 0); no supercompression
+(the files are compressed by BC7 itself; Zstandard would cost a second decoder for a third of the bytes); every level.
+BC5 for normal maps is not taken: render3d keeps one format per array and reads normals as rgb (a texture of BC5 would need
+arrays of its own, more bindings than WebGPU's 16 sampled textures a stage leave, and a reconstruction of z in the
+shaders); BC7 keeps the normal maps as they are.  The Data Format Descriptor is written as the specification has it for
+these formats (colour model BC7 or RGBSDA, primaries BT.709, the transfer function sRGB or linear) and read back checked
+against vkFormat: a file whose descriptor says another colour space than its format is refused.
+```
+
+```rust
+/// the first 12 bytes of a KTX2 file: «KTX 20»\r\n\x1a\n
+IDENTIFIER: [u8; 12] = [0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x ...
+/// Vulkan's numbers of the formats of the subset
+VK_FORMAT_R8G8B8A8_UNORM: u32 = 37
+VK_FORMAT_R8G8B8A8_SRGB: u32 = 43
+VK_FORMAT_BC7_UNORM_BLOCK: u32 = 145
+VK_FORMAT_BC7_SRGB_BLOCK: u32 = 146
+```
+
+- **`enum Ktx2Error`**
+  why a file was refused
+  - `Identifier` -- not a KTX2 file
+  - `Truncated` -- shorter than its index says
+  - `Format(u32)` -- a vkFormat outside the subset (BC7, RGBA8)
+  - `Shape` -- a size, a level count or a shape outside the subset (3D, arrays, cube maps, supercompression, not square, not a class's
+    size, levels missing)
+  - `Layout` -- an offset, a length or a descriptor that does not fit
+
+- **`struct Ktx2`**
+  a texture of the subset (see the module header)
+  - `format: TexelFormat`
+  - `srgb: bool`
+  - `size: u32` -- texels a side
+  - `levels: Vec<Vec<u8>>` -- level k: (size >> k) texels a side, TextureLevels' bytes
+
+**`impl Ktx2`**
+
+- **`fn with_levels<R>(&self, f: impl FnOnce(&TextureLevels) -> R) -> R`**
+  the levels as Renderer::add_texture_levels takes them
+- **`fn write(&self) -> Option<Vec<u8>>`**
+  the file's bytes (None: the size or the levels are outside the subset)
+- **`fn read(b: &[u8]) -> Result<Ktx2, Ktx2Error>`**
+  a file of the subset -> the texture (never panics; refuses what lies outside the subset or does not fit)
+
+### `render3d/look.rs`
+
+Source: [`lib/render3d/look.rs`](../lib/render3d/look.rs)
+
+```text
+look -- (GAME2 wave 2b) the picture of style 1 (docs/RENDER3D.md "Das Bild von Stil 1", docs/GAME2.md S10): soft light with
+ambient occlusion, soft shadows of the sun, a sky light, detail textures, and linear light with an exposure, bloom and
+grading after the scene.  Every part is a scene's choice: a scene with none of them is drawn by the pipelines it was drawn
+by before, word for word.
+
+  Scene::set_ao(Some(&Ao))                       GTAO from the depth buffer, on the ambient and sky light only (hdr.wgsl)
+  Scene::set_soft_shadows(Some(&SoftShadows))    the sun's shadows filtered by the penumbra its disc casts (PCSS), the
+                                                 cascades blended over a band along their edges (look.wgsl)
+  Scene::set_bloom(Some(&Bloom))                 the light above a threshold spread over a chain of halved images, its sum kept
+  Scene::set_auto_exposure(Some(&AutoExposure))  the exposure from a histogram of the luminance, approached over time
+  Scene::set_grading(Some(&Lut))                 a 3D table after the tone mapper (Lut::identity changes nothing; Grade)
+  Scene::set_sky_light(Some(&SkyLight))          a hemisphere of sky and ground and a glow towards the sun: the ambient light
+  MaterialDesc::detail                           a material's detail albedo and normal at a finer scale, fading with distance
+  TerrainDesc::triplanar, TerrainDesc::normals   the terrain's layers from the sides on steep slopes, their normal maps
+  Quality::ao, soft_shadows, bloom               what a GPU of a class affords of them
+
+How a scene is drawn (Variant, settled by prepare): with none of these by the old pipelines; with soft shadows, a sky
+light, detail materials or the terrain's options by look.wgsl's pipelines into the target as before (tone mapped in the
+fragment shader: Plain); with AO, bloom, an automatic exposure or grading in linear light into Rgba16Float images of the
+renderer's and then hdr.wgsl's passes into the target (Hdr; with AO the direct and the ambient light apart, two images:
+Split).  hdr.rs records those passes.
+```
+
+- **`struct Ao`**
+  (GAME2 wave 2b) ambient occlusion in screen space (Scene::set_ao): GTAO over the depth buffer, a blur over its noise that
+  keeps edges in depth, at full or half resolution, acting on the ambient light and the sky light only (not on the sun,
+  the point and spot lights or emission).  Made with `new` and changed field by field (it may grow)
+  - `radius: f32` -- how far an occluder reaches, world units (above 0)
+  - `falloff: f32` -- the last share of the radius over which an occluder fades out (0 &lt; falloff &lt;= 1)
+  - `strength: f32` -- 0 ..= 2: 1 as computed, 0 none, above 1 darker (1 - strength (1 - ao), not below 0)
+  - `slices: u32` -- planes through the view per pixel (1 ..= 4) and samples on either side in each (1 ..= 8)
+  - `steps: u32`
+  - `half: bool` -- computed at half the width and height and brought up by depth (about a quarter of the cost)
+  - `thickness: f32` -- 0 ..= 4: thin occluders' compensation (the screen sees only an occluder's front: GTAO takes it as infinitely thick;
+    with t > 0 a sample's distance in depth counts 1 + t times for the fade, so thin things in front of a point occlude
+    less); 0: none
+
+**`impl Ao`**
+
+- **`const fn new(radius: f32) -> Ao`**
+  reaching `radius` world units: falloff 0.4, strength 1, 3 slices of 5 steps, full resolution
+
+- **`struct SoftShadows`**
+  (GAME2 wave 2b) soft shadows of the sun (Scene::set_soft_shadows): the penumbra a disc of the sun casts, wider the farther
+  the blocker (a search for blockers in the cascade's map, then a filter of the penumbra's radius: PCSS), and the cascades
+  blended over a band along their edges.  None: the old 3 x 3 filter.  Made with `new` and changed field by field
+  - `sun_angle: f32` -- the sun's disc, its angle across in radians (the real sun 0.0093; a softer picture takes more)
+  - `taps: u32` -- the filter's taps (4 ..= 32) and the blocker search's (4 ..= 16)
+  - `search: u32`
+  - `max_texels: f32` -- the widest penumbra's radius in texels of a cascade's map (1 ..= 64): the search reaches this far, a wider penumbra
+    stays this wide
+  - `blend: f32` -- 0 ..= 0.5: the band along the edge of what a cascade's map holds (share of its half width) over which it blends into
+    the next one (beyond the last: into sunlight); 0: hard seams as with the old filter
+
+**`impl SoftShadows`**
+
+- **`const fn new(sun_angle: f32) -> SoftShadows`**
+  a sun disc of `sun_angle` radians: 16 taps, a search of 12, at most 24 texels, a band of 0.15
+
+- **`struct Bloom`**
+  (GAME2 wave 2b) bloom (Scene::set_bloom): the bright part of the image (after the exposure) spread over a chain of halved
+  images and back; in its place goes `strength` of it spread and the rest stays: the light's sum is kept, and below
+  threshold - knee nothing changes.  Made with `new` and changed field by field
+  - `threshold: f32` -- the luminance above which light spreads, and the soft knee below it (0 &lt;= knee &lt;= threshold)
+  - `knee: f32`
+  - `strength: f32` -- 0 ..= 1: the share of the bright part that spreads
+  - `radius: f32` -- 0 ..= 1: how much of each level comes from the coarser ones (more: wider)
+  - `levels: u32` -- halvings (2 ..= 7): how far it reaches
+
+**`impl Bloom`**
+
+- **`const fn new(strength: f32) -> Bloom`**
+  `strength` of the light above luminance 1 (knee 0.5) spreads, radius 0.7 over 6 levels
+
+- **`struct AutoExposure`**
+  (GAME2 wave 2b) the exposure from the image (Scene::set_auto_exposure): a histogram of the luminance (of the scene's
+  light times Scene::exposure), its mean log between the darkest and the brightest shares left out, the factor that brings
+  that mean to `key`, approached over the time Scene::set_time gives.  The first frame takes it at once.  Made with `new`
+  - `key: f32` -- the mean luminance the image is brought to (0.18: middle grey)
+  - `min: f32` -- the factor's bounds (0 &lt; min &lt;= max)
+  - `max: f32`
+  - `speed_up: f32` -- how fast it follows, per second, towards a brighter and towards a darker image (0: it keeps the first frame's)
+  - `speed_down: f32`
+  - `low: f32` -- shares of the darkest and the brightest samples left out (low + high &lt; 1)
+  - `high: f32`
+
+**`impl AutoExposure`**
+
+- **`const fn new(key: f32) -> AutoExposure`**
+  towards `key`: factors 1/64 ..= 64, 3 per second up and 1.5 down, the darkest 30 % and the brightest 5 % left out
+
+- **`struct Lut`**
+  (GAME2 wave 2b) a grading table (Scene::set_grading): n x n x n colours over 0 ..= 1 in each channel (r fastest), looked
+  up after the tone mapper, trilinear.  With n = 2^k + 1 (17, 33, 65) the identity is exact: Lut::identity changes no pixel
+
+**`impl Lut`**
+
+- **`const SIZE: u32 = 33`**
+  the size Grade::lut takes
+- **`fn new(size: u32, data: Vec<[f32; 3]>) -> Result<Lut>`**
+  n points a side, the colours (r fastest, then g, then b); Invalid for n outside 2 ..= 65, the wrong number of colours
+  or colours that are not finite
+- **`fn from_fn(size: u32, f: &dyn Fn([f32; 3]) -> [f32; 3]) -> Result<Lut>`**
+  the table of f at its points (f takes and gives linear colours in 0 ..= 1)
+- **`fn identity(size: u32) -> Result<Lut>`**
+  the identity: each point its own colour
+- **`fn size(&self) -> u32`**
+- **`fn data(&self) -> &[[f32; 3]]`**
+- **`fn apply(&self, c: [f32; 3]) -> [f32; 3]`**
+  the lookup as the GPU does it (hdr.wgsl grade: trilinear, a + t (b - a), the same order), for tools and tests
+
+- **`struct Grade`**
+  (GAME2 wave 2b) a colour grade made into a Lut (Grade::lut): lift, gamma and gain per channel (as in film grading:
+  gain (c + lift (1 - c)), then to the power 1 / gamma), contrast about mid grey and saturation on the sRGB-encoded values,
+  warmth (more red and less blue, or the other way).  On the tone mapper's output in 0 ..= 1.  NEUTRAL changes nothing
+  - `lift: [f32; 3]`
+  - `gamma: [f32; 3]`
+  - `gain: [f32; 3]`
+  - `contrast: f32` -- 1: none; above 1 more
+  - `saturation: f32`
+  - `warmth: f32` -- -1 ..= 1: towards blue, none, towards warm yellow-red
+
+**`impl Grade`**
+
+- **`const NEUTRAL: Grade = Grade { lift: [0.0; 3], gamma: [1.0; 3], gain: [1.0; 3], ...`**
+- **`fn color(&self, c: [f32; 3]) -> [f32; 3]`**
+  the grade of a linear colour in 0 ..= 1 (f64 on the CPU)
+- **`fn lut(&self, size: u32) -> Result<Lut>`**
+  the table of this grade, n points a side (Lut::SIZE)
+
+- **`struct SkyLight`**
+  (GAME2 wave 2b) a sky light (Scene::set_sky_light): the ambient light as a hemisphere of `sky` above and of `ground`
+  below (a face looking up sees the sky, a wall half of each), with a hemisphere of `glow` around the sun's side on top
+  (walls towards the sun's side brighter than those away from it).  Radiances, linear, before the exposure.  It takes the
+  place of Sun::ambient and of the environment for the diffuse and the specular ambient light.  Made with `new`
+  - `sky: [f32; 3]`
+  - `ground: [f32; 3]`
+  - `glow: [f32; 3]`
+
+**`impl SkyLight`**
+
+- **`const fn new(sky: [f32; 3], ground: [f32; 3]) -> SkyLight`**
+  sky above and ground below, no glow
+
+- **`struct Detail`**
+  (GAME2 wave 2b) a material's detail textures (MaterialDesc::detail): a second albedo and normal map at `scale` times the
+  material's uv, fading out between fade[0] and fade[1] from the eye.  The albedo is linear and multiplies the base colour
+  by 1 + strength (2 a - 1) (0.5 changes nothing); the normal map adds to the material's in its tangent space.  Drawn in a
+  scene with look.wgsl's pipelines (any feature of this file on, or a material with details in the renderer).  Made with
+  `new` and changed field by field
+  - `albedo: Option<TextureRef>`
+  - `normal: Option<TextureRef>`
+  - `scale: f32` -- the detail's uv: the material's times this (above 0)
+  - `strength: f32` -- 0 ..= 1: the albedo's strength
+  - `normal_scale: f32`
+  - `fade: [f32; 2]` -- where it begins to fade and where it is gone (0 &lt;= fade[0] &lt; fade[1])
+
+**`impl Detail`**
+
+- **`const fn new(scale: f32) -> Detail`**
+  at `scale` times the uv, full strength, fading out from 4 to 16 world units
+
+**`impl crate::Scene`**
+
+- **`fn set_ao(&mut self, ao: Option<&Ao>) -> Result<()>`**
+  (GAME2 wave 2b) ambient occlusion on the ambient and sky light (Ao); None: none.  The scene is then drawn in linear
+  light, the direct and the ambient light apart, and the HDR passes follow (docs/RENDER3D.md "Das Bild von Stil 1").
+  The depth attachment must be sampled (the renderer's own is); Invalid for values out of range
+- **`fn ao(&self) -> Option<Ao>`**
+- **`fn set_soft_shadows(&mut self, s: Option<&SoftShadows>) -> Result<()>`**
+  (GAME2 wave 2b) the sun's shadows soft (SoftShadows); None: the 3 x 3 filter as before
+- **`fn soft_shadows(&self) -> Option<SoftShadows>`**
+- **`fn set_bloom(&mut self, b: Option<&Bloom>) -> Result<()>`**
+  (GAME2 wave 2b) bloom (Bloom); None: none
+- **`fn bloom(&self) -> Option<Bloom>`**
+- **`fn set_auto_exposure(&mut self, a: Option<&AutoExposure>) -> Result<()>`**
+  (GAME2 wave 2b) the exposure from the image (AutoExposure), on top of Scene::exposure; None: that one alone.  A new
+  setting starts again from its first frame
+- **`fn auto_exposure(&self) -> Option<AutoExposure>`**
+- **`fn set_grading(&mut self, lut: Option<&Lut>) -> Result<()>`**
+  (GAME2 wave 2b) a grading table after the tone mapper (Lut, Grade::lut); None: none
+- **`fn grading(&self) -> Option<&Lut>`**
+- **`fn set_sky_light(&mut self, s: Option<&SkyLight>) -> Result<()>`**
+  (GAME2 wave 2b) the ambient light as a sky light (SkyLight); None: Sun::ambient or the environment as before
+- **`fn sky_light(&self) -> Option<SkyLight>`**
+- **`fn set_texture_bias(&mut self, levels: f32)`**
+  (GAME2 wave 5) the textures' mip levels shifted by `levels` (-4 ..= 12; 0: as the derivatives say; above 0 softer: with 12
+  every texture its mean colour).  Antialias::Temporal adds its own (Temporal::mip_bias).  Drawn by look.wgsl's pipelines,
+  like the settings above; outside the range: clamped
+- **`fn texture_bias(&self) -> f32`**
+- **`fn set_normal_spread(&mut self, on: bool)`**
+  (GAME2 wave 5) a normal map's mip levels keep the roughness: where a texel's normals point many ways (the mean of them is
+  shorter than 1), the highlight is as wide as theirs together, instead of one sharp glint that jumps from pixel to pixel.
+  false at first (as before)
+- **`fn normal_spread(&self) -> bool`**
+- **`fn exposure_buffer(&self) -> Option<&Buffer>`**
+  (GAME2 wave 2b; tests) the automatic exposure's state on the GPU: f32 exposure, its goal, the mean log2 luminance, u32
+  frames seen, then 128 bins (zeroed after each frame), None before the first frame that had one
+- **`fn look_path(&self) -> u32`**
+  (GAME2 wave 2b; tests) how the last prepare draws the scene: 0 as before, 1 look.wgsl into the target, 2 in linear
+  light with the HDR passes, 3 the same with the light apart for ambient occlusion
 
 ### `render3d/math.rs`
 
@@ -23561,6 +24067,73 @@ group.  Scene::prepare drops those not used lately.
   - `None`
   - `Fxaa` -- FXAA 3.11, quality preset 12: the scene is drawn into an image of the renderer's (the target's size and format), FXAA
     writes it to the target.  The target's old contents are replaced (Load::Keep becomes a clear)
+  - `Temporal` -- (GAME2 wave 5) over time (temporal.rs, Scene::set_temporal): every frame shifted by a part of a pixel and averaged with the
+    frames before, which are brought to where their surfaces are now.  The scene is drawn in linear light (as with AO or
+    bloom); the depth attachment must be sampled and as large as Renderer::set_size says.  For GPUs that can afford about
+    half a millisecond of an RTX 2070 at 1920 x 1080 (Quality::antialias)
+
+### `render3d/quality.rs`
+
+Source: [`lib/render3d/quality.rs`](../lib/render3d/quality.rs)
+
+```text
+quality -- (G7h) what a GPU can afford by default (docs/RENDER3D.md "Qualität nach der GPU"): a class from what the
+adapter says about itself, and the settings of a game that follow from it.  Nothing here changes a scene: an app
+takes the hint for its "automatic" settings, and what Shadows::for_level gives stays what it was.
+
+  GpuClass::of(&info)          Software, Low, Medium or High: the adapter's kind, its vendor and its name (in the
+                               browser, which names no kind, its vendor and architecture)
+  Quality::of(&device)         the device's class and its defaults: the sun's shadows (never more than
+                               Shadows::for_level of the device's level) and the scene's size against the target's
+  Quality::for_adapter(&info, level), Quality::for_class(class, level)   the same without a device (tests, a choice
+                               made before the device)
+  (GAME2 wave 2b) Quality::ao, soft_shadows, bloom: what the class affords of the picture of style 1 (look.rs): the
+                               occlusion's resolution and samples, the soft filter's taps, the bloom; the look's own values
+                               (radius, sun disc, strength) are a start an app sets to its taste, the costs stay
+
+The classes (measured with game 1 in 1080p, docs/GAME1.md "Messwerte"): Intel's HD and UHD Graphics (generations 9
+to 12 with up to 32 execution units) draw a frame of game 1 in 18 to 28 ms with 4 x 2048 shadows and reach 60 frames
+a second only with 2 x 1024 and 75 %; Intel's Iris Xe holds 60 with either, the cheaper shadows save it 40 % of its
+time; discrete GPUs (an NVIDIA T500 at the low end) stay far above.
+```
+
+- **`enum GpuClass`**
+  how much a GPU can draw, as far as it says (GpuClass::of)
+  - `Software` -- a rasteriser on the CPU: llvmpipe, lavapipe, SwiftShader, WARP, the browser's fallback adapter
+  - `Low` -- the weakest GPUs a game runs on: Intel's HD and UHD Graphics (in the browser Intel's generation 9 and older)
+  - `Medium` -- the other integrated GPUs (Intel Iris, Xe and Arc integrated, AMD's APUs, Apple's, phones') and virtual ones
+  - `High` -- discrete GPUs, and those that do not say what they are (most adapters in a browser)
+
+**`impl GpuClass`**
+
+- **`fn of(info: &AdapterInfo) -> GpuClass`**
+  the class of an adapter (see the variants)
+
+- **`struct Quality`**
+  a GPU's defaults (Quality::of): its class, the sun's shadows, the scene's size
+  - `class: GpuClass`
+  - `shadows: Option<Shadows>` -- the sun's shadows (Scene::set_shadows; None: none)
+  - `scale: f64` -- the scene's width and height against the target's (0 &lt; scale &lt;= 1; below 1 the app draws the scene into a
+    smaller image and stretches it over the target, as game 1's setting "Auflösung" does)
+  - `ao: Option<Ao>` -- (GAME2 wave 2b) ambient occlusion (Scene::set_ao): High at full resolution, 3 slices of 4 steps; Medium at half, 2 of
+    3; Low and Software none
+  - `soft_shadows: Option<SoftShadows>` -- (GAME2 wave 2b) soft shadows (Scene::set_soft_shadows): High 16 taps and a search of 12, Medium 12 and 8, Low 8 and 6
+    (penumbras up to 12 texels), Software none (the 3 x 3 filter)
+  - `bloom: Option<Bloom>` -- (GAME2 wave 2b) bloom (Scene::set_bloom): High 6 levels, Medium 5, Low and Software none
+  - `antialias: Antialias` -- (GAME2 wave 5) the anti-aliasing (Scene::set_antialias): over time on High and Medium, FXAA on Low, Software and in a
+    browser (the level Basis without Vulkan)
+  - `anisotropy: u16` -- (GAME2 wave 5) the samples along a slanted texture (Renderer::set_anisotropy): High 8, Medium 4, Low 2, Software 1
+
+**`impl Quality`**
+
+- **`const fn for_class(class: GpuClass, level: Level) -> Quality`**
+  the defaults of a class on a device of this level: High as Shadows::for_level (4 x 2048 on Voll, 2 x 1024 on
+  Basis), Medium 2 x 1024 (Shadows::BASIS), Low and Software 2 x 1024 at 75 %; (GAME2 wave 2b) the picture's parts as
+  the fields say
+- **`fn for_adapter(info: &AdapterInfo, level: Level) -> Quality`**
+  the defaults of an adapter on a device of this level
+- **`fn of(dev: &Device) -> Quality`**
+  the defaults of this device
 
 ### `render3d/scene.rs`
 
@@ -23786,6 +24359,31 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (G5d) the camera's occlusion test against a depth pyramid in two phases (docs/RENDER3D.md "Verdeckung"): true
   at first.  It runs when the depth attachment can be sampled (the renderer's own can) and culling is on
 - **`fn occlusion(&self) -> bool`**
+- **`fn set_lod_fade(&mut self, band: f32)`**
+  (GAME2 wave 4b) the detail levels cross-fade (docs/RENDER3D.md "Detailstufen überblenden"): an instance whose projected
+  size lies within `band` (a share, 0 to 1) above a level's threshold is drawn with both levels, the finer one in the
+  pixels of a fixed 8 x 8 pattern the coarser one leaves out, the coarser one's share growing toward its threshold; below
+  it only the coarser level, as without a band.  Fading instances draw through the MASK pipelines of their lists' meshes
+  (lists made here, with room for them); the shadow cascades take the camera's level as without a band.  0 (the
+  default): no fade, every picture as before.  Not for blended materials, the viewmodel or a scene of 2^24 slots or more
+  (they switch at the threshold)
+- **`fn lod_fade(&self) -> f32`**
+  (GAME2 wave 4b) the band of the detail levels' cross-fade (0: none)
+- **`fn set_lod_bias(&mut self, k: f32)`**
+  (GAME2 before wave 5, S31) the detail levels take an instance's projected size times `k` (finite, above 0; else 1):
+  below 1 every level comes nearer by 1 / k, as if its error were 1 / k pixels where it was baked for one (a world baked
+  for an error of a pixel, modeltool --stufen, at 0.5: two pixels, fewer triangles); above 1 farther.  The cascades take
+  the camera's levels as before, the cross-fade its band of the biased size.  1 (the default): every picture as before
+- **`fn lod_bias(&self) -> f32`**
+  (S31) the detail levels' bias (1: none)
+- **`fn set_shadow_casters(&mut self, on: bool)`**
+  (GAME2 wave 4b) the shadow cascades leave out casters whose shadow cannot fall on anything the camera can see
+  (docs/RENDER3D.md "Werfer der Schatten"): the camera's view swept toward the sun as up to 12 planes, each caster's
+  sphere grown by what the filters of its cascade reach (the normal's offset, PCF, the soft shadows' search); exact:
+  what is left out shadows no pixel, the picture stays the same, the cascades draw less.  false (the default): every
+  caster in a cascade's box, as before
+- **`fn shadow_casters(&self) -> bool`**
+  (GAME2 wave 4b) whether the cascades test their casters against the swept view
 - **`fn late_buffers(&self) -> (&Buffer, &Buffer)`**
   (G5d; tests, tools) phase 2's draw records and visible list after a frame (laid out as draws_buffer and
   visible_buffer, which hold phase 1's with the occlusion test)
@@ -23870,8 +24468,137 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   after Device::wait_idle: the stats of what was still in flight
 - **`fn prepare(&mut self, r: &mut Renderer) -> Result<()>`**
   the frame's data for Renderer::record: waits for this slot's last frame, sends what changed
+- **`fn set_terrain(&mut self, desc: Option<&TerrainDesc>) -> Result<()>`**
+  A terrain around the camera (docs/RENDER3D.md "Gelände (G7j)"): geometry clipmaps of `levels` windows, its
+  samples pulled from a TerrainSource by update_terrain, drawn in the camera's first pass (after its lists; in the
+  occlusion test's pyramid) and in the cascades of the sun.  Textures and buffers are made here (on the GPU: two texture
+  arrays of texture_size() squared texels per level, 8 bytes each); None: no terrain.  Invalid for a description out of
+  range (TerrainDesc's fields)
+- **`fn terrain(&self) -> Option<TerrainDesc>`**
+  (GAME2 wave 1c) the terrain's description
+- **`fn update_terrain(&mut self, source: &dyn TerrainSource) -> Result<TerrainUpdate>`**
+  (GAME2 wave 1c) After set_camera, before prepare: the terrain's windows follow the camera; the samples that came into
+  a window, and those invalidated in it, are asked from `source` and written to the textures (before the next
+  submission; frames still on the GPU finish first).  The first call fills every window.  Invalid without a terrain;
+  Unsupported for a camera so far from the terrain's origin that a level's cells leave 32-bit integers
+- **`fn invalidate_terrain(&mut self, min: [f64; 2], max: [f64; 2])`**
+  (GAME2 wave 1c) the samples in the world's rectangle min ..= max (x, z) changed (a cell came in, an editor drew): every
+  level asks the source for them again with the next update_terrain
+- **`fn terrain_info(&self) -> Option<TerrainInfo>`**
+  (GAME2 wave 1c; tests, tools) the windows, the morph and what the last prepare drew
+- **`fn terrain_textures(&self) -> Option<(&Texture, &Texture)>`**
+  (GAME2 wave 1c; tests) the heights (R32Float) and the weights (Rgba8Unorm): one layer per level, sample (x, z) at texel
+  (x, z) modulo the size, in Layout::Sampled (they can be copied from: TextureUsage::COPY_SRC)
 - **`fn submitted(&mut self, id: SubmitId)`**
   the frame went to the GPU: Queue::submit's or Swapchain::present's answer
+
+### `render3d/skin.rs`
+
+Source: [`lib/render3d/skin.rs`](../lib/render3d/skin.rs)
+
+```text
+skin -- (GAME2 wave 2a, G7i) skinning on the GPU (docs/RENDER3D.md "Skinning (G7i)"): figures as smooth meshes whose
+vertices follow up to four joints each, by linear blend skinning in a compute pass at the start of a frame (skin.wgsl).
+
+  Renderer::add_skinned_mesh(&MeshData, &SkinData)   a mesh with four joints and weights per vertex (weights checked and
+                                                     normalised, unorm16 on the GPU): drawn as it is in its bind pose, and
+                                                     the source of posed meshes
+  Renderer::add_posed_mesh(skinned)                  a mesh of vertices of its own and the skinned mesh's indices: the
+                                                     skinning pass writes its vertices every frame from the bind pose and the
+                                                     joints of its instance (one instance per scene: one per figure)
+  Scene::set_joints(id, &[[f32; 12]])                an instance's palette: per joint the 3 x 4 matrix (rows) from the bind
+                                                     pose to the instance's own coordinates, the joint's model placement times
+                                                     its inverse bind matrix; empty: the bind pose
+  Scene::set_bounds(id, Some((centre, radius)))      the sphere culling takes for an instance in place of its mesh's
+  Renderer::posed_bounds(mesh, &joints)              the sphere the scene takes for a posed instance with these joints
+
+A posed mesh is a mesh like any other to everything after the skinning pass: its instance has a list of its own, the
+camera's visibility, the occlusion test's two phases, the sun's cascades and blended instances draw it with draw.wgsl's
+vertex shaders unchanged.  Its bounding sphere comes from the posed joints: per joint the sphere of the vertices it moves
+(in the bind pose, made once), through the joint's matrix (the radius times a bound of the matrix's largest stretch); a
+vertex is a mix of its joints' images of it, so it lies in the sphere around all of them.
+
+The scene's part (a child module of scene: it reads the slots): per slot the joints and the caller's bounds, the live
+slots of posed meshes; per frame the jobs (one per posed mesh) and the palettes in the frame's upload buffer, copied with
+the frame's other copies, the pass right after (Renderer::record).
+```
+
+```rust
+/// (GAME2 wave 2a) the most joints of a skin (the palette of an instance)
+SKIN_JOINTS_MAX: u32 = 1024
+```
+
+- **`struct SkinData<'a>`**
+  (GAME2 wave 2a) the skin of a mesh (Renderer::add_skinned_mesh): per vertex four joints and their weights.  Like
+  MeshData, copied to the GPU; the renderer keeps no copy
+  - `joints: &'a [[u16; 4]]` -- per vertex four joints: places in an instance's palette, below joint_count (a joint of weight 0 moves nothing)
+  - `weights: &'a [[f32; 4]]` -- per vertex the four joints' weights: finite, not negative, not all 0; normalised here (they need not sum to 1), and
+    rounded to 16 bits that sum to exactly 1 (the largest remainders round up)
+  - `joint_count: u32` -- the joints of the skin, 1 ..= SKIN_JOINTS_MAX: an instance's palette has this many matrices
+
+- **`struct SkinInfo`**
+  (GAME2 wave 2a) what a mesh is to skinning (Renderer::skin_info)
+  - `skinned: MeshId` -- the skinned mesh: the mesh itself, or the one a posed mesh takes its bind pose and indices from
+  - `posed: bool` -- a posed mesh: the skinning pass writes its vertices
+  - `joint_count: u32` -- the joints of the skin
+  - `posed_meshes: u32` -- the posed meshes of the skinned mesh that are alive
+
+- **`struct SkinStats`**
+  (GAME2 wave 2a) what the last prepare of a scene gave the skinning pass (Scene::skin_stats)
+  - `instances: u32` -- posed instances, of them with joints (the others copy the bind pose)
+  - `posed: u32`
+  - `vertices: u64` -- vertices the pass writes
+  - `joints: u32` -- joints of the palettes
+  - `bytes: u64` -- bytes the frame copies for it (jobs and palettes)
+
+**`impl Renderer`**
+
+- **`fn add_skinned_mesh(&mut self, m: &MeshData, s: &SkinData) -> Result<MeshId>`**
+  (GAME2 wave 2a) a mesh with a skin: per vertex four joints and weights (SkinData).  Drawn as any mesh in its bind pose
+  (the positions given); posed meshes made from it (add_posed_mesh) follow the joints of their instances.  Invalid as
+  add_mesh, and for joints and weights not one per vertex, a joint at or beyond joint_count, weights that are not finite,
+  negative or all 0, joint_count 0 or above SKIN_JOINTS_MAX
+- **`fn add_posed_mesh(&mut self, skinned: MeshId) -> Result<MeshId>`**
+  (GAME2 wave 2a) a posed mesh of a skinned mesh: vertices of its own (as many as the skinned mesh's) and the skinned
+  mesh's indices.  The skinning pass of a scene writes its vertices every frame, before anything is drawn, from the
+  skinned mesh's bind pose and the joints of its instance (Scene::set_joints; none: the bind pose).  One instance per
+  scene (prepare: Invalid otherwise): a posed mesh per figure.  No detail levels.  Its bounding sphere is the bind pose's
+  until joints are set; then the posed joints' (posed_bounds).  remove_mesh takes it away; the skinned mesh stays until
+  its posed meshes are gone.  Invalid for a mesh that is not a skinned mesh of this renderer
+- **`fn skin_info(&self, mesh: MeshId) -> Option<SkinInfo>`**
+  (GAME2 wave 2a) what a mesh is to skinning: None for a mesh without a skin (and one the renderer does not have)
+- **`fn posed_bounds(&self, mesh: MeshId, joints: &[[f32; 12]]) -> Option<([f64; 3], f64)>`**
+  (GAME2 wave 2a) the bounding sphere (centre, radius in the mesh's coordinates) a scene takes for an instance of a
+  skinned or posed mesh with these joints: around each joint's sphere of the vertices it moves (bind pose) through
+  the joint's matrix, widened for f32's rounding.  Every vertex the skinning pass writes lies inside.  None for a mesh
+  without a skin and for joints not as many as the skin's
+- **`fn vertex_buffer(&self) -> &Buffer`**
+  (GAME2 wave 2a; tests) the pool of every mesh's vertices: 32 bytes each (position and u, normal and v), a mesh's from
+  MeshInfo::base_vertex; a posed mesh's as the last skinning pass wrote them
+
+**`impl Scene`**
+
+- **`fn set_joints(&mut self, id: InstanceId, joints: &[[f32; 12]]) -> Result<()>`**
+  (GAME2 wave 2a) an instance's joints: per joint of its skin the 3 x 4 matrix (three rows) that takes a vertex of the
+  bind pose (the skinned mesh's coordinates) to the instance's own coordinates, the joint's model placement times its
+  inverse bind matrix (game_render3d::SkinnedFigure makes them from an anim pose).  The skinning pass blends a vertex's
+  four by its weights; the instance's transform places the result in the world (large coordinates stay in the
+  transform's f64).  Empty: none, the bind pose.  With the next prepare, which checks that the instance's mesh is posed
+  (Renderer::add_posed_mesh) and that there are as many as its skin has joints (Invalid otherwise).  Invalid for a
+  removed instance, values that are not finite and more than SKIN_JOINTS_MAX
+- **`fn joints(&self, id: InstanceId) -> Result<&[[f32; 12]]>`**
+  (GAME2 wave 2a) an instance's joints (empty: none)
+- **`fn set_bounds(&mut self, id: InstanceId, bounds: Option<([f64; 3], f64)>) -> Result<()>`**
+  (GAME2 wave 2a) the bounding sphere the visibility takes for an instance (centre and radius in its own coordinates,
+  through its transform as a mesh's sphere goes) in place of its mesh's or its joints' (Renderer::posed_bounds); None:
+  those again.  For meshes whose vertices move by other means, and for tests (a sphere too small cuts what lies
+  outside it).  With the next prepare.  Invalid for a removed instance and values that are not finite or a negative
+  radius
+- **`fn instance_bounds(&self, id: InstanceId) -> Result<Option<([f64; 3], f64)>>`**
+  (GAME2 wave 2a; tests) the sphere the last prepare took for an instance in place of its mesh's (the caller's
+  set_bounds, else its joints'); None: its mesh's
+- **`fn skin_stats(&self) -> SkinStats`**
+  (GAME2 wave 2a) what the last prepare gave the skinning pass
 
 ### `render3d/shadow.rs`
 
@@ -23933,6 +24660,178 @@ CASCADES_MAX: usize = 4
   - `z_far: f64` -- the depth range along z (world, absolute): far side, near side
   - `z_near: f64`
 
+### `render3d/temporal.rs`
+
+Source: [`lib/render3d/temporal.rs`](../lib/render3d/temporal.rs)
+
+```text
+temporal -- (GAME2 wave 5, the calm picture) anti-aliasing over time (temporal.wgsl; docs/RENDER3D.md "Zeitliche
+Kantenglättung"): Scene::set_antialias(Antialias::Temporal).  The scene is drawn in linear light (look.rs, the variant Hdr or
+Split), each frame shifted by a part of a pixel; after its passes and before the exposure, the bloom and the last pass:
+
+  motion     the instances that moved since the last frame once more: where each point was (their transform of the last frame,
+             a posed mesh's vertices of the last frame) minus where it is, into an Rg16Float image
+  resolve    the frame averaged with the history, which is taken where the pixel's surface was (from the depth and the last
+             camera, or from the motion image), drawn towards the colours around the pixel where it does not belong
+  sharpen    into the scene's image, which the passes after it read as before
+
+The scene keeps (SceneTemporal): the last frame's camera, the transforms of what moved (set_transform notes the old one of an
+instance that takes another), whose joints changed (set_joints), a copy of the posed meshes' vertices of the last frame (copied
+at the start of the frame, before the skinning pass writes the new ones).  The renderer keeps the pipelines (Post) and per
+depth attachment the images (Set, in hdr.rs's node): two histories that take turns, the motion.  A history belongs to one
+scene and its frame before: another scene, a frame that never went out, another size, set_temporal_cut start a new one.
+```
+
+- **`struct Temporal`**
+  (GAME2 wave 5) what Antialias::Temporal does (Scene::set_temporal).  Made with `new` and changed field by field (it may grow)
+  - `phases: u32` -- how many places of a pixel take turns (2 ..= 64; a Halton sequence)
+  - `still: u32` -- the most frames a pixel's mean holds: standing still, and moving by a pixel a frame and more (1 ..= 100)
+  - `moving: u32`
+  - `clamp: f32` -- how far from the mean of the pixels around it the history may lie, in their standard deviations (0.5 ..= 8): smaller, less
+    ghosting and more flicker
+  - `sharpness: f32` -- 0 ..= 1: the sharpening after it
+  - `mip_bias: f32` -- the textures' mip levels shifted by this (-3 ..= 0): a pixel sees several places of its square, so finer levels settle
+  - `filter: f32` -- how fast a sample's weight falls with its distance from the pixel's middle (1 ..= 50: exp(-filter d^2), d in pixels): small,
+    a soft picture with the calmest edges; large, each pixel the mean of its own square
+
+**`impl Temporal`**
+
+- **`const fn new() -> Temporal`**
+  16 places, 64 frames standing and 8 moving, 1.25 deviations, a sharpening of 0.7, one mip level finer, samples weighted by
+  exp(-8 d^2): measured in game 2's town against pictures with 36 samples a pixel (game2 --ruhe)
+
+- **`struct TemporalStats`**
+  (GAME2 wave 5; tests and measurements) what the last prepare gave the temporal anti-aliasing (Scene::temporal_stats)
+  - `movers: u32` -- instances drawn into the motion image, their triangles, the vertices of posed meshes copied for it
+  - `triangles: u64`
+  - `vertices: u64`
+  - `shift: [f32; 2]` -- this frame's shift in pixels (x right, y down)
+
+**`impl Scene`**
+
+- **`fn set_temporal(&mut self, t: &Temporal) -> Result<()>`**
+  (GAME2 wave 5) the temporal anti-aliasing's settings (for Antialias::Temporal).  Invalid for values out of range
+- **`fn temporal(&self) -> Temporal`**
+- **`fn set_temporal_cut(&mut self)`**
+  (GAME2 wave 5) the next frame shows something else (the camera jumped, another place): it starts a new history instead of
+  blending out of the old picture
+- **`fn temporal_stats(&self) -> TemporalStats`**
+  (GAME2 wave 5; tests and measurements) what the last prepare gave the temporal anti-aliasing
+- **`fn set_subpixel(&mut self, p: Option<[f64; 2]>)`**
+  (GAME2 wave 5; tests, pictures of reference) the picture drawn shifted by a part of a pixel (x right, y down), for a target
+  of the renderer's own size (Renderer::set_size): the mean of many such pictures is one with many samples a pixel.  Not
+  together with Antialias::Temporal, which shifts by itself; the noise of shadows, occlusion and cross-fades takes another
+  turn with each call.  None: not shifted, the noise as ever
+
+### `render3d/terrain.rs`
+
+Source: [`lib/render3d/terrain.rs`](../lib/render3d/terrain.rs)
+
+```text
+terrain -- (GAME2 wave 1c, the first part of G7j; docs/RENDER3D.md "Gelände (G7j)") a heightfield drawn as geometry
+clipmaps (Losasso and Hoppe 2004, in the GPU form of Asirvatham and Hoppe 2005): around the camera `levels` square
+windows of S = 4 block + 2 cells, the cells of level k spacing 2^k times the finest; level k + 1 has a hole where level k
+lies.  Each level's samples (a height and four layer weights) lie in layer k of two texture arrays of T x T texels that
+wrap (texel = sample & (T - 1)): when the camera moves, a window moves by two of its cells and only the strips that came
+in are asked for (TerrainSource) and written.  The shaders (terrain.wgsl, appended to draw.wgsl) build every vertex from
+a patch and its vertex index; the morph towards a window's edge, the seam of zero-area triangles and the exact positions
+are explained there.
+
+  Scene::set_terrain(Some(&TerrainDesc))      the windows, textures and buffers (pipelines: the renderer's, made with the
+                                              first terrain); None: no terrain
+  Scene::update_terrain(&source)              after set_camera: the windows follow the camera, what came in is pulled
+  Scene::invalidate_terrain(min, max)         a region of the world changed: pulled again by the next update
+  Scene::prepare                              per view (camera, cascades) the patches in it (frustum, on the CPU against
+                                              each patch's box: its cells, its heights and the coarser level's), the
+                                              uniform block; Renderer::record draws them after the camera's lists in
+                                              the first pass (they are in the occlusion test's pyramid) and in every
+                                              cascade's depth pass
+
+A window's pieces (in its cells; M = block): the columns and rows [0, M), [M, 2M), [2M, 2M + 2), [2M + 2, 3M + 2),
+[3M + 2, 4M + 2) cut it into blocks of M x M, fix-ups of 2 x M and M x 2 and a centre of 2 x 2.  The finest level draws
+all 25 of them; a coarser one the 16 outer ones and an L-shaped trim one cell wide around the hole (its side depends on
+how the finer window lies in it: one column, one row).  Each level but the last has a seam: degenerate triangles along
+its outer edge, both windings (one of them is front-facing wherever rounding makes them a sliver).  One instanced draw
+per kind of piece and view; a patch is 16 bytes (first sample x, z; level; vertices per row).
+```
+
+```rust
+/// the most levels of a terrain
+TERRAIN_LEVELS_MAX: usize = 16
+/// the layers a terrain blends
+TERRAIN_LAYERS: usize = 4
+/// the largest block (cells a side): the window (4 block + 2) and its border of one sample fit 256 texels, and its
+/// vertices 16-bit indices
+TERRAIN_BLOCK_MAX: u32 = 62
+/// the smallest block
+TERRAIN_BLOCK_MIN: u32 = 4
+```
+
+- **`struct TerrainLayer`**
+  a layer of a terrain: a material of the renderer (its base colour and texture; the first layer's material also says
+  how the terrain is shaded) and how many metres its texture's uv take
+  - `material: MaterialId`
+  - `scale: f32` -- metres of the world per unit of uv (finite, above 0)
+
+**`impl TerrainLayer`**
+
+- **`const fn new(material: MaterialId, scale: f32) -> TerrainLayer`**
+
+- **`struct TerrainDesc`**
+  a terrain (Scene::set_terrain).  Made with `new` and changed field by field (it may grow)
+  - `origin: [f64; 3]` -- where sample (0, 0) of every level lies; heights add to its y
+  - `spacing: f64` -- the finest level's spacing in metres: a power of two from 1/16 to 64
+  - `levels: u32` -- levels, 1 ..= TERRAIN_LEVELS_MAX: level k's spacing is spacing 2^k, its window (4 block + 2) cells of it
+  - `block: u32` -- cells a side of a block, TERRAIN_BLOCK_MIN ..= TERRAIN_BLOCK_MAX (the window: 4 block + 2 cells)
+  - `morph: u32` -- cells of the morph towards a window's edge, 2 ..= block - 1 (0: block / 2)
+  - `sharpness: f32` -- 0 ..= 1: how much of the strongest weight the other layers lose before the weights are normalised (0: the weights
+    as they come, smooth; towards 1: the strongest layer alone, hard edges)
+  - `layers: [Option<TerrainLayer>; TERRAIN_LAYERS]` -- the layers; the first one is needed, a missing one is drawn as the first
+  - `triplanar: bool` -- (GAME2 wave 2b) on steep slopes the layers' textures are projected from the sides too (along x and z), blended by the
+    normal (triplanar): rock faces without stretched texels.  Drawn with look.wgsl (look_terrain.wgsl)
+  - `normals: bool` -- (GAME2 wave 2b) the layers' materials' normal maps (on each projection)
+
+**`impl TerrainDesc`**
+
+- **`const fn new(layer: TerrainLayer) -> TerrainDesc`**
+  one layer, the finest level 1 m, 6 levels of block 62 (windows of 250 m to 8 km), the morph over 31 cells
+- **`fn for_class(self, class: GpuClass) -> TerrainDesc`**
+  (G7h) the block for a GPU's class, with as many levels as reach as far as before (see docs/RENDER3D.md "Gelände"):
+  High 62, Medium 46, Low and Software 30; the morph back to its default
+- **`const fn window(&self) -> u32`**
+  cells a side of a window
+- **`fn reach(&self) -> f64`**
+  how far the outermost window reaches from its middle (metres)
+- **`const fn texture_size(&self) -> u32`**
+  texels a side of the textures: the window and a border of one sample, rounded up to a power of two
+- **`const fn morph_width(&self) -> u32`**
+  the morph's width in cells (TerrainDesc::morph, or block / 2)
+
+- **`trait TerrainSource`**
+  where a terrain's samples come from (Scene::update_terrain): the cell system of a game, a heightfield, a test
+  - `fn samples(&self, level: u32, x0: i64, z0: i64, w: u32, h: u32, heights: &mut [f32], weights: &mut [[u8; 4]])`
+    The heights (metres, added to the terrain's origin y) and the four layers' weights (0 ..= 255) of the samples
+    (x0 + i, z0 + j) of `level`, i &lt; w, j &lt; h, row by row (j outer): sample (x, z) of level k lies at the terrain's origin
+    plus (x, z) spacing 2^k.  `heights` and `weights` hold w h entries.  Coarser levels may be point samples of the
+    finest or filtered (the morph takes the coarser level's own samples)
+
+- **`struct TerrainUpdate`**
+  what an update pulled and wrote
+  - `rects: u32` -- rectangles asked for
+  - `samples: u64` -- samples asked for
+  - `bytes: u64` -- bytes written to the textures
+
+- **`struct TerrainInfo`**
+  (tests, tools) a terrain as the last update and prepare left it
+  - `window: u32` -- cells a side of a window, texels a side of the textures
+  - `texture: u32`
+  - `morph_start: f64` -- the morph: from start cells from the camera (Chebyshev) over width cells to 1
+  - `morph_width: f64`
+  - `starts: Vec<[i64; 2]>` -- per level the window's first sample (x, z) on its level; empty before the first update
+  - `patches: [u32; VIEWS]` -- per view (the camera, cascade 0 ..) the patches and triangles the last prepare drew
+  - `triangles: [u64; VIEWS]`
+  - `gpu_bytes: u64` -- bytes of the textures and buffers on the GPU
+
 ### `render3d/texture.rs`
 
 Source: [`lib/render3d/texture.rs`](../lib/render3d/texture.rs)
@@ -23959,6 +24858,14 @@ submission, after a barrier from Sampled: frames still reading the array finish 
 list of free layers and the next texture of that class and colour space takes it (the barrier from Sampled above is
 what makes that safe against frames in flight).  Refused while a material names it: each texture counts the material
 rows that do.
+
+(GAME2 wave 3a) Compressed textures: a renderer made with RendererDesc::compressed_textures on a device with BC
+textures keeps every array in BC7 (Bc7Srgb, Bc7Unorm: a byte a texel instead of four); the shaders and the binding
+model stay as they are (an array's format is not the shader's business, and WebGPU allows 16 sampled textures a stage:
+a second set of ten arrays would not fit).  add_texture_levels takes a texture with its levels given (a KTX2 file's,
+ktx2.rs): BC7 blocks go up as they are, or are decoded on the CPU into RGBA8 where the arrays are RGBA8 (no BC on the
+device, the browser without it, iOS, Android); RGBA8 levels go up as they are, or are encoded (img_dds, the fast mode)
+into BC7 arrays, as add_texture's texels are there.
 ```
 
 ```rust
@@ -23975,6 +24882,35 @@ CLASS_MAX: u32 = CLASS_MIN << (CLASSES - 1)
   - `rgba: &'a [u8]`
   - `srgb: bool` -- colour (base colour, emissive): sRGB; data (metallic-roughness, normals, occlusion): linear
   - `nearest: bool` -- it is drawn with a nearest filter: a resampling to its class keeps the texels (else bilinear)
+
+- **`enum TexelFormat`**
+  (GAME2 wave 3a) how the texels of TextureLevels are stored
+  - `Rgba8` -- 4 bytes a texel: r g b a, straight alpha
+  - `Bc7` -- BC7 blocks: 16 bytes for 4 x 4 texels (a level under 4 texels a side: one block)
+
+- **`struct TextureLevels<'a>`**
+  (GAME2 wave 3a) a texture with every mip level given (Renderer::add_texture_levels; a KTX2 file's levels): a square of a
+  class's size (128, 256, 512, 1024 or 2048), level k (size >> k) texels a side down to 1 x 1, rows from the top (BC7:
+  rows of blocks)
+  - `size: u32`
+  - `format: TexelFormat`
+  - `srgb: bool` -- colour (sRGB) or data (linear), as TextureData::srgb
+  - `levels: &'a [&'a [u8]]`
+
+**`impl TextureLevels<'_>`**
+
+- **`fn level_bytes(size: u32, k: u32, format: TexelFormat) -> usize`**
+  the bytes level k of a texture of `size` texels takes in `format`
+- **`fn level_count(size: u32) -> u32`**
+  the levels a texture of `size` has (1 x 1 the last)
+
+- **`fn bc7_to_rgba(blocks: &[u8], n: u32) -> Option<Vec<u8>>`**
+  (GAME2 wave 3a) BC7 blocks of an n x n level as RGBA8 texels (img_dds's decoder; BC7 decodes exactly as the GPU's);
+  None when the blocks are too few
+
+- **`fn rgba_to_bc7(rgba: &[u8], n: u32, quality: u32) -> Option<Vec<u8>>`**
+  (GAME2 wave 3a) RGBA8 texels of an n x n level as BC7 blocks (img_dds's encoder at `quality`: img_dds::BCQ_FAST, BCQ_NORMAL
+  or BCQ_SLOW; block rows on plat's thread pool), None when the texels are too few
 
 - **`struct TextureId(pub u32)`**
   a texture of a Renderer.  (G7f) As MeshId: a place and how often it was used before (Renderer::remove_texture)
@@ -25509,15 +26445,24 @@ Document on the GPU (render3d::gltf); a CAD or game tool can read the same witho
   doc.lights_of(scene) -> Vec<LightRef>         (G5c) each node's KHR_lights_punctual light with its world matrix
   gltf::decompose(&matrix) -> Trs               translation, rotation, scale (a mirror: x negative), shear
   gltf::write_document(&doc) -> Result<Vec<u8>>   (G7g) a Document as a .glb: meshes, materials by their factors,
-       nodes, scenes; load reads the same Document back (textures, images and lights: Unsupported)
+       nodes, scenes; load reads the same Document back (textures, images, lights, skins, animations: Unsupported)
+  doc.skins, doc.animations, doc.morphs, doc.rigs   (G7i, rig.rs) skins (joints, inverse bind matrices, the
+       skeleton root), animations (samplers with their key times and values, channels on a node's translation,
+       rotation, scale or morph weights, STEP / LINEAR / CUBICSPLINE), morph targets (read, not applied), the
+       nodes' skins and weights; doc.animation_error says why they were left out
 
 Files are untrusted input: every index, offset, length and count is checked, sizes and counts are limited
 (Limits), and a file that breaks a rule is an Err, never a panic.  A file whose extensionsRequired names
 anything but KHR_lights_punctual (Draco, meshopt, KTX2 / basisu, quantization, texture transforms, ...) is
-Error::Unsupported; other extensions and what this model has no place for (animations, skins, cameras,
-tangents, colours, further uv sets) are ignored.  KHR_lights_punctual (G5c) is read as untrusted as the rest:
-types, colours, intensities, ranges and cone angles checked, the lights limited.  URIs that leave the file's
-folder (absolute paths, "..", a scheme) are refused before the closure sees them.
+Error::Unsupported; other extensions and what this model has no place for (cameras, tangents, colours, further
+uv sets) are ignored.  (GAME2 wave 2a) JOINTS_n and WEIGHTS_n are read with the skins (Document::vertex_skins).  KHR_lights_punctual (G5c) is read as
+untrusted as the rest: types, colours, intensities, ranges and cone angles checked, the lights limited.  URIs
+that leave the file's folder (absolute paths, "..", a scheme) are refused before the closure sees them.
+
+(G7i) Skins, animations and morph targets are read as strictly as the rest, but apart: a file whose skins,
+animations or morph targets break a rule (or Limits::animation_values) loads as it did before they were read,
+with all four lists empty, Document::animation_error the error and a note -- what loaded before G7i still loads
+to the same meshes, materials, nodes and scenes.
 ```
 
 ### `gltf` crate root
@@ -25547,6 +26492,9 @@ folder (absolute paths, "..", a scheme) are refused before the closure sees them
   - `image_pixels: u64` -- pixels of one image, bytes of all decoded images (4 per pixel)
   - `image_bytes: u64`
   - `lights: usize` -- (G5c) lights of KHR_lights_punctual
+  - `animation_values: u64` -- (G7i) numbers of skins, animations and morph targets together: the key times and values of every animation
+    sampler, 16 per inverse bind matrix, 3 per vertex of a morph target's positions and normals (an accessor
+    read twice counts twice); over it the four lists stay empty (Document::animation_error)
 
 **`impl Limits`**
 
@@ -25565,6 +26513,16 @@ folder (absolute paths, "..", a scheme) are refused before the closure sees them
   - `scene: Option<usize>` -- the scene to show (the file's `scene`; else the first; None: no scenes, instances() takes every root)
   - `lights: Vec<Light>` -- (G5c) the lights of KHR_lights_punctual; nodes place them
   - `notes: Vec<String>` -- what was read but left out: points and lines, unused images, unknown attributes, ... (once each)
+  - `skins: Vec<Skin>` -- (G7i) the skins, in the file's order
+  - `animations: Vec<Animation>` -- (G7i) the animations, in the file's order
+  - `morphs: Vec<Morph>` -- (G7i) the morph targets of the meshes that have them (ascending mesh index)
+  - `rigs: Vec<NodeRig>` -- (G7i) the nodes with a skin or morph weights of their own (ascending node index)
+  - `animation_error: Option<Error>` -- (G7i) why skins, animations and morph targets were left out (they broke a rule or a limit; the rest of the
+    file loaded): None when they were read, or the file has none
+  - `vertex_skins: Vec<VertexSkin>` -- (GAME2 wave 2a) the joints and weights of the primitives that have them (JOINTS_n, WEIGHTS_n; ascending mesh, then
+    primitive): read after the skins (left out when they are), checked against them
+  - `vertex_skin_error: Option<Error>` -- (GAME2 wave 2a) why the joints and weights were left out (they broke a rule or Limits::animation_values; the skins,
+    animations and morph targets loaded as before): None when they were read, or the file has none
 
 - **`struct Mesh`**
   a mesh: primitives with a material each
@@ -25708,6 +26666,11 @@ IDENTITY: [f64; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0 
 - **`fn lights_of(&self, scene: Option<usize>) -> Vec<LightRef>`**
   (G5c) the lights a scene places (KHR_lights_punctual), in the same order as instances()
 
+- **`fn load_without_images(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document>`**
+  (GAME2 foundation round, S35) as `load`, but no image is decoded: Image::width and height as its file says, rgba empty; for a program that has
+  its textures elsewhere (compressed for the GPU beside the model) and would decode them for nothing.  A file `load` refuses for an
+  image's content may be read here
+
 - **`fn load(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document>`**
   read a .glb or a .gltf (by its first bytes); `files` gives the bytes of a relative URI the file names
 
@@ -25748,6 +26711,140 @@ IDENTITY: [f64; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0 
 
 - **`fn decompose(m: &[f64; 16]) -> Trs`**
 
+### `gltf/rig.rs`
+
+Source: [`lib/gltf/rig.rs`](../lib/gltf/rig.rs)
+
+```text
+rig -- (G7i) skins, animations and morph targets of a glTF file: read as strictly as the rest (every index, count
+and number checked, the values limited by Limits::animation_values before they are allocated), but apart from it:
+read.rs keeps the Document it read before G7i when this part fails, with the error in Document::animation_error.
+
+  Skin          joints (nodes, each once), one inverse bind matrix per joint (the identity without the accessor),
+                the skeleton root (a joint or an ancestor of every joint)
+  Animation     samplers (key times: finite, 0 or more, strictly increasing; values as the file holds them,
+                normalized integers of rotations and weights as glTF maps them to -1 ..= 1 / 0 ..= 1) and channels
+                (a node's translation, rotation, scale or morph weights; one channel per node and path)
+  Morph         a mesh's morph targets per primitive (positions and normals per vertex of Primitive, so flat
+                normals' split vertices too), its default weights; read, not applied
+  NodeRig       a node's skin and its own morph weights
+  VertexSkin    (GAME2 wave 2a) a primitive's JOINTS_n and WEIGHTS_n: four joints and weights per vertex and set (sets 0,
+                1, ... up to SKIN_SETS_MAX, as the file has them), the joints checked against the skin of every node that
+                draws the mesh, the weights not negative and normalised over all sets of a vertex; read after the rest of
+                this part (read_vertex_skins) and apart from it: when they break a rule, Document::vertex_skin_error says so
+                and the skins, animations and morph targets stay as they were read before wave 2a
+
+The sampler's values are not changed (no normalising of rotations): what the file says, read back exactly.
+```
+
+- **`struct Skin`**
+  (G7i) a skin: the joints a skinned mesh hangs on
+  - `name: String`
+  - `joints: Vec<usize>` -- the joints: nodes of the file, each once
+  - `inverse_bind: Vec<[f64; 16]>` -- one per joint: the inverse of the joint's world matrix when the mesh was bound to it, column-major (the
+    identity where the file has none)
+  - `skeleton: Option<usize>` -- the file's skeleton root: a joint, or an ancestor of every joint
+
+- **`enum AnimPath`**
+  (G7i) what a channel moves
+  - `Translation` -- the node's translation (3 numbers per value)
+  - `Rotation` -- its rotation, a quaternion x, y, z, w (4)
+  - `Scale` -- its scale (3)
+  - `Weights` -- the morph weights of its mesh (one per target)
+
+- **`enum Interpolation`**
+  (G7i) how a sampler fills the time between two keys (glTF's Appendix "Interpolation")
+  - `Step` -- the value of the key before
+  - `Linear` -- straight; rotations by spherical linear interpolation
+  - `CubicSpline` -- a cubic Hermite spline with an in-tangent and an out-tangent per key
+
+- **`struct AnimSampler`**
+  (G7i) the keys of an animation: times and values
+  - `interpolation: Interpolation`
+  - `times: Vec<f32>` -- the key times in seconds: finite, 0 or more, strictly increasing
+  - `values: Vec<f32>` -- the values, `width` numbers each: per key one value, with CubicSpline three (in-tangent, value, out-tangent);
+    a sampler of morph weights has one value per target and key (per key: target 0, 1, ...)
+  - `width: usize` -- numbers per value: 3 (VEC3), 4 (VEC4), 1 (SCALAR)
+
+**`impl AnimSampler`**
+
+- **`fn keys(&self) -> usize`**
+  the number of keys
+- **`fn end(&self) -> f32`**
+  the last key time (0 without keys)
+
+- **`struct Channel`**
+  (G7i) a channel: which sampler moves what of which node
+  - `sampler: usize` -- the sampler of the same animation
+  - `node: Option<usize>` -- the node it moves; None: the file names none (an extension's target), it moves nothing
+  - `path: AnimPath`
+
+- **`struct Animation`**
+  (G7i) an animation: channels driven by samplers
+  - `name: String`
+  - `channels: Vec<Channel>`
+  - `samplers: Vec<AnimSampler>`
+
+**`impl Animation`**
+
+- **`fn duration(&self) -> f32`**
+  how long it runs: the latest key time of its samplers (glTF starts every animation at 0)
+
+- **`struct MorphTarget`**
+  (G7i) what a morph target adds to the vertices of one primitive (empty: nothing to that attribute)
+  - `positions: Vec<[f32; 3]>` -- one displacement per vertex of the Primitive
+  - `normals: Vec<[f32; 3]>` -- one normal displacement per vertex of the Primitive
+
+- **`struct Morph`**
+  (G7i) the morph targets of a mesh: read, not applied (render3d draws the base shape)
+  - `mesh: usize`
+  - `weights: Vec<f32>` -- the mesh's default weights, one per target (zeros where the file has none)
+  - `targets: Vec<Vec<MorphTarget>>` -- per primitive of Mesh::primitives (in its order), per target
+
+- **`struct NodeRig`**
+  (G7i) a node's part in skinning and morphing
+  - `node: usize`
+  - `skin: Option<usize>` -- the skin its mesh is bound to
+  - `weights: Vec<f32>` -- its own morph weights (empty: the mesh's)
+
+**`impl Document`**
+
+- **`fn skin_of(&self, node: usize) -> Option<usize>`**
+  (G7i) the skin of a node's mesh
+- **`fn rig_of(&self, node: usize) -> Option<&NodeRig>`**
+  (G7i) a node's skin and morph weights, if it has either
+- **`fn morph_of(&self, mesh: usize) -> Option<&Morph>`**
+  (G7i) a mesh's morph targets, if it has some
+
+```rust
+/// (GAME2 wave 2a) the most sets of joints and weights (JOINTS_0 .. JOINTS_3) a primitive may have: 16 joints per vertex
+SKIN_SETS_MAX: usize = 4
+```
+
+- **`struct VertexSkin`**
+  (GAME2 wave 2a) the joints and weights of a primitive's vertices (JOINTS_n and WEIGHTS_n), for skinning (render3d's skinned
+  meshes take the four strongest: strongest)
+  - `mesh: usize`
+  - `primitive: usize` -- its place in Mesh::primitives
+  - `sets: usize` -- the sets of four (JOINTS_0 with WEIGHTS_0, then \_1, ...): 1 ..= SKIN_SETS_MAX
+  - `joints: Vec<[u16; 4]>` -- per vertex of the Primitive and set four joints, places in the joints of the skin of the node that draws it: vertex
+    v's set k at v \* sets + k (flat normals' split vertices have their file vertex's)
+  - `weights: Vec<[f32; 4]>` -- their weights, not negative, normalised: a vertex's weights over all its sets sum to 1 (to f32's rounding)
+
+**`impl VertexSkin`**
+
+- **`fn vertices(&self) -> usize`**
+  the vertices (of the Primitive)
+- **`fn strongest(&self, v: usize) -> ([u16; 4], [f32; 4])`**
+  a vertex's four strongest joints with their weights, normalised again to sum to 1: what a skinned mesh of four joints
+  per vertex draws.  A joint named twice counts with the sum of its weights; the stronger first, of equal ones the
+  lower joint; places beyond the joints that have weight hold joint 0 with weight 0
+
+**`impl Document`**
+
+- **`fn vertex_skin(&self, mesh: usize, primitive: usize) -> Option<&VertexSkin>`**
+  (GAME2 wave 2a) the joints and weights of a primitive (mesh, its place in Mesh::primitives), if it has them
+
 ### `gltf/write.rs`
 
 Source: [`lib/gltf/write.rs`](../lib/gltf/write.rs)
@@ -25756,8 +26853,8 @@ Source: [`lib/gltf/write.rs`](../lib/gltf/write.rs)
 write -- a Document as a .glb (G7g): meshes with positions, normals and one uv set, materials by their
 factors, nodes with their local transforms, scenes.  What load reads back is the same Document (the
 numbers are written as the shortest text that parses to the same value).  Not written: textures,
-images and samplers, lights; a Document with any of them is Error::Unsupported rather than written
-without them.
+images and samplers, lights, (G7i) skins, animations and morph targets; a Document with any of them is
+Error::Unsupported rather than written without them.
 ```
 
 - **`fn write_document(doc: &Document) -> Result<Vec<u8>>`**
@@ -25766,7 +26863,8 @@ without them.
   children, the local matrix unless it is the identity), scenes and the default scene; `asset.generator`
   is the document's.  Err(Invalid) for arrays that do not fit (an index out of range, normals or UV of
   another length, a number that is not finite, a reference to a mesh, material or node that is not
-  there), Err(Unsupported) for textures, images or lights, which this writer leaves to later.
+  there), Err(Unsupported) for textures, images or lights, and (G7i) skins, animations or morph targets, which this
+  writer leaves to later.
 
 ## shader
 
@@ -28814,7 +29912,10 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
 
   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
            std_start() (feature std: the start of a program with std, from its fn main),
-           write_stdout / write_stderr, time_us(), sleep_ms(ms), date()
+           write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
+           counted; on Android time_us where the kernel has no CLOCK_BOOTTIME, sleep not
+           counted then; in the browser the page's clock: from the page's time origin, no
+           promise about sleep), sleep_ms(ms), date()
   environment: env(name) (= getenv), setenv(name, Some / None), config_dir(), temp_dir(), cwd()
   folders: user_dir(DIR_DOCUMENTS ..) (desktop, documents, downloads, pictures, music,
            videos: Known Folders / XDG user dirs), log_dir()                  (dirs.rs)
@@ -28869,6 +29970,8 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
            sounds (WASAPI, PulseAudio protocol, WebAudio, AAudio)               (audio.rs)
   screen:  monitors() (rect, work area, dpi, refresh, primary; SET_MONITORS), pick_start (a
            pixel's colour anywhere), capture_start (pictures of the screen)  (screen.rs)
+  frameclock: refresh_clock() (when the display takes its pictures: Windows), precise_wait(on)
+           (the window loop's waits end on time)                            (frameclock.rs)
   hotkey:  hotkey_register / hotkey_unregister / hotkey_take: global shortcuts (RegisterHotKey,
            XGrabKey, the GlobalShortcuts portal)                             (hotkey.rs)
   threads: thread_spawn(stack, f) -> Thread (join), thread_yield(), Sem (post / wait),
@@ -29367,8 +30470,10 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
             (netd keeps them, names go through getaddrinfo)
   TcpListener::bind(&addr) / accept() / accept_timeout(ms) / local_addr()
   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
-            set_read_timeout / set_write_timeout (ms, None = block), set_nodelay,
-            shutdown_write, peer_addr / local_addr, wait_readable(ms)
+            set_read_timeout / set_write_timeout (ms, None = block), set_write_deadline (the end
+            of all writes), set_nodelay,
+            shutdown_write, peer_addr / local_addr, wait_readable(ms), write_now(buf)
+            (what the send buffer takes at once, perhaps nothing)
   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
             (the answers a socket net.listen allows may send without net.connect, AnswerSet);
             bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
@@ -29549,6 +30654,12 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 
 - **`struct TcpStream`**
 
+- **`fn send_gate_check() -> Option<(bool, bool)>`**
+  (coretest) SendGate's end: a send held, one waiting with an end and one without; the lock is
+  held past that end while the gate comes free, so the first wakes to a free gate after its end.
+  -> (the one with the end ran, the one without ran); right: (false, true).  None: the two did
+  not come to wait in time.  Not API
+
 **`impl TcpStream`**
 
 - **`fn connect(addr: &SocketAddr, timeout_ms: u32) -> NetResult<TcpStream>`**
@@ -29558,6 +30669,17 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 - **`fn set_read_timeout(&self, ms: Option<u32>)`**
   read timeout in ms for every read (None: block)
 - **`fn set_write_timeout(&self, ms: Option<u32>)`**
+  write timeout in ms (None: block): how long a write waits for room in the send buffer.  It
+  bounds each wait, not the whole write: a write takes what fits and returns that count, so
+  write_all waits anew after each part -- a slow peer that keeps reading gets everything, one
+  that stops reading ends it with TimedOut
+- **`fn set_write_deadline(&self, by: Option<u64>)`**
+  when every write has ended (time_us; None: no such end), beside the write timeout: a write that
+  waits for room ends there with TimedOut, and past it none begins -- so write_all keeps to it as
+  a whole, however steadily a slow peer reads.  write, write_all and write_now keep to it;
+  write_all_by has a deadline of its own in its place (None: none, whatever this one is)
+- **`fn write_deadline(&self) -> Option<u64>`**
+  set_write_deadline's as it is now
 - **`fn set_nodelay(&self, on: bool) -> NetResult<()>`**
 - **`fn set_keepalive(&self, on: bool) -> NetResult<()>`**
 - **`fn peer_uid(&self) -> Option<u32>`**
@@ -29569,9 +30691,20 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 - **`fn read_exact(&self, buf: &mut [u8]) -> NetResult<()>`**
   exactly buf.len() bytes (NetErrorKind::Eof if the peer closes first)
 - **`fn write(&self, buf: &[u8]) -> NetResult<usize>`**
-- **`fn write_all(&self, mut buf: &[u8]) -> NetResult<()>`**
+  up to buf.len() bytes.  Without a write timeout the send blocks until the socket took all of
+  buf; with one (set_write_timeout), or a deadline (set_write_deadline), it takes what fits once
+  there is room within them -- perhaps a part -- and never waits longer (TimedOut when no room
+  came), also beside other threads' writes on the same stream
+- **`fn write_all(&self, buf: &[u8]) -> NetResult<()>`**
+- **`fn write_all_by(&self, mut buf: &[u8], by: Option<u64>) -> NetResult<()>`**
+  write_all with a deadline of its own (time_us; None: none) in place of set_write_deadline's: another
+  thread that sets or takes off that one meanwhile changes the writes after this one alone
 - **`fn wait_readable(&self, ms: u32) -> NetResult<bool>`**
   whether data (or the end) is waiting, within `ms`
+- **`fn write_now(&self, buf: &[u8]) -> NetResult<usize>`**
+  as much of buf as the send buffer takes at once -> how much that is, 0 for nothing: it never waits,
+  whatever the write timeout is (0 as well while another thread's blocking write holds the socket,
+  and past set_write_deadline's end)
 - **`fn shutdown_write(&self) -> NetResult<()>`**
   no more writes from this side (the peer reads the end)
 - **`fn peer_addr(&self) -> NetResult<SocketAddr>`**
@@ -29609,7 +30742,9 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 - **`fn bind(addr: &SocketAddr) -> NetResult<UdpSocket>`**
   a socket on addr; a fixed port needs net.listen, port 0 (a client's) does not.  A socket whose address
   net.listen allows (a fixed port through the check, port 0 when a rule covers it: checked quietly) may answer
-  the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket)
+  the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket).  A
+  client's IPv6 socket (the unspecified address, port 0) is dual-stack on every target, as Linux and Apple
+  make it by default: it reaches IPv4 addresses too (IPv4-mapped), Windows' too
 - **`fn bind_shared(addr: &SocketAddr) -> NetResult<UdpSocket>`**
   a socket on addr that shares its port with other sockets and programs (SO_REUSEADDR; on Apple SO_REUSEPORT
   too), as a multicast group's well-known port needs (mDNS 5353, which Avahi or mDNSResponder and other programs
@@ -32801,8 +33936,9 @@ followed through IMMNotificationClient (win_audio.rs); Linux the PulseAudio nati
 default device itself (linux_audio.rs); the browser WebAudio, an AudioWorklet fed from a
 SharedArrayBuffer ring or posted buffers, started after a user gesture (State::Blocked
 before; web_audio.rs, web/audio.js); Android AAudio through the JNI host (android_audio.rs,
-android/bridge.c).  macOS and iOS have no backend yet.  No device or service:
-AudioError::Unavailable.
+android/bridge.c); macOS and iOS Core Audio's output unit (AUHAL on the default output device, RemoteIO with the
+app's audio session), its render callback on Core Audio's IO thread, a new default device followed by a listener
+(apple_audio.rs).  No device or service: AudioError::Unavailable.
 
 play() mixes into one stream of 48 kHz stereo that opens on demand and ends after 2 s of
 silence (each sound converted to 48 kHz once, while it plays).  System sounds: Windows the
@@ -32916,9 +34052,14 @@ SOUND_NOTIFY: u32 = 5
 - **`fn server_id(&self) -> u32`**
   (tests) the server's id of the stream: PulseAudio's sink input index (u32::MAX: none)
 - **`fn test_device_change(&self)`**
-  (tests) act as if the default device changed (Windows: reopen on the default device)
-  or the server went away (Linux: the connection is dropped and made anew); the stream
-  plays on, device_changes() counts it.  Elsewhere nothing happens.
+  (tests) act as if the default device changed (Windows: reopen on the default device;
+  macOS, iOS: the output unit made anew) or the server went away (Linux: the connection is
+  dropped and made anew); the stream plays on, device_changes() counts it.  Elsewhere
+  nothing happens.
+- **`fn renders(&self) -> u64`**
+  (tests) how often the platform asked this stream for frames: device callbacks (Android,
+  macOS, iOS), buffer top-ups (Windows, Linux), the browser worker's pumps; it stands
+  still while the device does not play (paused, stopped, at the end)
 
 - **`struct Sound`**
   decoded PCM: interleaved f32 samples (cheap to clone: shared)
@@ -32984,6 +34125,10 @@ SOUND_NOTIFY: u32 = 5
 - **`fn play_gains(s: &Sound, left: f32, right: f32) -> Result<Voice, AudioError>`**
   (G7b) play() with the gains of the left and the right channel from its first sample on (Voice::set_gains;
   lib/game's spatial audio starts a far sound quiet, not at full volume for a buffer)
+
+- **`fn mixer_state() -> Option<State>`**
+  (tests) the state of play()'s mixer stream: None before the first sound, Ended after
+  MIX_IDLE_MS of silence (the next play() opens a new stream)
 
 - **`fn play_file(path: &str) -> Result<Voice, AudioError>`**
   play a WAV or Ogg Vorbis file once (see play; without `audio.output` the file is not read)
@@ -33130,6 +34275,9 @@ screen -- the monitors, the colour of any pixel on the screen, pictures of the s
                                     units), dpi, refresh rate, the primary one first; when the
                                     set or one of them changes, E_SETTINGS with SET_MONITORS
   monitor_at(x, y) -> Option<Monitor>   the monitor holding a desktop point, else the primary
+  test_monitor() / test_place(dx, dy)   (test aids) the monitor jfgui_TEST_MONITOR names and a
+                                    test window's place on it: real windows of the test suite
+                                    open there instead of on the primary monitor
   pick_available() -> bool          the user can pick a colour outside the app's windows here
   pick_start() -> Result<(), ScreenError>   the user clicks a pixel anywhere on the screen (Esc
                                     or a right click cancels); the answer is ScreenEvent::Color
@@ -33209,6 +34357,17 @@ before CGWindowListCreateImage), which need the user's screen recording right fo
 - **`fn monitor_at(x: i32, y: i32) -> Option<Monitor>`**
   the monitor holding the desktop point x, y, else the primary one
 
+- **`fn test_monitor() -> Option<Monitor>`**
+  (test aid) the monitor jfgui_TEST_MONITOR names, where tests put their real windows instead
+  of the primary monitor (`build_rs.py test` passes the variable on): a monitor's name, on
+  Windows also "N" for "\\\\.\\DISPLAYN" (the system's own numbers; elsewhere no numbering matches
+  the user's -- WSLg's outputs are rdp-0, rdp-3, ...); None when unset, empty, "0" or no such
+  monitor is connected
+
+- **`fn test_place(dx: i32, dy: i32) -> (i32, i32)`**
+  (test aid) the place of a test window: dx, dy from the top left of test_monitor()'s work area
+  (desktop units); without one dx, dy themselves, as before the variable
+
 - **`fn pick_available() -> bool`**
   whether the user can pick a colour anywhere on the screen here
 
@@ -33230,6 +34389,25 @@ before CGWindowListCreateImage), which need the user's screen recording right fo
 
 - **`fn shot_pixel(s: &Shot, x: i32, y: i32) -> Option<u32>`**
   the pixel 0xRRGGBB at x, y of a shot's B, G, R, x rows (None outside)
+
+### `plat/frameclock.rs`
+
+Source: [`lib/plat/frameclock.rs`](../lib/plat/frameclock.rs)
+
+- **`struct RefreshClock`**
+  (GAME2 wave 5) when the display takes its pictures (refresh_clock)
+  - `period_us: f64` -- a refresh takes this long (microseconds)
+  - `at_us: u64` -- the moment of one refresh, the last before the call or near it (`time_us`)
+
+- **`fn precise_wait(on: bool)`**
+  (GAME2 wave 5) the window loop's waits end on time (false at first); see the module
+
+- **`fn precise_wait_on() -> bool`**
+  whether precise_wait is on
+
+- **`fn refresh_clock() -> Option<RefreshClock>`**
+  (GAME2 wave 5) the display's clock as the compositor has it (the primary display's, or the fastest's, as Windows sees fit); see
+  the module
 
 ### `plat/hotkey.rs`
 
@@ -34918,6 +36096,10 @@ threads, wake-up: win_thread.rs; the user32/gdi32 windows: win_api.rs)
 
 - **`fn time_us() -> u64`**
 
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept or hibernated included (GetTickCount64:
+  milliseconds of the interrupt time, which goes on asleep)
+
 - **`fn sleep_ms(ms: u32)`**
 
 - **`fn to_wide(s: &str) -> Vec<u16>`**
@@ -34941,7 +36123,8 @@ wait, presentation, cursors                                     [src/plat/win/wi
        a window owned by window `owner`: WS_POPUP | WS_CAPTION | WS_SYSMENU (+ WS_THICKFRAME
        with PWF_RESIZABLE), WS_EX_TOOLWINDOW for PWF_TOOL (no taskbar button, not in
        Alt+Tab), WS_EX_NOACTIVATE for PWF_NOACTIVATE.  Created hidden; x, y = client origin
-       (PW_DEFAULT: system default / owner client origin + 32 px).  Without PWF_SYSFRAME the
+       (PW_DEFAULT: system default / owner client origin + 32 px; with jfgui_TEST_MONITOR a
+       top-level window opens on that monitor, screen.rs test_monitor).  Without PWF_SYSFRAME the
        caption is removed (the library draws the frame; DWM keeps shadow and corners).
   win_destroy(w)                    win_show(w, PWS_HIDE / SHOW / SHOWNA)
   win_activate(w)                   win_enable(w, on)
@@ -35822,7 +37005,8 @@ win_screen -- (screen.rs) the monitors, pictures of the screen and the colour pi
   capture_start(rect)          BitBlt (SRCCOPY | CAPTUREBLT) from the screen DC into a top-down
                                32-bit DIB section, answered at once (ScreenEvent::Shot)
   pick_start(test)             a frozen picture of the virtual desktop in a topmost window over
-                               all monitors, a magnifier (9 x 9 pixels) beside the pointer with
+                               all monitors (jfgui_TEST_MONITOR: over that one, not activated),
+                               a magnifier (9 x 9 pixels) beside the pointer with
                                the colour and its hex value; a left click, Enter or Space takes
                                the pixel under the pointer, the arrows move the pointer by one
                                pixel (Shift: ten), Esc / a right click cancels.  test = Some(x,
@@ -36323,6 +37507,10 @@ information: linux_thread.rs; windows: linux_disp.rs (Wayland / X11 backends).
 ```
 
 - **`fn time_us() -> u64`**
+
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept included (CLOCK_BOOTTIME; time_us's
+  CLOCK_MONOTONIC stands still while it sleeps)
 
 - **`fn unix_time_ns() -> i64`**
   wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (CLOCK_REALTIME)
@@ -37489,6 +38677,10 @@ _NSGetEnviron, so a program with std reads the same.
 
 - **`fn time_us() -> u64`**
   monotonic time in microseconds (CLOCK_MONOTONIC)
+
+- **`fn boot_time_us() -> u64`**
+  microseconds since boot, the time the machine slept included: Darwin's CLOCK_MONOTONIC goes
+  on while it sleeps (CLOCK_UPTIME_RAW would not), so this is time_us
 
 - **`fn unix_time_ns() -> i64`**
   wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (CLOCK_REALTIME)
@@ -38770,6 +39962,16 @@ REQUEST_UNSAVED: u32 = 22
 
 - **`fn unix_time_ns() -> i64`**
   (Android) wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (Bionic's CLOCK_REALTIME)
+
+- **`fn boot_time_us() -> u64`**
+  (Android) microseconds since boot, the time the device slept included (Bionic's
+  CLOCK_BOOTTIME; time_us's monotonic clock stands still in deep sleep).  Where Bionic refuses
+  CLOCK_BOOTTIME (a kernel before 2.6.39, older than any Android this runs on) it is time_us,
+  and the sleep is not counted: a caller that needs the sleep in a limit of time keeps the
+  wall clock beside it (cas's lock does).
+
+- **`fn boot_time_us() -> u64`**
+  (browser) the host's performance clock, as time_us: a page has no clock of the machine's sleep
 
 - **`fn unix_time_ns() -> i64`**
   Wall-clock time from the host calendar: nanoseconds since 1970-01-01 00:00 UTC.
@@ -43834,6 +45036,8 @@ crypto -- the primitives BackupCraft (and anything else) builds on, in plain Rus
   eappwd    the sums of EAP-PWD on P-256: pwe, commit, shared, confirm, keys  (RFC 5931)
   mlkem     ML-KEM-512 / 768 / 1024: keygen from a 64-byte seed, encaps, decaps with implicit
             rejection, in constant time                                    (FIPS 203)
+  blowfish  Blowfish, bcrypt_pbkdf (OpenSSH's encrypted key files only; not constant time:
+            S-box lookups)                                    (Schneier 1993, OpenBSD 2013)
 
 No randomness here: callers pass random bytes in (plat::fill_random on Windows, Linux, Apple
 and Android; in the browser the page's crypto.getRandomValues), so everything is
@@ -44109,6 +45313,45 @@ merged by the number of finished chunks.  Portable code (no SIMD).
 
 - **`fn derive_key(context: &str, material: &[u8]) -> [u8; 32]`**
   a 32-byte key derived from key material for a context string
+
+### `crypto/blowfish.rs`
+
+Source: [`lib/crypto/blowfish.rs`](../lib/crypto/blowfish.rs)
+
+```text
+blowfish -- Blowfish (Schneier, 1993) and OpenBSD's bcrypt_pbkdf (2013): the key derivation of
+OpenSSH's encrypted private keys ("openssh-key-v1" with kdfname "bcrypt")
+
+  Blowfish::new(key) -> Option<Blowfish>      a key of 1 to 72 bytes (the cipher's own limit is
+                                              56; bcrypt takes 72, as OpenBSD's does)
+  bf.encrypt_block(&mut [u8; 8]) / decrypt_block   one block, its halves big-endian
+  bcrypt_pbkdf(password, salt, rounds, out) -> bool   OpenBSD's bcrypt_pbkdf, as ssh-keygen
+                                              uses it: false for an empty password or salt, no
+                                              rounds, or more than 1024 bytes of output
+
+Not constant time: Blowfish looks its S-boxes up by key- and data-dependent indices, so a
+process sharing the cache can learn about them.  Here it serves bcrypt_pbkdf on a passphrase
+typed on this machine (OpenSSH's key files); it is not meant for data that crosses a network.
+The initial P-array and S-boxes are the hexadecimal digits of pi's fraction.
+```
+
+- **`struct Blowfish`**
+  a Blowfish key schedule
+
+**`impl Blowfish`**
+
+- **`fn new(key: &[u8]) -> Option<Blowfish>`**
+  the schedule of a key of 1 to 72 bytes -> None for another length
+- **`fn encrypt_block(&self, block: &mut [u8; 8])`**
+  encrypts one block in place
+- **`fn decrypt_block(&self, block: &mut [u8; 8])`**
+  decrypts one block in place
+
+- **`fn bcrypt_pbkdf(password: &[u8], salt: &[u8], rounds: u32, out: &mut [u8]) -> bool`**
+  OpenBSD's bcrypt_pbkdf: `out` filled from the password and the salt with `rounds` rounds of
+  bcrypt_hash per 32-byte block, the blocks' bytes interleaved over `out` (not PBKDF2's order)
+  -> false (out untouched) for an empty password or salt, no rounds, an empty `out` or one
+  longer than 1024 bytes, or a salt over 1 MiB
 
 ### `crypto/bn.rs`
 
@@ -46873,35 +48116,54 @@ window and 4 MiB; the tables move with it.
 
 ```text
 datastore -- an embedded, crash-safe store for one server process: collections of JSON
-records (id -> value) kept in memory, made durable by a write-ahead log and snapshots, plus
-append-only journals for logs that grow without bound (audit, session logs)
+records (id -> value) in a page file on the disk, larger than memory if need be, made durable
+by a write-ahead log, with secondary indexes that are stored too; plus append-only journals
+for logs that grow without bound (audit, session logs)
 
   Store::open(dir) / open_with(dir, Options) -> Result<Store, StoreError>
-  get(coll, id) / list(coll) / count(coll) / ids(coll)          (clones of the values)
-  write(|tx| { tx.put(coll, id, v); tx.delete(coll, id); }) -> Result<seq>
+  get(coll, id) / list(coll) / count(coll) / ids(coll) / filter / scan   (copies of the values)
+  write(|view, tx| { view.get(..)?; tx.put(coll, id, v); tx.delete(coll, id); Ok(()) }) -> Result<seq>
   update(coll, id, |v| ...)                                     read-modify-write in one txn
-  compact()                                                     snapshot now
+  compact() / vacuum() / check()                                checkpoint now / rewrite the
+                                page file compactly / read the pages of the current trees,
+                                both meta slots and the free list from the disk (not the
+                                pages only the checkpoint before still holds)
   add_index(coll, name, Index::field("owner").unique()) / find / find_one / range
-                                secondary indexes in memory (index.rs), unique ones refuse a
-                                transaction that breaks them (StoreError::Conflict)
+                                secondary indexes (index.rs), stored; unique ones refuse a
+                                transaction that breaks them (StoreError::Conflict) -- an
+                                Index::by once add_index added it again after an open
   Store::open_encrypted(dir, opts, &key) / rekey(Some(&key) | None)   encryption at rest
-                                (seal.rs): snapshots and log sealed, rekey encrypts, changes
-                                the key or decrypts
+                                (seal.rs): pages and log sealed, rekey encrypts, changes the
+                                key or decrypts
   Journal::open(dir, durable) / open_encrypted(dir, durable, &key) / append(name, yyyymm,
        &value) / tail(name, n) / read_month(name, yyyymm) / rekey
 
-Files in `dir`: LOCK, snap-<seq>.bcs, wal-<first seq>.log; journal/<name>/<yyyymm>.jl.
-  snapshot: "BCS1" seq:u64 | colls:u32 | per collection name, records:u32 | per record id,
-            JSON | BLAKE3 of everything before (32 bytes); encrypted: "BCE1" (seal.rs)
-  WAL frame: "BCW1" len:u32 seq:u64 payload BLAKE3(len ‖ seq ‖ payload)[..16]; the payload is
-            a JSON array of ["put", coll, id, value] / ["del", coll, id]; encrypted: "BCW2"
-            and the payload sealed (seal.rs)
-A transaction is one frame, written and fsynced before it becomes visible.  Opening loads the
-newest valid snapshot and replays the frames after it.  A torn frame at the very end (a crash
-during a write) is cut off; a damaged frame with intact data behind it stops the open with
-StoreError::Corrupt unless Options::repair is set (then the log is cut there).  An encrypted
-store always has a snapshot (one at seq 0 when it is new): its key id names the key.  A store
-opened with the wrong key, or one of the other kind, is StoreError::Key, never repaired.
+Files in `dir`: LOCK, data.jfs (page.rs, btree.rs), wal.log (wal.rs); journal/<name>/<yyyymm>.jl.
+  data.jfs   pages of 4 KiB: two meta slots, then B+ trees -- the catalog (a collection ->
+             its tree and count, an index -> its tree and definition), a tree per collection
+             (id -> the record's JSON) and one per index (index.rs) -- and the free list
+  wal.log    a frame per transaction since the last checkpoint: its records' JSON
+A transaction is one frame, written and fsynced (unless Options::durable is off) before it
+becomes visible; its changes also go into the overlay (per collection: id -> JSON or deleted, the count's change, the indexes'
+entries).  When the log outgrows Options::snapshot_bytes, a checkpoint writes the overlay into
+the trees by copy-on-write -- new pages only, the meta page last, into the other slot -- and
+empties the log.  Opening reads the meta page and replays the frames after its seq.  A frame
+at the very end that is incomplete, or whose magic or checksum is wrong, is cut off: a write a crash tore -- or
+damage to the last confirmed transaction, which looks the same when no intact frame follows it;
+Options::repair is not asked, Recovery::truncated_bytes is the only sign.  Every other damage stops
+the open with StoreError::Corrupt unless Options::repair is set (then the log is cut there): a frame
+with an intact one behind it, and, also at the very end, one no torn write leaves -- a length over
+64 MiB, or a checksum that holds over a payload that does not authenticate, is no transaction or
+does not follow the frame before.
+A store opened with the wrong key, or one of the other kind, is
+StoreError::Key, never repaired.  A page that does not match the check its pointer keeps is
+damage, found when it is read from the disk (one in the cache is not read again; check() empties
+the cache first): the readers of Store leave it out (Store::scan and the View stop with Corrupt
+instead), Store::damage names it and every later commit of this Store is refused; an open
+with repair saves what can be read, an open without it starts with no damage known until a
+read finds it again (legacy.rs converts the snapshots and logs of a store of 0.2 at its first
+open; 0.2 cannot read the result, so keep a copy of the folder from before that open to go
+back).
 ```
 
 ### `datastore` crate root
@@ -46912,8 +48174,12 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`enum StoreError`**
   - `Locked` -- another process holds the store
   - `Io(String)` -- reading or writing a file failed
-  - `Corrupt(String)` -- a damaged log frame with intact data behind it (open with repair to cut the log there)
-  - `TooLarge` -- a record or transaction over the size limits
+  - `Corrupt(String)` -- damage: a log frame with intact data behind it (open with repair to cut the log there),
+    a page or meta page that does not check out (open with repair to save what can be read)
+  - `TooLarge` -- a record or transaction over the size limits (a transaction: 64 MiB, 400 000 records,
+    4 000 000 JSON values, 64 MiB of index changes), an id over 1000 bytes, a name of a
+    collection or index over 255, the path or version of an index over 1000, an index key that
+    makes an entry over 1 KiB
   - `Conflict(String)` -- a transaction or a new index that would give two records the key of a unique index
   - `Key(String)` -- the store is encrypted and no key was given, it is not and one was, or it is sealed
     with another key
@@ -46922,16 +48188,49 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`type StoreResult<T> = Result<T, StoreError>`**
 
 - **`struct Options`**
-  - `snapshot_bytes: u64` -- write a snapshot (and start a new log) when the log grows beyond this
-  - `repair: bool` -- cut a damaged log at the damage instead of refusing to open
-  - `durable: bool` -- fsync every transaction (off only for tests and bulk imports)
+  - `snapshot_bytes: u64` -- write a checkpoint (the changes into the page file) and empty the log when the log grows
+    beyond this, or the index entries of the changes since the last one (held in memory).  It
+    is asked after a transaction, so it is no hard bound: one transaction may pass it, and a
+    checkpoint that fails before its meta page leaves the changes in memory for the next try.  One
+    that fails later -- the meta page, or the emptying of the log after it -- stops writes until
+    the store is opened again (writable() says so); the transactions are in the log or in the page
+    file by then, and the open finishes it
+  - `repair: bool` -- cut a damaged log at the damage instead of refusing to open, and save what can be read of
+    a damaged page file (damaged pages and the records on them are lost, a record that is no
+    JSON too).  A page file with
+    no valid meta page at all is kept as data.bad (data.bad.2, .3, ... when the name is
+    taken: nothing is overwritten; two empty slots with nothing behind them hold nothing to
+    keep) and the store
+    starts again from the log (so does one whose data.jfs is empty): after a checkpoint that
+    is the transactions since it only.  The one exception: a file of no more than its two
+    meta slots, nothing in them that claims more than the first generation and no wal.log in
+    the folder (a new store cut off while its first meta page was written: wal.log comes
+    after it) is made anew, without data.bad and also without repair.  A store of 0.2 is converted without what 0.3 cannot
+    hold (an id over 1000 bytes, a collection name over 255, a record over 16 MiB of JSON, over
+    1 000 000 JSON values or with over 200 000 in one array or object: only its logs can hold
+    such a record, 0.2 wrote no snapshot with one), named in
+    Recovery::repaired; the files of 0.2 it could not use whole (a damaged snapshot, a log cut
+    and the logs after it; all of them when it left records out, and when a converted store
+    starts again from the log while they are still there) are kept as &lt;name>.bad.
+    A repair that has to build the indexes anew (damage, or a catalog in doubt) holds the log's
+    changes in memory until it wrote the store anew, past snapshot_bytes if the log is larger:
+    no checkpoint may go into a damaged file (the open reads the log whole anyway).
+    Keep a copy of the folder before a repair -- and before the first open of a store of 0.2
+    with this version, which converts it: 0.2 cannot read the result, so going back needs
+    that copy
+  - `durable: bool` -- fsync every transaction and checkpoint (off only for tests and bulk imports)
+  - `cache_bytes: usize` -- the pages kept in memory, in bytes (at least 64 pages, about 256 KiB, also for 0)
 
 - **`struct Recovery`**
   what open() found
-  - `snapshot_seq: u64`
+  - `snapshot_seq: u64` -- the seq of the checkpoint the open started from
   - `frames_replayed: u64`
-  - `truncated_bytes: u64` -- bytes cut from the end of the log (a torn last write)
-  - `repaired: Option<String>` -- the damage that was cut away with Options::repair
+  - `truncated_bytes: u64` -- bytes cut from the end of the log, with and without Options::repair: a last frame that is
+    incomplete, or whose magic or checksum is wrong, as a crash tears it -- or as damage later leaves it, when it
+    may have been a confirmed transaction (nothing follows it that would tell the two apart)
+  - `repaired: Option<String>` -- the damage that was cut away with Options::repair (a record or an index as "collection"/"name",
+    quoted and escaped)
+  - `migrated: bool` -- the store was one of 0.2 (snapshots and logs) and is a page file now
 
 - **`struct Tx`**
   the changes of one transaction
@@ -46942,8 +48241,25 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`fn delete(&mut self, coll: &str, id: &str)`**
 - **`fn is_empty(&self) -> bool`**
 
-- **`type Data = BTreeMap<String, BTreeMap<String, Value>>`**
-  the records of every collection: collection -> id -> value
+- **`struct View<'a>`**
+  a view of the store inside a transaction (Store::write): the records as they are before it
+
+**`impl View<'_>`**
+
+- **`fn get(&self, coll: &str, id: &str) -> StoreResult<Option<Value>>`**
+- **`fn contains(&self, coll: &str, id: &str) -> StoreResult<bool>`**
+- **`fn count(&self, coll: &str) -> usize`**
+- **`fn ids(&self, coll: &str) -> StoreResult<Vec<String>>`**
+  the ids of a collection, in order
+- **`fn list(&self, coll: &str) -> StoreResult<Vec<(String, Value)>>`**
+  every record of a collection, ordered by id
+- **`fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()>`**
+  the records of a collection from `from` on, ordered by id; f(id, value) -> go on (it may
+  read through the view too)
+- **`fn find(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Vec<(String, Value)>>`**
+- **`fn find_one(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Option<(String, Value)>>`**
+- **`fn range(&self, coll: &str, index: &str, keys: impl RangeBounds<Key>, order: Order, limit: usize) -> StoreResult<Vec<(String, Value)>>`**
+- **`fn count_key(&self, coll: &str, index: &str, key: &Key) -> StoreResult<usize>`**
 
 - **`struct Store`**
   the store (share it between threads by reference or Arc)
@@ -46960,19 +48276,39 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
   whether the store is encrypted
 - **`fn recovery(&self) -> &Recovery`**
   what open() found and repaired
+- **`fn damage(&self) -> Option<String>`**
+  the damage a read found since this open (None: none); this Store refuses commits from
+  then on.  It is not stored: an open without repair starts with none known again, and a
+  commit that reads no damaged page goes through.  An I/O error of a read is no damage:
+  the readers that return a Result return it, get and contains give None and false, list,
+  filter and ids what they read before it
 - **`fn seq(&self) -> u64`**
-  the sequence number of the last transaction
+  the sequence number of the last transaction (add_index and drop_index take one too)
+- **`fn pages(&self) -> (u64, u64)`**
+  the page file: its pages (of 4 KiB) and how many of them are free
 - **`fn get(&self, coll: &str, id: &str) -> Option<Value>`**
+  one record (None also for one on a damaged page: see damage())
 - **`fn contains(&self, coll: &str, id: &str) -> bool`**
 - **`fn list(&self, coll: &str) -> Vec<(String, Value)>`**
-  every record of a collection, ordered by id
+  every record of a collection, ordered by id (in memory at once: scan goes through them)
 - **`fn filter(&self, coll: &str, mut f: impl FnMut(&str, &Value) -> bool) -> Vec<(String, Value)>`**
   the records for which `f` holds
 - **`fn ids(&self, coll: &str) -> Vec<String>`**
 - **`fn count(&self, coll: &str) -> usize`**
-- **`fn write<E: From<StoreError>>(&self, f: impl FnOnce(&Data, &mut Tx) -> Result<(), E>) -> Result<u64, E>`**
-  run a transaction: the changes `f` records become durable and visible together
-  (f sees the current data; nothing is written when it returns Err or records nothing)
+- **`fn scan(&self, coll: &str, from: Bound<&str>, f: impl FnMut(&str, &Value) -> bool) -> StoreResult<()>`**
+  the records of a collection from `from` on, ordered by id, without holding them all;
+  f(id, value) -> go on.  It reads a few hundred at a time and calls f
+  without the lock in between (f may use the store; a record a commit adds or changes
+  meanwhile may or may not be seen, each comes at most once).  Unlike list and filter it
+  does not leave out a damaged page: it stops with Corrupt there; f saw the records of the
+  chunks before, not those of the chunk that holds the page.  A chunk ends after the record
+  that passes 4 MiB of JSON (ids and the JSON text): up to 4 MiB and that last record (of up
+  to 16 MiB) at once -- as text.  In memory the values take more than their JSON (an array of
+  many nulls, say, takes several times its text)
+- **`fn write<E: From<StoreError>>(&self, f: impl FnOnce(&View<'_>, &mut Tx) -> Result<(), E>) -> Result<u64, E>`**
+  run a transaction: the changes `f` records become durable (synced, unless
+  Options::durable is off) and visible together (f sees the records as they are before it;
+  nothing is written when it returns Err or records nothing)
 - **`fn put(&self, coll: &str, id: &str, v: Value) -> StoreResult<u64>`**
   put one record
 - **`fn delete(&self, coll: &str, id: &str) -> StoreResult<u64>`**
@@ -46980,22 +48316,58 @@ opened with the wrong key, or one of the other kind, is StoreError::Key, never r
 - **`fn update(&self, coll: &str, id: &str, f: impl FnOnce(&mut Value)) -> StoreResult<Option<Value>>`**
   change one record in place (None: it does not exist)
 - **`fn compact(&self) -> StoreResult<()>`**
-  write a snapshot now and start a new log
+  write a checkpoint now: the changes into the page file, the log emptied
+- **`fn vacuum(&self) -> StoreResult<()>`**
+  write the page file anew without its free pages (data.new, then renamed onto data.jfs:
+  a crash in between leaves the old one; where a rename deletes the target first --
+  Android's documents -- only data.new, whole, which the next open takes)
+- **`fn check(&self) -> StoreResult<()>`**
+  read the pages of the current trees from the disk (not from the cache) and check them,
+  both meta slots (the active one holds the meta page the store runs on, the other no newer
+  one), the stored free list, the order of every tree, the counts, that every record is JSON, and every index entry
+  against the records (each names a record whose keys hold it; the keys an Index::field holds
+  are computed again from the records, what an Index::by should hold only its function knows),
+  and that no page is used twice or free and in use -> Corrupt
+  with what is wrong (then also damage()); Io when a read failed and nothing was found
+  damaged.  Pages only the
+  checkpoint before still holds (for a repair) are not read
 - **`fn rekey(&self, key: Option<&[u8; 32]>) -> StoreResult<()>`**
-  encrypt the store with `key`, change its key, or (None) keep it in the clear again: a
-  snapshot under the new key and a new log, then every other snapshot and log goes (they
-  are under the old key).  Removed, not wiped: on an SSD nothing promises the old blocks
-  are gone.  A crash in between leaves the new snapshot, which the new key opens.  Err(Io)
-  after the switch names files under the old key that could not be removed
+  encrypt the store with `key`, change its key, or (None) keep it in the clear again: the
+  page file written anew under the new key (data.new, renamed onto data.jfs), the log
+  emptied.  A crash before the rename leaves the store under the old key, one after it under
+  the new key; where a rename deletes the target first (Android's documents), a crash
+  between the two leaves data.new, which the next open takes: under the new key.  Keep both
+  keys until the rename is durable: rekey returned Ok with Options::durable on, or, after a
+  crash or an error, an open with the new key and durable on gave a Store whose writable() is
+  Ok (the open syncs the folder; where it cannot it still opens, but takes no writes).  Until
+  then a power cut can bring the old file back, under the old key; with durable off nothing
+  syncs the rename, and only the system writing the folder ends that.  Nor can it be synced in a
+  folder that is none of the operating system (a mount, as Android's content://): there neither
+  Ok says that the rename is durable, and the old key is to be kept.  Files a repair kept
+  (data.bad, &lt;name>.bad) are not rewritten: they stay under the key they were written with, or in
+  the clear, so keep that key as long as they may be needed.  The old file is replaced, not
+  wiped: on an SSD nothing promises its blocks are gone
 - **`fn add_index(&self, coll: &str, name: &str, def: Index) -> StoreResult<()>`**
-  index the records of a collection (built now from what is there, kept up to date by
-  every commit; replaces an index of the same name).  A unique index over records that
-  share a key is refused (Conflict), and from then on every transaction that would make
-  two share one.  Indexes are not stored: add them after each open
-- **`fn drop_index(&self, coll: &str, name: &str) -> bool`**
-  remove an index -> whether there was one
+  index the records of a collection.  The index is stored and every commit keeps it up to
+  date; an Index::field is there after every open without add_index (again with the same
+  definition: nothing to do), an Index::by is taken again by add_index with the same
+  version -- until then it does nothing (a unique one refuses nothing: add it before the
+  first write).  Another definition under the name is built before it replaces the old
+  index (a Conflict keeps the old one -- unless it is an Index::by not added since the open
+  whose collection changed, which the checkpoint before the build drops).  A unique index
+  over records that share a key is refused (Conflict), and from then on every transaction
+  that would make two share one
+- **`fn drop_index(&self, coll: &str, name: &str) -> StoreResult<bool>`**
+  remove an index -> whether there was one.  It is durable when this returns (a commit of
+  its own, after a checkpoint; with Options::durable off only once the system wrote it): a
+  crash cannot bring it back over transactions it would have refused
+- **`fn writable(&self) -> StoreResult<()>`**
+  whether this Store takes writes: Err after damage a read found or a write whose outcome
+  on the disk is unknown -- a meta page, a log that could not be synced or cut back (both
+  until the next open) -- as the next commit would say.  Ok is no proof of durability where
+  nothing can be synced: with Options::durable off, and for the folder of a mount (content://)
 - **`fn index_names(&self, coll: &str) -> Vec<String>`**
-  the names of a collection's indexes
+  the names of a collection's indexes (an Index::by not added since the open is not there)
 - **`fn find(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Vec<(String, Value)>>`**
   the records that have `key` in the index, ordered by id
 - **`fn find_one(&self, coll: &str, index: &str, key: &Key) -> StoreResult<Option<(String, Value)>>`**
@@ -47013,18 +48385,34 @@ Source: [`lib/datastore/index.rs`](../lib/datastore/index.rs)
 
 ```text
 index -- secondary indexes of a collection: keys of a record (a field, or a function of the
-record) -> the ids that have them, kept in memory beside the data and updated by every
-commit.  A unique index refuses a transaction that would give two records one key
-(StoreError::Conflict) before anything is written.
+record) -> the ids that have them.  Each index is a tree of its own in the page file
+(btree.rs), changed by the checkpoints like the records, so it is there after an open and
+matches the records after every crash -- an Index::by only while add_index takes it again
+after each open before a checkpoint finds its collection changed: such a checkpoint drops it
+(below), and later opens find it gone (add_index after changes but before that checkpoint
+still takes it, with the changes; until then it checks nothing, so a unique one belongs
+before the first write); the changes since the last checkpoint stay in memory
+beside it (fwd, rev).  A unique index refuses a transaction that would give two records one
+key (StoreError::Conflict) before anything is written.
 
   Key            Bool < Int < Str (by kind, then value); Key::of(&Value): strings, booleans
                  and integral numbers (i64 and u64), nothing else
-  Index::field("owner.id") / Index::by(|id, v| keys) / .unique()
+  Index::field("owner.id") / Index::by(|id, v| keys).version("2") / .unique()
   Store::add_index / drop_index / find / find_one / range (lib.rs)
 
-Indexes are not stored: an app adds them after every open, and they are built from the
-records then (one pass).  An array at a field's path gives one key per element; missing
-members, null, objects and fractions give none (the record is not in the index).
+Entries of an index tree:
+  0x01 | enc(key) | id      -> empty      one per key of a record
+  0x02 | id                 -> enc(key)*  the keys of a record, to take them out again
+enc keeps the order of Key: 0x10 b | 0x20 i128 big-endian with the sign bit flipped |
+0x30 the string with 0x00 written 0x00 0xFF, then 0x00 0x00.  No enc is the start of
+another, and an id (UTF-8) never holds 0xFF, so key ranges are byte ranges.
+
+An Index::field is described in the catalog (path, unique): the store keeps it up to date
+from the open on, without add_index.  An Index::by is code; the catalog keeps its version.
+add_index with the same version takes the stored tree again; a checkpoint while it is not
+added (its collection changed) drops it, and add_index then builds it anew.  An array at a
+field's path gives one key per element; missing members, null, objects and fractions give
+none (the record is not in the index).
 ```
 
 - **`enum Key`**
@@ -47046,11 +48434,20 @@ members, null, objects and fractions give none (the record is not in the index).
 
 - **`fn field(path: &str) -> Index`**
   the value at a path of members, '.' between them ("owner" or "owner.id"); an array
-  there gives a key for each element that is one (Key::of)
+  there gives a key for each element that is one (Key::of).  The store keeps the path (at
+  most 1000 bytes) and keeps the index up to date from every open on
 - **`fn by(f: impl Fn(&str, &Value) -> Vec<Key> + Send + Sync + 'static) -> Index`**
   keys computed from a record (its id and value): a member name with a '.', several
   fields together (as one Key::Str), a fraction scaled to an integer.  The keys of a
-  record are kept with it, so they are removed exactly when it changes
+  record are kept with it, so they are removed exactly when it changes.  The index is
+  stored with its version (Index::version): give it a new one when the function changes.
+  The store cannot keep the function: after an open the index does nothing until add_index
+  adds it again (find gives NoIndex, a unique one refuses nothing -- add it before the first
+  write; a key two records came to share meanwhile makes that add_index a Conflict)
+- **`fn version(mut self, v: &str) -> Index`**
+  the version of an Index::by (at most 1000 bytes): add_index takes a stored index of the
+  same name again only under the same version (and builds it anew under another).  No
+  effect on Index::field
 - **`fn unique(mut self) -> Index`**
   no two records may share a key (a record may have a key twice)
 - **`fn is_unique(&self) -> bool`**
@@ -47122,9 +48519,20 @@ netio -- network protocols on top of plat::net
              query_pairs
   http       Request, Response, Body (bytes or a stream sent chunked), Headers, status texts;
              the HTTP/1.1 wire format (bounded parsing, chunked transfer, keep-alive)
-  server     Server::start(addr, ServerConfig, handler): accept thread + worker pool
+  server     Server::start(addr, ServerConfig, handler): accept thread + worker pool; HTTP/2
+             when TLS agrees on h2 or a plain connection begins with its preface
   client     Client::request(...): blocking, timeouts, size limits; Content-Encoding decoded,
-             redirects, cookies (netpkt::cookie), a connection pool, proxies
+             redirects, cookies (netpkt::cookie), a connection pool, proxies; HTTP/2 when the
+             connector agrees on h2 (one connection an origin's requests share), h2c; HTTP/3
+             first with Client::quic
+  h2         HTTP/2 over a Stream on netpkt::h2: the client's shared connection, the server's
+             loop
+  quic       QUIC over UDP on netpkt::quic with this crate's TLS: Connection (a client's, with
+             its thread), Server (one socket, its connections by connection ID, Retry, Version
+             Negotiation, stateless resets); streams in calls that wait; migration, key updates,
+             resumption and 0-RTT
+  h3         HTTP/3 on netpkt::h3 over quic: H3Client (requests share a connection),
+             H3Server (requests through a server Handler)
   proxy      HTTP proxies (absolute form, CONNECT tunnels), NO_PROXY, from the environment
   tls        TLS 1.3 servers and clients (ChaCha20-Poly1305, AES-GCM; X25519MLKEM768,
              X25519, P-256, P-384; Ed25519, ECDSA, RSA keys; SNI, ALPN, mutual auth;
@@ -47166,14 +48574,36 @@ Re-exports: `x509::der`
   - `fn write_all(&self, buf: &[u8]) -> NetResult<()>`
   - `fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>)`
     timeouts for the following reads / writes (None: block)
+  - `fn set_write_deadline(&self, _by: Option<u64>)`
+    when the following writes have ended (plat::time_us; None: no such end), beside the write
+    timeout, which a write_all in many parts may begin again and again.  TCP, an SSH channel and TLS
+    over them keep to it.  TimedOut says that not all of it went in time, not that nothing arrives: what
+    the stream had taken by then may still go (TCP's send buffer; an SSH channel queues a write whole).
+    The default does nothing: a stream of one's own without it has the write
+    timeout alone, and nobody else can end its write_all, so a call with a deadline over it
+    (Client::deadline_ms, h2::H2Client::new_by) may return after it, with TimedOut then
+  - `fn write_deadline(&self) -> Option<u64>`
+    set_write_deadline's as it is now (the default, and a stream without one: None).  TLS begins with that
+    of the stream it is put over: a stream of one's own that keeps a deadline and has write_all_by says it
+    here too
+  - `fn write_all_by(&self, buf: &[u8], _by: Option<u64>) -> NetResult<()>`
+    write_all with a deadline of its own in place of set_write_deadline's (which another thread may change
+    meanwhile, for the writes after this one).  The default has set_write_deadline's as it is then
   - `fn shutdown(&self)`
     no more writes from this side
   - `fn wait_readable(&self, _ms: u32) -> bool`
     whether bytes (or the end) can be read within `ms`
+  - `fn write_now(&self, _buf: &[u8]) -> Option<NetResult<usize>>`
+    as much of buf as goes without waiting -> how much (0: nothing now); None: this stream cannot do
+    that (the default).  TLS sends with it what a read has to answer (a KeyUpdate), so that a peer that
+    takes nothing does not hold the read; over a stream without it such an answer goes with the next
+    write
   - `fn end_is_clean(&self) -> bool`
     after read gave Ok(0): whether the peer ended the stream in order.  TLS: only after its
     close_notify -- a TCP end without one may be an attacker cutting a body that runs to the
     end of the connection (HTTP without a length).  Plain streams: always
+  - `fn alpn(&self) -> Option<String>`
+    the protocol TLS agreed on (ALPN: "h2", "http/1.1"), None without TLS or without one
 
 ### `netio/acme.rs`
 
@@ -47493,7 +48923,7 @@ MAX_CHAIN: usize = 1 << 20
 Source: [`lib/netio/client.rs`](../lib/netio/client.rs)
 
 ```text
-client -- a blocking HTTP/1.1 client
+client -- a blocking HTTP/1.1 and HTTP/2 client
 
   Client::new().request("GET", &url, &headers, body) -> Result<Response, HttpError>
   client.fetch(method, &url, &headers, body) -> Fetched { url: the last one, response }
@@ -47509,6 +48939,24 @@ client -- a blocking HTTP/1.1 client
   plat::task's blocking pool: ui.spawn / block_on await it without blocking)
   client.download(&url, &headers, path, &ctl) -> future of the status: the body into the file
   (plat::AtomicFile: replaced only by a whole 2xx body), progress and cancel in ctl
+
+HTTP/2 (crate::h2) when the connector's TLS agreed on h2 (ALPN), or for http:// with h2c (prior
+knowledge, not through a proxy): with a pool, one connection an origin's requests share from
+any number of threads (the server's stream limit waits); a request the server refused or left
+out by GOAWAY, or one on a shared connection that ended before any answer, goes again on a new
+connection when its method is idempotent.  request_on stays HTTP/1.1.
+
+HTTP/3 (crate::h3, over QUIC) with Client::quic (the TLS settings of a QUIC connection to a URL,
+trust::system_quic for public servers): https:// goes over HTTP/3 when the QUIC handshake is
+done in connect_ms (and before the request's deadline), else over TCP as before; not through a
+proxy.  The fall back is the handshake's alone: once QUIC is up, a server that then does not
+answer the request is a timeout (timeout_ms, the deadline), not TCP -- except a request it
+refused or a connection that ended before any answer, which goes again over TCP when its
+method is idempotent.  A handshake this side's TLS refused (the server's certificate) is an
+error, never TCP under another trust.  An origin silent over QUIC for all of connect_ms goes
+over TCP for QUIC_RETRY_MS before QUIC is tried again (the client and its clones remember it, a
+clone with a longer connect_ms tries again sooner; an error at once is not remembered).  With a
+pool, one connection an origin's requests share, as HTTP/2's.
 
 The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
@@ -47538,7 +48986,13 @@ deadline_ms: each address connected to gets connect_ms or the time left, whichev
 every read waits for bytes only until the deadline (a TLS record that arrives in pieces too);
 a request is written in pieces of 16 KiB, each with the time left as its timeout -- a server
 that takes a piece byte by byte can still keep that piece's write going past the deadline; a
-write that runs out of time is TimedOut. Outside the deadline: the name lookup (the resolver's
+write that runs out of time is TimedOut (over HTTP/2 each wait of a piece's socket write gets
+the connection's timeout_ms, since a piece cut short would break the shared connection for its
+other requests: the writing request stops between pieces at its deadline, a server that keeps
+taking bytes can hold it past that, and a waiting request is never held by another's write --
+but one that takes over the bytes another left in the queue writes them itself, under the same
+rule, and may so pass its own deadline or timeout_ms). Outside
+the deadline: the name lookup (the resolver's
 own timeouts) and the TLS handshake (the connector's: the socket's timeouts are set once, to
 the time left when it begins, and each of its reads and writes may take that long; a handshake
 that ends past the deadline, done or failed, is TimedOut).
@@ -47558,6 +49012,10 @@ that ends past the deadline, done or failed, is TimedOut).
   - `Encoding` -- the body does not decode as its Content-Encoding says
 
 - **`type Connector = Arc<dyn Fn(&Url, TcpStream) -> Result<Box<dyn Stream>, HttpError> + Send + Sync>`**
+  the TLS layer over a TCP connection to the URL's origin (Client::with_connector): the pool
+  keeps connections per origin and connector, so the layer it makes may depend on the origin
+  alone, not on the rest of the URL.  A stream of one's own passes set_write_deadline on to the
+  connection, or writes may go on past deadline_ms (Stream::set_write_deadline)
 
 - **`type RedirectCheck = Arc<dyn Fn(&Url, &Url) -> bool + Send + Sync>`**
   asked before a redirect is followed: (from, to) -> false: the 3xx answer is the result
@@ -47582,10 +49040,33 @@ that ends past the deadline, done or failed, is TimedOut).
   - `user_agent: String`
   - `redirects: u8` -- redirects followed at most (0: a 3xx answer comes back as it is)
   - `decode: bool` -- offer gzip and br and decode the body (see the module header)
+  - `h2c: bool` -- http:// over HTTP/2 with prior knowledge (RFC 9113 3.3), for servers known to speak it;
+    https goes over HTTP/2 whenever the connector agrees on h2 (ALPN)
+  - `quic: Option<QuicTls>` -- https over HTTP/3 (QUIC) first: the TLS settings of a connection to an origin (host,
+    port: its trust, server name, sessions; the ALPN becomes "h3").  The pool shares one
+    connection among all of the origin's requests through the same settings callback, so
+    what it gives depends on the origin alone (a client of other settings makes connections
+    of its own).  A server that does not answer over QUIC within connect_ms gets the request
+    over TCP, and so do its next ones for QUIC_RETRY_MS (one that would give it more time than
+    it had, through a clone with a longer connect_ms, tries QUIC again).  None: TCP only
+
+```rust
+/// how long an origin that did not answer over QUIC (Client::quic) goes over TCP before QUIC is
+/// tried again
+QUIC_RETRY_MS: u64 = 300_000
+```
 
 - **`struct Pool`**
   connections kept open between requests (Client::with_pool): per origin, proxy and TLS
-  layer, at most `per_host` of them and `idle_ms` long
+  layer, at most `per_host` HTTP/1.1 sockets and one HTTP/2 and one HTTP/3 connection (none
+  with per_host 0: nothing is kept), each `idle_ms` long (an HTTP/2 or HTTP/3 connection
+  idle_ms after its last request ended); `max_idle` of every kind together without a request
+  on them -- an HTTP/2 or HTTP/3 connection that carries requests stays and does not count.
+  With max_idle 0 nothing is kept either: requests at the same time share no connection then.
+  No timer runs: what is past idle_ms goes when a request next looks for a connection of its
+  kind (an HTTP/2 one past idle_ms waits for the next HTTP/2 take, HTTP/1.1 sockets for the
+  next HTTP/1.1 take), what is over max_idle at the next take or put of any kind; until then it
+  holds its socket
   - `per_host: usize`
   - `max_idle: usize`
   - `idle_ms: u32`
@@ -47596,9 +49077,13 @@ that ends past the deadline, done or failed, is TimedOut).
   4 per host, 64 in all, 60 s
 - **`fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool>`**
 - **`fn idle(&self) -> usize`**
-  the connections waiting now
+  the connections waiting for a request now: HTTP/1.1 sockets, and HTTP/2 and HTTP/3
+  connections without one
+- **`fn connections(&self) -> usize`**
+  the connections it holds now, those that carry requests too
 - **`fn clear(&self)`**
-  close them all
+  lets go of them all: each closes now, but for an HTTP/2 or HTTP/3 one that still carries requests
+  -- those go on, and it closes with the last of them
 
 **`impl Client`**
 
@@ -47628,7 +49113,8 @@ that ends past the deadline, done or failed, is TimedOut).
   One request over a connection the caller opened (a socket of its own, a test's stream):
   the client's headers, cookies and decoding, no proxy, pool or redirects; the request asks
   to close the connection, and the stream stays open (with deadline_ms, its timeouts are
-  the time left as the request goes)
+  the time left as the request goes).  HTTP/1.1 only: a stream that agreed on h2 (ALPN) is an
+  error, nothing written
 - **`fn get_to(&self, url: &Url, headers: &Headers, max: u64, on: &mut dyn FnMut(Part<'_>) -> bool) -> Result<(u16, Headers), HttpError>`**
   a GET whose answer goes piece by piece to `on` (downloads larger than memory): first
   Part::Head (false: skip the body), then Part::Data for every piece of the body (false:
@@ -47646,7 +49132,10 @@ that ends past the deadline, done or failed, is TimedOut).
 
 - **`struct Session`**
   requests over one kept-alive connection (reconnected when the server closed it); the
-  client's proxy, cookies and decoding apply, its pool and redirects do not
+  client's proxy, cookies and decoding apply, its pool and redirects do not.  HTTP/1.1 only:
+  its client's connector must offer http/1.1 alone (trust::system_connector, not
+  system_connector_h2) -- a connection on which TLS agreed on h2 is refused before anything is
+  written to it
 
 **`impl Session`**
 
@@ -47657,6 +49146,10 @@ that ends past the deadline, done or failed, is TimedOut).
 
 - **`fn json_headers(token: &str) -> Headers`**
   "Bearer &lt;token>" headers plus JSON content type
+
+- **`type QuicTls = Arc<dyn Fn(&str, u16) -> crate::tls::ClientConfig + Send + Sync>`**
+  the TLS settings of a QUIC connection to an origin, its host and port (Client::quic): the
+  pool shares a connection among the origin's requests through the same callback
 
 ### `netio/dane.rs`
 
@@ -48042,9 +49535,370 @@ encrypted name servers: DNS over TLS (RFC 7858) and over HTTPS (RFC 8484)
   sessions resumed
 - **`fn https(url: &str) -> Option<Server>`**
   DNS over HTTPS to an https URL ("https://dns.example/dns-query"), the system's CAs; None
-  when it is not one
+  when it is not one.  HTTP/2 when the server takes it (RFC 8484 5.2 recommends it; over TCP,
+  Quad9's and Unbound's DNS over HTTPS take no HTTP/1.1), HTTP/1.1 otherwise
 - **`fn at(self, addrs: Vec<SocketAddr>) -> Server`**
   the same server at these addresses (DNS over HTTPS without a lookup of its host)
+
+### `netio/h2.rs`
+
+Source: [`lib/netio/h2.rs`](../lib/netio/h2.rs)
+
+```text
+h2 -- HTTP/2 over a Stream (RFC 9113), on netpkt::h2's core: the client's side, a connection
+that many requests share at once (client::Client and its Pool take it when TLS agreed on "h2",
+or for http:// with Client::h2c), and the server's side (netio::server, when TLS agreed on
+"h2" or a plain connection begins with the HTTP/2 preface)
+
+  H2Client::new(stream, timeout_ms)   open(fields, body, deadline) -> stream id;
+                       head(id, deadline) -> (status, headers); body(id, max, deadline, sink);
+                       finish(id); usable()  (the crate's client drives these)
+  serve(stream, peer, id, cfg, handler, stop, first)   a server connection's loop (the crate's)
+  request_fields(method, scheme, authority, target, headers) / headers_of(fields)
+
+The client: one thread at a time reads the socket (the others wait for it, within their
+deadline, and find their stream's data in its buffer); a stream's window opens as its body is
+read, so a server cannot fill memory faster than the program reads, and what a request leaves
+unread gives the connection's window back when it is finished.  Writes queue in order and one
+thread at a time sends them, outside the lock, in pieces of 16 KiB: a request that does not
+write waits within its own deadline.  The writing thread -- a request's own, or a waiting one
+that takes over what another left -- looks at its deadline between pieces only: a piece is
+written with the timeout_ms the connection was made with (not a later caller's) for each wait
+of its socket write (cut short, it would break the connection for every request on it), and a
+write that moves on begins a new wait, so a peer that takes a piece a little at a time can
+keep the writer past its deadline for as long as it keeps taking bytes; one that takes none
+for timeout_ms ends the connection.  A request
+waits at most its client's timeout_ms without a word from the server for its stream (frames
+for it, a 1xx, its body taken by the windows), whatever else comes on the connection; with a
+deadline, at most until then, and nothing that comes after the deadline counts.  usable():
+the connection lives and takes requests (open waits for the server's limit of streams).
+
+The server: handlers run one after another on the connection's worker thread, while every
+stream's frames are read (multiplexed input and output, but a slow handler holds the streams
+after it); the request bodies of a connection together are at most max_body (413 past it), and
+the windows open only as bodies are taken within it.  A slow peer holds the worker as long as
+over HTTP/1.1 (ServerConfig::read_ms): a frame or a header block must be complete within
+read_ms, a request body must bring MIN_BODY_RATE after read_ms, an answer's data must move on
+within write_ms (however busy the rest of the connection), and a connection with nothing in
+progress goes after idle_ms (PINGs do not keep it); the clocks stand still while a handler
+runs.  Too slow for them: GOAWAY, and the connection ends.
+```
+
+- **`fn request_fields(method: &str, scheme: &str, authority: &str, target: &str, h: &Headers) -> Vec<Field>`**
+  a request's fields: the pseudo-headers, then the headers in lowercase without those HTTP/2
+  does not carry; Authorization, Proxy-Authorization and Cookie values under 20 bytes never
+  indexed (RFC 7541 7.1.3) -- a longer cookie or another header that carries a secret may enter
+  the HPACK table (as its compression wants)
+  (a classic CONNECT: :method and :authority alone, the target's authority form when it has one,
+  RFC 9113 8.5)
+
+- **`fn headers_of(fields: &[Field]) -> Option<Headers>`**
+  the regular fields as Headers (None: a value that is not UTF-8); the Cookie fields a peer
+  split (HTTP/2 lets it, for compression) joined with "; " into one where the first stood, as
+  RFC 9113 8.2.3 asks before HTTP/1.1's view of them (Set-Cookie stays as many fields)
+
+- **`fn quiet_step(quiet_until: Option<u64>, now: u64, timeout_us: u64) -> (Option<u64>, bool)`**
+  a wait's end of quiet (None: no wait) when something comes at `now` -> the next end of quiet
+  (`timeout_us` after it) and whether it came past the one before (the quiet lapsed)
+
+- **`struct H2Client`**
+  an HTTP/2 connection a client's requests share
+
+**`impl H2Client`**
+
+- **`fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError>`**
+  the connection's preface and SETTINGS go out over s; requests may follow at once
+- **`fn new_by(s: Box<dyn Stream>, timeout_ms: u32, deadline: Option<u64>) -> Result<Arc<H2Client>, HttpError>`**
+  as new, for a request with a deadline (plat::time_us): they go out within it, or the connection
+  is none (TimedOut); its later writes have timeout_ms each (requests with other deadlines share
+  it).  The call itself ends by the deadline over a stream that keeps to Stream::set_write_deadline
+  (TCP, an SSH channel, TLS over them), over another once that one's write_all returns
+- **`fn usable(&self) -> bool`**
+  the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
+  limit of streams leaves it usable: open waits for one of them to end)
+- **`fn test_answers(&self) -> u64`**
+  (tests) the answers (1xx and heads) that came for this connection's requests, all told,
+  gone requests' too
+- **`fn test_quiet(&self, id: u32, head: bool, quiet_until: u64, reads: &[(u64, &[u8])]) -> Option<bool>`**
+  (tests) a thread that waits for the head of stream `id` (else for a piece of its body) until
+  `quiet_until` and does not run while another reads `reads`, each at its time -> whether the
+  stream was quiet too long before what it waits for came
+- **`fn test_place(&self, quiet_until: u64, timeout_us: u64, reads: &[(u64, &[u8])]) -> (bool, bool)`**
+  (tests) a request that waits for a place until `quiet_until` (its timeout `timeout_us`) and does
+  not run while another thread reads `reads`, each at its time -> whether no place came for too
+  long before one did, and whether there is one now
+- **`fn test_places(&self) -> usize`**
+  (tests) the requests waiting for a place under the server's limit now
+- **`fn idle_since(&self) -> Option<u64>`**
+  since when no request is open on it (None: one is, or a caller holds it to open one)
+- **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)>`**
+  a request on a new stream -> its id; Err with true: nothing of it reached the server
+  (its GOAWAY, the connection gone before): it may go again on a new connection
+- **`fn open_timed(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u32, (HttpError, bool)>`**
+  as open, the request's waits within its own timeout_ms (a client that took the shared
+  connection with another timeout than the one that made it)
+- **`fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>`**
+  the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
+  stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
+  answer, a 1xx included (processed or not, nobody knows: only an idempotent request should
+  go again).  TimedOut: what of the request's content still waits by then does not go any more.  A head
+  that waits goes later all the same (HPACK needs it), but made malformed and followed by a reset:
+  no request the server acts on.  A piece that another thread is just writing (frames of 16 KiB
+  together, or a single one) may go as it is
+- **`fn body(&self, id: u32, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
+  the body piece by piece to sink (false from it: stop) -> its length; past max: TooLarge
+- **`fn finish(&self, id: u32)`**
+  the request is done with: a stream still open in the core (not read to its end, an
+  upload the server's early answer left behind, a head this side refused) is reset
+  (CANCEL); what came and was not read gives the connection's window back, and so does what of
+  its upload has not gone yet (a deadline passed between two writes): neither that nor a head
+  that waited behind another thread's write is carried out later (give_up)
+
+- **`fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool, first: &[u8])`**
+  one HTTP/2 connection of the server, its requests in turn through the handler; `first`: bytes
+  already read (a plain connection's preface)
+
+### `netio/quic.rs`
+
+Source: [`lib/netio/quic.rs`](../lib/netio/quic.rs)
+
+```text
+quic -- QUIC over UDP (netpkt::quic with netio's TLS): a client's connection with a socket of
+its own and a thread that drives it, a server's socket with the connections it accepts; streams
+read and written in calls that wait
+
+  Connection::connect(addr, tls, options)    a client (tls: ClientConfig with its ALPN names)
+  Server::bind(addr, tls, options)           a server; accept() -> Connection
+  open / write_all / finish / read / read_to_end / accept_stream / reset / stop / close
+  migrate (a client moves to a new local port), key_update, early, resumed, stats
+
+A server's one thread reads the socket, hands each datagram to its connection by the
+Destination Connection ID, and answers the rest as netpkt::quic::endpoint says (Version
+Negotiation, a Retry when Options::retry asks for one, a stateless reset at a limited rate);
+it runs the timers of all its connections.  Calls on a connection send what they can at once;
+what waits (for acknowledgments, for the pacer) goes when the thread is woken by the next
+datagram or timer.
+```
+
+- **`enum QuicError`**
+  why a QUIC call failed
+  - `Net(NetError)`
+  - `Closed { app: bool, code: u64, reason: String, by_peer: bool }` -- the connection ended: by the application (`app`) or the transport, with its code and
+    reason, by the peer or by us
+  - `TimedOut`
+  - `Stream(StreamError)`
+
+- **`struct Options`**
+  the settings of a client or a server
+  - `quic: Config`
+  - `timeout_ms: u32` -- how long a call waits (connecting, a stream that does not move): milliseconds, 0 forever
+  - `connect_ms: u32` -- a client: how long connect waits for the handshake (0: timeout_ms)
+  - `connect_by: Option<u64>` -- a client: when connect gives up at the latest (plat::time_us; None: connect_ms alone) --
+    an end fixed before the socket and its thread are set up, which their time does not move
+  - `early: bool` -- a client: send 0-RTT when a session allows it (connect returns before the handshake ends).  Whoever
+    sees it can send it again (RFC 8446 8): only what does no harm twice -- H3Client sends safe requests
+    in it alone, on a quic::Connection that is the program's to keep to
+  - `retry: bool` -- a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
+  - `max_conns: usize` -- a server: the connections it keeps at once (more are refused)
+  - `new_tokens: bool` -- a server: NEW_TOKEN tokens to its clients, for their next connections
+  - `test_after_start_ms: u32` -- (tests) a client waits this long after its thread started, before it looks at connect_by the last time
+
+- **`fn to_addr(a: &SocketAddr) -> Addr`**
+  an address as QUIC has it, a link-local IPv6 one with its zone (the interface)
+
+- **`fn from_addr(a: &Addr, v6: bool) -> SocketAddr`**
+  the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped), a link-local
+  one with its zone
+
+- **`fn heard(from: &SocketAddr, zone: Option<u32>) -> Addr`**
+  where a datagram came from, as a connection takes it.  `zone`: None on a server's; the one a
+  client connected by, 0 without any -- the system picks the interface then, and the zone a
+  datagram comes by is no part of the path
+
+- **`struct Connection`**
+  a QUIC connection (a client's, or one a server accepted)
+
+**`impl Connection`**
+
+- **`fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Connection, QuicError>`**
+  connects to a server; `tls` names the server and the ALPN protocols (QUIC requires one),
+  with its sessions for resumption and 0-RTT.  Returns once the handshake is complete, or at
+  once when 0-RTT goes (Options::early and a session that allows it)
+- **`fn wait_connected(&self) -> Result<(), QuicError>`**
+  waits until the handshake is complete
+- **`fn is_connected(&self) -> bool`**
+- **`fn peer(&self) -> SocketAddr`**
+  the peer's address now
+- **`fn alpn(&self) -> Option<String>`**
+  the application protocol agreed on (ALPN)
+- **`fn early(&self) -> Early`**
+- **`fn resumed(&self) -> bool`**
+- **`fn stats(&self) -> Stats`**
+- **`fn debug_state(&self) -> String`**
+  (tests) the connection's timers and what waits
+- **`fn tokens(&self) -> Vec<Vec<u8>>`**
+  a client: the NEW_TOKEN tokens of the server so far (Config::token of a later connection)
+- **`fn closed(&self) -> Option<QuicError>`**
+  the end of the connection, once it ended
+- **`fn open(&self, bidi: bool) -> Result<u64, QuicError>`**
+  opens a stream (waits while the peer's limit holds it back)
+- **`fn write_all(&self, id: u64, data: &[u8]) -> Result<(), QuicError>`**
+  writes all of `data` (waits while the stream's buffer is full, timeout_ms at most without
+  the stream taking any of it)
+- **`fn write(&self, id: u64, data: &[u8]) -> Result<usize, QuicError>`**
+  writes what the stream takes now -> the bytes taken
+- **`fn finish(&self, id: u64) -> Result<(), QuicError>`**
+  ends a stream of ours (FIN after its data)
+- **`fn flush(&self, id: u64) -> Result<(), QuicError>`**
+  waits until every byte written to a stream of ours was acknowledged; a stream reset before
+  that (by us, or at the peer's STOP_SENDING) is an error, its RESET_STREAM acknowledged or
+  not
+- **`fn read(&self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), QuicError>`**
+  reads a stream (waits for data) -> (bytes, the end reached); 0 bytes and false never with
+  a buffer that has room (an empty one gives (0, false) at once)
+- **`fn read_to_end(&self, id: u64, max: usize) -> Result<Vec<u8>, QuicError>`**
+  reads a stream to its end (at most `max` bytes: more is an error)
+- **`fn accept_stream(&self) -> Result<u64, QuicError>`**
+  the next stream the peer opened (waits up to the connection's timeout)
+- **`fn reset(&self, id: u64, code: u64) -> Result<(), QuicError>`**
+  resets the sending half of a stream
+- **`fn test_wait_by(&self, by: u64) -> Result<(), QuicError>`**
+  (tests) a wait for nothing until `by` -> how it ends
+- **`fn test_moves(&self) -> (u32, u32)`**
+  (tests) a client's moves decided so far: (validated, failed back to the old path)
+- **`fn test_abort_memory(&self, n: usize)`**
+  (tests) how many aborted streams it remembers for flush (MAX_ABORTED; at least 1)
+- **`fn stop(&self, id: u64, code: u64) -> Result<(), QuicError>`**
+  asks the peer to stop sending on a stream
+- **`fn key_update(&self)`**
+  a key update of our own
+- **`fn migrate(&self) -> Result<(), QuicError>`**
+  a client moves to a new local port (a new socket): the path is validated with a new
+  connection ID (RFC 9000 9.2).  Not while the last move is undecided (an error): the socket
+  that worked is kept for its failure, a second move would let it go
+- **`fn migrate_to_preferred(&self) -> Result<bool, QuicError>`**
+  a client: moves to the server's preferred address (RFC 9000 9.6) -> false: none.  The
+  address is probed first from the same socket, all else stays on the path in use; its
+  answer moves the connection, none leaves it where it is
+- **`fn close(&self, code: u64, reason: &str)`**
+  ends the connection with the application's code
+- **`fn wait_closed(&self)`**
+  waits until the connection is over (closed by either side, idle)
+
+- **`fn recv_some(sock: &UdpSocket, buf: &mut [u8], max: usize, f: &mut dyn FnMut(&mut [u8], &SocketAddr)) -> usize`**
+  datagrams waiting at `sock`, at most `max` of them, each to `f` -> how many (1 ms waits:
+  plat's 0 would wait without end)
+
+- **`struct Server`**
+  a QUIC server: a socket and the connections it accepted
+
+**`impl Server`**
+
+- **`fn bind(addr: &SocketAddr, tls: tls::ServerConfig, options: Options) -> Result<Server, QuicError>`**
+  a server on `addr` (port 0: any); `tls` with its identities and ALPN protocols (and its
+  tickets and early_data for resumption and 0-RTT).  It has one socket, so a
+  Config::preferred_address, which needs a second, is refused (AddrNotAvailable): a server that
+  has one drives netpkt::quic itself
+- **`fn local_addr(&self) -> SocketAddr`**
+- **`fn accept(&self, timeout_ms: u32) -> Option<Connection>`**
+  the next connection a client opened (its handshake may still run: wait_connected);
+  `timeout_ms` 0: forever.  None: none within it, or the server stopped
+- **`fn connections(&self) -> usize`**
+  the connections it has now
+- **`fn stop(&mut self)`**
+  closes every connection and stops
+
+### `netio/h3.rs`
+
+Source: [`lib/netio/h3.rs`](../lib/netio/h3.rs)
+
+```text
+h3 -- HTTP/3 over QUIC (RFC 9114; netpkt::h3 driven by netio::quic): a client's connection
+that many requests share at once (client::Client takes it with Client::quic), and a server whose
+requests go through a netio::server Handler
+
+  H3Client::connect(addr, tls, options)   open(fields, body, deadline) -> stream;
+                    head(id, deadline) -> (status, headers); body(id, max, deadline, sink);
+                    finish(id); usable()  (the crate's client drives these)
+  H3Server::start(addr, tls, cfg, handler, options)   local_addr(), stop(); start_with(...,
+                    identify): the identity a client's certificate proves, as TCP's Wrap gives it
+
+The client: its thread reads the socket and keeps each stream's answer; a body is read from
+the stream as the program takes it, so QUIC's windows bound what a server can send ahead.
+connect waits Options::connect_ms for the handshake (0: timeout_ms); each wait of a request
+(a stream, room for its body, the head, the next piece of the body) at most timeout_ms, or
+until its deadline when that comes sooner.  The
+server: a thread per connection takes its requests in turn (a request's body whole, at most
+cfg.max_body; 413 past it), runs the handler and sends the answer as the stream takes it
+(Body::Stream piece by piece); GOAWAY after cfg.max_requests.
+```
+
+- **`struct H3Client`**
+  an HTTP/3 connection a client's requests share
+
+**`impl H3Client`**
+
+- **`fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError>`**
+  connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
+  handshake is complete, or at once when 0-RTT goes (Options::early): safe requests (GET, HEAD,
+  OPTIONS, TRACE) go in it, the others once the handshake is complete
+- **`fn test_connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options, setup: &dyn Fn()) -> (Option<QuicError>, bool)`**
+  (tests) connect_told -> its error and whether a datagram went
+- **`fn usable(&self) -> bool`**
+  it takes another request (open, no GOAWAY)
+- **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)>`**
+  a request: its head, then its body as the stream takes it.  Err with true: no answer came
+  and it may go again -- the server refused it (its GOAWAY, H3_REQUEST_REJECTED: not
+  processed), or the connection ended before any answer, perhaps during the body (the
+  server may have processed it: only an idempotent request should go again).  A final
+  head that came while the body went is the answer (Ok: head reads it), also when the body
+  stalled after it for timeout_ms -- not past the deadline, which is an error then; when
+  the connection ends after a 1xx the request reached the server:
+  Err with false (a refusal is true even after a 1xx: H3_REQUEST_REJECTED means not
+  processed)
+- **`fn open_timed(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)>`**
+  as open, the request's waits within its own timeout_ms (a client that took the shared
+  connection with another timeout than the one that made it)
+- **`fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>`**
+  the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
+  request (H3_REQUEST_REJECTED: not processed), or the connection ended before any answer,
+  a 1xx included (processed or not, nobody knows: only an idempotent request should go
+  again)
+- **`fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
+- **`fn test_answers(&self) -> u64`**
+  (tests) the answers (1xx and heads) that came for this connection's requests, all told,
+  gone requests' too
+- **`fn finish(&self, id: u64)`**
+  the request is done with: a stream not read to its end is cancelled
+- **`fn idle_since(&self) -> Option<u64>`**
+  since when no request is open on it (None: one is, or a caller holds it to open one)
+
+- **`struct H3Server`**
+  an HTTP/3 server: requests through a Handler
+
+- **`type Identify = Arc<dyn Fn(&[crate::x509::Cert]) -> Option<String> + Send + Sync>`**
+  the identity a client's certificate chain proves (leaf first) -> Request::client_id, as a
+  TCP server's Wrap gives it (tls::ServerConfig::client_auth asks for the certificate)
+
+**`impl H3Server`**
+
+- **`fn start(addr: &SocketAddr, tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, options: Options) -> Result<H3Server, QuicError>`**
+  a server on `addr` (UDP; port 0: any) for `tls` (its identity, tickets and 0-RTT; ALPN
+  becomes "h3"); `cfg`'s max_body, max_requests, read_ms and write_ms hold as over TCP (a
+  body at MIN_BODY_RATE after read_ms, write_ms without the answer moving on)
+- **`fn start_with(addr: &SocketAddr, mut tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, mut options: Options, identify: Option<Identify>) -> Result<H3Server, QuicError>`**
+  as start; `identify` names a client by its certificate (Request::client_id; None: no
+  identity, as without client_auth)
+- **`fn local_addr(&self) -> SocketAddr`**
+- **`fn connections(&self) -> usize`**
+  the connections it has now
+- **`fn test_waiting(&self) -> (usize, usize)`**
+  (tests) the requests that came whole and wait for their connection's thread, and those threads
+  still running
+- **`fn stop(&mut self)`**
+  closes every connection and stops, as the TCP server's stop: it waits for the handlers
+  running to finish (their answers go nowhere) and no handler starts after it -- a request
+  not yet let through to its handler gets none
 
 ### `netio/http.rs`
 
@@ -48796,8 +50650,9 @@ Re-exports: `plat::certs::{Reason, Refused}`
 Source: [`lib/netio/server.rs`](../lib/netio/server.rs)
 
 ```text
-server -- a blocking HTTP/1.1 server: one accept thread, a pool of worker threads, each
-worker serves one connection at a time (keep-alive, pipelined requests in order)
+server -- a blocking HTTP/1.1 and HTTP/2 server: one accept thread, a pool of worker threads,
+each worker serves one connection at a time (keep-alive, pipelined requests in order; HTTP/2
+when TLS agreed on h2 or a plain connection begins with its preface: crate::h2::serve)
 
   Server::start(&addr, ServerConfig, handler) -> NetResult<Server>
   Server::start_with(.., Some(wrap))   wrap turns an accepted TcpStream into the Stream HTTP
@@ -48910,107 +50765,71 @@ for a company's own); after STARTTLS nothing the server sent before the switch i
 Source: [`lib/netio/ssh.rs`](../lib/netio/ssh.rs)
 
 ```text
-ssh -- SSH-2 for running commands on a machine (RFC 4253 / 4252 / 4254)
+ssh -- an SSH-2 client on a socket, on netpkt::ssh's core (RFC 4251 to 4254, 8308, 8709, 8731,
+5656, 5647 as OpenSSH has it, draft-ietf-sshm-mlkem-hybrid-kex)
 
-  Client::connect(stream, HostKeyCheck) -> Client      version, key exchange, host key check
-  client.host_key()                                    type, blob, "SHA256:..." fingerprint
-  client.auth_password(user, pw) / auth_key(user, &Keypair)
+  Client::connect(stream, HostKeyCheck) / connect_with(stream, HostKeyCheck, &Config)
+                                        version, key exchange, host key check
+  client.host_key()                     type, blob, "SHA256:..." fingerprint
+  client.auth_password(user, pw) / auth_key(user, &Keypair) (Ed25519) /
+         auth_with(user, &KeyPair)      any key netpkt::ssh reads (Ed25519, ECDSA, RSA)
   client.exec(command, stdin, max_out) -> Exec { status, stdout, stderr }
-  client.set_time_limit(Some(ms))                       auth_* and exec end with TimedOut after
-                                                       ms in all (a server that keeps sending
-                                                       held them forever); None: no limit
-  Transport::accept(stream, &host_key)                 the server side of the transport
-                                                       (tests drive it with OpenSSH's client)
-  private_key(text) -> Keypair      an unencrypted Ed25519 key ("OPENSSH PRIVATE KEY")
+  client.session(pty, Run::Shell | Run::Exec(command)) -> Channel   an interactive shell or a
+                                        command whose input and output stream
+  client.forward(host, port) -> Channel   a TCP connection the server makes (direct-tcpip, ssh -L)
+  Channel: read / read_stderr / write / eof / resize / signal / wait_exit / wait_closed /
+           exit_status / close;
+           it is a netio::Stream too (HTTP through a tunnel; set_timeouts bounds its reads and
+           its writes' wait for the window and the socket); &self everywhere, threads may share
+           it
+  client.set_time_limit(Some(ms))       auth_*, exec, session and forward end with TimedOut
+                                        after ms in all; None: no limit
+  client.rekey(), client.close()
+  HostKeyCheck::Pinned("SHA256:...") / KnownHosts { hosts, host, port } / Any
+  key_file(text, passphrase) -> KeyPair   an OpenSSH key file of any type, encrypted (bcrypt)
+                                        or not
+  private_key(text) -> Keypair          an unencrypted Ed25519 key
   public_key_line(&Keypair, comment) -> "ssh-ed25519 AAAA... comment" (authorized_keys)
   fingerprint(blob) -> "SHA256:..." the way ssh-keygen -l shows it
 
-Algorithms: curve25519-sha256 (also @libssh.org) with OpenSSH's strict key exchange (against
-the Terrapin prefix truncation), ssh-ed25519 host and user keys, chacha20-poly1305@openssh.com.
-The host key is checked by the caller's rule: HostKeyCheck::Pinned(fingerprint) or Any (only
-to learn the fingerprint).  Not here: RSA / ECDSA keys, compression, port forwarding, PTYs,
-rekeying (a peer that starts a new key exchange ends the session; commands here are short).
-A peer that sends only messages to skip (ignore, debug, banners, global requests) while an
-answer is due ends the session after MAX_SKIPPED of them in a row; data past the window the
-client granted is a protocol error.
+The protocol is netpkt::ssh::Core's (key exchanges mlkem768x25519-sha256 and curve25519-sha256
+with OpenSSH's strict key exchange against Terrapin; host keys ssh-ed25519, ecdsa-sha2-nistp256
+/ 384, rsa-sha2-512 / 256; ciphers chacha20-poly1305@openssh.com, aes256-gcm / aes128-gcm
+@openssh.com, aes256-ctr / aes128-ctr with hmac-sha2-256-etm@openssh.com /
+hmac-sha2-512-etm@openssh.com / hmac-sha2-256 / hmac-sha2-512; a new key exchange after 1 GiB
+or an hour).  This file feeds it the socket: one thread at a time reads (the others wait for
+it, within their deadline, and find their data in their channel's buffer); what the core
+makes is queued in its order and a thread of the connection's own writes it, so a socket that
+takes nothing (or a little at a time) holds no caller past its deadline.  A channel's window opens only as its data is
+read (Config's auto_window is always off here), so a server cannot fill memory faster than the
+program reads; a dropped Channel's buffer goes once the server closed it too.  While an answer
+is due (a login, a channel opening, exec's command), a server that sends only messages to skip
+(ignore, debug, global requests) ends the session after MAX_SKIPPED of them in a row.  Not
+here: certificates, agent forwarding, X11, remote forwarding (ssh -R), compression,
+keyboard-interactive logins.
 ```
 
-```rust
-MSG_DISCONNECT: u8 = 1
-MSG_IGNORE: u8 = 2
-MSG_UNIMPLEMENTED: u8 = 3
-MSG_DEBUG: u8 = 4
-MSG_SERVICE_REQUEST: u8 = 5
-MSG_SERVICE_ACCEPT: u8 = 6
-MSG_EXT_INFO: u8 = 7
-MSG_KEXINIT: u8 = 20
-MSG_NEWKEYS: u8 = 21
-MSG_KEX_ECDH_INIT: u8 = 30
-MSG_KEX_ECDH_REPLY: u8 = 31
-MSG_USERAUTH_REQUEST: u8 = 50
-MSG_USERAUTH_FAILURE: u8 = 51
-MSG_USERAUTH_SUCCESS: u8 = 52
-MSG_USERAUTH_BANNER: u8 = 53
-MSG_USERAUTH_PK_OK: u8 = 60
-MSG_GLOBAL_REQUEST: u8 = 80
-MSG_REQUEST_FAILURE: u8 = 82
-MSG_CHANNEL_OPEN: u8 = 90
-MSG_CHANNEL_OPEN_CONFIRMATION: u8 = 91
-MSG_CHANNEL_OPEN_FAILURE: u8 = 92
-MSG_CHANNEL_WINDOW_ADJUST: u8 = 93
-MSG_CHANNEL_DATA: u8 = 94
-MSG_CHANNEL_EXTENDED_DATA: u8 = 95
-MSG_CHANNEL_EOF: u8 = 96
-MSG_CHANNEL_CLOSE: u8 = 97
-MSG_CHANNEL_REQUEST: u8 = 98
-MSG_CHANNEL_SUCCESS: u8 = 99
-MSG_CHANNEL_FAILURE: u8 = 100
-```
+Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileError, KeyPair, KnownHosts, R, W}`
 
 - **`enum SshError`**
   - `Net(NetError)`
   - `Protocol(String)` -- the peer broke the protocol or offers nothing we speak
-  - `HostKey(String)` -- the host key is not the expected one (the fingerprint it showed)
+  - `HostKey(String)` -- the host key is not the expected one (the fingerprint it showed); for KnownHosts: a
+    different key of a type the file has for the host, or one marked @revoked
+  - `UnknownHost(HostKey)` -- KnownHosts: the file has no key of this type for the host (the key, to ask the user and
+    add it with KnownHosts::line)
   - `Auth` -- the user name / password / key was refused
   - `Disconnected(String)` -- the peer ended the session (its reason)
-
-- **`struct W(pub Vec<u8>)`**
-  an SSH message under construction
-
-**`impl W`**
-
-- **`fn msg(t: u8) -> W`**
-- **`fn u8(mut self, v: u8) -> W`**
-- **`fn u32(mut self, v: u32) -> W`**
-- **`fn bool(self, v: bool) -> W`**
-- **`fn bytes(mut self, v: &[u8]) -> W`**
-- **`fn str(self, v: &str) -> W`**
-- **`fn mpint(self, v: &[u8]) -> W`**
-  an unsigned big-endian integer as mpint
-- **`fn raw(mut self, v: &[u8]) -> W`**
-
-- **`struct R<'a>`**
-  reading an SSH message
-
-**`impl<'a> R<'a>`**
-
-- **`fn new(b: &'a [u8]) -> R<'a>`**
-- **`fn u8(&mut self) -> Option<u8>`**
-- **`fn u32(&mut self) -> Option<u32>`**
-- **`fn bool(&mut self) -> Option<bool>`**
-- **`fn bytes(&mut self) -> Option<&'a [u8]>`**
-- **`fn str(&mut self) -> Option<&'a str>`**
-- **`fn skip(&mut self, n: usize) -> Option<()>`**
-- **`fn rest(&self) -> &'a [u8]`**
-
-- **`fn fingerprint(blob: &[u8]) -> String`**
-  "SHA256:&lt;base64 without padding>" of a public key blob
 
 - **`fn public_key_line(k: &Keypair, comment: &str) -> String`**
   "ssh-ed25519 AAAA... comment"
 
 - **`fn private_key(text: &str) -> Option<Keypair>`**
-  an unencrypted Ed25519 key in OpenSSH's format ("-----BEGIN OPENSSH PRIVATE KEY-----")
+  an unencrypted Ed25519 key ("OPENSSH PRIVATE KEY"); key_file reads every type
+
+- **`fn key_file(text: &str, passphrase: Option<&str>) -> Result<KeyPair, KeyFileError>`**
+  an OpenSSH key file of any type netpkt::ssh reads, encrypted with a passphrase (bcrypt and
+  AES, as ssh-keygen writes them) or not
 
 - **`struct HostKey`**
   the host key a server showed
@@ -49020,47 +50839,116 @@ MSG_CHANNEL_FAILURE: u8 = 100
 
 - **`enum HostKeyCheck`**
   - `Pinned(String)` -- exactly this key ("SHA256:...")
+  - `KnownHosts { hosts: KnownHosts, host: String, port: u16 }` -- the lines of a known_hosts file for this host and port: Known goes on, Changed and Revoked
+    are SshError::HostKey, Unknown is SshError::UnknownHost
   - `Any` -- any key (to read its fingerprint for a decision)
 
-- **`struct Transport`**
-  the encrypted packet stream of one connection
-  - `session_id: Vec<u8>`
-  - `peer_version: String` -- the peer's version line
-
-**`impl Transport`**
-
-- **`fn send(&mut self, payload: &[u8]) -> Result<(), SshError>`**
-  one packet out
-- **`fn recv(&mut self) -> Result<Vec<u8>, SshError>`**
-  the next message that matters: ignore / debug / extension info are skipped, a disconnect
-  ends the session, a new key exchange is not supported
-- **`fn accept(s: Box<dyn Stream>, host: &Keypair) -> Result<Transport, SshError>`**
-  the server side: version, key exchange with this host key
-- **`fn disconnect(&mut self, reason: &str)`**
+- **`struct Config`**
+  the settings of a client (Config::default() and change what differs)
+  - `ssh: netpkt::ssh::Config` -- the core's settings: key exchanges, ciphers, host key algorithms in order of preference,
+    the bytes after which keys change (auto_window is turned off whatever it says: the window
+    opens as the program reads)
+  - `connect_ms: u32` -- how long connect waits for the key exchange (ms)
 
 - **`struct Exec`**
-  what a command did
+  what exec gives back
   - `status: Option<u32>` -- the exit code (None: it ended by a signal or the server did not say)
   - `stdout: Vec<u8>`
   - `stderr: Vec<u8>`
 
+- **`struct Pty`**
+  a terminal for a session (pty-req)
+  - `term: String` -- TERM ("xterm-256color")
+  - `cols: u32`
+  - `rows: u32`
+
+- **`enum Run`**
+  what a session runs
+  - `Shell` -- the user's login shell
+  - `Exec(String)` -- a command
+
 - **`struct Client`**
+  an SSH connection to a server
 
 **`impl Client`**
 
 - **`fn connect(s: Box<dyn Stream>, check: HostKeyCheck) -> Result<Client, SshError>`**
+- **`fn connect_with(s: Box<dyn Stream>, check: HostKeyCheck, cfg: &Config) -> Result<Client, SshError>`**
 - **`fn set_time_limit(&mut self, ms: Option<u32>)`**
-  Each following `auth_password`, `auth_key` and `exec` ends with `SshError::Net` (TimedOut)
-  when it takes longer than `ms` in all; `None` (the default): no limit.  The stream's read
-  timeout only limits each wait: a server that keeps sending (banners, endless output)
-  held these calls forever.  After a TimedOut the session is in an unknown state: close it.
+  Each following `auth_*`, `exec`, `session` and `forward` ends with `SshError::Net`
+  (TimedOut) when it takes longer than `ms` in all; `None` (the default): no limit.  The
+  stream's read timeout does not bound these calls (the socket is read in slices): a server
+  that keeps sending held them forever.  After a TimedOut the session is in an unknown
+  state: close it.
 - **`fn host_key(&self) -> &HostKey`**
+- **`fn server_ident(&self) -> String`**
+  the server's identification line ("SSH-2.0-OpenSSH_10.2")
+- **`fn algorithms(&self) -> netpkt::ssh::Algos`**
+  the algorithms the last key exchange agreed on
 - **`fn auth_password(&mut self, user: &str, password: &str) -> Result<(), SshError>`**
 - **`fn auth_key(&mut self, user: &str, key: &Keypair) -> Result<(), SshError>`**
+  a login with an Ed25519 key (auth_with takes every type)
+- **`fn auth_with(&mut self, user: &str, key: &KeyPair) -> Result<(), SshError>`**
+  a login with a key of any type (an RSA key signs with rsa-sha2-512 when the server
+  names it in server-sig-algs)
 - **`fn exec(&mut self, command: &str, stdin: &[u8], max_out: usize) -> Result<Exec, SshError>`**
   run a command, feed it `stdin`, collect at most `max_out` bytes of each output (the rest
   is read and dropped until the command ends: set_time_limit bounds a command that does not)
-- **`fn close(mut self)`**
+- **`fn session(&self, pty: Option<&Pty>, run: Run) -> Result<Channel, SshError>`**
+  a session: a terminal when `pty` is given (interactive programs), then the shell or a
+  command; its input and output stream through the Channel
+- **`fn forward(&self, host: &str, port: u16) -> Result<Channel, SshError>`**
+  a TCP connection from the server to host:port (direct-tcpip, as ssh -L): its bytes go
+  through the Channel
+- **`fn rekey(&self)`**
+  a new key exchange now.  They come by themselves after Config::ssh.rekey_bytes either way
+  (1 GiB by default; 0: not by bytes) and when a call finds the keys an hour old: the
+  time is looked at as the connection is used, so keys of one that rests may be older
+- **`fn close(self)`**
+
+- **`struct Channel`**
+  a channel of a Client: a session or a forwarded connection
+
+**`impl Channel`**
+
+- **`fn read(&self, buf: &mut [u8]) -> Result<usize, SshError>`**
+  the program's output (or the forwarded connection's bytes); Ok(0) at the end
+- **`fn read_timeout(&self, buf: &mut [u8], ms: Option<u32>) -> Result<usize, SshError>`**
+  within ms (None: until data or the end) -> Err TimedOut when nothing came
+- **`fn read_stderr(&self, buf: &mut [u8]) -> Result<usize, SshError>`**
+  the program's error output; Ok(0) at the end
+- **`fn write(&self, data: &[u8]) -> Result<(), SshError>`**
+  sends data.  Ok means taken, not delivered: the packets the core made of it at once (as far
+  as the server's window let it) reached the socket through the connection's writer thread,
+  and at most WRITE_QUEUE (256 KiB) still waits in the core for the window.  What waits
+  becomes packets as the window opens, and the writer thread writes them in their order
+  without this call waiting for them.  It blocks until then, at most set_timeouts' write
+  time and until set_write_deadline's end (TimedOut: the data stays queued all the same; past
+  that end already as it begins: TimedOut, nothing taken).  After eof or shutdown: Err (Reset),
+  and a write waiting then gives up
+- **`fn eof(&self)`**
+  no more input from this side (the program sees the end of its input)
+- **`fn resize(&self, cols: u32, rows: u32)`**
+  the terminal's new size (window-change)
+- **`fn signal(&self, name: &str)`**
+  a signal for the program ("INT", "TERM", "KILL", ...: the name without SIG); OpenSSH's
+  server acts on it since 8.9
+- **`fn wait_exit(&self, ms: Option<u32>) -> Result<Option<u32>, SshError>`**
+  waits until the program ended (its exit status or signal came, or the channel closed) or
+  ms passed (None: no limit) -> the exit status (None: it ended by a signal, see
+  exit_signal, or the server did not say).  The status and the end of the output (a read's
+  Ok(0)) are separate: either may be seen first.
+- **`fn exit_status(&self) -> Option<u32>`**
+  the program's exit code once the server told it (None before, or after a signal)
+- **`fn exit_signal(&self) -> Option<String>`**
+  the signal that ended the program, once the server told it
+- **`fn wait_closed(&self, ms: Option<u32>) -> Result<(), SshError>`**
+  waits until both sides closed the channel (the server's close came), reading on after the
+  end of the output, or ms passed (None: no limit; TimedOut)
+- **`fn is_closed(&self) -> bool`**
+  whether both sides closed the channel
+- **`fn close(self)`**
+  closes the channel and waits (at most 5 s) for the server to close it too
 
 ### `netio/tls/mod.rs`
 
@@ -49199,12 +51087,17 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
     its first handshake (peer_certs) for up to 7 days, while the same client_auth trust asks
     for them and takes them again (each resumption checks them).  None: no tickets
   - `early_data: u32` -- 0-RTT (needs tickets): the most bytes of early data a client may send with a ticket; 0
-    (the default): none.  A ticket that allows more than the server takes now is resumed
+    (the default): none.  In QUIC any other value turns it on and is no limit in bytes (its tickets say
+    0xffffffff, RFC 9001 4.6.1; QUIC's flow control bounds the data).  A ticket that allows more than the server takes now is resumed
     without 0-RTT.  Early data can be replayed by an attacker (RFC 8446 8, E.5): the
     server takes it only from a ClientHello within 10 seconds of the ticket's age and the
-    first time it comes (Tickets::replay_check), keeps it apart (TlsStream::read_early) and
-    hands it to read() only once the handshake is done.  With 0-RTT taken, accept returns
-    after the server's flight, before the client's Finished
+    first time it comes (Tickets::replay_check), and over TCP keeps it apart (TlsStream::read_early)
+    and hands it to read() only once the handshake is done; with 0-RTT taken, accept returns
+    after the server's flight, before the client's Finished.  In QUIC early data comes in the streams
+    like the rest (Stats::early_bytes counts it): h3::H3Server hands a request that came in 0-RTT to
+    its handler with no mark, so a server that takes 0-RTT does only what may be done twice on any
+    request.  The register of what came is the process's own unless Tickets::replay_check gives a shared
+    one: servers that share tickets without it take the same early data once each
   - `ocsp: Option<Arc<Staples>>` -- the OCSP responses to staple for the certificates shown, to clients that ask for one
     (netio::ocsp::refresh keeps them current).  None: no stapling
 
@@ -49228,6 +51121,30 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
 
 - **`fn test_send_empty_record(&self) -> NetResult<()>`**
   (tests) send an application data record without data
+- **`fn test_key_update(&self, request: bool) -> NetResult<()>`**
+  (tests) a KeyUpdate of our own, `request`: the peer's keys too
+- **`fn test_close_as_v12(&self)`**
+  (tests) from here on this connection closes by TLS 1.2's rules
+- **`fn test_read_seal(&self) -> NetResult<()>`**
+  (tests) as a read that takes a KeyUpdate and seals the answer: owed, not sent yet
+- **`fn test_write_seal(&self, data: &[u8]) -> NetResult<()>`**
+  (tests) as a write before its flush: `data` sealed, not sent yet
+- **`fn test_read_flush(&self) -> NetResult<()>`**
+  (tests) what a reader sends after its read (try_flush: the owed bytes at the front)
+- **`fn test_unsent(&self) -> usize`**
+  (tests) the bytes sealed and not sent yet
+- **`fn test_key_updates(&self) -> u32`**
+  (tests) the peer's KeyUpdates this side took since the last application data
+- **`fn test_now(&self) -> Option<(usize, bool, usize)>`**
+  (tests) as it is now, None while the connection is locked (a test that holds the transport's write
+  must not wait for a lock that write may hold): the bytes sealed and not sent, whether a read
+  sealed some of them (a KeyUpdate's answer), the threads that wait for the write to end
+- **`fn test_seal(&self, data: &[u8]) -> NetResult<u64>`**
+  (tests) the two steps of a write apart: its records sealed -> where they end, then sent (by the
+  deadline that is set then; the writers after it and a flush wait for that)
+- **`fn test_send(&self, end: u64) -> NetResult<()>`**
+- **`fn test_end(&self)`**
+  (tests) the transport's end as a read that ended the connection does it
 - **`fn peer_certs(&self) -> Vec<Cert>`**
   the peer's certificate chain (leaf first)
 - **`fn last_error(&self) -> Option<TlsError>`**
@@ -49300,6 +51217,16 @@ data right after its ClientHello, the server takes it only from a fresh ClientHe
 not seen (8.2, 8.3) and hands it apart from the rest (read_early).  No external PSKs, no
 psk_ke, no TLS 1.2 resumption, no renegotiation; post-handshake KeyUpdate is supported.
 Every protocol error ends the connection with the matching alert.
+
+QUIC's mode (RFC 9001; Conn::quic_client / quic_server, netpkt::quic::Handshake): no records,
+the handshake messages go and come per encryption level, the secrets of each level go to QUIC
+as they are made, the transport parameters travel as an extension; TLS 1.3 only, ALPN
+required, no middlebox compatibility (no session ID, no change_cipher_spec), no
+EndOfEarlyData, no KeyUpdate (QUIC updates its own keys); 0-RTT with tickets whose
+max_early_data_size is 0xffffffff, taken only with the same transport parameters as the ticket's
+and the same application settings, as far as the program names them (netpkt::quic's
+Config::app_context, empty by default: a program of its own protocol puts there what its 0-RTT
+depends on; netio's H3Server does); an alert ends the handshake as QUIC's CRYPTO_ERROR.
 ```
 
 ```rust
@@ -49342,6 +51269,12 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
   cfg.sessions allows it (as much as the session takes); early_taken() says after the
   handshake what the server took.  Empty: Conn::client
 - **`fn server(cfg: ServerConfig) -> Conn`**
+- **`fn quic_client(cfg: ClientConfig, early: bool) -> Conn`**
+  a client of QUIC (RFC 9001): Handshake::start sends its ClientHello with the transport
+  parameters; `early`: 0-RTT when a session of cfg.sessions allows it (cfg.alpn must name
+  the protocols: QUIC requires ALPN)
+- **`fn quic_server(cfg: ServerConfig) -> Conn`**
+  a server of QUIC (RFC 9001); cfg.alpn must name its protocols
 - **`fn established(&self) -> bool`**
 - **`fn ready(&self) -> bool`**
   the connection carries data: established, or a server that took 0-RTT and sent its
@@ -49362,6 +51295,8 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
   that do no harm twice); what is not read here comes first from read_plain once the
   handshake is done
 - **`fn closed(&self) -> bool`**
+  nothing more comes: the connection is over, or the peer closed its side (in TLS 1.3 this one may go on
+  writing then).  What came before it may still wait to be read (has_plain, read_plain)
 - **`fn peer_closed(&self) -> bool`**
   the peer sent close_notify (an orderly end, not a cut connection)
 - **`fn test_force_status(&mut self)`**
@@ -49375,6 +51310,12 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
 - **`fn suite(&self) -> u16`**
   the negotiated cipher suite
 - **`fn take_out(&mut self) -> Vec<u8>`**
+- **`fn test_close_as_v12(&mut self)`**
+  (tests) from here on this connection closes by TLS 1.2's rules (its records stay as they are)
+- **`fn test_key_updates(&self) -> u32`**
+  (tests) the peer's KeyUpdates taken since the last application data either way
+- **`fn unsent(&self) -> usize`**
+  the bytes sealed that take_out has not taken yet
 - **`fn has_plain(&self) -> bool`**
 - **`fn read_plain(&mut self, buf: &mut [u8]) -> usize`**
 - **`fn write_plain(&mut self, data: &[u8]) -> Result<(), TlsError>`**
@@ -49740,6 +51681,8 @@ the user decide (trust on first use, like SSH host keys)
 
   presented_ca(&chain, name, now)  the CA at the end of a server's chain that issued the
                                    server certificate, valid now and for `name`
+  system_connector(extra) / system_connector_h2(extra)   https to public servers (h2: HTTP/2
+                                       offered first)
   connector(ServerTrust, identity, seen)   for Client::with_connector; a CA that is unknown
                                    (Ask) or not the pinned one ends the handshake with
                                    HttpError::Tls(UNTRUSTED) and lands in `seen`
@@ -49780,6 +51723,15 @@ UNTRUSTED: &str = "untrusted-ca"
 - **`fn system_connector(extra: Vec<Cert>) -> Connector`**
   https to public servers (the system's certificate authorities and `extra`); resumes the
   sessions of servers it reached before
+
+- **`fn system_connector_h2(extra: Vec<Cert>) -> Connector`**
+  as system_connector, offering HTTP/2 first (ALPN h2, http/1.1): a Client speaks HTTP/2 to a
+  server that takes it.  Not for wss:// (a WebSocket upgrade needs HTTP/1.1) nor a Session
+  (HTTP/1.1 only: it refuses a connection that agreed on h2)
+
+- **`fn system_quic(extra: Vec<Cert>) -> crate::client::QuicTls`**
+  the TLS settings of HTTP/3 to public servers (Client::quic): the system's certificate
+  authorities and `extra`, sessions of the servers it reached before (resumption, no 0-RTT)
 
 - **`fn connector(trust: ServerTrust, identity: Option<Identity>, seen: Arc<Mutex<Option<Presented>>>) -> Connector`**
 
@@ -50262,6 +52214,23 @@ on every target (simulators, packet tools, tests).
   tls       TLS 1.3 without I/O: Core for a client or a server (push bytes, take_out bytes, read,
             send, take_events), TLS_CHACHA20_POLY1305_SHA256, X25519, Ed25519; the key schedule,
             the names of the protocol's numbers, dissect; uses crate crypto  (RFC 8446)
+  hpack     HTTP/2's header compression: Decoder (limits on integers, Huffman padding, the
+            table and the list's size), Encoder, Huffman, the static table   (RFC 7541)
+  h2        HTTP/2 without I/O: Conn for a client or a server (push bytes, take_out bytes,
+            take_events, request / respond / send / trailers / reset / goaway), flow control,
+            check_fields; limits against Rapid Reset, MadeYouReset, CONTINUATION and frame
+            floods                                                         (RFC 9113)
+  quic      QUIC version 1 without I/O: Conn for a client or a server (datagrams in and out,
+            timers, streams, events) over the trait Handshake (netio's TLS); packets and their
+            protection, frames, transport parameters, loss recovery and NewReno with pacing,
+            flow control, connection IDs, path validation and migration, key updates, Retry,
+            Version Negotiation, stateless resets, 0-RTT; endpoint: a server's datagrams
+            before a connection, its tokens; uses crate crypto        (RFC 9000, 9001, 9002)
+  qpack     HTTP/3's field compression: Encoder and Decoder with dynamic tables, blocked
+            streams, the encoder's and decoder's instructions, the static table  (RFC 9204)
+  h3        HTTP/3 without I/O over quic::Conn: control and QPACK streams, SETTINGS, GOAWAY,
+            requests and responses with bodies, trailers and interim answers, the checks of
+            frames, streams and fields                                     (RFC 9114)
 
 Views (XxxView::parse) check lengths once and then read fields without copying; records
 (XxxHdr, Arp, Icmp) write headers, usually with push_onto / push_v4 into a Pkt.  Multi-byte
@@ -56227,7 +58196,8 @@ rules (http's default port, say) and no I/O; netio::url is the socket side's abs
 Source: [`lib/netpkt/ssh.rs`](../lib/netpkt/ssh.rs)
 
 ```text
-ssh -- SSH version 2 without I/O (RFC 4250 to 4254, RFC 8731, RFC 8332, RFC 8709): the codec and
+ssh -- SSH version 2 without I/O (RFC 4250 to 4254, 4344, 5647, 5656, 8308, 8332, 8709, 8731,
+draft-ietf-sshm-mlkem-hybrid-kex): the codec and
 a core for both sides of a connection: feed it the bytes that came, take the bytes to send and
 the events; no sockets, no clock.  Random bytes come from a seed the caller passes in, so a
 connection is the same byte for byte for the same seed
@@ -56237,19 +58207,29 @@ connection is the same byte for byte for the same seed
   DISC_*, reason_name(c)   the reason codes of SSH_MSG_DISCONNECT
   W, R                     writing and reading the wire types (byte, boolean, uint32, string,
                            mpint, name-list)
-  KeyPair                  Ed25519 or RSA: generate from the caller's random bytes, blob(),
-                           key_type() ("ssh-ed25519", "ssh-rsa"), alg() ("ssh-ed25519",
-                           "rsa-sha2-256"), sign(data), bits(), public_line(comment),
-                           private_file(comment) and parse_private(text) (OpenSSH's unencrypted
-                           "OPENSSH PRIVATE KEY" format)
-  verify(alg, blob, data, sig), fingerprint(blob) ("SHA256:..."), blob_type(blob), blob_bits(blob),
+  KeyPair                  Ed25519, ECDSA (P-256, P-384) or RSA: generate from the caller's
+                           random bytes, blob(), key_type() ("ssh-ed25519", "ecdsa-sha2-nistp256",
+                           "ssh-rsa"), alg() / algs() (RSA: rsa-sha2-512, rsa-sha2-256),
+                           sign(data) / sign_with(alg, data), bits(), public_line(comment),
+                           private_file(comment), private_file_encrypted(comment, passphrase,
+                           salt, rounds, check) and parse_private(text) / parse_private_with(text,
+                           passphrase) (OpenSSH's "OPENSSH PRIVATE KEY" format; encrypted with
+                           bcrypt_pbkdf and AES-CTR or -CBC as ssh-keygen writes it) -> KeyFileError
+  KnownHosts::parse(text) / check(host, port, blob) -> HostStatus (Known, Changed, Revoked,
+                           Unknown) / line(host, port, blob, salt): known_hosts with patterns,
+                           negations, [host]:port, hashed names (|1|...) and @revoked
+  verify(alg, blob, data, sig) (RSA keys under 2048 bits refused), fingerprint(blob) ("SHA256:..."),
+  blob_type(blob), blob_bits(blob),
   parse_public(line) -> PublicLine { key_type, blob, comment }  (authorized_keys, known_hosts)
   KexInit                  parse / to_payload; negotiate(client, server) -> Algos
-  exchange_hash(...), derive_key(k, h, letter, session_id, len)   RFC 4253 7.2, RFC 5656 4
-  Cipher                   one direction's protection: make(name, key, iv, mac), key_len(name),
-                           padding(n), seal(seq, payload, pad), open(seq, rx, head)
-  Config                   ident ("SSH-2.0-..."), ciphers, host key algorithms, the methods a
-                           failed login names
+  exchange_hash(...), derive_key(k, h, letter, session_id, len)   RFC 4253 7.2, RFC 5656 4;
+                           exchange_hash_enc / derive_key_enc with K encoded already (a string
+                           for mlkem768x25519-sha256)
+  Cipher                   one direction's protection: make(name, key, iv, mac) / make_mac(name,
+                           mac name, ..), key_len(name), mac_len(mac), padding(n), seal(seq,
+                           payload, pad), open(seq, rx, head)
+  Config                   ident ("SSH-2.0-..."), kex, ciphers, MACs, host key algorithms, the
+                           methods a failed login names, rekey_bytes, auto_window
   Core::client(cfg, seed) / Core::server(cfg, keys, seed)
     push(bytes)            what the connection brought; take_out() the bytes to send;
     take_events()          what happened (Event); dead(): nothing more will come or go
@@ -56257,12 +58237,19 @@ connection is the same byte for byte for the same seed
     auth_none / auth_password / auth_key(user, ..)   the client's logins (after Event::AuthReady)
     auth_accept / auth_reject / auth_pk_ok(alg, blob) / banner(text)   the server's answers to
                            Event::AuthRequest (they may come later: a RADIUS server may be asked)
-    open_session() -> id, accept_channel(id) / refuse_channel(id, reason, text),
-    request(id, Request, want_reply), reply(id, ok), send(id, bytes), send_ext(id, 1, bytes),
-    eof(id), close(id)     channels, with windows both ways (what the window does not take waits)
-    rekey()                a new key exchange, as either side may start one
+    open_session() -> id, open_direct_tcpip(host, port, from, from_port) -> id,
+    accept_channel(id) / refuse_channel(id, reason, text), channel_target(id) (a direct-tcpip
+    request's), request(id, Request, want_reply), reply(id, ok), send(id, bytes),
+    send_ext(id, 1, bytes) -> what went (it does not wait), eof(id), close(id), consumed(id, n)
+    (auto_window false: the window opens as the embedder takes the data)
+                           channels, with windows both ways (what the window does not take
+                           waits; data past ours, or before a channel is open, ends the
+                           connection); at most 64 the peer opens
+    rekey()                a new key exchange, as either side may start one (it starts by
+                           itself after rekey_bytes either way (0: not by bytes) or 2^31 packets)
     disconnect(reason, text)
-    algos() / session_id() / peer_ident() / authenticated() / encrypted() / footprint()
+    algos() / session_id() / peer_ident() / authenticated() / encrypted() / footprint() /
+    noise() (messages skipped in a row) / server_sig_algs()
   Event                    PeerIdent, Algos, HostKey, Encrypted, AuthReady, Banner, AuthSuccess,
                            AuthFailure, AuthRequest, ChannelOpen, ChannelOpened, ChannelRefused,
                            ChannelRequest, ChannelReply, Data, Eof, Closed, Debug, Unimplemented,
@@ -56271,11 +58258,15 @@ connection is the same byte for byte for the same seed
                            packets in the clear with their fields, or bytes that are no packet
                            in the clear (encrypted, or the rest of one)
 
-Algorithms: curve25519-sha256 (also under the name @libssh.org), host and user keys ssh-ed25519
-and rsa-sha2-256 (host keys; user keys too), ciphers chacha20-poly1305@openssh.com, aes128-ctr
-and aes256-ctr with hmac-sha2-256, compression none.  Not here: encrypted key files, the older
-ssh-rsa with SHA-1, port forwarding (a channel of another type is the embedder's to refuse),
-the extension negotiation of RFC 8308 (SSH_MSG_EXT_INFO is tolerated, none is sent).
+Algorithms: key exchange mlkem768x25519-sha256 (ML-KEM-768 with X25519, OpenSSH 10's default)
+and curve25519-sha256 (also under the name @libssh.org); host and user keys ssh-ed25519,
+ecdsa-sha2-nistp256 / -nistp384, rsa-sha2-512 and rsa-sha2-256; ciphers
+chacha20-poly1305@openssh.com, aes256-gcm@openssh.com, aes128-gcm@openssh.com, aes256-ctr and
+aes128-ctr with hmac-sha2-256-etm@openssh.com, hmac-sha2-512-etm@openssh.com (encrypt-then-MAC,
+preferred), hmac-sha2-256 or hmac-sha2-512; compression none.  RFC 8308: a client offers
+ext-info-c and reads the server's server-sig-algs (an RSA key logs in with rsa-sha2-512 when it
+is named), a server sends its server-sig-algs.  Not here: the older ssh-rsa with SHA-1, DSA,
+certificates, remote forwarding (a channel of another type is the embedder's to refuse).
 OpenSSH's strict key exchange (kex-strict-c/s-v00@openssh.com, against the Terrapin prefix
 truncation, CVE-2023-48795) is offered in the first KEXINIT and kept when the peer offers it
 too: the peer's KEXINIT must be its first packet, nothing but key exchange messages may come
@@ -56343,6 +58334,15 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
 - **`fn reason_name(c: u32) -> &'static str`**
   the name of a disconnect reason (RFC 4250 4.2.2)
 
+- **`fn mac_len(mac: &str) -> usize`**
+  the length of a MAC's key and tag (32 for SHA-256, 64 for SHA-512)
+
+```rust
+/// the most bcrypt rounds a key file may ask for (ssh-keygen writes 16; private_file_encrypted
+/// writes no more, parse_private_with reads no more)
+MAX_BCRYPT_ROUNDS: u32 = 10_000
+```
+
 - **`struct W(pub Vec<u8>)`**
   a message under construction
 
@@ -56380,6 +58380,16 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   a key pair of a host or a user
   - `Ed25519(ed25519::Keypair)`
   - `Rsa(Box<rsa::PrivateKey>)`
+  - `Ecdsa { curve: Curve, secret: EcSecret, public: Vec<u8> }` -- ecdsa-sha2-nistp256 / -nistp384: the curve, the secret scalar, the public point 04 || x || y
+
+- **`struct EcSecret(Vec<u8>)`**
+  an ECDSA key's secret scalar (big-endian, the curve's size), wiped when dropped (KeyPair has no
+  Drop of its own, so its variants can still be taken apart)
+
+**`impl EcSecret`**
+
+- **`fn new(scalar: Vec<u8>) -> EcSecret`**
+- **`fn as_bytes(&self) -> &[u8]`**
 
 **`impl KeyPair`**
 
@@ -56387,21 +58397,41 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   a new Ed25519 key from 32 random bytes
 - **`fn rsa(bits: usize, rand: &mut dyn FnMut(&mut [u8])) -> Option<KeyPair>`**
   a new RSA key of `bits` bits (see rsa::PrivateKey::generate)
+- **`fn ecdsa(curve: Curve, random: &[u8]) -> Option<KeyPair>`**
+  a new ECDSA key from curve.bytes() random bytes (None: they are no scalar, draw again)
 - **`fn key_type(&self) -> &'static str`**
   the type of the key in blobs and files
 - **`fn alg(&self) -> &'static str`**
-  the algorithm it signs with
+  the algorithm it signs with by default (RSA: rsa-sha2-256)
+- **`fn algs(&self) -> &'static [&'static str]`**
+  every algorithm it can sign with, preferred first (RSA: rsa-sha2-512, rsa-sha2-256)
 - **`fn blob(&self) -> Vec<u8>`**
   the public key as the protocol carries it
 - **`fn bits(&self) -> u32`**
 - **`fn sign(&self, data: &[u8]) -> Vec<u8>`**
-  a signature as the protocol carries it
+  a signature as the protocol carries it, by the default algorithm
+- **`fn sign_with(&self, alg: &str, data: &[u8]) -> Vec<u8>`**
+  a signature by one of algs() (another: the default algorithm's)
 - **`fn public_line(&self, comment: &str) -> String`**
   "ssh-ed25519 AAAA... comment"
 - **`fn private_file(&self, comment: &str) -> String`**
   the key file in OpenSSH's format, unencrypted
+- **`fn private_file_encrypted(&self, comment: &str, passphrase: &[u8], salt: &[u8; 16], rounds: u32, check: u32) -> Option<String>`**
+  the key file in OpenSSH's format, encrypted as ssh-keygen does it: aes256-ctr with key
+  and IV from bcrypt_pbkdf(passphrase, salt, rounds) (ssh-keygen: 16 rounds, 16 random
+  bytes of salt; `check` random too) -> None for an empty passphrase, no rounds or more than
+  MAX_BCRYPT_ROUNDS (a file parse_private_with would refuse)
 - **`fn parse_private(text: &str) -> Option<(KeyPair, String)>`**
   a key from a file in OpenSSH's format, unencrypted -> the key and its comment
+- **`fn parse_private_with(text: &str, passphrase: Option<&[u8]>) -> Result<(KeyPair, String), KeyFileError>`**
+  a key from a file in OpenSSH's format, encrypted (bcrypt with aes128/192/256-ctr or -cbc,
+  as ssh-keygen writes them) or not -> the key and its comment
+
+- **`enum KeyFileError`**
+  why a key file could not be read
+  - `Malformed` -- not a key file of OpenSSH's format, or damaged
+  - `Passphrase` -- encrypted: no passphrase was given, or it is not the right one
+  - `Unsupported(String)` -- a cipher, KDF or key type not read here (its name)
 
 - **`fn fingerprint(blob: &[u8]) -> String`**
   "SHA256:&lt;base64 without padding>" of a public key blob
@@ -56426,6 +58456,35 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
 
 - **`fn verify(alg: &str, blob: &[u8], data: &[u8], sig: &[u8]) -> bool`**
   a signature blob over `data` is good for the public key blob, by the algorithm `alg`
+
+- **`enum HostStatus`**
+  what a known_hosts file says about a host's key
+  - `Known` -- a line for this host has this key
+  - `Changed` -- lines for this host have keys of this type but not this one: the key changed, or someone
+    sits in between (OpenSSH: "REMOTE HOST IDENTIFICATION HAS CHANGED")
+  - `Revoked` -- the key is marked @revoked
+  - `Unknown` -- no line for this host has a key of this type
+
+- **`struct KnownHosts`**
+  the lines of a known_hosts file (the format of sshd(8), "SSH_KNOWN_HOSTS FILE FORMAT");
+  lines that cannot be read are skipped, as OpenSSH skips them
+
+- **`fn known_host_name(host: &str, port: u16) -> String`**
+  the name a host has in known_hosts: lower case, "[host]:port" for a port other than 22
+
+**`impl KnownHosts`**
+
+- **`fn parse(text: &str) -> KnownHosts`**
+  reads the text of a known_hosts file
+- **`fn len(&self) -> usize`**
+  how many lines it read
+- **`fn is_empty(&self) -> bool`**
+  no lines
+- **`fn check(&self, host: &str, port: u16, blob: &[u8]) -> HostStatus`**
+  what the file says about this key of host:port
+- **`fn line(host: &str, port: u16, blob: &[u8], salt: Option<&[u8; 20]>) -> String`**
+  a line for this key of host:port to add to the file: the name in the clear, or hashed
+  with this salt (20 random bytes) as ssh-keygen -H writes it
 
 - **`struct KexInit`**
   what a side offers in SSH_MSG_KEXINIT
@@ -56467,20 +58526,35 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   the exchange hash of curve25519-sha256 (RFC 8731, RFC 5656 4): `k` the shared secret as a
   big-endian number
 
+- **`fn exchange_hash_enc(v_c: &str, v_s: &str, i_c: &[u8], i_s: &[u8], k_s: &[u8], q_c: &[u8], q_s: &[u8], kenc: &[u8]) -> [u8; 32]`**
+  the exchange hash with the shared secret encoded already: an mpint for curve25519-sha256, a
+  string for mlkem768x25519-sha256
+
 - **`fn derive_key(k: &[u8], h: &[u8], letter: u8, sid: &[u8], len: usize) -> Vec<u8>`**
   HASH(K || H || letter || session_id), extended as RFC 4253 7.2 says to `len` bytes
+
+- **`fn derive_key_enc(kenc: &[u8], h: &[u8], letter: u8, sid: &[u8], len: usize) -> Vec<u8>`**
+  derive_key with the shared secret encoded already (exchange_hash_enc)
 
 - **`enum Cipher`**
   the protection of one direction of a connection: nothing before the first NEWKEYS, then a
   cipher with its keys
   - `None`
   - `ChaCha { main: [u8; 32], header: [u8; 32] }` -- chacha20-poly1305@openssh.com: the packet's key and the length's key
-  - `AesCtr { aes: Box<Aes>, ctr: [u8; 16], mac: [u8; 32] }` -- aes128-ctr or aes256-ctr with hmac-sha2-256
+  - `AesCtr { aes: Box<Aes>, ctr: [u8; 16], mac: Vec<u8>, sha512: bool, etm: bool }` -- aes128-ctr or aes256-ctr with an HMAC: SHA-256 or SHA-512 (sha512), over the plaintext or
+    encrypt-then-MAC over the ciphertext with the length in the clear (etm)
+  - `AesGcm { gcm: Box<AesGcm>, iv: [u8; 12] }` -- aes128-gcm@openssh.com / aes256-gcm@openssh.com (RFC 5647 as OpenSSH has it): the packet
+    length in the clear as the additional data, the nonce the IV's 4 fixed bytes and an
+    8-byte counter that goes up by one a packet
 
 **`impl Cipher`**
 
 - **`fn make(enc: &str, key: &[u8], iv: &[u8], mac: &[u8]) -> Cipher`**
-  from a cipher's name and the keys derive_key gave (key_len(enc), 16 and 32 bytes)
+  from a cipher's name and the keys derive_key gave (key_len(enc), 16 and 32 bytes), with
+  hmac-sha2-256 for a cipher that needs a MAC
+- **`fn make_mac(enc: &str, mac_name: &str, key: &[u8], iv: &[u8], mac: &[u8]) -> Cipher`**
+  the same with the MAC's name (hmac-sha2-256 / -512, their -etm@openssh.com forms; its key
+  mac_len(mac_name) bytes)
 - **`fn padding(&self, payload: usize) -> usize`**
   how many padding bytes a payload takes (RFC 4253 6: at least 4, whole blocks)
 - **`fn seal(&mut self, seq: u32, payload: &[u8], pad: &[u8]) -> Vec<u8>`**
@@ -56509,6 +58583,7 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   - `WindowChange { cols: u32, rows: u32 }`
   - `ExitStatus(u32)`
   - `ExitSignal(String)`
+  - `Signal(String)` -- a signal for the process ("INT", "TERM", ... without SIG; RFC 4254 6.9)
   - `Other(String)` -- any other request by its name
 
 - **`enum Event`**
@@ -56542,11 +58617,19 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   - `Server`
 
 - **`struct Config`**
-  the settings of a connection
+  the settings of a connection (Config::default() and change what differs)
   - `ident: String` -- the identification line without its line end ("SSH-2.0-...")
+  - `kex: Vec<String>` -- the key exchange methods in order of preference (mlkem768x25519-sha256, curve25519-sha256
+    and its @libssh.org name)
   - `ciphers: Vec<String>` -- in order of preference
+  - `macs: Vec<String>` -- the MACs of ciphers that need one (AES-CTR), in order of preference
   - `host_key_algs: Vec<String>` -- client: the host key algorithms it takes
   - `methods: String` -- server: what a failed login names ("publickey,password")
+  - `rekey_bytes: u64` -- a new key exchange after this many bytes either way (and after 2^31 packets); 0: none by
+    bytes (the packets' limit stays)
+  - `auto_window: bool` -- true: a channel's window opens again as data comes (the embedder buffers what it is
+    given); false: only as the embedder says it took the data (consumed), so a peer cannot
+    send faster than it is read
 
 - **`struct Core`**
   one side of an SSH connection
@@ -56573,6 +58656,12 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
   the session's identifier: H of the first exchange
 - **`fn peer_ident(&self) -> &str`**
   the peer's identification line
+- **`fn noise(&self) -> u32`**
+  messages skipped in a row (ignore, debug, global requests, banners after the login,
+  ext-info): an embedder waiting for an answer may end a connection whose peer sends only
+  those
+- **`fn server_sig_algs(&self) -> &[String]`**
+  client: the signature algorithms the server named in server-sig-algs (RFC 8308)
 - **`fn footprint(&self) -> usize`**
   the bytes it holds (a simulator's memory budget)
 - **`fn disconnect(&mut self, reason: u32, text: &str)`**
@@ -56600,8 +58689,17 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
 - **`fn auth_key(&mut self, user: &str, key: &KeyPair)`**
   client: a login with a key: first the question, the signature when the server would
   take it
+- **`fn consumed(&mut self, id: u32, n: usize)`**
+  with auto_window false: the embedder took n bytes of a channel's data, the peer may send
+  that much more (at most what it sent)
 - **`fn open_session(&mut self) -> u32`**
   client: asks for a session channel -> its id (Event::ChannelOpened or ChannelRefused)
+- **`fn open_direct_tcpip(&mut self, host: &str, port: u32, from_host: &str, from_port: u32) -> u32`**
+  client: asks for a TCP connection from the server to host:port (direct-tcpip, RFC 4254
+  7.2; from: the address the connection came from on this side) -> its id
+- **`fn channel_target(&self, id: u32) -> Option<(&str, u32, &str, u32)>`**
+  server: where a direct-tcpip channel the peer asked for wants to connect: (host, port,
+  from host, from port)
 - **`fn accept_channel(&mut self, id: u32)`**
   takes a channel the peer asked for
 - **`fn refuse_channel(&mut self, id: u32, reason: u32, text: &str)`**
@@ -56612,15 +58710,20 @@ DISC_NO_MORE_AUTH_METHODS: u32 = 14
 - **`fn reply(&mut self, id: u32, ok: bool)`**
   answers a request with want_reply
 - **`fn send(&mut self, id: u32, data: &[u8])`**
-  data on a channel (what its window does not take waits)
-- **`fn send_ext(&mut self, id: u32, code: u32, data: &[u8])`**
-  stderr data on a channel; it goes when nothing waits
+  data on a channel (what its window does not take waits); dropped where channel_sends says no
+- **`fn send_ext(&mut self, id: u32, code: u32, data: &[u8]) -> usize`**
+  stderr data on a channel, as much as the window and one packet take now -> the bytes that
+  went.  Unlike send's data, the rest does not wait: nothing goes while send's data waits
+  or the channel is not open (or ends, or the connection is over); the embedder sends the rest later or drops it
 - **`fn eof(&mut self, id: u32)`**
   no more data from us on this channel
 - **`fn close(&mut self, id: u32)`**
   closes the channel when what waits went out
 - **`fn channel_open(&self, id: u32) -> bool`**
   the channel is still there
+- **`fn channel_sends(&self, id: u32) -> bool`**
+  send takes data on it: there, and neither its end nor its close asked for, nor the connection over
+  (send drops it then)
 - **`fn channel_pending(&self, id: u32) -> usize`**
   bytes that wait for a channel's window
 
@@ -57652,6 +59755,1808 @@ MAX_RECORD: usize = MAX_PLAIN + 256
 - **`fn dissect(b: &[u8]) -> Vec<Part>`**
   the parts of a segment's payload
 
+### `netpkt/hpack.rs`
+
+Source: [`lib/netpkt/hpack.rs`](../lib/netpkt/hpack.rs)
+
+```text
+hpack -- HPACK, the header compression of HTTP/2 (RFC 7541), without I/O
+
+  Field { name, value, never_index }   a header field as bytes (an HTTP/2 value need not be
+                       UTF-8); never_index: a literal that neither the table nor an intermediary
+                       may keep (7.1.3), as for a short secret an attacker could guess by size
+  Decoder::new(max_table, max_list)   decode(block) -> the fields of one header block;
+                       set_max_table(n) when the size this side announced changes
+                       (SETTINGS_HEADER_TABLE_SIZE): smaller, the next block must begin with an
+                       update within it; set_max_list(n)
+  Encoder::new()       encode(fields, out) appends one header block; set_max_table(n) when the
+                       peer's SETTINGS_HEADER_TABLE_SIZE changes (the next block begins with the
+                       update, the smallest value first when it went down and up again)
+  huffman_encode(bytes, out) / huffman_decode(bytes) / huffman_len(bytes)
+  STATIC               the static table (index 1 to 61)
+
+The decoder's limits: an integer of at most four bytes after its prefix (from 2^28 on an
+error), a string within the block, Huffman padding of at most 7 one bits and no EOS, an index
+into the tables, a table size update only at the start of a block and within what this side
+announced, and the decoded list's size (each field's name and value and 32, RFC 9113's
+SETTINGS_MAX_HEADER_LIST_SIZE): past it the block is still read to its end, so the dynamic
+table stays the peer's, and the fields are dropped (HpackError::ListSize, which HTTP/2 may answer
+with 431 instead of ending the connection).  Every other error leaves the table unknown: the
+connection must end (COMPRESSION_ERROR).
+```
+
+- **`struct Field`**
+  a header field: name and value as bytes
+  - `name: Vec<u8>`
+  - `value: Vec<u8>`
+  - `never_index: bool` -- a literal never indexed (RFC 7541 6.2.3): no table keeps it, an intermediary passes it on
+    so
+
+**`impl Field`**
+
+- **`fn new(name: &[u8], value: &[u8]) -> Field`**
+- **`fn secret(name: &[u8], value: &[u8]) -> Field`**
+  a field no table may keep (a password, a short cookie)
+- **`fn size(&self) -> usize`**
+  its size in a table and in a header list: name, value and 32 (4.1)
+
+- **`enum HpackError`**
+  why a header block could not be read
+  - `Truncated` -- the block ends inside a representation
+  - `Integer` -- an integer of more than four bytes after its prefix (2^28 and more past it)
+  - `Index` -- an index 0, or past both tables
+  - `Huffman` -- Huffman: padding of more than 7 bits or not of ones, or the EOS symbol
+  - `TableSize` -- a table size update past what was announced, after the first field, or missing after
+    the announced size went down
+  - `ListSize` -- the decoded list is larger than allowed; the block was read to its end, the table is the
+    peer's still
+
+```rust
+/// the size of a new dynamic table (SETTINGS_HEADER_TABLE_SIZE's default, RFC 9113 6.5.2)
+DEFAULT_TABLE: usize = 4096
+/// RFC 7541 Appendix A: the static table (index 1 to 61)
+STATIC: [(&str, &str); 61] = [ (":authority", ""), (":method", "GET"), (":method", "PO ...
+```
+
+- **`fn huffman_encode(data: &[u8], out: &mut Vec<u8>)`**
+  the bytes Huffman-coded (5.2): the codes, padded to a byte with ones
+
+- **`fn huffman_len(data: &[u8]) -> usize`**
+  the length of data Huffman-coded
+
+- **`fn huffman_decode(data: &[u8]) -> Option<Vec<u8>>`**
+  Huffman-coded bytes back -> None for padding of more than 7 bits or not of ones, or EOS
+
+- **`struct Decoder`**
+  the receiving side of HPACK: one per connection, fed every header block in order
+
+**`impl Decoder`**
+
+- **`fn new(max_table: usize, max_list: usize) -> Decoder`**
+  max_table: the size this side announced (DEFAULT_TABLE unless its SETTINGS say
+  otherwise); max_list: the largest header list it takes
+- **`fn set_max_table(&mut self, n: usize)`**
+  the size this side announces now (after the peer acknowledged the SETTINGS); of several
+  announcements before the next block, the smallest is the one its first update must reach
+  (RFC 7541 4.2: 100 then 2000 still asks for the eviction to 100)
+- **`fn set_max_list(&mut self, n: usize)`**
+- **`fn table_size(&self) -> usize`**
+  the dynamic table's size in use (the peer's last update)
+- **`fn table_used(&self) -> usize`**
+  the bytes its entries take now (names, values and 32 each: never past table_size)
+- **`fn decode(&mut self, block: &[u8]) -> Result<Vec<Field>, HpackError>`**
+  the fields of one header block (the HEADERS frame's fragment and its CONTINUATIONs)
+
+- **`struct Encoder`**
+  the sending side of HPACK: one per connection, every header block encoded in order
+
+**`impl Encoder`**
+
+- **`fn new() -> Encoder`**
+  a table of DEFAULT_TABLE, what a peer allows until its SETTINGS say otherwise
+- **`fn set_max_table(&mut self, n: usize)`**
+  the peer's SETTINGS_HEADER_TABLE_SIZE: this side uses at most DEFAULT_TABLE of it
+- **`fn encode(&mut self, fields: &[Field], out: &mut Vec<u8>)`**
+  one header block for the fields, appended to out
+
+### `netpkt/h2.rs`
+
+Source: [`lib/netpkt/h2.rs`](../lib/netpkt/h2.rs)
+
+```text
+h2 -- HTTP/2 without I/O (RFC 9113): a connection's frames and state for a client or a server,
+flow control both ways, and HPACK (hpack.rs) for its header blocks
+
+  PREFACE, frame types (DATA ... CONTINUATION), flags, SETTINGS_*, error codes (NO_ERROR ...),
+  error_name(code), frame_name(type)
+  Config               what this side announces and takes: max_concurrent, initial_window,
+                       conn_window, max_frame, max_header_list, header_table, auto_window, and
+                       the budgets against floods (reset_budget, noise_budget)
+  Conn::client(cfg) / Conn::server(cfg)
+    push(bytes)        what the connection brought (any split); take_out() the bytes to send;
+                       take_events() what happened (Event); dead(): nothing more goes or comes
+    request(fields, end) -> stream   a client's request (None: no stream may open now: the
+                       peer's limit of streams, its GOAWAY, the ids used up); can_request()
+    respond(stream, fields, end), informational(stream, fields)   a server's answers
+    send(stream, data) (what the windows do not take waits), end(stream),
+    trailers(stream, fields), reset(stream, code), goaway(code), ping(data)
+    withdrawn(stream, n, rst)   DATA that take_out gave and the embedder did not send
+    consumed(stream, n)  auto_window false: the windows open as the embedder takes the data
+    pending(stream), is_open(stream), active(), footprint()
+    frames_read(), partial(), in_block()   how far the input got (an embedder's clocks for
+                       slow peers: a frame or a header block left unfinished)
+    takes_requests()   a client's connection lives for requests (now or once a stream ends)
+  check_fields(fields, Kind)   RFC 9113 8.2 and 8.3 on decoded fields (a request's, a
+                       response's, trailers): what makes a message malformed
+
+What a peer cannot do: send a frame past SETTINGS_MAX_FRAME_SIZE (FRAME_SIZE_ERROR), data past a
+window (FLOW_CONTROL_ERROR), a header block that does not decode (COMPRESSION_ERROR), open a
+stream with an id not above the last or of the wrong parity, push (it is off: PUSH_PROMISE is
+PROTOCOL_ERROR), interleave frames in a header block; a header block (HEADERS and its
+CONTINUATIONs, compressed) is at most max_header_list bytes and 64 frames (CONTINUATION flood),
+a decoded list past max_header_list is refused per stream (a server answers 431).  A message
+that breaks 8.2 / 8.3 (uppercase names, connection-specific fields, pseudo-header rules, CR LF NUL
+in values, content-length against the data) resets its stream (PROTOCOL_ERROR).  Past
+max_concurrent a new stream is refused (REFUSED_STREAM).  Two budgets end a connection that
+makes this side work for nothing (ENHANCE_YOUR_CALM): reset_budget counts streams the peer
+opened and reset (Rapid Reset, CVE-2023-44487) and streams this side reset for the peer's faults
+(MadeYouReset, CVE-2025-8671), refused ones too; noise_budget counts frames that carry no work
+(PING, SETTINGS, PRIORITY, empty DATA and CONTINUATION, unknown types).  A stream that ends
+normally (not one answered 431) and data that comes earn them back.  Without a clock: rates are
+the embedder's.
+```
+
+```rust
+/// what a client sends first (3.4)
+PREFACE: &[u8; 24] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"
+DATA: u8 = 0
+HEADERS: u8 = 1
+PRIORITY: u8 = 2
+RST_STREAM: u8 = 3
+SETTINGS: u8 = 4
+PUSH_PROMISE: u8 = 5
+PING: u8 = 6
+GOAWAY: u8 = 7
+WINDOW_UPDATE: u8 = 8
+CONTINUATION: u8 = 9
+END_STREAM: u8 = 0x1
+ACK: u8 = 0x1
+END_HEADERS: u8 = 0x4
+PADDED: u8 = 0x8
+PRIORITY_FLAG: u8 = 0x20
+SETTINGS_HEADER_TABLE_SIZE: u16 = 1
+SETTINGS_ENABLE_PUSH: u16 = 2
+SETTINGS_MAX_CONCURRENT_STREAMS: u16 = 3
+SETTINGS_INITIAL_WINDOW_SIZE: u16 = 4
+SETTINGS_MAX_FRAME_SIZE: u16 = 5
+SETTINGS_MAX_HEADER_LIST_SIZE: u16 = 6
+SETTINGS_ENABLE_CONNECT_PROTOCOL: u16 = 8
+NO_ERROR: u32 = 0
+PROTOCOL_ERROR: u32 = 1
+INTERNAL_ERROR: u32 = 2
+FLOW_CONTROL_ERROR: u32 = 3
+SETTINGS_TIMEOUT: u32 = 4
+STREAM_CLOSED: u32 = 5
+FRAME_SIZE_ERROR: u32 = 6
+REFUSED_STREAM: u32 = 7
+CANCEL: u32 = 8
+COMPRESSION_ERROR: u32 = 9
+CONNECT_ERROR: u32 = 0xa
+ENHANCE_YOUR_CALM: u32 = 0xb
+/// the largest SETTINGS_HEADER_TABLE_SIZE this side announces (Config::header_table is held to it)
+MAX_HEADER_TABLE: u32 = (1 << 28) - 1
+INADEQUATE_SECURITY: u32 = 0xc
+HTTP_1_1_REQUIRED: u32 = 0xd
+/// the largest window (6.9.1)
+MAX_WINDOW: i64 = (1 << 31) - 1
+/// a window and a frame size until SETTINGS say otherwise (6.5.2)
+DEFAULT_WINDOW: u32 = 65_535
+DEFAULT_FRAME: u32 = 16_384
+/// the largest SETTINGS_MAX_FRAME_SIZE
+MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
+```
+
+- **`fn error_name(code: u32) -> &'static str`**
+
+- **`fn frame_name(t: u8) -> &'static str`**
+
+- **`struct Config`**
+  what this side announces and takes
+  - `max_concurrent: u32` -- streams the peer may have open at once (SETTINGS_MAX_CONCURRENT_STREAMS)
+  - `initial_window: u32` -- each stream's window for the peer's data (SETTINGS_INITIAL_WINDOW_SIZE, at least 65535)
+  - `conn_window: u32` -- the connection's window for the peer's data, all streams together (at least 65535): what
+    the embedder may hold unread
+  - `max_frame: u32` -- the largest frame this side takes (SETTINGS_MAX_FRAME_SIZE, 16384 to 2^24 - 1)
+  - `max_header_list: u32` -- the largest header list (SETTINGS_MAX_HEADER_LIST_SIZE: names, values and 32 each), and
+    the largest header block as it came (compressed)
+  - `header_table: u32` -- the HPACK table the peer may fill (SETTINGS_HEADER_TABLE_SIZE)
+  - `auto_window: bool` -- true: a window opens again as data comes (the embedder buffers what it is given); false:
+    only as the embedder says it took the data (consumed), so a peer cannot send faster than
+    it is read
+  - `reset_budget: u32` -- resets for nothing a connection may cost before it ends (ENHANCE_YOUR_CALM)
+  - `noise_budget: u32` -- frames without work a connection may send before it ends (ENHANCE_YOUR_CALM)
+
+- **`enum Kind`**
+  which message a header block is
+  - `Request`
+  - `Response`
+  - `Trailers`
+
+- **`enum Event`**
+  what happened on a connection
+  - `Headers { stream: u32, fields: Vec<Field>, end: bool }` -- a request's head (server) or a final response's (client); end: no body follows
+  - `Informational { stream: u32, fields: Vec<Field> }` -- a 1xx response's head (client)
+  - `Data { stream: u32, data: Vec<u8>, end: bool }`
+  - `Trailers { stream: u32, fields: Vec<Field> }`
+  - `Reset { stream: u32, code: u32, by_peer: bool }` -- the stream ended before its end: the peer reset it (by_peer), or this side did for a
+    fault of the peer's or the peer's GOAWAY left it out (REFUSED_STREAM: it may be sent again)
+  - `Closed { stream: u32 }` -- the stream is done both ways (or reset): what the embedder holds for it may go
+  - `GoAway { last: u32, code: u32, debug: Vec<u8> }` -- the peer's GOAWAY: no stream above last was or will be taken
+  - `Pong([u8; 8])` -- the answer to this side's PING
+  - `Failed { code: u32, why: String }` -- the connection ended for a fault of the peer's: the GOAWAY this side sent (code, why)
+
+- **`struct Conn`**
+  one HTTP/2 connection, either side
+
+- **`fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str>`**
+  RFC 9113 8.2 and 8.3: why the fields make a malformed message (None: they do not)
+
+**`impl Conn`**
+
+- **`fn client(cfg: Config) -> Conn`**
+- **`fn server(cfg: Config) -> Conn`**
+- **`fn take_out(&mut self) -> Vec<u8>`**
+- **`fn take_events(&mut self) -> Vec<Event>`**
+- **`fn dead(&self) -> bool`**
+  nothing more goes or comes (a GOAWAY with an error was sent or came)
+- **`fn active(&self) -> usize`**
+  streams open now
+- **`fn is_open(&self, stream: u32) -> bool`**
+- **`fn pending(&self, stream: u32) -> usize`**
+  data of a stream waiting for the windows
+- **`fn footprint(&self) -> usize`**
+  the bytes held: what came and was not a whole frame yet, what waits to go
+- **`fn can_request(&self) -> bool`**
+  a client may open a stream now (the peer's limit, its GOAWAY, the ids)
+- **`fn takes_requests(&self) -> bool`**
+  a client's connection takes requests, now or once one of its streams ends: it lives, no
+  GOAWAY came, ids are left (the peer's limit of streams aside)
+- **`fn frames_read(&self) -> u64`**
+  frames read whole so far (the preface not counted)
+- **`fn preface_done(&self) -> bool`**
+  a server: the client's preface came whole (a client: true)
+- **`fn partial(&self) -> bool`**
+  the input ends inside a frame (or the preface): bytes wait for the rest of it
+- **`fn in_block(&self) -> bool`**
+  a header block waits for its CONTINUATIONs
+- **`fn block_id(&self) -> Option<(u32, u64)>`**
+  the stream of the header block that waits for its CONTINUATIONs, and how many header
+  blocks began before it (a new block has another count, even on the same stream)
+- **`fn push(&mut self, data: &[u8])`**
+- **`fn consumed(&mut self, stream: u32, n: usize)`**
+  with auto_window false: the embedder took n bytes of a stream's data
+- **`fn request(&mut self, fields: &[Field], end: bool) -> Option<u32>`**
+  a client's request on a new stream -> its id (None: no stream may open now)
+- **`fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool`**
+  a server's final answer head on a stream (end: no body; a 204 or 304 has none, nor trailers:
+  without `end` it is refused, and so is a 1xx: informational's, and a head the client would
+  find malformed: check_fields) -> whether it went (refused: another may still go)
+- **`fn informational(&mut self, stream: u32, fields: &[Field]) -> bool`**
+  a server's 1xx head (103 Early Hints, 100 Continue; no 101, which HTTP/2 has not) -> whether it
+  went; another status is refused (respond's), and so is a malformed head
+- **`fn send(&mut self, stream: u32, data: &[u8])`**
+  data on a stream (what the windows do not take waits, and at a server what comes before its
+  final head; an answer to HEAD takes none)
+- **`fn end(&mut self, stream: u32)`**
+  the end of this side's message on a stream, after what waits
+- **`fn trailers(&mut self, stream: u32, fields: &[Field])`**
+  trailers, the end of this side's message, after what waits
+- **`fn withdrawn(&mut self, stream: u32, bytes: usize, rst: bool)`**
+  DATA frames of a client's request that take_out gave and that went nowhere (an embedder's queue let
+  go of them: the request is given up), `bytes` of content in all: they count for the connection's
+  window no more, which is the other streams' then.  A stream still open is reset first (CANCEL: what
+  the core holds of it goes too); where the last of those frames ended it here, `rst` tells the server so
+  (not one that reset the stream itself)
+- **`fn reset(&mut self, stream: u32, code: u32)`**
+  a stream ended from this side (CANCEL, NO_ERROR after a whole answer, ...)
+- **`fn goaway(&mut self, code: u32)`**
+  GOAWAY: no stream above the peer's last is taken; NO_ERROR lets the open ones finish
+- **`fn ping(&mut self, data: [u8; 8])`**
+
+### `netpkt/qpack.rs`
+
+Source: [`lib/netpkt/qpack.rs`](../lib/netpkt/qpack.rs)
+
+```text
+qpack -- HTTP/3's field compression (RFC 9204): the static table, the dynamic table of each
+side, field sections with their Required Insert Count and Base, the encoder's and the decoder's
+instructions, blocked streams
+
+  Encoder::new(max_capacity)          set_peer(capacity, blocked) from the peer's SETTINGS (once)
+    encode(stream, fields, out): the field section into out; take_instructions() the encoder
+    stream's bytes; on_decoder(bytes) the peer's decoder stream
+  Decoder::new(capacity, blocked, max_list)
+    on_encoder(bytes)   the peer's encoder stream; decode(stream, section) -> fields, or Blocked;
+    unblocked() the streams whose sections can be read now; cancel(stream); take_instructions()
+
+The encoder inserts what is worth it (fields it has sent before or a name it knows, not those of
+Field::secret, which go as never-indexed literals), refers to an entry only while the peer's
+limit of blocked streams allows, and evicts only entries the decoder has acknowledged and no
+unacknowledged section refers to.  The decoder checks every reference against the Required
+Insert Count, the capacity against its own setting, integers and Huffman padding as HPACK does,
+the size of a field section against its limit; errors are QPACK_DECOMPRESSION_FAILED,
+QPACK_ENCODER_STREAM_ERROR or QPACK_DECODER_STREAM_ERROR.
+```
+
+```rust
+QPACK_DECOMPRESSION_FAILED: u64 = 0x200
+QPACK_ENCODER_STREAM_ERROR: u64 = 0x201
+QPACK_DECODER_STREAM_ERROR: u64 = 0x202
+/// the static table (RFC 9204 Appendix A)
+STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"), ("con ...
+```
+
+- **`struct QpackError`**
+  why a field section or an instruction is refused
+  - `code: u64` -- QPACK_DECOMPRESSION_FAILED, QPACK_ENCODER_STREAM_ERROR or QPACK_DECODER_STREAM_ERROR
+  - `why: &'static str`
+
+- **`enum Decoded`**
+  what decode gives
+  - `Fields(Vec<Field>)`
+  - `Blocked` -- the section refers to entries not yet inserted: kept, unblocked() says when it can be read
+
+- **`struct Decoder`**
+  a decoder: the peer's encoder stream into the table, field sections into fields
+
+**`impl Decoder`**
+
+- **`fn new(max_capacity: usize, max_blocked: usize, max_list: usize) -> Decoder`**
+- **`fn waiting(&self) -> usize`**
+  the decoder stream's bytes made and not taken yet (Section Acknowledgments and Stream
+  Cancellations: a stream not open yet keeps them here)
+- **`fn take_instructions(&mut self) -> Vec<u8>`**
+  the decoder stream's bytes to send (taken)
+- **`fn table_used(&self) -> usize`**
+  the bytes the dynamic table's entries take now (names, values and 32 each): never past
+  table_capacity
+- **`fn table_capacity(&self) -> usize`**
+  the capacity the encoder set (Set Dynamic Table Capacity; never past max_capacity)
+- **`fn insert_count(&self) -> u64`**
+- **`fn on_encoder(&mut self, b: &[u8]) -> Result<(), QpackError>`**
+  bytes of the peer's encoder stream; after an error none are read any more (the
+  instructions before it count once, nothing is taken twice)
+- **`fn unblocked(&self) -> Vec<u64>`**
+  the streams whose blocked sections can be read now (decode them again)
+- **`fn cancel(&mut self, stream: u64)`**
+  a stream reset or abandoned: its blocked section goes, the encoder hears of it
+- **`fn decode(&mut self, stream: u64, section: &[u8]) -> Result<Decoded, QpackError>`**
+  a field section of a stream (a section blocked before: `section` empty takes the kept one; another
+  of that stream before it is an error: its acknowledgment would be taken for the kept one's, RFC
+  9204 4.4.1 -- HTTP/3 holds a stream's next HEADERS back meanwhile)
+
+*the encoder*
+
+```rust
+/// the sections that name dynamic entries and wait for their acknowledgment, at most: past it, or past
+/// MAX_OPEN_REFS, a section names static entries and literals alone (a decoder that never acknowledges
+/// them, as RFC 9204 2.2.2.1 asks, costs no more)
+MAX_OPEN_SECTIONS: usize = 1024
+/// the references in those sections, at most
+MAX_OPEN_REFS: usize = 16 * 1024
+```
+
+- **`struct Encoder`**
+  an encoder: field sections, with entries of its dynamic table when the peer allows one
+
+**`impl Encoder`**
+
+- **`fn new(max_capacity: usize) -> Encoder`**
+  an encoder that uses at most `max_capacity` bytes of what the peer allows
+- **`fn set_peer(&mut self, capacity: u64, blocked: u64) -> bool`**
+  the peer's SETTINGS_QPACK_MAX_TABLE_CAPACITY and SETTINGS_QPACK_BLOCKED_STREAMS; only the
+  first call counts (SETTINGS come once: a capacity that changed under a table in use would
+  break the Required Insert Count's encoding) -> false for a later one
+- **`fn open_sections(&self) -> usize`**
+  the sections sent that name dynamic entries and are neither acknowledged nor cancelled
+- **`fn open_refs(&self) -> usize`**
+  the references to dynamic entries in those
+- **`fn waiting(&self) -> usize`**
+  the encoder stream's bytes made and not taken yet
+- **`fn take_instructions(&mut self) -> Vec<u8>`**
+  the encoder stream's bytes to send (taken)
+- **`fn on_decoder(&mut self, b: &[u8]) -> Result<(), QpackError>`**
+  the peer's decoder stream, in any pieces: an instruction cut short waits for its rest,
+  each whole one counts once; after an error none are read any more
+- **`fn encode(&mut self, stream: u64, fields: &[Field], out: &mut Vec<u8>)`**
+  a field section for `stream` into `out` (its encoder stream bytes: take_instructions)
+
+### `netpkt/h3.rs`
+
+Source: [`lib/netpkt/h3.rs`](../lib/netpkt/h3.rs)
+
+```text
+h3 -- HTTP/3 without I/O (RFC 9114) on top of netpkt::quic: the control streams with SETTINGS
+and GOAWAY, QPACK's encoder and decoder streams (netpkt::qpack, with a dynamic table both
+ways), request streams with HEADERS, DATA and trailers, interim responses
+
+  Conn::new(quic, cfg)                  over a QUIC connection whose ALPN is "h3" (client or
+                                        server as the QUIC connection is)
+  recv / send / timeout / on_timeout    as netpkt::quic::Conn's, with HTTP/3's work between
+  request(fields, end) -> stream        a client's request (HEADERS)
+  respond / informational / trailers    a server's answer
+  send_body(stream, data, end) -> n     DATA frames as the stream takes them
+  read_body(stream, buf) -> (n, end)    a body as its DATA frames come
+  take_events / reset / goaway / close
+
+Every frame and stream is checked as RFC 9114 says: the first frame of the control stream is
+SETTINGS and no setting of HTTP/2 or twice, one control stream and one QPACK stream of each
+kind per side and none of them closed, no DATA before HEADERS or after trailers, no frame of
+HTTP/2, no push (no MAX_PUSH_ID is sent), content-length against the DATA that came, the
+fields of requests and responses as HTTP/2 checks them (netpkt::h2::check_fields), the size of
+a field section and of a control frame bounded.  Connection errors close the QUIC connection
+with the H3_ code; stream errors reset the stream.
+```
+
+```rust
+H3_NO_ERROR: u64 = 0x100
+H3_GENERAL_PROTOCOL_ERROR: u64 = 0x101
+H3_INTERNAL_ERROR: u64 = 0x102
+H3_STREAM_CREATION_ERROR: u64 = 0x103
+H3_CLOSED_CRITICAL_STREAM: u64 = 0x104
+H3_FRAME_UNEXPECTED: u64 = 0x105
+H3_FRAME_ERROR: u64 = 0x106
+H3_EXCESSIVE_LOAD: u64 = 0x107
+H3_ID_ERROR: u64 = 0x108
+H3_SETTINGS_ERROR: u64 = 0x109
+H3_MISSING_SETTINGS: u64 = 0x10a
+H3_REQUEST_REJECTED: u64 = 0x10b
+H3_REQUEST_CANCELLED: u64 = 0x10c
+H3_REQUEST_INCOMPLETE: u64 = 0x10d
+H3_MESSAGE_ERROR: u64 = 0x10e
+H3_CONNECT_ERROR: u64 = 0x10f
+H3_VERSION_FALLBACK: u64 = 0x110
+// frame types (RFC 9114 7.2)
+DATA: u64 = 0x00
+HEADERS: u64 = 0x01
+CANCEL_PUSH: u64 = 0x03
+SETTINGS: u64 = 0x04
+PUSH_PROMISE: u64 = 0x05
+GOAWAY: u64 = 0x07
+MAX_PUSH_ID: u64 = 0x0d
+// unidirectional stream types (6.2)
+STREAM_CONTROL: u64 = 0x00
+STREAM_PUSH: u64 = 0x01
+STREAM_QPACK_ENCODER: u64 = 0x02
+STREAM_QPACK_DECODER: u64 = 0x03
+// settings (7.2.4.1, RFC 9204 5, RFC 9220)
+SETTINGS_QPACK_MAX_TABLE_CAPACITY: u64 = 0x01
+SETTINGS_MAX_FIELD_SECTION_SIZE: u64 = 0x06
+SETTINGS_QPACK_BLOCKED_STREAMS: u64 = 0x07
+SETTINGS_ENABLE_CONNECT_PROTOCOL: u64 = 0x08
+SETTINGS_H3_DATAGRAM: u64 = 0x33
+/// the ALPN name
+ALPN: &str = "h3"
+```
+
+- **`fn error_name(code: u64) -> &'static str`**
+  the name of an HTTP/3 or QPACK error code
+
+- **`fn reserved(t: u64) -> bool`**
+  a reserved frame or stream type or setting (0x1f \* N + 0x21, 7.2.8): ignored
+
+- **`struct Config`**
+  the settings of a connection
+  - `max_field_section: usize` -- the largest field section we take (SETTINGS_MAX_FIELD_SECTION_SIZE)
+  - `qpack_capacity: usize` -- our QPACK decoder's table and blocked streams (SETTINGS_QPACK_\*)
+  - `qpack_blocked: usize`
+  - `encoder_capacity: usize` -- what our QPACK encoder uses at most of the peer's table
+  - `max_control_frame: usize` -- the largest frame on the control stream
+  - `grease: bool` -- a reserved setting and a reserved frame on the control stream (7.2.4.1, 7.2.8)
+
+**`impl Config`**
+
+- **`fn early_context(&self) -> Vec<u8>`**
+  a server: what 0-RTT depends on of these settings, for quic::Config::app_context -- a
+  ticket is taken for 0-RTT only under the same ones (RFC 9114 7.2.4.2: a client keeps to
+  the settings it remembers, which must not be past the server's current ones)
+
+- **`struct Settings`**
+  the peer's settings
+  - `qpack_max_table_capacity: u64`
+  - `max_field_section_size: Option<u64>` -- None: no limit announced
+  - `qpack_blocked_streams: u64`
+  - `connect_protocol: bool`
+  - `datagram: bool`
+
+- **`enum Event`**
+  what happened, for the program
+  - `Headers { stream: u64, fields: Vec<Field>, end: bool }` -- the head of a request (a server) or of the final response (a client); `end`: no body
+  - `Informational { stream: u64, fields: Vec<Field> }` -- an interim response (1xx) at a client
+  - `Data { stream: u64 }` -- a body has data or its end to read (read_body)
+  - `Trailers { stream: u64, fields: Vec<Field> }`
+  - `Reset { stream: u64, code: u64, by_peer: bool }` -- the peer reset the stream, or asked us to stop sending on it, or the message was
+    malformed (we reset it): the code
+  - `GoAway { id: u64 }` -- the peer's GOAWAY: the first stream (a server's) it will not take
+  - `Connected` -- the QUIC handshake completed (requests of 1-RTT may go)
+  - `Quic(quic::Event)` -- a QUIC event the embedder may want (connection IDs, migration, tokens, 0-RTT)
+  - `Closed { app: bool, code: u64, reason: String, by_peer: bool }`
+
+- **`enum H3Error`**
+  why a call failed
+  - `Blocked` -- the stream's buffer cannot take the frame now: later
+  - `Stream` -- no such stream, or the call does not fit its state
+  - `Fields(&'static str)` -- fields that make a malformed message
+  - `GoingAway` -- the peer's GOAWAY: no new requests
+  - `StreamLimit` -- QUIC's limit of streams: later
+  - `Stopped` -- the peer asked us to stop sending (a server that answered before the whole request
+    came): the answer may still be read
+  - `Closed`
+
+- **`struct Conn`**
+  an HTTP/3 connection
+  - `q: quic::Conn`
+
+**`impl Conn`**
+
+- **`fn new(q: quic::Conn, cfg: Config) -> Conn`**
+  HTTP/3 over a QUIC connection (its ALPN "h3"); `server` as the QUIC connection's side
+- **`fn is_server(&self) -> bool`**
+- **`fn peer_settings(&self) -> Option<Settings>`**
+  the peer's SETTINGS, once they came
+- **`fn take_events(&mut self) -> Vec<Event>`**
+- **`fn has_events(&self) -> bool`**
+- **`fn streams(&self) -> usize`**
+  the request streams that exist now
+- **`fn is_open(&self, stream: u64) -> bool`**
+  a request stream is still open (not both ways done, not reset)
+- **`fn test_open_sections(&self) -> usize`**
+  (tests) the sections sent that name the peer's dynamic table and are neither acknowledged nor
+  cancelled
+- **`fn peer_inserts(&self) -> u64`**
+  the entries the peer's QPACK encoder has inserted into this side's table so far
+- **`fn recv(&mut self, d: &mut [u8], from: Addr, now: u64)`**
+- **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
+- **`fn timeout(&self) -> Option<u64>`**
+  when on_timeout should run: the transport's timer, or a request head's time running out
+  (set_head_timeout)
+- **`fn on_timeout(&mut self, now: u64)`**
+- **`fn set_head_timeout(&mut self, us: Option<u64>)`**
+  a server: microseconds a request stream's head may take from the stream's first bytes until
+  its fields are read (None: no limit): its HEADERS whole and, when they name dynamic
+  entries not inserted yet, those inserts (the peer's encoder stream) -- past it the stream
+  is reset with H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
+- **`fn close(&mut self, code: u64, reason: &[u8], now: u64)`**
+- **`fn test_backlog_limit(&mut self, n: usize)`**
+  (tests) the limit of what our unidirectional streams keep unsent (MAX_UNI_BACKLOG)
+- **`fn request(&mut self, fields: &[Field], end: bool) -> Result<u64, H3Error>`**
+  a client's request -> its stream
+- **`fn respond(&mut self, stream: u64, fields: &[Field], end: bool) -> Result<(), H3Error>`**
+  a server's final response (`end`: no body; a 204 or 304 has none, nor trailers: without `end`
+  it is refused)
+- **`fn informational(&mut self, stream: u64, fields: &[Field]) -> Result<(), H3Error>`**
+  an interim response (1xx, not 101)
+- **`fn send_body(&mut self, stream: u64, data: &[u8], end: bool) -> Result<usize, H3Error>`**
+  body bytes as DATA frames -> how many the stream took (0: its buffer is full, later); an answer
+  to HEAD takes none (an error)
+- **`fn trailers(&mut self, stream: u64, fields: &[Field]) -> Result<(), H3Error>`**
+  trailers, which end the stream
+- **`fn release(&mut self, stream: u64, code: u64)`**
+  a stream the program is done with: dropped when its answer came whole, else cancelled
+  both ways with `code`
+- **`fn heads_waiting(&self) -> Vec<(u64, u64)>`**
+  a server: the request streams whose head has begun and not been read yet (not whole, or whole
+  and blocked on QPACK inserts), with when its first bytes came (set_head_timeout's limit counts
+  from there)
+- **`fn reset(&mut self, stream: u64, code: u64)`**
+  cancels a request stream both ways
+- **`fn goaway(&mut self)`**
+  a server's GOAWAY (no request streams past those it has); a client's says it takes no push
+- **`fn read_body(&mut self, stream: u64, buf: &mut [u8], now: u64) -> Result<(usize, bool), H3Error>`**
+  reads a body -> (bytes, the end reached: no more data, trailers came before if any)
+
+### `netpkt/quic/mod.rs`
+
+Source: [`lib/netpkt/quic/mod.rs`](../lib/netpkt/quic/mod.rs)
+
+```text
+quic -- QUIC version 1 without I/O: packets, their protection, frames, transport parameters,
+loss recovery and congestion control, streams with flow control, and the connection of a client
+or a server on top of them (RFC 9000, 9001, 9002)
+
+  Conn::client(cfg, tls, peer, seed, now) / Conn::server(cfg, tls, first, seed, now)
+  recv(datagram, from, now)          a datagram from the peer
+  send(buf, now) -> (len, to)        the next datagram to send (None: nothing now)
+  timeout() / on_timeout(now)        the next timer (loss detection, ACK delay, idle, closing)
+  open(bidi) / write / read / finish / reset / stop / take_events / close
+  migrate(now) / key_update()        a client's move to a new local address (its socket the
+                                     caller's to change), a key update of our own
+
+The handshake is TLS 1.3 in QUIC's mode: the trait Handshake, which netio's TLS implements
+(handshake messages per encryption level, the secrets of each level, the transport parameters
+as an extension).  Packet protection with AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305 and
+their header protection; Initial keys of version 1; key updates both ways; Retry with its
+integrity tag, Version Negotiation and stateless resets (endpoint.rs has what a server does
+before a connection exists: the first look at a datagram, Retry and NEW_TOKEN tokens, reset
+tokens).  Loss detection and NewReno congestion control as RFC 9002 gives them, with the PTO,
+persistent congestion and pacing; the anti-amplification limit of a server until the client's
+address is validated; path validation and migration (a client's own, a server's peer that
+moved, NAT rebinding), with the old path back when the new one fails; connection IDs issued and
+retired; 0-RTT (the remembered transport parameters, the server's refusal); idle timeout,
+closing and draining.
+
+No I/O, no clock and no randomness of its own: the caller gives the time (microseconds of a
+monotonic clock) and a seed of 32 random bytes per connection, from which every random value
+of the connection comes (ChaCha20).  Every limit is bounded: streams, their buffers (the flow
+control windows), connection IDs, ACK ranges, the frames a packet may carry.
+```
+
+```rust
+/// QUIC version 1 (RFC 9000)
+VERSION: u32 = 1
+/// the smallest datagram a client's Initial travels in (RFC 9000 14.1), and the size this
+/// implementation sends until a larger one is known to pass
+MIN_DATAGRAM: usize = 1200
+/// the connection IDs this implementation issues
+CID_LEN: usize = 8
+/// the longest connection ID of version 1 (RFC 9000 17.2)
+MAX_CID_LEN: usize = 20
+// transport error codes (RFC 9000 20.1)
+NO_ERROR: u64 = 0x0
+INTERNAL_ERROR: u64 = 0x1
+CONNECTION_REFUSED: u64 = 0x2
+FLOW_CONTROL_ERROR: u64 = 0x3
+STREAM_LIMIT_ERROR: u64 = 0x4
+STREAM_STATE_ERROR: u64 = 0x5
+FINAL_SIZE_ERROR: u64 = 0x6
+FRAME_ENCODING_ERROR: u64 = 0x7
+TRANSPORT_PARAMETER_ERROR: u64 = 0x8
+CONNECTION_ID_LIMIT_ERROR: u64 = 0x9
+PROTOCOL_VIOLATION: u64 = 0xa
+INVALID_TOKEN: u64 = 0xb
+APPLICATION_ERROR: u64 = 0xc
+CRYPTO_BUFFER_EXCEEDED: u64 = 0xd
+KEY_UPDATE_ERROR: u64 = 0xe
+AEAD_LIMIT_REACHED: u64 = 0xf
+NO_VIABLE_PATH: u64 = 0x10
+/// CRYPTO_ERROR: 0x100 plus the TLS alert
+CRYPTO_ERROR: u64 = 0x100
+```
+
+- **`fn error_name(code: u64) -> &'static str`**
+  the name of a transport error code
+
+- **`enum Level`**
+  the encryption levels of the handshake (RFC 9001 2.1)
+  - `Initial`
+  - `Early` -- 0-RTT: a client's early data
+  - `Handshake`
+  - `App` -- 1-RTT
+
+**`impl Level`**
+
+- **`fn index(self) -> usize`**
+
+- **`struct Secret`**
+  a secret of the handshake for one level and direction: the packet keys come from it
+  (crypto::Keys::new); wiped when dropped
+  - `level: Level`
+  - `write: bool` -- ours to send with (else to receive)
+  - `suite: u16` -- the TLS cipher suite (TLS_AES_128_GCM_SHA256, ...)
+  - `secret: Vec<u8>`
+
+- **`enum Early`**
+  a client's 0-RTT
+  - `No` -- not attempted (no session that allows it)
+  - `Offered` -- sent, the server has not answered yet
+  - `Accepted`
+  - `Rejected`
+
+- **`trait Handshake: Send`**
+  TLS 1.3 as QUIC uses it (RFC 9001 4): handshake messages per level, with the secrets of each
+  level as they come; netio::tls::Conn in its QUIC mode is the one this crate's users have
+  - `fn start(&mut self, params: Vec<u8>, context: [u8; 32]) -> Result<(), HandshakeError>`
+    begins the handshake with our transport parameters (a client sends its ClientHello
+    now); `context` is what 0-RTT depends on (a server keeps it in its tickets and takes 0-RTT
+    only with the same; zeros: none).  Err: it cannot begin (the connection closes at once)
+  - `fn read(&mut self, level: Level, data: &[u8]) -> Result<(), HandshakeError>`
+    handshake bytes the peer sent at `level`, in order
+  - `fn write(&mut self, level: Level) -> Vec<u8>`
+    the handshake bytes to send at `level` (taken)
+  - `fn secret(&mut self) -> Option<Secret>`
+    the next new secret, in the order they came
+  - `fn peer_params(&self) -> Option<Vec<u8>>`
+    the peer's transport parameters, once they came
+  - `fn complete(&self) -> bool`
+    the handshake is complete (a client: the server's Finished checked and its own sent; a
+    server: the client's Finished checked)
+  - `fn alpn(&self) -> Option<Vec<u8>>`
+    the application protocol agreed on (ALPN)
+  - `fn early(&self) -> (Early, Option<Vec<u8>>)`
+    a client's 0-RTT and, while it is offered or taken, the server's transport parameters
+    remembered with the session (RFC 9000 7.4.1)
+  - `fn resumed(&self) -> bool`
+    the handshake took a ticket
+  - `fn peer_certs(&self) -> Vec<Vec<u8>>`
+    the peer's certificate chain as it came (DER, leaf first; empty: none, as from a client
+    that was not asked for one)
+
+- **`struct HandshakeError`**
+  a handshake that failed: the TLS alert to send as CRYPTO_ERROR, and why; `transport`: a QUIC
+  transport error to close with instead (a ticket whose early_data is not 0xffffffff is
+  PROTOCOL_VIOLATION, RFC 9001 4.6.1)
+  - `alert: u8`
+  - `why: &'static str`
+  - `transport: Option<u64>`
+
+**`impl HandshakeError`**
+
+- **`fn code(&self) -> u64`**
+  the code the connection closes with
+
+- **`struct Addr`**
+  a peer's address: IPv4 as ::ffff:a.b.c.d
+
+  A link-local IPv6 address means another host on every link, so its zone is part of it: a
+  datagram from the same address by another interface came on another path, validated as any
+  before the connection stays there (the zone a packet came by is not the peer's word: whoever
+  sees one may pass a copy on elsewhere)
+  - `ip: [u8; 16]`
+  - `port: u16`
+  - `zone: u32` -- the IPv6 zone (the interface's index) of a link-local address, 0: none (zoned)
+
+**`impl Addr`**
+
+- **`fn v4(ip: [u8; 4], port: u16) -> Addr`**
+- **`fn v6(ip: [u8; 16], port: u16) -> Addr`**
+- **`fn zoned(self, zone: u32) -> Addr`**
+  the address by zone `zone`: a link-local IPv6 one's (fe80::/10), the others have none
+- **`fn ipv4(&self) -> Option<[u8; 4]>`**
+  the IPv4 address of a mapped one
+- **`fn same_host(&self, o: &Addr) -> bool`**
+  the same host, perhaps another port (RFC 9000 9.4: a new port alone keeps the congestion
+  state)
+
+*variable-length integers*
+
+```rust
+/// the largest variable-length integer (2^62 - 1)
+MAX_VARINT: u64 = (1 << 62) - 1
+```
+
+- **`fn varint_len(v: u64) -> usize`**
+  the bytes of v as a variable-length integer (RFC 9000 16)
+
+- **`fn put_varint(out: &mut Vec<u8>, v: u64)`**
+  appends v (at most MAX_VARINT; larger values are cut to it)
+
+- **`struct Rd<'a>`**
+  a reader of bytes in network order
+  - `b: &'a [u8]`
+
+**`impl<'a> Rd<'a>`**
+
+- **`fn new(b: &'a [u8]) -> Rd<'a>`**
+- **`fn is_empty(&self) -> bool`**
+- **`fn take(&mut self, n: usize) -> Option<&'a [u8]>`**
+- **`fn u8(&mut self) -> Option<u8>`**
+- **`fn u16(&mut self) -> Option<u16>`**
+- **`fn u32(&mut self) -> Option<u32>`**
+- **`fn varint(&mut self) -> Option<u64>`**
+  a variable-length integer
+- **`fn varint_min(&mut self) -> Option<(u64, bool)>`**
+  a variable-length integer and whether it came in its shortest form (Some also for a longer one: false
+  then).  RFC 9000 12.4 asks the shortest of frame types: a caller that needs it refuses false
+
+- **`struct Ranges`**
+  a set of u64 ranges [start, end) in order, merged; bounded only by a call of cap(n) (the
+  lowest go past n) -- insert alone keeps every separate range
+  - `list: Vec<(u64, u64)>`
+
+**`impl Ranges`**
+
+- **`fn new() -> Ranges`**
+- **`fn is_empty(&self) -> bool`**
+- **`fn len(&self) -> usize`**
+- **`fn insert(&mut self, s: u64, e: u64)`**
+  adds [s, e)
+- **`fn remove(&mut self, s: u64, e: u64)`**
+  removes [s, e)
+- **`fn contains(&self, v: u64) -> bool`**
+- **`fn covers(&self, s: u64, e: u64) -> bool`**
+  the whole of [s, e) is in the set
+- **`fn max(&self) -> Option<u64>`**
+- **`fn min(&self) -> Option<u64>`**
+- **`fn cap(&mut self, cap: usize)`**
+  keeps the `cap` highest ranges
+- **`fn pop_first(&mut self) -> Option<(u64, u64)>`**
+  the first range, removed
+
+### `netpkt/quic/crypto.rs`
+
+Source: [`lib/netpkt/quic/crypto.rs`](../lib/netpkt/quic/crypto.rs)
+
+```text
+crypto -- QUIC's packet protection (RFC 9001 5): the Initial secrets of version 1, the packet
+keys and header protection keys of a TLS secret (AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305),
+the next secret of a key update, the integrity tag of a Retry
+```
+
+```rust
+TLS_AES_128_GCM_SHA256: u16 = 0x1301
+TLS_AES_256_GCM_SHA384: u16 = 0x1302
+TLS_CHACHA20_POLY1305_SHA256: u16 = 0x1303
+/// the packets one key may protect (RFC 9001 6.6): AES-GCM's confidentiality limit; a key update
+/// comes before it
+CONFIDENTIALITY_LIMIT: u64 = 1 << 23
+```
+
+- **`fn confidentiality_limit(suite: u16) -> u64`**
+  the packets one key of `suite` may protect (RFC 9001 6.6): AES-GCM's 2^23; ChaCha20-Poly1305's
+  is past the packets there can be (2^62), so none
+
+- **`fn hash_of(suite: u16) -> Option<HashAlg>`**
+  the hash of a suite (None: not one of QUIC's)
+
+- **`fn integrity_limit(suite: u16) -> u64`**
+  the packets that fail to open before a key is given up (RFC 9001 6.6): AES-GCM 2^52,
+  ChaCha20-Poly1305 2^36
+
+- **`fn expand_label(h: HashAlg, secret: &[u8], label: &str, out: &mut [u8]) -> bool`**
+  HKDF-Expand-Label(secret, label, "", out.len()) of TLS 1.3 (RFC 8446 7.1) -> false: a length
+  past HKDF's or the label's limit (nothing derived)
+
+- **`fn initial_secrets(dcid: &[u8]) -> (Vec<u8>, Vec<u8>)`**
+  the client's and the server's Initial secrets of a Destination Connection ID (RFC 9001 5.2)
+
+- **`fn next_secret(suite: u16, secret: &[u8]) -> Vec<u8>`**
+  the secret after a key update (RFC 9001 6.1): "quic ku"
+
+- **`struct PacketKey`**
+  the AEAD key and IV of a secret (RFC 9001 5.1, 5.3)
+  - `suite: u16`
+
+**`impl PacketKey`**
+
+- **`fn new(suite: u16, secret: &[u8]) -> Option<PacketKey>`**
+  "quic key" and "quic iv" of the secret (None: a suite QUIC does not use)
+- **`fn seal(&self, pn: u64, header: &[u8], data: &mut [u8]) -> [u8; 16]`**
+  encrypts `data` in place, with the header as the associated data -> the tag
+- **`fn open(&self, pn: u64, header: &[u8], data: &mut [u8], tag: &[u8; 16]) -> bool`**
+  checks the tag and decrypts in place (false: data untouched)
+
+- **`enum HeaderKey`**
+  the header protection key of a secret (RFC 9001 5.4): "quic hp"; it stays across key updates
+  - `Aes(Aes)`
+  - `ChaCha([u8; 32])`
+
+**`impl HeaderKey`**
+
+- **`fn new(suite: u16, secret: &[u8]) -> Option<HeaderKey>`**
+- **`fn mask(&self, sample: &[u8; 16]) -> [u8; 5]`**
+  the 5 bytes of mask of a 16-byte sample (RFC 9001 5.4.3, 5.4.4)
+
+- **`struct Keys`**
+  the packet and header keys of a secret
+  - `packet: PacketKey`
+  - `header: HeaderKey`
+
+**`impl Keys`**
+
+- **`fn new(suite: u16, secret: &[u8]) -> Option<Keys>`**
+- **`fn initial(dcid: &[u8]) -> (Keys, Keys)`**
+  the Initial keys of a Destination Connection ID: (client's, server's)
+
+- **`fn retry_tag(odcid: &[u8], retry: &[u8]) -> [u8; 16]`**
+  the integrity tag of a Retry (RFC 9001 5.8): AES-128-GCM over the pseudo-packet (the client's
+  original Destination Connection ID, then the Retry without its tag)
+
+### `netpkt/quic/endpoint.rs`
+
+Source: [`lib/netpkt/quic/endpoint.rs`](../lib/netpkt/quic/endpoint.rs)
+
+```text
+endpoint -- what a QUIC server does with a datagram no connection takes (RFC 9000 5.2.2, 6, 8.1,
+10.3, 17.2.5): a Version Negotiation for a version it does not speak, a Retry or a new
+connection for a client's first Initial (with its token checked), a stateless reset for a short
+header of a connection it no longer has; the tokens of Retry and NEW_TOKEN, sealed with a key
+of the server's; the stateless reset tokens of connection IDs
+```
+
+- **`fn reset_token(key: &[u8; 32], cid: &[u8]) -> [u8; 16]`**
+  the stateless reset token of one of our connection IDs (RFC 9000 10.3.2): HMAC-SHA256 under
+  the endpoint's key, so a server that lost the connection still knows it
+
+- **`enum TokenKind`**
+  what a token proved
+  - `Retry { odcid: Vec<u8>, retry_scid: Vec<u8> }` -- of our Retry: the client's original Destination Connection ID, and the Source
+    Connection ID the Retry gave (the second Initial's Destination)
+  - `New` -- of NEW_TOKEN on an earlier connection
+
+```rust
+/// a Retry token lasts 10 seconds, a NEW_TOKEN token a day
+RETRY_TOKEN_MS: u64 = 10_000
+NEW_TOKEN_MS: u64 = 86_400_000
+```
+
+- **`struct Tokens`**
+  a server's tokens (RFC 9000 8.1.3, 8.1.4): sealed with ChaCha20-Poly1305 under its key, bound
+  to the client's address (a Retry token to its port too), with the time they were made
+
+**`impl Tokens`**
+
+- **`fn new(key: [u8; 32]) -> Tokens`**
+- **`fn retry_token(&self, addr: &Addr, odcid: &[u8], retry_scid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
+  a Retry's token for a client at `addr` whose first Initial went to `odcid`, the Retry
+  giving it `retry_scid` (its second Initial must go to that one)
+  `nonce`: 12 bytes never used before with this key (random ones; a second token under the same
+  nonce gives both away and lets others be forged)
+- **`fn new_token(&self, addr: &Addr, now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
+  a token for NEW_TOKEN (its next connections from the same address skip the Retry)
+  `nonce`: 12 bytes never used before with this key (random ones; a second token under the same
+  nonce gives both away and lets others be forged)
+- **`fn check(&self, token: &[u8], addr: &Addr, now_ms: u64) -> Option<TokenKind>`**
+  a token of ours, fresh, for this address (None: not one, another address, too old)
+
+- **`enum Action`**
+  what to do with a datagram no connection took
+  - `Accept(First)` -- a client's first Initial: make a connection (Conn::server), then give it the datagram
+  - `Answer(Vec<u8>)` -- send this datagram back to the sender
+  - `Drop`
+
+- **`struct Policy<'a>`**
+  the settings of the decision
+  - `tokens: &'a Tokens`
+  - `retry: bool` -- every client without a valid token gets a Retry first (its address proven before work)
+  - `reset_key: &'a [u8; 32]` -- the key of stateless resets (as Config::reset_key)
+  - `may_reset: bool` -- a stateless reset may go (the caller limits their rate)
+
+- **`fn dcid_of(d: &[u8]) -> Option<&[u8]>`**
+  the Destination Connection ID a datagram is for (to look its connection up); None: not a
+  QUIC packet a server reads
+
+- **`fn unknown(d: &[u8], from: &Addr, policy: &Policy, now_ms: u64, random: [u8; 32]) -> Action`**
+  a datagram from `from` that no connection took; `random` gives the unpredictable bytes
+
+### `netpkt/quic/frame.rs`
+
+Source: [`lib/netpkt/quic/frame.rs`](../lib/netpkt/quic/frame.rs)
+
+```text
+frame -- QUIC's frames (RFC 9000 12.4, 19): reading them out of a packet's payload with the
+checks of each (lengths, limits of values, the shortest frame type), writing them, and which
+packets may carry which
+```
+
+```rust
+PADDING: u64 = 0x00
+PING: u64 = 0x01
+ACK: u64 = 0x02
+ACK_ECN: u64 = 0x03
+RESET_STREAM: u64 = 0x04
+STOP_SENDING: u64 = 0x05
+CRYPTO: u64 = 0x06
+NEW_TOKEN: u64 = 0x07
+STREAM: u64 = 0x08
+MAX_DATA: u64 = 0x10
+MAX_STREAM_DATA: u64 = 0x11
+MAX_STREAMS_BIDI: u64 = 0x12
+MAX_STREAMS_UNI: u64 = 0x13
+DATA_BLOCKED: u64 = 0x14
+STREAM_DATA_BLOCKED: u64 = 0x15
+STREAMS_BLOCKED_BIDI: u64 = 0x16
+STREAMS_BLOCKED_UNI: u64 = 0x17
+NEW_CONNECTION_ID: u64 = 0x18
+RETIRE_CONNECTION_ID: u64 = 0x19
+PATH_CHALLENGE: u64 = 0x1a
+PATH_RESPONSE: u64 = 0x1b
+CONNECTION_CLOSE: u64 = 0x1c
+CONNECTION_CLOSE_APP: u64 = 0x1d
+HANDSHAKE_DONE: u64 = 0x1e
+/// the most streams of one kind (2^60, RFC 9000 4.6)
+MAX_STREAMS: u64 = 1 << 60
+```
+
+- **`enum Frame<'a>`**
+  a frame of a packet's payload
+  - `Padding(usize)` -- a run of PADDING bytes
+  - `Ping`
+  - `Ack { ranges: Vec<(u64, u64)>, delay: u64, ecn: Option<[u64; 3]> }` -- the ranges acknowledged [low, high], highest first; the ACK Delay field (not yet scaled);
+    the ECN counts of ACK_ECN
+  - `ResetStream { id: u64, code: u64, final_size: u64 }`
+  - `StopSending { id: u64, code: u64 }`
+  - `Crypto { offset: u64, data: &'a [u8] }`
+  - `NewToken(&'a [u8])`
+  - `Stream { id: u64, offset: u64, data: &'a [u8], fin: bool }`
+  - `MaxData(u64)`
+  - `MaxStreamData { id: u64, max: u64 }`
+  - `MaxStreams { bidi: bool, max: u64 }`
+  - `DataBlocked(u64)`
+  - `StreamDataBlocked { id: u64, limit: u64 }`
+  - `StreamsBlocked { bidi: bool, limit: u64 }`
+  - `NewConnectionId { seq: u64, retire_prior_to: u64, cid: &'a [u8], token: [u8; 16] }`
+  - `RetireConnectionId(u64)`
+  - `PathChallenge([u8; 8])`
+  - `PathResponse([u8; 8])`
+  - `Close { app: bool, code: u64, frame_type: u64, reason: &'a [u8] }` -- `app`: the application's (0x1d, no frame type); else a transport error and the frame
+    type that caused it
+  - `HandshakeDone`
+
+**`impl Frame<'_>`**
+
+- **`fn ack_eliciting(&self) -> bool`**
+  it makes the peer acknowledge (RFC 9002 2: all but ACK, PADDING, CONNECTION_CLOSE)
+- **`fn probing(&self) -> bool`**
+  a probing frame (RFC 9000 9.1): a packet of these alone does not move the connection
+- **`fn ty(&self) -> u64`**
+  the frame's type
+
+- **`struct FrameError`**
+  a frame that cannot be read: FRAME_ENCODING_ERROR (or the code given) and its type
+  - `code: u64`
+  - `frame_type: u64`
+
+- **`fn parse<'a>(r: &mut Rd<'a>) -> Result<Frame<'a>, FrameError>`**
+  the next frame of a payload
+
+- **`fn allowed(kind: super::packet::Kind, f: &Frame) -> bool`**
+  may a packet of this kind carry the frame (RFC 9000 12.4, table 3): Initial and Handshake
+  carry PADDING, PING, ACK, CRYPTO and the transport's CONNECTION_CLOSE; 0-RTT neither ACK,
+  CRYPTO, HANDSHAKE_DONE, NEW_TOKEN, PATH_RESPONSE nor RETIRE_CONNECTION_ID
+
+- **`fn put_ack(out: &mut Vec<u8>, ranges: &[(u64, u64)], delay: u64)`**
+  an ACK frame of these ranges [low, high] (highest first), the delay already scaled
+
+- **`fn ack_len(ranges: &[(u64, u64)], delay: u64) -> usize`**
+  the bytes of an ACK frame of these ranges
+
+- **`fn put_crypto_header(out: &mut Vec<u8>, offset: u64, len: usize)`**
+  a CRYPTO frame's header (the data follows)
+
+- **`fn crypto_header_len(offset: u64, len: usize) -> usize`**
+
+- **`fn put_stream_header(out: &mut Vec<u8>, id: u64, offset: u64, len: usize, fin: bool)`**
+  a STREAM frame's header with its offset and length (the data follows)
+
+- **`fn stream_header_len(id: u64, offset: u64, len: usize) -> usize`**
+
+- **`fn put(out: &mut Vec<u8>, f: &Frame)`**
+  a whole frame, any of them: ACK and ACK_ECN with their ranges and counts, CRYPTO and STREAM
+  with their data (a header alone, the data written apart: put_crypto_header,
+  put_stream_header)
+
+- **`fn len(f: &Frame) -> usize`**
+  the bytes a frame takes when written
+
+- **`fn name(ty: u64) -> &'static str`**
+  the name of a frame type
+
+### `netpkt/quic/packet.rs`
+
+Source: [`lib/netpkt/quic/packet.rs`](../lib/netpkt/quic/packet.rs)
+
+```text
+packet -- QUIC's packets (RFC 9000 17): long headers (Initial, 0-RTT, Handshake, Retry),
+short headers, Version Negotiation; packet numbers, their truncation and recovery (A.2, A.3);
+header protection on and off (RFC 9001 5.4); the Retry and the stateless reset
+```
+
+- **`enum Kind`**
+  the kinds of packets
+  - `Initial`
+  - `ZeroRtt`
+  - `Handshake`
+  - `Retry`
+  - `Short` -- a short header (1-RTT)
+  - `VersionNegotiation`
+  - `Unsupported` -- a long header of a version we do not speak (its connection IDs are read)
+
+- **`struct Header<'a>`**
+  a packet's header as read before its protection comes off
+  - `kind: Kind`
+  - `version: u32`
+  - `dcid: &'a [u8]`
+  - `scid: &'a [u8]`
+  - `token: &'a [u8]` -- an Initial's token, a Retry's token; a Version Negotiation's list of versions
+  - `pn_offset: usize` -- where the packet number begins
+  - `end: usize` -- where this packet ends in its datagram (a short header: the datagram's end)
+
+**`impl Header<'_>`**
+
+- **`fn long(&self) -> bool`**
+
+- **`fn parse(d: &[u8], short_dcid: usize) -> Option<Header<'_>>`**
+  the header of the packet at the start of `d`; `short_dcid` is the length of our connection
+  IDs (short headers do not carry it).  None: not a QUIC packet we can read (cut short, the fixed
+  bit clear, a connection ID longer than 20 bytes)
+
+- **`fn unprotect(d: &mut [u8], pn_offset: usize, end: usize, hp: &HeaderKey) -> Option<(usize, u64)>`**
+  removes header protection in place (RFC 9001 5.4.1): the first byte and the packet number
+  unmasked -> (packet number length, the truncated packet number).  None: too short to sample
+
+- **`fn protect(p: &mut [u8], pn_offset: usize, pn_len: usize, hp: &HeaderKey)`**
+  puts header protection on a packet whose packet number of `pn_len` bytes begins at
+  `pn_offset` (the payload sealed, at least 4 bytes after the packet number's start besides
+  the 16 sampled)
+
+- **`fn decode_pn(largest: Option<u64>, truncated: u64, pn_len: usize) -> u64`**
+  the full packet number of a truncated one (RFC 9000 A.3); `largest` is the largest received
+  in its space
+
+- **`fn pn_len(pn: u64, largest_acked: Option<u64>) -> usize`**
+  the bytes a packet number takes, given the largest the peer acknowledged (RFC 9000 A.2):
+  twice the distance must fit
+
+- **`fn long_type(kind: Kind) -> u8`**
+  the long header type bits
+
+- **`fn long_header(out: &mut Vec<u8>, kind: Kind, dcid: &[u8], scid: &[u8], token: &[u8], pn: u64, pn_len: usize, payload: usize) -> usize`**
+  a long header (Initial, 0-RTT, Handshake) up to its packet number, for a payload (sealed, the
+  tag included) of `payload` bytes -> the offset of the packet number
+
+- **`fn long_header_len(kind: Kind, dcid: usize, scid: usize, token: usize, pn_len: usize, payload: usize) -> usize`**
+  the bytes of a long header before its packet number
+
+- **`fn short_header(out: &mut Vec<u8>, dcid: &[u8], key_phase: bool, pn: u64, pn_len: usize) -> usize`**
+  a short header up to its packet number -> the offset of the packet number
+
+- **`fn version_negotiation(client_dcid: &[u8], client_scid: &[u8], versions: &[u32], random: u8) -> Vec<u8>`**
+  a Version Negotiation packet (RFC 9000 17.2.1) answering a client's long header: its
+  connection IDs swapped, our versions; `random` fills the unused bits
+
+- **`fn versions(list: &[u8]) -> Option<Vec<u32>>`**
+  the versions of a Version Negotiation packet's list (None: not a whole number of them)
+
+- **`fn retry(client_dcid: &[u8], client_scid: &[u8], new_scid: &[u8], token: &[u8], random: u8) -> Vec<u8>`**
+  a Retry (RFC 9000 17.2.5) to a client whose Initial came with `client_dcid` and
+  `client_scid`: the new connection ID the client sends to, the token, the integrity tag
+
+- **`fn retry_valid(p: &[u8], odcid: &[u8]) -> bool`**
+  a Retry's integrity tag is right for the Destination Connection ID the client sent first
+
+```rust
+/// the shortest stateless reset (RFC 9000 10.3): 5 bytes that look random, the 16 of the token
+MIN_RESET: usize = 21
+```
+
+- **`fn stateless_reset(token: &[u8; 16], random: &[u8]) -> Vec<u8>`**
+  a stateless reset: what looks like a short header with random bytes, the token last;
+  `random` gives the bytes before the token -- at least MIN_RESET - 16 (5) of them, or what
+  comes out is shorter than a reset may be and the peer does not take it as one
+
+### `netpkt/quic/params.rs`
+
+Source: [`lib/netpkt/quic/params.rs`](../lib/netpkt/quic/params.rs)
+
+```text
+params -- QUIC's transport parameters (RFC 9000 7.4, 18): written and read with their checks
+(each at most once, the limits of each value, the server's alone not from a client)
+```
+
+- **`struct PreferredAddress`**
+  a server's preferred address (RFC 9000 18.2, 9.6)
+  - `v4: ([u8; 4], u16)`
+  - `v6: ([u8; 16], u16)`
+  - `cid: Vec<u8>`
+  - `token: [u8; 16]`
+
+- **`struct Params`**
+  the transport parameters of one side
+  - `original_dcid: Option<Vec<u8>>`
+  - `max_idle_timeout: u64` -- milliseconds, 0: none
+  - `stateless_reset_token: Option<[u8; 16]>`
+  - `max_udp_payload_size: u64`
+  - `initial_max_data: u64`
+  - `initial_max_stream_data_bidi_local: u64`
+  - `initial_max_stream_data_bidi_remote: u64`
+  - `initial_max_stream_data_uni: u64`
+  - `initial_max_streams_bidi: u64`
+  - `initial_max_streams_uni: u64`
+  - `ack_delay_exponent: u64`
+  - `max_ack_delay: u64` -- milliseconds
+  - `disable_active_migration: bool`
+  - `preferred_address: Option<PreferredAddress>`
+  - `active_connection_id_limit: u64`
+  - `initial_scid: Option<Vec<u8>>`
+  - `retry_scid: Option<Vec<u8>>`
+
+- **`struct ParamError(pub &'static str)`**
+  why parameters are refused (TRANSPORT_PARAMETER_ERROR)
+
+**`impl ParamError`**
+
+- **`fn code(&self) -> u64`**
+
+**`impl Params`**
+
+- **`fn encode(&self, grease: Option<u64>) -> Vec<u8>`**
+  the parameters as the extension carries them; values that equal the defaults are left
+  out, `grease` adds a reserved parameter (31 \* N + 27, RFC 9000 18.1)
+- **`fn decode(b: &[u8], from_server: bool) -> Result<Params, ParamError>`**
+  the parameters of the peer; `from_server` says which side sent them (a client must not
+  send the server's own: original_destination_connection_id, stateless_reset_token,
+  preferred_address, retry_source_connection_id)
+- **`fn early_context(&self, app: &[u8]) -> [u8; 32]`**
+  what 0-RTT depends on (RFC 9000 7.4.1): the limits a client remembers, hashed; a server
+  takes 0-RTT only when they are the same as when its ticket was made
+
+### `netpkt/quic/recovery.rs`
+
+Source: [`lib/netpkt/quic/recovery.rs`](../lib/netpkt/quic/recovery.rs)
+
+```text
+recovery -- loss detection and congestion control of QUIC (RFC 9002): the RTT estimate, the
+packets in flight of each packet number space, losses by packet and time threshold, the probe
+timeout with its backoff, NewReno with slow start, recovery periods and persistent congestion,
+and a pacer
+
+Times are microseconds of the caller's monotonic clock.
+```
+
+```rust
+/// the packet number spaces (RFC 9000 12.3)
+INITIAL: usize = 0
+HANDSHAKE: usize = 1
+APP: usize = 2
+/// kGranularity (1 ms)
+GRANULARITY: u64 = 1_000
+/// kInitialRtt (333 ms)
+INITIAL_RTT: u64 = 333_000
+/// the packets of a space kept in flight at most (more ack-eliciting packets wait)
+MAX_IN_FLIGHT_PACKETS: usize = 16_384
+```
+
+- **`enum Sent`**
+  what a packet carried that is sent again when it is lost (or done when it is acknowledged)
+  - `Crypto { level: usize, offset: u64, len: u64 }`
+  - `Stream { id: u64, offset: u64, len: u64, fin: bool }`
+  - `ResetStream(u64)`
+  - `StopSending(u64)`
+  - `MaxData`
+  - `MaxStreamData(u64)`
+  - `MaxStreams(bool)`
+  - `DataBlocked`
+  - `StreamDataBlocked(u64)`
+  - `StreamsBlocked(bool)`
+  - `NewConnectionId(u64)`
+  - `RetireConnectionId(u64)`
+  - `HandshakeDone`
+  - `NewToken(Vec<u8>)` -- a NEW_TOKEN's token (sent again when its packet is lost)
+  - `Ack(Vec<(u64, u64)>)` -- the ranges its ACK frame reported (an ACK of it: they need no ACK any more)
+  - `Ping`
+  - `MtuProbe(usize, u64)` -- a probe of a larger datagram size (its loss is no congestion), and the path it went on
+    (Conn's path generation: an ACK after a move is not the new path's)
+  - `PathChallenge`
+  - `PathResponse` -- a PATH_RESPONSE (not sent again when lost: the peer's challenge comes again)
+  - `Aside` -- a PATH_CHALLENGE or PATH_RESPONSE that went alone on the path a move left, which may be gone
+    for good: its bytes count there, its loss and its ACK say nothing
+
+- **`struct SentPacket`**
+  a packet sent and not yet acknowledged or lost
+  - `time: u64`
+  - `size: usize`
+  - `ack_eliciting: bool`
+  - `in_flight: bool`
+  - `frames: Vec<Sent>`
+  - `cc_gen: u64` -- the congestion state it went under (the connection counts them: a new path to another
+    host starts one): a packet of an earlier one is delivered and repaired as any other,
+    but samples no RTT, moves no window of the path in use now and takes none of its room
+
+**`impl SentPacket`**
+
+- **`fn aside(&self) -> bool`**
+  sent on the path a move left (Sent::Aside)
+- **`fn no_sign(&self) -> bool`**
+  its loss is no sign of congestion: a probe of a larger datagram size, one on the path left
+
+- **`struct Space`**
+  one packet number space's packets in flight
+  - `sent: BTreeMap<u64, SentPacket>`
+  - `largest_acked: Option<u64>`
+  - `loss_time: Option<u64>`
+  - `last_ack_eliciting: Option<u64>`
+  - `ack_eliciting_in_flight: usize`
+  - `run: BTreeMap<u64, (u64, u64)>` -- persistent congestion across the losses of several ACKs and timers (RFC 9002 7.6.2): the
+    ack-eliciting packets declared lost since the first RTT sample that may still pair with a
+    later loss (number -> send time, congestion state).  One goes when it is acknowledged
+    after all, and when a packet acknowledged above it has none in flight between the two:
+    every later loss is past that break (trim_run)
+  - `acked_rec: super::Ranges` -- the packets acknowledged, as ranges, down to the lowest that may still be lost or begin a
+    run: a run that begins later is broken by one acknowledged above its first packet
+    before it began too
+  - `lost_times: BTreeMap<u64, u64>` -- the send times of packets declared lost (by number): an ACK that names one late still
+    breaks a run of losses of another space between (Conn's acknowledged send times); the
+    latest MAX_LOST_TIMES, pruned with those times
+  - `lost_evicted: Option<(u64, u64)>` -- the earliest and latest send time of lost packets lost_times let go (past its limit): a
+    late ACK of one of them is not seen, so a run of losses across them is not judged -- kept
+    past the space's keys (discard) until the connection's floor passes it
+
+```rust
+/// the lost packets' send times a space keeps for late ACKs
+MAX_LOST_TIMES: usize = 4096
+```
+
+- **`struct Acked`**
+  what an ACK frame did
+  - `acked: Vec<(u64, SentPacket)>`
+  - `lost: Vec<(u64, SentPacket)>`
+  - `rtt_sample: bool` -- the RTT was sampled
+  - `new: bool` -- a packet was acknowledged for the first time (its record may be gone: none in `acked` then)
+
+- **`struct Rtt`**
+  the RTT estimate (RFC 9002 5)
+  - `latest: u64`
+  - `smoothed: u64`
+  - `var: u64`
+  - `min: u64`
+  - `first: Option<u64>`
+
+**`impl Rtt`**
+
+- **`fn update(&mut self, latest: u64, ack_delay: u64, now: u64)`**
+  a sample: `ack_delay` (already limited by max_ack_delay once the handshake is confirmed)
+- **`fn pto_base(&self) -> u64`**
+  the PTO's base (RFC 9002 6.2.1): smoothed_rtt + max(4 \* rttvar, kGranularity)
+
+- **`struct Congestion`**
+  NewReno (RFC 9002 7) with a pacer
+  - `max_datagram: usize`
+  - `window: usize`
+  - `in_flight: usize`
+  - `ssthresh: usize`
+  - `recovery_start: Option<u64>`
+
+**`impl Congestion`**
+
+- **`fn new(max_datagram: usize) -> Congestion`**
+- **`fn minimum(&self) -> usize`**
+- **`fn reset(&mut self)`**
+  the initial values, nothing in flight (a new path, RFC 9000 9.4: what is still out on the
+  one before counts there; a Retry, RFC 9002 6.3)
+- **`fn can_send(&self, bytes: usize) -> bool`**
+- **`fn on_sent(&mut self, bytes: usize, now: u64, rtt: &Rtt)`**
+- **`fn test_hold(&mut self, until: u64)`**
+  (tests) no packet before `until`
+- **`fn pace_at(&self) -> u64`**
+  when the pacer lets the next packet go (now or earlier: at once)
+- **`fn on_acked(&mut self, p: &SentPacket)`**
+- **`fn on_congestion(&mut self, sent: u64, now: u64)`**
+  a congestion event of a packet sent at `sent`
+- **`fn on_persistent(&mut self)`**
+- **`fn on_discarded(&mut self, p: &SentPacket)`**
+  a packet no longer in flight (lost, its keys dropped, acknowledged without a say)
+
+- **`fn initial_window(max_datagram: usize) -> usize`**
+  RFC 9002 7.2: min(10 \* max_datagram_size, max(14720, 2 \* max_datagram_size))
+
+**`impl Space`**
+
+- **`fn on_sent(&mut self, pn: u64, p: SentPacket)`**
+- **`fn note_acked(&mut self, ranges: &[(u64, u64)], lowest_lost: Option<u64>)`**
+  an ACK frame's ranges [low, high] -- every packet it names, one declared lost before
+  too (a late acknowledgement breaks a run as well, RFC 9002 7.6.2) -- and the lowest packet
+  the same ACK found lost (out of `sent` already, its run not begun yet): a run of losses is
+  broken above the lowest of them, a run that begins later too
+- **`fn trim_run(&mut self)`**
+  the losses no later one can pair with go: a packet above them was acknowledged, and none
+  in flight lies between the two
+- **`fn judged(&mut self, state: u64)`**
+  persistent congestion of a congestion state was declared elsewhere (Cross): its losses go
+- **`fn live_run_time(&self) -> Option<u64>`**
+  the send time of the earliest loss a later one may still pair with
+- **`fn take_late(&mut self, ranges: &[(u64, u64)]) -> Vec<u64>`**
+  an ACK's ranges [low, high] -> the send times of packets among them that were declared
+  lost before (taken out of lost_times: an ACK names them late); nothing of the bytes in
+  flight changes (they left the count when lost)
+- **`fn lost_unknown_between(&self, from: u64, to: u64) -> bool`**
+  a lost packet whose send time lies between `from` and `to` may have been acknowledged
+  late without it being seen (its time let go past MAX_LOST_TIMES): no run of losses
+  between them is judged persistent on what is not known
+- **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)>`**
+  lost packets (of one ACK or one timer, of one congestion state) -> persistent congestion
+  over these and the earlier losses of that state (RFC 9002 7.6): two ack-eliciting
+  packets sent after the first RTT sample more than `duration` apart, none acknowledged
+  between them -> the send times of the two that establish it.  `broken(from, to)`: a
+  packet of any space sent between the two times was acknowledged (RFC 9002 7.6.2: across
+  all spaces).  Each loss is paired with the earliest one no acknowledgement parts from it.
+  A lost MTU probe is neither of the two (its size may be all that was wrong, RFC 9000 14.4)
+- **`fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt, cc_gen: u64) -> Acked`**
+  an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
+  the RTT sample when the largest of them is new, sent under congestion state `cc_gen` (the
+  path in use) and ack-eliciting
+- **`fn detect_lost(&mut self, now: u64, rtt: &Rtt) -> Vec<(u64, SentPacket)>`**
+  the packets lost by packet threshold or time threshold (RFC 9002 6.1: packets in flight alone);
+  sets loss_time to when the next packet would be.  The records of the others (an ACK without
+  padding) go by the same thresholds without a loss, their send times kept as a lost one's: a
+  late ACK of one still parts two losses
+- **`fn discard(&mut self) -> Vec<SentPacket>`**
+  every packet, gone (the space's keys are dropped)
+
+- **`struct Cross`**
+  the losses of all packet number spaces together, while there is more than one: persistent
+  congestion needs two of any of them (RFC 9002 7.6.2; Space::persistent_over finds two of one
+  space, by packet number too)
+
+**`impl Cross`**
+
+- **`fn over(&mut self, space: usize, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)>`**
+  lost packets of `space`, of one congestion state -> persistent congestion over two of
+  different spaces: the send times of the two.  The arguments as Space::persistent_over's
+- **`fn acked(&mut self, space: usize, ranges: &[(u64, u64)])`**
+  an ACK frame's ranges [low, high] of `space`: one of them acknowledged after all was not lost
+  and is neither of the two (as Space::note_acked for the space's own)
+- **`fn judged(&mut self, state: u64)`**
+  persistent congestion of a congestion state was declared: the next losses begin anew
+- **`fn trim(&mut self, dead: &dyn Fn(u64) -> bool)`**
+  the losses no later one can pair with go (`dead` says which, by the send time)
+- **`fn drop_space(&mut self, space: usize)`**
+  a space's keys went: none of its losses begins or ends a run
+- **`fn clear(&mut self)`**
+- **`fn earliest(&self) -> Option<u64>`**
+  the send time of the earliest loss kept
+
+- **`fn persistent_duration(rtt: &Rtt, max_ack_delay: u64) -> u64`**
+  persistent congestion (RFC 9002 7.6): ack-eliciting packets lost over a period longer than
+  (smoothed + max(4 var, 1 ms) + max_ack_delay) \* 3 with none acknowledged between them, all
+  sent after the first RTT sample
+
+### `netpkt/quic/stream.rs`
+
+Source: [`lib/netpkt/quic/stream.rs`](../lib/netpkt/quic/stream.rs)
+
+```text
+stream -- the two halves of a QUIC stream (RFC 9000 2, 3, 4): what is sent (the data kept until
+it is acknowledged, the ranges still to send, new and lost ones, the peer's limit, RESET_STREAM)
+and what is received (out of order into place, the final size and its checks, our limit and
+its updates); the CRYPTO stream of a level uses the receiving half too
+```
+
+```rust
+/// the pieces of a stream's data received out of order and not yet read (more: the peer is
+/// refused, no honest one cuts a window into that many)
+MAX_PIECES: usize = 4096
+```
+
+- **`fn is_uni(id: u64) -> bool`**
+  stream IDs (RFC 9000 2.1): bit 0 the side that opened it (1: the server), bit 1 one way
+
+- **`fn by_server(id: u64) -> bool`**
+
+- **`struct SendStream`**
+  the sending half
+  - `fin: bool` -- the program ended the stream
+  - `fin_acked: bool`
+  - `sent_max: u64` -- the highest offset sent so far (bytes past it count against the connection's window)
+  - `max: u64` -- the peer's limit (MAX_STREAM_DATA)
+  - `reset: Option<(u64, u64)>` -- we reset the stream: the code and the final size; acknowledged
+  - `reset_pending: bool`
+  - `reset_acked: bool`
+  - `delivered_at_reset: bool` -- every byte written (and a FIN written) was acknowledged when the reset came: nothing lost
+  - `reset_by_stop: bool` -- the reset answered the peer's STOP_SENDING (not one of the program's)
+  - `stopped: Option<u64>` -- the peer asked us to stop (STOP_SENDING): its code
+  - `blocked_at: Option<u64>` -- the limit a STREAM_DATA_BLOCKED was sent at
+  - `blocked_pending: bool`
+
+**`impl SendStream`**
+
+- **`fn new(max: u64) -> SendStream`**
+- **`fn written(&self) -> u64`**
+  the bytes written so far (the next offset)
+- **`fn buffered(&self) -> usize`**
+  the bytes kept (written and not acknowledged)
+- **`fn write(&mut self, data: &[u8], room: usize) -> usize`**
+  takes up to `room` bytes of data from the program -> how many
+- **`fn finish(&mut self)`**
+- **`fn wants_send(&self) -> bool`**
+  something to send: data, a FIN, a reset
+- **`fn pending_blocked(&self) -> bool`**
+  data waits and the peer's limit holds it back
+- **`fn next(&self, max_len: usize, conn_credit: u64) -> Option<(u64, usize, bool)>`**
+  the next piece to send: at most `max_len` bytes, within the peer's limit and, for bytes
+  past sent_max, within `conn_credit` -> (offset, len, fin)
+- **`fn data(&self, offset: u64, len: usize, out: &mut Vec<u8>)`**
+  the bytes of [offset, offset + len)
+- **`fn on_sent(&mut self, offset: u64, len: usize, fin: bool)`**
+  a piece went out
+- **`fn on_lost(&mut self, offset: u64, len: u64, fin: bool)`**
+- **`fn on_acked(&mut self, offset: u64, len: u64, fin: bool) -> usize`**
+  a piece was acknowledged -> bytes freed from the buffer
+- **`fn done(&self) -> bool`**
+  every byte and the FIN acknowledged; a reset stream: its RESET_STREAM acknowledged (a
+  FIN acknowledged before the reset says nothing then: earlier bytes may still have been
+  out)
+- **`fn all_acked(&self) -> bool`**
+  every byte written so far acknowledged, the FIN too when it was written (a stream kept
+  open counts once its bytes are); a reset stream: its RESET_STREAM acknowledged
+- **`fn do_reset(&mut self, code: u64) -> u64`**
+  resets the stream with `code` -> the final size
+
+- **`struct RecvStream`**
+  the receiving half (and a level's CRYPTO stream)
+  - `read: u64` -- what the program has read
+  - `highest: u64` -- the highest offset received (it counts against the connection's window)
+  - `final_size: Option<u64>`
+  - `max: u64` -- our limit (MAX_STREAM_DATA) and the window it moves by
+  - `window: u64`
+  - `max_pending: bool`
+  - `reset: Option<u64>` -- the peer reset the stream: its code
+  - `stop: Option<u64>` -- we asked the peer to stop (STOP_SENDING): our code; where the program had read to then
+  - `stop_at: u64`
+  - `stop_pending: bool`
+  - `done_read: bool` -- the program read the FIN or the reset
+
+**`impl RecvStream`**
+
+- **`fn new(window: u64) -> RecvStream`**
+- **`fn on_data(&mut self, offset: u64, data: &[u8], fin: bool) -> Result<u64, u64>`**
+  data at `offset` -> how far `highest` moved (for the connection's window), or the error
+  code (FLOW_CONTROL_ERROR past our limit, FINAL_SIZE_ERROR against a known final size)
+- **`fn on_reset(&mut self, code: u64, final_size: u64) -> Result<u64, u64>`**
+  RESET_STREAM -> how far `highest` moved, or FINAL_SIZE_ERROR
+- **`fn ready(&self) -> usize`**
+  bytes ready in order
+- **`fn readable(&self) -> bool`**
+  data or the end to read
+- **`fn read(&mut self, out: &mut [u8]) -> (usize, bool)`**
+  reads in order -> (bytes, the FIN reached); a reset stream reads nothing
+- **`fn all_in(&self) -> bool`**
+  every byte up to the final size came, read or not (after a stop too, though none is kept), or
+  the peer reset the stream -- a STOP_SENDING says nothing more then
+- **`fn discard(&mut self)`**
+  the program stopped reading (STOP_SENDING): the bytes kept go with their memory; what
+  came stays known (all_in)
+- **`fn complete(&self) -> bool`**
+  the whole stream arrived (data and FIN) or was reset
+- **`fn take_ready(&mut self) -> Vec<u8>`**
+  the bytes ready in order, taken out (a CRYPTO stream's)
+
+### `netpkt/quic/conn.rs`
+
+Source: [`lib/netpkt/quic/conn.rs`](../lib/netpkt/quic/conn.rs)
+
+```text
+conn -- a QUIC connection of a client or a server (RFC 9000, 9001, 9002), without I/O: datagrams
+in, datagrams out, timers, streams for the program, events
+```
+
+- **`struct Config`**
+  the settings of a connection
+  - `idle_timeout_ms: u64` -- milliseconds without packets before the connection goes (0: none of ours)
+  - `max_data: u64` -- the connection's receive window (MAX_DATA, all streams together)
+  - `stream_window: u64` -- each stream's receive window (MAX_STREAM_DATA): raising max_data alone leaves every
+    stream at this
+  - `max_streams_bidi: u64` -- the streams the peer may open at once
+  - `max_streams_uni: u64`
+  - `send_buffer: usize` -- the bytes a stream of ours keeps written and not acknowledged
+  - `max_ack_delay_ms: u64` -- milliseconds an ACK may wait (max_ack_delay)
+  - `disable_migration: bool` -- the peer must not move to another address
+  - `token: Vec<u8>` -- a client: a NEW_TOKEN token of an earlier connection to this server
+  - `reset_key: [u8; 32]` -- the key of the stateless reset tokens of our connection IDs (endpoint::reset_token): secret
+    and random, the same as the endpoint's Policy::reset_key so a server that lost a
+    connection can still reset it; all zeros (the default): a key of this connection's own
+    from its seed (unguessable tokens, but no stateless reset after the state is gone)
+  - `app_context: Vec<u8>` -- a server: what 0-RTT depends on beyond the transport parameters (HTTP/3's settings): a
+    ticket is taken for 0-RTT only where this is the same as when it was made.  Empty by
+    default (nothing beyond the transport parameters is compared): a program that changes
+    settings its 0-RTT depends on puts them here (h3::Config::early_context; netio's
+    H3Server adds its own)
+  - `preferred_address: Option<(Option<([u8; 4], u16)>, Option<([u8; 16], u16)>)>` -- a server: the address it asks the client to move to (RFC 9000 9.6).  The program has to take
+    datagrams there too (netio's server has one socket and refuses it)
+  - `key_update_packets: u64` -- a key update after this many packets of one key (0: only at the limit of the keys)
+  - `mtu_discovery: bool` -- look for a path that takes datagrams larger than 1200 bytes
+  - `grease: bool` -- a reserved transport parameter and reserved version numbers now and then (RFC 9000 18.1)
+
+- **`enum Event`**
+  what happened on a connection, for the program (take_events)
+  - `Connected` -- the handshake is complete: streams of 1-RTT may go
+  - `EarlyData(Early)` -- a client's 0-RTT was taken or refused (data refused is sent again under 1-RTT)
+  - `Opened(u64)` -- the peer opened a stream
+  - `Readable(u64)` -- a stream has data or its end to read
+  - `Writable(u64)` -- a stream of ours takes more data
+  - `Reset { id: u64, code: u64 }` -- the peer reset its sending half of a stream
+  - `Stopped { id: u64, code: u64 }` -- the peer asked us to stop sending on a stream (we reset it with the same code)
+  - `NewToken(Vec<u8>)` -- a client: a token for a later connection to this server (NEW_TOKEN)
+  - `CidNew(Vec<u8>)` -- a connection ID of ours that packets may come to now, and one they no longer come to
+  - `CidRetired(Vec<u8>)`
+  - `Migrated(Addr)` -- the connection moved to this address of the peer (a server) or of ours (a client's
+    migration validated)
+  - `PathFailed(Addr)` -- a new path did not validate in time: the connection is back on the one it came from, to
+    the peer at this address (a client's own move failed: its old socket is the one again)
+  - `Closed { app: bool, code: u64, reason: String, by_peer: bool }` -- the connection ended: by the peer or by us (a transport error, the idle timeout, a
+    stateless reset)
+
+- **`enum StreamError`**
+  why a stream call failed
+  - `Unknown` -- no such stream (never opened, or done and gone), or not this direction of it
+  - `Reset(u64)` -- the peer reset it (its code)
+  - `Stopped(u64)` -- the peer asked us to stop (its code)
+  - `Finished` -- it was ended (FIN or reset) by us
+  - `Closed` -- the connection is over
+
+- **`struct Conn`**
+  a QUIC connection
+
+- **`struct Stats`**
+  counts of a connection
+  - `sent_packets: u64`
+  - `recv_packets: u64`
+  - `lost_packets: u64`
+  - `sent_bytes: u64`
+  - `recv_bytes: u64`
+  - `key_updates: u64`
+  - `early_bytes: u64` -- a server: the bytes of stream data that came in 0-RTT packets
+
+- **`struct First`**
+  what a connection's server knows of the client's first Initial
+  - `dcid: Vec<u8>` -- the Destination Connection ID of the client's Initial (the Initial keys come from it)
+  - `scid: Vec<u8>` -- the client's Source Connection ID
+  - `odcid: Vec<u8>` -- the client's original Destination Connection ID (dcid, or after a Retry the one of its
+    first Initial, from the token)
+  - `retried: bool` -- dcid is the Source Connection ID of our Retry
+  - `validated: bool` -- a token validated the client's address
+  - `from: Addr`
+
+**`impl Conn`**
+
+- **`fn client(cfg: Config, tls: Box<dyn Handshake>, peer: Addr, seed: [u8; 32], now: u64) -> Conn`**
+  a client connecting to `peer`; `tls` is TLS in QUIC's mode for the server's name, with
+  the ALPN protocols and the sessions of 0-RTT
+- **`fn server(cfg: Config, tls: Box<dyn Handshake>, first: &First, seed: [u8; 32], now: u64) -> Conn`**
+  a server's connection for a client's first Initial (endpoint::unknown says whether to
+  make one: its Action::Accept carries `first`); the datagram itself goes to recv next
+- **`fn is_server(&self) -> bool`**
+- **`fn is_established(&self) -> bool`**
+  the handshake is complete
+- **`fn is_closing(&self) -> bool`**
+  closing, draining or closed
+- **`fn is_closed(&self) -> bool`**
+  over: nothing to send or receive any more
+- **`fn is_confirmed(&self) -> bool`**
+  the handshake is confirmed (RFC 9001 4.1.2)
+- **`fn peer(&self) -> Addr`**
+  the peer's current address
+- **`fn fallback(&self) -> Option<Addr>`**
+  the peer's address a move in progress goes back to when the new path fails
+- **`fn path_mtu(&self) -> usize`**
+  the datagram size the path in use takes now (1200 until its MTU search found more)
+- **`fn peer_certs(&self) -> Vec<Vec<u8>>`**
+  the peer's certificate chain from the handshake (DER, leaf first)
+- **`fn alpn(&self) -> Option<Vec<u8>>`**
+  the application protocol (ALPN)
+- **`fn resumed(&self) -> bool`**
+- **`fn early(&self) -> Early`**
+- **`fn stats(&self) -> Stats`**
+- **`fn rtt_us(&self) -> u64`**
+  the RTT estimate (smoothed, microseconds)
+- **`fn local_cids(&self) -> Vec<Vec<u8>>`**
+  the connection IDs of ours packets may come to now
+- **`fn peer_params(&self) -> Option<&Params>`**
+  the peer's transport parameters
+- **`fn preferred_address(&self) -> Option<&PreferredAddress>`**
+  a client: the server's preferred address (RFC 9000 9.6)
+- **`fn take_events(&mut self) -> Vec<Event>`**
+- **`fn has_events(&self) -> bool`**
+- **`fn send_token(&mut self, token: Vec<u8>)`**
+  a server: a NEW_TOKEN token for the client (endpoint::Tokens::new_token)
+- **`fn key_update(&mut self)`**
+  a key update of our own (RFC 9001 6.1), as soon as the last one was acknowledged
+- **`fn close(&mut self, code: u64, reason: &[u8], now: u64)`**
+  ends the connection with the application's error code (a reason for the peer's logs)
+- **`fn migrate(&mut self, now: u64) -> bool`**
+  a client moves to another local address (its socket changed): the next packets go with a
+  new connection ID of the peer's and validate the path (RFC 9000 9.2); false: not now (the
+  handshake is not confirmed, the server forbids it, no spare connection ID, the last move
+  not decided yet -- its failure goes back to the path that worked, which a second move
+  would replace with one not known to -- or a probe of the preferred address running: its
+  answer would move the connection from the old socket's path)
+- **`fn migrate_to_preferred(&mut self, to: Addr, now: u64) -> bool`**
+  a client moves to the server's preferred address (RFC 9000 9.6.1): the address is probed
+  first (PATH_CHALLENGE with its connection ID) while all else stays on the path in use;
+  its PATH_RESPONSE moves the connection there (Event::Migrated), none within three PTOs
+  (1 s at least) leaves it where it is.  false: none, or not now (the address stays for a
+  later call: before the handshake is confirmed, while a move of migrate is undecided)
+- **`fn open(&mut self, bidi: bool) -> Option<u64>`**
+  opens a stream of ours -> its ID.  None: the peer's limit is reached (STREAMS_BLOCKED tells it; a
+  higher one comes without an event of its own: ask again after recv); a client whose handshake is
+  not done and that sends no 0-RTT (nothing is told then: ask again after Event::Connected); the
+  connection is closing
+- **`fn can_open(&self, bidi: bool) -> u64`**
+  streams of ours of a kind that may still be opened now
+- **`fn write(&mut self, id: u64, data: &[u8]) -> Result<usize, StreamError>`**
+  writes to a stream -> the bytes taken (0: its buffer is full; Writable comes when it
+  takes more)
+- **`fn finish(&mut self, id: u64) -> Result<(), StreamError>`**
+  ends a stream of ours (FIN after its data)
+- **`fn reset(&mut self, id: u64, code: u64) -> Result<(), StreamError>`**
+  resets the sending half of a stream (RESET_STREAM)
+- **`fn stop(&mut self, id: u64, code: u64) -> Result<(), StreamError>`**
+  asks the peer to stop sending on a stream (STOP_SENDING); what still comes is dropped
+- **`fn read(&mut self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), StreamError>`**
+  reads a stream -> (bytes, the end reached)
+- **`fn stream_begun(&self, id: u64) -> bool`**
+  something of a stream of the peer's came: data, though what is before it is missing, or its end.
+  (a stream of a higher number opens the lower ones too, of which nothing may have come yet)
+- **`fn readable(&self, id: u64) -> usize`**
+  the bytes a stream has ready to read
+- **`fn send_capacity(&self) -> usize`**
+  the most a stream's send buffer holds (Config::send_buffer), full or not: what a stream
+  takes now is writable's
+- **`fn writable(&self, id: u64) -> usize`**
+  the bytes a stream of ours takes now (its buffer's room; 0 once it ended, was reset or
+  stopped)
+- **`fn stream_count(&self) -> usize`**
+  the streams that exist now
+- **`fn has_stream(&self, id: u64) -> bool`**
+  the stream is still the connection's (not yet gone after both its halves were done) --
+  nothing about what of it was acknowledged
+- **`fn stream_known(&self, id: u64) -> bool`**
+  a stream with a sending half of ours that was ever open: one of ours opened (open), or
+  a bidirectional one the peer opened -- gone since or not; not one never opened, nor a
+  unidirectional one of the peer's
+- **`fn stream_aborted(&self, id: u64) -> Option<StreamError>`**
+  a stream of ours the connection still has, its sending half reset before all of it was
+  acknowledged: Reset with the program's code, Stopped with the code of the peer's
+  STOP_SENDING it answered (None: not reset, or reset after everything was acknowledged,
+  or gone)
+- **`fn stream_sent(&self, id: u64) -> bool`**
+  every byte written to a stream of ours so far was acknowledged, the end too when it was written;
+  a stream gone: true.  After a reset it is true once the RESET_STREAM was acknowledged (at once
+  when all bytes were before it): the stream is settled then, its bytes need not have arrived --
+  stream_aborted tells the two apart while the connection still has it
+- **`fn timeout(&self) -> Option<u64>`**
+  when on_timeout should run next (None: no timer)
+- **`fn test_frames(&mut self, level: Level, payload: &[u8], now: u64)`**
+  (tests, fuzzing) a payload of frames as if a packet of `level` brought it from the peer's
+  current address
+- **`fn test_evicted_span(&mut self, space: usize, lo: u64, hi: u64)`**
+  (tests) a space's span of lost send times let go past its limit set, then the space's
+  flight discarded as when its keys go
+- **`fn test_frames_on_old(&mut self, payload: &[u8], now: u64)`**
+  (tests) as test_frames with a 1-RTT packet, come on the socket a client used before its move
+- **`fn test_responses(&self) -> usize`**
+  (tests) the PATH_RESPONSEs waiting to go on the path in use
+- **`fn test_forget_sent(&mut self, space: usize, pn: u64)`**
+  (tests) the record of a packet sent let go, as an ACK-only one's past MAX_IN_FLIGHT_PACKETS
+- **`fn test_persistent(&mut self, space: usize, lost: &[(u64, SentPacket)]) -> Option<(u64, u64)>`**
+  (tests) packets lost in a space, as an ACK or the timer finds them -> persistent congestion
+- **`fn test_remote_cid(&self, seq: u64) -> Option<(Vec<u8>, [u8; 16])>`**
+  (tests) a connection ID of the peer's as its frame gave it, with the reset token
+- **`fn test_retire(&mut self, seq: u64)`**
+  (tests) a connection ID of the peer's retired by this side (as after a failed move)
+- **`fn test_next_pn(&self, space: usize) -> u64`**
+  (tests) the next packet number of a space (0 Initial, 1 Handshake, 2 1-RTT)
+- **`fn test_key_use(&mut self, count: u64, acked: bool) -> u64`**
+  (tests) the 1-RTT key's use: its packets sealed so far and whether one of them was
+  acknowledged (a key update may go only then) -> the key's confidentiality limit
+- **`fn test_frames_from(&mut self, level: Level, payload: &[u8], from: Addr, dgram_len: u64, now: u64)`**
+  (tests) as test_frames, as if they came in a datagram of `dgram_len` bytes from `from`
+- **`fn test_challenges(&self) -> Vec<([u8; 8], bool)>`**
+  (tests) the data of the path's PATH_CHALLENGEs sent, each with whether it went in 1200
+  bytes
+- **`fn test_rechallenge(&mut self)`**
+  (tests) the path's PATH_CHALLENGE goes again, as when a packet with it was lost
+- **`fn test_hold_pacer(&mut self, until: u64)`**
+  (tests) the pacer holds every packet back until `until`
+- **`fn debug_state(&self) -> String`**
+  (tests) the timers and what waits, as text
+- **`fn on_timeout(&mut self, now: u64)`**
+- **`fn next_on_old_socket(&mut self)`**
+  a client that still reads the socket it used before its move (migrate): the datagram recv
+  takes next came there.  Its PATH_CHALLENGEs are answered on that path (RFC 9000 8.2.2):
+  send_old has the datagrams to send by that socket, until the move is decided
+- **`fn recv(&mut self, datagram: &mut [u8], from: Addr, now: u64)`**
+  a datagram from `from`
+- **`fn send_old(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
+  the next datagram to send by the socket a client used before its move (None: nothing now):
+  the PATH_RESPONSEs to the PATH_CHALLENGEs that came there (next_on_old_socket), and nothing
+  else, so the server does not take the client to be back there (RFC 9000 9.1)
+- **`fn test_take_limits(&mut self, window: u64)`**
+  (tests) the peer's transport parameters raise its stream windows to `window`, as if they
+  came now (a client in 0-RTT: they wait for 1-RTT)
+- **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
+  the next datagram -> its length in `buf` and the address it goes to (None: nothing now;
+  timeout() says when to look again)
+
 ## eapm
 
 *EAP-MD5 and EAP-PWD as peer and server state machines without I/O* -- crate root [`lib/eapm/lib.rs`](../lib/eapm/lib.rs)
@@ -57753,6 +61658,862 @@ goes on to the one a Nak names if it has it; with none left, it answers with Fai
 - **`fn on_packet(&mut self, b: &[u8], lookup: &dyn Fn(&str) -> Option<String>, rnd: Rnd) -> ServerOut`**
   a Response; `lookup` gives a user's password, `rnd` the random bytes
 
+## netfs
+
+*files on servers: S3 (SigV4), WebDAV and SFTP clients on netio, ranges, checked listings* -- crate root [`lib/netfs/src/lib.rs`](../lib/netfs/src/lib.rs)
+
+```text
+netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4)
+and for WebDAV, on netio's HTTP client, and for SFTP over any netio::Stream (an SSH channel)
+
+  dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
+             delete (delete_if), list (PROPFIND Depth 1, checked like S3's listings), stat,
+             lock / refresh / unlock, options (its classes); Basic authentication (over https
+             or to this machine, never in the clear to another)
+  sftp       Sftp::new(stream) / Sftp::connect(connector): stat, read_file, read_range,
+             write_file (in flight, fsync, its size checked), list, mkdir, remove (remove_if),
+             rmdir, rename (posix-rename: atomic replace), realpath; new sessions after a
+             broken connection; sftp::proto, the protocol without I/O for both sides
+  s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
+             (put_if / delete_if), list (ListObjectsV2, every page; a listing found broken
+             is an error, never a part of one -- one whose server counts less in KeyCount
+             than S3 can leave keys out unseen, s3's header), the server's clock;
+             Config::aws(region, bucket, credentials) or Config::path_style(endpoint, ..)
+             for MinIO, Ceph, Garage, R2 ...
+  sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
+  Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
+             Protocol, Http, Connection, Stopped)
+  Retry      how often an idempotent request is tried again after a transient failure (the
+             connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
+             the _if calls ask the caller before every try, the first too (a write it may no
+             longer make, its lock lost meanwhile, is not made: Stopped before the first try,
+             the error of the try before after a failed one) -- except netio's own resend
+             on a pooled connection: such callers want a client without a pool.  A repeated
+             write is safe only without another writer of the same name: a put whose answer
+             was lost and is sent again replaces what another wrote meanwhile (Retry::NONE
+             and a client without a pool send every request once; its answer lost, what
+             happened is still not known)
+  http_time  an HTTP date in the three forms a recipient reads (IMF-fixdate, RFC 850,
+             asctime), every field in range
+
+The client is the caller's: TLS trust (netio::trust::system_connector), proxies, the
+connection pool and the timeouts and deadline of each request are set there.  A client of
+this crate turns off its redirects and the decoding of Content-Encoding (bytes stay as they
+are stored) and keeps its max_body: an answer larger than that is Error::Http(TooLarge).
+
+Nothing a server answers is trusted further than it is checked: lengths against
+Content-Length and Content-Range, every page of a listing against the prefix asked for and the
+tokens before it, every entry of a PROPFIND against the folder asked for, sizes and times
+parsed strictly.  A body that ends early, a range that is
+not the one asked for and a listing that is cut short where it can be seen are errors (an S3
+page without KeyCount, or one counting the keys alone, can leave entries out unseen).
+```
+
+### `netfs` crate root
+
+- **`enum Error`**
+  how a call of this crate fails
+  - `NotFound` -- the object (file) is not there
+  - `Exists` -- what is to be made is there already (WebDAV: MOVE without overwriting, 412)
+  - `Locked` -- another holds a lock on it (WebDAV 423)
+  - `Denied(String)` -- the credentials were refused or do not allow this (401, 403: the server's code)
+  - `Server { status: u16, code: String, message: String }` -- any other refusal of the server: its status and, where it sent them, its error code and
+    message
+  - `Protocol(String)` -- an answer that breaks the protocol: a listing cut short, a range that is not the one
+    asked for, a length that does not match, XML that does not parse
+  - `Http(HttpError)` -- the connection, TLS, the HTTP layer (netio's error)
+  - `Connection(String)` -- a connection that is not HTTP broke (SFTP: the channel ended, a read timed out)
+  - `Stopped` -- the caller's `go` said no before the first try: nothing was sent
+
+- **`type Result<T> = core::result::Result<T, Error>`**
+
+- **`struct Retry`**
+  Tries of an idempotent request after a transient failure: the connection (refused, reset,
+  timed out, an answer cut short), 500, 502, 503, 504, 429 and the codes a server names for
+  it (S3: SlowDown, InternalError, RequestTimeout).  The waits double from `first_ms` up to
+  `max_ms`, with a random part of up to a quarter, so clients that failed together do not
+  come back together.
+  - `attempts: u32` -- tries in all (1: none again)
+  - `first_ms: u32`
+  - `max_ms: u32`
+
+**`impl Retry`**
+
+- **`const NONE: Retry = Retry { attempts: 1, first_ms: 0, max_ms: 0 }`**
+  no second try
+- **`fn wait_ms(&self, n: u32) -> u32`**
+  the wait before try `n` (1 for the second one)
+- **`fn net_transient(e: &HttpError) -> bool`**
+  whether a failure of the connection is worth a second try
+- **`fn status_transient(status: u16) -> bool`**
+  whether a status is worth a second try
+
+- **`fn http_time(s: &str) -> Option<i64>`**
+  The seconds since 1970 of an HTTP date in one of the three forms a recipient reads (RFC 9110
+  5.6.7): IMF-fixdate ("Sun, 06 Nov 1994 08:49:37 GMT"), RFC 850 ("Sunday, 06-Nov-94 08:49:37
+  GMT", the year in 1970..2069) and asctime ("Sun Nov  6 08:49:37 1994").  None for anything
+  else -- also for a field out of range ("24:00:00", "30 Feb"), which would else count as a
+  moment after it.  Every field is read by its fixed width, so no number of any length reaches
+  any arithmetic; the weekday's name is not checked against the date.
+
+### `netfs/src/dav.rs`
+
+Source: [`lib/netfs/src/dav.rs`](../lib/netfs/src/dav.rs)
+
+```text
+dav -- a WebDAV client (RFC 4918) on netio's HTTP client: files and folders below a base URL
+(Nextcloud, ownCloud, Apache mod_dav, nginx, rclone serve webdav, a NAS, ...)
+
+  Config::new(base, user, password)  Basic authentication when user is not empty: over https,
+                                     or http to this machine (loopback, localhost); to another
+                                     machine over http every request is refused unsent
+                                     (https by netio's own test: "HTTPS" set by hand is http)
+  Dav::new(config, client) / .with_retry(Retry)
+  dav.options() -> Caps              the classes of the DAV header (2: locks), the methods
+  dav.get(path) -> Option<bytes>     dav.get_range(path, off, len)   dav.put(path, data)
+  dav.mkcol(path) -> bool            false: there already (true: made, or a server that does
+                                     not say)
+  dav.move_to(from, to, overwrite)   Exists when not overwriting and `to` is there; not tried
+                                     again (a MOVE done whose answer was lost would find its
+                                     source gone); dav.retry() for a caller's own tries
+  dav.delete(path) / delete_dir(path)   one that is not there is fine; a folder with all in it
+  dav.delete_if(path, go)            sent only while go() says so (before every try, the
+                                     first too: Stopped before the first, the error of the
+                                     try before after a failed one) -- not netio's own resend
+                                     of an unanswered DELETE on a pooled connection
+  dav.list(dir) -> Listing           PROPFIND Depth 1: the members of a folder (name, folder or
+                                     not, size, time, ETag) and the server's clock; NotFound
+  dav.stat(path) -> Option<Entry>    PROPFIND Depth 0 ("dir/": a folder, asked with its '/')
+  dav.lock(path, timeout_s, owner) -> Lock   an exclusive write lock (Depth 0): its token and
+                                     the time the server granted; Locked while another holds one
+  dav.refresh(path, token, timeout_s) -> Option<Lock>  None: the server no longer has it
+  dav.unlock(path, token)
+
+Paths are relative to the base ("data/ab/x.pack"), letters of any kind, encoded here; the
+base is a folder (a missing '/' at its end is added).  Folders are addressed with a '/' at the
+end (servers answer the plain name of one with a redirect, which is not followed).
+
+Answers are checked as netfs checks S3's: a body must come with its length, a range must be the
+one asked for; a PROPFIND's every entry must lie in the folder asked for and directly in it
+(a server that answers Depth 1 with deeper entries, or with entries elsewhere, is an error), a
+file without its size or time, a name the answer gives twice, an entry or a property block with
+an error status, an answer without the folder itself, or XML that does not parse are errors.  What no check can find: an
+answer that leaves members out (Depth 1 says nothing of how many there are) -- a listing is as
+whole as the server makes it, and a caller that removes what it does not find (gc) relies on
+that.  The folder asked for must come back as a collection by its resourcetype (an href's '/'
+is no proof); a status code must be three digits; an absolute href must name the base's
+server; a property block with 404 is a property the entry does not have (an error only where
+size or time of a file are among them).  A DELETE answered 202 (accepted, not done) counts once
+the file or folder is gone.  A lockdiscovery's time counts only for the lock's own token (or an
+only active lock that names none).  put_if, delete_if and refresh_if ask before every try, the
+first too -- but a client with a connection pool sends an unanswered PUT or DELETE once more by
+itself (netio; never a LOCK): a store whose writes check a lock wants a client without one.  The server's clock is the
+Date of the answer.  Transient failures are tried again (Retry); LOCK and MOVE are the
+exceptions (a second try after a first that the server did carry out would find its own lock in
+the way, or the source of the move gone and its target there).  On servers with RFC 2518
+lock-null resources (Apache mod_dav_fs) a LOCK on a name that is not there makes a resource that
+PROPFIND lists without size or time, which a listing refuses: lock a file that is there.
+A server may grant a lock for less time than asked (RFC 4918 10.7; nginx's dav-ext keeps its
+own timeout, a minute unless set): Lock::timeout_s is what its lockdiscovery says it granted.
+
+What WebDAV does not promise: a MOVE that overwrites removes the target first (RFC 4918
+9.9.3), so it is atomic only onto a name that is free; a PUT may write in place.  A store on
+top of this has to keep that in mind (cas::remote::DavStore does).
+```
+
+- **`struct Config`**
+  where the files are and who logs in
+  - `base: Url` -- a folder ("https://cloud.example.org/remote.php/dav/files/anna/Backups/")
+  - `user: String` -- Basic authentication when not empty: over https, or http to this machine (a loopback
+    address, localhost) -- over http to anywhere else every request is refused before it is
+    sent (the password would go in the clear)
+  - `password: String`
+
+**`impl Config`**
+
+- **`fn new(base: &str, user: &str, password: &str) -> Option<Config>`**
+  a base URL ("https://host/dav/"); None when it is no http(s) URL (a user over http to
+  another machine is refused by Dav, request by request)
+
+- **`struct Caps`**
+  what OPTIONS tells of a server
+  - `classes: Vec<String>` -- the classes of the DAV header ("1", "2", "3", URIs)
+  - `methods: Vec<String>` -- the methods of the Allow header
+
+**`impl Caps`**
+
+- **`fn locks(&self) -> bool`**
+  class 2: LOCK and UNLOCK
+
+- **`struct Entry`**
+  a file or folder as PROPFIND shows it
+  - `path: String` -- relative to the base, without a '/' at the end
+  - `dir: bool`
+  - `size: u64` -- bytes (0 for a folder)
+  - `modified: i64` -- seconds since 1970 by the server's clock (0 for a folder that does not say)
+  - `etag: String`
+
+**`impl Entry`**
+
+- **`fn name(&self) -> &str`**
+  the last part of the path
+
+- **`struct Listing`**
+  the members of a folder
+  - `entries: Vec<Entry>`
+  - `server_time: Option<i64>` -- the server's clock (the answer's Date), seconds since 1970
+
+- **`struct Lock`**
+  a lock the server granted
+  - `token: String` -- its token (opaquelocktoken:..., without the angle brackets)
+  - `timeout_s: Option<u32>` -- how long the server keeps it without a refresh, in seconds (u32::MAX: Infinite); None
+    when its answer does not say (a server may grant less than asked, RFC 4918 10.7)
+
+- **`struct Dav`**
+  a WebDAV server below a base folder
+
+**`impl Dav`**
+
+- **`fn new(cfg: Config, mut client: Client) -> Dav`**
+  a server over `client` (its redirects and its decoding of Content-Encoding are turned
+  off; TLS, proxy, pool, timeouts and max_body stay the caller's)
+- **`fn retry(&self) -> Retry`**
+  the tries of this client (for a caller that tries a MOVE again itself)
+- **`fn with_retry(mut self, r: Retry) -> Dav`**
+- **`fn config(&self) -> &Config`**
+- **`fn location(&self) -> String`**
+  the base URL (for messages)
+- **`fn options(&self) -> Result<Caps>`**
+  the server's classes and methods (OPTIONS on the base)
+- **`fn get(&self, path: &str) -> Result<Option<Vec<u8>>>`**
+  a whole file; None when there is none
+- **`fn get_range(&self, path: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off` on, fewer only where the file ends; NotFound when there is none
+- **`fn put(&self, path: &str, data: &[u8]) -> Result<()>`**
+  store a file (its folder must be there)
+- **`fn put_if(&self, path: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
+  put, asking `go` before every try, the first too: a write the caller may no longer make
+  (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again (the failure
+  before is the answer).  Not asked: a client with a connection pool sends a request once
+  more by itself when a kept connection turns out closed before any answer (netio, PUT
+  among them), so a caller that must not have a write repeated after its check gives the
+  server a client without a pool, as Client::new is.
+- **`fn mkcol(&self, path: &str) -> Result<bool>`**
+  make a folder (its parent must be there) -> false when the server says it is there already
+  (405; some answer 201 again, rclone serve webdav 1.76 among them: true is no proof it was new)
+- **`fn move_to(&self, from: &str, to: &str, overwrite: bool) -> Result<()>`**
+  Move a file (onto a free name it is atomic; overwriting removes the target first).  Not
+  tried again: after a MOVE the server carried out but whose answer was lost, a second try
+  would find the source gone (NotFound) or the target there (Exists).
+- **`fn delete(&self, path: &str) -> Result<()>`**
+  remove a file; one that is not there is fine
+- **`fn delete_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  delete, asking `go` before every try, the first too: a removal the caller may no longer
+  make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again (the failure
+  before is the answer).  Not asked: netio's own resend on a pooled connection, DELETE
+  among them (as put_if: a client without a pool where that matters).
+- **`fn delete_dir(&self, path: &str) -> Result<()>`**
+  remove a folder with everything in it; one that is not there is fine
+- **`fn list(&self, dir: &str) -> Result<Listing>`**
+  the members of a folder (not the folder itself); NotFound when it is not there
+- **`fn stat(&self, path: &str) -> Result<Option<Entry>>`**
+  a file or folder; None when it is not there ("dir/" asks for a folder as one, with the '/'
+  a server would else answer with a redirect)
+- **`fn lock(&self, path: &str, timeout_s: u32, owner: &str) -> Result<Lock>`**
+  Take an exclusive write lock on a file (Depth 0; one that is not there is made, empty --
+  or, on servers with lock-null resources, made as one that listings refuse: lock a file that
+  is there) for `timeout_s` -> its token and the time the server granted (which may be less).
+  Locked while another holds one.  Not tried again.
+- **`fn refresh(&self, path: &str, token: &str, timeout_s: u32) -> Result<Option<Lock>>`**
+  renew a lock for `timeout_s` -> the time the server granted now; None when it no longer
+  has the lock
+- **`fn refresh_if(&self, path: &str, token: &str, timeout_s: u32, go: &dyn Fn() -> bool) -> Result<Option<Lock>>`**
+  refresh, asking `go` before every try, the first too (a holder whose time is up does not
+  renew the server's lock for another timeout: Stopped before the first try, the failure
+  before after a failed one).  netio does not send a LOCK again
+  by itself on a pooled connection (it is not among the methods netio takes for
+  idempotent), so here `go` is asked before every request that goes out.
+- **`fn unlock(&self, path: &str, token: &str) -> Result<()>`**
+  give a lock up (one the server no longer has is fine)
+
+### `netfs/src/s3.rs`
+
+Source: [`lib/netfs/src/s3.rs`](../lib/netfs/src/s3.rs)
+
+```text
+s3 -- a bucket of Amazon S3 or of a service with its API (MinIO, Ceph RGW, Garage, Cloudflare
+R2, rclone serve s3, ...), signed with SigV4
+
+  Config::aws(region, bucket, credentials)   https://BUCKET.s3.REGION.amazonaws.com (path
+                                             style for bucket names with a '.': TLS)
+  Config::path_style(endpoint, region, bucket, credentials)   ENDPOINT/BUCKET/KEY
+  Bucket::new(config, client) / .with_retry(Retry) / .with_page(max_keys)
+  bucket.get(key) -> Option<bytes>           None: no such key
+  bucket.get_range(key, off, len) -> bytes   fewer only where the object ends; NotFound
+  bucket.head(key) -> Option<Object>         size, modification time, ETag
+  bucket.put(key, data)                      one PUT; the body's SHA-256 is signed, so a body
+                                             cut short on the way is refused by the server
+  bucket.delete(key)                         a key that is not there is fine
+  put_if / delete_if(.., go)                 sent only while go() says so, asked before every
+                                             try, the first too (a caller whose lock was lost
+                                             meanwhile stops: Stopped before the first try,
+                                             the error of the try before after a failed one)
+                                             -- but a client with a connection pool sends an
+                                             unanswered PUT or DELETE once more by itself
+                                             (netio), without asking go: a client without a
+                                             pool where that matters
+  bucket.list(prefix, delimiter) -> Listing  ListObjectsV2, every page: objects (key, size,
+                                             time, ETag), common prefixes, the server's clock
+
+What S3 promises and this relies on: a PUT is atomic (a reader sees the old object or the
+whole new one, never a part) and S3 has strong read-after-write consistency for PUT, DELETE
+and LIST since December 2020 (a listing after a PUT or a DELETE that returned shows it).
+
+Answers are checked: a GET body must have its length (Content-Length or chunked, never "up
+to the end of the connection"), a 206 must carry the Content-Range asked for (shorter only
+where the object's length it names ends), a 416 that names a length must name one the range
+starts after, a 200 to a ranged GET (a server that ignores Range) is cut here; a listing's
+page must come with its length, name the prefix asked for where it names one (decoded as its
+keys), its every key must start with the prefix (and hold no
+delimiter beyond it), IsTruncated must be there, a KeyCount must match the entries, a
+truncated page must name a continuation token that no page before named -- anything else is
+Error::Protocol.  What no check can find: a page -- any, not only the last -- that leaves keys
+out without a KeyCount that counts them (S3 always sends KeyCount, but a server may leave it
+out, rclone serve s3 does on an empty listing, so a missing one is taken), and a page with
+common prefixes whose KeyCount counts the keys alone (some servers count so) and leaves a
+prefix out.  A listing from such a server is as whole as the server makes it.
+Keys come URL-encoded (encoding-type=url: a key with characters XML 1.0 cannot carry still
+lists) and are decoded once where the server says it encoded them; a key or prefix a listing
+names twice -- on a page or across pages -- is an error (it stands in for one left out).  A DELETE answered 202 (accepted, not
+done) counts once a HEAD finds the object gone.  Signed requests go over https, or plain http
+to this machine; to another machine only with Config::plain_http (the access key, a session
+token and the objects would go in the clear -- SigV4 keeps only the secret key) -- judged by
+the URL that is sent: its host (a bucket's name before a loopback endpoint is another host)
+and TLS by netio's own test (the scheme "https"; an "HTTPS" set by hand is plain).  404 is NotFound for
+objects where the server names the key missing (NoSuchKey); NoSuchBucket, or a 404 that says
+nothing readable, is an error (a bucket that is gone is not an empty one; a HEAD has no body to
+say which, so a 404 to it is asked again with a GET).  Config::aws keeps to S3's bucket names (a
+letter or digit first and last, no "..", no IPv4 address).
+
+Time: requests carry x-amz-date from the local clock.  A server that refuses it
+(RequestTimeTooSkewed) gives its own in Date; the bucket keeps the difference and tries again.
+Transient failures are tried again by the bucket's Retry (all of its requests are idempotent:
+GET, HEAD, PUT of the same bytes, DELETE).
+```
+
+- **`struct Config`**
+  where a bucket is and how to sign for it
+  - `endpoint: Url` -- the service: scheme, host and port ("https://s3.eu-central-1.amazonaws.com",
+    "http://127.0.0.1:9000"); its path is not used
+  - `region: String` -- the region signed for ("us-east-1" where the service has no regions)
+  - `bucket: String`
+  - `path_style: bool` -- ENDPOINT/BUCKET/KEY; false: BUCKET.ENDPOINT/KEY (virtual-hosted)
+  - `credentials: Credentials`
+  - `plain_http: bool` -- Send over plain http to another machine too.  Off by default: SigV4 keeps the secret
+    key, but not the access key, a session token, the objects and the names, from whoever is
+    on the way -- every request to such an endpoint is refused before it is sent.  Plain http
+    to this machine (a loopback address, localhost: test servers, a local MinIO) needs no
+    opt-in.
+
+**`impl Config`**
+
+- **`fn aws(region: &str, bucket: &str, credentials: Credentials) -> Option<Config>`**
+  A bucket of Amazon S3 in a region.  None for a region that is not lower-case letters,
+  digits and '-' or a bucket name outside S3's rules (3 to 63 lower-case letters, digits,
+  '.' and '-'): both go into the host name, and anything else could send the signed
+  requests elsewhere.
+- **`fn path_style(endpoint: Url, region: &str, bucket: &str, credentials: Credentials) -> Config`**
+  a bucket addressed as ENDPOINT/BUCKET/KEY (MinIO, Ceph, Garage, local test servers);
+  over https, or http to this machine (plain_http for another one)
+
+- **`struct Object`**
+  an object as a listing or a HEAD shows it
+  - `key: String`
+  - `size: u64`
+  - `modified: i64` -- when it was written, seconds since 1970 by the server's clock
+  - `etag: String`
+
+- **`struct Listing`**
+  what list found
+  - `objects: Vec<Object>`
+  - `prefixes: Vec<String>` -- the common prefixes (with a delimiter: the "folders" below the prefix)
+  - `server_time: Option<i64>` -- the server's clock when the last page was answered (its Date), seconds since 1970; None
+    when that page came without one
+
+- **`struct Bucket`**
+  a bucket: every call is a signed request over the client
+
+**`impl Bucket`**
+
+- **`fn new(cfg: Config, mut client: Client) -> Bucket`**
+  a bucket over `client` (its redirects and its decoding of Content-Encoding are turned
+  off; TLS, proxy, pool, timeouts and max_body stay the caller's)
+- **`fn with_retry(mut self, r: Retry) -> Bucket`**
+- **`fn with_page(mut self, max_keys: u32) -> Bucket`**
+  the keys a page of a listing asks for (0: the server's choice)
+- **`fn config(&self) -> &Config`**
+- **`fn location(&self) -> String`**
+  "s3://bucket" (for messages)
+- **`fn get(&self, key: &str) -> Result<Option<Vec<u8>>>`**
+  the whole object; None when there is no such key
+- **`fn get_range(&self, key: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off` on, fewer only where the object ends; NotFound when there is no
+  such key
+- **`fn head(&self, key: &str) -> Result<Option<Object>>`**
+  size, time and ETag of an object; None when there is no such key
+- **`fn put(&self, key: &str, data: &[u8]) -> Result<()>`**
+  store an object (replacing one of the same key)
+- **`fn put_if(&self, key: &str, data: &[u8], go: &dyn Fn() -> bool) -> Result<()>`**
+  put, asking `go` before every try, the first too (after the body's hash): a write the
+  caller may no longer make (cas: its lock lost meanwhile) is not sent (Stopped) or not
+  tried again (the failure before is the answer).  Not asked: a client with a connection
+  pool sends a request once more by itself, at once, when a kept connection turns out
+  closed before any answer -- netio's rule for idempotent requests, PUT and DELETE among
+  them -- so a caller that must not have a write repeated after its check gives the bucket
+  a client without a pool, as Client::new is.
+- **`fn delete(&self, key: &str) -> Result<()>`**
+  remove an object; one that is not there is fine
+- **`fn delete_if(&self, key: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  delete, asking `go` before every try, the first too: a removal the caller may no longer
+  make is not sent (Stopped) or not tried again (the failure before is the answer).  Not asked: netio's own resend on a pooled
+  connection (as put_if: a client without a pool where that matters)
+- **`fn list(&self, prefix: &str, delimiter: Option<&str>) -> Result<Listing>`**
+  every object whose key starts with `prefix`; with a delimiter ("/") only those with no
+  delimiter after the prefix, the others as common prefixes
+- **`fn list_page(&self, prefix: &str, delimiter: Option<&str>, max_keys: u32, token: Option<&str>) -> Result<(Listing, Option<String>)>`**
+  One page of a listing (`max_keys` 0: the server's choice) and the token of the next one
+  (None: this was the last).  The page is checked as list checks it, but a token is only
+  compared with the one asked with: a caller that goes through the pages itself keeps the
+  tokens before and stops at one that comes again (list does).
+
+### `netfs/src/sftp/mod.rs`
+
+Source: [`lib/netfs/src/sftp/mod.rs`](../lib/netfs/src/sftp/mod.rs)
+
+```text
+sftp -- an SFTP client (version 3, what OpenSSH's sftp-server speaks) over any netio::Stream:
+the channel of an SSH session (netio::ssh::Client::session) or a test's socket
+
+  Sftp::new(stream) / Sftp::connect(connector)   one session; or sessions from a connector,
+                                   made again when a connection breaks (Retry)
+  .with_retry(Retry) / .with_timeout(ms) / .with_window(n)
+  sftp.extensions() / has(name)    what the server named in VERSION
+  sftp.stat(path) -> Option<Attrs>
+  sftp.read_file(path) -> Option<bytes>        sftp.read_range(path, off, len)
+  sftp.write_file(path, data, Write { exclusive, fsync }) -> synced
+  sftp.write_file_if(.., go)       tried again after a broken connection only while go() says so
+                                   -- an exclusive write not once its OPEN is sent (it may
+                                   have made the file: the connection's error, the caller
+                                   takes a new name); new sessions before that follow Retry
+  sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
+  sftp.mkdir(path) -> bool         false: a folder is there already
+  sftp.remove(path) / rmdir(path)  one that is not there is fine
+  sftp.remove_if(path, go)         tried again after a broken connection only while go() says so
+  sftp.rename(from, to, replace)   replace: posix-rename@openssh.com (rename(2), atomic);
+                                   without: the protocol's RENAME, which refuses a target;
+                                   not tried again after a broken connection (sftp.retry())
+  sftp.realpath(path)
+  proto                            the protocol without I/O (both sides)
+
+Reads and writes keep `window` requests in flight (16 of up to 64 KiB, less where the server
+names smaller limits with limits@openssh.com).  A READ may answer fewer bytes than asked
+without being at the end: the rest is asked for again; data after an EOF, more data than
+asked, an answer to no request, a packet over proto::MAX_PACKET are protocol errors.  A
+write is checked: the file's size afterwards must be the bytes written, and CLOSE must
+succeed (a server reports a failed write there too).  Statuses: NO_SUCH_FILE is NotFound,
+PERMISSION_DENIED Denied, the others Server { status: the code, code: its name, message }.
+
+One operation at a time per Sftp (a Mutex; threads wait for each other).  A connection that
+breaks (the stream ends or a read waits longer than the timeout) is Error::Connection; with a
+connector the operation is tried again on a new session, as Retry says -- every operation but
+rename, which is not idempotent: tried again after one the server did carry out (its answer
+lost), it would find its source gone (NotFound), so it is the caller's to try again
+(Sftp::retry); and an exclusive write once its OPEN is sent (that OPEN may have made the file,
+and a second one with EXCL would be refused by it: the caller takes a new name).  New sessions
+that could not be made before an operation went out follow Retry for every one.  A protocol error ends the session too, without a second try.
+```
+
+- **`type Connector = Box<dyn Fn() -> Result<Box<dyn Stream>> + Send + Sync>`**
+  makes the stream of a new session (an SSH channel with sftp-server on it)
+
+- **`struct Write`**
+  how write_file writes
+  - `exclusive: bool` -- refuse a file that is there (OPEN with EXCL)
+  - `fsync: bool` -- fsync@openssh.com before CLOSE, where the server has it
+
+- **`struct Sftp`**
+  an SFTP client: one session, or sessions from a connector
+
+**`impl Sftp`**
+
+- **`fn new(stream: Box<dyn Stream>) -> Result<Sftp>`**
+  a session over `stream` (its INIT and VERSION now); no second session when it breaks
+- **`fn connect(connect: Connector) -> Result<Sftp>`**
+  sessions from `connect`: the first now, another one whenever a connection broke
+- **`fn retry(&self) -> Retry`**
+  the tries of this client (for a caller that tries a rename again itself)
+- **`fn with_retry(mut self, r: Retry) -> Sftp`**
+  tries of an operation whose connection broke (with a connector)
+- **`fn with_timeout(mut self, ms: u32) -> Sftp`**
+  the longest a read or write of the stream waits (30 s); for the sessions made from here on
+  and the one there is
+- **`fn with_window(mut self, n: usize) -> Sftp`**
+  READs and WRITEs in flight (16)
+- **`fn extensions(&self) -> Result<Vec<String>>`**
+  the extensions the server named
+- **`fn has(&self, name: &str) -> Result<bool>`**
+- **`fn stat(&self, path: &str) -> Result<Option<Attrs>>`**
+  a file's or folder's attributes (following a link); None when it is not there
+- **`fn read_file(&self, path: &str) -> Result<Option<Vec<u8>>>`**
+  a whole file; None when it is not there
+- **`fn read_range(&self, path: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off`, fewer only where the file ends; NotFound when it is not there
+- **`fn write_file(&self, path: &str, data: &[u8], how: Write) -> Result<bool>`**
+  Write a file (made or emptied first; `exclusive`: refused when it is there) -> whether it
+  was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
+  bytes written, and CLOSE must succeed.  An exclusive write is not tried again after a
+  connection that broke once its OPEN was sent, whatever Retry allows: the OPEN may have made
+  the file (also where the answer was lost), and whose file the name holds then cannot be
+  told -- the connection's error is the answer, and a caller that tries again takes a new
+  name.  New sessions that could not be made before the OPEN follow Retry as for any call.
+- **`fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool>`**
+  write_file, asking `go` before every try, the first too (Stopped before the first), and
+  before it is tried again after a broken connection (the connection's error then; a renewal
+  of a lock object: not after lost_ms)
+- **`fn list(&self, dir: &str) -> Result<Vec<Name>>`**
+  the entries of a folder, without "." and ".."; NotFound when it is not there
+- **`fn mkdir(&self, path: &str) -> Result<bool>`**
+  make a folder (only the owner's) -> false when a folder is there already
+- **`fn remove(&self, path: &str) -> Result<()>`**
+  remove a file; one that is not there is fine
+- **`fn remove_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  remove, asking `go` before every try, the first too: a removal the caller may no longer
+  make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again after a
+  broken connection (the failure is the answer)
+- **`fn rmdir(&self, path: &str) -> Result<()>`**
+  remove an empty folder; one that is not there is fine
+- **`fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()>`**
+  Rename a file.  `replace`: posix-rename@openssh.com, which replaces a target atomically
+  (Server { SSH_FX_OP_UNSUPPORTED } where the server has not got it); without: RENAME,
+  which the server refuses when the target is there.  Not tried again after a broken
+  connection: a rename the server carried out whose answer was lost would find its source
+  gone (NotFound); Sftp::retry for a caller's own tries.
+- **`fn rename_if(&self, from: &str, to: &str, replace: bool, go: &dyn Fn() -> bool) -> Result<()>`**
+  rename, asking `go` once the session is there, right before it is sent (Stopped: not
+  sent) -- a caller that may lose its right to rename meanwhile (cas: its lock, while a new
+  session is made) sends nothing then.  Not tried again, as rename.
+- **`fn realpath(&self, path: &str) -> Result<String>`**
+  the server's absolute form of a path ("." : the folder the session starts in)
+
+- **`fn connector(f: impl Fn() -> Result<Box<dyn Stream>> + Send + Sync + 'static) -> Connector`**
+  the box of a connector (for Sftp::connect)
+
+### `netfs/src/sftp/proto.rs`
+
+Source: [`lib/netfs/src/sftp/proto.rs`](../lib/netfs/src/sftp/proto.rs)
+
+```text
+proto -- the SFTP protocol, version 3 (draft-ietf-secsh-filexfer-02, what OpenSSH speaks), as
+bytes and back, without I/O, for both sides
+
+  init(version) / version_packet(version, extensions)   the first packet of each side
+  request(id, &Request) / reply(id, &Reply)              packets, with their length
+  parse_init / parse_version / parse_request / parse_reply   a packet's body (after its
+                                                        length) -> what it says
+  Framer          bytes from the stream -> whole packets (MAX_PACKET at most)
+  Attrs           size, uid / gid, permissions, access and modification time, extensions
+  codes::*           status codes; open::*  flags of OPEN; EXT_*  the OpenSSH extensions used
+
+Everything a peer sends is bounded: a packet's length (MAX_PACKET), every string by what is
+left of its packet, the entries of a NAME and the extensions by the bytes they need at least;
+a packet with bytes left over or too few is an error.  Names are bytes on the wire; paths and
+file names are UTF-8, and one that is not is refused, never changed (U+FFFD for a byte that is
+no letter could stand for another file); other text (messages, long names) is read leniently.
+```
+
+```rust
+/// the version this speaks
+VERSION: u32 = 3
+/// a packet longer than this is refused (OpenSSH's sftp-server takes 256 KiB)
+MAX_PACKET: usize = 1 << 20
+/// the packet type SSH_FXP_INIT
+INIT: u8 = 1
+/// the packet type SSH_FXP_VERSION
+VERSION_PACKET: u8 = 2
+/// the packet type SSH_FXP_OPEN
+OPEN: u8 = 3
+/// the packet type SSH_FXP_CLOSE
+CLOSE: u8 = 4
+/// the packet type SSH_FXP_READ
+READ: u8 = 5
+/// the packet type SSH_FXP_WRITE
+WRITE: u8 = 6
+/// the packet type SSH_FXP_LSTAT
+LSTAT: u8 = 7
+/// the packet type SSH_FXP_FSTAT
+FSTAT: u8 = 8
+/// the packet type SSH_FXP_SETSTAT
+SETSTAT: u8 = 9
+/// the packet type SSH_FXP_FSETSTAT
+FSETSTAT: u8 = 10
+/// the packet type SSH_FXP_OPENDIR
+OPENDIR: u8 = 11
+/// the packet type SSH_FXP_READDIR
+READDIR: u8 = 12
+/// the packet type SSH_FXP_REMOVE
+REMOVE: u8 = 13
+/// the packet type SSH_FXP_MKDIR
+MKDIR: u8 = 14
+/// the packet type SSH_FXP_RMDIR
+RMDIR: u8 = 15
+/// the packet type SSH_FXP_REALPATH
+REALPATH: u8 = 16
+/// the packet type SSH_FXP_STAT
+STAT: u8 = 17
+/// the packet type SSH_FXP_RENAME
+RENAME: u8 = 18
+/// the packet type SSH_FXP_STATUS
+STATUS: u8 = 101
+/// the packet type SSH_FXP_HANDLE
+HANDLE: u8 = 102
+/// the packet type SSH_FXP_DATA
+DATA: u8 = 103
+/// the packet type SSH_FXP_NAME
+NAME: u8 = 104
+/// the packet type SSH_FXP_ATTRS
+ATTRS: u8 = 105
+/// the packet type SSH_FXP_EXTENDED
+EXTENDED: u8 = 200
+/// the packet type SSH_FXP_EXTENDED_REPLY
+EXTENDED_REPLY: u8 = 201
+/// rename that replaces the target atomically (rename(2))
+EXT_POSIX_RENAME: &str = "posix-rename@openssh.com"
+/// fsync of an open file
+EXT_FSYNC: &str = "fsync@openssh.com"
+/// the server's limits: packet, read and write lengths, open handles
+EXT_LIMITS: &str = "limits@openssh.com"
+```
+
+- **`struct Attrs`**
+  the attributes of a file
+  - `size: Option<u64>`
+  - `uid_gid: Option<(u32, u32)>`
+  - `perm: Option<u32>` -- the mode with the file type (0o040000: a folder)
+  - `times: Option<(u32, u32)>` -- (access, modification) in seconds since 1970
+  - `ext: Vec<(String, Vec<u8>)>`
+
+**`impl Attrs`**
+
+- **`fn is_dir(&self) -> bool`**
+  whether the mode says folder
+- **`fn is_file(&self) -> bool`**
+  whether the mode says regular file (no mode: taken for one)
+- **`fn mtime(&self) -> Option<i64>`**
+  the modification time, seconds since 1970
+
+- **`enum Request`**
+  what a client asks
+  - `Open { path: String, flags: u32, attrs: Attrs }`
+  - `Close { handle: Vec<u8> }`
+  - `Read { handle: Vec<u8>, off: u64, len: u32 }`
+  - `Write { handle: Vec<u8>, off: u64, data: Vec<u8> }`
+  - `Lstat(String)`
+  - `Fstat(Vec<u8>)`
+  - `Setstat { path: String, attrs: Attrs }`
+  - `Fsetstat { handle: Vec<u8>, attrs: Attrs }`
+  - `Opendir(String)`
+  - `Readdir(Vec<u8>)`
+  - `Remove(String)`
+  - `Mkdir { path: String, attrs: Attrs }`
+  - `Rmdir(String)`
+  - `Realpath(String)`
+  - `Stat(String)`
+  - `Rename { from: String, to: String }`
+  - `Extended { name: String, data: Vec<u8> }` -- an extension by its name and its own bytes
+
+- **`struct Name`**
+  an entry of a NAME answer
+  - `name: String`
+  - `long: String` -- as `ls -l` would show it
+  - `attrs: Attrs`
+
+- **`enum Reply`**
+  what a server answers
+  - `Status { code: u32, message: String }`
+  - `Handle(Vec<u8>)`
+  - `Data(Vec<u8>)`
+  - `Name(Vec<Name>)`
+  - `Attrs(Attrs)`
+  - `Extended(Vec<u8>)` -- an extension's answer, its own bytes
+
+- **`fn init(version: u32) -> Vec<u8>`**
+  a client's INIT
+
+- **`fn version_packet(version: u32, ext: &[(String, Vec<u8>)]) -> Vec<u8>`**
+  a server's VERSION with its extensions
+
+- **`fn request(id: u32, r: &Request) -> Vec<u8>`**
+  a request as a packet (with its length)
+
+- **`fn reply(id: u32, r: &Reply) -> Vec<u8>`**
+  an answer as a packet (with its length)
+
+- **`fn ext_paths(a: &str, b: &str) -> Vec<u8>`**
+  the bytes of the OpenSSH extensions' requests: two paths (posix-rename), a handle (fsync)
+
+- **`fn ext_handle(h: &[u8]) -> Vec<u8>`**
+
+- **`fn ext_limits(v: (u64, u64, u64, u64)) -> Vec<u8>`**
+  limits@openssh.com's answer: (max packet, max read, max write, max open handles)
+
+- **`fn parse_limits(d: &[u8]) -> Result<(u64, u64, u64, u64)>`**
+
+- **`fn parse_ext_paths(d: &[u8]) -> Result<(String, String)>`**
+  (the two paths of posix-rename) or (the handle of fsync) from an extension's bytes
+
+- **`fn parse_ext_handle(d: &[u8]) -> Result<Vec<u8>>`**
+
+- **`fn parse_init(body: &[u8]) -> Result<u32>`**
+  INIT's version (a server's side)
+
+- **`fn parse_version(body: &[u8]) -> Result<(u32, Vec<(String, Vec<u8>)>)>`**
+  VERSION's version and extensions
+
+- **`fn parse_request(body: &[u8]) -> Result<(u32, Request)>`**
+  a request (a server's side)
+
+- **`fn parse_reply(body: &[u8]) -> Result<(u32, Reply)>`**
+  an answer (a client's side)
+
+- **`struct Framer`**
+  Bytes from a stream into whole packets: push what came, take packets (their bodies, after
+  the length) while there are; a length over `max` is an error.
+
+**`impl Framer`**
+
+- **`fn new(max: usize) -> Framer`**
+- **`fn push(&mut self, bytes: &[u8])`**
+- **`fn next(&mut self) -> Result<Option<Vec<u8>>>`**
+  the next whole packet's body, if one is there
+- **`fn pending(&self) -> usize`**
+  bytes that came and are no whole packet yet
+
+**`mod codes`**
+
+status codes
+
+```rust
+/// the status SSH_FX_OK
+OK: u32 = 0
+/// the status SSH_FX_EOF
+EOF: u32 = 1
+/// the status SSH_FX_NO_SUCH_FILE
+NO_SUCH_FILE: u32 = 2
+/// the status SSH_FX_PERMISSION_DENIED
+PERMISSION_DENIED: u32 = 3
+/// the status SSH_FX_FAILURE
+FAILURE: u32 = 4
+/// the status SSH_FX_BAD_MESSAGE
+BAD_MESSAGE: u32 = 5
+/// the status SSH_FX_NO_CONNECTION
+NO_CONNECTION: u32 = 6
+/// the status SSH_FX_CONNECTION_LOST
+CONNECTION_LOST: u32 = 7
+/// the status SSH_FX_OP_UNSUPPORTED
+OP_UNSUPPORTED: u32 = 8
+```
+
+- **`fn name(code: u32) -> &'static str`**
+  "SSH_FX_FAILURE" for messages
+
+**`mod open`**
+
+flags of OPEN
+
+```rust
+/// OPEN: SSH_FXF_READ
+READ: u32 = 0x01
+/// OPEN: SSH_FXF_WRITE
+WRITE: u32 = 0x02
+/// OPEN: SSH_FXF_APPEND
+APPEND: u32 = 0x04
+/// OPEN: SSH_FXF_CREAT
+CREAT: u32 = 0x08
+/// OPEN: SSH_FXF_TRUNC
+TRUNC: u32 = 0x10
+/// OPEN: SSH_FXF_EXCL
+EXCL: u32 = 0x20
+```
+
+### `netfs/src/sigv4.rs`
+
+Source: [`lib/netfs/src/sigv4.rs`](../lib/netfs/src/sigv4.rs)
+
+```text
+sigv4 -- AWS Signature Version 4 in the Authorization header (S3 and the services that sign
+the same way); no presigned URLs, no chunked payload signing
+
+  Credentials { access_key, secret_key, session_token }   (Debug leaves the secret out)
+  sign(&Credentials, &Request, amz_date, region, service) -> the Authorization value
+  canonical_request(&Request) / string_to_sign(..) / signing_key(..)   its steps
+  uri_encode(text, keep_slash)   RFC 3986's unreserved characters stay, every other byte is
+                                 %XX in upper-case hex (a space is %20, never '+')
+  amz_date(unix seconds) -> "20130524T000000Z"
+  EMPTY_SHA256                   the payload hash of an empty body
+
+The path is taken as it goes on the wire (encoded once by the caller): S3 signs it that way,
+the other services encode it a second time for the signature, which the caller does then.
+The query is given decoded and encoded here, sorted by name and value.  Header names are
+signed in lower case, sorted, values trimmed with runs of spaces made one; a header named
+twice is signed as one with its values joined by ','.  The derived keys are zeroed after use.
+```
+
+```rust
+/// the hex SHA-256 of nothing (the payload hash of a request without a body)
+EMPTY_SHA256: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b ...
+```
+
+- **`struct Credentials`**
+  an access key, its secret and, for temporary credentials (STS), the session token
+  - `access_key: String`
+  - `secret_key: String`
+  - `session_token: Option<String>`
+
+**`impl Credentials`**
+
+- **`fn new(access_key: &str, secret_key: &str) -> Credentials`**
+
+- **`struct Request<'a>`**
+  a request as it is signed
+  - `method: &'a str`
+  - `path: &'a str` -- the path as it goes on the wire, encoded ("/bucket/a%20b")
+  - `query: &'a [(String, String)]` -- the query's pairs, decoded
+  - `headers: &'a [(String, String)]` -- the headers to sign (host and x-amz-date at least), names in any case
+  - `payload_hash: &'a str` -- the hex SHA-256 of the body, or "UNSIGNED-PAYLOAD"
+
+- **`fn uri_encode(s: &str, keep_slash: bool) -> String`**
+  RFC 3986's unreserved characters as they are, every other byte %XX (upper hex); '/' too
+  unless `keep_slash` (a path)
+
+- **`fn canonical_query(query: &[(String, String)]) -> String`**
+  the query as it is signed and sent: names and values encoded, sorted, "a=1&b=2"
+
+- **`fn canonical_request(r: &Request) -> String`**
+  the canonical request (task 1 of the signature)
+
+- **`fn string_to_sign(canonical: &str, amz_date: &str, region: &str, service: &str) -> String`**
+  the string to sign (task 2): the date of `amz_date` and the scope date/region/service
+
+- **`fn signing_key(secret: &str, day: &str, region: &str, service: &str) -> [u8; 32]`**
+  the signing key of a day ("20130524"), region and service (task 3)
+
+- **`fn sign(c: &Credentials, r: &Request, amz_date: &str, region: &str, service: &str) -> String`**
+  the value of the Authorization header for a request (its headers must include host and
+  x-amz-date with `amz_date`, and x-amz-security-token when there is a session token)
+
+- **`fn amz_date(unix: i64) -> String`**
+  "YYYYMMDDTHHMMSSZ" of a time in seconds since 1970 (UTC)
+
 ## cas
 
 *content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC* -- crate root [`lib/cas/lib.rs`](../lib/cas/lib.rs)
@@ -57766,6 +62527,12 @@ format "bcrepo-1")
   Repo::create_in(store, ..) / open_in(store, ..)   in any Store (store.rs: objects by kind
                                         and name, the way S3, SFTP or WebDAV keep them);
                                         one holder at a time (Store::lock)
+  remote::S3Store::new(bucket, prefix)  a repository in an S3 bucket (netfs::s3), the
+                                        layout of a folder, lock objects (remote/lock.rs)
+  remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
+                                        and moved into place, the server's LOCK or lock objects
+  remote::SftpStore::new(sftp, root)    in an SFTP folder (netfs::sftp): written to tmp/,
+                                        fsync@openssh.com, posix-rename onto the name
   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
                                         finish() (packs and indexes are durable);
                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -58106,6 +62873,475 @@ BLOB_OVERHEAD: usize = 2 + 24 + 16
 
 - **`fn parse_pack(s: &str) -> Option<PackId>`**
 
+### `cas/remote/mod.rs`
+
+Source: [`lib/cas/remote/mod.rs`](../lib/cas/remote/mod.rs)
+
+```text
+remote -- stores for repositories on servers: S3 (and services with its API), WebDAV and SFTP,
+on netfs's clients
+
+  S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
+                                  (netfs::s3::Bucket over the caller's netio client)
+  DavStore::new(dav, prefix)      a repository in a folder of a WebDAV server (netfs::dav)
+  SftpStore::new(sftp, root)      a repository in a folder of an SFTP server (netfs::sftp)
+  lock                            the lock of a repository in such a store: lock objects
+                                  under locks/, written and listed (LockRoom, acquire), or
+                                  a lock the server keeps (LockKeeper, hold); LockState,
+                                  LockTimes
+  object_path(kind, name)         where an object of a repository lies below its place:
+                                  "repo.json", "data/ab/<pack>.pack", "index/<pack>.idx",
+                                  "snapshots/<id>.snap" -- the layout of Folder
+  name_at(kind, path)             the name of the object of a kind at such a path (None for
+                                  anything else)
+  tmp_suffix, ASIDE, aside_of     names in tmp/ (WebDAV, SFTP): the time before a random part;
+                                  an old version moved aside while repo.json or a snapshot is
+                                  replaced ("<file>.old.<suffix>") and whose object it is;
+  tmp_name, Own, CLOCK            what in tmp/ is a store's own (uploads, old versions aside,
+                                  SFTP's clock probes): anything else there is left alone
+
+One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
+sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
+system's lock, a remote store's are lock objects under locks/ (lock.rs) or, on a WebDAV server
+with class 2, the server's own lock on LOCK.  What a store sees
+and what it is trusted with: the header of store.rs.
+```
+
+- **`fn object_path(kind: Kind, name: &str) -> CasResult<String>`**
+  where an object of a repository lies below the repository's place (Folder's layout):
+  "repo.json", "data/ab/&lt;pack>.pack", "index/&lt;pack>.idx", "snapshots/&lt;id>.snap"; an
+  invalid name is an error
+
+- **`fn name_at(kind: Kind, path: &str) -> Option<String>`**
+  the name of the object of `kind` at `path` (below the repository's place), None when
+  nothing of that kind lies there (another suffix, an invalid name, a pack outside the folder
+  of its first two characters, a temporary file)
+
+### `cas/remote/dav.rs`
+
+Source: [`lib/cas/remote/dav.rs`](../lib/cas/remote/dav.rs)
+
+```text
+dav -- DavStore: a repository in a folder of a WebDAV server (Nextcloud, Apache mod_dav,
+nginx, rclone serve webdav, a NAS, ...), through netfs::dav::Dav
+
+  DavStore::new(dav, "backups/office")   prefix "" is the base folder itself
+  .with_lock_times(LockTimes) / .with_lock(DavLock::Auto | Objects | Server)
+  store.dav()
+
+Objects as Folder lays them out (remote::object_path) below PREFIX/; tmp/ for files on their
+way, locks/ for lock objects, LOCK for a server's lock.
+
+A put: PUT to tmp/<file>.<time><random>, its size asked back (a server that stored less is an
+error), then MOVE onto the object's name (folders made as needed, data/<xx> on first use).
+Onto a free name MOVE is a rename on the server, atomic; a PUT straight onto the name may
+write in place.  Packs and indexes never replace anything (their names are new).  repo.json
+and a snapshot saved again do, and a MOVE that overwrites removes the target first (RFC 4918
+9.9.3) -- cut off in between, neither version would be in place.  So the old one is moved aside
+first (tmp/<file>.old.<time><random>, a rename), the new one moved onto the free name, the old
+one removed; a failure on the way moves the old one back -- while the lock is held: a holder
+that lost it leaves the old one aside (the next one may want the free name).  Where it stays,
+the old one lies whole in tmp/: get and list take it from there while the object is missing
+(the newest, for get), and the next holder of the lock puts it back.  A reader that finds
+neither looks at the place again (get: after tmp/; list: the place before and after tmp/), so
+a replacement that finishes between its looks is not taken for a missing object.  A delete
+removes the old versions aside first, oldest first: cut off on the way, what was read before is
+still read.  A new version that never got in place is never read (it was not stored as far as
+anyone was told).  MOVE is not idempotent, so netfs
+does not try it again: the store does, while its source is there and the lock still held
+(asked before every try), and knows one the server carried out with its answer lost by the
+source gone and the target there with the size.  Durable as far as the server makes a finished
+PUT and MOVE durable.
+
+The lock: DavLock::Auto takes the server's own lock where OPTIONS names class 2 -- an
+exclusive write lock on PREFIX/LOCK for stale_s, renewed with its token, Locked while another
+holds it, lost when the server no longer knows the token -- and lock objects under locks/
+otherwise (remote::lock, as S3Store).  A server may grant its lock for less than asked (nginx's
+dav-ext: a minute unless set): the time its answer names is what counts -- shorter than
+lost_ms, the lock is renewed every quarter of it, checked before a write after half and lost
+after three quarters (before the server lets it go); a server that does not name it, or a
+renewal granted for less than that, holds no lock (DavLock::Objects takes lock objects).  Every
+holder of a repository must take it the same way (the server's lock and lock objects do not
+see each other); Auto does on the same server, and mixing them is the operator's to avoid.
+Taking the lock, the store puts back what was moved aside and is missing, removes what was
+moved aside of an object that is there, and removes uploads in tmp/ older than a day (what a
+crash left; a file of tmp/ the store does not make -- tmp_name -- is never removed) -- each
+removal asking the lock first, stopping once it is lost (and then no lock is handed out).
+Tidying is best effort: where tmp/ cannot be listed it ends, a removal that fails for another
+reason than the lock is passed over, and the lock is handed out all the same -- a lock taken
+says nothing of a tidy tmp/ (what is left waits for the next holder; get and list read old
+versions aside meanwhile).  Every removal asks the write's lock before its first try and its
+tries again; one the server only accepted (202) counts once the file is gone.  The upload to tmp/ goes, and is
+tried again, only under the write's lock too; a renewal of the server's lock is tried again
+only within lost_ms.  Two puts or deletes of repo.json or a snapshot through one store never
+interleave (one waits for the other from its first look at the place).  A replacement removes older
+versions still aside before it moves the one in place aside (where they cannot go, it stops);
+get_range of repo.json and snapshots sees what get sees.  init takes a place with nothing but
+the repository's own folders (empty but for lock objects in locks/ and the store's own files
+in tmp/) and LOCK for one a create that crashed left; anything else there is somebody's
+(NotEmpty).  A folder that is there but refuses MKCOL is asked for with its '/'.  Listings: PROPFIND with
+Depth 1, checked by netfs; one that fails is an error, never a part (gc).  A folder that is not
+there has no objects, as in Folder.
+```
+
+- **`enum DavLock`**
+  how a DavStore locks its repository
+  - `Auto` -- the server's own lock where it has class 2, else lock objects
+  - `Objects` -- lock objects under locks/ (remote::lock)
+  - `Server` -- the server's own lock on PREFIX/LOCK
+
+- **`struct DavStore`**
+  a repository in a folder of a WebDAV server
+
+**`impl DavStore`**
+
+- **`fn new(dav: Dav, prefix: &str) -> DavStore`**
+  the repository in the folder `prefix` ("backups/office"; "" for the base) of `dav`
+- **`fn with_lock_times(mut self, t: LockTimes) -> DavStore`**
+  the times of the lock (LockTimes::default: 30 minutes)
+- **`fn with_lock(mut self, how: DavLock) -> DavStore`**
+  how the repository is locked (DavLock::Auto by default)
+- **`fn dav(&self) -> &Dav`**
+
+### `cas/remote/lock.rs`
+
+Source: [`lib/cas/remote/lock.rs`](../lib/cas/remote/lock.rs)
+
+```text
+lock -- the lock of a repository in a store that keeps objects by name (S3, WebDAV, SFTP):
+lock objects, written and listed, safe on S3's consistency model; or a lock the server keeps
+itself (WebDAV LOCK), held and checked the same way
+
+  LockRoom             what the lock objects need of a store: list them with the time each
+                       was written and the server's clock, write one, remove one
+  acquire(state, room, times) -> StoreLock   by lock objects; InUse while another holder is
+                       fresh
+  LockKeeper           how a lock that is held is renewed and given up (lock objects: written
+                       again; WebDAV: LOCK with its token)
+  hold(state, keeper, token, times) -> StoreLock   a lock taken another way, kept like those
+  LockState            shared by a store and its guard: held, lost, the last renewal;
+                       state.check() before every write of the store
+  LockTimes            stale_s (30 min), refresh_ms (5 min), check_ms (10 min),
+                       lost_ms (25 min); valid(): 0 < refresh_ms < lost_ms, check_ms <=
+                       lost_ms < stale_s * 1000, stale_s at most a day (acquire and hold
+                       refuse others)
+  Stamp, Clock         the holder's time (LockState::with_clock: another clock, for tests)
+
+Taking it by lock objects: list them -- one of another holder that is fresh (written no more
+than its lease ago by the server's clock) means InUse; write our own (a random name); list
+again -- ours must be there (the store reads its own writes), and another fresh one means two
+holders started at once: ours is removed again and this one is InUse too.  Of two that run
+at once at least one sees the other, as long as a listing shows every write that returned
+before it (S3 since December 2020, every file system behind WebDAV or SFTP): the later of the
+two second listings shows both locks.  Both may give up; nobody holds the repository twice.
+
+Holding it: a thread renews it every refresh_ms (a lock object is written again), so it
+stays fresh also while a long upload runs.  A lock object older than its lease is one of a
+holder that is gone (a crash, a machine switched off): it is passed over, not removed first,
+so no two newcomers race to remove it (the one that took the repository removes it
+afterwards).  The times are the server's (its Date and the time it gives each object), never
+the local clock against the server's: a machine whose clock is wrong neither takes a fresh
+lock nor keeps out a stale one.  The lease is the longer of the newcomer's stale_s and the
+holder's, which its object's name carries (8 hex digits before the random part; a name
+without them counts as LockTimes::default's 30 minutes): a newcomer with shorter times does
+not take a lock its holder still keeps by its own.  The server's times are whole seconds, each
+cut down, so an age of N seconds may be N - 1 and a bit: an object is stale once its age is
+more than the lease, never at it.  A server's own lock (WebDAV) has its timeout instead.
+
+Losing it: the holder finds its lock gone when it renews it (a lock object removed by hand or
+by a holder that found it stale, our lock object stale itself by the server's clock --
+somebody may have found it so and taken over; a newcomer's object beside it is no sign of
+that, one that gives up writes its own before it sees ours --, a WebDAV lock the server let
+go), or no renewal succeeded for lost_ms (the process slept, the network was gone) -- lost_ms
+is shorter than stale_s and than a server lock's timeout, so it gives up before anyone else
+may take over.  A renewal looks at the time again between its steps (lock objects: after the
+listing) and after them: one that ends after lost_ms counts for nothing (somebody may have
+taken the stale lock while it was on its way) and the lock is lost.  From then on every write
+of the store is InUse.  A write that comes after check_ms without a renewal renews first
+itself (a process that was suspended finds out before it writes, not at the thread's next
+turn).  The time since the last renewal is the largest of three clocks' (Stamp): the
+monotonic clock (stands still while the machine sleeps on Linux and Android), the clock since
+boot (plat::boot_time_us: counts the sleep and is never set back -- but on an Android kernel
+without CLOCK_BOOTTIME it is the monotonic clock, and in the browser the page's) and the wall
+clock (goes on, but may be set back: where the clock since boot does not count the sleep, a
+sleep with the wall clock set back meanwhile goes uncounted); a clock that runs ahead only
+makes the holder renew sooner or give up.
+A lock whose taking itself took lost_ms (a slow LOCK or listing) is given up, not handed out.
+A renewal that comes back after its lock was given up (and another taken by the same state)
+changes nothing of the new one: each lock taken has its own generation, and a guard that is
+dropped waits for a renewal on its way.  A write never starts while a renewal is on its way
+(the server may grant less, or have let the lock go: the write waits for its answer), nor
+after a renewal that failed (whether the lock still holds is not known) before one succeeds.
+A write takes its ticket in the same step as its check (LockState::begin), and its tries again
+go only under that lock (still, guard): a lock given up meanwhile, or another taken -- also for
+a write that began without one -- stops them, and an earlier lock's ticket never renews a later
+lock.  A lock is handed to the state only once its thread runs.  The times are the server's:
+a server whose clock jumps ahead by more than the lease lets a newcomer take a lock its holder
+still keeps (the holder finds out at its next renewal) -- no store here has a clock or a lock
+of its own the protocol could go by instead.  What remains: a
+write already on its way when the lock is lost -- a process frozen between that check and its
+write for longer than stale_s - check_ms, a request that takes that long, a store that keeps a
+write back that long, or a client with a connection pool that sends a PUT or DELETE once more
+by itself when a kept connection turns out closed (netio; give such stores a client without a
+pool).  None of these stores can refuse the writes of a holder that lost its lock (no fencing
+token on S3, WebDAV or SFTP): the lock keeps holders that follow the protocol apart, it does
+not stop one that froze.  Lock objects are JSON: host, pid, created (the local clock, for
+people), stale_s, exclusive (true; room for shared locks of several writers later).
+```
+
+- **`trait LockRoom: Send + Sync`**
+  What the lock objects need of a store: the lock objects of the repository by name (a name
+  is lower-case hex, the store adds its folder and suffix), the time each was last written and
+  the server's clock -- both in seconds since 1970 by the server's clock.
+  - `fn locks(&self) -> CasResult<(Vec<(String, i64)>, i64)>`
+    the lock objects (name, when written) and the server's clock now
+  - `fn write(&self, name: &str, body: &[u8]) -> CasResult<()>`
+    write (or rewrite) a lock object
+  - `fn write_if(&self, name: &str, body: &[u8], go: &dyn Fn() -> bool) -> CasResult<()>`
+    write, tried again after a transient failure only while `go` says so (a renewal: not
+    after lost_ms, when the lock may have been taken); a store whose writes are not tried
+    again keeps the default
+  - `fn remove(&self, name: &str) -> CasResult<()>`
+    remove a lock object; one that is not there is fine
+
+- **`trait LockKeeper: Send + Sync`**
+  How a lock that is held is kept: renewed while it is held, given up at the end.
+  - `fn renew(&self, token: &str, in_time: &dyn Fn() -> bool) -> CasResult<bool>`
+    Renew the lock `token` -> Ok(true) it is still ours, Ok(false) it is gone (or another's);
+    an error: the server could not be asked (the lock stays held until lost_ms).  A keeper
+    of several steps asks `in_time` between them and gives Ok(false) when it says no (the
+    renewal came too late to count); the state asks it again after renew.
+  - `fn release(&self, token: &str)`
+    give it up (as far as the server can be reached)
+
+```rust
+/// the longest lease a lock object's name may say (a day): one that says more counts as a day
+MAX_STALE_S: i64 = 86_400
+```
+
+- **`struct LockTimes`**
+  how long a lock lives
+  - `stale_s: i64` -- a lock object written longer ago than this (by the server's clock, and by the holder's
+    own stale_s if that is longer) is a holder that is gone; a server's own lock (WebDAV) is
+    asked for this long; at most MAX_STALE_S
+  - `refresh_ms: u32` -- the holder renews its lock this often
+  - `check_ms: u32` -- a write of the store after this long without a renewal renews first
+  - `lost_ms: u32` -- no renewal for this long (shorter than stale_s): the lock is lost
+
+**`impl LockTimes`**
+
+- **`fn valid(&self) -> bool`**
+  Whether the lock is safe with these times: refreshed (refresh_ms > 0) before it is lost,
+  a write checks before it could be lost (check_ms &lt;= lost_ms), the holder gives up before
+  anyone may take it for stale (lost_ms &lt; stale_s \* 1000), and its name can carry stale_s
+  (at most MAX_STALE_S).
+
+- **`struct Stamp`**
+  A moment on three clocks: the monotonic one (never goes back, but stands still while the
+  machine sleeps on Linux and Android), the one since boot (counts the sleep, never goes back
+  -- except on an Android kernel without CLOCK_BOOTTIME, where it is the monotonic one, and in
+  the browser, where it is the page's clock) and the wall clock (goes on while it sleeps, but
+  may be set back or forward).
+  - `mono_us: u64` -- plat::time_us
+  - `boot_us: u64` -- plat::boot_time_us
+  - `wall_ns: i64` -- plat::unix_time_ns
+
+**`impl Stamp`**
+
+- **`fn now() -> Stamp`**
+  this moment on all three clocks
+- **`fn since(self, earlier: Stamp) -> u64`**
+  Microseconds from `earlier` to this one: the largest of the three clocks' differences (a
+  sleep of the machine counts, also with the wall clock set back meanwhile -- where the
+  clock since boot counts the sleep: on an Android kernel without CLOCK_BOOTTIME and in the
+  browser a sleep with the wall clock set back meanwhile goes uncounted).
+
+- **`type Clock = fn() -> Stamp`**
+  where a LockState reads the time (Stamp::now)
+
+- **`struct Ticket`**
+  The lock a write began under (LockState::begin): its generation, and whether one was held.
+  A write without a lock gets one too -- a lock taken meanwhile changes the generation.
+  - `generation: u64`
+  - `held: bool`
+
+- **`struct LockState`**
+  The state of a store's lock, shared by the store and the guard acquire / hold hand out: a
+  store calls check before each of its writes.
+
+**`impl LockState`**
+
+- **`fn new() -> Arc<LockState>`**
+- **`fn with_clock(clock: Clock) -> Arc<LockState>`**
+  a state that reads the time from `clock` (tests: a machine that sleeps, a slow server)
+- **`fn now(&self) -> Stamp`**
+  the time on this state's clock (what hold's `started` is measured on)
+- **`fn held(&self) -> bool`**
+  whether the lock is held and not lost
+- **`fn lost(&self) -> bool`**
+  whether the lock was lost (InUse for every write from then on)
+- **`fn begin(&self) -> CasResult<Ticket>`**
+  Begin a write: the check (as check) and the lock it starts under, taken in one step (a
+  lock given up and another taken between the two would else hand the write the other's
+  ticket).  `still(ticket)` before every try again of that write.
+- **`fn same(&self, ticket: Ticket) -> bool`**
+  Whether the lock a write began under (`ticket`) is still the state's lock: the same
+  generation, held as it was then -- no network, no renewal.
+- **`fn still(&self, ticket: Ticket) -> bool`**
+  Whether a write that began with `ticket` may try again: under the same lock, still held
+  and checked (renewed first where due -- never a later lock's renewal for an earlier
+  ticket); a write without a lock, while still none is held and none was taken meanwhile.
+- **`fn guard(&self, ticket: Ticket) -> CasResult<()>`**
+  `still(ticket)` as a result: InUse when no more
+- **`fn check(&self) -> CasResult<()>`**
+  Before a write of the store: InUse once the lock is lost; after check_ms without a
+  renewal, or after a renewal that failed, a renewal first (its error is the write's); and
+  never while a renewal is on its way (the server may grant less than before, or have
+  let the lock go): the write waits for it.  A store that never took the lock writes freely
+  (a new repository's place before Repo takes it, tools).
+- **`fn refresh(&self) -> CasResult<()>`**
+  renew the lock now (InUse when it is lost; an error of the store leaves it held until
+  lost_ms, but no write starts before a renewal succeeds)
+
+- **`fn lease(name: &str, own: i64) -> i64`**
+  The lease of the lock object `name`: the longer of `own` and the stale_s its name carries (a
+  name without it: LockTimes::default's), that at most MAX_STALE_S.
+
+- **`fn owner() -> String`**
+  "host H, process P": who holds a lock, for people (the owner of a WebDAV lock)
+
+- **`fn acquire(state: &Arc<LockState>, room: Arc<dyn LockRoom>, times: LockTimes) -> CasResult<StoreLock>`**
+  Take the repository's lock in `room` by lock objects (the module header has the protocol):
+  InUse while another holder is fresh or took it at the same moment.  `state` is the store's,
+  which checks it before each write; a second acquire while it is held is InUse.
+
+- **`fn hold(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, started: Stamp, times: LockTimes) -> CasResult<StoreLock>`**
+  Hold a lock taken another way (a WebDAV LOCK and its token, asked for at `started`,
+  `state.now()`): renewed, checked and lost as lock objects are.  InUse when `state` holds one
+  already (the keeper gives the new one up).
+
+- **`fn lock_name_ok(name: &str) -> bool`**
+  a lock object's name as the lock writes them (lower-case hex: 8 digits of the holder's stale_s,
+  32 random ones)
+
+### `cas/remote/s3.rs`
+
+Source: [`lib/cas/remote/s3.rs`](../lib/cas/remote/s3.rs)
+
+```text
+s3 -- S3Store: a repository below a prefix of an S3 bucket (Amazon S3, MinIO, Ceph RGW,
+Garage, R2, ...), through netfs::s3::Bucket
+
+  S3Store::new(bucket, "backups/office")   prefix "" is the whole bucket
+  .with_lock_times(LockTimes)              the lock's times (tests: seconds)
+  store.bucket()
+
+Objects as Folder lays them out (remote::object_path) below PREFIX/; lock objects as
+PREFIX/locks/<hex>.lock (remote::lock).  What the Store rules ask and how S3 gives it: a put
+is one PUT, atomic on the server, its body's SHA-256 signed (a body cut short is refused);
+durable when the PUT returned.  Reads see every write before them (S3's strong consistency
+since December 2020; a service with weaker consistency can lose the lock's guarantee too).
+A listing found broken is an error, never a part of the objects (gc would take the rest for
+unreferenced) -- as far as netfs can tell: a server whose KeyCount counts less than S3's can
+leave keys out unseen (netfs::s3's header), and gc on such a server is only as safe as its
+listings.  The lock objects are listed page by page, each aged by the Date of its own page.
+Puts and deletes check the lock first (LockState::check) and again before every try after a
+transient failure, under the lock they started with: InUse once it is lost or given up.  init
+finds out whether the prefix holds anything but lock objects (NotEmpty; the lock decides about
+those -- a stale one of a create that crashed is passed over); S3 has no folders to make.
+```
+
+- **`struct S3Store`**
+  a repository below a prefix of a bucket
+
+**`impl S3Store`**
+
+- **`fn new(bucket: Bucket, prefix: &str) -> S3Store`**
+  the repository below `prefix` ("backups/office"; "" for the whole bucket) of `bucket`
+- **`fn with_lock_times(mut self, t: LockTimes) -> S3Store`**
+  the times of the lock (LockTimes::default: 30 minutes until a lock is stale)
+- **`fn bucket(&self) -> &Bucket`**
+
+### `cas/remote/sftp.rs`
+
+Source: [`lib/cas/remote/sftp.rs`](../lib/cas/remote/sftp.rs)
+
+```text
+sftp -- SftpStore: a repository in a folder of an SFTP server (OpenSSH's sftp-server, a NAS,
+a hosting account), through netfs::sftp::Sftp
+
+  SftpStore::new(sftp, "backups/office")   relative to the folder the session starts in, or
+                                           absolute ("/srv/backup/office")
+  .with_lock_times(LockTimes)
+  .allow_unsynced()                        a server without fsync@openssh.com: puts that are
+                                           not durable (else refused)
+  store.sftp()
+
+Objects as Folder lays them out (remote::object_path) below the folder; tmp/ for files on
+their way, locks/ for lock objects.
+
+A put: the file in tmp/ made exclusively (OPEN with CREAT and EXCL, only the owner's), written,
+synced with fsync@openssh.com, its size checked, then renamed onto the object's name with
+posix-rename@openssh.com -- rename(2) on the server, which replaces a file atomically.  A
+server without fsync@openssh.com cannot make a put durable (the Store rule), so its puts are
+refused unless the caller takes that on (allow_unsynced).  A server without posix-rename gets
+the protocol's RENAME, which only takes a free name: a file that is there (repo.json and a snapshot saved again, the files a repository
+replaces) is then replaced as DavStore replaces those two -- the old version moved aside
+(tmp/<file>.old.<time><random>), the new one renamed onto the free name, the old one removed; a
+failure moves the old one back (only while the lock is held: an attempt -- a rename of the new
+one carried out whose answer was lost and could not be confirmed leaves the new version in
+place while the put fails, which the Store rule allows: the write may have gone through), and
+where it stays, get and list
+read repo.json and snapshots from tmp/ while they are missing and the next holder of the lock
+puts any of them back.  As in DavStore, a reader that finds neither looks at the place again,
+and a delete removes the old versions aside first.  A new version that never got in place is never read.  A
+rename is not idempotent, so netfs does not try it again: the store does, while its source is
+there and the lock still held (asked before every try).  SFTP has no fsync of a folder
+(fsync@openssh.com takes file handles alone): a rename and a REMOVE survive a crash of the
+server as far as its file system keeps them, so after one an object whose put returned may be
+missing and one whose delete returned may be back (a gc's index of a deleted pack among them:
+Repo neither loads nor keeps an index whose pack is gone) -- the durability the Store asks of
+puts and deletes that no SFTP server can be asked for, and so no reason to refuse every server
+(allow_unsynced is for the file's own sync).  Nor can the store settle a request of a session
+that broke: the server may still carry it out later (a RENAME moving aside what a later try
+put in place, say); SFTP has no rename bound to the file it found.
+
+The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
+tells no time of the server's: its clock is the modification time of a small file written to
+tmp/ for each listing of the locks (tmp/clock.<suffix>, removed again), so the times compared are the server's
+file system's on both sides; it is asked before the lock objects are listed (a slow listing
+makes nothing older).  Taking the lock, the store puts back what was moved aside and is
+missing, removes what was moved aside of an object that is there, and removes uploads and
+probes of the clock in tmp/ older than a day (the store knows its files by name alone,
+remote::tmp_name: tmp/ is the store's, and a file of another's there that has one of its
+names -- <object file>.<24 hex digits>, <object file>.old.<24 hex digits>,
+clock.<24 hex digits> -- is taken for its own; any other name is never removed) -- each removal asking the lock first, stopping once it
+is lost (and then no lock is handed out).  As in DavStore, tidying is best effort: a lock
+taken says nothing of a tidy tmp/.  As in DavStore, every removal asks the write's lock before its
+first try, a replacement removes older versions aside first, get_range of repo.json and
+snapshots sees what get sees, and init takes a crashed create's leftovers for no repository
+(anything else in locks/ or tmp/ is somebody's: NotEmpty);
+the upload to tmp/ goes, and is tried again, only under the write's lock, and puts and deletes
+of repo.json and snapshots through one store never interleave.  Deletes are tried again only while the lock is held.  Listings are
+READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not
+there has no objects, as in Folder.
+```
+
+- **`struct SftpStore`**
+  a repository in a folder of an SFTP server
+
+**`impl SftpStore`**
+
+- **`fn new(sftp: Sftp, root: &str) -> SftpStore`**
+  the repository in the folder `root` of `sftp` ("" for the session's folder)
+- **`fn allow_unsynced(mut self) -> SftpStore`**
+  Puts on a server without fsync@openssh.com, where none is durable: a crash of the server
+  may lose an object whose put returned (the Store rule asks otherwise).  Without this such
+  a server's puts are refused.
+- **`fn with_lock_times(mut self, t: LockTimes) -> SftpStore`**
+  the times of the lock (LockTimes::default: 30 minutes)
+- **`fn sftp(&self) -> &Sftp`**
+
 ### `cas/snapshot.rs`
 
 Source: [`lib/cas/snapshot.rs`](../lib/cas/snapshot.rs)
@@ -58222,7 +63458,9 @@ file system (plat::fs, so also a vfs mount such as mem://)
 What the repository asks of a store (Repo::create_in / open_in):
   - put is atomic and durable: once it returns Ok, get and list see the whole object, also
     after a crash, and a put that failed leaves the old object or none (the commit order of a
-    backup -- packs, indexes, snapshot -- rests on it)
+    backup -- packs, indexes, snapshot -- rests on it); never a part of one.  A store on a
+    server cannot always know: a write whose answer was lost on the way may have been carried
+    out, so after an error the new object may be there whole too (read it back to know)
   - a delete that returned Ok stays done; deleting what is not there is Ok
   - get and list see every put that returned before them (read after write)
   - lock keeps a second holder out, also one of another process or host, until the guard
@@ -77601,7 +82839,10 @@ bodies with contacts and joints; deterministic, the same bits on every target
                  joints (joint.rs: ball with cone and twist, hinge, fixed, slider, distance; limits,
                  motors, springs), the soft step of Box2D v3 with substeps (solver.rs), speculative
                  contacts, sweeps of fast bodies, sleeping islands, contact and sensor events; Clone is
-                 a snapshot that steps on to the same bits
+                 a snapshot that steps on to the same bits.  Vehicles (vehicle.rs): a dynamic chassis on wheels
+                 cast along their suspension, springs with a bump stop, tyres (slip ratio and angle in one
+                 friction ellipse), Ackermann steering, engine, clutch, gears, brakes, drag; optionally the
+                 bodies' motion reported to the World, so the character controller is pushed and carried
   math           Vec3, Quat, Mat3, Iso, Aabb in f64; sqrt correctly rounded, sin / cos / atan2 from rt's
                  portable math
 
@@ -77657,6 +82898,11 @@ it gives the same bits on every target, and a client predicts exactly what the s
 The step derives the ground itself; position, velocity and crouched are all the state it reads.
 
 A step (docs/PHYSICS.md, "Der Character-Controller"):
+  0. bodies the game moves (World::set_moving: platforms, lifts): the one the figure stood on when the tick
+     began carries it where the body takes its feet, turned with it; the others push it ahead of them when
+     they meet it on their way (a cast backwards along the body's motion); both ways are casts that go through
+     nothing else (blocked: crushed).  On a moving body the velocity is relative to it: leaving it (a jump, an
+     edge) adds the body's velocity at the feet, landing on one takes it off
   1. push out of anything the capsule overlaps (only after a teleport or a body moved into it: the
      controller's own moves are casts and never end inside anything)
   2. find the ground: a short cast down; it carries the figure when the normal is walkable (y >=
@@ -77756,6 +83002,14 @@ MAX_WALL_TOUCHES: usize = 4
   - `stand_blocked: bool` -- wanted to stand up and had no room
   - `pushed_out: f64` -- how far it was pushed out of an overlap at the start (m)
   - `casts: u32` -- the casts this step made (for statistics)
+  - `carried_by: Option<BodyId>` -- the moving body ([`World::set_moving`]) the figure stood on when the tick began: it carried the figure along
+  - `carried: Vec3` -- how far that body carried the feet (m); short of the body's own way when something stopped the figure
+    (`crushed`)
+  - `turned: f64` -- how far that body turned the figure about the vertical axis (radians; counter-clockwise seen from above, as a
+    yaw grows that looks along -Z at 0 and along -X at pi/2): a game turns the view by it
+  - `pushed: f64` -- how far moving bodies that met the figure on their way pushed it (m)
+  - `crushed: bool` -- a moving body carried or pushed the figure into something that stopped it: the two overlap now (the game
+    decides: damage, the platform stops or turns back)
 
 **`impl StepEvents`**
 
@@ -78297,6 +83551,12 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
   A static triangle mesh with its tree.  Triangles have two sides.  Triangles without area (all three
   corners on a line) are left out: they cannot be hit and their edges belong to their neighbours.
 
+- **`fn active_edge_flags(positions: &[[f32; 3]], indices: &[u32], active_edge_cos: f64) -> Result<Vec<u8>, MeshError>`**
+  (GAME2 wave 3a) the active-edge bits [`TriMesh::new`] would give each triangle of the caller's list, with the threshold
+  `active_edge_cos` ([`MeshOptions`]); 0 for a triangle without area.  Computed over a whole surface and cut into pieces,
+  they make the pieces meet shapes as the whole does ([`TriMesh::with_edge_flags`]).  The bits of a triangle do not
+  depend on the order of the triangles: an edge's flags come from the two triangles that share it (welded by position)
+
 **`impl TriMesh`**
 
 - **`fn new(positions: &[[f32; 3]], indices: &[u32]) -> Result<TriMesh, MeshError>`**
@@ -78304,6 +83564,25 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
   defaults
 - **`fn with_options(positions: &[[f32; 3]], indices: &[u32], opt: &MeshOptions) -> Result<TriMesh, MeshError>`**
   a mesh as [`TriMesh::new`] makes it, with the threshold of the active edges and the leaf size of `opt`
+- **`fn with_edge_flags(positions: &[[f32; 3]], indices: &[u32], flags: &[u8], opt: &MeshOptions) -> Result<TriMesh, MeshError>`**
+  (GAME2 wave 3a) a mesh whose active edges the caller gives, one byte per triangle of the caller's list (the bits of
+  [`TriMesh::edge_flags`]; a triangle left out for having no area ignores its byte); `opt.active_edge_cos` is not
+  used.  A piece of a larger surface (a cell of a streamed world) built with the flags [`active_edge_flags`]
+  computed over the whole surface meets a shape at its open border as the whole mesh would: the edge it shares with
+  the next piece stays flat.  IndexCount also when `flags` does not have one byte per triangle
+- **`fn tree_order(&self) -> &[u32]`**
+  (GAME2 round after wave 4) the tree's order of the triangles: per stored triangle its index in the caller's list.  With
+  [`TriMesh::nodes`] what [`TriMesh::with_tree`] takes to make the mesh again without building its tree
+- **`fn with_tree(positions: &[[f32; 3]], indices: &[u32], flags: &[u8], opt: &MeshOptions, order: &[u32], nodes: &[BvhNode]) -> Result<TriMesh, MeshError>`**
+  (GAME2 round after wave 4) the mesh a build made, from its tree instead of building one: the same positions, indices
+  and flags (empty: its own active edges at `opt.active_edge_cos`, as [`TriMesh::with_options`]; else one byte per
+  triangle as [`TriMesh::with_edge_flags`]), the tree's order ([`TriMesh::tree_order`]) and nodes ([`TriMesh::nodes`])
+  of a mesh built from them.  Checked, not trusted (a file may hold them): the order names each triangle with an area
+  once; the nodes are one tree from node 0 (an inner node's children after it, every node reached once, no deeper than
+  the traversals' stack), its leaves hold every stored triangle once, every box is the box of what lies in it (equal as
+  numbers: the sign of a zero is the caller's, as the build left it).  Then the mesh is the built one, bit for bit, in
+  linear time.  IndexCount for counts that do not fit, IndexRange for an order or a tree that is not one, NotFinite.
+  `opt.max_leaf` is not used
 - **`fn triangle_count(&self) -> usize`**
   the number of triangles in the caller's list (with the ones left out for having no area)
 - **`fn stored_triangle_count(&self) -> usize`**
@@ -78700,6 +83979,12 @@ target as the queries (checked by physicstest's checksums).
 - **`fn set_iso(&mut self, id: BodyId, iso: Iso) -> bool`**
   put the body somewhere else (teleport) -> false when the id is dead.  It wakes, and so does what touched
   it.
+- **`fn set_moved(&mut self, id: BodyId, from: Iso, to: Iso) -> bool`**
+  Put the body where a step left it, `to`, with the motion that step gave it, from `from`: with
+  [`Simulation::set_world_motion`] on, the World knows the body as moving until the next step, as after the step
+  itself, so a [`crate::CharacterController`] that stood on it is carried on.  For a game that saves between two
+  steps and goes on from there; without set_world_motion it is [`Simulation::set_iso`] with `to`.  -> false when
+  the id is dead
 - **`fn set_velocity(&mut self, id: BodyId, linear: Vec3, angular: Vec3) -> bool`**
   set the velocities (m/s, rad/s) -> false when the id is dead; a static body has none
 - **`fn apply_impulse(&mut self, id: BodyId, impulse: Vec3, point: Vec3) -> bool`**
@@ -78745,6 +84030,31 @@ target as the queries (checked by physicstest's checksums).
 - **`fn joint_force(&self, id: JointId) -> Option<(Vec3, Vec3)>`**
   the force (N) and torque (N m) the joint applied to b in the last step (world; a got the opposite):
   for breakable joints and for measuring
+- **`fn add_vehicle(&mut self, chassis: BodyId, params: VehicleParams) -> Result<VehicleId, VehicleError>`**
+  make dynamic body `chassis` a vehicle on these wheels -> its id.  The chassis' shape is what meets walls and
+  other bodies (let it cover the wheels); the wheels touch what `params.mask` lets through, never the chassis
+  itself or a sensor.  It starts with no input (neutral, no throttle, no brake).
+- **`fn remove_vehicle(&mut self, id: VehicleId) -> bool`**
+  remove a vehicle (its chassis stays a body) -> false when the id is dead.  Removing the chassis removes
+  its vehicle too.
+- **`fn vehicle(&self, id: VehicleId) -> Option<&Vehicle>`**
+  the vehicle: parameters, input, wheels, speed, rpm
+- **`fn vehicles(&self) -> impl Iterator<Item = (VehicleId, &Vehicle)> + '_`**
+  every vehicle with its id, by index
+- **`fn set_vehicle_input(&mut self, id: VehicleId, input: VehicleInput) -> bool`**
+  what the driver does from the next step on (throttle, brake and handbrake 0 to 1, steering −1 right to 1
+  left, the gear −1 to the number of forward gears; out of range is clamped, NaN is 0) -> false when the id is
+  dead.  A changed input wakes the chassis.
+- **`fn set_world_motion(&mut self, on: bool)`**
+  Report each step's motion of the bodies to the World, as [`World::set_moving`] does for bodies the game
+  moves: a [`crate::CharacterController`] stepping on [`Simulation::world`] is then pushed by every body
+  the simulation moves (a car, a falling crate) and carried by one it stands on (a cart, a kinematic tram
+  moved with [`Simulation::move_kinematic`]); it reports `crushed` as with platforms.  The figure does not
+  push back: give its capsule (if it is a body here at all) a layer the bodies do not collide with and the
+  vehicles' wheels do not touch.  Off by default: the World then has every body where it is, without the
+  motion, as before.  The simulation itself steps the same bits either way.
+- **`fn world_motion(&self) -> bool`**
+  whether the steps report the bodies' motion to the World ([`Simulation::set_world_motion`])
 - **`fn step(&mut self, dt: f64)`**
   advance the simulation by `dt` seconds (a fixed step, 1/60 s for example); the events of the step are
   in [`Simulation::events`] afterwards
@@ -78796,6 +84106,198 @@ one.  Deterministic: the same sequence of inserts, moves and removes gives the s
   (tests) the tree is consistent: parents, heights, boxes holding their children, the leaf count -> an
   error text
 
+### `physics/src/vehicle.rs`
+
+Source: [`lib/physics/src/vehicle.rs`](../lib/physics/src/vehicle.rs)
+
+```text
+vehicle -- wheeled vehicles of a Simulation: a dynamic chassis on wheels that are casts along their
+suspension, springs and dampers with a bump stop, tyres with slip ratio and slip angle in one friction
+ellipse, Ackermann steering, an engine with a torque curve, an automatic clutch, gears and an open
+differential to the driven wheels, brakes and a handbrake, rolling resistance and air drag
+
+A vehicle is not a body: it drives one dynamic body of the Simulation (its chassis) and acts in the solver of
+the step (sim.rs).  At the step's start every wheel casts its shape (a ray, a sphere or a cylinder) from one
+radius above its bump stop down along its suspension against the World (the chassis and sensors left out);
+a hit is the wheel's contact for the step: a point, a normal, the body under it.  In every substep, before
+the joints and the contacts:
+  - the engine's torque (from the driven wheels' mean speed and the gear; an automatic clutch slips below
+    the launch speed) turns the driven wheels, split equally (an open differential); air drag slows the chassis
+  - the spring and damper along the contact normal, solved implicitly with their own stiffness and damping
+    (Catto's soft step: any stiffness is stable), the compression followed through the substeps from the
+    chassis' motion against the contact plane; at the bump stop a rigid contact
+  - the tyre: the slip of the contact patch without this wheel's own impulses (slip ratio against the wheel's
+    spin, slip angle) gives the force of the tyre model, a curve of the combined slip in one friction ellipse.
+    That force is the most the tyre gives; the impulses stop the slip when less is enough (stuck: a braked car
+    on a slope does not creep).  Lengthwise the tyre and the brake are one block of two frictions (contact
+    patch against road, wheel against chassis), solved exactly as a box-constrained problem of two impulses
+  - every wheel keeps its impulses for the next substep and step (warm start): four springs on one rigid
+    chassis then share its weight as the statics say
+The forces act on the chassis at the contact point; their reactions on the body under the wheel when that
+one moves in the solver.  Deterministic: + - * / and correctly rounded square roots in f64, rt's portable sine,
+cosine and atan2, fixed orders; a cloned Simulation steps on to the same bits.  docs/PHYSICS.md, "Fahrzeuge".
+```
+
+```rust
+/// at most so many wheels on one vehicle
+MAX_WHEELS: usize = 16
+```
+
+- **`struct VehicleId`**
+  a vehicle of a Simulation: an index and a generation (an id stays dead after remove)
+
+**`impl VehicleId`**
+
+- **`fn index(self) -> u32`**
+  the slot (used again after a remove)
+- **`fn generation(self) -> u32`**
+  how often the slot was used before
+
+- **`enum WheelCast`**
+  how a wheel finds the ground
+  - `Ray` -- a ray from the hub down the suspension: the cheapest; sees a kerb only when the hub is over it (the wheel
+    then jumps up in one step) and nothing beside the ray
+  - `Sphere` -- a ball of the wheel's radius: rolls over edges, but is as wide as it is tall (touches a kerb beside the tyre)
+  - `Cylinder` -- a cylinder of the wheel's radius and width (a hull of 2 x 16 points, a corner at the bottom): rolls over
+    edges and touches only what lies under the tyre (the default; docs/PHYSICS.md has the measurement)
+
+- **`struct Tyre`**
+  The tyre model: the force of the contact patch as a curve of the combined slip.  The slip ratio s (the wheel's
+  surface speed against the ground, over the larger of the two speeds) and the tangent of the slip angle t are
+  scaled by their peaks: x = s / slip_peak, y = t / tan(angle_peak), σ = √(x² + y²).  The force is μ N g(σ) in
+  the direction of (x, y) within one ellipse (μ lengthwise, μ · lateral sideways), g(σ) = σ (2 − σ) up to the
+  peak at σ = 1, then down to `slide` at σ = 3.  μ = friction times the friction of the body under the wheel
+  ([`crate::RigidBody::friction`]: a road's grip).
+  - `friction: f64` -- the peak friction coefficient on a surface of friction 1 (default 1)
+  - `lateral: f64` -- the sideways peak over the lengthwise one (default 1: a friction circle)
+  - `slip_peak: f64` -- the slip ratio of the peak (default 0.15)
+  - `angle_peak: f64` -- the slip angle of the peak (rad, default 10°)
+  - `slide: f64` -- the part of the peak left when the tyre slides fully, a locked wheel (default 0.7)
+
+- **`struct WheelParams`**
+  One wheel: where it hangs, its spring, its size and what drives and brakes it.  The chassis frame of a
+  vehicle: +X right, +Y up, −Z forward (a figure's yaw 0), X = 0 its centre line.
+  - `position: Vec3` -- the hub at full compression (at the bump stop), chassis frame
+  - `direction: Vec3` -- the way the hub goes as the spring extends, chassis frame (default down, −Y; any length)
+  - `travel: f64` -- how far the hub moves from the bump stop to full extension (m, default 0.15)
+  - `radius: f64` -- m (default 0.41: a 1912 wheel of 820 mm)
+  - `width: f64` -- the tyre's width for the cylinder cast (m, default 0.12)
+  - `stiffness: f64` -- the spring rate (N/m, default 42 000)
+  - `preload: f64` -- the spring's force at full extension (N, default 0)
+  - `bump_damping: f64` -- the damper while the spring is compressed further (N s/m, default 1800)
+  - `rebound_damping: f64` -- the damper while it extends (N s/m, default 3000)
+  - `inertia: f64` -- the wheel's moment of inertia about its axle (kg m², default 2)
+  - `steer: f64` -- how much of the steering angle it takes: 1 a steered wheel, 0 a fixed one (default 0)
+  - `driven: bool` -- the engine drives it (default false)
+  - `brake: f64` -- the brake's torque at full pedal (N m, default 0)
+  - `handbrake: f64` -- the handbrake's torque (N m, default 0)
+  - `tyre: Tyre` -- its tyre
+
+**`impl WheelParams`**
+
+- **`fn at(position: Vec3) -> WheelParams`**
+  the defaults at `position`
+
+- **`struct Engine`**
+  The engine: a torque curve and an automatic clutch.  With throttle the clutch slips below `launch_rpm` (the
+  engine holds that speed and gives its torque there: pulling away, also uphill); above it is closed.  Without
+  throttle it stays closed down to `idle_rpm` (the engine brakes with `braking` times its speed over the curve's
+  last speed) and opens below.  Above the curve's last point the engine gives nothing (a governor).
+  - `torque: Vec<(f64, f64)>` -- (rpm, N m) at full throttle, rpm ascending; linear in between, the first torque below the first point,
+    none above the last (default a four-cylinder of 1912: 112 N m at 1100 rpm, 16 kW at 1500 rpm, cut off
+    at 1900)
+  - `idle_rpm: f64` -- rpm (default 450)
+  - `launch_rpm: f64` -- rpm (default 900)
+  - `braking: f64` -- the engine's friction torque at the curve's last speed (N m, default 25)
+
+**`impl Engine`**
+
+- **`fn torque_at(&self, rpm: f64) -> f64`**
+  the torque at full throttle at `rpm` (N m)
+- **`fn max_rpm(&self) -> f64`**
+  the speed of the curve's last point (rpm)
+
+- **`struct Gearbox`**
+  gears, final drive and the losses on the way to the driven wheels
+  - `forward: Vec<f64>` -- the forward ratios, first gear first (default 3.2, 1.8, 1.0: three gears of 1912)
+  - `reverse: f64` -- the reverse ratio, a positive number (default 3.8)
+  - `final_drive: f64` -- the final drive (default 3.4)
+  - `efficiency: f64` -- the part of the engine's torque that reaches the wheels (default 0.85)
+
+- **`struct VehicleParams`**
+  what [`crate::Simulation::add_vehicle`] makes a vehicle from
+  - `wheels: Vec<WheelParams>` -- 1 to [`MAX_WHEELS`] wheels
+  - `engine: Engine` -- the engine
+  - `gearbox: Gearbox` -- the gears
+  - `max_steer: f64` -- the steering angle at full lock (rad, default 35°)
+  - `ackermann: f64` -- 1: Ackermann geometry (every steered wheel points at the turning centre on the line of the fixed wheels'
+    axles), 0: all steered wheels at the same angle (default 1)
+  - `drag: f64` -- air drag: ½ ρ c_w A (N per (m/s)², default 1.35: c_w 0.9 on 2.5 m² at 1.2 kg/m³)
+  - `rolling_resistance: f64` -- the rolling resistance coefficient (default 0.02: narrow tyres on a rough road)
+  - `cast: WheelCast` -- how the wheels find the ground (default [`WheelCast::Cylinder`])
+  - `mask: u32` -- the layers the wheels touch (default all; leave the figures' layer out)
+
+- **`struct VehicleInput`**
+  what the driver does, for the next steps ([`crate::Simulation::set_vehicle_input`])
+  - `throttle: f64` -- 0 to 1
+  - `brake: f64` -- 0 to 1
+  - `steer: f64` -- −1 (full right) to 1 (full left)
+  - `gear: i32` -- −1 reverse, 0 neutral, 1 to the number of forward gears
+  - `handbrake: f64` -- 0 to 1
+
+- **`enum VehicleError`**
+  why [`crate::Simulation::add_vehicle`] refused a vehicle
+  - `DeadBody` -- the chassis is not a body of the simulation
+  - `NotDynamic` -- the chassis is not dynamic
+  - `Taken` -- the chassis drives another vehicle already
+  - `Wheels` -- no wheels or more than [`MAX_WHEELS`]
+  - `NotFinite` -- a parameter is not finite
+  - `Range` -- a parameter is out of its range (a size or a mass not positive, a peak not in its range, the engine's
+    curve not ascending, a ratio not positive, ...)
+
+- **`struct WheelState`**
+  a wheel after a step: for drawing, sounds and skid marks
+  - `contact: bool` -- it touched the ground in the step
+  - `body: Option<BodyId>` -- the body under it
+  - `triangle: u32` -- the triangle under it on a mesh, else [`crate::NO_TRIANGLE`]
+  - `point: Vec3` -- the contact point (world, at the step's start)
+  - `normal: Vec3` -- the contact normal (world, unit)
+  - `compression: f64` -- how far the spring is compressed at the step's end (m; 0 at full extension, `travel` at the bump stop)
+  - `load: f64` -- the force of spring and bump stop along the normal in the last substep (N)
+  - `spin: f64` -- rad/s, positive rolling forward
+  - `angle: f64` -- the wheel's turn about its axle for drawing (rad, 0 to 2π; [`Vehicle::wheel_iso`])
+  - `steer: f64` -- its steering angle (rad, positive to the left)
+  - `slip_ratio: f64` -- the slip ratio at the step's end: (surface speed − ground speed) / the larger of them (positive: spinning)
+  - `slip_angle: f64` -- the slip angle at the step's end (rad, positive: the patch slides to the left)
+  - `longitudinal: f64` -- the tyre's force on the chassis forward in the last substep (N)
+  - `lateral: f64` -- sideways, positive to the left (N)
+  - `slip_speed: f64` -- how fast the contact patch slides over the ground at the step's end (m/s: skid marks, squeal)
+
+- **`struct Vehicle`**
+  A vehicle: its parameters, the driver's input, the wheels after the last step.  Read it through
+  [`crate::Simulation::vehicle`].
+
+**`impl Vehicle`**
+
+- **`fn chassis(&self) -> BodyId`**
+  the body it drives
+- **`fn params(&self) -> &VehicleParams`**
+  its parameters
+- **`fn input(&self) -> &VehicleInput`**
+  the driver's input it steps with
+- **`fn wheels(&self) -> &[WheelState]`**
+  the wheels after the last step, in the order of the parameters
+- **`fn speed(&self) -> f64`**
+  the chassis' speed along its forward axis (−Z) at the last step's end (m/s, negative backwards)
+- **`fn rpm(&self) -> f64`**
+  the engine's speed in the last substep (rpm: the idle speed when the clutch is open, the launch speed while it
+  slips; in neutral it revs with the throttle)
+- **`fn gear(&self) -> i32`**
+  the gear (−1 reverse, 0 neutral)
+- **`fn wheel_iso(&self, k: usize, chassis: &Iso) -> Option<Iso>`**
+  wheel `k`'s placement for drawing, given the chassis' (axle along X, turned by its steering angle and its
+  roll about the axle, the hub where the spring holds it)
+
 ### `physics/src/world.rs`
 
 Source: [`lib/physics/src/world.rs`](../lib/physics/src/world.rs)
@@ -78812,6 +84314,11 @@ and figures: rays and casts look at the map's mesh first, and its hit prunes the
 Results never depend on the shape of the tree: a first hit is the smallest (t, body, triangle), lists
 are sorted by body and triangle (rays by t first).  So a client that holds only some of the server's
 bodies gets the same answer from them, as long as the bodies have the same ids.
+
+A body the game moves tick by tick (a platform, a lift; set_moving) also knows where it was when the tick
+began: the character controller carries a figure that stood on it and pushes one it meets (character.rs).
+Queries see every body where it is now.  set_shape changes a body's shape in place; the world refuses no
+shape and no place, so a shape that grows into another body overlaps it (docs/PHYSICS.md).
 ```
 
 - **`struct BodyId`**
@@ -78836,6 +84343,9 @@ bodies gets the same answer from them, as long as the bodies have the same ids.
 
 - **`fn is_moving(&self) -> bool`**
   has the body been moved since it was added (it is in the tree of the moving bodies)
+- **`fn moved_from(&self) -> Option<Iso>`**
+  where the body was when the tick began, when the game moves it in this tick ([`World::set_moving`]); None
+  for a body that stands still or was put somewhere ([`World::set_iso`])
 
 - **`struct Filter`**
   which bodies a query sees
@@ -78870,7 +84380,24 @@ bodies gets the same answer from them, as long as the bodies have the same ids.
 - **`fn body(&self, id: BodyId) -> Option<&Body>`**
   the body, None when the id is dead
 - **`fn set_iso(&mut self, id: BodyId, iso: Iso) -> bool`**
-  move a body -> false when the id is dead.  The first move takes it to the tree of the moving bodies.
+  move a body -> false when the id is dead.  The first move takes it to the tree of the moving bodies.  It is
+  put there, not moved through the tick: a motion of [`World::set_moving`] ends.
+- **`fn set_moving(&mut self, id: BodyId, from: Iso, to: Iso) -> bool`**
+  a body the game moves itself, tick by tick (a platform, a lift, a tram, a door): it was at `from` when this tick
+  began and is at `to` now -> false when the id is dead.  Queries see it at `to`.  A
+  [`crate::CharacterController`] that stood on it at `from` is carried to where the body takes it (and turned
+  with it), one it meets on its way is pushed ahead of it ([`crate::StepEvents`]).  Set it for every tick the
+  body moves (a prediction that steps a tick again sets that tick's `from` and `to` again); `from == to`,
+  [`World::set_iso`] and [`World::remove`] end the motion.
+- **`fn set_shape(&mut self, id: BodyId, shape: Shape) -> bool`**
+  change a body's shape in place -> false when the id is dead.  Its id, placement, layers, user value and a
+  motion of this tick stay.  The world refuses no shape, as [`World::set_iso`] refuses no place: a shape that
+  grows into another body overlaps it, and the queries treat that as any overlap (a cast from there reports a
+  hit only when it goes deeper, [`World::overlap`] and [`World::contacts`] report it, a
+  [`crate::CharacterController`] next to it is pushed out at its next step).  To grow only where there is
+  room, ask [`World::overlap`] with the new shape first (a figure's capsule: the controller stands up only
+  with room).  A body that never moved keeps an exact box, in the tree of its kind (mesh or convex); a moving
+  body's box grows when the shape needs more.
 - **`fn set_layers(&mut self, id: BodyId, layers: u32) -> bool`**
   a body's layers -> false when the id is dead
 - **`fn set_user(&mut self, id: BodyId, user: u64) -> bool`**
@@ -78899,6 +84426,599 @@ bodies gets the same answer from them, as long as the bodies have the same ids.
 - **`fn closest_point(&self, point: Vec3, max_dist: f64, filter: &Filter) -> Option<(BodyId, PointHit)>`**
   the nearest point of any body to `point` within `max_dist` (equal distance: the lower body, triangle)
 
+## anim
+
+*Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK* -- crate root [`lib/anim/src/lib.rs`](../lib/anim/src/lib.rs)
+
+```text
+anim -- skeletal animation for games (docs/ANIM.md; G7i for game 2): the CPU side, without a GPU, the same bits on
+every target
+
+  Transform      a bone's placement: translation, rotation, scale per axis (glTF's T * R * S); nlerp, slerp,
+                 yaw, from_yaw (xform.rs)
+  Skeleton       bones (name, parent before child, rest placement); Pose: one local placement per bone;
+                 Skeleton::model: the placements in model space through the hierarchy
+  Clip           tracks of a bone's translation, rotation or scale (Track: step, linear with slerp, glTF's cubic
+                 spline), sampled looping or clamped; events at clip times (ClipEvent: footsteps); root motion
+                 (RootMotion: the root's way on the ground and its turn about +Y between two clip times, also
+                 across loops)
+  blend          two poses by a weight, many by weights, per-bone masks (Mask: the upper body), an additive layer
+                 (additive_delta, add_layer), BlendSpace1D (clips at values of a parameter: idle, walk, run)
+  Machine        states (a clip or a blend space), transitions on conditions with a fade, Events (clip events,
+                 states entered); Runtime: one figure's playback, step and pose allocate nothing
+  ik             two_bone (a leg on uneven ground, an arm reaching: the end on a target, the knee toward a pole;
+                 beyond reach stretched toward it), look_at with limits on yaw and pitch, look_chain, align
+  Rig            a skeleton from a glTF skin or node tree, clips from its animations (import.rs)
+
+Deterministic: only + - * / and lib/physics' math (its correctly rounded square root, rt's portable sin, cos and
+atan2), no fused multiply-add, no unordered containers, no clock, no threads: apps/animtest's checksum is the same
+on Windows, Linux, macOS and in the browser.  The vectors and rotations are lib/physics' (Vec3, Quat), as lib/game
+uses them: a figure's pose, its body and its entity share one kind of number.
+```
+
+### `anim` crate root
+
+Re-exports: `physics::{Quat, Vec3}`
+
+- **`enum Error`**
+  what went wrong; the text says where
+  - `Skeleton(String)` -- bones out of order, a rest placement that is not finite, too many bones
+  - `Clip(String)` -- keys that are not finite or do not increase, values that do not fit, a key beyond the duration
+  - `Machine(String)` -- a state, parameter or duration of a state machine or a blend space that is not there or not valid
+  - `Ik(String)` -- bones that are not the chain asked for, a target that is not finite
+  - `Gltf(String)` -- a skin, node or animation the document does not have, joints under different roots
+
+### `anim/src/blend.rs`
+
+Source: [`lib/anim/src/blend.rs`](../lib/anim/src/blend.rs)
+
+```text
+blend -- poses mixed: two by a weight (positions and scales straight, rotations by nlerp on the shorter way), many
+by their weights (sums, rotations aligned to the first and normalised), only some bones (a Mask: the upper body),
+an additive layer (the difference of a pose to a reference, added with a weight), and a 1D blend space (clips at
+values of a parameter such as the speed: the two neighbours of a value and the weight between them).
+Nothing here allocates once the output pose has its size.
+```
+
+- **`struct Mask`**
+  how much each bone takes of a layer: 0 ..= 1 per bone
+  - `weights: Vec<f64>`
+
+**`impl Mask`**
+
+- **`fn none(bones: usize) -> Mask`**
+  every bone 0
+- **`fn all(bones: usize) -> Mask`**
+  every bone 1
+- **`fn subtree(sk: &Skeleton, bone: usize) -> Mask`**
+  `bone` and every bone below it 1, the others 0 (the upper body: the spine's first bone)
+- **`fn get(&self, i: usize) -> f64`**
+  bone i's weight (0 beyond the mask)
+- **`fn set(&mut self, i: usize, w: f64)`**
+  set bone i's weight (the mask grows with zeros)
+
+- **`fn blend(a: &Pose, b: &Pose, w: f64, out: &mut Pose)`**
+  out = the blend of a (0) and b (1) at w: positions and scales (1 - w) a + w b, rotations by nlerp.  Bones beyond
+  the shorter pose come from a
+
+- **`fn blend_into(pose: &mut Pose, b: &Pose, w: f64)`**
+  pose = the blend of pose (0) and b (1) at w, in place
+
+- **`fn blend_masked(pose: &mut Pose, layer: &Pose, w: f64, mask: &Mask)`**
+  pose = the blend of pose and layer, bone i at w times mask(i) (bones the mask leaves at 0 keep pose's)
+
+- **`fn blend_weighted(inputs: &[(&Pose, f64)], out: &mut Pose)`**
+  out = the poses mixed by their weights (sum: 1 or anything above 0): positions and scales the weighted means,
+  rotations the weighted sum of the quaternions (each turned to the side of the first input's), normalised.  Two
+  inputs with weights 1 - w and w give what blend gives.  No inputs or a sum not above 0: out keeps what it had
+
+- **`fn additive_delta(pose: &Pose, reference: &Pose, delta: &mut Pose)`**
+  delta = what `pose` adds to `reference`, bone by bone: the translation's difference, the rotation reference^-1 \*
+  pose (in the bone's frame), the scale's ratio (1 where the reference's is 0)
+
+- **`fn add_layer(pose: &mut Pose, delta: &Pose, w: f64, mask: Option<&Mask>)`**
+  pose += delta (from additive_delta) at w, bone i times mask(i) without a mask 1: translation + w \* d, rotation
+  rot \* nlerp(identity, d, w), scale \* (1 + w (d - 1))
+
+- **`struct BlendSpace1D`**
+  clips at values of one parameter (idle at speed 0, walk at 1.4, run at 4): between two values the two clips
+  blend, beyond the ends the end's clip alone
+
+**`impl BlendSpace1D`**
+
+- **`fn new(points: Vec<(f64, usize)>) -> Result<BlendSpace1D, Error>`**
+  points (value, clip index) -> Err when there is none, a value is not finite or they do not ascend strictly
+- **`fn points(&self) -> &[(f64, usize)]`**
+- **`fn weights(&self, x: f64) -> (usize, usize, f64)`**
+  at value x: (point a, point b, the weight of b); a == b with weight 0 at or beyond an end
+- **`fn clip(&self, i: usize) -> usize`**
+  the clip of point i
+
+### `anim/src/clip.rs`
+
+Source: [`lib/anim/src/clip.rs`](../lib/anim/src/clip.rs)
+
+```text
+clip -- keys over time: tracks of a bone's translation, rotation or scale with step, linear or cubic-spline
+interpolation as glTF defines them (rotations: slerp on the shorter way; cubic: Hermite with an in- and an
+out-tangent per key, rotations normalised); sampling with looping or clamping; events at clip times (footsteps);
+root motion: how far and how much about +Y the root moved between two clip times, also across loops.
+
+Clip times are seconds since the clip began, not wrapped: a player only adds (the clip wraps them itself), so
+events and root motion can count the rounds in between.
+```
+
+- **`enum Interp`**
+  how a track fills the time between two keys
+  - `Step` -- the value of the key before
+  - `Linear` -- straight ((1 - s) a + s b); rotations by slerp on the shorter way
+  - `Cubic` -- a cubic Hermite spline (glTF's CUBICSPLINE): per key an in-tangent, the value, an out-tangent (units per
+    second); rotations normalised
+
+- **`enum Path`**
+  what a track moves
+  - `Translation` -- the bone's translation (3 numbers per value)
+  - `Rotation` -- its rotation, a quaternion x y z w (4)
+  - `Scale` -- its scale (3)
+
+**`impl Path`**
+
+- **`const fn width(self) -> usize`**
+  numbers per value
+
+- **`enum Wrap`**
+  what happens to clip times beyond the end
+  - `Clamp` -- held at the end (and at 0 before the start)
+  - `Loop` -- from the start again (time modulo the duration)
+
+- **`struct Track`**
+  keys of one bone's translation, rotation or scale
+  - `bone: usize`
+  - `path: Path`
+  - `interp: Interp`
+  - `times: Vec<f64>` -- key times in seconds: finite, 0 or more, strictly increasing
+  - `values: Vec<f64>` -- path.width() numbers per value: one value per key, three with Interp::Cubic (in-tangent, value,
+    out-tangent, glTF's order)
+
+**`impl Track`**
+
+- **`fn new(bone: usize, path: Path, interp: Interp, times: Vec<f64>, values: Vec<f64>) -> Result<Track, Error>`**
+  a track from its numbers -> Err when the times are not finite, below 0 or not increasing, or the values do not
+  fit them or are not finite
+- **`fn vec3(bone: usize, path: Path, interp: Interp, keys: &[(f64, Vec3)]) -> Result<Track, Error>`**
+  a translation or scale with step or linear keys (time, value)
+- **`fn rotation(bone: usize, interp: Interp, keys: &[(f64, Quat)]) -> Result<Track, Error>`**
+  a rotation with step or linear keys (time, value)
+- **`fn cubic3(bone: usize, path: Path, keys: &[(f64, Vec3, Vec3, Vec3)]) -> Result<Track, Error>`**
+  a translation or scale with cubic keys (time, in-tangent, value, out-tangent)
+- **`fn cubic_rotation(bone: usize, keys: &[(f64, Quat, Quat, Quat)]) -> Result<Track, Error>`**
+  a rotation with cubic keys (time, in-tangent, value, out-tangent)
+- **`fn keys(&self) -> usize`**
+  keys
+- **`fn end(&self) -> f64`**
+  the last key time
+- **`fn sample(&self, t: f64) -> [f64; 4]`**
+  the value at time t (seconds, already wrapped): the first key's before it, the last key's after it; a
+  rotation normalised.  [x, y, z, w] for rotations, [x, y, z, 0] otherwise
+
+- **`struct ClipEvent`**
+  a mark at a clip time (a footstep): an id the game gives meaning to
+  - `time: f64` -- seconds from the clip's start, 0 ..= duration
+  - `id: u32`
+
+- **`struct RootMotion`**
+  how far the root went between two clip times, in the figure's frame at the earlier one: a translation on the
+  ground (y = 0) and a turn about +Y (radians, +Z toward +X).  Two in a row compose with `then`
+  - `translation: Vec3`
+  - `yaw: f64`
+
+**`impl RootMotion`**
+
+- **`const NONE: RootMotion = RootMotion { translation: Vec3::ZERO, yaw: 0.0 }`**
+  no motion
+- **`fn then(&self, b: &RootMotion) -> RootMotion`**
+  self, then b (b's translation is in the frame self ends in)
+- **`fn weighted(&self, w: f64) -> RootMotion`**
+  times w (a share of a blend)
+- **`fn plus(&self, o: &RootMotion) -> RootMotion`**
+  the sum (the shares of a blend)
+- **`fn apply(&self, pos: Vec3, heading: f64) -> (Vec3, f64)`**
+  a figure at `pos` facing `heading` (its yaw) moved by this -> (new position, new heading)
+- **`fn repeated(&self, mut n: u64) -> RootMotion`**
+  self n times in a row (by squaring: a step over a thousand rounds costs ten compositions)
+
+```rust
+/// at most this many rounds of a looping clip give their events in one call
+MAX_EVENT_ROUNDS: u64 = 1024
+```
+
+- **`struct Clip`**
+  tracks of a skeleton's bones over `duration` seconds, events, and the bone whose motion moves the figure
+  - `name: String`
+
+**`impl Clip`**
+
+- **`fn new(name: &str, duration: f64, tracks: Vec<Track>) -> Result<Clip, Error>`**
+  a clip of `duration` seconds -> Err when the duration is not finite or below 0, a key lies beyond it, or two
+  tracks move the same bone's same path
+- **`fn with_events(mut self, mut events: Vec<ClipEvent>) -> Result<Clip, Error>`**
+  the same with these events (sorted by time, then id) -> Err when one lies outside 0 ..= duration
+- **`fn with_root_motion(mut self, bone: usize) -> Clip`**
+  the same with root motion from `bone` (a root bone of the skeleton): sampling keeps that bone over the
+  figure's origin (its x and z 0) and at its yaw of time 0, root_motion gives what it moved instead
+- **`fn duration(&self) -> f64`**
+  seconds
+- **`fn tracks(&self) -> &[Track]`**
+- **`fn events(&self) -> &[ClipEvent]`**
+  sorted by time
+- **`fn root_bone(&self) -> Option<usize>`**
+  the bone of root motion
+- **`fn split(&self, t: f64, wrap: Wrap) -> (f64, f64)`**
+  a clip time as (round, time within the round): looping, 0 &lt;= time &lt; duration; clamped, round 0 and the time
+  held in 0 ..= duration
+- **`fn local_time(&self, t: f64, wrap: Wrap) -> f64`**
+  a clip time wrapped into the clip
+- **`fn sample(&self, sk: &Skeleton, t: f64, wrap: Wrap, out: &mut Pose)`**
+  the pose at clip time t: the rest pose, then every track; with root motion the root bone held over the
+  figure's origin at its yaw of time 0 (see with_root_motion).  Tracks of bones the skeleton lacks are left out
+- **`fn root_motion(&self, t0: f64, t1: f64, wrap: Wrap) -> RootMotion`**
+  how the root moved from clip time t0 to t1 (t0 &lt;= t1; nothing without root motion): on the ground, in the
+  figure's frame at t0.  Looping, a round's end does not jump back: the rounds in between are added whole
+- **`fn events_in(&self, t0: f64, t1: f64, wrap: Wrap, f: &mut dyn FnMut(&ClipEvent, f64))`**
+  the events from clip time t0 (included) to t1 (not included), in order of time; clamped, an event at the end
+  counts when t1 reaches it.  Looping: each round's events (an event at the duration counts as one at 0), at
+  most MAX_EVENT_ROUNDS rounds.  f gets the event and its clip time (not wrapped)
+
+### `anim/src/ik.rs`
+
+Source: [`lib/anim/src/ik.rs`](../lib/anim/src/ik.rs)
+
+```text
+ik -- inverse kinematics on a posed skeleton, in model space, writing the bones' local rotations:
+
+  two_bone   a chain upper -> lower -> end (a thigh, a shin, a foot; an upper arm, a forearm, a hand): the end on a
+             target, the middle joint bent toward a pole.  The law of cosines gives where the middle joint must
+             be; each bone turns by the shortest arc to its new direction, so its twist stays the animation's.
+             Beyond reach the chain points at the target, stretched; closer than |upper - lower| it folds
+  look_at    a bone's forward axis toward a point, with limits on yaw (about its up axis) and pitch, measured from
+             the animated pose; look_chain shares a look between neck and head
+  align      a bone turned by the shortest arc so a local axis points along a direction (a foot on a slope)
+
+The model placements must be those of the pose (Skeleton::model); each function updates them for the bones it
+changed and every bone after them.  Rotations only: lengths come from the pose.  Exact for uniform scales.
+```
+
+- **`struct TwoBone`**
+  a chain of three bones: `lower` a child of `upper`, `end` a child of `lower`
+  - `upper: usize`
+  - `lower: usize`
+  - `end: usize`
+
+- **`struct IkResult`**
+  what two_bone did
+  - `reached: bool` -- the target was within reach (between |upper - lower| and upper + lower)
+  - `error: f64` -- the end's distance to the target afterwards (metres)
+
+- **`struct LookAt`**
+  a bone that looks: its forward and up axes in its own frame, the largest turns from the animated pose (radians)
+  - `bone: usize`
+  - `forward: Vec3`
+  - `up: Vec3`
+  - `max_yaw: f64`
+  - `max_pitch: f64`
+
+- **`struct LookResult`**
+  what look_at turned (radians, after the limits and the weight) and whether a limit held it
+  - `yaw: f64`
+  - `pitch: f64`
+  - `limited: bool`
+
+- **`fn two_bone(sk: &Skeleton, pose: &mut Pose, model: &mut [Transform], chain: TwoBone, target: Vec3, pole: Vec3, weight: f64) -> Result<IkResult, Error>`**
+  the end of the chain on `target` (model space), the middle joint toward `pole` (a point: the side the knee or
+  elbow bends to), blended with the pose by `weight` (0 ..= 1).  Err when the bones are not a chain, the pose or
+  the model placements do not fit the skeleton, or a bone has length 0
+
+- **`fn look_at(sk: &Skeleton, pose: &mut Pose, model: &mut [Transform], look: &LookAt, target: Vec3, weight: f64) -> Result<LookResult, Error>`**
+  turn `look.bone` so its forward axis points at `target` (model space), the turn limited to max_yaw about its up
+  axis and max_pitch up or down, both measured from the animated pose, then scaled by `weight`.  The model
+  placements are updated from the bone on.  Err when the bone is not in the pose or the axes are zero or parallel
+
+- **`fn look_chain(sk: &Skeleton, pose: &mut Pose, model: &mut [Transform], links: &[(LookAt, f64)], target: Vec3, weight: f64) -> Result<LookResult, Error>`**
+  look_at along a chain (neck, then head): each link turns by its share (0 ..= 1) of what is left after the links
+  before it, the last link by all of it; each within its own limits.  -> the last link's result
+
+- **`fn align(sk: &Skeleton, pose: &mut Pose, model: &mut [Transform], bone: usize, axis: Vec3, dir: Vec3, weight: f64) -> Result<(), Error>`**
+  turn `bone` by the shortest arc so its local `axis` points along `dir` (model space), blended by `weight`; the
+  model placements are updated from the bone on.  Err when the bone is not in the pose or a vector is zero
+
+- **`fn model_of(sk: &Skeleton, pose: &Pose) -> Vec<Transform>`**
+  the model placements as a fresh Vec (for callers without one): Skeleton::model
+
+### `anim/src/import.rs`
+
+Source: [`lib/anim/src/import.rs`](../lib/anim/src/import.rs)
+
+```text
+import -- skeletons and clips from a glTF file (lib/gltf's Document):
+
+  Rig::from_skin(doc, skin)   the skin's joints and the nodes between a joint and the joint above it, each node's
+                              local transform as the bone's rest (gltf::decompose, a shear dropped)
+  Rig::from_node(doc, node)   a node and every node below it (a figure of rigid parts without a skin)
+  rig.clip(doc, animation)    the animation's channels on the rig's nodes as tracks (times and values from f32,
+                              glTF's interpolation); morph weights and channels on other nodes are left out
+
+Bones come in the order parents first, roots by node index, children in the file's order.  The model space of the
+skeleton is the space of the root bones' parent node: Rig::base is that node's world transform (the identity for
+roots of the scene), so a model placement times base is the node's world matrix.
+```
+
+- **`struct Rig`**
+  a skeleton made from nodes of a glTF document
+  - `skeleton: Skeleton`
+  - `nodes: Vec<usize>` -- the node of each bone
+  - `base: Transform` -- the world transform of the root bones' parent node (the identity when they are roots of the scene)
+
+**`impl Rig`**
+
+- **`fn from_skin(doc: &gltf::Document, skin: usize) -> Result<Rig, Error>`**
+  the bones of a skin: its joints and the nodes between each joint and the nearest joint above it -> Err when
+  there is no such skin, or the root joints hang under different nodes
+- **`fn from_node(doc: &gltf::Document, node: usize) -> Result<Rig, Error>`**
+  a node and every node below it -> Err when there is no such node
+- **`fn bone_of(&self, node: usize) -> Option<usize>`**
+  the bone of a node
+- **`fn clip(&self, doc: &gltf::Document, animation: usize) -> Result<(Clip, usize), Error>`**
+  an animation of the document as a clip of this rig (duration: the animation's) -> the clip and the number of
+  channels left out (morph weights, nodes that are no bone, channels without a node).  Err when there is no such
+  animation
+
+### `anim/src/machine.rs`
+
+Source: [`lib/anim/src/machine.rs`](../lib/anim/src/machine.rs)
+
+```text
+machine -- a state machine of motions: states play a clip or a 1D blend space; transitions fire on conditions
+(parameters above or below a value, flags, the state's motion played through, seconds in the state) and fade over
+a duration; clip events and state changes come out as Events, root motion as the blend of the playing states'.
+
+  Machine        the definition, shared by every figure that moves this way: states, transitions, the start
+  Runtime        one figure's playback: the current state and its time, the state it fades from (or the pose
+                 frozen when a fade was interrupted), the fade; scratch poses, so a step and a pose allocate nothing
+  step           transitions first (the first whose conditions hold, in the order given), then the times advance by
+                 dt: events, root motion; then the fade
+  pose           the current state's pose, faded with the one before (weight: the fade's seconds / its duration)
+
+A blend space plays its clips at one phase (normalised time): the cycle lasts the weighted mean of their durations,
+so a walk and a run of different lengths stay in step; below its first value (above its last) the end's clip plays
+at the rate value / that value, so its root motion matches the parameter (a speed).  A transition during a fade freezes the blended pose of
+that moment and fades from it: no jump.  Deterministic like the rest: + - * / and lib/physics' math only.
+```
+
+- **`enum Motion`**
+  what a state plays
+  - `Clip { clip: usize, wrap: Wrap, speed: f64 }` -- a clip (an index into the clips given to step and pose), `speed` times as fast as authored
+  - `Blend { space: BlendSpace1D, param: usize }` -- a 1D blend space over parameter `param`, its clips looping at one phase
+
+- **`struct State`**
+  a state: a name and what it plays
+  - `name: String`
+  - `motion: Motion`
+
+**`impl State`**
+
+- **`fn clip(name: &str, clip: usize, wrap: Wrap, speed: f64) -> State`**
+  a state that plays a clip
+- **`fn blend(name: &str, space: BlendSpace1D, param: usize) -> State`**
+  a state that plays a blend space over a parameter
+
+- **`enum Cond`**
+  a condition of a transition (parameters are numbers; a flag is set when it is not 0)
+  - `Above(usize, f64)` -- parameter p > x
+  - `Below(usize, f64)` -- parameter p &lt; x
+  - `Set(usize)` -- parameter p is not 0
+  - `Unset(usize)` -- parameter p is 0
+  - `Ended` -- the state's motion played through once (a clip's duration, a blend space's cycle)
+  - `After(f64)` -- at least this many seconds in the state
+
+- **`struct Transition`**
+  from a state (None: from any other) to a state when every condition holds, fading over `duration` seconds
+  - `from: Option<usize>`
+  - `to: usize`
+  - `when: Vec<Cond>`
+  - `duration: f64`
+
+**`impl Transition`**
+
+- **`fn new(from: Option<usize>, to: usize, when: &[Cond], duration: f64) -> Transition`**
+  a transition
+
+- **`enum Event`**
+  what a step reports
+  - `Clip { state: usize, clip: usize, id: u32, weight: f64 }` -- a clip's event (ClipEvent::id) passed in a state; weight: the state's share of the pose at the step's end
+  - `Enter { state: usize, from: usize }` -- a transition began: the state entered, the one left
+
+- **`struct Machine`**
+  the definition: states, transitions, the state to start in, the number of parameters
+
+- **`struct Runtime`**
+  one figure's playback of a Machine
+
+**`impl Runtime`**
+
+- **`fn state(&self) -> usize`**
+  the current state
+- **`fn time(&self) -> f64`**
+  its clip time (blend spaces: the phase in cycles), not wrapped
+- **`fn elapsed(&self) -> f64`**
+  seconds in the current state
+- **`fn fading(&self) -> Option<f64>`**
+  while a fade runs: the current state's weight (0 ..= 1)
+
+**`impl Machine`**
+
+- **`fn new(states: Vec<State>, transitions: Vec<Transition>, start: usize, params: usize) -> Result<Machine, Error>`**
+  a machine -> Err when a transition or the start names a state that is not there, a clip state's speed or a
+  transition's duration is not finite or below 0, a condition names a parameter beyond `params`
+- **`fn states(&self) -> &[State]`**
+- **`fn transitions(&self) -> &[Transition]`**
+- **`fn params(&self) -> usize`**
+  the number of parameters
+- **`fn find(&self, name: &str) -> Option<usize>`**
+  the first state of this name
+- **`fn runtime(&self, sk: &Skeleton) -> Runtime`**
+  a figure's playback, in the start state at time 0 (its poses sized for the skeleton)
+- **`fn step(&self, rt: &mut Runtime, sk: &Skeleton, clips: &[Clip], params: &[f64], dt: f64, events: &mut Vec<Event>) -> RootMotion`**
+  one step of dt seconds: a transition (the first that may fire), the times, the fade -> the root motion of the
+  step (the playing states' by their weights).  Events are added to `events` (cleared by the caller)
+- **`fn pose(&self, rt: &mut Runtime, sk: &Skeleton, clips: &[Clip], out: &mut Pose)`**
+  the figure's pose now: the current state's, faded with the state (or the frozen pose) it comes from
+
+### `anim/src/skeleton.rs`
+
+Source: [`lib/anim/src/skeleton.rs`](../lib/anim/src/skeleton.rs)
+
+```text
+skeleton -- bones in an order where every parent comes before its children, each with a name and a rest
+placement; a Pose (one local placement per bone) and the model-space placements through the hierarchy
+```
+
+```rust
+/// the most bones a skeleton may have
+MAX_BONES: usize = 4096
+```
+
+- **`struct Bone`**
+  a bone: its name, its parent (an earlier bone; None: a root), its placement in the parent's space at rest
+  - `name: String`
+  - `parent: Option<usize>`
+  - `rest: Transform`
+
+**`impl Bone`**
+
+- **`fn new(name: &str, parent: Option<usize>, rest: Transform) -> Bone`**
+  a bone with this name, parent and rest placement
+
+- **`struct Skeleton`**
+  bones with every parent before its children (bone 0 is a root)
+
+- **`struct Pose`**
+  one local placement per bone of a skeleton (in the parent's space)
+  - `local: Vec<Transform>`
+
+**`impl Pose`**
+
+- **`fn rest(sk: &Skeleton) -> Pose`**
+  the skeleton's rest pose
+- **`fn len(&self) -> usize`**
+  bones in the pose
+- **`fn is_empty(&self) -> bool`**
+  none
+- **`fn copy_from(&mut self, o: &Pose)`**
+  become a copy of `o` (keeps the allocation when the sizes match)
+- **`fn set_rest(&mut self, sk: &Skeleton)`**
+  back to the skeleton's rest pose (keeps the allocation)
+
+**`impl Skeleton`**
+
+- **`fn new(bones: Vec<Bone>) -> Result<Skeleton, Error>`**
+  the bones, each parent before its children -> Err when a parent is not an earlier bone, a rest placement is
+  not finite or its rotation not of length 1 (within 1e-6), or there are more than MAX_BONES
+- **`fn len(&self) -> usize`**
+  bones
+- **`fn is_empty(&self) -> bool`**
+  none
+- **`fn bones(&self) -> &[Bone]`**
+  all bones in order
+- **`fn bone(&self, i: usize) -> Option<&Bone>`**
+  bone i
+- **`fn find(&self, name: &str) -> Option<usize>`**
+  the first bone of this name
+- **`fn parent(&self, i: usize) -> Option<usize>`**
+  bone i's parent
+- **`fn is_ancestor(&self, a: usize, b: usize) -> bool`**
+  `a` is `b` or one of its ancestors
+- **`fn rest_pose(&self) -> Pose`**
+  the rest pose
+- **`fn model(&self, pose: &Pose, out: &mut Vec<Transform>)`**
+  the model-space placement of every bone for `pose` (a bone the pose lacks stands at rest): each the
+  parent's model placement times its local one.  `out` keeps its allocation
+- **`fn model_from(&self, pose: &Pose, from: usize, out: &mut [Transform])`**
+  the model placements of bone `from` and every bone after it again, from `pose` (the bones before keep theirs):
+  after a change of the local placements of `from` and its descendants (IK)
+
+### `anim/src/xform.rs`
+
+Source: [`lib/anim/src/xform.rs`](../lib/anim/src/xform.rs)
+
+```text
+xform -- a bone's placement (Transform: translation, rotation, scale per axis, glTF's T * R * S) and the rotation
+math of the crate: nlerp and slerp on the shorter way, the yaw of a rotation, a turn about +Y.  Everything is + - *
+/ with lib/physics' correctly rounded square root and rt's portable sin, cos and atan2: the same bits on every
+target.
+```
+
+- **`struct Transform`**
+  A placement relative to a parent: scale (per axis), then rotate, then move -- glTF's T \* R \* S.  Two placements
+  compose without shear (`mul`): exact when the outer one's scale is uniform; a non-uniform scale above a rotated
+  child would need shear, which this keeps out (as render3d and lib/game_render3d do).
+  - `pos: Vec3` -- where the origin lies (metres)
+  - `rot: Quat` -- the rotation, a unit quaternion
+  - `scale: Vec3` -- the scale along the local axes (1 1 1: none)
+
+**`impl Transform`**
+
+- **`const IDENTITY: Transform = Transform { pos: Vec3::ZERO, rot: Quat::IDENTITY, scale: ...`**
+  at the origin, not rotated, scale 1
+- **`const fn new(pos: Vec3, rot: Quat) -> Transform`**
+  at pos with rotation rot, scale 1
+- **`const fn at(pos: Vec3) -> Transform`**
+  at pos, not rotated, scale 1
+- **`const fn scaled(self, scale: Vec3) -> Transform`**
+  the same with another scale
+- **`fn mul(&self, c: &Transform) -> Transform`**
+  self \* c: first c, then self (a child's placement in its parent's space -> in the grandparent's)
+- **`fn transform_point(&self, p: Vec3) -> Vec3`**
+  a local point in the parent's space
+- **`fn transform_vector(&self, v: Vec3) -> Vec3`**
+  a local direction (scaled and rotated, not moved)
+- **`fn to_matrix(&self) -> [f64; 16]`**
+  the 4 x 4 matrix T \* R \* S, column-major (glTF's layout)
+- **`fn from_matrix(m: &[f64; 16]) -> Transform`**
+  a column-major matrix taken apart (gltf::decompose): translation, rotation, scale (a mirror: x negative); a
+  shear is dropped
+- **`fn lerp(&self, b: &Transform, w: f64) -> Transform`**
+  the state w of the way from self (0) to b (1): positions and scales straight ((1 - w) a + w b), the rotation
+  by nlerp; w = 0 and w = 1 give self and b (the rotation up to its normalisation)
+- **`fn is_finite(&self) -> bool`**
+  every number finite
+
+- **`fn nlerp(a: Quat, b: Quat, t: f64) -> Quat`**
+  the straight blend of two unit quaternions on the shorter of the two ways (b's sign flipped when a . b &lt; 0),
+  normalised: ((1 - t) a + t b) / |...|
+
+- **`fn slerp(a: Quat, b: Quat, t: f64) -> Quat`**
+  spherical linear interpolation on the shorter way, as glTF defines it for rotations (its Appendix
+  "Interpolation": the angle of |a . b|, b's sign that of a . b), normalised.  The angle is taken as
+  2 atan2(|a - b|, |a + b|), which stays accurate for close rotations; below 1e-7 rad it is nlerp (the difference
+  is far below the last bit)
+
+- **`fn yaw(q: Quat) -> f64`**
+  the heading of a rotation: the angle about +Y (radians, -pi ..= pi) from +Z to the rotated +Z seen from above;
+  0 when the rotated +Z points straight up or down
+
+- **`fn from_yaw(angle: f64) -> Quat`**
+  the rotation by `angle` radians about +Y (+Z turns toward +X)
+
+- **`fn turn_y(v: Vec3, angle: f64) -> Vec3`**
+  v turned by `angle` radians about +Y (+Z toward +X), exactly as from_yaw(angle).rotate(v) up to rounding
+
+- **`fn wrap_angle(a: f64) -> f64`**
+  an angle brought into (-pi, pi]
+
+- **`fn floor(x: f64) -> f64`**
+  the largest whole number not above x (core has no f64::floor without std); x itself when it is beyond 2^52
+  (already whole) or not finite
+
 ## game
 
 *The game core: a world of entities and components, a fixed tick, input actions, cameras* -- crate root [`lib/game/src/lib.rs`](../lib/game/src/lib.rs)
@@ -78924,6 +85044,21 @@ tick, input actions, camera controllers; without a GPU, so a game's server runs 
                  references, unloading; the kinds are types (Asset::decode; glTF and images in game_render3d)
   audio          (G7b part 2) SpatialAudio over plat::audio's mixer: a listener (the camera's View), Emitter
                  components and sounds at points, the gain by distance (Attenuation), the pan by direction
+  interact       (game 2 wave 3c) Usable components, pick: what lies under the gaze within reach, not hidden by
+                 lib/physics' bodies; the hint's data, the press as a UseEvent
+  story          (game 2 wave 3c) flags, counters, money (Wallet, integer Pfennig), an inventory, quests: plain
+                 data in a stable order (State); conditions and effects as text (Cond, Effects); dialogs, quests
+                 and items from text files; a DialogRunner; validations for content tests
+  cutscene       (game 2 wave 3c) Timeline from a text file: camera keys with ease, figure paths, subtitles,
+                 letterbox bars, effects at ticks; sampled per tick, skippable (TimelinePlayer)
+  save           (game 2 wave 3c) a saved game as bytes: header, sections, CRC-32, migration; SaveId and
+                 Persist for the World's components the app chooses
+  worldstate     (GAME2 before wave 5, S33) what the files of such a world are, what a new bake of it changed: a running game
+                 takes it over without loading all again
+  cells          (GAME2 wave 3a) a large world in square cells (Grid, CellId) loaded around focus points and dropped
+                 behind them (Streamer: radii with hysteresis, nearest first, a budget per update, decoded on Assets),
+                 their static colliders in a physics::World (CellColliders), the drawing origin that follows the
+                 camera in whole steps (Origin, Rebase); cellfile: the cell files and the world's pack
 
 render3d is not a dependency: the bridge that puts entities with a mesh into a render3d scene is the
 crate game_render3d.  Everything here is deterministic: no unordered containers, no threads, no clock
@@ -78959,6 +85094,10 @@ counts and unloading (docs/GAMECORE.md "Assets")
   assets.update() -> Vec<Change> finished decodes become Ready or Failed; assets nobody holds a handle of (for
                                  `linger` updates) are unloaded: their value goes, their path is forgotten;
                                  what happened, for those who keep something per asset (the GPU's copies)
+  (GAME2 before wave 5, S33) files that are made anew while a game runs: assets.expect(path, stamp) refuses a file that is not
+                                 the one meant (Asset::stamp), assets.restart(&h) reads an entry again whatever it is doing,
+                                 assets.forget(path) lets the next load of a path read it anew beside the old entry,
+                                 assets.reload_error(&h) says why a reload kept the old value
   Handle<T>                      a reference: Clone counts one more, Drop one less; AssetId (index, generation)
                                  names the entry, also after it is gone (a stale id finds nothing)
 
@@ -78971,6 +85110,9 @@ the same frames on every target loads with Loading::Frames.
   a kind of asset: how a file's bytes become its value (on a worker thread)
   - `fn decode(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> Result<Self, String>`
     decode `bytes` (the file at the handle's path); `files` reads a file beside it by a relative name (None: none)
+  - `fn stamp(bytes: &[u8]) -> u64`
+    (GAME2 before wave 5, S33) which file this is, for Assets::expect: a number that another content of the file changes.
+    FNV-1a over the bytes unless a kind has a cheaper one (a cell file: the hash in its header, which its decode checks)
 
 - **`struct Bytes(pub Vec<u8>)`**
   the raw bytes of a file (an Asset for anything a game decodes itself)
@@ -79029,11 +85171,31 @@ the same frames on every target loads with Loading::Frames.
 
 - **`fn new(mode: Loading) -> Assets<T>`**
   an empty store that decodes as `mode` says
+- **`fn expect(&mut self, path: &str, stamp: Option<u64>)`**
+  (GAME2 before wave 5, S33) the file of `path` has to have this stamp (Asset::stamp; None: any file again): one that has
+  another is refused as one that does not decode, by every read that begins after this.  For files that are made anew
+  while a game reads them: a game that knows which ones belong together (worldstate::WorldState) takes no other
+- **`fn expect_any(&mut self)`**
+  (S33) no path is expected to be a certain file any more
+- **`fn forget(&mut self, path: &str)`**
+  (S33) the next load of `path` reads its file anew, as another entry; who holds the one so far keeps it (its value, its
+  id), and it is unloaded as any other once nobody does
+- **`fn reload_error(&self, h: &Handle<T>) -> Option<&str>`**
+  (S33) why the last reload of an asset kept its old value (None: it took the new one, or is still running)
+- **`fn restart(&mut self, h: &Handle<T>)`**
+  (S33) as reload, but for an asset that is being read as well: that read is given up (its file may be the old one, or have
+  changed meanwhile) and begins again; a value so far stays until the new one has come
 - **`fn mode(&self) -> Loading`**
   how it decodes
 - **`fn set_linger(&mut self, updates: u32)`**
   an asset nobody holds stays this many updates before it is unloaded (0, the default: the next update
   unloads it; a load of its path before then takes it again, without reading it anew)
+- **`fn set_drop_off_thread(&mut self, on: bool)`**
+  (GAME2 before wave 5) with Background loading, the value of an entry update unloads is dropped on a worker thread
+  (plat::task::spawn_blocking) instead of in update: a dense cell of game 2's town holds about 300 MB, and freeing it
+  took 35 ms of the frame that dropped it.  The entry itself goes as before (Change::Unloaded, its id and path free
+  again); only the memory comes back a little later.  false, the default: dropped in update; Frames always drops it
+  there
 - **`fn load(&mut self, path: &str) -> Handle<T>`**
   the asset of `path`: another handle of its entry while it lives, else a new entry that starts loading
 - **`fn insert(&mut self, name: &str, value: T) -> Handle<T>`**
@@ -79046,6 +85208,10 @@ the same frames on every target loads with Loading::Frames.
   the value once Ready (while it is read again by reload: the one so far)
 - **`fn get_id(&self, id: AssetId) -> Option<&T>`**
   the value of an entry by its id (None: not ready, failed or gone)
+- **`fn get_mut(&mut self, h: &Handle<T>) -> Option<&mut T>`**
+  (GAME2 before wave 5, S31) the value once Ready, to change in place (while it is read again by reload: the one so far,
+  which the new one replaces when it comes).  A game frees what it no longer needs of a decoded asset this way: the
+  CPU copy of a streamed cell's meshes once they are on the GPU (cells::Cell::release_meshes)
 - **`fn error(&self, h: &Handle<T>) -> Option<&str>`**
   why it failed
 - **`fn path(&self, h: &Handle<T>) -> &str`**
@@ -79324,6 +85490,849 @@ PITCH_LIMIT: f64 = 89.0 * core::f64::consts::PI / 180.0
   input in -1 ..= 1, the three together at most speed
 - **`fn view(&self) -> View`**
   the view from the eye
+
+### `game/src/cellfile.rs`
+
+Source: [`lib/game/src/cellfile.rs`](../lib/game/src/cellfile.rs)
+
+```text
+cellfile -- (GAME2 wave 3a) the files of a streamed world (docs/GAMECORE.md "Zellen"): one file per cell, one pack
+per world
+
+  CellData       a cell: its meshes (positions, normals, uv, indices; f32 relative to the cell's origin), its
+                 instances (a mesh, a material of the pack, a placement relative to the origin: f64 position, f32
+                 rotation and scale), its static colliders (triangle meshes with their active edges, boxes), its
+                 bounds and counts for budgets.  encode() -> bytes, decode(bytes) -> CellData
+  Pack           the world: the cells' size and the list of cells there are (id, bytes, counts, bounds), the
+                 materials the cells name (factors, alpha mode, textures by index) and the textures (a name and a
+                 colour space; each lies beside the pack as tex/NAME.ktx2): what cells share lies outside them
+
+Both formats: little-endian, a fixed header (a magic, the version, the header's length, the body's length and a
+64-bit hash of the whole file), then sections (a tag of four bytes and a length) that a reader of this version skips
+when it does not know them.  Every count and length is checked against what is left before anything is allocated,
+every index against what it indexes; decode never panics and refuses what is wrong with an error (gametest's fuzz
+cases: every truncation, bit flips, forged counts).  The hash catches a flipped bit anywhere before a number is used.
+
+The files hold no paths: a cell of id (x, z) is cells/X_Z.cell beside the pack, a texture tex/NAME.ktx2, NAME of
+a-z 0-9 _ - only (a pack cannot name a file outside its folder).
+
+(GAME2 round after wave 4, S15) Version 2 of the cell file (cellfile/compact.rs): the same cell with its meshes
+quantized (positions in 16- or 24-bit steps of the mesh's grid, normals octahedral, uv in 16-bit steps or f32, indices as
+differences), its colliders lossless with their trees, every section compressed (Zstandard or LZ4).
+CellData::encode_compact writes it, CellData::decode reads both versions, CellData::decode_with_trees also gives the
+colliders' meshes made from their stored trees (cells::Cell takes them: loading builds no tree).  The pack is the same
+for both.
+```
+
+```rust
+/// the first 8 bytes of a cell file
+CELL_MAGIC: [u8; 8] = *b"JFCELL\r\n"
+/// the first 8 bytes of a pack
+PACK_MAGIC: [u8; 8] = *b"JFPACK\r\n"
+/// the format's version (both files)
+FORMAT_VERSION: u32 = 1
+/// the fixed header of a cell file, bytes
+CELL_HEADER: usize = 128
+/// the fixed header of a pack, bytes
+PACK_HEADER: usize = 64
+/// no texture (a material's slot), no material
+NONE: u32 = u32::MAX
+/// the most of anything a file may count (meshes, vertices, instances ...): 2^28
+MAX_COUNT: u32 = 1 << 28
+/// the longest texture name
+MAX_NAME: usize = 64
+```
+
+- **`enum FormatError`**
+  why a file was refused
+  - `Magic` -- not this kind of file (the magic)
+  - `Version(u32)` -- a version this reader does not know
+  - `Truncated` -- shorter than its header or its lengths say
+  - `Hash` -- the body's hash does not match: the file changed after it was written
+  - `Invalid(String)` -- a count, length, index or value that cannot be (what is wrong)
+
+```rust
+/// where the hash lies in a cell file's header and in a pack's
+CELL_HASH_AT: usize = 40
+PACK_HASH_AT: usize = 32
+```
+
+- **`fn file_hash(b: &[u8], at: usize) -> u64`**
+  a file's hash: FNV-1a over its bytes in words of 8 (the last one padded with zeros), the hash's own 8 bytes at `at`
+  taken as zeros, then the length
+
+- **`fn cell_version(b: &[u8]) -> Result<u32, FormatError>`**
+  (GAME2 round after wave 4) the version of a cell file (1 or 2), from its header (the body is not looked at)
+
+- **`struct CellMesh`**
+  a mesh of a cell: one normal and one uv per position, three indices per triangle (counter-clockwise from outside),
+  positions relative to the cell's origin
+  - `positions: Vec<[f32; 3]>`
+  - `normals: Vec<[f32; 3]>`
+  - `uvs: Vec<[f32; 2]>`
+  - `indices: Vec<u32>`
+
+**`impl CellMesh`**
+
+- **`fn triangles(&self) -> u64`**
+  its triangles
+- **`fn bounds(&self) -> ([f32; 3], [f32; 3])`**
+  the box around its positions (min, max); +inf / -inf when it has none
+
+- **`struct CellInstance`**
+  an instance of a cell's mesh: a material of the pack, a placement relative to the cell's origin (rotate by rot, scale
+  along the rotated axes, move by pos)
+  - `mesh: u32` -- the cell's mesh
+  - `material: u32` -- the pack's material
+  - `pos: [f64; 3]`
+  - `rot: [f32; 4]` -- a unit quaternion (x, y, z, w)
+  - `scale: [f32; 3]`
+
+- **`enum ColliderShape`**
+  what a static collider is
+  - `Mesh { positions: Vec<[f32; 3]>, indices: Vec<u32>, flags: Vec<u8> }` -- a triangle mesh in the collider's frame; `flags`: the active edges per triangle (physics::active_edge_flags over
+    the whole surface the cell was cut from), empty: the mesh finds its own
+  - `Box { half: [f64; 3] }` -- a box with these half sizes around the collider's frame
+
+- **`struct CellCollider`**
+  a static collider of a cell: a shape placed relative to the cell's origin, in physics layers
+  - `pos: [f64; 3]`
+  - `rot: [f64; 4]` -- a unit quaternion (x, y, z, w)
+  - `layers: u32` -- physics::World's layers (1 unless set)
+  - `shape: ColliderShape`
+
+**`impl CellCollider`**
+
+- **`fn triangles(&self) -> u64`**
+  its triangles (a box: 0)
+
+- **`struct CellCounts`**
+  what a cell holds, for budgets: the cell file's header has them
+  - `meshes: u32`
+  - `instances: u32`
+  - `colliders: u32`
+  - `materials: u32` -- the materials its instances name (each once)
+  - `triangles: u64` -- triangles of its meshes; of its instances (each instance its mesh's); of its colliders
+  - `instance_triangles: u64`
+  - `collision_triangles: u64`
+  - `vertices: u64` -- vertices of its meshes
+
+- **`struct CellData`**
+  a cell of a streamed world (see the module header)
+  - `id: CellId`
+  - `size: f64` -- the cell's side (metres); its origin is (x \* size, 0, z \* size)
+  - `meshes: Vec<CellMesh>`
+  - `instances: Vec<CellInstance>`
+  - `colliders: Vec<CellCollider>`
+
+**`impl CellData`**
+
+- **`fn new(id: CellId, size: f64) -> CellData`**
+  an empty cell
+- **`fn origin(&self) -> [f64; 3]`**
+  the origin its positions are relative to
+- **`fn counts(&self) -> CellCounts`**
+  the counts of its header
+- **`fn bounds(&self) -> ([f32; 3], [f32; 3])`**
+  the box around its instances and colliders relative to the origin (min, max: what a view culls; the instances'
+  meshes through their placement's corners, a collider by its points or corners)
+- **`fn encode(&self) -> Vec<u8>`**
+  the cell file's bytes
+- **`fn encode_compact(&self, o: &CompactOptions) -> Vec<u8>`**
+  (GAME2 round after wave 4) the cell file's bytes in version 2 (cellfile/compact.rs): the meshes quantized, the
+  colliders lossless with their trees, the sections compressed as `o` says.  decode() gives the cell back with every
+  position within half a step of its mesh's grid (position_grid), unit normals within the octahedral map's cell, uv
+  within half a step or exact, everything else exact
+- **`fn decode_with_trees(b: &[u8]) -> Result<(CellData, Vec<Option<physics::TriMesh>>), FormatError>`**
+  (GAME2 round after wave 4) a cell file of either version -> the cell and, per collider, its mesh made from the tree
+  the file stores (physics::TriMesh::with_tree: checked in linear time, the same mesh as Cell::build makes; None for
+  a box, a version-1 file, a mesh stored without its tree)
+- **`fn decode(b: &[u8]) -> Result<CellData, FormatError>`**
+  a cell file's bytes -> the cell (never panics; refuses what is wrong); either version
+
+- **`struct CellHeader`**
+  a cell file's header: what a streamer reads without the body
+  - `id: CellId`
+  - `size: f64`
+  - `body_len: u64`
+  - `hash: u64`
+  - `bounds: ([f32; 3], [f32; 3])` -- relative to the cell's origin
+  - `counts: CellCounts`
+
+**`impl CellHeader`**
+
+- **`fn read(b: &[u8]) -> Result<CellHeader, FormatError>`**
+  the header of a cell file of either version (the body is not looked at)
+
+- **`enum AlphaMode`**
+  how a material's alpha works (glTF's alphaMode)
+  - `Opaque`
+  - `Mask` -- fragments below `alpha_cutoff` are not drawn
+  - `Blend` -- blended over what is behind
+
+- **`struct TexSlot`**
+  a texture slot of a material: a texture of the pack (NONE: none) and how it is sampled (render3d's Sampling as a
+  byte: wrap u in bits 0-1, wrap v in 2-3 (0 repeat, 1 clamp, 2 mirror), magnification nearest (4), minification
+  nearest (5), mip levels in 6-7 (0 none, 1 nearest, 2 linear))
+  - `texture: u32`
+  - `sampling: u8`
+
+**`impl TexSlot`**
+
+- **`const EMPTY: TexSlot = TexSlot { texture: NONE, sampling: 0 }`**
+  no texture
+- **`const LINEAR: u8 = 2 << 6`**
+  repeating, trilinear (render3d's Sampling::LINEAR)
+- **`const fn linear(t: u32) -> TexSlot`**
+  texture t, repeating and trilinear
+
+- **`struct PackMaterial`**
+  a material of the pack: glTF's metallic-roughness material as render3d draws it
+  - `name: String`
+  - `base_color: [f32; 4]` -- linear rgb and alpha
+  - `metallic: f32`
+  - `roughness: f32`
+  - `emissive: [f32; 3]`
+  - `normal_scale: f32`
+  - `occlusion_strength: f32`
+  - `alpha: AlphaMode`
+  - `alpha_cutoff: f32`
+  - `double_sided: bool`
+  - `base_color_texture: TexSlot` -- base colour (sRGB), metallic-roughness (linear: g roughness, b metallic), normal, occlusion (r), emissive (sRGB)
+  - `metallic_roughness_texture: TexSlot`
+  - `normal_texture: TexSlot`
+  - `occlusion_texture: TexSlot`
+  - `emissive_texture: TexSlot`
+
+**`impl PackMaterial`**
+
+- **`fn color(name: &str, c: [f32; 4]) -> PackMaterial`**
+  a dull material of one linear colour
+- **`fn slots(&self) -> [TexSlot; 5]`**
+  its five slots (base colour, metallic-roughness, normal, occlusion, emissive)
+
+- **`struct PackTexture`**
+  a texture of the pack: tex/NAME.ktx2 beside it
+  - `name: String` -- a-z 0-9 _ - only, 1 ..= MAX_NAME bytes
+  - `srgb: bool` -- colour (sRGB) or data (linear)
+
+- **`struct PackCell`**
+  a cell the pack lists (the streamer reads no cell to learn which there are)
+  - `id: CellId`
+  - `bytes: u64` -- the file's bytes
+  - `counts: CellCounts`
+  - `bounds: ([f32; 3], [f32; 3])` -- relative to the cell's origin
+
+- **`struct Pack`**
+  the pack of a world (see the module header)
+  - `cell_size: f64` -- the cells' side (metres)
+  - `cells: Vec<PackCell>` -- by id (x, then z: CellId's order), each once
+  - `materials: Vec<PackMaterial>`
+  - `textures: Vec<PackTexture>`
+
+- **`fn renumber_materials(b: &[u8], map: &[u32], codec: Option<CellCodec>) -> Result<Vec<u8>, FormatError>`**
+  (GAME2 before wave 5, S33) A cell file with the materials of its instances numbered anew: material m becomes map[m]; every
+  other byte of the cell stays (nothing is decoded and written again but the instances and the header's counts and hash), so
+  the result is the file CellData::encode or encode_compact gives for the same cell with those materials.  For a world put
+  together from cells baked apart, whose packs number their materials each for itself (modeltool --fuegen).  `codec`: what a
+  version-2 file's sections were compressed with (CompactOptions::codec; not looked at for version 1).  Err: not a cell file,
+  a material beyond the map, no codec for a version-2 file
+
+- **`fn name_ok(n: &str) -> bool`**
+  whether a texture's name is one a pack may hold
+
+- **`fn cell_path(id: CellId) -> String`**
+  a cell's file beside the pack
+
+- **`fn texture_path(name: &str) -> String`**
+  a texture's file beside the pack
+
+**`impl Pack`**
+
+- **`fn new(cell_size: f64) -> Pack`**
+  an empty pack of cells of `cell_size` metres
+- **`fn cell(&self, id: CellId) -> Option<&PackCell>`**
+  the listed cell of `id`
+- **`fn encode(&self) -> Vec<u8>`**
+  the pack's bytes
+- **`fn decode(b: &[u8]) -> Result<Pack, FormatError>`**
+  a pack's bytes -> the pack (never panics; refuses what is wrong)
+
+### `game/src/cellfile/compact.rs`
+
+Source: [`lib/game/src/cellfile/compact.rs`](../lib/game/src/cellfile/compact.rs)
+
+```text
+compact -- (GAME2 round after wave 4, decision S15) version 2 of the cell file: the same cell as version 1, its meshes
+quantized and every section compressed (docs/GAMECORE.md "Kompakte Zellen")
+
+The header is version 1's (128 bytes, the same fields, the version 2) with the sections' decompressed length in bytes
+120..128 (never 0: a header that says 2 with zeros there is a version-1 header with another number, an unknown
+version).  The body: sections as in version 1 (a tag, a length, the bytes, padded to 4), each section's bytes a codec
+(1 LZ4, 2 Zstandard: lib/compress's ids), three zero bytes, its decompressed length and the compressed bytes.
+
+  QMSH   the meshes.  Per mesh its counts, a mode (positions in 16 or 24 bits, normals in 16 or 8 bits, uv quantized
+         or as f32), the grid of its positions and of its uv, then the streams: positions as steps of 2^k from the grid's
+         origin (position_grid: 16 bits with k the smallest that holds the mesh's extent in 65534 steps and its largest
+         coordinate in 2^24 - 2^16; where that step would be coarser than 2^-12 m, 24 bits with the step 2^-12 or the
+         smallest that holds the mesh in 2^24 - 2 steps: the decoded value (q + o) * 2^k is exact in f32, the error at most
+         half a step on each axis: 0.12 mm up to 2 km from the cell's corner, a surface 1 mm over another stays over it),
+         normals in the octahedral map (the
+         nearest of four cells), uv as 16-bit steps like the positions or as f32 where a step would be coarser than
+         2^-11, indices as the zigzag difference to the one before in LEB128.  Each 16-bit stream as differences to the
+         vertex before, its low bytes then its high bytes (the compressor sees runs of small numbers).
+  INST   the instances as version 1 writes them.
+  QCOL   the colliders: placements as in version 1; a mesh's positions lossless (f32: the physics' bits do not change;
+         each axis as differences of the bits, in byte planes), its indices like the meshes', its flags; and its tree
+         (physics::TriMesh::nodes and tree_order of the mesh built at bake time: each node's first and count, the
+         order, the zeros of the boxes that are -0) so loading checks it in linear time instead of building it
+         (TriMesh::with_tree).  The boxes are not stored: they are the boxes of the triangles in each node.
+
+decode never panics and refuses what is wrong (every count against what is left, every decompressed length exact, every
+index in range, the tree by TriMesh::with_tree); gametest's group cells2 cuts, flips and forges it.
+```
+
+```rust
+/// the compact format's version
+VERSION: u32 = 2
+/// the most a cell's sections may hold decompressed (1 GiB)
+MAX_RAW: u64 = 1 << 30
+```
+
+- **`enum CellCodec`**
+  how sections are compressed
+  - `Lz4` -- LZ4 blocks: the fastest decoding, larger files
+  - `Zstd(i32)` -- Zstandard at this level (1 ..= 19)
+
+- **`struct CompactOptions`**
+  how a cell is written in version 2 (CellData::encode_compact)
+  - `normal_bits: u8` -- the normals' bits per value in the octahedral map: 16 or 8
+  - `uv_step_log2: i32` -- uv in 16-bit steps when a step is at most 2^uv_step_log2 (else f32, lossless)
+  - `codec: CellCodec`
+  - `trees: bool` -- the colliders' trees stored, so loading checks them instead of building them
+
+- **`fn grid_exponent(lo: f64, hi: f64) -> i32`**
+  the grid's exponent for values lo ..= hi: the smallest k with (hi - lo) / 2^k &lt;= 65534 and max(|lo|, |hi|) / 2^k &lt;=
+  2^24 - 2^16 (an origin and its 16-bit steps within 2^24: every value exact in f32)
+
+```rust
+/// the coarsest step of positions in 16 bits (2^-12 m: a quarter of a millimetre); a mesh that would need a coarser one is
+/// written in 24 bits
+POSITION_STEP_LOG2: i32 = -12
+```
+
+- **`fn position_grid(lo: [f64; 3], hi: [f64; 3]) -> (i32, u8)`**
+  the grid of a mesh's positions, from the box of its positions (min, max per axis) -> (k, bits): the step 2^k and 16 or 24
+  bits per value (see the module header); the error of every decoded coordinate is at most 2^(k - 1)
+
+### `game/src/cellgrid.rs`
+
+Source: [`lib/game/src/cellgrid.rs`](../lib/game/src/cellgrid.rs)
+
+```text
+cellgrid -- (GAME2 wave 3a; a file of its own before wave 5, S33) the numbers of a streamed world's cells and where they lie:
+CellId and Grid of cells.rs (game::cells::CellId, game::cells::Grid).  The cells' files (cellfile.rs) need nothing else of the
+streamer, so what bakes them depends on no more (modeltool's build.rs).
+```
+
+```rust
+/// a cell's side unless set (metres; docs/GAMECORE.md: why 128)
+CELL_SIZE: f64 = 128.0
+```
+
+- **`struct CellId`**
+  a cell: its column (x) and row (z); ordered by x, then z
+  - `x: i32`
+  - `z: i32`
+
+**`impl CellId`**
+
+- **`const fn new(x: i32, z: i32) -> CellId`**
+- **`const fn key(self) -> u64`**
+  the cell as one number (physics::World's user value of its colliders): x in the high 32 bits, z in the low
+- **`const fn from_key(k: u64) -> CellId`**
+  the cell of a key
+
+- **`struct Grid`**
+  the square cells of a world (see the module header)
+
+**`impl Grid`**
+
+- **`fn new(size: f64) -> Option<Grid>`**
+  cells of `size` metres (None unless finite and positive; a power of two keeps origins exact)
+- **`fn size(&self) -> f64`**
+  a cell's side
+- **`fn cell_of(&self, p: Vec3) -> CellId`**
+  the cell a point lies in (its x and z)
+- **`fn origin(&self, id: CellId) -> Vec3`**
+  the corner the cell's positions are relative to: (x \* size, 0, z \* size)
+- **`fn distance_sq(&self, id: CellId, p: Vec3) -> f64`**
+  the squared horizontal distance from p to the cell's square (0 inside it)
+- **`fn distance(&self, id: CellId, p: Vec3) -> f64`**
+  the horizontal distance from p to the cell's square (0 inside it)
+- **`fn cells_within(&self, p: Vec3, r: f64) -> Vec<CellId>`**
+  the cells whose square comes within r of p (horizontally), by id
+
+### `game/src/cells.rs`
+
+Source: [`lib/game/src/cells.rs`](../lib/game/src/cells.rs)
+
+```text
+cells -- (GAME2 wave 3a, G7j) a large world in square cells that are loaded around the player and dropped behind
+him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und Nachladen")
+
+  CellId, Grid       cell (x, z) covers x * size <= X < (x + 1) * size and the same along Z (128 m unless set; any
+                     height); cell_of, origin, distance (horizontal, to the cell's square), cells_within
+  Origin             where the GPU's coordinates start: world positions stay f64 (Pose), the drawing origin moves in
+                     whole steps (512 m unless set) once the eye is more than a step away on an axis, and update()
+                     says so with a Rebase (from, to); what the GPU sees is relative to it (relative() -> f32)
+  Streamer           the cells of a Pack (cellfile.rs) around one or more focus points: within load_radius they are
+                     loaded, beyond unload_radius (larger: hysteresis) dropped, in between kept; loads start nearest
+                     first, a few per update; decoded on lib/game's Assets (Loading::Background: worker threads,
+                     Frames: in update) into a Cell, the collision meshes built there too; handed over nearest first
+                     within a budget per update (cells and triangles) -> CellEvent::Show / Hide / Failed
+  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes (a version-2
+                     file's meshes from their stored trees, not built)
+  CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
+                     the rest of the world are not touched (World::add / remove change no other body's results)
+  (GAME2 before wave 5, S31) Streamer::set_retry_failed(n): a cell that failed is read again n updates later while it
+                     stays in reach (a file that was not readable for a moment); Streamer::cell_mut and
+                     Cell::release_meshes: the CPU copy of a shown cell's meshes freed once a scene has them on the GPU
+
+  (GAME2 before wave 5, S33) a world baked anew while the game plays in it (worldstate.rs): Streamer::set_state (no file but the
+                     ones of the pack is taken), Streamer::replace_world(&change): the cells whose content changed are read
+                     again while the old ones stay; take_swapped() gives the ones whose new data has come, for the caller to
+                     put in the place of the old (CellColliders::swap, CellScene::swap), take_swap_failures() the ones whose
+                     new file could not be read: the old cell stays
+  (GAME2 foundation round, S35) Streamer::set_distance_by_content(true): a cell is as far as what is in it (the pack's bounds), not
+                     as its square: for cells whose content reaches beyond it, or small ones that hold a long street
+
+Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
+f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
+So a figure walks the same bits across cell borders and rebases as in one world that holds every cell at once
+(gametest's group cells).  Deterministic as the rest of lib/game; with Loading::Background only the update a cell
+becomes Ready in depends on the machine: a game keeps its simulation waiting while ready_around(p, r) is false.
+```
+
+```rust
+/// the drawing origin's step unless set (metres): the same as game_render3d's ORIGIN_STEP
+ORIGIN_STEP: f64 = 512.0
+```
+
+- **`struct Rebase`**
+  the drawing origin moved (Origin::update): what was relative to `from` is relative to `to` now (to - from is a
+  whole number of steps on each axis)
+  - `from: Vec3`
+  - `to: Vec3`
+
+- **`struct Origin`**
+  where the GPU's coordinates start (see the module header)
+
+**`impl Origin`**
+
+- **`fn new(step: f64) -> Origin`**
+  at the world's origin, moving in steps of `step` metres (at least 1; a power of two keeps every multiple exact)
+- **`fn at(&self) -> Vec3`**
+  where it is
+- **`fn step(&self) -> f64`**
+  its step
+- **`fn rebases(&self) -> u64`**
+  how often it moved
+- **`fn snap(&self, p: Vec3) -> Vec3`**
+  p rounded to the step on each axis
+- **`fn update(&mut self, eye: Vec3) -> Option<Rebase>`**
+  the eye this frame: once it is more than a step from the origin on an axis, the origin moves to the eye rounded to
+  the step -> the Rebase (as game_render3d's Bridge::follow decides for a render3d scene)
+- **`fn set(&mut self, p: Vec3) -> Rebase`**
+  move it to p rounded to the step (a teleport, a loaded game) -> the Rebase
+- **`fn relative(&self, p: Vec3) -> [f32; 3]`**
+  a world position as the GPU sees it: relative to the origin, in f32
+
+- **`struct CellBody`**
+  a static collider of a decoded cell: its shape (a mesh's tree built while decoding), where it is in the world, its
+  layers
+  - `shape: Shape`
+  - `iso: Iso`
+  - `layers: u32`
+
+- **`struct Cell`**
+  a decoded cell (the Asset of a cell file): its data (the colliders' raw data left out: they are `bodies`) and its
+  colliders ready for a physics::World
+  - `data: CellData`
+  - `bodies: Vec<CellBody>`
+  - `file_bytes: usize` -- the file's bytes
+
+**`impl Cell`**
+
+- **`fn build(data: CellData, file_bytes: usize) -> Result<Cell, FormatError>`**
+  a cell's data -> its bodies built (a mesh's tree, its edges as the file gives them), the raw collider data dropped
+- **`fn build_with_trees(mut data: CellData, trees: Vec<Option<TriMesh>>, file_bytes: usize) -> Result<Cell, FormatError>`**
+  (GAME2 round after wave 4) a cell's data and the meshes CellData::decode_with_trees made from the trees its file
+  stores (per collider; None or missing: built here as Cell::build does) -> its bodies, the raw collider data dropped.
+  A mesh from its tree is the one Cell::build makes, bit for bit, without building it (a compact cell's collision in
+  linear time)
+- **`fn memory_bytes(&self) -> usize`**
+  the bytes it holds in memory: its meshes' vectors and its colliders (a mesh's vertices, triangles and tree)
+- **`fn release_meshes(&mut self) -> usize`**
+  (GAME2 before wave 5, S31) the CPU copy of its meshes freed (once a scene has put them on the GPU: game_render3d's
+  CellScene::release_meshes): data.meshes becomes empty, the instances, the colliders (bodies) and the file's size stay
+  -> the bytes the meshes' vectors held.  A dense cell of game 2's town held about half of its memory in them (the other
+  half is its collision).  After this the cell cannot be put into a scene again from its data: a scene that needs its
+  meshes again (a new device) reads its file anew (CellScene does).  Its data's bounds() and counts() no longer see the
+  meshes; the pack's PackCell has both as the bake wrote them
+- **`fn take_meshes(&mut self) -> (Vec<CellMesh>, usize)`**
+  (S31) release_meshes without the freeing: the meshes taken out of the cell, for the caller to drop where it likes
+  (Streamer::release_meshes on a worker thread) -> them and the bytes their vectors hold
+- **`fn meshes_released(&self) -> bool`**
+  (S31) its meshes were freed (release_meshes): it has instances, but no meshes for them
+
+- **`struct StreamParams`**
+  how far around the focus points cells are kept and how fast they come (metres, per update)
+  - `load_radius: f64` -- a cell whose square comes within this of a focus point is loaded
+  - `unload_radius: f64` -- a loaded cell farther than this from every focus point is dropped (at least load_radius: in between a cell stays
+    as it is, so walking along a border does not load and drop the same cells again and again)
+  - `requests_per_update: u32` -- loads started per update, nearest first
+  - `shows_per_update: u32` -- cells handed over per update (Show), nearest first; at least one when one is ready
+  - `show_triangles: u64` -- and the triangles they may bring (their instances' and colliders'): the next cell waits for the next update once
+    this is reached (the first always goes)
+
+- **`enum CellState`**
+  where a cell of the streamer is
+  - `Loading` -- its file is read and decoded
+  - `Ready` -- decoded, waiting to be handed over
+  - `Live` -- handed over (Show): its colliders and instances belong in the world
+  - `Failed` -- not read or not decoded (Failed): it stays so until it is dropped
+
+- **`enum CellEvent`**
+  what an update asks of the caller
+  - `Show(CellId)` -- the cell is ready: put its colliders into the physics world and its instances into the scene (Streamer::cell)
+  - `Hide(CellId)` -- the cell goes: take them out (its data may be gone after the next update)
+  - `Failed(CellId, String)` -- the cell's file could not be read or decoded
+
+- **`struct StreamStats`**
+  what a streamer did so far and holds now
+  - `loading: u32`
+  - `ready: u32`
+  - `live: u32`
+  - `failed: u32`
+  - `requested: u64` -- loads started, cells shown, hidden, failed so far
+  - `shown: u64`
+  - `hidden: u64`
+  - `failures: u64`
+  - `bytes_read: u64` -- the bytes of the cell files decoded so far
+
+- **`struct Streamer`**
+  the cells of a world around focus points (see the module header)
+
+**`impl Streamer`**
+
+- **`fn new(pack: &Pack, base: &str, params: StreamParams, mode: Loading) -> Streamer`**
+  the cells of `pack`, whose files lie in `base` (a folder of the VFS: app://, data://, mem://, a path; cells/X_Z.cell
+  beside the pack), decoded as `mode` says
+- **`fn set_distance_by_content(&mut self, on: bool)`**
+  (GAME2 foundation round, S35) how far a cell is: false, the default, the distance to its square; true, the distance to the box
+  around what is in it (PackCell::bounds, horizontally; an empty cell: its square).  A cell that owns whole parts by their
+  middles reaches beyond its square (a street of 100 m in a piece of 32): by its square it would come too late
+- **`fn distance_sq(&self, id: CellId, p: Vec3) -> f64`**
+  the squared horizontal distance from a point to a cell the pack lists (set_distance_by_content)
+- **`fn set_state(&mut self, state: &WorldState)`**
+  (GAME2 before wave 5, S33) the files this pack's cells have: a file that is another one (a bake is writing the world anew)
+  is refused as one that cannot be read, so no cell with the numbers of another pack comes in (with set_retry_failed it
+  is tried again)
+- **`fn replace_world(&mut self, change: &WorldChange)`**
+  (GAME2 before wave 5, S33) The world was baked anew (worldstate::WorldChange): its new pack from now on.
+  ```text
+  * a cell whose content changed is read again: one that is live stays as it is until its new data has come
+    (take_swapped), one that is not live yet comes in with the new data only
+  * a cell the new pack has no more goes with the next update (Hide)
+  * every other cell stays: its instances' materials take the new pack's numbers (CellData::instances; its file is
+    read again only if it was being read just now)
+  ```
+  The caller puts CellScene::replace_world beside it
+- **`fn take_swapped(&mut self) -> Vec<CellId>`**
+  (S33) the live cells whose new data has come since the last call (replace_world), nearest first and at most
+  shows_per_update of them: cell() gives the new data now; the caller takes the old one out of its physics and puts the new
+  one in at once (CellColliders::swap), so nothing stands over a hole, and tells its scene (CellScene::swap).  Call it
+  after every update
+- **`fn take_swap_failures(&mut self) -> Vec<(CellId, String)>`**
+  (S33) the live cells whose new file could not be read or decoded since the last call, and why: the old cell stays
+  (with set_retry_failed the file is tried again)
+- **`fn is_swapping(&self, id: CellId) -> bool`**
+  (S33) a live cell waits for its new data (read, or given by a coming take_swapped): what cell() gives may be either, so
+  a scene that starts anew now leaves it out until it is swapped
+- **`fn set_retry_failed(&mut self, updates: u32)`**
+  (GAME2 before wave 5, S31) a cell that failed (its file not readable now, its decode refused) is read again `updates`
+  updates after its failure while it stays within reach, and reports Failed again when that fails too; 0, the default:
+  as before, it stays failed until it is dropped.  A failure can pass: plat::read_file gives None when the memory for
+  the file is not there at the moment (a probe reservation; a dense cell of game 2's town is a file of 20 MB), or the
+  file is held by another program; a flight over the town then lost every dense cell for the whole of its pass
+  (docs/GAME2.md, "Vor Welle 5: die ganze Stadt")
+- **`fn grid(&self) -> &Grid`**
+- **`fn params(&self) -> &StreamParams`**
+- **`fn set_params(&mut self, p: StreamParams)`**
+  change the radii and budgets (they act from the next update)
+- **`fn set_drop_off_thread(&mut self, on: bool)`**
+  (GAME2 before wave 5) with Background loading, a dropped cell's data (its meshes and colliders, up to 300 MB for a
+  dense cell of game 2's town) is freed on a worker thread, not in the update that drops it (Assets::set_drop_off_thread;
+  false, the default: in update)
+- **`fn is_listed(&self, id: CellId) -> bool`**
+  whether the pack lists a cell
+- **`fn update(&mut self, foci: &[Vec3]) -> Vec<CellEvent>`**
+  once a frame (or a tick): drop what is beyond unload_radius of every focus point, start loads within load_radius,
+  take decodes that finished, hand over what is ready within the budget -> what the caller must do, in this order
+- **`fn cell(&self, id: CellId) -> Option<&Cell>`**
+  a decoded cell (Ready or Live)
+- **`fn cell_mut(&mut self, id: CellId) -> Option<&mut Cell>`**
+  (GAME2 before wave 5, S31) a decoded cell to change in place (Cell::release_meshes once a scene has its meshes)
+- **`fn release_meshes(&mut self, id: CellId) -> usize`**
+  (S31) Cell::release_meshes of a held cell, its vectors freed on a worker thread when set_drop_off_thread is on (with
+  Background loading), else here -> the bytes freed (0: not held).  A dense cell of game 2's town with its levels of
+  detail has some 200 MB of meshes: freeing them in the frame that put it into the scene took 50 to 100 ms
+- **`fn state(&self, id: CellId) -> Option<CellState>`**
+  where a cell is (None: not held)
+- **`fn live(&self) -> Vec<CellId>`**
+  the cells handed over, by id
+- **`fn ready_around(&self, p: Vec3, r: f64) -> bool`**
+  every cell the pack lists within r of p is live: the figure at p has its ground and walls (a game holds its
+  simulation while this is false, a loading screen; a cell that failed keeps it false)
+- **`fn stats(&self) -> StreamStats`**
+  what it holds now and did so far
+- **`fn wait_loaded(&mut self, timeout_us: u64) -> bool`**
+  Background: wait until no cell is loading (at most timeout_us; tests, a loading screen) -> none is.  The cells
+  that became ready meanwhile are handed over by the next updates as usual
+- **`fn assets(&self) -> &Assets<Cell>`**
+  the asset store of the cells (its stats: what is decoded and held)
+- **`fn asset_of(&self, id: CellId) -> Option<AssetId>`**
+  the id of a cell's asset (None: not held)
+
+- **`trait StaticBodies`**
+  where a cell's colliders go: a physics::World (the queries, the character controller) or a physics::Simulation (rigid
+  bodies: a collider becomes a fixed body there)
+  - `fn add_static(&mut self, shape: Shape, iso: Iso, layers: u32, user: u64) -> Option<BodyId>`
+    a static body -> its id (None: refused)
+  - `fn remove_static(&mut self, id: BodyId) -> bool`
+    a body out again -> it was there
+
+- **`struct CellColliders`**
+  the colliders of the shown cells in a physics::World or Simulation (see the module header)
+
+**`impl CellColliders`**
+
+- **`fn new() -> CellColliders`**
+- **`fn add(&mut self, id: CellId, cell: &Cell, world: &mut dyn StaticBodies) -> usize`**
+  a cell's colliders into the world (static bodies at their place, in their layers, the cell's key as their user
+  value) -> how many; a cell already in is left as it is (0)
+- **`fn remove(&mut self, id: CellId, world: &mut dyn StaticBodies) -> usize`**
+  a cell's colliders out of the world -> how many went
+- **`fn swap(&mut self, id: CellId, cell: &Cell, world: &mut dyn StaticBodies) -> usize`**
+  (GAME2 before wave 5, S33) a cell whose data was read anew (Streamer::take_swapped): its old colliders out and its new ones in,
+  in one step, so nothing on them is without ground in between -> how many are in.  A cell that was not in stays out (0)
+- **`fn bodies(&self, id: CellId) -> &[BodyId]`**
+  the bodies of a cell in the world
+- **`fn cells(&self) -> Vec<CellId>`**
+  the cells whose colliders are in, by id
+- **`fn apply(&mut self, ev: &CellEvent, streamer: &Streamer, world: &mut dyn StaticBodies) -> usize`**
+  a Show or Hide of the streamer applied to the world (Failed: nothing) -> bodies added or removed
+
+### `game/src/cutscene.rs`
+
+Source: [`lib/game/src/cutscene.rs`](../lib/game/src/cutscene.rs)
+
+```text
+cutscene -- timelines for cutscenes: tracks keyed by tick, sampled at the tick rate, skippable (docs/GAMECORE.md
+"Zwischensequenzen")
+
+  file   := "timeline" NAME { line }                       one statement per line, in any order after the first
+  line   := "rate" N                                       ticks per second (default 60: FixedTick's)
+          | "length" N                                     the last tick (default: where the last track ends)
+          | "figure" NAME                                  a figure the timeline moves (paths name declared ones)
+          | "camera" TICK "eye" X Y Z "target" X Y Z [ "fov" DEG ] [ "ease" EASE ] [ "curve" ]
+                                                           a camera key: eye, the point looked at, the vertical
+                                                           field of view (default the key before's, else 60); ease
+                                                           and curve shape the way from the key before to this one
+          | "bars" TICK AMOUNT [ "ease" EASE ]              letterbox bars: 0 none, 1 full (the app's height)
+          | "text" TICK DURATION TEXT [ "speaker" NAME ]    a subtitle shown for DURATION ticks
+          | "path" FIGURE TICK                              a figure's walk from TICK over the points that follow
+          | "point" X Y Z [ "speed" M/S ] [ "wait" TICKS ]    a point of the last path: the figure waits there, then
+                                                           walks to the next point at the speed (default the
+                                                           point's before, else 1.4 m/s)
+          | "at" TICK "do" EFFECTS                          effects at a tick (story::Effects; play, event for the app)
+  EASE   := linear | in | out | inout      u, u², u (2 - u), u² (3 - 2u) of the fraction u of the way; camera
+                                           keys default to inout (the camera starts and stops softly at a key;
+                                           linear keys let it pass), bars to linear
+
+Between two camera keys eye and target move on the straight line, or with "curve" on a Catmull-Rom spline through
+the keys around them (the end keys doubled), both at the eased fraction; the fov follows it linearly.  Before
+the first key the first holds, after the last the last.  Paths give targets for the app's animation (where the
+figure should be, its heading as a yaw, its speed, whether it walks, waits or has arrived), not poses.
+
+  Timeline::parse, problems(&Known): keys out of order or at one tick, things past an explicit length, paths of
+                 undeclared figures or overlapping each other, unknown items, quests, timelines in the effects
+  sample(tick) -> Frame { camera, bars, texts, figures }: a pure function of the tick (+ - * /, physics' sqrt
+                 and atan2: the same bits everywhere)
+  TimelinePlayer { tick, fired, finished }: tick(&tl, &mut story) runs the effects due and returns the tick to
+                 sample; skip runs every effect not run yet (each exactly once) and stands at the end: the same state
+                 as playing to the end.  Plain data (write / read)
+```
+
+```rust
+/// ticks per second unless set
+DEFAULT_RATE: u32 = 60
+/// a figure's speed unless set (m/s)
+WALK_SPEED: f64 = 1.4
+/// the field of view unless set (degrees)
+DEFAULT_FOV: f64 = 60.0
+/// the most ticks a timeline may have
+MAX_TICK: u32 = 100_000_000
+```
+
+- **`enum Ease`**
+  how a way between two keys is timed
+  - `Linear`
+  - `In`
+  - `Out`
+  - `InOut`
+
+- **`fn ease(e: Ease, u: f64) -> f64`**
+  the eased fraction of u (0..=1)
+
+- **`fn catmull_rom(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, s: f64) -> Vec3`**
+  a point of a uniform Catmull-Rom spline between p1 (s 0) and p2 (s 1)
+
+- **`struct CameraKey`**
+  a key of the camera track: where the camera is at a tick and how it gets there from the key before
+  - `tick: u32`
+  - `eye: Vec3`
+  - `target: Vec3`
+  - `fov: f64`
+  - `ease: Ease`
+  - `curve: bool`
+  - `line: u32`
+
+- **`struct BarKey`**
+  a key of the letterbox bars
+  - `tick: u32`
+  - `amount: f64`
+  - `ease: Ease`
+  - `line: u32`
+
+- **`struct Cue`**
+  a subtitle
+  - `start: u32`
+  - `duration: u32`
+  - `text: Text`
+  - `speaker: Option<String>`
+  - `line: u32`
+
+- **`struct Waypoint`**
+  a point of a figure's path
+  - `pos: Vec3`
+  - `speed: f64` -- m/s on the way to the next point
+  - `wait: u32` -- ticks to wait here first
+
+- **`struct Path`**
+  a figure's walk
+  - `figure: String`
+  - `start: u32`
+  - `points: Vec<Waypoint>`
+  - `durations: Vec<f64>` -- ticks of each way (point i to i + 1)
+  - `line: u32`
+
+**`impl Path`**
+
+- **`fn end(&self) -> f64`**
+  the tick it arrives (a fraction)
+
+- **`struct TimelineEvent`**
+  effects at a tick
+  - `tick: u32`
+  - `effects: Effects`
+  - `line: u32`
+
+- **`struct Timeline`**
+  a timeline
+  - `id: String`
+  - `rate: u32`
+  - `length: u32` -- the last tick
+  - `explicit_length: bool` -- length came from the file
+  - `figures: Vec<String>`
+  - `camera: Vec<CameraKey>`
+  - `bars: Vec<BarKey>`
+  - `texts: Vec<Cue>`
+  - `paths: Vec<Path>`
+  - `events: Vec<TimelineEvent>` -- in the order of their ticks (one tick: the file's order)
+
+- **`struct CameraShot`**
+  where the camera is at a tick
+  - `eye: Vec3`
+  - `target: Vec3`
+  - `fov: f64` -- vertical field of view in degrees
+
+**`impl CameraShot`**
+
+- **`fn view(&self) -> Option<View>`**
+  the View (Y up); None when eye and target coincide
+
+- **`enum Walk`**
+  what a figure does at a tick
+  - `Before` -- its path has not begun: at the first point
+  - `Walking`
+  - `Waiting`
+  - `Arrived` -- at the last point
+
+- **`struct FigureTarget<'a>`**
+  where a figure should be at a tick (a target for the app's animation)
+  - `figure: &'a str`
+  - `pos: Vec3`
+  - `heading: f64` -- the yaw it faces (0 along -Z, positive to the left, as camera::basis)
+  - `speed: f64` -- m/s (0 unless walking)
+  - `walk: Walk`
+
+- **`struct Frame<'a>`**
+  a timeline at a tick
+  - `tick: u32`
+  - `camera: Option<CameraShot>` -- None without camera keys
+  - `bars: f64` -- letterbox bars 0..=1
+  - `texts: Vec<&'a Cue>` -- the subtitles shown, in the file's order
+  - `figures: Vec<FigureTarget<'a>>` -- one per path that has a figure at this tick: the path that began last before it (or the first, before all)
+
+**`impl Timeline`**
+
+- **`fn parse(src: &str) -> Result<Timeline, ParseError>`**
+  a timeline from its file
+- **`fn problems(&self, known: &Known) -> Vec<Problem>`**
+  what is wrong with the timeline as content (empty: nothing found)
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+- **`fn camera_at(&self, tick: u32) -> Option<CameraShot>`**
+  the camera at a tick
+- **`fn bars_at(&self, tick: u32) -> f64`**
+  the letterbox bars at a tick (0 without keys)
+- **`fn path_at<'a>(&'a self, p: &'a Path, tick: u32) -> FigureTarget<'a>`**
+  where a path's figure should be at a tick
+- **`fn sample(&self, tick: u32) -> Frame<'_>`**
+  everything at a tick
+
+- **`struct TimelinePlayer`**
+  plays a timeline: plain data
+  - `tick: u32` -- the next tick
+  - `fired: u32` -- events run so far (in the timeline's order)
+  - `finished: bool`
+
+**`impl TimelinePlayer`**
+
+- **`fn new() -> TimelinePlayer`**
+  at tick 0, nothing run
+- **`fn tick(&mut self, tl: &Timeline, story: &mut Story) -> Option<u32>`**
+  run the effects due at the next tick and return that tick to sample, then move on; None after the last
+  (the last tick also runs effects placed after the length)
+- **`fn skip(&mut self, tl: &Timeline, story: &mut Story) -> u32`**
+  to the end: every effect not run yet runs now, once, in order; returns the last tick (sample it for the end
+  state)
+- **`fn write(&self, w: &mut Writer)`**
+  as bytes (a save in the middle of a cutscene)
+- **`fn read(r: &mut Reader<'_>) -> Result<TimelinePlayer, SaveError>`**
+  from bytes of write
 
 ### `game/src/input.rs`
 
@@ -79771,6 +86780,114 @@ PAD_DIR_RELEASE: f64 = 0.4
   the game does not play starts pad play and fires nothing, nor does its release; the active pad gone
   during pad play pauses.  Call it once a frame, before reading the actions, also without pads (an
   empty slice lets the active pad go)
+
+### `game/src/interact.rs`
+
+Source: [`lib/game/src/interact.rs`](../lib/game/src/interact.rs)
+
+```text
+interact -- using things: what lies under the gaze within reach, the hint for the UI, the press as an event
+(docs/GAMECORE.md "Benutzen")
+
+  Usable (a component)   a shape in the entity's frame (its Pose: position and rotation, no scale; without a
+                         Pose in the world's frame): a sphere (a point is a small one) or a box; reach (metres from
+                         the Gaze's `from`), a prompt (a text id: the app draws the hint), an action id (what a
+                         press means to the app), enabled, priority, the body of its own collider (that does not
+                         hide it)
+  Gaze { view, from, distance }   the ray: from the camera's eye along its forward up to `distance`; reach is
+                         measured from `from` (the eye in first person, the figure's head in third person: the
+                         camera may be metres behind)
+  pick(world, gaze, blockers) -> Option<UseTarget>   every enabled Usable the ray enters (t: metres along the
+                         ray) within the gaze's distance and its own reach, not hidden by a body of the physics
+                         World that the ray hits more than SKIN before it (the filter's layers; the Usable's own
+                         body never hides it); of those the highest priority, then the nearest along the ray, then
+                         the lowest entity index: the same pick on every target
+  UseTarget              the entity, its Usable (prompt, action), where the ray enters it, the shape's centre in
+                         the world (where a hint goes), the distances; press() -> UseEvent { entity, action }
+
+Only + - * / and lib/physics' square root: the same bits everywhere.
+```
+
+```rust
+/// reach unless set: 2 m
+DEFAULT_REACH: f64 = 2.0
+/// how far a gaze looks unless set: 50 m
+DEFAULT_GAZE: f64 = 50.0
+/// a body the ray hits up to this much (metres) before the shape does not hide it (the shape's own surface)
+SKIN: f64 = 1e-3
+```
+
+- **`enum UseShape`**
+  the shape a Usable is used by, in the entity's frame
+  - `Sphere { center: Vec3, radius: f64 }` -- a ball (a point: a small radius)
+  - `Box { center: Vec3, half: Vec3 }` -- a box along the entity's axes
+
+- **`struct Usable`**
+  a thing that can be used: a component
+  - `shape: UseShape`
+  - `reach: f64` -- metres from the gaze's `from` to where the ray enters the shape
+  - `prompt: String` -- the text id of the hint ("Tür öffnen" or a key: the app draws it)
+  - `action: String` -- what a press means (the app decides what it does)
+  - `enabled: bool`
+  - `priority: i32` -- the higher wins when the ray enters several
+  - `body: Option<BodyId>` -- its own collider in the physics World: never hides it
+
+**`impl Usable`**
+
+- **`fn sphere(center: Vec3, radius: f64, prompt: &str, action: &str) -> Usable`**
+  a ball, enabled, reach DEFAULT_REACH, priority 0
+- **`fn boxed(center: Vec3, half: Vec3, prompt: &str, action: &str) -> Usable`**
+  a box, enabled, reach DEFAULT_REACH, priority 0
+- **`fn with_reach(mut self, reach: f64) -> Usable`**
+  another reach (metres)
+- **`fn with_priority(mut self, priority: i32) -> Usable`**
+  another priority (the higher wins)
+- **`fn with_body(mut self, body: BodyId) -> Usable`**
+  its own collider: never hides it
+
+- **`struct Gaze`**
+  where the gaze goes and where reach is measured from
+  - `view: View` -- the ray: view.eye along view.forward (a unit vector)
+  - `from: Vec3` -- where reach is measured from
+  - `distance: f64` -- how far the ray goes
+
+**`impl Gaze`**
+
+- **`fn first_person(view: View) -> Gaze`**
+  first person: reach from the eye, DEFAULT_GAZE
+- **`fn third_person(view: View, from: Vec3) -> Gaze`**
+  third person: the camera's ray, reach from the figure's `from`
+
+- **`struct UseTarget<'a>`**
+  what the gaze picked
+  - `entity: Entity`
+  - `usable: &'a Usable`
+  - `point: Vec3` -- where the ray enters the shape
+  - `t: f64` -- metres along the ray
+  - `distance: f64` -- metres from the gaze's `from` to the point
+  - `anchor: Vec3` -- the shape's centre in the world: where a hint goes
+
+- **`struct UseEvent`**
+  a press on a target
+  - `entity: Entity`
+  - `action: String`
+
+**`impl UseTarget<'_>`**
+
+- **`fn prompt(&self) -> &str`**
+  the text id of the hint
+- **`fn press(&self) -> UseEvent`**
+  a press on it
+
+- **`fn ray_sphere(o: Vec3, d: Vec3, c: Vec3, r: f64) -> Option<f64>`**
+  where the ray o + d t (d a unit vector) enters the ball, t >= 0 (0 when o is inside)
+
+- **`fn ray_box(o: Vec3, d: Vec3, c: Vec3, h: Vec3, q: Quat) -> Option<f64>`**
+  where the ray o + d t enters the box (centre c, half extents h, turned by q), t >= 0 (0 when o is inside)
+
+- **`fn pick<'w>(world: &'w World, gaze: &Gaze, blockers: Option<(&PhysicsWorld, &Filter)>) -> Option<UseTarget<'w>>`**
+  what the gaze picks (see the module's comment); `blockers`: the physics World and the filter of the bodies that
+  hide things (exclude the figure's own capsule)
 
 ### `game/src/net/arena.rs`
 
@@ -81512,6 +88629,213 @@ correctly rounded square root of lib/physics: the same bits on every target.
   the state a frame shows at alpha (FixedTick::alpha: 0 at the start of the tick, towards 1 at its
   end): prev.lerp(now, alpha)
 
+### `game/src/save.rs`
+
+Source: [`lib/game/src/save.rs`](../lib/game/src/save.rs)
+
+```text
+save -- a saved game as bytes: a versioned container with a header, sections and a checksum; the library makes
+and checks the bytes, the app writes and reads the file (plat::write_file, data://)
+
+  layout (little-endian)
+    0   4  magic "JFSV"
+    4   2  FORMAT (1): the container's layout
+    6   2  0 (reserved)
+    8   4  the app's tag (four bytes of its choice: a save of another game is refused)
+    12  4  the app's data version (migrate raises an older one step by step)
+    16  4  the number of sections
+    20  4  the length of the whole file, checksum included
+    24     sections: tag (4), version (2), 0 (2), length (4), the bytes
+    end-4  CRC-32 (IEEE, as zlib) of everything before it
+
+  SaveBuilder::new(app, version).section(tag, version, |w| ..).finish() -> bytes; the same state gives the same
+                 bytes (nothing of a clock or an address goes in)
+  SaveFile::parse(bytes, app) -> the version and the sections, or SaveError: refused when short, the magic, the
+                 layout, the app, the length (cut off or grown), the checksum or the section table does not fit;
+                 never a panic, whatever the bytes.  migrate(current, step) raises an older version, refuses a newer
+  Writer, Reader the primitives of a section (u8 .. u64, i64, f64 as its bits, bool, str); a Reader refuses what
+                 runs past its end, a count larger than the bytes left could hold, strings that are not UTF-8
+  SaveId         a component: an entity's name in saves, stable across runs (the content gives it).  write_ids /
+                 write_column::<T: Persist> save the World's entities with a SaveId and their components in the
+                 order of the ids; read_ids / read_column parse (nothing changes yet); apply_ids / apply_column put
+                 them into a world: an entity whose SaveId is not in the save goes, one that is missing is spawned,
+                 a component without a record is removed.  Pose is Persist (its now; prev = now after loading)
+
+The story's state is a section (story::STATE_TAG); the app adds its own sections and chooses the components.
+```
+
+```rust
+/// the magic of a save
+MAGIC: [u8; 4] = *b"JFSV"
+/// the container's layout
+FORMAT: u16 = 1
+/// bytes of the header
+HEADER: usize = 24
+/// bytes of a section's head
+SECTION_HEAD: usize = 12
+```
+
+- **`enum SaveError`**
+  why bytes were refused
+  - `TooShort` -- shorter than a header and a checksum
+  - `BadMagic` -- not "JFSV"
+  - `Format(u16)` -- a container layout this library does not read
+  - `OtherApp([u8; 4])` -- a save of another app (its tag)
+  - `Length { header: u32, actual: usize }` -- the length in the header is not the length of the bytes (cut off, or something grew)
+  - `Checksum` -- the checksum does not match: the bytes changed
+  - `TooNew { version: u32, current: u32 }` -- the app's data is newer than this program reads
+  - `Malformed { section: [u8; 4], at: usize, what: &'static str }` -- a section (or the section table: tag 0000) does not read as it should
+  - `Missing([u8; 4])` -- a section the reader needs is not there
+  - `Migration(String)` -- a migration step failed or did not raise the version
+
+- **`fn crc32(data: &[u8]) -> u32`**
+  CRC-32 (IEEE 802.3, reflected, as zlib and PNG): "123456789" -> 0xcbf43926
+
+- **`struct Writer`**
+  the bytes of a section
+  - `buf: Vec<u8>`
+
+**`impl Writer`**
+
+- **`fn new() -> Writer`**
+  no bytes yet
+- **`fn u8(&mut self, v: u8)`**
+  one byte
+- **`fn u16(&mut self, v: u16)`**
+  two bytes, little-endian
+- **`fn u32(&mut self, v: u32)`**
+  four bytes, little-endian
+- **`fn u64(&mut self, v: u64)`**
+  eight bytes, little-endian
+- **`fn i64(&mut self, v: i64)`**
+  eight bytes, little-endian, two's complement
+- **`fn f64(&mut self, v: f64)`**
+  its bits: exact
+- **`fn bool(&mut self, v: bool)`**
+  0 or 1
+- **`fn str(&mut self, s: &str)`**
+  the length (u32) and the UTF-8 bytes
+- **`fn bytes(&mut self, b: &[u8])`**
+  the length (u32) and the bytes
+- **`fn vec3(&mut self, v: Vec3)`**
+  x, y, z as f64
+
+- **`struct Reader<'a>`**
+  reads a section's bytes; refuses what does not fit, never panics
+
+**`impl<'a> Reader<'a>`**
+
+- **`fn new(data: &'a [u8], tag: [u8; 4]) -> Reader<'a>`**
+  the bytes of a section with this tag (for messages)
+- **`fn pos(&self) -> usize`**
+  where it reads
+- **`fn left(&self) -> usize`**
+  bytes left
+- **`fn malformed(&self, what: &'static str) -> SaveError`**
+  an error at the current place
+- **`fn u8(&mut self) -> Result<u8, SaveError>`**
+  one byte
+- **`fn u16(&mut self) -> Result<u16, SaveError>`**
+  two bytes, little-endian
+- **`fn u32(&mut self) -> Result<u32, SaveError>`**
+  four bytes, little-endian
+- **`fn u64(&mut self) -> Result<u64, SaveError>`**
+  eight bytes, little-endian
+- **`fn i64(&mut self) -> Result<i64, SaveError>`**
+  eight bytes, little-endian, two's complement
+- **`fn f64(&mut self) -> Result<f64, SaveError>`**
+  an f64 from its bits (any, also NaN: see finite)
+- **`fn finite(&mut self) -> Result<f64, SaveError>`**
+  a finite f64
+- **`fn bool(&mut self) -> Result<bool, SaveError>`**
+  0 or 1, else refused
+- **`fn string(&mut self) -> Result<String, SaveError>`**
+  a string of str()
+- **`fn bytes(&mut self) -> Result<&'a [u8], SaveError>`**
+  bytes of bytes()
+- **`fn vec3(&mut self) -> Result<Vec3, SaveError>`**
+  three finite f64
+- **`fn count(&mut self, min_bytes: usize) -> Result<usize, SaveError>`**
+  a count (u32) of things of at least `min_bytes` each: refused when the bytes left cannot hold them
+- **`fn end(&self) -> Result<(), SaveError>`**
+  everything read
+
+- **`struct Section`**
+  a section of a save
+  - `tag: [u8; 4]`
+  - `version: u16` -- the layout of its bytes (the writer's choice)
+  - `data: Vec<u8>`
+
+**`impl Section`**
+
+- **`fn reader(&self) -> Reader<'_>`**
+  a Reader over its bytes
+
+- **`struct SaveBuilder`**
+  makes the bytes of a save
+
+**`impl SaveBuilder`**
+
+- **`fn new(app: [u8; 4], version: u32) -> SaveBuilder`**
+  a save of the app with this tag, its data at this version
+- **`fn section(&mut self, tag: [u8; 4], version: u16, write: impl FnOnce(&mut Writer)) -> &mut SaveBuilder`**
+  a section, its bytes from `write`.  Panics when the tag is there already (a mistake of the program)
+- **`fn put(&mut self, s: Section) -> &mut SaveBuilder`**
+  a section made elsewhere.  Panics when the tag is there already
+- **`fn finish(&self) -> Vec<u8>`**
+  the bytes
+
+- **`struct SaveFile`**
+  a save read back: the app's data version and the sections in their order
+  - `app: [u8; 4]`
+  - `version: u32`
+  - `sections: Vec<Section>`
+
+**`impl SaveFile`**
+
+- **`fn parse(bytes: &[u8], app: [u8; 4]) -> Result<SaveFile, SaveError>`**
+  check and split the bytes of a save of the app `app`
+- **`fn section(&self, tag: [u8; 4]) -> Option<&Section>`**
+  the section with this tag
+- **`fn need(&self, tag: [u8; 4]) -> Result<&Section, SaveError>`**
+  the section with this tag, or SaveError::Missing
+- **`fn section_mut(&mut self, tag: [u8; 4]) -> Option<&mut Section>`**
+  the section with this tag to change (a migration)
+- **`fn migrate(&mut self, current: u32, step: &mut dyn FnMut(&mut SaveFile) -> Result<(), SaveError>) -> Result<(), SaveError>`**
+  bring an older save to `current`: `step` is called while the version is older and must raise it (each call
+  one version, say); a newer save is refused (TooNew)
+- **`fn to_bytes(&self) -> Vec<u8>`**
+  the bytes again (the same as the save's when nothing changed)
+
+- **`struct SaveId(pub u64)`**
+  an entity's name in saves: stable across runs (the content or the game gives it, not the World)
+
+- **`trait Persist: Sized + 'static`**
+  a component a save can carry
+  - `fn write(&self, w: &mut Writer)`
+    the value as bytes
+  - `fn read(r: &mut Reader<'_>) -> Result<Self, SaveError>`
+    the value from bytes of write (refuse what does not fit, never panic)
+
+- **`fn write_ids(world: &World, w: &mut Writer)`**
+  the SaveIds of the world's entities, ascending
+
+- **`fn write_column<T: Persist>(world: &World, w: &mut Writer)`**
+  the component T of every entity with a SaveId, in the order of the ids
+
+- **`fn read_ids(r: &mut Reader<'_>) -> Result<Vec<SaveId>, SaveError>`**
+  the ids of write_ids (strictly ascending, else refused)
+
+- **`fn read_column<T: Persist>(r: &mut Reader<'_>) -> Result<Vec<(SaveId, T)>, SaveError>`**
+  the records of write_column::&lt;T> (ids strictly ascending)
+
+- **`fn apply_ids(world: &mut World, ids: &[SaveId]) -> Vec<(SaveId, Entity)>`**
+  make the world's named entities those of the save: an entity whose SaveId is not in `ids` is despawned, an id
+  without an entity gets a new one (with its SaveId).  Returns the ids with their entities, ascending
+
+- **`fn apply_column<T: 'static>(world: &mut World, map: &[(SaveId, Entity)], values: Vec<(SaveId, T)>)`**
+  put the records of read_column::&lt;T> on the entities of apply_ids; a mapped entity without a record loses its T
+
 ### `game/src/sparse.rs`
 
 Source: [`lib/game/src/sparse.rs`](../lib/game/src/sparse.rs)
@@ -81609,6 +88933,685 @@ gone ones.
   history that ends with the same entities (versions are kept)
 - **`fn index_bytes(&self) -> usize`**
   the bytes of the sparse index's pages (a measure for tests)
+
+### `game/src/story/mod.rs`
+
+Source: [`lib/game/src/story/mod.rs`](../lib/game/src/story/mod.rs)
+
+```text
+story -- the game systems of a story: flags, counters, money, an inventory and quests as plain data, conditions
+and effects over them, dialogs and quests from text files (docs/GAMECORE.md "Spielsysteme")
+
+  Story          the content's definitions (ItemDefs, QuestDefs) and the State; apply(&Effects) all or nothing,
+                 update() (the quests' conditions), journal(), take_events(); implements Facts
+  State          flags (a sorted set), counters (a sorted map, 0 unless set), the Wallet, the Inventory, the
+                 quests' progress (a sorted map) and the counter of started quests: plain data in a stable order,
+                 written and read by Story::write_state / read_state (a section of a save, save.rs)
+  Facts          what a condition asks; Story answers it, an app may answer it itself
+  Cond, Effects  conditions and effect lists (cond.rs, effect.rs); Dialog and DialogRunner (dialog.rs); quests
+                 (quest.rs); Wallet (money.rs); ItemDefs, Inventory (items.rs); the lexer, ParseError, Text, Problem
+                 (text.rs)
+  Known          what the content defines, for the validation of dialogs and timelines (unknown items, quests,
+                 steps, timelines)
+
+Deterministic like the rest of lib/game: ordered containers only, integers for money and counts, quests in the
+order of their file, events in the order things happened.  Nothing reads a clock.
+```
+
+- **`trait Facts`**
+  what a condition asks about a story
+  - `fn flag(&self, name: &str) -> bool`
+    is the flag set
+  - `fn counter(&self, name: &str) -> i64`
+    a counter (0 unless set)
+  - `fn money(&self) -> i64`
+    the money's balance in the smallest unit
+  - `fn items(&self, item: &str) -> i64`
+    how many of the item the inventory holds
+  - `fn quest(&self, quest: &str) -> QuestState`
+    the state of a quest
+  - `fn quest_at(&self, quest: &str, step: &str) -> bool`
+    is the quest active at the step of that name
+
+- **`struct State`**
+  the state of a story: plain data in a stable order
+  - `flags: BTreeSet<String>`
+  - `counters: BTreeMap<String, i64>`
+  - `wallet: Wallet`
+  - `inventory: Inventory`
+  - `quests: BTreeMap<String, QuestProgress>`
+  - `started: u32` -- quests started so far (the next one's order)
+
+- **`enum StoryEvent`**
+  what happened to a story, in order (Story::take_events)
+  - `Flag { name: String, on: bool }` -- a flag changed
+  - `Counter { name: String, value: i64 }` -- a counter changed
+  - `Money { from: i64, to: i64 }` -- the balance changed
+  - `Items { item: String, from: u32, to: u32 }` -- the count of an item changed
+  - `QuestStarted(String)`
+  - `QuestStep { quest: String, step: u32 }` -- the quest is at a new step (index from 0)
+  - `QuestDone(String)`
+  - `QuestFailed(String)`
+  - `Play(String)` -- the effect play: a timeline for the app
+  - `Event(String)` -- the effect event: the app's own
+  - `Refused(EffectError)` -- effects that were refused as a whole (a dialog's do, a timeline's at)
+  - `Blocked { quest: String, error: EffectError }` -- a quest's step is done but its effects were refused (no room for the reward); update tries again
+
+- **`enum EffectErrorKind`**
+  why an effect was refused
+  - `NotEnoughMoney(NotEnoughMoney)`
+  - `Inventory(InventoryError)`
+  - `UnknownQuest(String)`
+  - `QuestNotActive(String)` -- advance, finish and fail need an active quest
+  - `TooDeep` -- quests that start or finish each other deeper than 16 times
+
+- **`struct EffectError`**
+  an effect refused: which of the list (index from 0) and why; nothing of the list was applied
+  - `index: usize`
+  - `effect: Effect`
+  - `kind: EffectErrorKind`
+
+- **`struct JournalEntry<'a>`**
+  a quest in the journal
+  - `quest: &'a str`
+  - `title: &'a Text`
+  - `state: QuestState`
+  - `current: Option<&'a Text>` -- the current step's text while the quest is active
+  - `done: Vec<&'a Text>` -- the texts of the steps behind it (all for a done quest)
+
+```rust
+/// the section of a save that holds a story's state
+STATE_TAG: [u8; 4] = *b"STRY"
+/// the layout of that section
+STATE_VERSION: u16 = 1
+```
+
+- **`struct Story`**
+  the definitions of the content and the state of a story
+  - `items: ItemDefs`
+  - `quests: QuestDefs`
+  - `state: State`
+
+**`impl Story`**
+
+- **`fn new(items: ItemDefs, quests: QuestDefs) -> Story`**
+  a story with these definitions and an empty state (no money, an inventory without limits)
+- **`fn take_events(&mut self) -> Vec<StoryEvent>`**
+  the events since the last call, in order
+- **`fn events(&self) -> &[StoryEvent]`**
+  the events not taken yet
+- **`fn apply(&mut self, effects: &Effects) -> Result<(), EffectError>`**
+  apply the effects in order, all or nothing: Err leaves state and events as they were
+- **`fn apply_or_report(&mut self, effects: &Effects) -> bool`**
+  apply the effects; refused ones become a StoryEvent::Refused (a dialog's do, a timeline's at)
+- **`fn update(&mut self)`**
+  the quests' conditions, in the order of their file: start when, fail when, and the current step's when (a
+  quest may pass several steps in one call; quests later in the file see what earlier ones changed)
+- **`fn quest_state(&self, quest: &str) -> QuestState`**
+  the state of a quest
+- **`fn journal(&self) -> Vec<JournalEntry<'_>>`**
+  the started quests in the order they started
+- **`fn write_state(&self, w: &mut Writer)`**
+  the state as bytes (the section STATE_TAG of a save, layout STATE_VERSION)
+- **`fn read_state(&mut self, r: &mut Reader<'_>, version: u16) -> Result<(), SaveError>`**
+  the state from bytes of write_state; Err leaves the story as it was.  Events not taken are dropped on success
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text of the definitions, for a catalogue
+
+- **`fn facts<'a>(quests: &'a QuestDefs, state: &'a State) -> impl Facts + 'a`**
+  the facts of a state under some quests' definitions (conditions without a Story)
+
+- **`struct Known`**
+  what the content defines, for validations (a set left None is not checked)
+  - `items: Option<BTreeSet<String>>`
+  - `quests: Option<BTreeMap<String, Vec<String>>>` -- each quest with its steps
+  - `timelines: Option<BTreeSet<String>>`
+
+**`impl Known`**
+
+- **`fn new() -> Known`**
+  nothing is checked
+- **`fn of(story: &Story) -> Known`**
+  the items and quests of a story
+- **`fn with_timelines(mut self, names: &[&str]) -> Known`**
+  these timelines are known too
+- **`fn check(&self, refs: &Refs, line: u32, out: &mut Vec<Problem>)`**
+  the problems of refs at a line, appended to `out`
+
+### `game/src/story/cond.rs`
+
+Source: [`lib/game/src/story/cond.rs`](../lib/game/src/story/cond.rs)
+
+```text
+cond -- conditions: a small expression language over the facts of a story (flags, counters, money, item
+counts, quest states), parsed from one line of text, evaluated against anything that implements Facts
+
+  cond   := or
+  or     := and { ("or" | "||") and }
+  and    := unary { ("and" | "&&") unary }
+  unary  := ("not" | "!") unary | cmp
+  cmp    := sum [ ("==" | "!=" | "<" | "<=" | ">" | ">=") sum ]
+  sum    := prod { ("+" | "-") prod }
+  prod   := neg { "*" neg }
+  neg    := "-" neg | atom
+  atom   := INT | "true" | "false" | "money" | "(" cond ")"
+          | "flag" "(" NAME ")"            a flag is set                          (yes / no)
+          | "counter" "(" NAME ")"         a counter (0 unless set)               (number)
+          | "items" "(" NAME ")"           how many of an item the inventory holds (number)
+          | "has" "(" NAME ")"             items(NAME) >= 1                       (yes / no)
+          | "active" | "done" | "failed" | "started" "(" QUEST ")"   the quest's state (started: any but not
+                                           started)                               (yes / no)
+          | "step" "(" QUEST ")"           the number of the quest's current step from 1 while it is active,
+                                           else 0                                 (number)
+          | "at" "(" QUEST "," STEP ")"    the quest is active at the step of that name (yes / no)
+
+Types are checked while parsing: and, or, not take yes / no; comparisons and + - * take numbers; the whole is
+yes / no.  Money is in the smallest unit (Pfennig: 350 is 3,50 Mark), counters and money are i64, the arithmetic
+saturates.  Errors name line and column; nesting deeper than 32 is refused; nothing panics on any input.
+```
+
+```rust
+/// how deep parentheses, not and minus may nest
+MAX_DEPTH: u32 = 32
+```
+
+- **`struct Cond`**
+  a condition: true or false for a state of the story
+
+- **`struct Refs`**
+  the names a condition or an effect list refers to (for a validation against what the content defines)
+  - `flags: Vec<String>`
+  - `counters: Vec<String>`
+  - `items: Vec<String>`
+  - `quests: Vec<String>`
+  - `steps: Vec<(String, String)>` -- (quest, step) of at(...)
+  - `timelines: Vec<String>`
+
+**`impl Cond`**
+
+- **`fn parse(text: &str) -> Result<Cond, ParseError>`**
+  a condition from one line of text (all of it)
+- **`fn always() -> Cond`**
+  the condition that is always true
+- **`fn source(&self) -> &str`**
+  the text it was parsed from (tokens as written, one space apart)
+- **`fn eval(&self, facts: &dyn Facts) -> bool`**
+  is it true for these facts
+- **`fn refs(&self, refs: &mut Refs)`**
+  the names it refers to, added to `refs`
+
+### `game/src/story/dialog.rs`
+
+Source: [`lib/game/src/story/dialog.rs`](../lib/game/src/story/dialog.rs)
+
+```text
+dialog -- dialogs from text files: nodes of lines by speakers, answers with conditions and effects, jumps; a
+runner that steps through one deterministically; a validation for content tests
+
+  file    := "dialog" NAME { "speaker" NAME [TEXT] } { "node" NAME { stmt } }       one statement per line
+  stmt    := SPEAKER ":" TEXT [ "if" COND ]                          a line, said when the condition holds
+           | "answer" TEXT [ "if" COND ] [ "do" EFFECTS ] [ "->" TARGET ]
+                                                                   an answer, offered when the condition holds;
+                                                                   choosing it runs its effects (all or nothing:
+                                                                   refused, the choice stays open) and jumps;
+                                                                   without a target the node goes on after its
+                                                                   answers
+           | "do" EFFECTS                                          effects (refused ones: StoryEvent::Refused)
+           | "->" TARGET                                           a jump: a node, or end
+           | "end"                                               the dialog ends
+           | "if" COND ( "->" TARGET | "do" EFFECTS | "end" )      the same when the condition holds
+  TEXT    := "..." [ @key ]      inline German text; its key for a catalogue is the text unless @key names one
+
+           dialog uhrmacher
+           speaker meister "Meister Brenner"
+           speaker du
+           node start
+             meister: "Na, junger Mann?"
+             if done(taschenuhr) -> fertig
+             answer "Haben Sie Arbeit für mich?" if not started(taschenuhr) do start taschenuhr -> auftrag
+             answer "Auf Wiedersehen." -> end
+           node auftrag
+             meister: "Bringen Sie mir eine Unruhfeder."
+           node fertig
+             meister: "Danke!"
+
+The first node is the start.  Consecutive answers form one choice; when none of them is offered the node goes on
+after them.  The end of a node ends the dialog (no falling into the next).  A runner that passes 10 000
+statements without a line or a choice (jumps in a circle) stops: DialogStep::Stuck.
+
+  Dialog::parse(src), problems(&Known): unknown jumps, nodes no jump reaches, speakers not declared, statements
+                 after an unconditional jump or end, one key with two texts, unknown items, quests, steps,
+                 timelines
+  DialogRunner   node, statement, the open choice, ended: plain data (write / read for a save in a dialog);
+                 next(&dialog, &mut story) -> DialogStep (Line, Choose, End, Stuck), choose(&dialog, &mut story, n)
+```
+
+```rust
+/// statements a runner passes without a line or a choice before it gives up
+STEP_LIMIT: u32 = 10_000
+```
+
+- **`enum Target`**
+  where a jump goes
+  - `End`
+  - `Node(String)`
+
+- **`struct Answer`**
+  an answer
+  - `text: Text`
+  - `cond: Option<Cond>`
+  - `effects: Effects`
+  - `target: Option<Target>`
+
+- **`enum Stmt`**
+  a statement of a node
+  - `Line { speaker: String, text: Text, cond: Option<Cond> }`
+  - `Answer(Answer)`
+  - `Do { effects: Effects, cond: Option<Cond> }`
+  - `Jump { target: Target, cond: Option<Cond> }`
+  - `End { cond: Option<Cond> }`
+
+- **`struct Node`**
+  a node: its statements with their lines
+  - `id: String`
+  - `stmts: Vec<(Stmt, u32)>`
+  - `line: u32`
+
+- **`struct Speaker`**
+  a speaker as declared
+  - `id: String`
+  - `name: Option<Text>`
+  - `line: u32`
+
+- **`struct Dialog`**
+  a dialog
+  - `id: String`
+  - `speakers: Vec<Speaker>`
+  - `nodes: Vec<Node>`
+
+**`impl Dialog`**
+
+- **`fn parse(src: &str) -> Result<Dialog, ParseError>`**
+  a dialog from its file
+- **`fn node(&self, id: &str) -> Option<u32>`**
+  the node of this name
+- **`fn speaker(&self, id: &str) -> Option<&Speaker>`**
+  the speaker of this name
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text (speakers' names, lines, answers), for a catalogue
+- **`fn problems(&self, known: &Known) -> Vec<Problem>`**
+  what is wrong with the dialog as content (empty: nothing found)
+
+- **`enum DialogStep<'d>`**
+  what a runner shows next
+  - `Line { speaker: &'d str, name: Option<&'d Text>, text: &'d Text }` -- a line: the speaker's id, its declared name, the text
+  - `Choose(Vec<&'d Text>)` -- the answers offered now (choose(n) takes the n-th)
+  - `End`
+  - `Stuck` -- 10 000 statements without a line or a choice (jumps in a circle): the dialog ends
+
+- **`enum ChooseError`**
+  why a choice was not taken
+  - `NotChoosing` -- no choice is open
+  - `NoSuchAnswer` -- fewer answers are offered
+  - `Refused(EffectError)` -- the answer's effects were refused (the choice stays open)
+
+- **`struct DialogRunner`**
+  steps through a dialog: plain data
+  - `node: u32` -- the node (index in the file's order)
+  - `pc: u32` -- the next statement of the node
+  - `choosing: Option<u32>` -- the first answer of the open choice
+  - `ended: bool`
+
+**`impl DialogRunner`**
+
+- **`fn new() -> DialogRunner`**
+  at the start of a dialog (its first node)
+- **`fn next<'d>(&mut self, d: &'d Dialog, story: &mut Story) -> DialogStep<'d>`**
+  the next line or choice (effects and jumps on the way are run)
+- **`fn choose(&mut self, d: &Dialog, story: &mut Story, n: usize) -> Result<(), ChooseError>`**
+  take the n-th answer offered now (from 0): its effects all or nothing, then its jump
+- **`fn write(&self, w: &mut Writer)`**
+  as bytes (a save in the middle of a dialog)
+- **`fn read(r: &mut Reader<'_>) -> Result<DialogRunner, SaveError>`**
+  from bytes of write (indices past the dialog end it when it runs)
+
+### `game/src/story/effect.rs`
+
+Source: [`lib/game/src/story/effect.rs`](../lib/game/src/story/effect.rs)
+
+```text
+effect -- what dialogs, quests and timelines do to a story: a list of effects, parsed from text, applied by
+Story::apply all or nothing
+
+  effects := effect { ";" effect }
+  effect  := "set" FLAG | "clear" FLAG                      a flag on, off
+           | "counter" NAME ("=" | "+=" | "-=") INT          a counter set, raised, lowered (saturating)
+           | "give" ITEM [N] | "take" ITEM [N]               items into the inventory (refused without room) and
+                                                             out of it (refused with fewer); N from 1, default 1
+           | "earn" AMOUNT | "pay" AMOUNT | "charge" AMOUNT   money in Pfennig: earn adds; pay takes and is refused
+                                                             where the balance would fall below the wallet's
+                                                             credit; charge takes even into debt
+           | "start" QUEST | "advance" QUEST | "finish" QUEST | "fail" QUEST
+                                                             start (nothing when it was started before); the
+                                                             current step done, on to the next (the last: the
+                                                             quest is done); done at once with its reward; failed
+           | "play" TIMELINE | "event" NAME                  for the app: a timeline to start, an event of its own
+
+The list ends at the end of the line or before a token that cannot continue it (-> in a dialog, if, ...).
+```
+
+```rust
+/// the largest amount of money an effect names (10^12 Pfennig); balances saturate at MONEY_MAX
+AMOUNT_MAX: i64 = 1_000_000_000_000
+/// the largest number of items an effect names
+COUNT_MAX: i64 = 1_000_000
+```
+
+- **`enum CounterOp`**
+  how a counter changes
+  - `Set`
+  - `Add`
+
+- **`enum Effect`**
+  one effect
+  - `Set(String)` -- a flag on
+  - `Clear(String)` -- a flag off
+  - `Counter(String, CounterOp, i64)` -- a counter: set to the value, or the value added (negative: subtracted)
+  - `Give(String, u32)` -- items into the inventory
+  - `Take(String, u32)` -- items out of the inventory
+  - `Earn(i64)` -- money in (Pfennig)
+  - `Pay(i64)` -- money out, refused below the credit
+  - `Charge(i64)` -- money out, also into debt
+  - `Start(String)` -- start a quest
+  - `Advance(String)` -- the quest's current step done
+  - `Finish(String)` -- the quest done with its reward
+  - `Fail(String)` -- the quest failed
+  - `Play(String)` -- a timeline for the app to start
+  - `Event(String)` -- an event of the app's own
+
+- **`struct Effects`**
+  a list of effects, applied in order and all or nothing (Story::apply)
+  - `list: Vec<Effect>`
+
+```rust
+/// the words that begin an effect
+VERBS: [&str; 14] = ["set", "clear", "counter", "give", "take", "earn", "pay" ...
+```
+
+**`impl Effects`**
+
+- **`fn parse(text: &str) -> Result<Effects, ParseError>`**
+  effects from one line of text (all of it), e.g. "give unruhfeder; pay 350"
+- **`fn is_empty(&self) -> bool`**
+  no effect
+- **`fn refs(&self, r: &mut Refs)`**
+  the names the effects refer to, added to `refs`
+
+### `game/src/story/items.rs`
+
+Source: [`lib/game/src/story/items.rs`](../lib/game/src/story/items.rs)
+
+```text
+items -- item definitions from a file and an inventory of stacks with a limit
+
+  file  := { "item" NAME TEXT { "stack" N | "weight" N } }       one item per line, in any order of its attributes
+           item uhrfeder "Uhrfeder" stack 10 weight 2
+           item taschenuhr "Taschenuhr" @item.taschenuhr weight 80
+  ItemDef { id, name, stack, weight }   stack: how many make one stack (1: not stackable, the default), weight in
+                                      grams (0 unless given)
+  Inventory { stacks, max_slots, max_weight }   a stack per slot, in the order they came; add fills the item's
+                                      stacks first (in slot order), then new slots at the end; take empties the
+                                      item's last stacks first, an empty stack leaves its slot (the others keep their
+                                      order).  So all of an item's stacks are full but its last.  add is all or
+                                      nothing: refused when the new slots or the weight would pass the limits
+```
+
+```rust
+/// the most of an item one stack holds
+STACK_MAX: u32 = 1_000_000
+```
+
+- **`struct ItemDef`**
+  an item as the content defines it
+  - `id: String` -- its name in conditions and effects
+  - `name: Text` -- its name for people
+  - `stack: u32` -- how many make one stack (1: not stackable)
+  - `weight: u32` -- grams
+  - `line: u32` -- the line of the file
+
+- **`struct ItemDefs`**
+  the items of the content, in the order of their file
+
+**`impl ItemDefs`**
+
+- **`fn parse(src: &str) -> Result<ItemDefs, ParseError>`**
+  the items of a file
+- **`fn add(&mut self, def: ItemDef)`**
+  an item from code (replaces one of the same id)
+- **`fn get(&self, id: &str) -> Option<&ItemDef>`**
+  the item of this id
+- **`fn iter(&self) -> impl Iterator<Item = &ItemDef> + '_`**
+  in the order of the file
+- **`fn len(&self) -> usize`**
+  how many items
+- **`fn is_empty(&self) -> bool`**
+  no item
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+
+- **`struct Stack`**
+  a stack of one item in a slot
+  - `item: String`
+  - `count: u32`
+
+- **`enum InventoryError`**
+  why the inventory refused
+  - `UnknownItem(String)` -- the content does not define the item
+  - `NoSlot { item: String, slots_needed: u32 }` -- more slots than max_slots
+  - `TooHeavy { item: String, weight: u64 }` -- heavier than max_weight
+  - `NotEnough { item: String, have: u32, need: u32 }` -- fewer than asked for
+
+- **`struct Inventory`**
+  stacks of items in slots, with a limit of slots and of weight
+  - `max_slots: u32` -- the most slots (u32::MAX: no limit)
+  - `max_weight: u64` -- the most grams (u64::MAX: no limit)
+
+**`impl Inventory`**
+
+- **`const fn new(max_slots: u32, max_weight: u64) -> Inventory`**
+  empty, with these limits
+- **`const fn unlimited() -> Inventory`**
+  empty, without limits
+- **`fn stacks(&self) -> &[Stack]`**
+  the stacks in slot order
+- **`fn slots(&self) -> u32`**
+  slots in use
+- **`fn count(&self, item: &str) -> u32`**
+  how many of the item there are
+- **`fn weight(&self, defs: &ItemDefs) -> u64`**
+  grams of all stacks (items the definitions do not know weigh nothing)
+- **`fn can_add(&self, defs: &ItemDefs, item: &str, n: u32) -> Result<u32, InventoryError>`**
+  would add(defs, item, n) succeed; Ok gives the number of new slots
+- **`fn add(&mut self, defs: &ItemDefs, item: &str, n: u32) -> Result<(), InventoryError>`**
+  n of the item in: its stacks filled in slot order, then new stacks at the end; refused as a whole
+- **`fn take(&mut self, item: &str, n: u32) -> Result<(), InventoryError>`**
+  n of the item out: its last stacks first; refused as a whole when there are fewer
+
+### `game/src/story/money.rs`
+
+Source: [`lib/game/src/story/money.rs`](../lib/game/src/story/money.rs)
+
+```text
+money -- a wallet in whole numbers of the smallest unit (Pfennig in 1912: 1 Mark = 100 Pfennig), never a float
+
+  Wallet { balance, credit }   earn adds; pay takes and is refused where the balance would fall below -credit
+                               (credit 0: never below zero); charge takes even beyond (a debt); balances saturate
+                               at +-MONEY_MAX
+  format_money(v, sep)         "3,50", "-0,05", "1234,00": major units, the separator, two digits
+```
+
+```rust
+/// where balances saturate: 10^15 of the smallest unit
+MONEY_MAX: i64 = 1_000_000_000_000_000
+/// smallest units in a major unit (Pfennig in a Mark)
+MINOR_PER_MAJOR: i64 = 100
+```
+
+- **`struct NotEnoughMoney`**
+  why a payment was refused
+  - `have: i64` -- the balance
+  - `need: i64` -- the payment
+
+- **`struct Wallet`**
+  money: a balance and how far it may go below zero through pay
+  - `balance: i64` -- the balance in the smallest unit (negative: a debt)
+  - `credit: i64` -- how far pay may take the balance below zero (0: not at all)
+
+**`impl Wallet`**
+
+- **`const fn new(balance: i64) -> Wallet`**
+  a wallet with a balance and no credit
+- **`fn earn(&mut self, amount: i64)`**
+  money in (a negative amount is taken as 0)
+- **`fn can_pay(&self, amount: i64) -> bool`**
+  could pay `amount` now
+- **`fn pay(&mut self, amount: i64) -> Result<(), NotEnoughMoney>`**
+  money out; refused (nothing changes) where the balance would fall below -credit
+- **`fn charge(&mut self, amount: i64)`**
+  money out, also into debt
+
+- **`fn format_money(v: i64, sep: char) -> String`**
+  an amount as major units, `sep` and two digits of the minor unit: 350 -> "3,50", -5 -> "-0,05"
+
+### `game/src/story/quest.rs`
+
+Source: [`lib/game/src/story/quest.rs`](../lib/game/src/story/quest.rs)
+
+```text
+quest -- quests from a file: steps in order, the conditions that finish a step, rewards, the states
+
+  file   := { "quest" NAME TEXT  { qline } }       a quest's lines follow its quest line (indenting is free)
+  qline  := "step" NAME TEXT [ "when" COND ] [ "do" EFFECTS ]   a step: its text for the journal; when the
+                                                  condition holds (Story::update) the step is done; its effects
+                                                  run then.  Without when only the effect advance finishes it
+          | "reward" EFFECTS                      run when the quest is done (more reward lines add up)
+          | "start" "when" COND                   Story::update starts the quest when it holds
+          | "fail" "when" COND                    Story::update fails the active quest when it holds
+
+           quest taschenuhr "Die Taschenuhr"
+             step feder "Besorge eine Unruhfeder." when has(unruhfeder)
+             step reparieren "Repariere die Uhr in der Werkstatt." when flag(uhr.repariert)
+             reward earn 500; set ruf.uhrmacher
+
+  QuestState    NotStarted, Active(step index from 0), Done, Failed
+  QuestProgress the state, the order it started in (for the journal), blocked (its step's effects were refused)
+```
+
+- **`enum QuestState`**
+  where a quest is
+  - `NotStarted`
+  - `Active(u32)` -- at this step (index from 0)
+  - `Done`
+  - `Failed`
+
+- **`struct QuestProgress`**
+  a quest's state in a story
+  - `state: QuestState`
+  - `order: u32` -- the how-many-th quest it was to start (the journal's order)
+  - `blocked: bool` -- its step's effects were refused (no room for the reward): Story::update tries again and reports it once
+
+- **`struct StepDef`**
+  a step of a quest
+  - `id: String`
+  - `text: Text`
+  - `when: Option<Cond>` -- finishes the step when it holds
+  - `effects: Effects` -- run when the step is done
+  - `line: u32`
+
+- **`struct QuestDef`**
+  a quest as the content defines it
+  - `id: String`
+  - `title: Text`
+  - `steps: Vec<StepDef>`
+  - `reward: Effects` -- run when the quest is done
+  - `start_when: Option<Cond>`
+  - `fail_when: Option<Cond>`
+  - `line: u32`
+
+**`impl QuestDef`**
+
+- **`fn step_index(&self, step: &str) -> Option<u32>`**
+  the index of a step by its name
+
+- **`struct QuestDefs`**
+  the quests of the content, in the order of their file
+
+**`impl QuestDefs`**
+
+- **`fn parse(src: &str) -> Result<QuestDefs, ParseError>`**
+  the quests of a file
+- **`fn add(&mut self, def: QuestDef)`**
+  a quest from code (replaces one of the same id); it needs a step
+- **`fn get(&self, id: &str) -> Option<&QuestDef>`**
+  the quest of this id
+- **`fn at(&self, i: usize) -> Option<&QuestDef>`**
+  the quest at a place of the file's order
+- **`fn iter(&self) -> impl Iterator<Item = &QuestDef> + '_`**
+  in the order of the file
+- **`fn len(&self) -> usize`**
+  how many quests
+- **`fn is_empty(&self) -> bool`**
+  no quest
+- **`fn texts(&self) -> Vec<&Text>`**
+  every text, for a catalogue
+
+### `game/src/story/text.rs`
+
+Source: [`lib/game/src/story/text.rs`](../lib/game/src/story/text.rs)
+
+```text
+text -- what the text formats of story and cutscene share: the lexer (lines of tokens with their line and
+column), parse errors that say where, texts with a key for translation, problems of a validation
+
+  lex(src) -> lines        one line per line of the file that holds a token; a token is a name (a letter or _,
+                           then letters, digits, _ and .), a number (digits, at most one . between digits), a
+                           string in "..." (escapes \" \\ \n), a key (@ and name characters) or a symbol
+                           (-> == != <= >= += -= && || ( ) , ; : < > = + - * !); # starts a comment to the end
+                           of the line (not inside a string).  A BOM and the \r of \r\n are dropped
+  Cursor                   the tokens of one line for a parser: peek, next, expect_*, err (an error at the
+                           token, or at the end of the line)
+  ParseError { line, column, message }   columns count characters (not bytes) from 1
+  Text { text, key }       a text of the content, German inline; its key for a catalogue is the text itself
+                           (as ui::i18n::Catalog keys its rows by the source text) unless @key names one
+  Problem { line, message }   what a validation found
+
+Never panics on any input: every index is checked, numbers are parsed with checked arithmetic.
+```
+
+- **`struct ParseError`**
+  where a text file is wrong: line and column (both from 1; a column counts characters) and what is wrong
+  - `line: u32`
+  - `column: u32`
+  - `message: String`
+
+- **`struct Problem`**
+  what a validation found in a file that parsed (an unknown jump, a node nobody reaches, ...): the line and
+  what is wrong
+  - `line: u32`
+  - `message: String`
+
+- **`struct Text`**
+  a text of the content: the inline text (German in the files of game 2) and an explicit key, if the file
+  gave one with @key.  A catalogue looks it up by `key()`: the explicit key, else the text itself
+  - `text: String` -- the inline text
+  - `explicit: Option<String>` -- the key of `@key`, if any
+
+**`impl Text`**
+
+- **`fn new(text: &str) -> Text`**
+  a text without an explicit key
+- **`fn key(&self) -> &str`**
+  the key a catalogue finds it by: the explicit key, else the text
 
 ### `game/src/tick.rs`
 
@@ -81845,6 +89848,72 @@ nothing iterates in that order), entities and values iterate in index and column
   the Pose column's version when the systems of the latest tick began: poses with a newer version
   moved in that tick and are between two states (the bridge to render3d writes them every frame)
 
+### `game/src/worldstate.rs`
+
+Source: [`lib/game/src/worldstate.rs`](../lib/game/src/worldstate.rs)
+
+```text
+worldstate -- (GAME2 before wave 5, S33) what the files of a streamed world are, and what changed between two bakes of it, so that
+a running game takes a world baked anew without loading it all again (docs/GAMECORE.md "Eine frische Zelle im laufenden Spiel")
+
+  WorldState      per cell a hash of what it shows and stands for (content), of its file and of its levels' file; per texture
+                  the hash of its file; the hash of the pack.  Beside the world as a text (the baker writes it last, after
+                  every file it names); encode, decode
+  WorldChange     between(the pack and state played so far, the new pack and state): which cells are to be read again, which
+                  went; where the old pack's materials and textures are in the new one.  A pack numbers its materials and
+                  textures in the order its cells brought them, so one changed house can number all of them differently: a
+                  cell whose content did not change is not read again, its materials take their new numbers
+                  (cells::Streamer::replace_world, game_render3d's CellScene::replace_world)
+
+A state file: lines "world 1", "cell X Z CONTENT FILE LEVELS", "texture NAME FILE", "pack FILE"; hashes in hex, 64 bits: FNV-1a
+over the file's bytes (stamp), a cell file's the one in its header; LEVELS 0 for a cell without levels.  What a line starts
+with that this version does not know is skipped.
+```
+
+- **`fn stamp(b: &[u8]) -> u64`**
+  the hash of a file's bytes as a state names it: FNV-1a, 64 bits
+
+- **`struct CellStamp`**
+  a cell as a state names it
+  - `content: u64` -- what it is whatever its pack numbers: its geometry, its collision, its levels, its materials with their textures' files
+  - `file: u64` -- its file (the hash in its header), its levels' file (stamp; 0: none)
+  - `levels: u64`
+
+- **`struct WorldState`**
+  what the files of a world are (see the module header)
+  - `cells: BTreeMap<CellId, CellStamp>`
+  - `textures: BTreeMap<String, u64>` -- by name
+  - `pack: u64`
+
+**`impl WorldState`**
+
+- **`fn encode(&self) -> String`**
+  the text of the state file
+- **`fn decode(t: &str) -> Result<WorldState, String>`**
+  a state file's text -> the state (never panics).  Err: not a state, another version, a line cut short, no pack (the
+  file's last line: one read while it was written)
+
+- **`struct WorldChange`**
+  what a new bake of a world changed (see the module header)
+  - `pack: Pack` -- the new pack and state
+  - `state: WorldState`
+  - `changed: Vec<CellId>` -- cells of both whose content changed, cells only the new pack has, cells only the old one had
+  - `added: Vec<CellId>`
+  - `removed: Vec<CellId>`
+  - `materials: Vec<Option<u32>>` -- per material and texture of the old pack its number in the new one (None: it is not there any more)
+  - `textures: Vec<Option<u32>>`
+
+**`impl WorldChange`**
+
+- **`fn between(old: &Pack, old_state: &WorldState, new: &Pack, new_state: &WorldState) -> Result<WorldChange, String>`**
+  from one pack and state to another.  A cell one of the states does not name counts as changed.  Err: cells of another
+  size (no change of this world: load the new one as a new world)
+- **`fn is_empty(&self) -> bool`**
+  whether nothing of it is to be read or numbered anew
+
+- **`fn renumbered(m: &PackMaterial, textures: &[Option<u32>]) -> Option<PackMaterial>`**
+  a material with its textures' numbers mapped (None: one of them has none)
+
 ## game_render3d
 
 *The bridge from the game core to render3d: entities with a mesh as scene instances* -- crate root [`lib/game_render3d/src/lib.rs`](../lib/game_render3d/src/lib.rs)
@@ -81868,6 +89937,18 @@ instances of a render3d scene, only what changed is written, the scene's origin 
                      Models / Textures put them on a renderer once Ready and take them off when unloaded;
                      ModelRef (a component) and Bridge::sync_models: an entity gets its meshes when its model is
                      up (models.rs)
+  (G7i) Figure       a figure of rigid parts on lib/anim's skeleton: each part a mesh on a bone at an offset, one
+                     instance; update(scene, place, model) moves the instances by the posed bones (figure.rs)
+  (GAME2 wave 2a) SkinnedFigure   a figure of skinned meshes on lib/anim's skeleton: a posed mesh and an instance per
+                     part, update(scene, place, model) sets the joints (model placements times the skin's inverse bind
+                     matrices, joint_palette) for render3d's skinning on the GPU (skinned.rs)
+  (GAME2 wave 3a) CellScene   the cells of lib/game's Streamer in a scene: the pack's KTX2 textures on Assets (BC7 up as it
+                     is on a renderer with compressed textures, else decoded on the loader's thread), a cell's meshes and
+                     instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs); (GAME2 wave
+                     4b) the cells' levels of detail (CellLods, set_lods), a byte budget for textures per update, the
+                     texture arrays' room made before streaming (reserve_textures)
+  (GAME2 foundation round, S35) Horizon   near cells around the eye and the stand-ins of everything else, each taking the other's
+                     place unseen (horizon.rs)
 
 Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -81960,6 +90041,346 @@ ORIGIN_STEP: f64 = 512.0
   the scene's origin follows the eye: once the eye is more than one step from the origin on an
   axis, the origin moves to the eye rounded to the step (Scene::set_origin uploads every instance
   once) -> it moved
+
+### `game_render3d/src/cells.rs`
+
+Source: [`lib/game_render3d/src/cells.rs`](../lib/game_render3d/src/cells.rs)
+
+```text
+cells -- (GAME2 wave 3a) the cells of a streamed world (lib/game's Streamer) in a render3d scene, and the scene's
+origin from lib/game's Origin (docs/GAMECORE.md "Zellen und Nachladen")
+
+  CellScene::new(&pack, base, loading, &renderer)   the pack's materials and textures, nothing loaded yet
+  cs.apply(&event, &streamer, &mut renderer, &mut scene)   Show: the cell's textures are asked for (tex/NAME.ktx2 beside
+                      the pack, on lib/game's Assets: read and decoded in the background, shared by every cell that
+                      names them); the cell waits until they are up.  Hide: its instances leave the scene, its meshes
+                      the renderer, its materials and textures once no other cell names them
+  cs.update(&streamer, &mut renderer, &mut scene)   once a frame: textures that finished go up (Renderer::add_texture_levels:
+                      BC7 as it is on a renderer with compressed textures, else RGBA8 decoded on the loader's thread);
+                      waiting cells whose textures are all up go into the scene: meshes (Renderer::add_mesh), the
+                      materials they need, one instance per instance of the cell at its cell's origin plus its place.
+                      (GAME2 before wave 5) With set_mesh_bytes_per_update the meshes go up over several updates, and
+                      the cell goes into the scene whole with the update of its last mesh
+  follow(&origin, &mut scene)   the scene's origin where lib/game's Origin is (Scene::set_origin uploads every instance
+                      once): the GPU's f32 positions relative to it, a cell's are exact (its origin and the drawing origin
+                      are whole multiples of the cell's size and the step)
+  (GAME2 before wave 5, S31) cs.set_free_uploaded(true): a texture's file goes once it is up; cs.release_meshes(&mut
+                      streamer) once a frame after update: the CPU copy of the meshes of the cells in the scene goes
+                      (Cell::release_meshes, the collision stays); a cell shown again whose meshes went reads its file anew
+
+  (GAME2 before wave 5, S33) a world baked anew while it is drawn (lib/game's worldstate): cs.set_state(&state) takes no
+                      file but the pack's; cs.replace_world(&change, ..) beside Streamer::replace_world: the new pack from now
+                      on, the textures and materials it still has stay on the renderer under their new numbers; cs.swap(id,
+                      &cell) for each of Streamer::take_swapped(): the old cell stays in the scene until the new one's
+                      textures, levels and meshes are up, then one takes the other's place in one update
+
+  (GAME2 foundation round, S35) near cells and far stand-ins (horizon.rs): cs.set_hold(true): a cell whose textures and meshes are up
+                      waits for let_in before it goes into the scene (complete() lists those); cs.set_out(id, k, true, ..): one
+                      instance of a shown cell out of the scene and back, its mesh stays up
+
+A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
+pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
+```
+
+```rust
+/// textures put up per update unless set (CellScene::set_textures_per_update): 33 textures and a cell of 86 000 triangles in
+/// one frame took a second (the texture arrays grow by copying), 4 at a time kept the worst frame of the style sample's
+/// streaming at 20 ms (docs/GAMECORE.md "Zellen und Nachladen")
+TEXTURES_PER_UPDATE: u32 = 4
+```
+
+- **`struct KtxTexture(pub Ktx2)`**
+  a texture of the pack as its KTX2 file has it (an Asset; BC7 or RGBA8)
+
+- **`struct KtxTextureRgba(pub Ktx2)`**
+  a texture of the pack in RGBA8 (an Asset): a BC7 file decoded on the loader's thread, for a renderer without compressed
+  textures
+
+- **`struct CellLods`**
+  (GAME2 wave 4b) a cell's levels of detail (`cells/X_Z.lod` beside its cell file, CellLods::path): per mesh of the cell
+  that has levels, its index and its levels, each another mesh of the cell (or none) and the projected size below which it
+  shows (render3d::Lod).  A world baked with levels (modeltool --zellen --stufen) has one per cell; CellScene::set_lods makes
+  a scene read them.  The file: "JFCLOD01", the count of meshes, per mesh its index, its count of levels, per level the mesh
+  (u32::MAX: none) and the size (f32 bits), little-endian
+  - `meshes: Vec<(u32, Vec<(Option<u32>, f32)>)>`
+
+**`impl CellLods`**
+
+- **`fn path(id: CellId) -> String`**
+  the file of a cell's levels beside the pack
+- **`fn encode(&self) -> Vec<u8>`**
+- **`fn decode(b: &[u8]) -> core::result::Result<CellLods, String>`**
+  the bytes of a file -> its levels (never panics: a wrong magic, a short file, more than render3d::LODS_MAX levels, a
+  size not finite or not above 0, sizes that do not fall, or bytes left over: Err)
+
+- **`struct CellLodsAsset(pub CellLods)`**
+  (GAME2 wave 4b) a cell's levels as an Asset
+
+- **`fn sampling(bits: u8) -> Sampling`**
+  a render3d Sampling from the pack's byte (cellfile::TexSlot)
+
+- **`fn material_desc(m: &PackMaterial, tex: &dyn Fn(u32) -> Option<TextureId>) -> MaterialDesc`**
+  a pack's material as render3d's, with its textures' ids (None for a slot without one or a texture not up)
+
+- **`struct CellSceneStats`**
+  what a CellScene holds now and did in its last update
+  - `shown: u32` -- cells in the scene, cells waiting for textures
+  - `waiting: u32`
+  - `textures: u32` -- textures and materials up; textures loading
+  - `materials: u32`
+  - `loading: u32`
+  - `textures_up: u32` -- the last update: textures put up, cells put into the scene, their triangles
+  - `cells_up: u32`
+  - `triangles_up: u64`
+  - `failed: u32` -- textures that failed to load (their cells stay waiting)
+  - `meshes_up: u32` -- (GAME2 before wave 5) the last update: meshes put up and their bytes (vertices and indices as the renderer takes them);
+    cells whose meshes are partly up (they count as waiting)
+  - `mesh_bytes_up: u64`
+  - `uploading: u32`
+
+- **`fn mesh_bytes(m: &game::cellfile::CellMesh) -> u64`**
+  (GAME2 before wave 5) the bytes a cell's mesh takes on the renderer: 32 per vertex (render3d's vertex), its indices in 16
+  bits up to 65 536 vertices (an odd count padded), else 32 (Renderer::add_mesh)
+
+- **`struct CellScene`**
+  the cells of a streamed world in a render3d scene (see the module header)
+
+**`impl CellScene`**
+
+- **`fn new(pack: &Pack, base: &str, loading: Loading, renderer: &Renderer) -> CellScene`**
+  the pack's materials and textures for `renderer` (its textures read as `loading` says, beside the pack in `base`)
+- **`fn set_free_uploaded(&mut self, on: bool)`**
+  (GAME2 before wave 5, S31) the CPU's copies go once they are on the GPU: a texture's file (its KTX2 levels) right after
+  it went up (should a cell need it again after it went from the renderer, it is read again), and with release_meshes
+  the meshes of the cells in the scene.  false, the default: both stay in memory as long as a cell needs them (wave
+  3a's way: a new device puts everything up again from memory).  In game 2's whole town the files and meshes were about
+  half of 4.3 GB
+- **`fn set_hold(&mut self, on: bool)`**
+  (GAME2 foundation round, S35) true: a cell that is not in the scene yet waits, once its textures and meshes are up, until let_in
+  names it (a game that shows something else in its place picks the moment: horizon.rs); false, the default: it goes into the
+  scene with the update that has all of it up.  A cell that takes an old one's place (swap) never waits
+- **`fn complete(&self) -> Vec<CellId>`**
+  (S35) the cells that wait for let_in, everything of them up
+- **`fn let_in(&mut self, id: CellId)`**
+  (S35) a cell may go into the scene: with the next update, or the one that has all of it up
+- **`fn set_out(&mut self, id: CellId, k: u32, out: bool, s: &mut Scene) -> Result<bool>`**
+  (S35) instance `k` (in the order of the cell's file) of a shown cell out of the scene (`out`) or back in; its mesh and
+  material stay on the renderer.  instances() keeps the id of one that is out: it is not in the scene until it is back, and has
+  another id then.  -> whether something changed
+- **`fn set_role(&mut self, id: CellId, k: u32, by: [f64; 3], views: MeshViews, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  (S35) instance `k` of a shown cell moved by `by` metres from its place (0: back to it), and in which views its mesh is drawn (the
+  mesh's: every instance of it, Renderer::set_mesh_views): a stand-in that casts the shadow of what it stands for stands a little
+  away from the sun and is in no camera's picture.  Nothing for one that is out (set_out)
+- **`fn set_views(&self, id: CellId, views: MeshViews, r: &mut Renderer) -> Result<()>`**
+  (S35) in which views the meshes of a shown cell are drawn (Renderer::set_mesh_views)
+- **`fn placing(&self, id: CellId) -> Option<u64>`**
+  (S35) a number that is another one each time a cell goes into the scene, also when its new data takes the old one's place
+  (swap): whoever keeps something about its instances knows when it is out of date.  None: not in the scene
+- **`fn release_meshes(&mut self, streamer: &mut Streamer) -> u64`**
+  (S31) with set_free_uploaded: the CPU copy of the meshes of every cell in the scene that still has it is freed in the
+  streamer (Streamer::release_meshes: on its worker when it drops off its thread; the collision stays) -> the bytes
+  freed.  Call it once a frame after update, when
+  nothing else needs the meshes of the cells just put up (game 2 finds its door's leaves among them first).  A cell
+  shown again after that (a new scene after a lost device, or this one after clear) reads its file again for its
+  meshes (on the scene's loading, as its textures); without set_free_uploaded it frees nothing
+- **`fn set_textures_per_update(&mut self, n: u32)`**
+  at most this many textures go up per update (TEXTURES_PER_UPDATE unless set; 0: all that are ready)
+- **`fn set_bytes_per_update(&mut self, bytes: u64)`**
+  (GAME2 wave 4b) at most about this many bytes of textures go up per update (their levels as the files hold them; 0, the
+  default: no limit but the count of set_textures_per_update).  A texture always goes when none has this update, so a
+  large one is not held back: 4 textures of 1024 texels in one frame took 36 ms (docs/GAME2.md, wave 3a); a budget of
+  one such texture spreads them over frames
+- **`fn set_mesh_bytes_per_update(&mut self, bytes: u64)`**
+  (GAME2 before wave 5) at most about this many bytes of meshes go up per update (mesh_bytes: vertices and indices as the
+  renderer takes them; 0, the default: a cell's meshes all in the update its textures are up).  A dense cell of the town
+  is 128 MB of vertices and indices, which took 107 ms in one frame (docs/GAMECORE.md "Kompakte Zellen"); with a budget
+  its meshes go up over several updates (cells partly up first, then the others in their ids' order), and the cell goes
+  into the scene whole (its materials, levels and instances) with the update that puts its last mesh up.  A mesh always
+  goes when none has this update, so a large one is not held back
+- **`fn reserve_meshes(&self, r: &mut Renderer, cells: usize) -> Result<()>`**
+  (GAME2 before wave 5) room in the renderer's mesh pools now for the `cells` largest cells of the pack at once (their
+  vertices; their indices in the 16-bit pool, where all but meshes over 65 536 vertices go: Renderer::reserve_meshes),
+  the pools then grow no more while those cells stream in (a doubling copies everything: 0.7 s at 1 GB).  A world of the
+  whole town of game 2 holds up to 28 cells around the figure, its 28 largest are 2.4 GB of vertices and indices
+- **`fn set_drop_off_thread(&mut self, on: bool)`**
+  (GAME2 before wave 5) with Background loading, the files of textures (and levels) no cell needs any more are freed on a
+  worker thread, not in the update that lets them go (lib/game's Assets::set_drop_off_thread; false, the default: in
+  the update): when the last cells of a part of the town go, hundreds of textures of 1.4 MB go at once
+- **`fn reserve_textures(&self, r: &mut Renderer, size: u32) -> Result<()>`**
+  (GAME2 wave 4b) room for every texture of the pack in the renderer's arrays now, if they are all `size` texels square
+  (the bake's --tex): the arrays grow once here instead of several times while cells stream in (Renderer::reserve_textures)
+- **`fn set_lods(&mut self, on: bool)`**
+  (GAME2 wave 4b) the cells' levels of detail (a world baked with them: CellLods beside each cell): a cell shown after
+  this waits for its file too and sets its meshes' levels (Renderer::set_lods) when it goes into the scene; a file that
+  cannot be read leaves the cell without levels.  false (the default): no levels are read
+- **`fn pack(&self) -> &Pack`**
+  the pack it draws
+- **`fn is_shown(&self, id: CellId) -> bool`**
+  a cell is in the scene
+- **`fn cell_meshes(&self, id: CellId) -> &[MeshId]`**
+  (GAME2 wave 4b) the meshes a shown cell put on the renderer, in the order of its file (its levels of detail among
+  them); empty for a cell that is not shown
+- **`fn meshes_up(&self, id: CellId) -> usize`**
+  (GAME2 before wave 5) how many of a waiting cell's meshes are up (with a mesh budget; a shown cell: all of them)
+- **`fn instances(&self, id: CellId) -> &[InstanceId]`**
+  the instances of a shown cell
+- **`fn texture(&self, t: u32) -> Option<TextureId>`**
+  a texture of the pack, once it is up
+- **`fn material(&self, m: u32) -> Option<MaterialId>`**
+  a material of the pack, once a shown cell uses it
+- **`fn set_state(&mut self, state: &WorldState)`**
+  (GAME2 before wave 5, S33) the files this pack has (the state its baker left beside it): textures, levels and cells read
+  after this are taken only if they are these (Assets::expect), so a world that is being written anew gives no file of
+  another bake
+- **`fn replace_world(&mut self, change: &WorldChange, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  (GAME2 before wave 5, S33) The world was baked anew: its new pack from now on (after Streamer::replace_world, with the same
+  change).  What is in the scene stays there; the textures and materials the new pack still has stay on the renderer under
+  their new numbers, the others go with the last cell that uses them.  Cells that waited for their textures are asked for
+  again (by the next update)
+- **`fn swap(&mut self, id: CellId, cell: &Cell, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  (GAME2 before wave 5, S33) a cell whose data the streamer read anew (Streamer::take_swapped): asked for as show does, while
+  the old one stays in the scene; with the update that has everything of it up the new one is in the scene and the old
+  one out.  A cell that is not in the scene is shown
+- **`fn swapping(&self) -> usize`**
+  (S33) cells whose new data waits for its textures and meshes while the old one is in the scene
+- **`fn held(&self) -> (usize, usize, usize)`**
+  (S33) what is on the renderer for the cells: textures, materials, meshes (a test counts them over many swaps)
+- **`fn apply(&mut self, ev: &CellEvent, streamer: &Streamer, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  a Show or Hide of the streamer (Failed: nothing)
+- **`fn show(&mut self, id: CellId, cell: &Cell) -> Result<()>`**
+  a cell to show: its textures are asked for; it goes into the scene with the update after they are up
+- **`fn hide(&mut self, id: CellId, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  a cell goes: its instances, its meshes, and materials and textures no other cell names
+- **`fn update(&mut self, streamer: &Streamer, r: &mut Renderer, s: &mut Scene) -> Result<CellSceneStats>`**
+  once a frame (before Scene::prepare): textures that finished go up, waiting cells whose textures are all up go into
+  the scene -> what it holds and did
+- **`fn stats(&self) -> CellSceneStats`**
+  what the last update did
+- **`fn clear(&mut self, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  every cell out of the scene and the renderer (a new world, a lost device: then forget, and show the live cells
+  again)
+- **`fn wait_loaded(&mut self, timeout_us: u64) -> bool`**
+  Background: wait until no texture is loading (at most timeout_us; tests, a loading screen) -> none is.  The textures
+  go up with the next update
+
+- **`fn follow(origin: &Origin, scene: &mut Scene) -> bool`**
+  the scene's origin where lib/game's Origin is -> it moved (Scene::set_origin uploads every instance once)
+
+### `game_render3d/src/horizon.rs`
+
+Source: [`lib/game_render3d/src/horizon.rs`](../lib/game_render3d/src/horizon.rs)
+
+```text
+horizon -- (GAME2 foundation round, S35) a streamed world near and far: full detail only in small cells around the eye, everything
+else as stand-ins that are all in memory at once, so nothing is ever missing at the horizon (docs/GAMECORE.md "Nah und fern")
+
+  the near cells   a world of small cells (cells.rs: a Streamer with a short radius, a CellScene), held back by the CellScene
+                   (set_hold) until this module lets them in
+  the far cells    a world of its own in larger cells (a whole multiple of the near ones' side), each holding one instance or a few
+                   per near cell, placed at that cell's corner relative to its own: which tells whose stand-in it is
+  Horizon::update  once a frame: what stands in for what; a near cell goes into the scene, and its stand-in out of it in the same
+                   frame, at a moment nobody sees it: while it is out of the camera's view, or once it is nearer than
+                   `at_once` metres (a cell that comes into reach 100 m away is let in when the eye turns away, at the
+                   latest 70 m away); a near cell that went has its stand-in back in the same frame
+
+  set_proxies      (a scene with three cascades or more) a stand-in whose near cell is in the scene does not go out of it: it leaves
+                   the camera's picture and casts the shadows of the near cell into the last, coarsest cascade, a few thousand
+                   triangles instead of a million, moved a little away from the sun (what lies behind its closed windows and
+                   under its smooth roofs must not stand in its shadow); the near cell casts into the others
+
+There is no cross-fade and no pattern of dots: the stand-ins are made so that from `at_once` metres on what they change is about
+a pixel, and the change is one frame's, a cell at a time.
+```
+
+- **`struct Eye`**
+  the camera as the horizon needs it
+  - `view: View`
+  - `half: f64` -- half the height of what it sees a metre away (the tangent of half the vertical field of view), width over height
+  - `aspect: f64`
+
+- **`struct HorizonStats`**
+  what an update did
+  - `unseen: u32` -- near cells let in: out of the view, or because they were near; near cells that wait for their moment
+  - `seen: u32`
+  - `waiting: u32`
+  - `back: u32` -- stand-ins that came back
+  - `standing: u32` -- instances of stand-ins in the scene now, out of it
+  - `out: u32`
+
+- **`struct Horizon`**
+  which stand-ins belong to which near cells, and who is in the scene (see the module header)
+
+**`impl Horizon`**
+
+- **`fn new(at_once: f64) -> Horizon`**
+  a near cell in view changes places with its stand-in once it is nearer than `at_once` metres
+- **`fn set_at_once(&mut self, metres: f64)`**
+- **`fn set_proxies(&mut self, p: Option<(usize, [f64; 3])>)`**
+  the stand-ins cast for their near cells into the last of `cascades` cascades, moved by `by` metres (away from the sun; 25 cm);
+  None: they go out of the scene and the near cells cast into every cascade.  Takes hold with the next `after`
+- **`fn stats(&self) -> HorizonStats`**
+- **`fn clear(&mut self)`**
+  (a new renderer or scene) nothing is known of the two CellScenes any more
+- **`fn before(&mut self, near: &mut CellScene, near_cells: &Streamer, far: &CellScene, far_cells: &Streamer, eye: &Eye, fast: bool)`**
+  Once a frame, after the events of both streamers and CellScene::update of the far cells, before that of the near ones (which
+  puts in what is let in here; then `after`).  `fast`: every near cell that is complete at once (a loading screen)
+- **`fn after(&mut self, near: &CellScene, far: &mut CellScene, r: &mut Renderer, s: &mut Scene) -> Result<HorizonStats>`**
+  After CellScene::update of the near cells, in the same frame: the stand-ins of those in the scene go out of it, those of the
+  ones that are not come back
+
+### `game_render3d/src/figure.rs`
+
+Source: [`lib/game_render3d/src/figure.rs`](../lib/game_render3d/src/figure.rs)
+
+```text
+figure -- (G7i, game 2 wave 1) figures of rigid parts on lib/anim's skeletons (style 1, no skinning on the GPU):
+each part is a mesh on a bone at an offset from it, one render3d instance; each frame the posed bones (model
+placements from anim::Skeleton::model) move the instances, written only where they changed
+
+  FigurePart        mesh, material, bone, offset (anim::Transform in the bone's space)
+  part_transform    where a part is drawn: place * bone * offset (a figure's world placement, its bone's model
+                    placement, the part's offset), as render3d::Transform (the position stays f64)
+  Figure::add       one instance per part in a scene; update(scene, place, model) moves them; remove takes them out
+
+Placements compose as translation, rotation and per-axis scale (anim::Transform::mul): exact for uniform scales,
+as the models of models.rs.  A part whose bone the model placements lack hangs at the figure's place.
+```
+
+- **`struct FigurePart`**
+  a part of a figure: a mesh and material on a bone, at an offset in the bone's space
+  - `mesh: MeshId`
+  - `material: MaterialId`
+  - `bone: usize` -- the bone of the skeleton the part moves with
+  - `offset: Placement` -- where the part sits in the bone's space
+
+- **`fn placement(t: &game::Transform) -> Placement`**
+  a game transform as anim's placement (the scale from f32)
+
+- **`fn part_transform(place: &Placement, bone: &Placement, offset: &Placement) -> render3d::Transform`**
+  where a part is drawn: the figure's place, then the bone's model placement, then the part's offset
+
+- **`struct FigureStats`**
+  what an update did
+  - `moved: u32` -- transforms written (Scene::set_transform)
+  - `failed: u32` -- transforms render3d refused (not finite): left as they were, tried again by the next update
+
+- **`struct Figure`**
+  a figure's parts as instances of one scene
+
+**`impl Figure`**
+
+- **`fn add(scene: &mut Scene, parts: Vec<FigurePart>, place: &game::Transform, model: &[Placement]) -> Result<Figure>`**
+  every part as an instance of `scene` at `place` (a game Transform: the figure in the world) with the bones'
+  model placements `model` -> the figure.  On an error the instances added so far are taken out again
+- **`fn transforms(&self, place: &game::Transform, model: &[Placement], out: &mut Vec<render3d::Transform>)`**
+  the parts' transforms for `place` and `model` into `out` (cleared; what update would write)
+- **`fn update(&mut self, scene: &mut Scene, place: &game::Transform, model: &[Placement]) -> FigureStats`**
+  move the instances to `place` and `model`: only the transforms that changed are written
+- **`fn remove(self, scene: &mut Scene) -> Result<()>`**
+  every instance out of the scene
+- **`fn parts(&self) -> &[FigurePart]`**
+- **`fn instances(&self) -> &[InstanceId]`**
+  the instance of each part (in the order of parts)
 
 ### `game_render3d/src/models.rs`
 
@@ -82078,6 +90499,67 @@ IMAGE_PIXELS: u64 = 1 << 26
 - **`fn model_entities(&self) -> u32`**
   entities drawn through sync_models now
 
+### `game_render3d/src/skinned.rs`
+
+Source: [`lib/game_render3d/src/skinned.rs`](../lib/game_render3d/src/skinned.rs)
+
+```text
+skinned -- (GAME2 wave 2a, G7i) skinned figures: lib/anim's skeleton drives render3d's skinning on the GPU.  Each part of a
+figure (a skinned mesh with a material, e.g. one per material of a glTF skin's mesh) gets a posed mesh of its own and one
+instance; each frame the bones' model placements times the skin's inverse bind matrices are the joints of every part
+(Scene::set_joints), and the instances follow the figure's place.  Beside Figure (figure.rs), the figures of rigid parts,
+which stay for things with joints that do not bend (wheels, doors, clockwork, tools).
+
+  SkinnedPart            a skinned mesh (Renderer::add_skinned_mesh, render3d::gltf::SkinnedNode::parts) and its material
+  joint_palette          the joints from model placements: per joint of the skin the 4 x 4 product model[bone] * inverse
+                         bind (column-major, glTF's), as the three rows render3d takes; a joint without a bone: its inverse
+                         bind matrix alone
+  skin_bones             per joint of a glTF skin the bone of an anim::Rig made from it (Rig::from_skin)
+  SkinnedFigure::add     a posed mesh and an instance per part at `place`, posed by `model`; update(scene, place, model) sets
+                         the joints and moves the instances; remove(renderer, scene) takes both away
+
+The model space is the skeleton's (anim::Skeleton::model); `place` puts it in the world, so for a glTF rig it is the
+figure's place times Rig::base.  The palette is made in f64 (+ - * only, the same bits on every target) and rounded to f32
+once; large coordinates stay in the instances' transforms.
+```
+
+- **`struct SkinnedPart`**
+  a part of a skinned figure: a skinned mesh and its material
+  - `mesh: MeshId` -- a skinned mesh of the renderer (the figure makes a posed mesh of it)
+  - `material: MaterialId`
+
+- **`fn joint_palette(model: &[Placement], bones: &[usize], inverse_bind: &[[f64; 16]], out: &mut [[f32; 12]])`**
+  the joints from model placements: out[j] = model[bones[j]] \* inverse_bind[j] as three rows of f32 (a bone beyond `model`
+  or usize::MAX: the inverse bind matrix alone, a missing inverse bind matrix: the identity).  Joints of `out` beyond
+  `bones`: the identity
+
+- **`fn skin_bones(rig: &anim::Rig, skin: &gltf::Skin) -> Vec<usize>`**
+  per joint of a glTF skin the bone of a rig made from it (anim::Rig::from_skin): usize::MAX where the rig has no bone for
+  the joint's node
+
+- **`struct SkinnedFigure`**
+  a skinned figure as posed meshes and instances of one scene
+
+**`impl SkinnedFigure`**
+
+- **`fn add(renderer: &mut Renderer, scene: &mut Scene, parts: Vec<SkinnedPart>, bones: Vec<usize>, inverse_bind: Vec<[f64; 16]>, place: &game::Transform, model: &[Placement]) -> Result<SkinnedFigure>`**
+  a posed mesh of each part's skinned mesh and an instance of it in `scene` at `place` (a game Transform: the skeleton's
+  model space in the world), posed by the bones' model placements `model`; `bones` and `inverse_bind` per joint of the
+  skin (skin_bones; gltf::Skin::inverse_bind) -> the figure.  Invalid for a part whose mesh is not a skinned mesh of
+  `renderer`; on an error what was made so far is taken away again
+- **`fn update(&mut self, scene: &mut Scene, place: &game::Transform, model: &[Placement]) -> Result<()>`**
+  the joints for `model` set on every part (Scene::set_joints, with the next prepare), the instances moved when `place`
+  changed.  Invalid when the scene refuses a transform (not finite) or the joints (not finite)
+- **`fn remove(self, renderer: &mut Renderer, scene: &mut Scene) -> Result<()>`**
+  the instances out of the scene, the posed meshes out of the renderer (the first error, after trying all)
+- **`fn parts(&self) -> &[SkinnedPart]`**
+- **`fn posed_meshes(&self) -> &[MeshId]`**
+  the posed mesh of each part (in the order of parts)
+- **`fn instances(&self) -> &[InstanceId]`**
+  the instance of each part (in the order of parts)
+- **`fn palette(&self) -> &[[f32; 12]]`**
+  the joints update set last (as many as the largest part's skin has)
+
 ## geom
 
 *Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks* -- crate root [`lib/geom/src/lib.rs`](../lib/geom/src/lib.rs)
@@ -82104,8 +90586,26 @@ built from primitives, profiles and operations, checked, the same bits on every 
                  decomposition of an overlay (Visio's Fragment) of contour sets, non-zero or even-odd,
                  open polylines as cutters; every output edge marks the input edge it lies on;
                  decided by snap rounding on an integer grid (exact, the same bits everywhere)
+  fill           (GAME2 lettering) Fill: a region of contours with holes (any rule) cut into triangles (pieces
+                 without holes by region's decomposition, each by ear clipping), its boundary moved inward
+                 (mitred), extruded into a closed solid with a chamfered front edge (raised letters of a sign)
   Report         closed, manifold, outward, degenerate triangles, normals, bounds, area, volume, Euler
                  characteristic, components; json()
+  height         (GAME2 wave 1c) Heightfield: a grid of f32 heights with spacing and origin, bilinear height and
+                 normal, the surface of its triangles, a mesh of a region, material weights in layers, halving with a
+                 tent filter, checksum; Landscape: game 2's deterministic test landscape (a river valley, a hill,
+                 fields, roads) from an integer hash
+  subdiv         (GAME2 wave 2c) Cage: polygons with a UV per corner, a tag per face and creases; Catmull-Clark
+                 with sharp and semi-sharp creases and boundaries, limit positions, triangle meshes per tag;
+                 builders (box of quads, sheet, loft with caps, lathe), extrude a region along steps, solidify,
+                 soft moves, weld, mirror, select and tag faces, crease by box or along a tag's border
+  skin           (GAME2 wave 2c) Skeleton of bone segments with parents; weights per vertex (at most four,
+                 summing to 1) by bone heat with visibility, rules per region (only these bones, fixed to one),
+                 transfer to another mesh by the closest point, linear blend skinning for pictures and checks
+  shape          (GAME2 wave 2c) copies along a path, jitter of the points, a bend about Z; an ellipse profile
+  simplify       (GAME2 wave 4b) fewer triangles for levels of detail: half-edge collapses on the points by quadric
+                 error, borders and seams (UV, hard edges) slide along themselves or stay, small pieces dropped, the
+                 surface kept a surface; a chain of levels; the sampled distance between two surfaces
   math           Vec3, Aabb, Affine in f64; sqrt correctly rounded, sin / cos / atan2 from rt's portable
                  math, sin_cos_deg exact at multiples of 90 degrees
 
@@ -82452,7 +90952,9 @@ result is farther from 0 than its error bound; only near 0 (and exactly at 0) it
   The sign of p . x~ (det[p1; p2; p3; s]): with w_sign, the side of plane s at the point (exact).
 - **`fn point(&mut self, p: &Pl, q: &Pl, r: &Pl) -> [f64; 3]`**
   the point's coordinates, each the f64 nearest to the exact quotient (ties to even): equal points give
-  equal bits however their planes were chosen
+  equal bits however their planes were chosen.  (GAME2 before wave 5, S33) Computed in pairs of f64 first, which nearly
+  always tells the nearest one for certain (near_quotient); where it does not (a coordinate that is exactly 0, one
+  near the middle between two f64) the exact quotient decides, as it did for every one before: the same bits
 
 - **`fn div_round(n: &Exp, d: &Exp) -> f64`**
   The f64 nearest to n / d (ties to even), d not 0: an estimate, moved by ulps until n / d lies between two
@@ -82830,6 +91332,507 @@ MERGE_RATIO: f64 = 1e-9
   a rectangle `w` x `h` centred on the origin with corners rounded by radius `r` (at most half the shorter
   side), `n` segments per corner, counter-clockwise
 
+### `geom/src/plan.rs`
+
+Source: [`lib/geom/src/plan.rs`](../lib/geom/src/plan.rs)
+
+```text
+plan -- plane geometry of maps and town plans (docs/GAMECAD.md, stage GC3): a network of centre lines with
+widths becomes street areas with clean crossings and junctions, the land between the streets blocks, a block
+its parcels along the street fronts, and where a street crosses water, a bridge.  Nothing in it knows a game
+or an editor: metres, x east, y north, any scale a CAD or a game uses.
+
+  Network::build(lines, options)    centre lines (Line: points, a width or one per point, a corner radius,
+                                     open or closed) noded into a planar graph: crossings, T-junctions and
+                                     ends that nearly touch (within Options::snap) found; Node (end, joint,
+                                     junction, crossing; its arms counter-clockwise), Edge (a piece of a
+                                     line between two nodes, its positions along the line), Face (the
+                                     bounded faces with their holes); Issue: what was left out or repaired
+  Network::streets()                Streets: the street area as Pieces that do not overlap, each owned by
+                                     an edge or a junction (Owner); every boundary edge says what it faces
+                                     (Facing: a street's side, a rounded corner, the seam to the next piece)
+  Streets::blocks(net, region)      Block: the land between the streets (a bounded face of the graph shrunk
+                                     to the street edges), with holes; inside a region also the land at its
+                                     outline; tiny and covered faces reported, not returned
+  parcels(block, options)           Parcel: a block cut along its street fronts, widths from a range and a
+                                     seed, cuts square to the front, a corner parcel on two streets, the
+                                     back in the middle between opposite fronts or at a depth (the land
+                                     behind left as yard); each parcel with its fronts and their streets
+  bridges(net, streets, water)      Bridge: where a street's centre line runs over water, the span along
+                                     it, the points on the banks, the deck (street area over the water)
+  queries                           locate (a point in contours, exact), area, polygon_distance, touches,
+                                     overlap_area; Network::nearest / distance / components / dead_ends /
+                                     line_length; Streets::locate / touching / outline / area / piece_of
+
+How the network is noded: the lines are cleaned (repeated points dropped; a line with a bad width, radius or
+coordinate or without length is left out with an Issue), then each open end within `snap` of another line
+moves onto it (a vertex or a crossing first, else the foot on the nearest segment), in the order of the lines.
+All segments go on region's integer grid (2^30 steps across the network's box) and through its snap rounding,
+so every crossing, every end on another line and every collinear overlap becomes a shared grid vertex, decided
+exactly, the same everywhere.  An end moved onto a segment is placed on a grid point whose pixel that segment
+passes, so the T is guaranteed.  Nodes are the vertices of degree other than 2 and those where the line
+changes; a closed line without a crossing gets one at its smallest vertex.  Arms are sorted by the exact angle
+of their first grid segment, faces traced as cycles (exact areas in i128), holes found by exact point tests.
+
+How the street area is built: each node of degree 3 or more gets a junction polygon: per arm its mouth across
+the street at distance s, between two neighbouring arms the corner (a circular fillet of the smaller of the two
+lines' radii, tangent to both street edges, on polyline arms found segment by segment; reduced when the arm is
+too short; a sharp corner; where the edges would meet at less than 60 degrees and no fillet of MIN_LAND_TIP / 2
+rounds them, a cut across where the land between them is MIN_LAND_TIP wide, so no needle of land is left; a
+step where the edges run parallel; a round join on a reflex side).  s is the larger of the two tangent
+distances on the arm and at least where the arm's strip leaves the other arms' strips, at most half the edge
+(the whole one towards an end; a dead end barely longer than the junction goes to it whole).  Nodes joined by
+an edge shorter than their widest half-widths together, or shorter than the reaches their junctions want along
+it (fillet tangents and needle cuts on the first segments), make one junction (two crossings a step apart, a
+staggered junction, crossings at shallow angles): its arms' polylines begin behind their nodes so that their
+sides reach across, sorted about the nodes' centre.  Each edge's strip (a quad per segment with the widths at
+its ends, a round join on the outer side of each bend, a round cap at a dead end when Options::round_ends) is
+cut straight across at the mouths: the part between them is the edge's piece, the parts from the nodes to the
+mouths go with the junction, and so do the whole strips of a cluster's short edges.  Piece of edge e = its part
+minus the parts of the edges before it; piece of junction n = its polygon with its arms' parts, minus the
+edges' pieces (an edge keeps its strip where a junction's corner reaches past a mouth) and the junctions before
+it (region's exact Boolean operations).  So junctions and edges meet edge to edge at the mouths, no two pieces
+overlap, together they are the union, and a bend through a joint (two lines meeting end to end) is a join, not
+a junction.  A hole in a piece smaller than Options::min_area that no other piece fills is filled, and the
+slits rounding can leave (a boundary out to a point and straight back) are removed from every contour.
+
+Blocks are region's decomposition of [region, street area]: every piece of land with its boundary marks,
+mapped back to the street piece and its Facing.  Parcels are laid out along the fronts of each block (see
+parcels.rs): rays square to the front, ending in the middle between opposite fronts, corners resolved like
+Vanegas' beta strips, overlaps and gaps resolved by one decomposition with the block, and at the end no parcel
+left with a sharp tip, a narrow place or too little area (cut off and given to a neighbour or to yard land).
+
+Deterministic like the rest of geom: + - * / and correctly rounded square roots in f64, sin / cos / atan2
+from the portable math, sorting with unique keys, no unordered containers, the topology on integers.
+Messages are German, like the crate's errors.
+```
+
+- **`type Pt = [f64; 2]`**
+  a point in metres (x east, y north)
+
+```rust
+/// the narrowest line width (metres); thinner lines are left out with an Issue
+MIN_WIDTH: f64 = 0.01
+/// the widest line (metres)
+MAX_WIDTH: f64 = 1000.0
+/// the most points of all lines together
+MAX_POINTS: usize = 1 << 20
+/// The narrowest tip of land (metres) a junction leaves between two streets meeting at less than 60 degrees: where
+/// their edges would meet in a needle (or a fillet narrower than this rounds them), the junction cuts across where
+/// the land between them is this wide.
+MIN_LAND_TIP: f64 = 4.0
+```
+
+- **`struct Line`**
+  A centre line: a street, a lane, a path, a river.  `width` is the full width (both sides); `widths`, when not
+  empty, one per point instead (linear between them).  `radius`: the corners where this line meets another are
+  rounded by the smaller of the two radii.  `closed`: the last point joins the first (a ring road).
+  - `points: Vec<Pt>`
+  - `width: f64`
+  - `widths: Vec<f64>`
+  - `radius: f64`
+  - `closed: bool`
+
+**`impl Line`**
+
+- **`fn new(points: Vec<Pt>, width: f64) -> Line`**
+  an open line of one width, sharp corners
+- **`fn with_radius(mut self, radius: f64) -> Line`**
+  the same with a corner radius
+- **`fn with_widths(mut self, widths: Vec<f64>) -> Line`**
+  the same with a width per point
+- **`fn ring(mut self) -> Line`**
+  the same, closed
+
+- **`struct Options`**
+  How a network is noded and drawn.
+  - `snap: f64` -- an open end this near another line (metres) moves onto it: a near miss becomes a junction, an end
+    that overshoots a little is pulled back; 0: only exact contact counts
+  - `tolerance: f64` -- how far an arc's chords may stray from it (metres): the fillets, joins and caps
+  - `round_ends: bool` -- dead ends rounded (a half circle) instead of cut square
+  - `min_area: f64` -- land pieces smaller than this (square metres) are reported (Issue::TinyBlock), not returned as blocks
+
+- **`enum Bad`**
+  What was wrong with a line that was left out.
+  - `Width` -- the width is not a number in MIN_WIDTH..=MAX_WIDTH
+  - `Widths` -- `widths` is not empty and has not one width per point
+  - `Radius` -- the radius is negative or not finite
+  - `Point` -- a coordinate is not finite
+
+- **`enum Issue`**
+  What building a network, its street areas or its blocks repaired, reduced or left out.
+  - `BadLine { line: u32, why: Bad }` -- a line was left out
+  - `ZeroLength { line: u32 }` -- a line without length (fewer than two distinct points) was left out
+  - `Snapped { line: u32, end: bool, from: Pt, to: Pt }` -- an end of a line (`end`: the last point, else the first) moved onto another line
+  - `Overlap { lines: [u32; 2], at: Pt }` -- two lines lie on each other along a stretch; the stretch belongs to the first
+  - `RadiusReduced { node: u32, radius: f64 }` -- the corner radius at a node had to shrink for lack of room (the smallest radius used there)
+  - `TinyBlock { at: Pt, area: f64 }` -- a piece of land smaller than Options::min_area
+  - `CoveredFace { face: u32 }` -- a bounded face of the graph without land: the streets cover it
+
+**`impl Issue`**
+
+- **`fn message(&self) -> String`**
+  the issue in words (German)
+
+- **`enum NodeKind`**
+  What a node is.
+  - `End` -- a dead end: one arm
+  - `Joint` -- two arms: one line ends where another begins, or the node of a closed line without crossings
+  - `Junction` -- three or more arms, at most one line passing through (a T, a Y, lines meeting at their ends)
+  - `Crossing` -- two or more lines passing through
+
+- **`struct Arm`**
+  An arm of a node: the edge and whether it starts at the node (else it ends there).
+  - `edge: u32`
+  - `out: bool`
+
+- **`struct Node`**
+  A node of the network.
+  - `point: Pt`
+  - `kind: NodeKind`
+  - `arms: Vec<Arm>` -- counter-clockwise by the direction the edges leave in, from east
+  - `lines: Vec<u32>` -- the lines with an arm here, rising
+
+- **`struct Edge`**
+  An edge: the piece of a line between two nodes, in the line's direction.
+  - `line: u32`
+  - `from: u32`
+  - `to: u32`
+  - `points: Vec<Pt>`
+  - `widths: Vec<f64>` -- the full width at each point
+  - `start: f64` -- where it starts and ends along its line (metres from the line's first point; on a closed line the end may
+    pass the line's length)
+  - `end: f64`
+  - `length: f64`
+  - `radius: f64`
+
+- **`struct Face`**
+  A bounded face of the planar graph: its boundary counter-clockwise as (edge, along the edge's direction), its
+  area (between the centre lines) and the outer boundaries of the parts of the network inside it.
+  - `boundary: Vec<(u32, bool)>`
+  - `area: f64`
+  - `holes: Vec<Vec<(u32, bool)>>`
+
+- **`struct Network`**
+  The planar graph of a set of centre lines (Network::build).
+  - `nodes: Vec<Node>`
+  - `edges: Vec<Edge>`
+  - `faces: Vec<Face>`
+  - `issues: Vec<Issue>`
+  - `options: Options`
+  - `lines: u32` -- the number of lines it was built from
+
+- **`enum Owner`**
+  What a street piece belongs to.
+  - `Edge(u32)`
+  - `Node(u32)`
+
+- **`enum Facing`**
+  What a boundary edge of a street piece or a block lies on.
+  - `Side { line: u32, edge: u32, left: bool }` -- the side of a street: its line, the edge, left or right of the edge's direction
+  - `End { line: u32, edge: u32 }` -- the square or round end of a street at a dead end
+  - `Corner { node: u32, lines: [u32; 2] }` -- the corner of a junction between two of its arms (the fillet)
+  - `Seam(Owner)` -- inside the street area: the seam to another piece (a junction's mouth)
+  - `Outline` -- the outline of the region (blocks)
+  - `Other` -- something else
+
+**`impl Facing`**
+
+- **`fn line(&self) -> Option<u32>`**
+  the line of a street side or end
+- **`fn is_front(&self) -> bool`**
+  a street's side, end or corner: where a parcel has its front
+
+- **`struct Piece`**
+  A piece of the street area: outer contours counter-clockwise, holes clockwise, and per contour what each edge
+  (from point i to point i + 1) faces.
+  - `owner: Owner`
+  - `contours: Vec<Vec<Pt>>`
+  - `facing: Vec<Vec<Facing>>`
+  - `area: f64`
+
+- **`struct Streets`**
+  The street area of a network (Network::streets): pieces that do not overlap.
+  - `pieces: Vec<Piece>`
+  - `issues: Vec<Issue>`
+
+- **`struct Block`**
+  A block: land between streets, outer contour counter-clockwise first, holes clockwise; per contour what each
+  edge faces.  `face`: the face of the graph it lies in; `outline`: it touches the region's outline.
+  - `contours: Vec<Vec<Pt>>`
+  - `facing: Vec<Vec<Facing>>`
+  - `face: Option<u32>`
+  - `area: f64`
+  - `outline: bool`
+
+- **`struct Blocks`**
+  The blocks of a network and what was too small for one.
+  - `blocks: Vec<Block>`
+  - `issues: Vec<Issue>`
+
+- **`struct ParcelOptions`**
+  How a block is cut into parcels.
+  - `min_width: f64` -- the range of front widths (metres)
+  - `max_width: f64`
+  - `max_depth: f64` -- the deepest a parcel reaches from its front (metres; an old town's plots are 20 to 40 m deep); f64::INFINITY:
+    always to the middle of the block (or to the outline of an open one)
+  - `seed: u64` -- the widths are drawn from this seed (the same seed, the same parcels)
+  - `corner_turn: f64` -- a front that turns by more than this (degrees, towards the block) is a corner: a corner parcel takes it
+  - `min_rest: f64` -- with a finite depth, land left behind the parcels from this area on (square metres) stays yard land
+    (Parcels::rest); smaller gaps join the parcel next to them.  (Every parcel also gets at least min(3 m,
+    min_width / 2) between facing edges, convex corners of PARCEL_MIN_ANGLE and min_width² / 4 in area.)
+
+- **`struct Front`**
+  A stretch of a parcel's boundary on a street: what it faces, its points, its length.
+  - `facing: Facing`
+  - `points: Vec<Pt>`
+  - `length: f64`
+
+- **`struct Parcel`**
+  A parcel: its contours (outer counter-clockwise first), its fronts in order along the block's boundary,
+  whether it takes a corner (fronts on two streets), whether a width had to leave the range, its area.
+  - `contours: Vec<Vec<Pt>>`
+  - `fronts: Vec<Front>`
+  - `corner: bool`
+  - `out_of_range: bool` -- its width along a street (a corner parcel: one of its two) lies outside the range: the run of front was
+    too short for the range, or too long for a whole number of widths in it
+  - `area: f64`
+
+**`impl Parcel`**
+
+- **`fn front_length(&self) -> f64`**
+  the length of its fronts along streets and corners
+
+- **`struct Parcels`**
+  The parcels of a block and the land behind them that no parcel takes (each an outer contour and holes).
+  - `parcels: Vec<Parcel>`
+  - `rest: Vec<Vec<Vec<Pt>>>`
+
+- **`struct Bridge`**
+  Where a street's centre line runs over water: the edge, its line, the water body (an index into the list
+  given), the points on the banks, their positions along the line, the span between them (metres along the
+  centre line), the street's width there and the deck (the street area over the water; a junction on the
+  water is not part of it).
+  - `edge: u32`
+  - `line: u32`
+  - `water: u32`
+  - `from: Pt`
+  - `to: Pt`
+  - `start: f64`
+  - `end: f64`
+  - `span: f64`
+  - `width: f64`
+  - `deck: Vec<Vec<Pt>>`
+
+- **`struct Nearest`**
+  The point of a network nearest to a given one: the edge, its line, the point, the distance, and where it lies
+  along the line.
+  - `edge: u32`
+  - `line: u32`
+  - `point: Pt`
+  - `distance: f64`
+  - `position: f64`
+
+- **`struct Components`**
+  The connected parts of a network: their number, the part of each node and of each edge (0, 1, ... in the
+  order of their first node).
+  - `count: u32`
+  - `of_node: Vec<u32>`
+  - `of_edge: Vec<u32>`
+
+### `geom/src/plan/area.rs`
+
+Source: [`lib/geom/src/plan/area.rs`](../lib/geom/src/plan/area.rs)
+
+```text
+area -- the street area of a network: a strip per edge (quads, round joins on the outer side of bends, round
+caps at dead ends on request), a junction polygon per node of three or more arms (mouths, fillets, sharp
+corners, chamfers, steps, round joins), and the pieces without overlaps through region's Boolean operations,
+each boundary edge with what it faces
+```
+
+**`impl Network`**
+
+- **`fn streets(&self) -> Result<Streets, Error>`**
+  The street area: a piece per junction (a node of three or more arms, or a cluster of them) and per edge,
+  none overlapping another; the junctions' pieces first, then the edges' in their order.  An edge's piece is
+  its strip between the mouths of the junctions at its ends, cut straight across there; a junction's piece is
+  its polygon with the parts of its arms' strips up to the mouths (and the strips of a cluster's short
+  edges), less what the edges' pieces and the junctions before it take.  Err only when region's limits are
+  exceeded.
+
+**`impl Streets`**
+
+- **`fn locate(&self, p: Pt) -> Option<usize>`**
+  the piece that holds `p` (inside or on its boundary; the first by index)
+- **`fn touching(&self, contours: &[Vec<Pt>], tol: f64) -> Vec<usize>`**
+  the pieces within `tol` of a region given by contours, rising
+- **`fn outline(&self) -> Result<Vec<Vec<Pt>>, Error>`**
+  the whole street area as one region (outer contours counter-clockwise, holes clockwise)
+- **`fn area(&self) -> f64`**
+  the street area in square metres
+- **`fn piece_of(&self, owner: Owner) -> Option<usize>`**
+  the piece of an edge or of a junction
+
+### `geom/src/plan/blocks.rs`
+
+Source: [`lib/geom/src/plan/blocks.rs`](../lib/geom/src/plan/blocks.rs)
+
+```text
+blocks -- the land between the streets: region's decomposition of [region, street area], every piece of land with
+what each boundary edge faces (back through the marks to the street piece), the face of the graph it lies in
+```
+
+**`impl Streets`**
+
+- **`fn blocks(&self, net: &Network, region: Option<&[Vec<Pt>]>) -> Result<Blocks, Error>`**
+  The blocks: every piece of land between the streets, inside `region` (closed contours, non-zero) or,
+  without one, inside the bounded faces of the network.  A block's outer contour comes first; `outline`
+  says it reaches the region's outline.  Land under Options::min_area is reported (Issue::TinyBlock),
+  slivers of rounding (under 1e-4 m², or thinner than a millimetre on average) are dropped silently, and
+  a bounded face without land is reported (Issue::CoveredFace).
+
+### `geom/src/plan/net.rs`
+
+Source: [`lib/geom/src/plan/net.rs`](../lib/geom/src/plan/net.rs)
+
+```text
+net -- the planar graph of centre lines: cleaning, snapping near misses, noding on region's grid (exact), nodes,
+edges along the lines, arms sorted by exact angles, faces as cycles with exact areas, holes; and the queries
+on the graph (nearest point, components, dead ends)
+```
+
+**`impl Network`**
+
+- **`fn build(lines: &[Line], options: &Options) -> Result<Network, Error>`**
+  The planar graph of `lines`.  Lines that cannot be used are left out with an Issue (and keep their
+  index); Err only beyond the limits (MAX_POINTS) or for options that are not numbers.
+- **`fn nearest(&self, p: Pt) -> Option<Nearest>`**
+  The point of the network nearest to `p` (None for an empty network).
+- **`fn distance(&self, p: Pt) -> f64`**
+  the distance from `p` to the nearest centre line (infinity for an empty network)
+- **`fn components(&self) -> Components`**
+  the connected parts
+- **`fn dead_ends(&self) -> Vec<u32>`**
+  the nodes with one arm (dead ends), rising
+- **`fn line_length(&self, line: u32) -> f64`**
+  the length of a line as it is in the network (its edges together; 0 for a line left out)
+
+### `geom/src/plan/parcels.rs`
+
+Source: [`lib/geom/src/plan/parcels.rs`](../lib/geom/src/plan/parcels.rs)
+
+```text
+parcels -- a block cut into parcels along its street fronts
+
+Each boundary loop of the block (the outer contour and the holes; the block lies on the left of each) is cut
+into elements: runs of front edges (a street's side or end), corners (a junction's fillet, or a vertex where
+the front turns towards the block by more than ParcelOptions::corner_turn), bends (where it turns away from
+the block by more, round a dead end's corners: the runs end there, each parcel square to its own edge, the
+wedge between them goes to a neighbour or stays yard) and blank stretches (the region's outline, anything
+else).  A corner gets a corner parcel with a width from the range on each street beside
+it; the rest of each run is cut into widths from the range (drawn from the seed, scaled to fill the run
+exactly; a run too short for the range goes to the corner parcels next to it, or is one parcel).
+
+The side of a parcel is a ray from its split point into the block, across the front (at a vertex the
+bisector of the two edges).  The ray ends in the middle between its front and an opposite one (a front edge
+whose direction into the block differs by more than about 110 degrees from the parcel's: where the ray is as
+far from that edge, its line or its ends, as from its own front), where it hits a blank edge or the boundary, at
+ParcelOptions::max_depth, or where it meets the other side ray of its parcel.  Between two opposite fronts
+this is the straight skeleton's middle line (also inside an acute corner, a triangle, a ring); fronts at
+about a right angle do not stop each other: their parcels overlap behind the corner parcel and the overlap
+goes to the corner parcel, then to the parcels of the longer run (the "beta strips" of Vanegas et al., 2012,
+which keep parcel sides square to the street instead of the skeleton's diagonal from the corner; the longer
+side of a block gets the deep parcels, the shorter side's parcels end at their backs).  Rather than the
+event simulation of a straight skeleton (fragile with parallel edges and simultaneous events), this needs
+only distances along rays and is local and deterministic.
+
+Each parcel is then the polygon of its front, its two rays and its back: the ends of more rays along its front
+(about every third of the smallest width; a corner parcel: the line between its two ray ends, or the point
+where they meet), so that the back follows the depth or the middle line.  These candidates
+and the block go through one decomposition: a face outside the block is dropped, a face covered by several
+candidates goes to a corner parcel, else to the one of the longer run, else to the nearer front; a face
+covered by none (land the rays did not reach) joins the parcel it shares the longest boundary with, or with a
+finite depth from ParcelOptions::min_rest on stays yard land (Parcels::rest); a thin spike left inside (under
+0.75 m wide on average) goes to the parcel it shares the most boundary with.  A scrap of front narrower than
+half the smallest width makes no parcel of its own.  So every parcel lies in its block and no two overlap.
+
+Last, no parcel may be a spike, a needle or a strip (tidy): a parcel needs at least min(3 m, half the smallest
+width) between any two of its edges that face each other across it, convex corners of at least
+PARCEL_MIN_ANGLE (20 degrees) and at least a quarter of the smallest width squared in area.  A sharp tip or a
+narrow place is cut off along a chord across it, where the parcel reaches that width (found by rays across the
+edge, walking away from the narrow side); a parcel too small, or one that eight cuts do not mend, goes whole.
+What is cut or taken goes to the neighbour it shares the longest boundary with, if that neighbour stays without
+a defect, else to the yard land; a parcel in several parts keeps the largest.  The tip of land a junction
+leaves (MIN_LAND_TIP, 4 m) is wider than that width, so a corner parcel there stays one.  At the very end each
+parcel's fronts are taken from what it holds (its edges on the block's front edges), and a parcel left without a
+front (land-locked behind neighbours that took its stretch) goes to a neighbour or the yard land like a defect.
+```
+
+- **`fn parcels(block: &Block, o: &ParcelOptions) -> Result<Parcels, Error>`**
+  Cut a block into parcels along its street fronts (the boundary edges facing a street's side, end or corner;
+  see the module comment of plan/parcels.rs for the rule).  Every parcel lies in the block, none overlaps
+  another, together with the rest they are the block.  A front width lies in the range unless a run of front
+  is too short for it (it then goes whole to one parcel, or to the corner parcels beside it); a corner parcel
+  has a width from the range on each of its two streets.  Err for a range or depth that are not numbers, or
+  beyond region's limits.
+
+*the last cleanup: no spikes, needles, strips*
+
+```rust
+/// The smallest inner angle (degrees) at a convex corner of a parcel; a sharper tip is cut off where the parcel is
+/// as wide as its smallest width.
+PARCEL_MIN_ANGLE: f64 = 20.0
+```
+
+### `geom/src/plan/util.rs`
+
+Source: [`lib/geom/src/plan/util.rs`](../lib/geom/src/plan/util.rs)
+
+```text
+util -- the small geometry of plan: vectors as [f64; 2], the location of a point in contours (exact), distances,
+arcs as chords, an interior point of a polygon, and the queries on polygons (area, distance, overlap)
+```
+
+- **`enum Location`**
+  Where a point lies in a region given by closed contours (outer contours and holes, filled where the winding
+  number is not 0).
+  - `Inside`
+  - `Boundary`
+  - `Outside`
+
+- **`fn locate(contours: &[Vec<Pt>], p: Pt) -> Location`**
+  The location of `p` in the contours (non-zero winding), decided exactly: on an edge is Boundary.
+
+- **`fn area(contours: &[Vec<Pt>]) -> f64`**
+  The area of contours: the sum of their signed areas (outer contours counter-clockwise count positive, holes
+  clockwise negative).
+
+- **`fn polygon_distance(a: &[Vec<Pt>], b: &[Vec<Pt>]) -> f64`**
+  The distance between two regions given by contours (0 when they overlap or touch): the nearest pair of
+  edges, or 0 when a point of one lies in the other.
+
+- **`fn touches(a: &[Vec<Pt>], b: &[Vec<Pt>], tol: f64) -> bool`**
+  whether two regions come within `tol` of each other (a parcel touches a street: tol a few centimetres)
+
+- **`fn overlap_area(a: &[Vec<Pt>], b: &[Vec<Pt>]) -> Result<f64, Error>`**
+  The area two regions share (each filled non-zero), through region's exact intersection.
+
+### `geom/src/plan/water.rs`
+
+Source: [`lib/geom/src/plan/water.rs`](../lib/geom/src/plan/water.rs)
+
+```text
+water -- where streets cross water: each edge's centre line clipped to each water body (its crossings with the
+water's boundary decided exactly, the pieces between them classified by their middle points), the span along
+the line, the points on the banks, and the deck: the edge's street piece over the water
+```
+
+- **`fn bridges(net: &Network, streets: &Streets, water: &[Vec<Vec<Pt>>]) -> Result<Vec<Bridge>, Error>`**
+  The bridges: for every water body (closed contours, filled non-zero; a river given as a line becomes one
+  through `Network::build(..).streets()?.outline()`) and every edge, each stretch of the edge's centre line over
+  the water.  In the order of the water bodies, then the edges, then along each edge.
+
 ### `geom/src/region.rs`
 
 Source: [`lib/geom/src/region.rs`](../lib/geom/src/region.rs)
@@ -82969,6 +91972,645 @@ MAX_HOT: usize = 1 << 22
   (by `rule`) and its boundary.  Neighbouring faces with the same cover are one piece unless a cutter (an
   open operand) runs between them.  Pieces in a fixed order (the order their edges were found).
 
+### `geom/src/height.rs`
+
+Source: [`lib/geom/src/height.rs`](../lib/geom/src/height.rs)
+
+```text
+height -- heightfields (docs/GEOM.md "Höhenfelder", GAME2.md wave 1c): a grid of heights with spacing and origin,
+bilinear height and normal at (x, z), the surface of the triangles a renderer and a collision mesh take, a triangle
+mesh of a region, material weights in layers, a halving with a tent filter (the coarser levels of a clipmap), and a
+deterministic test landscape: a river valley with a hill and gentle fields, from an integer hash.
+
+Sample (i, j) lies at (origin.x + i spacing, origin.z + j spacing); heights are f32 (what a GPU gets, half the memory
+of f64), every computation is f64 with + - * / and correctly rounded square roots only (the crate's rule), so the same
+calls give the same bits on every target.  Outside the grid a heightfield holds its border's values (clamped).
+
+The triangles: every cell (i, j) .. (i + 1, j + 1) is split along the diagonal from (i, j) to (i + 1, j + 1), both
+counter-clockwise seen from above (+y): (i, j), (i + 1, j + 1), (i + 1, j) and (i, j), (i, j + 1), (i + 1, j + 1).
+render3d's terrain splits its grids the same way at every level, so a coarse cell's diagonal runs through the finer
+level's vertices.
+```
+
+```rust
+/// the most material layers a heightfield holds (render3d's terrain blends the first four)
+MAX_LAYERS: usize = 8
+/// the most samples a heightfield holds (2^28: 16384 x 16384, a world of 16 km at 1 m)
+MAX_SAMPLES: usize = 1 << 28
+```
+
+- **`struct Heightfield`**
+  A grid of heights (f32, metres) with `layers` material weights (0 ..= 255) per sample.
+
+**`impl Heightfield`**
+
+- **`fn new(nx: usize, nz: usize, spacing: f64, origin: [f64; 2], layers: usize) -> Result<Heightfield, Error>`**
+  a flat heightfield (all heights 0, all weights 0) of nx x nz samples (at least 2 x 2), `spacing` metres apart
+  (finite, above 0), sample (0, 0) at origin (x, z), with 0 ..= MAX_LAYERS layers
+- **`fn nx(&self) -> usize`**
+  samples along x
+- **`fn nz(&self) -> usize`**
+  samples along z
+- **`fn spacing(&self) -> f64`**
+  metres between samples
+- **`fn origin(&self) -> [f64; 2]`**
+  where sample (0, 0) lies (x, z)
+- **`fn layers(&self) -> usize`**
+  material layers per sample
+- **`fn heights(&self) -> &[f32]`**
+  the heights, row by row (z outer, x inner)
+- **`fn weights(&self) -> &[u8]`**
+  the weights, `layers` per sample, samples as the heights
+- **`fn at(&self, i: i64, j: i64) -> f64`**
+  the height of sample (i, j), clamped into the grid
+- **`fn weight_at(&self, i: i64, j: i64, layer: usize) -> u8`**
+  the weight of `layer` at sample (i, j), clamped into the grid (0 for a layer it does not have)
+- **`fn set(&mut self, i: usize, j: usize, h: f64)`**
+  set sample (i, j) (inside the grid; rounded to f32)
+- **`fn set_weights(&mut self, i: usize, j: usize, w: &[u8])`**
+  set the weights of sample (i, j) (inside the grid; as many as it has layers, the rest of w ignored, missing ones 0)
+- **`fn height(&self, x: f64, z: f64) -> f64`**
+  the bilinear height at (x, z)
+- **`fn normal(&self, x: f64, z: f64) -> Vec3`**
+  the normal of the bilinear surface at (x, z) (a unit vector, up); on a border between cells the cell above and
+  to the right of it
+- **`fn surface(&self, x: f64, z: f64) -> (f64, Vec3)`**
+  the surface of the triangles at (x, z): the height and the triangle's normal (the diagonal from (i, j) to
+  (i + 1, j + 1); on the diagonal the triangle towards +x)
+- **`fn layer_weights(&self, x: f64, z: f64) -> [f64; MAX_LAYERS]`**
+  the bilinear weights of the layers at (x, z), 0 ..= 1 (255 is 1); layers it does not have are 0
+- **`fn mesh(&self, i0: usize, j0: usize, i1: usize, j1: usize) -> Result<Mesh, Error>`**
+  The triangle mesh of the cells i0 .. i1 x j0 .. j1 (vertices i0 ..= i1, j0 ..= j1), the triangles as in the module's
+  head (counter-clockwise from above), every vertex a point of the surface, smooth normals from central differences
+  (one-sided at the grid's border), UV the vertex's (x, z) in metres.  For a collision mesh per cell (lib/physics'
+  TriMesh takes positions and indices) and a renderer.  Err for an empty or out-of-range region or too many triangles
+- **`fn vertex_normal(&self, i: usize, j: usize) -> Vec3`**
+  the vertex normal of sample (i, j): central differences, one-sided at the border
+- **`fn downsampled(&self) -> Option<Heightfield>`**
+  Half the resolution: (nx - 1) / 2 + 1 by (nz - 1) / 2 + 1 samples (rounded up), twice the spacing, the same
+  origin; sample (i, j) is the tent filter [1 2 1] / 4 in both directions around sample (2i, 2j) (clamped at the
+  border), the weights too.  The coarser levels of a clipmap; None when it is 2 samples wide or deep already
+- **`fn checksum(&self) -> u64`**
+  FNV-1a over the sizes, the spacing and origin's bits, every height's f32 bits and every weight (the same on
+  every target for the same calls)
+
+- **`struct Landscape`**
+  The test landscape of game 2 (Landscape::generate): a river valley running north to south with a small town on its
+  west bank, a castle hill east of it, country roads, gentle fields, hills at the rim.  Four layers: 0 meadow, 1 path
+  (roads, the river's bed), 2 field, 3 rock (steep slopes).  Everything is placed in fractions of `size`, so a smaller
+  one (tests) is the same landscape in miniature.  Made with `new` and changed field by field (it may grow)
+  - `seed: u32` -- what the noise and the fields are drawn from
+  - `size: f64` -- the side of the square in metres (3072: a world of about 3 x 3 km)
+  - `spacing: f64` -- metres between samples (1: 3073 x 3073 samples for 3072 m)
+  - `origin: [f64; 2]` -- where its corner (x, z) lies
+
+```rust
+/// the layers of the test landscape
+MEADOW: usize = 0
+/// roads and the river's bed
+PATH: usize = 1
+/// ploughed or sown fields
+FIELD: usize = 2
+/// steep slopes
+ROCK: usize = 3
+```
+
+**`impl Landscape`**
+
+- **`const fn new(seed: u32) -> Landscape`**
+  3072 m at 1 m, corner at (0, 0)
+- **`fn river_x(&self, z: f64) -> f64`**
+  where the river runs at z (its centre line's x, relative to the corner)
+- **`fn hill(&self) -> ([f64; 2], f64, f64)`**
+  the castle hill's centre (x, z) relative to the corner, its radius and height (a spur east of the river)
+- **`fn town(&self) -> ([f64; 2], f64)`**
+  the town's centre relative to the corner and its radius
+- **`fn roads(&self) -> Vec<Vec<[f64; 2]>>`**
+  the country roads, polylines relative to the corner
+- **`fn height_at(&self, x: f64, z: f64) -> f64`**
+  the height at (x, z) relative to the corner, before rounding to f32
+- **`fn weights_at(&self, x: f64, z: f64, slope: f64) -> [f64; 4]`**
+  the layers' weights at (x, z) relative to the corner (0 ..= 1 each; meadow is what the others leave), with the
+  slope there (tan of its angle)
+- **`fn generate(&self) -> Result<Heightfield, Error>`**
+  the heightfield: size / spacing + 1 samples a side, four layers; Err when that is more than MAX_SAMPLES
+
+- **`fn hash(x: i64, z: i64, seed: u32) -> u32`**
+  a 32-bit hash of a lattice point and a seed (splitmix64's finaliser)
+
+- **`fn noise2(x: f64, z: f64, seed: u32) -> f64`**
+  value noise on the integer lattice, -1 .. 1, faded between the four corners
+
+### `geom/src/bvh.rs`
+
+Source: [`lib/geom/src/bvh.rs`](../lib/geom/src/bvh.rs)
+
+```text
+bvh -- (GAME2 wave 2c) a bounding volume hierarchy over a mesh's triangles for skin.rs: whether a segment
+crosses the surface (is a bone visible from a point) and the closest point of the surface (weights carried
+from one mesh to another).  Built by splitting at the median of the triangles' middles along the longest axis
+of their box (sorted with the triangle as the tie-break), so the tree and every answer are the same on every
+target.
+```
+
+**`impl crate::Mesh`**
+
+- **`fn closest_points(&self, points: &[Vec3]) -> Vec<(Vec3, Vec3, f64)>`**
+  (GAME2 wave 4b, follow-up) for each point the closest point of the mesh's surface: (that point, the outward normal of
+  its triangle (from the winding), the distance).  One hierarchy for all points; ties go to the lower triangle, so the
+  answers are the same on every target.  Empty for a mesh without triangles
+
+### `geom/src/subdiv.rs`
+
+Source: [`lib/geom/src/subdiv.rs`](../lib/geom/src/subdiv.rs)
+
+```text
+subdiv -- (GAME2 wave 2c) subdivision surfaces for shaped forms: a cage of polygons (points, faces of three or
+more corners, a UV per corner, a tag per face, sharpness on edges) refined by Catmull-Clark with sharp and
+semi-sharp creases (DeRose, Kass and Truong 1998, the rules of OpenSubdiv without Chaikin's averaging: an edge
+of sharpness s is sharp for floor(s) levels, a fraction blends the smooth and the sharp rule, its children
+carry s - 1), boundaries as infinitely sharp creases whose corners (points of one face) stay where they are,
+and UV interpolated linearly in every face (seams stay seams).  limit() puts the points of an all-quad cage
+onto the limit surface; to_mesh() / to_mesh_tag() make triangle meshes with normals shared across every edge
+but the infinitely sharp ones (the normals are those of the whole surface, so the parts of two tags meet
+without a seam in the light).
+
+The builders are what a script models with: a box of quads, a sheet, a loft through rings with caps (a pole, a
+polygon, a grid), a lathe; extrude a region of faces along steps (box modelling: arms, legs and fingers out of a
+body), solidify a sheet into a shell with a rim, soft moves and scales of the points near a centre; transform,
+merge, weld, select faces by a box, tag them, crease edges by a box or along the border of a tag.
+
+Deterministic like the rest of the crate: + - * / and the correctly rounded square root, sums in a fixed order,
+sorting with unique keys, no hash maps.
+```
+
+```rust
+/// Sharpness at and above this is infinite: the crease never decays and normals split across it (stored as
+/// `f64::INFINITY`).
+SHARP: f64 = 10.0
+/// The most levels of one [`Cage::subdivide`].
+MAX_LEVELS: usize = 6
+/// The most faces a cage may have, a subdivided one included.
+MAX_FACES: usize = 1 << 22
+```
+
+- **`struct Crease`**
+  A crease: the edge between points `a` &lt; `b` and its sharpness (above 0; infinite at [`SHARP`] and above).
+  - `a: u32`
+  - `b: u32`
+  - `sharpness: f64`
+
+- **`enum Cap`**
+  How a loft closes an end of rings that are loops.
+  - `None` -- left open (a boundary)
+  - `Pole(f64)` -- a fan of triangles to a point at the ring's middle, moved outward by the value (metres)
+  - `Point(Vec3)` -- a fan of triangles to this point
+  - `Ngon` -- one polygon of all the ring's points
+  - `Grid(usize, f64)` -- a grid of quads a x b where the ring has 2 (a + b) points; its inner points lie on the Coons patch of the
+    ring, moved outward by up to the value in the middle (a dome)
+
+- **`struct Step`**
+  One step of [`Cage::extrude`]: the new ring is the region's boundary loop, scaled about the loop's middle by
+  `scale` along the world axes, turned by `twist` degrees about the path and by the rotation that carries the
+  region's normal into the path's direction, and moved to the loop's middle plus `offset`.
+  - `offset: Vec3`
+  - `scale: Vec3`
+  - `twist: f64`
+
+- **`struct Cage`**
+  A polygon mesh for subdivision: points, faces (corners of face `f` are `corners[starts[f] .. starts[f + 1]]`,
+  counter-clockwise from outside), a UV per corner, a tag per face (what it becomes: a material, a garment) and
+  creases (sorted by `(a, b)`, one per edge).  Every point is a corner of some face; every edge has one or two
+  faces, two in opposite directions; the faces around a point form one fan.
+  - `points: Vec<Vec3>`
+  - `starts: Vec<u32>`
+  - `corners: Vec<u32>`
+  - `uvs: Vec<[f64; 2]>`
+  - `tags: Vec<u32>`
+  - `creases: Vec<Crease>`
+
+**`impl Cage`**
+
+- **`fn new(points: Vec<Vec3>, faces: &[Vec<u32>]) -> Result<Cage, Error>`**
+  A cage of points and faces (lists of point indices, counter-clockwise from outside), UV 0, tag 0, no
+  creases; Err for a face of fewer than three corners or a repeated point, an index out of range, a point no
+  face uses, an edge of more than two faces or two faces running the same way along it, a point where two fans
+  of faces meet.
+- **`fn face_count(&self) -> usize`**
+  the number of faces
+- **`fn face(&self, f: usize) -> &[u32]`**
+  the corners of face `f`
+- **`fn face_center(&self, f: usize) -> Vec3`**
+  the mean of face `f`'s points
+- **`fn face_normal_sum(&self, f: usize) -> Vec3`**
+  the area-weighted normal of face `f` (Newell's sum, half its length is the area of a planar face)
+- **`fn bounds(&self) -> Option<Aabb>`**
+  the box around every point, None for no points
+- **`fn sharpness(&self, a: u32, b: u32) -> f64`**
+  the sharpness of the edge between points `a` and `b` (0 without a crease)
+- **`fn validate(&self) -> Result<(), Error>`**
+  whether the arrays fit together and the cage is a manifold (see [`Cage::new`])
+- **`fn subdivide(&self, levels: usize) -> Result<Cage, Error>`**
+  `levels` levels of Catmull-Clark (0 ..= [`MAX_LEVELS`]); after the first every face is a quad
+- **`fn limit(&self) -> Result<Cage, Error>`**
+  The points moved onto the limit surface (the masks of Halstead et al.: (n² v + 4 Σ e + Σ d) / (n (n + 5))
+  for a smooth point of valence n, (e₁ + 4 v + e₂) / 6 on a crease, corners stay).  Err unless every face is
+  a quad (subdivide once first).  Edges count as sharp when their sharpness is above 0.
+- **`fn to_mesh(&self) -> Result<Mesh, Error>`**
+  the triangle mesh of every face (see [`Cage::to_mesh_where`])
+- **`fn to_mesh_tag(&self, tag: u32) -> Result<Option<Mesh>, Error>`**
+  the triangle mesh of the faces of tag `tag` (None when it has none)
+- **`fn to_mesh_where(&self, keep: impl Fn(u32) -> bool) -> Result<Mesh, Error>`**
+  The triangle mesh of the faces whose tag passes `keep`: the points are the topology (a UV seam does not open
+  it), each corner its face's UV, normals shared across every edge but the infinitely sharp ones and the
+  boundary, weighted by the triangles' angles and computed over the whole surface (two tags meet without a seam
+  in the light).
+- **`fn transformed(&self, a: &Affine) -> Cage`**
+  The cage mapped by `a` (a map that mirrors turns every face round, so they stay outward)
+- **`fn flipped(&self) -> Cage`**
+  every face's corners in the other order (inside out)
+- **`fn merge(cages: &[&Cage]) -> Result<Cage, Error>`**
+  The cages as one (points, faces and creases of each after those before; parts stay apart until welded).
+- **`fn weld(&self, tolerance: f64) -> Result<Cage, Error>`**
+  Points at the same place joined into one (bit-equal for `tolerance` 0, else within `tolerance` on every axis,
+  through chains): a half and its mirror image welded along the plane between them are one surface.  A face
+  whose corners fall together loses the repeated ones (and goes with fewer than three); creases of edges that
+  join keep the larger sharpness.  Err when the result is no manifold.
+- **`fn faces_in(&self, b: &Aabb) -> Vec<u32>`**
+  the faces whose middle lies in `b` (bounds included), in order
+- **`fn faces_tagged(&self, tag: u32) -> Vec<u32>`**
+  the faces of tag `tag`, in order
+- **`fn tagged(&self, faces: &[u32], tag: u32) -> Result<Cage, Error>`**
+  the cage with these faces tagged `tag`; Err for a face out of range
+- **`fn creased(&self, pick: impl Fn(u32, u32) -> Option<f64>) -> Cage`**
+  the cage with the sharpness of every edge `pick(a, b)` chooses set (0 removes a crease, [`SHARP`] and above
+  is infinite)
+- **`fn crease_in(&self, b: &Aabb, sharpness: f64) -> Cage`**
+  every edge with both points in `b` creased with `sharpness`
+- **`fn crease_border(&self, tag: u32, sharpness: f64) -> Result<Cage, Error>`**
+  every edge between a face of tag `tag` and a face of another tag creased with `sharpness` (the border of a
+  garment, a cuff)
+- **`fn soft_move(&self, center: Vec3, radius: f64, offset: Vec3) -> Cage`**
+  The points near `center` moved by `offset` times a smooth falloff of their distance d: (1 - (d / radius)²)²
+  inside `radius`, 0 outside (a soft brush: a nose, a cheek, a sag)
+- **`fn soft_scale(&self, center: Vec3, radius: f64, scale: Vec3) -> Cage`**
+  The points near `center` scaled about it by `scale` (per axis), blended with the same falloff as
+  [`Cage::soft_move`]
+- **`fn extrude(&self, faces: &[u32], steps: &[Step], side_tag: Option<u32>, cap: Cap) -> Result<Cage, Error>`**
+  Extrude a region of faces (one piece without holes, inside the surface): its boundary loop is copied once
+  per step and the copies joined by quads (tagged `side_tag`, else as the region's first face); the region's
+  faces move to the last copy, carried with it (their inner points too), or, with `cap` a [`Cap::Grid`], are
+  replaced by a new grid of quads there (fingers out of a palm).  A step's ring is the loop scaled about the
+  loop's middle along the world axes, twisted about the path, turned with the path from the region's normal
+  (rotation-minimising frames) and moved by its offset from the loop's middle.
+- **`fn subset(&self, faces: &[u32]) -> Result<Cage, Error>`**
+  Only the faces `faces` (in their order), the points they use numbered again in order, the creases between them
+  kept: a piece of a surface to build on (hair from a head, a garment from a body).  Err for a face out of range or
+  none.
+- **`fn offset(&self, distance: f64) -> Cage`**
+  Every point moved by `distance` along its normal (the sum of its faces' Newell normals): a layer over a surface
+  (cloth over a body, hair over a head); negative moves inward
+- **`fn solidify(&self, thickness: f64, rim_sharpness: f64) -> Result<Cage, Error>`**
+  A shell of a sheet: the faces again, `thickness` behind them (along the points' normals, inward), turned
+  round, and a rim of quads along every boundary edge joining the two; the rim's edges creased with
+  `rim_sharpness` (0: none) so the edge of a garment or a brim stays crisp.  A closed cage gives two nested
+  shells.
+- **`fn cuboid(w: f64, h: f64, d: f64, nx: usize, ny: usize, nz: usize) -> Result<Cage, Error>`**
+  A box w x h x d (x, y, z) of quads, nx x ny x nz across its faces, standing on y = 0, centred over the
+  origin (as geom's box); UV in metres by face as [`Mesh::uv_box`] projects them.  The grid's coordinates are
+  symmetric about the middle bit for bit (a half and its mirror image weld).
+- **`fn sheet(w: f64, d: f64, nx: usize, nz: usize) -> Result<Cage, Error>`**
+  A sheet w x d on y = 0 facing +Y, nx x nz quads, centred over the origin, UV (x, -z) in metres; open (its
+  border is a boundary).
+- **`fn loft(rings: &[Vec<Vec3>], loops: bool, start: Cap, end: Cap) -> Result<Cage, Error>`**
+  A loft through `rings` (each a list of points, all of one length): quads between neighbouring rings; `loops`:
+  each ring closes on itself (a tube), else the rings are open lines (a strip with a boundary).  The faces
+  point outward: rings are taken counter-clockwise about the path (the way from the first ring's middle to the
+  last's), turned round otherwise.  Ends of loops close with `start` and `end`.  UV in metres: u along the
+  rings (their mean length), v along the path; the caps projected onto their plane.
+- **`fn lathe(profile: &[[f64; 2]], segments: usize) -> Result<Cage, Error>`**
+  A lathe: the profile `[[radius, y], ...]` turned about the Y axis in `segments` steps, as rings of a loft; a
+  first or last point on the axis (radius 0) closes that end with a pole there, otherwise the end stays open.
+
+**`impl Mesh`**
+
+- **`fn soft_move(&self, center: Vec3, radius: f64, offset: Vec3) -> Mesh`**
+  The vertices near `center` moved by `offset` times the falloff of [`Cage::soft_move`] (a sagging ridge, a
+  leaning wall); normals computed again within their smoothing groups
+
+### `geom/src/skin.rs`
+
+Source: [`lib/geom/src/skin.rs`](../lib/geom/src/skin.rs)
+
+```text
+skin -- (GAME2 wave 2c) skin weights from a skeleton: per vertex up to four joints whose weights sum to 1,
+smooth across the surface.  The method is the bone heat of Baran and Popović ("Automatic Rigging and Animation of
+3D Characters", 2007), as Blender's automatic weights use it: each bone is a heat source for the points it is the
+nearest visible bone of (the segment from the point to the bone crosses no triangle), with a strength c / d² for
+the distance d, and the heat spreads over the surface: (K + M H) w_b = M H p_b with the cotangent stiffness K
+(weights clamped to a small positive floor, an M-matrix), the lumped areas M, the strengths H and p_b = 1 where b
+is the nearest bone (shared on exact ties).  Every w_b lies in [0, 1] and they sum to 1 at every point (K has the
+constant in its kernel), joints blend over a width that follows the thickness of the limb, and parts of the
+surface that touch a bone only through another part (the inner thigh and the other leg) do not take its weight.
+Solved per bone by conjugate gradients with a Jacobi preconditioner, a fixed order of every sum: the same bits on
+every target.  Then per point the largest four (ties: the lower bone), normalised.
+
+Rules override it in a region of space (a box, a sphere): `only` keeps the heat and the weights to a list of bones
+(the jaw's region, a hand), `fixed` binds the points to one bone (an eyeball, a button).  transfer() carries the
+weights of one mesh to another by the closest point (a cap from the head, a waistcoat from the body: both then
+move as one); deform() applies matrices (linear blend skinning) for pictures and checks.  geom depends on rt only:
+the skeleton here is segments with parents; lib/anim drives the same bones by name.
+```
+
+```rust
+/// The most joints a vertex keeps (glTF's JOINTS_0 / WEIGHTS_0).
+MAX_INFLUENCES: usize = 4
+/// The most bones of a skeleton.
+MAX_BONES: usize = 1024
+```
+
+- **`struct Bone`**
+  A bone: a segment from `head` to `tail` (metres, in the pose the mesh was modelled in), its parent's index
+  (before it) and whether it takes weights (a root that only places the figure does not).
+  - `name: String`
+  - `parent: Option<usize>`
+  - `head: Vec3`
+  - `tail: Vec3`
+  - `deform: bool`
+
+- **`struct Skeleton`**
+  Bones in order, every parent before its children, names unique.
+  - `bones: Vec<Bone>`
+
+**`impl Skeleton`**
+
+- **`fn new(bones: Vec<Bone>) -> Result<Skeleton, Error>`**
+  Err for a parent after its child, a repeated or empty name, a point that is not finite, more than
+  [`MAX_BONES`]
+- **`fn find(&self, name: &str) -> Option<usize>`**
+  the index of the bone named `name`
+- **`fn transformed(&self, a: &Affine) -> Skeleton`**
+  the skeleton mapped by `a` (heads and tails)
+
+- **`enum Region`**
+  Where a rule applies.
+  - `All`
+  - `Box(Aabb)` -- bounds included
+  - `Sphere(Vec3, f64)` -- centre and radius
+
+**`impl Region`**
+
+- **`fn contains(&self, p: Vec3) -> bool`**
+
+- **`struct Rule`**
+  An override of the weights in a region: `only` (not empty) keeps the heat and the weights to these bones;
+  `fixed` binds the points to one bone with weight 1 (the heat around it then blends into it).
+  - `region: Region`
+  - `only: Vec<usize>`
+  - `fixed: Option<usize>`
+
+- **`struct Options`**
+  The options of [`weights`].
+  - `rules: Vec<Rule>` -- later rules win where regions overlap
+  - `influences: usize` -- joints per vertex, 1 ..= [`MAX_INFLUENCES`]
+  - `heat: f64` -- the heat constant c (Baran and Popović's 1): larger is sharper at the joints
+  - `min_weight: f64` -- weights below this go before the largest are normalised
+
+- **`struct Weights`**
+  Per vertex the joints (bone indices) and weights, the largest first, unused slots joint 0 weight 0; the weights
+  of a vertex sum to 1.
+  - `joints: Vec<[u16; 4]>`
+  - `weights: Vec<[f64; 4]>`
+
+**`impl Weights`**
+
+- **`fn of(&self, v: usize, b: usize) -> f64`**
+  the weight of bone `b` at vertex `v`
+- **`fn fingerprint(&self) -> u64`**
+  the weights as a whole (FNV-1a over the bits)
+- **`fn range(&self, from: usize, to: usize) -> Weights`**
+  the weights of the vertices [from, to) (a part of a merged mesh)
+
+- **`fn weights(mesh: &Mesh, skel: &Skeleton, opt: &Options) -> Result<Weights, Error>`**
+  Skin weights of `mesh` for `skel` (see the module comment); one entry per vertex (the vertices of a point get the
+  same).  Err without a deforming bone, for a rule's bone out of range or an influence count out of 1 ..= 4.
+
+- **`fn transfer(target: &Mesh, source: &Mesh, w: &Weights, influences: usize) -> Result<Weights, Error>`**
+  The weights of `source` (one entry per vertex) carried to `target` by the closest point of the source's surface
+  (the corners' weights blended by the barycentric weights there, the largest `influences` kept, normalised).
+
+- **`fn rigid(mesh: &Mesh, bone: usize) -> Weights`**
+  Every vertex bound to bone `bone` alone (a rigid part).
+
+- **`fn deform(mesh: &Mesh, w: &Weights, mats: &[Affine]) -> Result<Mesh, Error>`**
+  Linear blend skinning: each vertex moved by the weighted sum of its joints' matrices (`mats[b]`: the bone's pose
+  after the inverse of its rest), the normal by their linear parts, normalised.  Err when the counts differ or a
+  joint has no matrix.
+
+- **`fn bone_distance(p: Vec3, b: &Bone) -> f64`**
+  the distance of a point to a bone's segment (for checks and tools)
+
+### `geom/src/shape.rs`
+
+Source: [`lib/geom/src/shape.rs`](../lib/geom/src/shape.rs)
+
+```text
+shape -- (GAME2 wave 2c) more operations for shaped forms on meshes: copies along a path (tiles along a ridge,
+railings, spokes on a rim, setts along a kerb's curve), an irregular jitter of the points (hewn stones, crooked
+beams), a bend about an axis (a sagging beam, a curved mudguard) and the profiles game 2's models ask for
+(an ellipse, a moulding's cyma).  Deterministic as the rest: the jitter hashes the point's number and a seed.
+```
+
+**`impl Mesh`**
+
+- **`fn along(&self, path: &[Vec3], count: usize, up: Vec3) -> Result<Mesh, Error>`**
+  `count` copies placed at equal distances along the polyline `path` (the first at its start, the last at its
+  end; one copy: the middle), each turned so its +X runs along the path and its +Y stays as near `up` as the
+  path allows (its +Z across), then moved there.  Err for fewer than two path points, a path without length, a
+  count of 0 or too many triangles.
+- **`fn jitter(&self, amount: f64, seed: u64) -> Mesh`**
+  Every point moved by up to `amount` metres in each axis, a hash of its number and `seed` (the vertices of a
+  point move together, so hard edges stay closed); normals computed again within their groups.  A hewn stone, a
+  crooked beam: jitter a subdivided box a little.
+- **`fn bend(&self, radius: f64) -> Result<Mesh, Error>`**
+  Bent about the Z axis: a point at x keeps its distance along X as an arc of the circle through the origin
+  with radius `radius` around (0, `radius`, 0) (a positive radius bends the ends up, a sag is negative); y
+  stays the distance from that arc.  Normals computed again.  Err for a radius of 0 or not finite.
+
+- **`fn ellipse(rx: f64, ry: f64, n: usize) -> Vec<[f64; 2]>`**
+  An ellipse of `n` points about the origin with half axes rx, ry (counter-clockwise, the first at +x).
+
+### `geom/src/fill.rs`
+
+Source: [`lib/geom/src/fill.rs`](../lib/geom/src/fill.rs)
+
+```text
+fill -- (GAME2 lettering) a plane region in triangles and as a solid: the faces that contours enclose (outer
+contours and holes, nested, overlapping, filled by a rule; region.rs decides the overlay) cut into pieces without
+holes, each piece into triangles (poly::triangulate, ear clipping), then extruded along Z into a closed solid whose
+front edge may be chamfered: the raised letters of a sign, a cut-out logo, a slab with openings.
+
+  Fill::new(contours, rule)          the region: its points, triangles, pieces and boundary
+  fill.inset(width)                  the points with the boundary moved inward by width (mitred corners)
+  fill.extrude(depth, bevel, smooth) the closed solid from z = 0 to z = depth, the front edge chamfered at 45 degrees
+
+How a region with holes becomes triangles: region::decompose gives its faces; a face that keeps a hole gets a cutter,
+a vertical line through the middle of the hole from below the whole region to above it, and the decomposition runs
+again.  The line crosses the hole and the material around it above and below, so no piece keeps that hole; one that
+still has one (contours that touch or overlap in some other way) gets another cutter at another place, at most
+MAX_CUT_ROUNDS times.  Each piece's contour then goes to poly::triangulate.  Every input point keeps its bits; the
+points where a cutter crosses an edge lie on region.rs's grid (moved by at most half a step, 10^-9 of the extent).
+Points are shared where pieces meet (the same overlay vertex has the same bits), so the triangles of neighbouring
+pieces join without a gap and the solid is closed.
+
+The solid: the back face (z = 0) and the front face (z = depth) from the triangles, a wall along every boundary edge.
+With a chamfer the boundary points of the front face move inward by `bevel` (each corner on its mitre, at most
+MITRE_LIMIT times `bevel` from the corner, as a sign maker's router would leave it), the walls end `bevel` below the
+front and a band at 45 degrees joins them to it; the front face is cut into triangles again from the moved points.
+An inset that does not fit (an edge that turns round, a piece that crosses itself: a stroke thinner than twice the
+chamfer) is an error that says so: the caller can take a smaller chamfer.  Normals smooth up to the given angle (the
+walls of a curve round, corners hard), UV by box projection in metres.
+
+Deterministic like the rest of the crate: + - * / and the correctly rounded square root (the unit normals of the
+inset), sorting with unique keys, ordered maps, no threads.
+```
+
+```rust
+/// the most rounds of cutting holes open before a region counts as one that cannot be cut into triangles
+MAX_CUT_ROUNDS: usize = 4
+/// a corner of the inset moves at most this many times the width (a sharp corner's mitre is shortened there)
+MITRE_LIMIT: f64 = 3.0
+```
+
+- **`struct Fill`**
+  A plane region in triangles: `points` (the input's points with their bits, and where cutters crossed edges),
+  `triangles` counter-clockwise over them, `pieces` (the region cut into parts without holes, each a counter-clockwise
+  contour of point indices; the triangles are theirs, piece after piece) and `boundary`, the region's edges (from,
+  to) with the region on their left, in the order of the pieces.
+  - `points: Vec<[f64; 2]>`
+  - `triangles: Vec<[u32; 3]>`
+  - `pieces: Vec<Vec<u32>>`
+  - `boundary: Vec<[u32; 2]>`
+
+```rust
+/// a triangle is a sliver when its height above its longest edge is below this fraction of that edge (a hundred times
+/// what Mesh::check counts as without area, so what the triangulation leaves passes the check with room)
+SLIVER_RATIO: f64 = 1e-7
+```
+
+**`impl Fill`**
+
+- **`fn new(contours: &[Vec<[f64; 2]>], rule: FillRule) -> Result<Fill, Error>`**
+  The region the contours enclose under `rule` (closed contours: the last point joins the first; outer
+  contours and holes in any order and direction, overlapping, touching), cut into triangles.  An empty region
+  gives an empty fill.  Err for a coordinate that is not finite, more edges than region.rs takes, or a region
+  that could not be cut into pieces without holes or into triangles.
+- **`fn inset(&self, width: f64) -> Result<Vec<[f64; 2]>, Error>`**
+  The points with the boundary moved inward by `width` (the region shrunk, as the front face of a chamfered
+  solid): a point on the boundary moves along the mitre of its two boundary edges (by `width` from each, a point
+  on a straight edge along its normal; a sharp corner at most MITRE_LIMIT times `width`), a point inside stays.
+  Err when that does not fit: two boundary contours touch in a point, an edge turns round, or a piece crosses
+  itself (a part of the region narrower than about twice the width).  `width` not above 0: the points as they are.
+- **`fn extrude(&self, depth: f64, bevel: f64, smooth_deg: f64) -> Result<Mesh, Error>`**
+  The region as a closed solid from z = 0 (the back) to z = `depth` (the front, facing +z), its front edge
+  chamfered at 45 degrees by `bevel` (0: square edges): normals smooth across edges flatter than `smooth_deg`
+  (0: flat), UV by box projection in metres.  An empty fill gives an empty mesh.  Err for a depth not above 0, a
+  chamfer not below the depth, or an inset that does not fit ([`Fill::inset`]).
+
+### `geom/src/simplify.rs`
+
+Source: [`lib/geom/src/simplify.rs`](../lib/geom/src/simplify.rs)
+
+```text
+simplify -- (GAME2 wave 4b) fewer triangles for levels of detail: half-edge collapses on the points of a mesh (its
+topology), chosen by the quadric error of Garland and Heckbert (1997), in passes as meshoptimizer's simplifier makes
+them.  A collapse moves a point onto a neighbour; every vertex of the point takes the matching vertex of the
+neighbour, so positions, normals and UV of what stays are the original's (no new values, nothing interpolated).
+
+  Point kinds      by the edges at a point: an edge of one triangle is a border, an edge whose two triangles use other
+                   vertices of its points (a UV seam, a hard edge) a seam, more than two triangles or both in one
+                   direction complex.  A point with no such edge and one vertex is free and may go to any neighbour; a
+                   point on two border edges slides along the border, one on two seam edges with two vertices along the
+                   seam (each of its vertices onto the one on its side); every other point (a corner of seams, a border
+                   meeting a seam, a fan, a cone's tip with a normal per face) stays where it is.  Options lock borders
+                   (meshes that meet another along their border: a material's part next to another's) or seams.
+  Error            each point's quadric: the planes of its triangles weighted by area, borders and seams with a plane
+                   across the edge (so a border or a seam keeps its line); the error of a collapse is the root of the
+                   summed quadric at the target over the summed area, metres; a pass collapses the cheapest first and
+                   stops at the target count or the largest error allowed.
+  Validity         the link condition on points (no edge of the result where none should be: the surface stays a
+                   surface, a closed one closed), no triangle turned by more than about 75 degrees or to nothing.
+  Pieces           connected pieces smaller than a size (the diagonal of their box) may go first, whole: at a distance
+                   a screw is nothing, and no collapse makes a box smaller.
+  Distance         (GAME2 before wave 5, S32) the error above is a mean over the planes around a point, and what a collapse
+                   costs in the plane of a small triangle vanishes in the sum: the twigs of a tree went back along
+                   themselves, up to 20 cm at an estimate of 1 cm (the planes of a pointed twig's sides hold a shorter one
+                   too).  With max_distance every point a collapse took is kept on the triangle nearest to
+                   it and followed through every later collapse: one that would leave a point farther than that from the
+                   triangles that take its place is not made, the next best neighbour is tried instead.
+
+Deterministic: + - * / and the correctly rounded square root in f64, every sort with a unique key, no hashing; the
+same mesh and options give the same bits on every target.  deviation() measures what a simplification changed
+(the largest distance of samples of one surface from the other, through bvh.rs), for tests and for choosing the
+distance at which a level may show.
+```
+
+- **`struct Options`**
+  How a mesh is simplified: [`Options::new`] with the target, then the fields.
+  - `target: usize` -- stop when the mesh has this many triangles or fewer
+  - `max_error: f64` -- never make a collapse whose error is above this (metres); `f64::INFINITY`: the target alone decides
+  - `drop_below: f64` -- drop connected pieces whose box has a smaller diagonal than this (metres) before anything else; 0 keeps every piece
+  - `lock_border: bool` -- points on a border never move (true for meshes that meet another along their border); false: they slide along it
+  - `lock_seams: bool` -- points on a seam (UV, hard edge) never move; false: they slide along it
+  - `max_distance: f64` -- (GAME2 before wave 5, S32) no point of the surface that a collapse takes away ends up farther than this (metres) from
+    the surface that stays: what the level may lose, where max_error is only a mean over the triangles around a point.
+    `f64::INFINITY` (the default): not looked at, the same bits as before.  (Pieces dropped whole are not counted: pieces()
+    tells them)
+
+**`impl Options`**
+
+- **`const fn new(target: usize) -> Options`**
+  down to `target` triangles, any error, every piece kept, borders and seams sliding along themselves
+
+- **`struct Simplified`**
+  What [`simplify`] made.
+  - `mesh: Mesh` -- the mesh: the vertices that stay, renumbered in the order the triangles first use them; points as they were
+  - `error: f64` -- the largest error of a collapse made (metres; 0 when none was made)
+  - `dropped: usize` -- pieces dropped for their size, and their triangles
+  - `dropped_triangles: usize`
+  - `collapses: usize` -- collapses made, passes over the mesh
+  - `passes: usize`
+
+- **`fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error>`**
+  `m` with fewer triangles (see the module header).  Err for a mesh whose arrays do not fit together.
+
+- **`struct Piece`**
+  (GAME2 before wave 5, S32) a connected piece of a mesh: [`pieces`]
+  - `triangles: Vec<u32>` -- its triangles, rising
+  - `min: Vec3` -- its box
+  - `max: Vec3`
+
+**`impl Piece`**
+
+- **`fn size(&self) -> f64`**
+  the diagonal of its box (metres): what [`Options::drop_below`] is compared with
+
+- **`fn pieces(m: &Mesh) -> Vec<Piece>`**
+  (GAME2 before wave 5, S32) the pieces of a mesh connected through its points, as [`simplify`] drops them (the triangles on
+  fewer than three points belong to none), in the order of their first triangle: for a caller that takes the small ones
+  away itself and measures the rest against what a simplification made of it
+
+- **`fn deviation(a: &Mesh, b: &Mesh) -> f64`**
+  The largest distance (metres) from samples of `a`'s surface (its vertices, the middles of its edges and triangles) to
+  `b`'s surface; `deviation(a, b).max(deviation(b, a))` is the two-sided distance a simplification moved the surface
+  (sampled).  0 for an empty `a`, infinity for an empty `b`.
+
+- **`fn lod_chain(m: &Mesh, ratios: &[f64], o: &Options) -> Result<Vec<Simplified>, Error>`**
+  A chain of levels of detail of `m`: for each ratio in `ratios` (falling, each in (0, 1]: the share of `m`'s triangles a
+  level keeps) a simplification of the level before, with the options' other fields (`target` is set per level, the
+  errors add up: each level's error is the sum of the errors so far).  A level that could not get below the one before
+  ends the chain.
+
 ## netchan
 
 *Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network* -- crate root [`lib/netchan/src/lib.rs`](../lib/netchan/src/lib.rs)
@@ -82979,15 +92621,18 @@ netchan -- message channels for games (G7d, docs/TRANSPORT.md)
   Client::connect(Endpoint::Udp(addr) | Endpoint::WebSocket(url), ClientConfig)
            poll() -> ClientEvent (Connected, Message { seq, data }, Reliable(data),
            Delivered(seq), Lost(seq), Disconnected(reason)), send(payload) -> seq,
-           send_reliable(message), state, reliable, max_payload, stats
+           send_reliable(message), state, reliable, max_payload, stats; send takes messages
+           up to max_unreliable (64 KiB), over one payload in pieces (FRAGMENT)
   Server::new(ServerConfig) [.bind_udp(addr)] [.listen_ws(addr, path) | .ws_endpoint()]
            poll() -> ServerEvent, send(id, payload) -> seq, send_reliable(id, message),
            disconnect(id), stats(id)
            (Windows, Linux, Apple: it needs netio's HTTP server)
+  Host::bind(addr, HostConfig): one UDP socket that accepts and connects; with a Server as
+           rendezvous (introduce) two players meet directly through their NATs, or relayed
   WebSocket::connect(url): one non-blocking client type for the browser and the desktop
-  packet / conn / endpoint / seal / reliable: the wire format, the sequence numbers and acks,
-           the handshake, its keys, the reliable channel -- without I/O, for tests on a
-           simulated network and for other transports
+  packet / conn / endpoint / seal / reliable / frag: the wire format, the sequence numbers and
+           acks, the handshake, its keys, the reliable channel, the pieces of large unreliable
+           messages -- without I/O, for tests on a simulated network and for other transports
 
 The same channel over two transports: unreliable and unordered over UDP (a handshake with a
 stateless cookie and X25519 keys, every packet after it sealed with ChaCha20-Poly1305,
@@ -82996,9 +92641,13 @@ ordered over a WebSocket (the browser's only way, docs/GAME.md E8; wss:// encryp
 sequence number per packet and acks of the newest 33 received, so the netcode (G7e) learns
 which packets arrived over either.  Beside the packets, a reliable, ordered channel on both
 (send_reliable, reliable.rs): messages up to max_message (1 MiB), over UDP in chunks of a
-packet, resent until acknowledged, sent at a fixed pace.  Limits everywhere: payload sizes,
+packet, resent until acknowledged, paced by the congestion control below over UDP (at most
+reliable_bytes_per_s; a fixed pace with ServerConfig/ClientConfig::congestion off), over a
+WebSocket at that fixed pace.  Unreliable messages over one payload go
+in pieces (frag.rs) and arrive whole or not at all.  Limits everywhere: payload sizes,
 packets and bytes a second per connection, connections per server and per address, handshake
-answers a second, the reliable channel's message size, queue and pace.
+answers a second, the reliable channel's message size, queue and pace.  Over UDP NewReno (cc.rs)
+counts what is in flight and paces the reliable channel to the network; send it only advises.
 
 Why a crate of its own and not netio: netio is not built for the browser and Android (plat had
 no sockets there), and the client side must run in the browser; the WebSocket client type
@@ -83037,6 +92686,99 @@ it at the same time; the transport has no game in it).
   - `Size` -- an empty payload, or one over the limit of the connection
   - `Backlog` -- more waits to be sent than the WebSocket's queue takes (WsOptions::max_unsent)
   - `NotConnected` -- not connected (yet, or any more)
+  - `Congested` -- the message would go past the congestion window (only with congestion_limits_send)
+
+### `netchan/src/cc.rs`
+
+Source: [`lib/netchan/src/cc.rs`](../lib/netchan/src/cc.rs)
+
+```text
+cc -- congestion control of a UDP connection (docs/TRANSPORT.md "Staukontrolle"), without I/O:
+NewReno as QUIC has it (RFC 9002 §7, Appendix B), with pacing (§7.7)
+
+  NewReno::new(mds, now)                 mds: the largest datagram (header, payload, tag)
+  cc.on_sent(bytes, paced, now, srtt_us) -> limited   a packet counted in flight (paced: the
+                                         reliable channel's, which takes the pacer's tokens); whether the window was what
+                                         limited the sender then (only such packets grow it)
+  cc.on_acked(bytes, full, limited)      an ack of a packet in flight (`full`: its full packet
+                                         number, seal::full_pn's, not a time)
+  cc.on_lost(bytes) / congestion(full, next) / persistent()   a packet declared lost, the window's
+                                         answer once per recovery period (by full numbers: `next`
+                                         the number the next packet gets), persistent congestion
+  cc.can_send(now, srtt_us, own)         the window has room (or `own`, the reliable channel's
+                                         bytes in flight, is under half of it) and the pacer a token
+  cc.state(srtt_us, min_rtt_us) -> Congestion   what the app may read (Conn::congestion)
+
+The window starts at min(10 x mds, max(14720, 2 x mds)) bytes and grows by every byte acked in slow
+start, by one datagram per window acked after it (congestion avoidance).  A loss ends slow start:
+the window halves, once per recovery period (only a packet sent after the period began halves it
+again), never below 2 x mds; persistent congestion (every packet over three probe timeouts lost)
+takes it to that minimum, and slow start begins again up to the threshold, which it keeps (none
+when the threshold is the minimum too).  The window grows only while it is what limits the
+sender (§7.8): a game's 60 packets a second leave it as it is.  The pacer spreads the window over
+the round trip at 1.25 x window / srtt (QUIC's N), bursts up to 10 x mds plus 25 ms of the rate
+(and one packet over: a sender with tokens left may send): a caller that polls 60 times a second
+still reaches the rate; only the reliable channel's packets take its tokens (send goes at once).  Bytes in flight are those of packets with
+a payload (DATA, RELIABLE, FRAGMENT); empty DATA (keep-alives and acks) do not count, as QUIC's
+ack-only packets do not.  Unreliable packets take room from the reliable channel, but never more
+than half the window: an app that sends more than the window allows (it only advises send) does
+not starve the reliable channel, which then keeps to half of it.  conn.rs declares losses (a packet behind
+the newest acknowledged one, three numbers or more behind it or sent more than 9/8 of the round trip
+ago; without a newer ack none is) and reports them here; the reliable channel sends what the
+window and the pacer allow, under its own reliable_bytes_per_s as before.
+```
+
+- **`struct Congestion`**
+  what the congestion control of a UDP connection says (Conn::congestion, Client::congestion)
+  - `window: u64` -- the congestion window: bytes that may be in flight
+  - `in_flight: u64` -- bytes in flight now (packets with a payload, neither acknowledged nor declared lost)
+  - `rate_bytes_per_s: u64` -- the pacing rate, 1.25 x window / smoothed round trip (0 before the first round trip)
+  - `srtt_ms: f32` -- the smoothed round-trip time (0 before the first)
+  - `min_rtt_ms: f32` -- the smallest round-trip time seen
+  - `slow_start: bool` -- whether the connection is in slow start (window below the threshold)
+  - `events: u64` -- losses the window answered (at most one per round trip)
+  - `lost: u64` -- packets declared lost (behind the newest acknowledged one, and three numbers or more behind
+    it or sent more than 9/8 of the round trip ago)
+
+- **`struct NewReno`**
+  NewReno with pacing (see the top of this file)
+
+**`impl NewReno`**
+
+- **`fn new(mds: usize, now: u64) -> NewReno`**
+  the control of a connection whose largest datagram has `mds` bytes
+- **`fn window(&self) -> u64`**
+  the window in bytes
+- **`fn in_flight(&self) -> u64`**
+  bytes in flight
+- **`fn full(&self, bytes: u64) -> bool`**
+  whether `bytes` more would go past the window (with nothing in flight never: a message larger
+  than the window still goes, alone)
+- **`fn can_send(&mut self, now: u64, srtt_us: f64, own: u64) -> bool`**
+  whether a reliable packet may go now: the window has room (it may go past it by this one
+  packet), or `own` (the reliable channel's bytes in flight) is under half of it; and the pacer
+  has a token
+- **`fn window_open(&self, own: u64) -> bool`**
+  whether the window has room for the reliable channel (its own bytes in flight `own`), the
+  pacer aside
+- **`fn on_sent(&mut self, bytes: u64, paced: bool, now: u64, srtt_us: f64) -> bool`**
+  a packet of `bytes` counted in flight (`paced`: the reliable channel's, which takes the
+  pacer's tokens) -> whether the window was what limited the sender (slow start: half of it in
+  flight; after it: within a datagram of it)
+- **`fn on_acked(&mut self, bytes: u64, full: u64, limited: bool)`**
+  a packet in flight was acknowledged: `full` its full number, `limited` what on_sent said
+- **`fn on_lost(&mut self, bytes: u64)`**
+  a packet in flight was declared lost (its bytes leave the flight; congestion() answers)
+- **`fn congestion(&mut self, full: u64, next: u64) -> bool`**
+  a loss of the packet with full number `full` (`next`: the full number the next packet gets) ->
+  whether a recovery period began: the window halves, unless that packet went before the current
+  period began
+- **`fn persistent(&mut self)`**
+  persistent congestion: the smallest window, slow start up to the threshold again (RFC 9002
+  B.8 keeps the threshold: when it is the smallest window too, the window grows by congestion
+  avoidance from there)
+- **`fn state(&self, srtt_us: f64, min_rtt_us: f64) -> Congestion`**
+  what the app may read
 
 ### `netchan/src/client.rs`
 
@@ -83050,7 +92792,8 @@ client -- a game client's channel to its server (G7d)
   client.send(payload) -> Result<u16, Error>    the message's sequence number
   client.send_reliable(message) -> Result<(), Error>    the reliable channel (ClientEvent::Reliable
                                           on the other side); poll() sends what is due
-  client.state() / reliable() / max_payload() / stats() / rtt_ms() / disconnect()
+  client.state() / reliable() / max_payload() / max_unreliable() / congestion() / stats() / rtt_ms()
+  / disconnect()
 
 Nothing blocks.  UDP (Windows, Linux, Apple): a thread of its own reads the socket, keeps only
 the server's datagrams (a bounded queue) and wakes the UI (plat::wake); sends go out at once.
@@ -83076,8 +92819,16 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   the next event; call it until None every frame (it reads, sends keep-alives, notices
   timeouts)
 - **`fn send(&mut self, payload: &[u8]) -> Result<u16, Error>`**
-  send a message -> its sequence number (Delivered / Lost name it later; Backlog: the
-  WebSocket has WsOptions::max_unsent bytes waiting, nothing was sent)
+  send a message -> its sequence number (Delivered / Lost name it later; over max_payload in
+  pieces up to max_unreliable(), whole or not at all: the first piece's number).  Size: empty,
+  or over max_unreliable() (ClientConfig::max_unreliable, 255 pieces, over a WebSocket what an
+  empty queue takes, endpoint::CONTROL_ROOM left free): it can never go.  Backlog: the WebSocket
+  has bytes waiting and the message does not fit beside them, nothing was sent; it fits an empty
+  queue, send it again later.  In the browser no Backlog comes: the page's WebSocket buffers what
+  it is given and does not say how much waits (unsent() is 0 there), so an app that sends faster
+  than the link carries fills the browser's memory.
+  NotConnected before Connected (nothing else checked: the limits come with the connection)
+  and after the end, also when the WebSocket has closed and poll has not reported it yet
 - **`fn send_reliable(&mut self, payload: &[u8]) -> Result<(), Error>`**
   send a message on the reliable channel: any size up to ClientConfig::max_message, in
   order, over UDP sent again until the server has it (endpoint::ClientCore::send_reliable).
@@ -83088,8 +92839,15 @@ In the browser only Endpoint::WebSocket exists; on Android nothing yet (Unsuppor
   whether the transport is reliable and ordered (a WebSocket)
 - **`fn max_payload(&self) -> usize`**
   the largest payload the server takes (0 before Connected)
+- **`fn max_unreliable(&self) -> usize`**
+  the largest unreliable message send takes: one payload, more in pieces up to
+  ClientConfig::max_unreliable (0 before Connected)
 - **`fn stats(&self) -> Stats`**
   the connection's counts
+- **`fn congestion(&self) -> Option<crate::Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before
+  Connected, over a WebSocket, or with ClientConfig::congestion off).  A game can size what it
+  sends by it; send refuses only with ClientConfig::congestion_limits_send (Error::Congested)
 - **`fn rtt_ms(&self) -> f32`**
   the smoothed round-trip time in ms (0 before the first ack)
 - **`fn disconnect(&mut self)`**
@@ -83115,6 +92873,13 @@ conn -- one connection's sequence numbers and acks, without I/O (docs/TRANSPORT.
   conn.write_reliable(now, room, &mut out) -> seq    RELIABLE packets of the chunks due,
   conn.on_reliable(seq, ack, bits, payload, now)     what came (Event::Reliable: whole
                                                      messages in order); with_reliable(Limits)
+  conn.write_fragments(message, room, now, &mut out)  an unreliable message over one payload as
+  conn.on_fragment(seq, ack, bits, payload, now)     FRAGMENT packets (frag.rs) -> the first's
+                                                     seq; what came (Event::Message once whole);
+                                                     with_fragments(max), expire_fragments(now)
+  Conn::new(..).with_congestion(mds)                 UDP: NewReno (cc.rs) over the packets with a
+  conn.congestion() / window_full(bytes) / tick(now)   payload; the reliable channel sends within
+                                                     its window and pacing; tick: losses by time
 
 Every DATA packet has its own sequence number (u16, wrapping) and acknowledges the newest
 number received plus the 32 before it as bits.  Unreliable (UDP): packets may come late, twice
@@ -83134,7 +92899,30 @@ authenticated one and leaves the state alone when the tag does not check (Stats:
 receive window above then drops a replayed packet as a duplicate or stale: only after the tag.
 RELIABLE packets take numbers and acks from the same sequence as DATA; their Delivered and
 Lost come as events like those of keep-alives, and tell the reliable sender which chunks the
-peer has.
+peer has.  FRAGMENT packets too, but the pieces of one message are one send: the message gets one
+event under the number of its first piece, Delivered once every piece is, Lost as soon as this
+side counts any piece lost (and nothing after it), none for the other pieces' numbers.  Delivered
+says every piece was acknowledged, or over a reliable transport decided as delivered by a full
+window (below); the peer's reassembly may still have dropped the message for its limits (frag.rs,
+Stats::fragments_dropped on that side).  A connection that ends (Disconnected)
+ends what is still open without an event of its own, a single packet as a message in pieces.
+Delivered and Lost are this side's decision from the acks, not a receipt: a packet still open when
+its slot is written again (a whole WINDOW without an answer) is decided then, delivered over a
+reliable transport (the stream carries it unless the connection ends), lost over UDP; and over UDP
+Lost can name a packet that arrived but whose acks were lost.
+Congestion control (UDP, with_congestion): every packet with a payload counts in flight (cc.rs)
+until an ack names it or it is declared lost.  Declared lost, for the window and the reliable
+channel only, is a packet behind the newest acknowledged one that is three numbers or more behind
+it, or that went more than 9/8 of the round trip before the look (an ack or a tick; the packet's
+age, not its distance in time to the acknowledged one; RFC 9002 §6.1); its reliable chunks go again
+at once (fast retransmit), a full window letting one packet with them past (§7.3.2).  With
+the window full and a chunk's ack overdue, at most PROBES packets go past it per probe timeout,
+which doubles while no ack comes (RFC 9002 §6.2.4).  Persistent congestion (§7.6): two losses three
+probe timeouts apart, sent after the first round trip was measured, with no acknowledged packet
+between them (persistent_congestion).  The app's Lost stays as it was (the acks 32 past): what the
+netcode sees does not change.  The round
+trip's smallest sample and the newest one join the smoothed one; the peer's ack delay stays in
+them (DATA has no field for it).
 ```
 
 ```rust
@@ -83147,6 +92935,11 @@ ACK_EVERY: u32 = 16
 ACK_EVERY_RELIABLE: u32 = 2
 /// (unreliable) the longest a RELIABLE packet waits for its ack (keepalive_due then holds)
 ACK_DELAY_US: u64 = 10_000
+/// (congestion control) a packet this many numbers behind the newest acknowledged one is lost
+LOSS_PACKETS: u16 = 3
+/// (congestion control) packets the reliable channel may send past a full window when a chunk's ack
+/// is overdue, per probe timeout (RFC 9002 §6.2.4: one or two)
+PROBES: u8 = 2
 ```
 
 - **`struct Settings`**
@@ -83158,19 +92951,27 @@ ACK_DELAY_US: u64 = 10_000
 
 - **`struct Stats`**
   what a connection counted
-  - `sent: u64` -- DATA packets sent (keep-alives included)
-  - `received: u64` -- DATA packets taken in (duplicates and stale ones not counted)
-  - `delivered: u64` -- sent packets an ack named
-  - `lost: u64` -- sent packets the acks passed by
+  - `sent: u64` -- packets sent with a number: DATA (keep-alives included), RELIABLE and every FRAGMENT piece
+    (a message in pieces counts each; delivered and lost count it once: not a ratio of these)
+  - `received: u64` -- packets taken in (duplicates and stale ones not counted), every piece too
+  - `delivered: u64` -- sent packets an ack named, over a reliable transport also those a whole window passed
+    without an answer (a message in pieces: once, when every piece is)
+  - `lost: u64` -- sent packets the acks passed by, over UDP also those a whole window passed without an answer
+    (a message in pieces: once, as soon as any piece is counted lost)
   - `duplicates: u64` -- packets that came a second time
   - `stale: u64` -- packets older than the window
   - `dropped: u64` -- packets dropped for the rate limits or their size
   - `forged: u64` -- sealed packets with this connection's token whose tag did not check (forged or damaged;
     nothing else was done with them)
-  - `bytes_sent: u64` -- bytes of DATA packets sent (headers included)
-  - `bytes_received: u64` -- bytes of DATA packets taken in (headers included)
+  - `bytes_sent: u64` -- bytes of numbered packets sent: DATA, RELIABLE and FRAGMENT (headers and seal included)
+  - `bytes_received: u64` -- bytes of numbered packets taken in: DATA, RELIABLE and FRAGMENT (headers and seal included)
   - `resent: u64` -- chunks of the reliable channel sent again (UDP: lost, or no ack within the timeout)
   - `reliable_queued: u64` -- bytes of reliable messages the peer does not have yet
+  - `fragmented: u64` -- unreliable messages sent in pieces (FRAGMENT)
+  - `reassembled: u64` -- unreliable messages of the peer put together from pieces
+  - `fragments_dropped: u64` -- unreliable messages of the peer dropped before they were whole: a piece did not come in
+    time, newer ones needed the room, or the message was over max_unreliable
+  - `reassembly_bytes: u64` -- bytes of pieces held now for messages under way
   - `rtt_ms: f32` -- the smoothed round-trip time (0 before the first sample)
   - `rtt_var_ms: f32` -- its variation
 
@@ -83178,8 +92979,16 @@ ACK_DELAY_US: u64 = 10_000
   what a connection reports
   - `Message { seq: u16, data: Vec<u8> }` -- a message of the peer with its sequence number
   - `Reliable(Vec<u8>)` -- a message of the peer's reliable channel, whole and in order
-  - `Delivered(u16)` -- the peer has a packet this side sent
-  - `Lost(u16)` -- the peer's acks passed this packet by
+  - `Control(Vec<u8>)` -- a control message of the peer's netchan on the reliable channel (rendezvous.rs)
+  - `Delivered(u16)` -- this side counts a packet delivered: an ack named it (over a reliable transport also: a
+    whole window went without an answer)
+  - `Lost(u16)` -- this side counts a packet lost: the peer's acks passed it by, or over UDP a whole window went
+    without an answer (it may still have arrived)
+
+```rust
+/// the unreliable messages of the reassembly's default (max_unreliable of the configs)
+MAX_UNRELIABLE: usize = 64 * 1024
+```
 
 - **`struct Conn`**
   the state of one connection (see the top of this file)
@@ -83188,6 +92997,20 @@ ACK_DELAY_US: u64 = 10_000
 
 - **`fn new(token: u32, reliable: bool, set: Settings, now_us: u64) -> Conn`**
   a connection with the token both sides put into DATA (0 over a WebSocket)
+- **`fn with_congestion(mut self, mds: usize) -> Conn`**
+  congestion control (UDP): NewReno for datagrams of at most `mds` bytes (header, payload and
+  tag); the reliable channel then sends within its window and pacing (cc.rs)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  what the congestion control says (None: a WebSocket, or without with_congestion)
+- **`fn window_full(&self, bytes: usize) -> bool`**
+  whether `bytes` more in flight would go past the congestion window (false without one, and
+  with nothing in flight)
+- **`fn tick(&mut self, now: u64)`**
+  what the clock does to a connection: messages under way that waited too long for a piece,
+  packets lost by time (congestion control)
+- **`fn with_fragments(mut self, max: usize) -> Conn`**
+  unreliable messages of the peer up to `max` bytes put together from pieces (instead of
+  MAX_UNRELIABLE; 0: none, every piece is dropped)
 - **`fn with_reliable(mut self, limits: Limits) -> Conn`**
   the reliable channel with these limits (instead of Limits::default())
 - **`fn with_keys(mut self, keys: Keys) -> Conn`**
@@ -83209,6 +93032,11 @@ ACK_DELAY_US: u64 = 10_000
 - **`fn write_data(&mut self, payload: &[u8], now: u64, out: &mut Vec<u8>) -> u16`**
   append a DATA packet with `payload` (empty: a keep-alive), sealed if the connection is
   -> its sequence number
+- **`fn write_fragments(&mut self, msg: &[u8], room: usize, now: u64, out: &mut Vec<Vec<u8>>) -> Option<u16>`**
+  an unreliable message over one payload as FRAGMENT packets of at most `room` bytes of
+  payload, one datagram each in `out`, sealed if the connection is -> the sequence number of
+  the first piece (Delivered / Lost name it once for the whole message).  None: it fits one
+  packet or needs more than frag::MAX_PIECES (nothing written)
 - **`fn write_disconnect(&mut self, reason: u8, out: &mut Vec<u8>)`**
   append a DISCONNECT with `reason` (BYE_\*), sealed if the connection is; it takes a
   sequence number of its own, so its seal never shares a nonce with a DATA packet
@@ -83221,6 +93049,14 @@ ACK_DELAY_US: u64 = 10_000
   queue a message on the reliable channel, cut into chunks of at most `chunk_max` bytes
   (the room of a packet less reliable::CHUNK_HEAD); Size: empty or over Limits::max_message,
   Backlog: more than Limits::max_queued would wait
+- **`fn send_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
+  queue a control message of netchan itself on the reliable channel (rendezvous.rs): in order
+  with the app's messages, taken by the peer's netchan (Event::Control)
+- **`fn reliable_fits(&self, len: usize) -> bool`**
+  whether the reliable channel would queue a message of `len` bytes now
+- **`fn control_fits(&self, len: usize) -> bool`**
+  whether the reliable channel would queue a control message of `len` bytes now
+  (reliable::CONTROL_MAX, not max_message)
 - **`fn write_reliable(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Option<u16>`**
   append a RELIABLE packet with the chunks that are due (new ones, and over UDP those whose
   packet was lost or went unacknowledged past the timeout), at most `room` bytes of
@@ -83232,6 +93068,20 @@ ACK_DELAY_US: u64 = 10_000
 - **`fn on_reliable(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool`**
   a RELIABLE packet of the peer (its token checked, opened) -> false when its chunks break
   the protocol (malformed, a message over max_message): the caller ends the connection
+- **`fn write_relayed(&mut self, payload: &[u8], now: u64, out: &mut Vec<u8>) -> u16`**
+  append a RELAYED packet (rendezvous.rs: intro u64, then a packet between two peers), sealed
+  if the connection is -> its sequence number (Delivered / Lost name it as a keep-alive's)
+- **`fn on_relayed(&mut self, seq: u16, ack: u16, bits: u32, payload_len: usize, now: u64) -> bool`**
+  a RELAYED packet of the peer (its token checked, opened) into the receive window -> whether
+  it was new (the caller then forwards or takes its payload)
+- **`fn on_fragment(&mut self, seq: u16, ack: u16, bits: u32, payload: &[u8], now: u64) -> bool`**
+  a FRAGMENT packet of the peer (its token checked, opened) -> false when its head breaks the
+  protocol (malformed, a count that differs from the message's other pieces, also in a copy
+  the receive window drops while the message is still known: under way, or remembered as
+  dropped; a message already handed out is not remembered): the caller ends the connection.  The message comes as
+  Event::Message under its first piece's number once every piece is there
+- **`fn expire_fragments(&mut self, now: u64)`**
+  drop the peer's messages under way that waited too long for a piece (frag::FRAG_TIMEOUT_US)
 - **`fn take_event(&mut self) -> Option<Event>`**
   the next event (messages, deliveries, losses in the order they happened)
 - **`fn ack_due(&self) -> bool`**
@@ -83264,14 +93114,21 @@ endpoint -- the server's and the client's protocol without I/O (docs/TRANSPORT.m
     .stream_open(id, addr, now) / .stream_message(id, bytes, now) / .stream_closed(id, code)
                                        a WebSocket (or any reliable message stream)
     .tick(now)                         keep-alives, timeouts, streams that never said CONNECT
-    .send(conn, payload, now) -> seq   .disconnect(conn, now)
+    .send(conn, payload, now) -> seq   .disconnect(conn, now); over one payload (up to
+                                       max_unreliable) in pieces, whole or not at all (frag.rs)
+    .congestion(conn)                  UDP: NewReno's window, flight and rate (cc.rs)
+    .introduce(host, guest, now) -> id the rendezvous (rendezvous.rs): two UDP clients get each
+                                       other's addresses and punch; RELAYED packets between them
+                                       are forwarded under relay_bytes_per_s; WHOAMI answered
     .send_reliable(conn, message, now) the reliable channel: any size up to max_message, in
                                        order, resent until it arrives (reliable.rs)
     .take_out() -> Out (what to send where, streams to close)   .poll_event() -> ServerEvent
     .set_static_key(secret) / .public_key()   a long-lived X25519 key clients may pin
   ClientCore::new(ClientConfig, random [32], stream)
     .start(now) / .packet(bytes, now) / .tick(now) / .send(payload, now) / .disconnect(now)
-    .send_reliable(message, now)
+    .send_reliable(message, now) / .max_unreliable() / .congestion()
+    .whoami(now) / .register(locals, key, now) / .send_control(control, now)   the rendezvous
+    .send_relayed(intro, packet, now)  (rendezvous.rs; ClientEvent::Seen, Introduced, Relayed)
     .transport_closed(code) / .take_out() -> bytes / .poll_event() -> ClientEvent
 
 Time and randomness are the caller's (microseconds; the server's secret, the client's 32 random
@@ -83291,6 +93148,17 @@ sends CONNECT and gets ACCEPT (token 0, no keys); TCP has proved the address, an
 its encryption.
 ```
 
+```rust
+/// what an unreliable send over a WebSocket leaves free in the queue (at most a quarter of it) for
+/// the packets of netchan itself: keep-alives, acks, reliable chunks.  One that cannot be queued ends
+/// the connection, so a message that filled the queue to the last byte closed it at the next
+/// keep-alive (CodeRabbit on #70)
+CONTROL_ROOM: usize = 64 * 1024
+```
+
+- **`fn stream_send_budget(max: usize) -> usize`**
+  the bytes of a WebSocket queue of `max` that unreliable sends may fill (CONTROL_ROOM left free)
+
 - **`struct ServerConfig`**
   a server's limits and timing
   - `protocol: u32` -- the app's protocol id: clients with another one are refused (another game, another version)
@@ -83298,6 +93166,17 @@ its encryption.
   - `max_per_ip: usize` -- connections from one IP address
   - `max_payload: usize` -- the largest payload of a UDP message, both ways (at most MAX_UDP_PAYLOAD)
   - `max_stream_payload: usize` -- the largest payload of a message over a WebSocket, both ways
+  - `max_unreliable: usize` -- the largest unreliable message in pieces, both ways: send cuts one over a payload into at
+    most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable(id) is the actual limit), and a
+    client's larger one in pieces is dropped whole.  A message of one payload goes as DATA
+    whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
+    sides must agree, there is no negotiation.  Every piece counts against the receiver's
+    packets_per_s and bytes_per_s, and one dropped there loses the message: with the defaults
+    (300 packets and 256 KiB a second, bursts of 2 s) a message of 64 KiB is 55 pieces and about
+    67 KB, so about four a second is the most; over a WebSocket pieces that come faster than the
+    receiver's budget has room for (bursts of 2 x bytes_per_s and 2 x packets_per_s, refilled at
+    those rates; the number of pieces alone does not decide it) end the connection
+    (RateLimit)
   - `timeout_ms: u32` -- nothing received for this long ends a connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending (carries the acks)
   - `packets_per_s: u32` -- packets a second from one client (UDP: more are dropped; WebSocket: it is disconnected)
@@ -83311,6 +93190,23 @@ its encryption.
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued for one client before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to one client (below what its bytes_per_s takes)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
+  - `relay_bytes_per_s: u32` -- the rendezvous: bytes a second it forwards between two clients it introduced (RELAYED, per
+    intro, beside the clients' own rate limits); 0: it forwards nothing
+  - `intro_grace_ms: u32` -- the rendezvous: how long an intro cannot be idle after it was made, also when it relays nothing
+    (ms): the guest may still fall back to it (punch_ms, then a direct handshake that fails within
+    connect_ms).  It counts from the intro, the guest's window from the INTRO's arrival: keep it
+    above the guests' punch_ms plus HostConfig::peer's connect_ms and the INTRO's way (the
+    defaults: 3 s + 5 s against 10 s); past it a new intro may take the slot, and a later fallback
+    names an intro the rendezvous no longer knows.  Idle is an intro older than this and, if it ever forwarded a packet, quiet for
+    RELAY_IDLE_US; a client's ninth intro pushes out its oldest idle one, and the intro limit says
+    Backlog only when none of its eight is idle (introduce is Backlog too when the other client's
+    eight are not, or a reliable queue has no room now).  An idle intro stays until a new one needs
+    its place (or a client leaves); 0: one that relays nothing is idle at once, not gone at once
 
 - **`enum Route`**
   where a packet goes
@@ -83327,8 +93223,10 @@ its encryption.
   - `Connected { id: u32, transport: Transport, addr: Option<SocketAddr> }` -- a client came (`addr`: its address, if the transport knows it)
   - `Message { id: u32, seq: u16, data: Vec<u8> }` -- a message of a client
   - `Reliable { id: u32, data: Vec<u8> }` -- a message of a client's reliable channel, whole and in order
-  - `Delivered { id: u32, seq: u16 }` -- a client has a packet the server sent
-  - `Lost { id: u32, seq: u16 }` -- a packet the server sent did not reach the client (UDP)
+  - `Delivered { id: u32, seq: u16 }` -- the server counts a packet it sent delivered: an ack named it (over a WebSocket also: a whole
+    window went without an answer, which does not mean the client has it yet)
+  - `Lost { id: u32, seq: u16 }` -- the server counts a packet it sent lost (UDP): the client's acks passed it by, or a whole
+    window went without an answer (it may still have arrived)
   - `Disconnected { id: u32, reason: Reason }` -- a client is gone
 
 - **`struct ServerStats`**
@@ -83339,10 +93237,24 @@ its encryption.
   - `bad: u64` -- packets that were no packet, a wrong kind, a wrong cookie or token, or a handshake with a
     key that gives no shared secret (forged DATA of a connection: its Stats::forged)
   - `throttled: u64` -- handshakes over challenges_per_s, left without an answer
+  - `relayed: u64` -- RELAYED packets forwarded between introduced clients
+  - `relay_dropped: u64` -- RELAYED packets not forwarded: an intro that is not the sender's, over relay_bytes_per_s,
+    too large for the other's connection
+  - `intros: u64` -- intros made (ServerCore::introduce)
   - `kept: u64` -- RESPONSEs with another nonce or key from an address whose connection is still alive, left
     without an answer (a client that starts again gets in once its old connection was quiet for
     a second; someone on the path who saw a CHALLENGE ended the connection before)
   - `unknown: u64` -- DATA from addresses without a connection
+  - `unanswered: u64` -- WHOAMI that could never be answered: the client takes no payload past a chunk's head, or the
+    answer is larger than reliable::CONTROL_MAX or max_reliable_queued (a control message:
+    max_message does not bound it)
+
+```rust
+/// an intro that has forwarded a packet is idle once it forwarded nothing for this long, and older
+/// than ServerConfig::intro_grace_ms: it may go for a new one (µs).  One that never forwarded is idle
+/// once intro_grace_ms has passed
+RELAY_IDLE_US: u64 = 5_000_000
+```
 
 - **`struct ServerCore`**
   the server's protocol (see the top of this file)
@@ -83360,6 +93272,21 @@ its encryption.
   bytes, made once); clients without the key still connect with ephemeral keys only
 - **`fn public_key(&self) -> Option<[u8; 32]>`**
   the public key of set_static_key (for the clients' ClientConfig::server_key)
+- **`fn introduce(&mut self, host: u32, guest: u32, now: u64) -> Result<u64, Error>`**
+  the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
+  `guest` to make it (rendezvous.rs) -> the intro's id.  Both get an INTRO with the other's
+  address as this server sees it, its LAN addresses (REGISTER), a fresh punch key and the payload
+  a relayed connection has room for; the guest also the host's static public key.  RELAYED
+  packets of the intro are forwarded between them from now on (relay_bytes_per_s).  A client
+  is in at most 8 intros: a new one makes room by its oldest idle one: older than
+  intro_grace_ms, and, if it ever forwarded a packet, nothing forwarded for RELAY_IDLE_US (one
+  that never forwarded anything is idle once intro_grace_ms has passed).  NotConnected: no such client;
+  Unsupported: one is a WebSocket (it cannot punch), or the payloads (the server's, theirs)
+  cannot carry a relayed handshake (rendezvous::MIN_RELAY_PAYLOAD) or a chunk of the INTRO, or
+  the INTRO could never be queued (larger than reliable::CONTROL_MAX or max_reliable_queued; an
+  INTRO is a control message, max_message does not bound it); Backlog: one of them is in 8
+  intros none of which is idle, or its reliable queue has no room for the INTRO now (nothing
+  was sent to either; try again later)
 - **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
   a UDP datagram from `from`
 - **`fn stream_open(&mut self, stream: u32, addr: Option<SocketAddr>, now: u64)`**
@@ -83371,8 +93298,14 @@ its encryption.
 - **`fn tick(&mut self, now: u64)`**
   keep-alives, timeouts, streams without a CONNECT
 - **`fn send(&mut self, id: u32, payload: &[u8], now: u64) -> Result<u16, Error>`**
-  send a message to a client -> its sequence number (Size: empty or over the limit of its
-  transport, or over the client's smaller one (max_payload); NotConnected: no such client)
+  send a message to a client -> its sequence number.  Over the payload of its transport (or
+  the client's smaller max_payload) in pieces up to max_unreliable(id) (max_unreliable, at
+  most 255 pieces): the number is the first piece's, Delivered (every piece acknowledged; over
+  a WebSocket also when a whole window of packets went without an answer) or Lost (this side
+  counts a piece lost: the acks passed it by, or over UDP a whole window went without an answer;
+  the client may still have it) name it once for the whole message, the client gets it whole or
+  not at all; a connection that ends first ends it without either (Disconnected).  Size: empty
+  or over that; NotConnected: no such client
 - **`fn send_reliable(&mut self, id: u32, payload: &[u8], now: u64) -> Result<(), Error>`**
   send a message on a client's reliable channel: any size up to max_message, cut into
   chunks of a packet each, in order, over UDP sent again until the client has it; it goes
@@ -83390,10 +93323,19 @@ its encryption.
   connections now
 - **`fn ids(&self) -> Vec<u32>`**
   the ids of the connections
+- **`fn intros(&self) -> usize`**
+  the intros this server keeps (each forwards RELAYED between its two clients)
 - **`fn stats(&self, id: u32) -> Option<Stats>`**
   a connection's counts and round-trip time
 - **`fn max_payload(&self, id: u32) -> Option<usize>`**
-  the largest payload the server sends a connection (its limit, the client's if smaller)
+  the largest payload of a message the server sends a connection in one packet (its limit, the
+  client's if smaller)
+- **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
+  the largest unreliable message send takes for a connection (one payload, more in pieces up
+  to max_unreliable)
+- **`fn congestion(&self, id: u32) -> Option<Congestion>`**
+  a UDP connection's congestion control: window, bytes in flight, pacing rate (None: no such
+  connection, a WebSocket, or ServerConfig::congestion off)
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
 - **`fn route(&self, id: u32) -> Option<Route>`**
@@ -83406,12 +93348,20 @@ its encryption.
   - `protocol: u32` -- the app's protocol id (the server's must be the same)
   - `max_payload: usize` -- the largest payload this side takes from the server (UDP at most MAX_UDP_PAYLOAD); the
     handshake tells the server, which sends no more
+  - `max_unreliable: usize` -- the largest unreliable message in pieces, both ways: send cuts one over a payload into at
+    most frag::MAX_PIECES pieces (FRAGMENT; max_unreliable() is the actual limit), and the
+    server's larger one in pieces is dropped whole.  A message of one payload goes as DATA
+    whatever this says, and is not checked against it (0 or at most a payload: no pieces).  Both
+    sides must agree, there is no negotiation.  Every piece counts against the receiver's rate
+    limits (ServerConfig::packets_per_s and bytes_per_s at the server), and one dropped there loses
+    the message
   - `timeout_ms: u32` -- nothing received for this long ends the connection
   - `keepalive_ms: u32` -- an empty DATA packet after this long without sending
   - `connect_ms: u32` -- the handshake within this long
   - `resend_ms: u32` -- UDP: CONNECT / RESPONSE again after this long without an answer
-  - `packets_per_s: u32` -- packets a second from the server, on average (more are dropped)
-  - `bytes_per_s: u32` -- bytes a second from the server, on average (more are dropped)
+  - `packets_per_s: u32` -- packets a second from the server, on average (UDP: more are dropped; WebSocket: the client ends
+    the connection, Reason::RateLimit)
+  - `bytes_per_s: u32` -- bytes a second from the server, on average (as packets_per_s)
   - `server_key: Option<[u8; 32]>` -- UDP: the server's static public key (ServerCore::set_static_key, Server::set_static_key).
     Given, the keys need the server's secret, and a server without it is refused
     (Reason::ServerKey); None: ephemeral keys only, safe from listeners but not from someone
@@ -83420,6 +93370,11 @@ its encryption.
     connection)
   - `max_reliable_queued: usize` -- bytes of reliable messages queued before send_reliable says Backlog
   - `reliable_bytes_per_s: u32` -- bytes a second of reliable chunks to the server (below its bytes_per_s)
+  - `congestion: bool` -- UDP: congestion control (NewReno, cc.rs): the reliable channel sends within the window and
+    its pacing, under reliable_bytes_per_s; false: at reliable_bytes_per_s alone, as before U28b
+  - `congestion_limits_send: bool` -- UDP: send refuses a message that would go past the congestion window while something is in
+    flight (Error::Congested); false (the default): the window only advises (congestion()), send
+    never refuses.  Only with congestion on: without it there is no window, and send never refuses
 
 - **`enum State`**
   where a client stands
@@ -83432,9 +93387,14 @@ its encryption.
   - `Connected` -- the server took the connection
   - `Message { seq: u16, data: Vec<u8> }` -- a message of the server
   - `Reliable(Vec<u8>)` -- a message of the server's reliable channel, whole and in order
-  - `Delivered(u16)` -- the server has a packet this side sent
-  - `Lost(u16)` -- a packet this side sent did not reach the server (UDP)
+  - `Delivered(u16)` -- this side counts a packet it sent delivered: an ack named it (over a WebSocket also: a whole
+    window went without an answer, which does not mean the server has it yet)
+  - `Lost(u16)` -- this side counts a packet it sent lost (UDP): the server's acks passed it by, or a whole
+    window went without an answer (it may still have arrived)
   - `Disconnected(Reason)` -- the connection ended
+  - `Seen(SocketAddr)` -- the rendezvous: the address the server sees this client at (the answer to whoami)
+  - `Introduced(Intro)` -- the rendezvous introduced a peer (ServerCore::introduce; HostCore punches with it)
+  - `Relayed { intro: u64, data: Vec<u8> }` -- the rendezvous forwarded a packet of the intro's peer (HostCore takes it)
 
 - **`struct ClientCore`**
   the client's protocol (see the top of this file)
@@ -83452,13 +93412,31 @@ its encryption.
 - **`fn tick(&mut self, now: u64)`**
   resends of the handshake, keep-alives, timeouts
 - **`fn send(&mut self, payload: &[u8], now: u64) -> Result<u16, Error>`**
-  send a message -> its sequence number (Size: empty or over the server's limit;
-  NotConnected before Connected and after the end)
+  send a message -> its sequence number.  Over the server's payload in pieces up to
+  max_unreliable() (max_unreliable, at most 255 pieces): the number is the first piece's,
+  Delivered (every piece acknowledged; over a WebSocket also when a whole window of packets went
+  without an answer) or Lost (this side counts a piece lost: the acks passed it by, or over UDP a
+  whole window went without an answer; the server may still have it) name it once for the whole
+  message, the server gets it whole or not at all; a connection that ends first ends it without
+  either (Disconnected).  Size: empty or over that; NotConnected before Connected and after the
+  end
 - **`fn send_reliable(&mut self, payload: &[u8], now: u64) -> Result<(), Error>`**
   send a message on the reliable channel: any size up to max_message, cut into chunks of
   a packet each, in order, over UDP sent again until the server has it; it goes out at
   reliable_bytes_per_s (Size: empty or over max_message; Backlog: more than
   max_reliable_queued would wait; NotConnected before Connected and after the end)
+- **`fn send_control(&mut self, c: &Control, now: u64) -> Result<(), Error>`**
+  the rendezvous: a control message to the server (rendezvous.rs), on the reliable channel in
+  order with the app's messages (NotConnected before Connected; Unsupported: the server takes
+  no payload past a chunk's head, so no chunk could go)
+- **`fn whoami(&mut self, now: u64) -> Result<(), Error>`**
+  ask the server which address it sees this client at (ClientEvent::Seen; like STUN)
+- **`fn register(&mut self, locals: &[SocketAddr], key: Option<[u8; 32]>, now: u64) -> Result<(), Error>`**
+  tell the rendezvous this client's LAN addresses (at most rendezvous::MAX_LOCALS) and the static
+  public key of the server it hosts peers with (the guests it is introduced to pin it)
+- **`fn send_relayed(&mut self, intro: u64, packet: &[u8], now: u64) -> Result<(), Error>`**
+  a packet for the peer of intro `intro` through the server (RELAYED; Size: it does not fit
+  a packet to the server with the intro's 8 bytes; NotConnected)
 - **`fn disconnect(&mut self)`**
   end the connection (DISCONNECT goes out; UDP several times)
 - **`fn transport_closed(&mut self, code: u16)`**
@@ -83471,10 +93449,124 @@ its encryption.
   where it stands
 - **`fn max_payload(&self) -> usize`**
   the largest payload the server takes (0 before Connected)
+- **`fn congestion(&self) -> Option<Congestion>`**
+  the congestion control over UDP: window, bytes in flight, pacing rate (None before Connected,
+  over a WebSocket, or with ClientConfig::congestion off)
+- **`fn max_unreliable(&self) -> usize`**
+  the largest unreliable message send takes (one payload, more in pieces up to
+  max_unreliable; 0 before Connected)
 - **`fn reliable(&self) -> bool`**
   whether the transport is reliable (a WebSocket)
 - **`fn stats(&self) -> Stats`**
   the connection's counts (zeros before Connected)
+
+### `netchan/src/frag.rs`
+
+Source: [`lib/netchan/src/frag.rs`](../lib/netchan/src/frag.rs)
+
+```text
+frag -- unreliable messages over one payload (docs/TRANSPORT.md "Unzuverlässige Nachrichten in
+Stücken"), without I/O
+
+  pieces(len, room) -> Option<count>        how many FRAGMENT packets a message takes (2 ..= MAX_PIECES)
+  header(payload) -> Option<(index, count)>  a FRAGMENT payload's head, checked
+  wire_len(len, room)                       its bytes on a stream (DATA or its pieces)
+  largest(room, max) / largest_within(budget, room)   the largest message send takes; the largest
+                                            whose bytes on a stream fit a queue of `budget`
+  Reassembly::new(max_message)              the receiver's table of messages being put together
+  reassembly.take(seq, payload, latest, now) -> Err(protocol) / Ok(Some((first, message))) / Ok(None)
+  reassembly.check_copy(seq, payload, latest, now) -> Err(protocol)   a piece the window dropped
+  reassembly.expire(latest, now)            drops what waited too long
+
+A message over one payload goes as 2 to MAX_PIECES FRAGMENT packets, written in one go by
+Conn::write_fragments, so they carry consecutive sequence numbers.  Each payload starts with
+index u8 and count u8, then a piece of `room - FRAG_HEAD` bytes (the last one shorter).  The
+receiver knows a message by the sequence number of its first piece, seq - index, and needs no id
+of its own; the receive window of conn.rs has already dropped duplicates, so every (message,
+index) comes at most once.  A message is handed out whole or not at all: a piece that is lost
+leaves it incomplete, and it goes after FRAG_TIMEOUT_US (over UDP: a stream loses nothing, and its
+messages wait for their pieces, on_stream), once its first number falls behind the
+window, or when newer ones need its room.
+
+Limits per connection (a hostile peer floods within the rate limits and no more): at most SLOTS
+messages under way, at most 4 x max_message bytes held (counted as the pieces come: nothing is
+reserved for what `count` promises), a message over max_message dropped as a whole (both sides
+must agree on max_unreliable, as on max_message; there is no negotiation).  An honest sender cuts
+equal pieces but the last, so a piece before the last that says the message will be over
+max_message drops it at once.  The oldest message under way goes first when there is no room.  A
+message dropped is remembered (the last GONE of them, until its last possible piece fell behind
+the receive window): its later pieces are dropped without starting it
+again, and it is counted once.  A piece whose message began behind the receive window (its first
+piece never came, the window moved on) starts nothing either: the message is counted as dropped
+and remembered at once.  A malformed head (index >= count, count < 2, an
+empty piece) or a count that differs from the message's other pieces breaks the protocol: an
+honest sender never writes one, and the caller ends the connection.  A copy or a stale piece that
+the receive window drops is held to the same count while this side still knows its message (under
+way, or remembered as dropped); a message already handed out is not remembered.
+```
+
+```rust
+/// the bytes before a piece: index u8, count u8
+FRAG_HEAD: usize = 2
+/// the most pieces a message has
+MAX_PIECES: usize = 255
+/// messages under way per connection
+SLOTS: usize = 16
+/// how long the receiver waits for a message's last piece (µs)
+FRAG_TIMEOUT_US: u64 = 1_000_000
+/// the messages dropped whose later pieces are recognised (while a piece of them can still come)
+GONE: usize = 64
+```
+
+- **`fn pieces(len: usize, room: usize) -> Option<usize>`**
+  the number of FRAGMENT packets a message of `len` bytes takes with payloads of `room` bytes
+  (None: it fits one packet, or it needs more than MAX_PIECES)
+
+- **`fn wire_len(len: usize, room: usize) -> usize`**
+  the bytes a message of `len` takes on a stream with payloads of `room` bytes: one DATA packet,
+  or its FRAGMENT packets (the WebSocket's backlog counts them before they are written)
+
+- **`fn largest(room: usize, max: usize) -> usize`**
+  the largest unreliable message with payloads of `room` bytes and a limit of `max`: one payload at
+  least, above it at most MAX_PIECES pieces (saturating: no overflow for any room, also on 32 bits)
+
+- **`fn largest_within(budget: usize, room: usize) -> usize`**
+  the largest message whose bytes on a stream (wire_len) fit `budget`, with payloads of `room` (0:
+  none fits)
+
+- **`fn header(payload: &[u8]) -> Option<(u8, u8)>`**
+  a FRAGMENT payload's index and count: None when the head is malformed (short, an empty piece,
+  count &lt; 2, index >= count)
+
+- **`struct Reassembly`**
+  the receiver's messages under way (see the top of this file)
+  - `completed: u64` -- messages put together
+  - `dropped: u64` -- messages dropped: incomplete past the timeout or the window, pushed out for room, over
+    max_message
+
+**`impl Reassembly`**
+
+- **`fn new(max_message: usize) -> Reassembly`**
+  a table for messages of at most `max_message` bytes (0: every piece is dropped)
+- **`fn on_stream(mut self, stream: bool) -> Reassembly`**
+  over a stream (a WebSocket) nothing is lost and the pieces come in order: a message under way
+  waits for its next piece as long as it takes (a slow link may take more than FRAG_TIMEOUT_US
+  between two; dropped, the sender's acks counted it delivered: CodeRabbit on #72)
+- **`fn bytes(&self) -> usize`**
+  bytes of pieces held now
+- **`fn under_way(&self) -> usize`**
+  messages under way now
+- **`fn check_copy(&mut self, seq: u16, payload: &[u8], latest: u16, now: u64) -> Result<(), ()>`**
+  a FRAGMENT piece that the receive window dropped as a copy or as stale (its head already
+  checked) -> Err when its count differs from what this side still knows of its message: the
+  same protocol break as for a new piece.  Nothing is stored
+- **`fn expire(&mut self, latest: u16, now: u64)`**
+  drop the messages that waited FRAG_TIMEOUT_US, and those whose first number fell behind the
+  receive window (`latest`: the newest number received)
+- **`fn take(&mut self, seq: u16, payload: &[u8], latest: u16, now: u64) -> Result<Option<(u16, Vec<u8>)>, ()>`**
+  the piece of a FRAGMENT packet with sequence number `seq` (authentic, new to the receive
+  window; `latest` the newest number received) -> Err when it breaks the protocol, the whole
+  message (with the number of its first piece) when this was its last missing piece
 
 ### `netchan/src/packet.rs`
 
@@ -83497,6 +93589,12 @@ packet -- the channel's wire format, version 2 (docs/TRANSPORT.md "Paketformat")
                                                                      13 + n (UDP: + 16)
   RELIABLE    both              as DATA; the payload: chunk records of the reliable channel
                                 (reliable.rs: id u16, flags u8, len u16, bytes)
+  FRAGMENT    both              as DATA; the payload: index u8, count u8, a piece of an
+                                unreliable message over one payload (frag.rs)
+  PUNCH       peer -> peer      intro u64, flags u8, mac [16]          26 bytes (UDP only, not
+                                sealed: rendezvous.rs, the MAC under the intro's punch key)
+  RELAYED     client <-> server as DATA; the payload: intro u64, a packet of a connection between
+                                two peers the server forwards (rendezvous.rs)
   DISCONNECT  both              token u32, seq u16, reason u8          8 bytes (UDP: + 16)
 
 Over UDP the handshake agrees on keys (RESPONSE: the client's ephemeral X25519 key; ACCEPT: the
@@ -83505,7 +93603,8 @@ DATA and DISCONNECT after it is sealed with ChaCha20-Poly1305: the payload is en
 header before it is authenticated with it, and the 16-byte tag follows (DATA's payload as
 parse() returns it is the ciphertext and the tag).  RELIABLE is sealed as DATA and shares its
 sequence numbers and acks; DATA itself stays as it was, so a channel that sends nothing
-reliably writes the same bytes as before.  A UDP client pads CONNECT and RESPONSE to
+reliably writes the same bytes as before.  FRAGMENT (U28) is sealed and numbered as DATA too; a
+message of one payload still goes as DATA, so nothing changes for a channel that sends none larger.  A UDP client pads CONNECT and RESPONSE to
 HANDSHAKE_SIZE, and every answer of the server before a connection is smaller: a forged sender
 address gets back less than was sent (no amplification).  Over a WebSocket the CONNECT is not
 padded, CHALLENGE / RESPONSE do not occur (TCP has proved the address), ACCEPT's key and
@@ -83538,6 +93637,22 @@ KIND_DATA: u8 = 6
 KIND_DISCONNECT: u8 = 7
 /// chunks of the reliable channel, with sequence number and acks as DATA
 KIND_RELIABLE: u8 = 8
+/// a piece of an unreliable message over one payload, with sequence number and acks as DATA.  New
+/// after 0.2.2 and not negotiated (VERSION stays): a peer on 0.2.2 drops it over UDP, a 0.2.2
+/// server ends a WebSocket connection, a 0.2.2 client drops it over a WebSocket too (a later ack may
+/// count it delivered), so both sides need this version before messages over a payload go
+KIND_FRAGMENT: u8 = 9
+/// a peer opens its NAT towards another one the rendezvous introduced (rendezvous.rs)
+KIND_PUNCH: u8 = 10
+/// a packet between two peers that the rendezvous server forwards, with sequence number and acks
+/// as DATA on the connection to the server
+KIND_RELAYED: u8 = 11
+/// the bytes of a PUNCH
+PUNCH_SIZE: usize = 26
+/// PUNCH flags: the sender is the intro's host
+PUNCH_HOST: u8 = 1
+/// PUNCH flags: an answer to a punch that came (not answered again)
+PUNCH_ANSWER: u8 = 2
 /// the bytes of a DATA packet before its payload
 DATA_HEADER: usize = 13
 /// the bytes of a DISCONNECT packet before its tag
@@ -83595,6 +93710,12 @@ BYE_SHUTDOWN: u8 = 5
     of the 32 before; over UDP `payload` is the ciphertext and its tag
   - `Reliable { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] }` -- chunks of the reliable channel (reliable.rs), numbered and acknowledged as DATA; over UDP
     `payload` is the ciphertext and its tag
+  - `Fragment { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] }` -- a piece of an unreliable message over one payload (frag.rs: index u8, count u8, bytes),
+    numbered and acknowledged as DATA; over UDP `payload` is the ciphertext and its tag
+  - `Punch { intro: u64, flags: u8, mac: [u8; 16] }` -- a peer's punch towards another one (rendezvous.rs): the intro's id, PUNCH_\* flags and the
+    MAC under the intro's punch key
+  - `Relayed { token: u32, seq: u16, ack: u16, bits: u32, payload: &'a [u8] }` -- a packet between two peers that the server forwards (rendezvous.rs: intro u64, the packet),
+    numbered and acknowledged as DATA; over UDP `payload` is the ciphertext and its tag
   - `Disconnect { token: u32, seq: u16, reason: u8, tag: &'a [u8] }` -- one side ends the connection (BYE_\*) under the sequence number it took; over UDP `tag`
     holds the 16 bytes of the seal, over a WebSocket nothing
 
@@ -83623,14 +93744,19 @@ reliable -- the reliable, ordered channel beside the packets (docs/TRANSPORT.md 
 Nachrichten"), without I/O
 
   Sender::push(message, chunk_max) -> Size / Backlog     a message cut into chunks
+  Sender::push_control(message, chunk_max)               one of the channel itself (rendezvous.rs)
   Sender::fill(now, rto, resend, room, bucket, out) -> ids   the chunks a RELIABLE packet carries
   Sender::sent(seq, ids) / delivered(seq) / lost(seq)     the fate of the packets that carried them
   Receiver::take(payload) -> Err(protocol) / Ok             the chunks of a packet that came
-  Receiver::message() -> Option<Vec<u8>>                  the next whole message, in order
+  Receiver::message() -> Option<(bool, Vec<u8>)>          the next whole message, in order (true:
+                                                          a control message)
 
 A message is cut into chunks of at most `chunk_max` bytes, each with a number of its own (u16,
 wrapping) and a flag "more chunks of this message follow".  A RELIABLE packet carries one or
-more chunk records:  id u16 | flags u8 (1: more) | len u16 | len bytes.  The packet is
+more chunk records:  id u16 | flags u8 (1: more, 2: control) | len u16 | len bytes.  A control
+message (U28c: the rendezvous of rendezvous.rs) goes in the same order with flag 2 on every chunk;
+the receiver hands it to netchan, not to the app, and a message whose chunks disagree on the flag
+breaks the protocol.  The packet is
 acknowledged as every packet (conn.rs); a chunk is done when a packet that carried it is
 Delivered.  Over UDP a chunk goes again when a packet that carried it is Lost, or when no ack
 came within the retransmission timeout (the round-trip time, four times its variation and the
@@ -83655,6 +93781,10 @@ CHUNK_HEAD: usize = 5
 /// the bytes of chunks a receiver keeps before their turn (a sender within the window over UDP
 /// has at most WINDOW * MAX_UDP_PAYLOAD in flight; over a WebSocket chunks come in order)
 EARLY_MAX: usize = 512 * 1024
+/// the largest control message of the channel itself (the rendezvous's INTRO, SEEN, REGISTER):
+/// its own bound on both sides, not the app's max_message (a client with a small max_message ended
+/// the link at an INTRO, Protocol; CodeRabbit on #74)
+CONTROL_MAX: usize = 1024
 ```
 
 - **`struct Limits`**
@@ -83678,20 +93808,39 @@ EARLY_MAX: usize = 512 * 1024
 - **`fn push(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
   queue a message, cut into chunks of at most `chunk_max` bytes (Size: empty or over
   max_message; Backlog: more than max_queued would wait)
+- **`fn fits(&self, len: usize) -> bool`**
+  whether a message of `len` bytes would be queued now (not Size, not Backlog)
+- **`fn push_control(&mut self, msg: &[u8], chunk_max: usize) -> Result<(), Error>`**
+  queue a control message of the channel itself (the receiver's netchan takes it, not its app)
+- **`fn fits_control(&self, len: usize) -> bool`**
+  whether a control message of `len` bytes would be queued now
 - **`fn queued(&self) -> usize`**
   bytes queued that the peer does not have yet
 - **`fn pending(&self) -> bool`**
   whether a chunk is waiting to go out (now or after a timeout)
+- **`fn probe_due(&self, now: u64, rto: u64) -> bool`**
+  whether a chunk in the window went `rto` µs ago (doubled per retry, as fill counts it) without
+  an ack: it may go as a probe even when the congestion window is full (QUIC's probe timeout)
 - **`fn fill(&mut self, now: u64, rto: u64, resend: bool, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
   append the records of the chunks that are due to `out`, at most `room` bytes of them ->
   their ids (empty: nothing due, or the bucket is empty).  `resend`: chunks whose packet
   went unacknowledged for `rto` µs go again (UDP; a WebSocket loses nothing)
+- **`fn lost_due(&self) -> bool`**
+  whether a chunk declared lost early (mark_lost) waits to go again
+- **`fn fill_lost(&mut self, now: u64, room: usize, out: &mut Vec<u8>) -> Vec<u16>`**
+  as fill, only the chunks declared lost early: the packet that may go past a full window when a
+  loss starts a recovery period (RFC 9002 7.3.2); new chunks wait for the window
 - **`fn sent(&mut self, seq: u16, ids: Vec<u16>)`**
   the packet `seq` carried these chunks
 - **`fn delivered(&mut self, seq: u16)`**
   the peer has packet `seq`: its chunks are done
+- **`fn mark_lost(&mut self, seq: u16)`**
+  packet `seq` is declared lost early (congestion control: behind the newest acknowledged packet,
+  three numbers or more, or sent over 9/8 of the round trip ago): its chunks are due again, but the packet stays remembered, so an ack that
+  comes after all still marks them done (a review of #72: they went again, and again after it)
 - **`fn lost(&mut self, seq: u16)`**
-  packet `seq` did not reach the peer: its chunks are due again (UDP)
+  packet `seq` did not reach the peer: its chunks are due again (UDP), those whose latest
+  attempt it was
 
 - **`struct Receiver`**
   what a connection takes in reliably
@@ -83702,8 +93851,193 @@ EARLY_MAX: usize = 512 * 1024
 - **`fn take(&mut self, mut b: &[u8]) -> Result<(), ()>`**
   the chunk records of a RELIABLE packet that came (authentic, not a duplicate) -> Err when
   they are malformed or a message grows past max_message (the peer breaks the protocol)
-- **`fn message(&mut self) -> Option<Vec<u8>>`**
-  the next whole message, in the order they were sent
+- **`fn message(&mut self) -> Option<(bool, Vec<u8>)>`**
+  the next whole message, in the order they were sent, and whether it is a control message
+
+### `netchan/src/rendezvous.rs`
+
+Source: [`lib/netchan/src/rendezvous.rs`](../lib/netchan/src/rendezvous.rs)
+
+```text
+rendezvous -- NAT traversal (docs/TRANSPORT.md "NAT-Traversal"), without I/O: a netchan server as
+rendezvous, hole punching between two of its clients, and its relaying when that fails
+
+  Control::{WhoAmI, Seen, Register, Intro}, encode() / decode()   the control messages between a
+                                   client and its server, on the reliable channel (FLAG_CONTROL)
+  punch_mac(key, intro, flags), relay_addr(intro) / relay_intro(addr)
+  HostCore::new(HostConfig, secret, now)   one UDP socket's protocol: a ServerCore for the peers
+                                   (and clients) that come, ClientCores for links that go out (to
+                                   a rendezvous, to a peer)
+    .connect(addr, cfg, now) -> link   .register(via, locals, now)   .whoami(via, now)
+    .datagram(from, bytes, now)   .tick(now)   .take_out() -> (addr, bytes)   .poll_event()
+    .link(id) / .server()          the cores, to send and read; .pump(now) moves what they queued
+                                   to take_out
+
+The way (as ICE without its SDP, through netchan's own server):
+1. Both peers have a connection to the same netchan server over UDP, from the socket they will
+   use for each other (HostCore).  WHOAMI asks the server for the address it sees (SEEN, like
+   STUN): the NAT's mapping towards the server, which a NAT with endpoint-independent mapping
+   also gives the peer; a symmetric one maps each destination apart, and the peer then sees
+   another address: the punches below find it when the other side's NAT lets the first punch in
+   (against a port-restricted or symmetric NAT it does not, and the guest goes through the
+   rendezvous).  REGISTER tells it the peer's addresses on its LAN and
+   the public key of the host's static key.
+2. The server's app decides who meets whom (a lobby) and calls ServerCore::introduce(host,
+   guest): both get an INTRO with an id, a random punch key, the other's public and local
+   addresses and the payload a relayed connection has room for; the guest also the host's static
+   key, which it pins.
+3. Both send PUNCH (26 bytes, its MAC under the punch key) every PUNCH_EVERY_US to every address
+   of the other; a punch that comes is answered once to where it came from (an address the
+   server could not see: a symmetric NAT's mapping for this peer).  Each side's NAT opens for the
+   other with its own punches.  The guest takes the first address a valid punch came from and
+   connects there with an ordinary netchan handshake; the host's ServerCore takes it as any
+   client, the keys pinned to the host's static key.
+4. No punch within punch_ms, or the direct link ended before it connected (a replayed punch led
+   the guest elsewhere, the pinned key did not check, the NAT's mapping changed): the guest
+   connects through the server, once.  Its packets go in RELAYED
+   packets on its own connection to the server (sealed with those keys), the server checks that
+   the intro is the sender's and forwards them on the other's connection, under relay_bytes_per_s
+   per intro and the clients' rate limits.  A peer takes RELAYED packets of an intro only from the
+   rendezvous that made it, and the guest sends within the intro's room, whatever the host's
+   server takes.  Inside is the peers' own connection, sealed end to end under keys the server
+   does not have, as long as the guest pins the host's key: that key itself comes in the
+   rendezvous's INTRO, so against a rendezvous that lies the relay protects nothing, and a guest
+   without the key (no REGISTER) trusts the rendezvous outright.  The host's ServerCore sees the
+   guest at relay_addr(intro) (an address of 100::/64, the discard prefix: never a real one).
+   An intro too small for the relayed handshake (MIN_RELAY_PAYLOAD) is refused (Unsupported), so
+   is one whose INTRO no chunk could carry.
+
+What a NAT does to this (tested in apps/nettest --test nat): endpoint-independent mappings (full
+cone, restricted, port-restricted) always meet directly; a symmetric NAT meets a full cone or a
+restricted one through the answered punch; symmetric against port-restricted or symmetric is
+relayed.  Behind the same NAT the LAN addresses meet.  A punch proves that its sender has the
+intro's key; a replayed one can only lead the guest to the wrong address, where the pinned key
+fails (Reason::ServerKey).  A guest without the host's key (it did not REGISTER) therefore never
+connects directly, only through the rendezvous.  The host's socket sends punches to addresses
+that never wrote to it: with a PERMISSIONS file that needs net.connect for them (plat::policy;
+docs/TRANSPORT.md).
+
+One socket, many connections: a datagram goes to a link that has not ended, by its kind and token
+(CHALLENGE, ACCEPT and DENY to the link whose handshake nonce they answer, else the newest link of
+the address; a packet with a token to the link with that token); CONNECT, RESPONSE and tokens of no
+link go to the host's server.  So two links to one address may start at once, a link made again to
+the same address works, and a peer that connects from the address of a link out reaches the
+server.
+```
+
+```rust
+/// what a RELAYED packet adds to the packet it carries: the intro's id, and the header and tag of
+/// the connection to the server
+RELAY_OVERHEAD: usize = 8 + DATA_HEADER + TAG
+/// the most LAN addresses a client registers
+MAX_LOCALS: usize = 4
+/// the smallest payload a rendezvous (and the links to it) may have for an intro: a RELAYED packet
+/// must carry the peers' largest handshake packet and the intro's id
+MIN_RELAY_PAYLOAD: usize = 8 + packet::HANDSHAKE_SIZE
+/// how often a peer punches while it has not met the other (µs)
+PUNCH_EVERY_US: u64 = 50_000
+```
+
+- **`struct Intro`**
+  an introduction of two peers by their server (ClientEvent::Introduced)
+  - `id: u64` -- the intro's id: the PUNCH and RELAYED packets name it
+  - `host: bool` -- whether this side hosts (accepts the other's connection) or is the guest (connects)
+  - `key: [u8; 32]` -- the key of the punches' MAC
+  - `room: u16` -- the largest payload the peers' connection may have if it is relayed
+  - `peer_key: Option<[u8; 32]>` -- (the guest) the host's static public key to pin, if it registered one
+  - `public: SocketAddr` -- the other's address as the server sees it
+  - `locals: Vec<SocketAddr>` -- the other's addresses on its LAN
+
+- **`enum Control`**
+  a control message between a client and its server (on the reliable channel, FLAG_CONTROL)
+  - `WhoAmI` -- the client asks which address the server sees
+  - `Seen(SocketAddr)` -- the server's answer
+  - `Register { locals: Vec<SocketAddr>, key: Option<[u8; 32]> }` -- the client's LAN addresses and its static public key (for the guests it will host)
+  - `Intro(Intro)` -- the server introduces a peer
+
+**`impl Control`**
+
+- **`fn encode(&self) -> Vec<u8>`**
+  the message's bytes
+- **`fn decode(b: &[u8]) -> Option<Control>`**
+  read a message: None for anything that is not exactly one (an unknown kind too: a later
+  version's message is ignored)
+
+- **`fn punch_mac(key: &[u8; 32], intro: u64, flags: u8) -> [u8; 16]`**
+  the MAC of a PUNCH: the first 16 bytes of HMAC-SHA256 under the intro's key over the intro's id
+  and the flags
+
+- **`fn relay_addr(intro: u64) -> SocketAddr`**
+  the address a host's ServerCore sees a relayed guest at: 100::/64 (RFC 6666, discard-only) with
+  the intro's id, port 0
+
+- **`fn relay_intro(a: &SocketAddr) -> Option<u64>`**
+  the intro of a relay_addr (None: a real address)
+
+- **`struct HostConfig`**
+  a host's settings
+  - `server: Option<ServerConfig>` -- take connections on the socket (peers the rendezvous introduces, and any client): the
+    server's settings; None: links that go out only
+  - `peer: ClientConfig` -- the links to peers (protocol, limits); its server_key is not used: a peer's pinned key is
+    the one in the intro (the host's REGISTER), and a guest without one connects only through
+    the rendezvous
+  - `punch_ms: u32` -- how long the guest punches before it connects through the rendezvous (ms); with the peer's
+    connect_ms it should stay under the rendezvous's ServerConfig::intro_grace_ms, or the intro may
+    be gone when the guest falls back
+  - `relay: bool` -- connect through the rendezvous when punching fails (its relay_bytes_per_s must allow it); such
+    a link keeps to the payload the intro names, direct links and the server keep theirs
+
+- **`enum HostEvent`**
+  what happened on a host
+  - `Server(ServerEvent)` -- an event of the server on the socket: peers (and clients) that connected here
+  - `Link { link: u32, event: ClientEvent }` -- an event of a link that goes out (to a rendezvous, to a peer)
+  - `Introduced { via: u32, intro: u64, host: bool }` -- the rendezvous on link `via` introduced a peer: this side hosts it, or connects to it
+  - `Punched { intro: u64, addr: SocketAddr }` -- a valid punch of the intro's peer came from `addr` (the host: its guest may connect from there)
+  - `Peer { intro: u64, link: u32, addr: Option<SocketAddr> }` -- (the guest) the link to the introduced peer began: straight to `addr`, or relayed (None)
+
+- **`struct HostStats`**
+  what a host counted
+  - `punches: u64` -- punches sent (answers included)
+  - `bad_punches: u64` -- punches that came for no intro, with a wrong MAC or from the wrong side
+  - `relayed_out: u64` -- packets that went through the rendezvous, out and in
+  - `relayed_in: u64`
+  - `relay_dropped: u64` -- relayed packets that did not fit or had nowhere to go
+
+- **`struct HostCore`**
+  one UDP socket's protocol (see the top of this file)
+
+**`impl HostCore`**
+
+- **`fn new(cfg: HostConfig, secret: [u8; 32], now: u64) -> HostCore`**
+  a host; `secret`: 32 random bytes (the server's secret, its static key, the links' random
+  bytes come from them; fixed in tests)
+- **`fn public_key(&self) -> Option<[u8; 32]>`**
+  the public half of the server's static key (the guests pin it; REGISTER tells the rendezvous)
+- **`fn server(&mut self) -> Option<&mut ServerCore>`**
+  the server on the socket (None without HostConfig::server)
+- **`fn link(&mut self, id: u32) -> Option<&mut ClientCore>`**
+  a link that goes out (None once it ended and its Disconnected was passed on)
+- **`fn links(&self) -> Vec<u32>`**
+  the ids of the links
+- **`fn stats(&self) -> HostStats`**
+  what the host counted
+- **`fn connect(&mut self, addr: SocketAddr, cfg: ClientConfig, now: u64) -> u32`**
+  a link to `addr` (a rendezvous, or any netchan server) -> its id; the handshake starts now
+- **`fn whoami(&mut self, via: u32, now: u64) -> Result<(), crate::Error>`**
+  ask the server of link `via` which address it sees (ClientEvent::Seen on that link)
+- **`fn register(&mut self, via: u32, locals: &[SocketAddr], now: u64) -> Result<(), crate::Error>`**
+  tell the rendezvous of link `via` this socket's LAN addresses and the server's public key
+- **`fn datagram(&mut self, from: SocketAddr, data: &[u8], now: u64)`**
+  a datagram that came to the socket
+- **`fn pump(&mut self, now: u64)`**
+  move what the links and the server queued (sends through link() and server()) to take_out,
+  without ticking them
+- **`fn tick(&mut self, now: u64)`**
+  keep-alives, timeouts, resends, punches, the fall back to relaying
+- **`fn take_out(&mut self) -> Option<(SocketAddr, Vec<u8>)>`**
+  the next datagram to send and where
+- **`fn poll_event(&mut self) -> Option<HostEvent>`**
+  the next event
 
 ### `netchan/src/seal.rs`
 
@@ -83786,6 +94120,63 @@ by the receive window of conn.rs.
 - **`fn next_secret(&mut self) -> [u8; 32]`**
   the next 32 secret bytes
 
+### `netchan/src/host.rs`
+
+Source: [`lib/netchan/src/host.rs`](../lib/netchan/src/host.rs)
+
+```text
+host -- one UDP socket that accepts and connects (U28c, docs/TRANSPORT.md "NAT-Traversal"):
+rendezvous::HostCore on a socket
+
+  Host::bind(&addr, HostConfig) -> Result<Host, Error>     the socket and its reading thread
+  host.connect(addr, ClientConfig) -> link                 a link out (a rendezvous, a server)
+  host.register(link) / host.whoami(link)                  the rendezvous: LAN address and key,
+                                                           the address the server sees
+  host.poll() -> Option<HostEvent>                         every frame until None
+  host.send(link, payload) / host.send_to_peer(id, payload) / host.core() + host.flush() (flush
+                                                           sends what went to the cores too)
+  host.local_addr()
+
+A game that lets its players meet without a server of its own between them: both run a Host,
+connect it to the same rendezvous (a netchan Server, which introduces them), and once
+HostEvent::Introduced came, punching and the connection go by themselves (rendezvous.rs): the
+host sees its guest as HostEvent::Server(ServerEvent::Connected), the guest gets
+HostEvent::Peer and then its link's Connected.  Nothing blocks; the reading thread keeps at
+most UDP_QUEUE datagrams of up to a packet's size (each core keeps to its own limit) and wakes the
+UI (plat::wake), as the client's does.
+```
+
+- **`struct Host`**
+  one UDP socket that accepts and connects (see the top of this file).  Dropping it stops it
+
+**`impl Host`**
+
+- **`fn bind(addr: &SocketAddr, cfg: HostConfig) -> Result<Host, Error>`**
+  a socket on `addr` (port 0: a free one) with its reading thread
+- **`fn local_addr(&self) -> Option<SocketAddr>`**
+  the socket's address
+- **`fn core(&mut self) -> &mut HostCore`**
+  the protocol under it, to send and read (call flush() after what sends)
+- **`fn flush(&mut self)`**
+  send what the protocol has queued, also what went to a link or the server through core()
+- **`fn connect(&mut self, addr: SocketAddr, cfg: ClientConfig) -> u32`**
+  a link to `addr`: a rendezvous, or any netchan server over UDP -> its id
+- **`fn lan_addrs(&self) -> Vec<SocketAddr>`**
+  this socket's addresses on the LAN: its own, or bound to 0.0.0.0 / :: the addresses of the
+  interfaces that are up (not loopback, not IPv6 link-local), of its family, at its port; at
+  most rendezvous::MAX_LOCALS
+- **`fn register(&mut self, link: u32) -> Result<(), Error>`**
+  tell the rendezvous of `link` this socket's LAN addresses (lan_addrs) and the static key of
+  the host's server
+- **`fn whoami(&mut self, link: u32) -> Result<(), Error>`**
+  ask the server of `link` which address it sees (HostEvent::Link with ClientEvent::Seen)
+- **`fn send(&mut self, link: u32, payload: &[u8]) -> Result<u16, Error>`**
+  send a message on a link -> its sequence number
+- **`fn send_to_peer(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error>`**
+  send a message to a peer that connected to this host's server -> its sequence number
+- **`fn poll(&mut self) -> Option<HostEvent>`**
+  the next event; call it until None every frame (it reads, punches, sends keep-alives)
+
 ### `netchan/src/server.rs`
 
 Source: [`lib/netchan/src/server.rs`](../lib/netchan/src/server.rs)
@@ -83802,8 +94193,10 @@ server -- a game server's channels (G7d): UDP and WebSocket clients in one table
   server.poll() -> Option<ServerEvent>   send(id, payload) -> seq   disconnect(id)
   server.send_reliable(id, message)      the reliable channel (ClientEvent::Reliable at the client)
   server.wait(ms)                        sleep until something arrives (a loop without a tick)
-  connections() / ids() / stats(id) / peer(id) / server_stats() / stop()
+  connections() / ids() / stats(id) / peer(id) / max_unreliable(id) / congestion(id) /
+  server_stats() / stop()
   set_static_key(secret) / public_key()  the key clients may pin (ClientConfig::server_key)
+  introduce(host, guest)                 the rendezvous: two UDP clients (Hosts) meet (rendezvous.rs)
 
 Threads: one reads the UDP socket; each WebSocket has a reading one (netio's thread of the
 upgrade) and a writing one, so neither a full socket buffer nor a slow client holds the
@@ -83854,8 +94247,11 @@ LINK_UNSENT: usize = 1 << 20
   the next event; call it until None every tick (it takes what came, sends keep-alives,
   ends connections that timed out)
 - **`fn send(&mut self, id: u32, payload: &[u8]) -> Result<u16, Error>`**
-  send a message to a client -> its sequence number (Backlog: a WebSocket client has
-  LINK_UNSENT bytes waiting)
+  send a message to a client -> its sequence number (over a payload in pieces up to
+  max_unreliable(id), the first piece's number).  Size: empty, or over max_unreliable(id)
+  (ServerConfig::max_unreliable, 255 pieces, for a WebSocket client what an empty link takes,
+  endpoint::CONTROL_ROOM left free): it can never go.  Backlog: a WebSocket client has bytes waiting and the message does not fit
+  beside them in LINK_UNSENT, nothing was sent; it fits an empty link, send it again later
 - **`fn send_reliable(&mut self, id: u32, payload: &[u8]) -> Result<(), Error>`**
   send a message on a client's reliable channel: any size up to ServerConfig::max_message,
   in order, over UDP sent again until the client has it (endpoint::ServerCore::send_reliable).
@@ -83876,6 +94272,17 @@ LINK_UNSENT: usize = 1 << 20
   a connection's counts and round-trip time
 - **`fn peer(&self, id: u32) -> Option<(Transport, Option<SocketAddr>)>`**
   a connection's transport and address
+- **`fn introduce(&mut self, host: u32, guest: u32) -> Result<u64, Error>`**
+  the rendezvous: introduce two UDP clients, `host` to accept the other's connection and
+  `guest` to make it -> the intro's id (endpoint::ServerCore::introduce, rendezvous.rs).  Ok
+  says both INTROs are queued, not that they arrived; an INTRO is a control message, bounded by
+  reliable::CONTROL_MAX on both sides, not by the clients' max_message
+- **`fn max_unreliable(&self, id: u32) -> Option<usize>`**
+  the largest unreliable message send takes for a client: one payload, more in pieces up to
+  ServerConfig::max_unreliable
+- **`fn congestion(&self, id: u32) -> Option<crate::Congestion>`**
+  a UDP client's congestion control: window, bytes in flight, pacing rate (None over a
+  WebSocket or with ServerConfig::congestion off)
 - **`fn server_stats(&self) -> ServerStats`**
   what the server counted beyond its connections
 - **`fn stop(self)`**

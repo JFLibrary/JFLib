@@ -4129,9 +4129,11 @@ impl Ui {
         let mut pw = s.script_pw[i];
         if pw < 0 {
             let off = 40 + 48 * i as i32;
+            // (on jfgui_TEST_MONITOR's monitor when the suite names one)
+            let (x, y) = plat::screen::test_place(off, off);
             // (Linux: one window without an owner, the first)
             let owner = if cfg!(windows) { plat::PW_NOOWNER } else { s.script_pw.iter().copied().find(|&p| p >= 0).unwrap_or(plat::PW_NOOWNER) };
-            pw = plat::win_create("gpu output test", 320, 240, plat::PWF_SYSFRAME | plat::PWF_RESIZABLE, owner, off, off);
+            pw = plat::win_create("gpu output test", 320, 240, plat::PWF_SYSFRAME | plat::PWF_RESIZABLE, owner, x, y);
             if pw < 0 {
                 return -1;
             }

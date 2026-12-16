@@ -272,8 +272,9 @@ fn native(t: &mut T) {
     t.check(v.iter().all(|m| m.name.starts_with("\\\\.\\DISPLAY")), "monitors: device names \\\\.\\DISPLAYn");
     t.check(v.iter().all(|m| m.refresh_mhz >= 23000), "monitors: refresh rates (EnumDisplaySettingsW)");
 
-    // ---- a topmost window with the pattern
-    let w = plat::win_create("plattest screen", 160, 120, plat::PWF_NOACTIVATE, plat::PW_NOOWNER, v[0].work[0] + 40, v[0].work[1] + 40);
+    // ---- a topmost window with the pattern (on the primary monitor, or on jfgui_TEST_MONITOR's)
+    let home = screen::test_monitor().or_else(|| v.first().cloned()).unwrap_or_default();
+    let w = plat::win_create("plattest screen", 160, 120, plat::PWF_NOACTIVATE, plat::PW_NOOWNER, home.work[0] + 40, home.work[1] + 40);
     t.check(w >= 0, "window: created");
     if w < 0 {
         t.scratch_done();

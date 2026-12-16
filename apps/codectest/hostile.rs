@@ -13,6 +13,11 @@
 //   jxl_spline_rows  the spline draw cache of a frame 2^30 rows high
 //   jxl_patch_area   20480 patches of 128 x 128 on a 128 x 128 frame
 //   jxr_index        a 16384 x 16384 image with an index table and no tile data (86 bytes)
+//   jxl_icc          (U25, found by fuzzing) 229 bytes announcing an ICC profile far over 16 MiB
+//                    whose histogram codes each byte in no bits (it took 4 s and 256 MiB);
+//                    the writer refuses a profile past that bound (ERR_LIMIT); a profile whose
+//                    lutAtoB has 16 inputs of 255 grid points is written (its CLUT's size
+//                    overflowed in the writer's ICC prediction)
 //   jxl_rt, jxr_rt   controls: the encoders' files decode (exactly when lossless)
 //   jp2_box64        a JP2 box whose 64-bit size wraps the next box to the start (28 bytes)
 //   jp2_ppm          PPM and PPT segments of length 2 (no Zppm / Zppt)
@@ -21,7 +26,8 @@
 //   jp2_poc          7281 POC volumes over all of them (88 KB); again with one component that
 //                    has a packet per layer (the passes count until the budget ends them)
 //   jp2_precincts    2 million empty packets of 1 x 1 precincts (2 MB of zeros)
-//   jp2_mem          Options::max_mem and the codec's ImgDec::maxmem against a 4096 x 4096 image
+//   jp2_mem          Options::max_mem and the codec's ImgDec::maxmem against a 4096 x 4096 image,
+//                    and against a header of 2^32 - 1 x 2^30 (U25)
 //
 // --only NAME runs the groups above whose names start with NAME.  (build_rs.py test codectest
 // runs it through tests/hostile.uis; --script is ignored)
@@ -33,7 +39,7 @@ use alloc::vec::Vec;
 use core::sync::atomic::AtomicU32;
 
 use gfx::FMT_ARGB;
-use img_core::{ImgDec, ImgMeta, ImgOpt, Surface, ERR_HDR, ERR_LIMIT, ERR_TRUNC, IOF_LOSSLESS};
+use img_core::{ImgDec, ImgMeta, ImgOpt, Surface, ERR_HDR, ERR_LIMIT, ERR_TRUNC, IOF_EMBED_ICC, IOF_LOSSLESS};
 use img_jxl::ewr::Jw;
 use img_jxl::writer::IOF_JXL_PROGRESSIVE;
 
@@ -55,6 +61,21 @@ static D_NBCOL: [u32; 8] = [0, 8, 256, 10, 1280, 12, 5376, 16];
 static D_NBDELTA: [u32; 8] = [0, 0, 1, 8, 257, 10, 1281, 16];
 static D_NSQ: [u32; 8] = [0, 0, 1, 4, 9, 6, 41, 8];
 static D_SQNC: [u32; 8] = [1, 0, 2, 0, 3, 0, 4, 4];
+
+/// (U25) a codestream announcing an ICC profile far over 16 MiB, each byte coded in no bits: the
+/// header allocated and decoded it (4 s, 256 MiB); libFuzzer's minimal input
+static JXL_ICC_HUGE: [u8; 229] = [
+    0xff, 0x0a, 0x05, 0xbc, 0x88, 0x04, 0xe0, 0x5b, 0xb7, 0xff, 0xff, 0xff, 0x0a, 0xa9, 0x02, 0xa0, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2a, 0x1e,
+    0x0c, 0x00, 0x13, 0x08, 0x00, 0x58, 0x53, 0x01, 0x00, 0x00, 0xa0, 0x40, 0x01, 0x00, 0x00, 0xa8, 0xaa, 0xaa, 0x4a, 0x55, 0x55, 0xd5, 0x10, 0x47,
+    0x34, 0x3d, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x1b, 0x00, 0xb8, 0xd0, 0xcc, 0xaa, 0x24, 0x8a, 0x8b, 0x95, 0x08, 0x4a, 0x82, 0x82, 0x82, 0x82,
+    0xfb, 0x14, 0xc6, 0x30, 0xc6, 0x30, 0xc6, 0x18, 0x63, 0x0c, 0x01, 0x00, 0x00, 0x00, 0xee, 0x33, 0x18, 0x63, 0x8c, 0x31, 0x86, 0x61, 0x8c, 0x55,
+    0x01, 0x00, 0x00, 0x00, 0x4e, 0x92, 0x24, 0x49, 0x92, 0x24, 0x49, 0x9d, 0x24, 0x49, 0x92, 0x24, 0x49, 0x9d, 0x24, 0x49, 0x92, 0x24, 0x49, 0x4b,
+    0x87, 0x9d, 0x24, 0x49, 0x92, 0x24, 0x49, 0x9d, 0x24, 0x49, 0x92, 0x24, 0x49, 0x92, 0x3a, 0x49, 0x92, 0x24, 0x49, 0x92, 0x5e, 0x63, 0x3b, 0x40,
+    0x92, 0x24, 0x49, 0x92, 0x3a, 0x49, 0x92, 0x24, 0xff, 0x0a, 0x58, 0x0a, 0x0a, 0x0a, 0x0a, 0x8c, 0x8c, 0x0f, 0x82, 0x82, 0x82, 0x82, 0x82, 0x62,
+    0x03, 0x2f, 0x00, 0x17, 0x9a, 0x59, 0x27, 0x00, 0xc0, 0x04, 0x01, 0x0d, 0x26, 0xe2, 0x88, 0xc6, 0x82, 0x82, 0x82, 0x82, 0x82, 0x82, 0x62, 0x03,
+    0x2f, 0x00, 0x17, 0x9a, 0x59, 0x95, 0x44, 0x71, 0xb1, 0x12, 0x41, 0x49, 0x50, 0x50, 0x50, 0x24, 0x01, 0x00, 0x00, 0x89, 0x7b, 0x96, 0xff, 0x71,
+    0x3e, 0x85, 0x30, 0x09, 0xab, 0x00, 0xa2, 0x74, 0x8a, 0x2a, 0x34, 0x70, 0x01,
+];
 
 const JFT_REGULAR: u32 = 0;
 const JFT_REFONLY: u32 = 2;
@@ -550,6 +571,57 @@ pub fn run(only: Option<&str>) -> i32 {
         t.refuse("jxr_index/before_tiles", ERR_TRUNC, || jxr_dec(&d, Some(&stop)).0);
     }
 
+    if t.on("jxl_icc") {
+        let mut m = ImgMeta::default();
+        let t0 = plat::time_us();
+        let known = img_jxl::probe(&JXL_ICC_HUGE, &mut m);
+        let us = plat::time_us().wrapping_sub(t0);
+        t.check("jxl_icc/probe", !known && us < QUICK_US, format!("{} bytes: recognised {known} in {} ms", JXL_ICC_HUGE.len(), us / 1000));
+        let t0 = plat::time_us();
+        let (r, _, _) = jxl_dec(&JXL_ICC_HUGE, 0);
+        let us = plat::time_us().wrapping_sub(t0);
+        t.check("jxl_icc/decode", r < 0 && us < QUICK_US, format!("result {r} in {} ms", us / 1000));
+        // (review) the writer keeps to the same bound: a profile past ICC_MAXSIZE is refused,
+        // not written into a file the decoder then refuses; one at the bound's scale below it
+        // is written and read back
+        let profile = |len: usize| {
+            let mut p = alloc::vec![0u8; len];
+            p[..4].copy_from_slice(&(len as u32).to_be_bytes());
+            p[12..20].copy_from_slice(b"mntrRGB ");
+            p[20..24].copy_from_slice(b"XYZ ");
+            p[36..40].copy_from_slice(b"acsp");
+            p
+        };
+        let src = test_image(9, 7, false);
+        for (name, len, refused) in [("jxl_icc/write_huge", (img_jxl::icc::ICC_MAXSIZE + 1) as usize, true), ("jxl_icc/write_small", 4096, false)] {
+            let m = ImgMeta { icc: profile(len), ..ImgMeta::default() };
+            let opt = ImgOpt { quality: 100, flags: IOF_LOSSLESS | IOF_EMBED_ICC, meta: Some(&m), ..ImgOpt::from_bytes(&[]) };
+            let mut out = Vec::new();
+            let e = img_jxl::enc::encode(&src, &opt, &mut out);
+            let ok = if refused { e == ERR_LIMIT } else { e == 0 && jxl_dec(&out, 0).0 == 0 };
+            t.check(name, ok, format!("a profile of {len} bytes: result {e}, {} bytes", out.len()));
+        }
+        // (review) a profile's lutAtoB with 16 inputs of 255 grid points each: the size of its
+        // CLUT overflowed usize in the writer's ICC prediction (eicc.rs, a panic where overflow
+        // checks are on); the profile is written and read back
+        let mut p = profile(512);
+        p[128..132].copy_from_slice(&1u32.to_be_bytes()); // one tag
+        p[132..136].copy_from_slice(b"A2B0");
+        p[136..140].copy_from_slice(&144u32.to_be_bytes());
+        p[140..144].copy_from_slice(&(512u32 - 144).to_be_bytes());
+        p[144..148].copy_from_slice(b"mAB ");
+        p[152] = 16; // inputs
+        p[153] = 3; // outputs
+        p[168..172].copy_from_slice(&32u32.to_be_bytes()); // the CLUT at 144 + 32
+        p[176..192].fill(255); // grid points per input
+        p[192] = 1; // one byte per entry
+        let m = ImgMeta { icc: p, ..ImgMeta::default() };
+        let opt = ImgOpt { quality: 100, flags: IOF_LOSSLESS | IOF_EMBED_ICC, meta: Some(&m), ..ImgOpt::from_bytes(&[]) };
+        let mut out = Vec::new();
+        let e = img_jxl::enc::encode(&src, &opt, &mut out);
+        let r = if e == 0 { jxl_dec(&out, 0).0 } else { e };
+        t.check("jxl_icc/write_clut_grid", r == 0, format!("16 inputs of 255 grid points: result {r}, {} bytes", out.len()));
+    }
     // controls: the encoders' files (palettes, squeeze, VarDCT, JPEG XR) still decode
     if t.on("jxl_rt") {
         for (name, few, flags) in [
@@ -679,6 +751,12 @@ pub fn run(only: Option<&str>) -> i32 {
             img_jp2::CODEC.decode.map_or(-1, |f| f(&d, &mut sf, &dec, &mut meta))
         };
         t.check("jp2_mem/codec", codec(128 << 20) == ERR_LIMIT && codec(1 << 30) == 0 && codec(0) == 0, format!("ImgDec::maxmem 128 MB: {}, 1 GB: {}, none: {}", codec(128 << 20), codec(1 << 30), codec(0)));
+        // (U25, found by fuzzing) a SIZ of 2^32 - 1 x 2^30 under ImgDec::maxmem: the surface's
+        // size overflowed u64 (a panic where overflow checks are on, as in a debug build)
+        let huge = j2k(&J2k { x1: u32::MAX, y1: 1 << 30, ..J2k::default() });
+        let mut sf = Surface::default();
+        let r = img_jp2::CODEC.decode.map_or(-1, |f| f(&huge, &mut sf, &ImgDec { maxmem: 1 << 30, ..Default::default() }, &mut ImgMeta::default()));
+        t.check("jp2_mem/huge", r == ERR_LIMIT, format!("4294967295 x 1073741824, ImgDec::maxmem 1 GB: {r}"));
     }
     plat::write_stdout(format!("hostile: {} of {} checks passed\n", t.ok, t.ok + t.failed).as_bytes());
     if t.failed != 0 { 1 } else { 0 }

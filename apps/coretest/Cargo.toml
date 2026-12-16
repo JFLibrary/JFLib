@@ -32,6 +32,7 @@ eapm.workspace = true
 netio.workspace = true
 datastore.workspace = true
 cas.workspace = true
+netfs.workspace = true
 
 [build-dependencies]
 jflib-build.workspace = true

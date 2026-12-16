@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Prüfbogen, 32 px</title>
+  <path class="body" fill="#DCDEE1" d="M6.5 2.5H20L25.5 8V29.5H6.5Z" stroke="#1D2228"/>
+  <path class="ink" stroke="#1D2228" d="M19.5 3V8.5H25"/>
+  <circle class="tint" stroke="#1F5FA8" cx="16" cy="18" r="6.5"/>
+  <path class="ink" stroke="#1D2228" d="M10 7.5H16M10 10.5H14"/>
+</svg>

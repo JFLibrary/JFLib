@@ -1,12 +1,13 @@
 // rules -- the numbers of game 1 in one place: the tick, the buttons of NetInput, the four weapons (GUNS and the
 // numbers around it), health and respawn, the modes and the rounds (kill limits, the round's time, the end phase), the
-// teams, the replicated entities (their kinds and fields), the events (kill feed, hit marker, players coming and going:
-// game::net's reliable events; the creator's choice of map and mode), the netchan protocol id, the bots' names.
+// teams, the bots' difficulty, the replicated entities (their kinds and fields), the events (kill feed, hit marker,
+// players coming and going: game::net's reliable events; the creator's choice of map, mode and difficulty), the netchan
+// protocol id, the bots' names.
 // The feel of the movement is physics::CharacterParams (movement.rs); everything here is a start value the
 // user tunes by hand (docs/GAME1.md lists them).
 //
 // Damage is whole points; a figure's health counts tenths of a point (HEALTH_UNIT), so that a tenth of any damage
-// (BOT_ON_PLAYER_TENTHS: what a bot does to a player) is exact.
+// (BOT_ON_PLAYER_TENTHS: what a bot does to a player, by the difficulty) is exact.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -16,9 +17,9 @@ use game::net::snapshot::Schema;
 /// the working name of the game in the UI (the user picks the real one later: GAME_NAME is the one place)
 pub const GAME_NAME: &str = "Spiel 1";
 /// netchan's protocol id of game 1 ("G1", version 2 since the events of G7e part 2, 3 since the four weapons, 4 since
-/// the rounds: the room entity, the teams in the info field, the creator's choice): a client of another game or version
-/// is refused
-pub const PROTOCOL: u32 = 0x4731_0004;
+/// the rounds: the room entity, the teams in the info field, the creator's choice; 5 since the bots' difficulty: a third
+/// byte of the choice, a field more of the room entity): a client of another game or version is refused
+pub const PROTOCOL: u32 = 0x4731_0005;
 /// the WebSocket path of the server (and of the browser's client: the page's own server)
 pub const WS_PATH: &str = "/game1";
 /// the server's port unless set (UDP and the WebSocket's TCP)
@@ -132,14 +133,30 @@ pub const ZOOM: f64 = 3.0;
 pub const HEALTH_UNIT: i32 = 10;
 /// a figure's health (100 points)
 pub const HEALTH: i32 = 100 * HEALTH_UNIT;
-/// what a bot's hit on a player does, in tenths of the damage (10: all of it).  The user's decision of 2026-12-03: one
-/// tenth.  Bots among themselves and the players' hits do all of it
-pub const BOT_ON_PLAYER_TENTHS: i32 = 1;
+/// what a bot's hit on a player does at each difficulty, in tenths of the damage (10: all of it).  Mittel: the user's
+/// decision of 2026-12-03, one tenth; Leicht cannot do less in tenths (it hits less: bot::Skill), Schwer two (a start
+/// value).  Bots among themselves and the players' hits do all of it
+pub const BOT_ON_PLAYER_TENTHS: [i32; DIFFICULTIES] = [1, 1, 2];
 
-/// `points` of damage in health's unit: from a bot or not, to a bot or not, to itself (a burst only)
-pub fn damage(points: i32, from_bot: bool, to_bot: bool, own: bool) -> i32 {
-    points * if own { SELF_SPLASH_TENTHS } else if from_bot && !to_bot { BOT_ON_PLAYER_TENTHS } else { HEALTH_UNIT }
+/// `points` of damage in health's unit: from a bot or not, to a bot or not, to itself (a burst only), with the bots'
+/// difficulty (DIFF_*)
+pub fn damage(points: i32, from_bot: bool, to_bot: bool, own: bool, difficulty: u8) -> i32 {
+    points * if own { SELF_SPLASH_TENTHS } else if from_bot && !to_bot { BOT_ON_PLAYER_TENTHS[difficulty as usize % DIFFICULTIES] } else { HEALTH_UNIT }
 }
+
+/// the bots' difficulty: Leicht (they react later, aim worse, turn slower, see less far, seldom climb, never chase)
+pub const DIFF_EASY: u8 = 0;
+/// Mittel: the bots of part 1 and wave 2 (their reaction, aim, weapons and tenth), now with their ways (nav.rs)
+pub const DIFF_MEDIUM: u8 = 1;
+/// Schwer: earlier, more exact, faster turns, the weapon for the distance, high ground more often, reloads in cover,
+/// two tenths on a player
+pub const DIFF_HARD: u8 = 2;
+/// the difficulties
+pub const DIFFICULTIES: usize = 3;
+/// each difficulty's name in the menus
+pub const DIFF_NAMES: [&str; DIFFICULTIES] = ["Leicht", "Mittel", "Schwer"];
+/// each difficulty's word in the settings' file and on the server's command line (--difficulty)
+pub const DIFF_KEYS: [&str; DIFFICULTIES] = ["easy", "medium", "hard"];
 
 /// a health as the HUD shows it: whole points, rounded up (a figure that stands never shows 0)
 pub fn health_points(h: i32) -> i32 {
@@ -204,10 +221,11 @@ pub const KIND_TAG: u8 = 2;
 /// the kind of a shell (shell.rs): nothing of it changes while it flies, the clients compute where it is
 pub const KIND_SHELL: u8 = 3;
 /// the kind of the room entity (round.rs: Room): the mode, the map, the phase and its schedule, the team scores, the
-/// winner; one per room under ROOM_ID, so a client that joins late learns it with its first snapshot
+/// winner, the bots' difficulty; one per room under ROOM_ID, so a client that joins late learns it with its first
+/// snapshot
 pub const KIND_ROOM: u8 = 4;
 /// the room entity's fields (round.rs)
-pub const ROOM_FIELDS: usize = 13;
+pub const ROOM_FIELDS: usize = 14;
 /// the room entity's net id (between the tags and the shells)
 pub const ROOM_ID: u16 = 1000;
 /// a figure's fields: the movement's 9 (movement::MoveState), then F_YAW ..= F_INFO (15 of snapshot::MAX_FIELDS 16)
@@ -272,7 +290,8 @@ pub const EV_KILL: u8 = 1;
 pub const EV_HIT: u8 = 2;
 /// the channel of an event: a player came or went (to everybody)
 pub const EV_ROOM: u8 = 3;
-/// the channel of a client's event: the creator's choice of map and mode (round.rs: Setup; only in the setup phase)
+/// the channel of a client's event: the creator's choice of map, mode and difficulty (round.rs: Setup; only in the setup
+/// phase)
 pub const EV_SETUP: u8 = 4;
 
 /// game 1's events (game::net::event: each delivered once, in order)

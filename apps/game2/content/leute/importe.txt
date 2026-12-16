@@ -1,0 +1,6 @@
+# Die Leute der Stadt (Spiel 2, Welle 5): tueren.jfs liest die Häuser der Stadt aus ihrem Plan, die Figuren nehmen Bauteile der
+# Stilprobe (haus_teile.jfs: ht.teil, ht.add).
+../stadt
+../stilprobe
+../pflanzen
+../spiel

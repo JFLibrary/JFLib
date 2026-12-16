@@ -15,8 +15,8 @@ use physics::math::{self, sqrt};
 use physics::{Aabb, BodyId, CAST_SKIN, ConvexHull, Filter, HullError, Iso, MeshError, MeshOptions, Quat, Shape, TriMesh, Vec3, World, query};
 
 pub const ALL: &[&str] = &[
-    "math", "hull", "ray", "distance", "cast", "tunnel", "seams", "bvh", "world", "fuzz", "edge", "character", "charfuzz", "mass", "motion", "contact",
-    "stack", "joint", "ccd", "events", "dynfuzz",
+    "math", "hull", "ray", "distance", "cast", "tunnel", "seams", "bvh", "world", "fuzz", "edge", "character", "charfuzz", "platform", "platfuzz",
+    "shape", "mass", "motion", "contact", "stack", "joint", "ccd", "events", "dynfuzz", "vehicle", "vehiclefuzz",
 ];
 
 pub fn run(names: &[&str], quick: bool) -> i32 {
@@ -41,6 +41,9 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "fuzz" => fuzz_tests(&mut c),
             "character" => crate::character::scenario_tests(&mut c),
             "charfuzz" => crate::character::fuzz_tests(&mut c),
+            "platform" => crate::platform::scene_tests(&mut c),
+            "platfuzz" => crate::platform::fuzz_tests(&mut c),
+            "shape" => crate::platform::shape_tests(&mut c),
             "mass" => crate::dynamics::mass_tests(&mut c),
             "motion" => crate::dynamics::motion_tests(&mut c),
             "contact" => crate::dynamics::contact_tests(&mut c),
@@ -49,6 +52,8 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "ccd" => crate::dynamics::ccd_tests(&mut c),
             "events" => crate::dynamics::event_tests(&mut c),
             "dynfuzz" => crate::dynamics::fuzz_tests(&mut c),
+            "vehicle" => crate::vehicle::scene_tests(&mut c),
+            "vehiclefuzz" => crate::vehicle::fuzz_tests(&mut c),
             _ => edge_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

@@ -2,7 +2,10 @@
 //
 //   process: entry point (calls the app's jfgui_main), args(), arg_value(name), exit(code),
 //            std_start() (feature std: the start of a program with std, from its fn main),
-//            write_stdout / write_stderr, time_us(), sleep_ms(ms), date()
+//            write_stdout / write_stderr, time_us(), boot_time_us() (the machine's sleep
+//            counted; on Android time_us where the kernel has no CLOCK_BOOTTIME, sleep not
+//            counted then; in the browser the page's clock: from the page's time origin, no
+//            promise about sleep), sleep_ms(ms), date()
 //   environment: env(name) (= getenv), setenv(name, Some / None), config_dir(), temp_dir(), cwd()
 //   folders: user_dir(DIR_DOCUMENTS ..) (desktop, documents, downloads, pictures, music,
 //            videos: Known Folders / XDG user dirs), log_dir()                  (dirs.rs)
@@ -57,6 +60,8 @@
 //            sounds (WASAPI, PulseAudio protocol, WebAudio, AAudio)               (audio.rs)
 //   screen:  monitors() (rect, work area, dpi, refresh, primary; SET_MONITORS), pick_start (a
 //            pixel's colour anywhere), capture_start (pictures of the screen)  (screen.rs)
+//   frameclock: refresh_clock() (when the display takes its pictures: Windows), precise_wait(on)
+//            (the window loop's waits end on time)                            (frameclock.rs)
 //   hotkey:  hotkey_register / hotkey_unregister / hotkey_take: global shortcuts (RegisterHotKey,
 //            XGrabKey, the GlobalShortcuts portal)                             (hotkey.rs)
 //   threads: thread_spawn(stack, f) -> Thread (join), thread_yield(), Sem (post / wait),
@@ -292,11 +297,13 @@ pub use assoc::{BrowserStatus, default_browser_request, default_browser_status};
 pub mod recent;
 pub use recent::{recent_add, recent_clear, recent_list, recent_remove};
 /// Sound output: streams, short sounds from memory or files, the system's own sounds.
-#[cfg_attr(target_vendor = "apple", allow(dead_code))] // no sound backend on Apple yet: the mixer waits for it
 pub mod audio;
 /// The monitors, a pixel's colour anywhere on the screen, pictures of the screen.
 pub mod screen;
 pub use screen::{Monitor, monitors};
+/// The display's clock and window-loop waits that end on time, for programs that show motion.
+pub mod frameclock;
+pub use frameclock::{RefreshClock, precise_wait, refresh_clock};
 /// Global keyboard shortcuts: chords that reach the app while another program has the keyboard.
 pub mod hotkey;
 pub use hotkey::{Chord, HotkeyError, HotkeyEvent, hotkey_register, hotkey_take, hotkey_unregister};

@@ -8,6 +8,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+### Added
+
+- Skins, animations and morph targets (G7i): `Document::skins`, `animations`, `morphs`, `rigs`, `animation_error`, `Limits::animation_values`, `Skin`, `Animation`, `AnimSampler`, `Channel`, `AnimPath`, `Interpolation`, `Morph`, `MorphTarget`, `NodeRig`; read as strictly as the rest but apart from it: a file whose animation part breaks a rule loads as before with the lists empty and the error in `animation_error`; morph targets are read, not applied; `write_document` refuses documents with them
+- (game 2 wave 2a) `Document::vertex_skins` (JOINTS_n and WEIGHTS_n of a primitive's vertices, up to `SKIN_SETS_MAX` sets, normalized and unsigned forms), `VertexSkin`, `vertex_skin_error`
+- (game 2 wave 5) `load_without_images`: a document with its images' sizes but without their pixels, for programs that have the textures elsewhere
+
 ## [0.2.2] - 2026-12-02
 
 ### Added

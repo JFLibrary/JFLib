@@ -20,7 +20,8 @@
 //   linuxtest --test clip [--hold MS] [--big] [--text S]  clipboard read (e.g. from
 //                                                Windows), set, read back; --hold keeps
 //                                                offering it; --big N offers "0123456789abcdef"
-//                                                x N + "END" (INCR on X11), --text S offers S
+//                                                x N + "END" (INCR on X11), --text S offers S,
+//                                                --png 1 then a picture (CLIP_PNG)
 //   linuxtest --test grab [--hold MS]            left press: left half begin_move, right
 //                                                half begin_resize(right|bottom)
 //   linuxtest --shot x.png --test x11synth       X11 keysyms, German core keymap and
@@ -725,6 +726,12 @@ fn test_clip(t: &mut Lt) {
     let back = plat::clip_get(CLIP_TEXT);
     t.check(back.as_deref() == Some(&text[..]), "plat_clip_get returns the text we set");
     t.check(plat::clip_get(CLIP_PNG).is_none(), "plat_clip_get(CLIP_PNG) = 0 while we own text");
+    if t.arg_int("--png", 0) != 0 {
+        // a picture instead (the bytes are only carried): other clients ask for image/png
+        let png = b"\x89PNG\r\n\x1a\nlinuxtest";
+        t.check(plat::clip_set(CLIP_PNG, png), "plat_clip_set CLIP_PNG");
+        t.check(plat::clip_get(CLIP_PNG).as_deref() == Some(&png[..]), "plat_clip_get returns the picture we set");
+    }
     let hold = t.arg_int("--hold", 0);
     if hold != 0 {
         out(&format!("holding the clipboard for {} ms\n", hold as u32));

@@ -86,6 +86,7 @@ impl Ghash {
     }
 }
 
+#[derive(Clone)]
 pub struct AesGcm {
     aes: Aes,
     h: u128,

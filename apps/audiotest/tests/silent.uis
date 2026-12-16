@@ -1,0 +1,7 @@
+#!args --test silent
+#!serial it times the device (frames a second, the end of a stream, the mixer's 2 s), which drifts beside the other scripts
+#!lock audio
+# audiotest --test silent (src/tests.rs): the real output with silence only -- every sample 0, every volume 0, so it is
+# never heard (for machines with a speaker in the room, the Mac mini): how often and how much the device pulls (timed),
+# latency, the device's name; a fill stream's end, after which the device asks no more; a push stream, pause / start /
+# stop, a device change; play()'s mixer closing after 2 s of silence and opening again. No output device: SKIP.
