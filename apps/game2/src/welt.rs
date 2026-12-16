@@ -58,6 +58,8 @@ pub fn stadt() -> Option<String> {
 #[derive(Clone)]
 pub struct Welt {
     pub dir: String,
+    /// where the models lie (the same folder; a test's world has cells of its own)
+    pub modelle: String,
     pub nah: Pack,
     pub fern: Pack,
     pub koll: Pack,
@@ -91,7 +93,7 @@ impl Welt {
             let o = format!("{dir}/{n}");
             glb(&o, !hat_bilder(&o))
         };
-        Ok(Welt { dir: String::from(dir), nah, fern, koll, werkstatt: modell("werkstatt")?, figur: modell("figur")?, auto: modell("auto")? })
+        Ok(Welt { dir: String::from(dir), modelle: String::from(dir), nah, fern, koll, werkstatt: modell("werkstatt")?, figur: modell("figur")?, auto: modell("auto")? })
     }
 
     /// (wave 5) a further model of the game by its name in content/modelle.txt; None: this world was baked without it
@@ -102,11 +104,11 @@ impl Welt {
     /// (S35) the same without its pictures where they lie beside it as textures (`bild` gives those): at once, and nothing of them
     /// stays in memory
     pub fn modell_ohne_bilder(&self, name: &str) -> Result<Option<Arc<gltf::Document>>, String> {
-        self.modell_mit(name, !hat_bilder(&format!("{}/modelle/{name}", self.dir)))
+        self.modell_mit(name, !hat_bilder(&format!("{}/modelle/{name}", self.modelle)))
     }
 
     fn modell_mit(&self, name: &str, bilder: bool) -> Result<Option<Arc<gltf::Document>>, String> {
-        let o = format!("{}/modelle/{name}", self.dir);
+        let o = format!("{}/modelle/{name}", self.modelle);
         if plat::file_exists(&format!("{o}/model.glb")) != 1 {
             return Ok(None);
         }
@@ -116,7 +118,7 @@ impl Welt {
     /// (S35) picture `k` of a model ("werkstatt", "figur", "auto", "modelle/NAME") as a texture for the GPU, as a colour or as data
     /// (normals, roughness): for render3d::gltf::upload_with.  None: not baked so
     pub fn bild(&self, modell: &str, k: usize, farbe: bool) -> Option<render3d::ktx2::Ktx2> {
-        let b = plat::read_file(&format!("{}/{modell}/bilder/{k}_{}.ktx2", self.dir, if farbe { "farbe" } else { "daten" }))?;
+        let b = plat::read_file(&format!("{}/{modell}/bilder/{k}_{}.ktx2", self.modelle, if farbe { "farbe" } else { "daten" }))?;
         render3d::ktx2::Ktx2::read(&b).ok()
     }
 
@@ -134,8 +136,8 @@ impl Welt {
             pfade.extend(p.textures.iter().map(|t| (format!("{}/{}", self.ordner(w), game::cellfile::texture_path(&t.name)), t.srgb)));
         }
         for m in ["werkstatt", "figur", "auto"] {
-            let liste = plat::read_file(&format!("{}/{m}/bilder/liste.txt", self.dir)).unwrap_or_default();
-            pfade.extend(String::from_utf8_lossy(&liste).lines().map(|l| (format!("{}/{m}/bilder/{l}", self.dir), l.ends_with("_farbe.ktx2"))));
+            let liste = plat::read_file(&format!("{}/{m}/bilder/liste.txt", self.modelle)).unwrap_or_default();
+            pfade.extend(String::from_utf8_lossy(&liste).lines().map(|l| (format!("{}/{m}/bilder/{l}", self.modelle), l.ends_with("_farbe.ktx2"))));
         }
         let mut n: Vec<(u32, bool, u32)> = Vec::new();
         for (p, farbe) in pfade {
