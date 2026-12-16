@@ -826,7 +826,9 @@ impl Szene {
     pub fn alles_da(&self, fokus: Vec3) -> bool {
         let Some(st) = self.strom.as_ref() else { return true };
         let s = st.nah.stats();
-        st.ganz() && s.loading == 0 && s.ready == 0 && self.stats.waiting == 0 && self.stats.cells >= s.live && self.stats.fern as usize >= st.fern.live().len() && st.nah.ready_around(fokus, st.nah.params().load_radius)
+        // ((S35) a piece that only waits for its moment is there: nothing of it is to come)
+        let bereit = self.horizont().waiting;
+        st.ganz() && s.loading == 0 && s.ready == 0 && self.stats.waiting <= bereit && self.stats.cells + bereit >= s.live && self.stats.fern as usize >= st.fern.live().len() && st.nah.ready_around(fokus, st.nah.params().load_radius)
     }
 
     /// the near pieces that reach the shop door

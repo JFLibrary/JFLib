@@ -1732,7 +1732,71 @@ einem eigenen `Streamer`:
 - **Die Kollision der ganzen Stadt** ist klein genug, um immer da zu sein. So kann kein Loch im Boden sein, auch nicht, während
   nachgeladen wird; Verkehr und Leute fahren und gehen überall auf demselben Boden, und das Spiel hängt nicht davon ab, was gerade
   geladen ist. Die Flügel der Ladentür lässt schon das Backen weg; das Spiel muss nichts mehr herausrechnen.
-- **Schatten**: In die ersten Kaskaden werfen die nahen Stücke selbst. In die letzte, gröbste wirft für sie ihr Stellvertreter
+- **Schatten**: Drei Kaskaden statt vier. In die ersten zwei (bis 15 m) werfen die nahen Stücke selbst. In die letzte, gröbste wirft für sie ihr Stellvertreter
   (`Renderer::set_mesh_views`): einige Tausend Dreiecke statt Millionen, für Texel von mehreren Zentimetern.
 - **Das Laden**: Kollision, Stellvertreter, dann die nahen Stücke um den Anfang, auf allen Kernen.
 - **Bilder je Sekunde**: so viele, wie die Anzeige braucht (`apps/game2/src/bildtakt.rs`).
+
+### Was die Bibliothek dazu bekam (alles Zusätze)
+
+| Teil | Wo |
+| --- | --- |
+| Eine Zelle ist so weit weg wie ihr Inhalt, nicht wie ihr Quadrat (`Streamer::set_distance_by_content`, `distance_sq`); ein Umkreis um die ganze Welt kostet so viel, wie Zellen da sind | [`lib/game/src/cells.rs`](../lib/game/src/cells.rs) |
+| Zellen, die fertig auf ihren Augenblick warten, und einzelne Instanzen aus der Szene und zurück (`CellScene::set_hold`, `complete`, `let_in`, `set_out`, `set_role`, `set_views`, `placing`) | [`lib/game_render3d/src/cells.rs`](../lib/game_render3d/src/cells.rs) |
+| Wer wann an wessen Platz steht (`horizon::Horizon`) | [`lib/game_render3d/src/horizon.rs`](../lib/game_render3d/src/horizon.rs) |
+| Ein Mesh nur in manchen Ansichten: nicht im Bild, nur in einzelnen Kaskaden (`Renderer::set_mesh_views`); was die Texturen belegen (`texture_classes`) | [`lib/render3d`](../lib/render3d/lib.rs) |
+| Ein Modell ohne seine Bilder lesen, mit fertigen Texturen hochladen (`gltf::load_without_images`, `render3d::gltf::upload_with`) | [`lib/gltf`](../lib/gltf/lib.rs), [`lib/render3d/gltf.rs`](../lib/render3d/gltf.rs) |
+| Unter Windows auf die Millisekunde warten (`plat::fine_timers`) | [`lib/plat/fine.rs`](../lib/plat/fine.rs) |
+
+```rust
+// einmal: die nahen Zellen warten auf ihren Augenblick, der Horizont kennt beide Welten
+nah.set_hold(true);
+let mut horizont = Horizon::new(60.0);
+
+// in jedem Bild, nach den Ereignissen beider Streamer:
+fern.update(&streamer_fern, &mut renderer, &mut scene)?;
+horizont.before(&mut nah, &streamer_nah, &fern, &streamer_fern, &auge, ladeschirm);
+nah.update(&streamer_nah, &mut renderer, &mut scene)?;
+horizont.after(&nah, &mut fern, &mut renderer, &mut scene)?;
+```
+
+### Entscheidungen
+
+- **Drei Welten statt einer mit drei Stufen.** Jede ist ein Paket wie jedes andere; Streamer, Tausch im laufenden Spiel und Prüfungen
+  gelten für alle drei ohne Sonderfall. Ihre Zellen dürfen verschieden groß sein: nah klein, damit wenig auf einmal kommt, fern
+  groß, damit es wenige sind.
+- **Der Stellvertreter wird aus dem gebacken, was man sieht**, nicht von Hand gebaut: Die Hülle kommt aus den Körpern der Skripte, ihre
+  Textur aus Strahlen auf das volle Modell. Ein neues Haus hat seinen Stellvertreter von selbst.
+- **Eine Farbtextur, kein Licht darin.** Nah und fern beleuchtet dieselbe Sonne; morgens und abends passen beide zusammen.
+- **Was niemand sieht, ist auch nah nicht da**: Rückseiten von Balken, Unterseiten der Ziegel, das Innere der Kronen, in dichten Blöcken
+  ein Viertel der Dreiecke.
+- **Keine Detailstufen für die nahen Stücke.** Bis 80 m brächten sie wenig (mit 45 statt 80 m kostet ein Bild nur 0,4 ms weniger: Die
+  meisten Dreiecke im Bild stehen nah), und jede Stufe ist ein weiterer Wechsel, den man sehen kann.
+- **Der Streamer misst zum Inhalt.** Ein Teil gehört ganz dem Stück, in dem seine Mitte liegt; eine Straße von 100 m reicht weit aus ihm
+  heraus.
+- **Die Bäume**: In der alten Kollision war jeder Baum mit allen Blättern. Jetzt ist es sein Stamm bis 2,3 m Höhe.
+
+### Messungen
+
+Vorher und nachher, die Ziele und was verfehlt ist: [GAME2.md, „Grundlagenrunde: die Welt"](GAME2.md#grundlagenrunde-die-welt-stand-16122026). Was das Spiel
+am Markt hält (`game2 --speicher`): 68 MB Kollision der ganzen Stadt, 945 MB Texturen auf der Grafikkarte (nah und Modelle 750, fern
+196), 397 MB Netze (fern 120), 1,77 GB im Ganzen; ein Bild 4,0 ms (Schatten 0,4, Hauptdurchgang 2,4, danach 1,1).
+
+### Tests
+
+`render3dtest --test horizon` (nah und fern aus denselben Kisten: jedes Bild eines Gangs ist Pixel für Pixel das der fernen Welt allein,
+jeder Platz genau einmal besetzt; `set_mesh_views`), `gametest --test cells3` (der Abstand zum Inhalt, ein Umkreis um alles),
+`modeltool --test ferne` (Strahlen gegen jedes Dreieck, die Hülle, die Kollision, die Stücke, der Stellvertreter und was niemand sieht, an
+einem kleinen Haus), `render3dtest --test gltf` (`upload_with`), `game2 --test boden,grenzen,tausch`. `game2 --bench --bench-teil
+horizont` misst, was der Tausch von nah und fern im Bild ändert, `game2 --ansichten` vergleicht sechzehn Orte mit einem früheren Lauf.
+
+### Was nicht gebaut ist, offen
+
+- **Texturen nach Abstand.** In der Altstadt braucht jeder Ort fast alle 361 Texturen der nahen Welt; sie liegen alle in voller Größe
+  auf der Grafikkarte (505 MB). Die größte Stufe sieht man nur bis etwa 8 m: Lädt man sie nur für die nächsten Stücke, blieben rund
+  230 MB.
+- **Ecken mit 16 statt 32 Byte** halbierten die Netze.
+- **Anisotrope Filterung** fehlt; am meisten gewännen die Stellvertreter, deren Fassaden man entlang einer Straße schräg sieht.
+- Das Innere hohler Häuser (Dachräume, Kirchenschiff) bleibt in den nahen Stücken: Was mehr als 1,2 m freien Blick hat, gilt als gesehen.
+- `Scene`s Zahlen für die Bilder (`FrameStats::visible`) sind in einem Bild, in dem Listen dazukommen, vereinzelt falsch; gezeichnet
+  wird richtig.

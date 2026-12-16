@@ -23477,6 +23477,10 @@ SkinnedFigure: from an anim pose).  upload draws such a node as any other, in it
 - **`fn upload(r: &mut Renderer, doc: &g::Document, scene: Option<usize>) -> Result<Imported>`**
   the document's meshes, textures, materials, and the instances of `scene` (None: the document's)
 
+- **`fn upload_with(r: &mut Renderer, doc: &g::Document, scene: Option<usize>, textures: &mut dyn FnMut(usize, bool) -> Option<crate::ktx2::Ktx2>) -> Result<Imported>`**
+  (GAME2 foundation round, S35) as `upload`, with textures from elsewhere: `textures` is asked for each (image, sRGB) a material takes
+  and gives its levels ready for the GPU (a KTX2 file baked beside the model); None: the document's own image
+
 - **`struct SkinnedNode`**
   (GAME2 wave 2a) a node of the scene with a skin and a mesh: a figure
   - `node: usize`
@@ -26505,6 +26509,11 @@ IDENTITY: [f64; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0 
   scenes those of every node without a parent.  Each node is visited once
 - **`fn lights_of(&self, scene: Option<usize>) -> Vec<LightRef>`**
   (G5c) the lights a scene places (KHR_lights_punctual), in the same order as instances()
+
+- **`fn load_without_images(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document>`**
+  (GAME2 foundation round, S35) as `load`, but no image is decoded: Image::width and height as its file says, rgba empty; for a program that has
+  its textures elsewhere (compressed for the GPU beside the model) and would decode them for nothing.  A file `load` refuses for an
+  image's content may be read here
 
 - **`fn load(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document>`**
   read a .glb or a .gltf (by its first bytes); `files` gives the bytes of a relative URI the file names
