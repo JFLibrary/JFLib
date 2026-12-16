@@ -22,6 +22,7 @@ use game::cells::{CellId, Grid};
 
 use crate::geodatei::{Geo, arg, write_whole};
 use crate::huelle::{Grob, Masse, Teil, huelle};
+use crate::strahl::{Baum, Dreieck};
 use crate::out;
 use crate::zellkern::{BakeOptions, ausschnitt, flatten_t_junctions, in_grid_plane, only_picture, options, weld};
 
@@ -47,6 +48,42 @@ pub struct Bericht {
     pub zeiten: [f64; 2],
     /// per part's name: bodies kept, their triangles; the most triangles first
     pub arten: Vec<(String, usize, usize)>,
+    /// places where one would stand higher than what one sees there (zu_hoch): how many of how many, the worst with its height
+    pub zu_hoch: (usize, usize, Option<([f64; 2], f32, f32)>),
+}
+
+/// a floor that nobody sees: every half metre a ray from 2 m down, in the shell and in what it was made of; the shell more than `UM`
+/// higher (a plate over the inside of a bend, a closed basin), there and 10 cm around (a kerb's edge may lie a little aside), is a fault.
+/// Not where the ray begins inside something (a wall, a house) -> places, all of them, the worst (world x, z, its height, the seen
+/// one's)
+const UM: f32 = 0.07;
+
+fn zu_hoch(teile: &[Teil], pos: &[[f32; 3]], idx: &[u32], zelle: f64, o: [f64; 3]) -> (usize, usize, Option<([f64; 2], f32, f32)>) {
+    const VON: f32 = 2.0;
+    let unten = |t: &Dreieck| t.iter().any(|q| q[1] < VON);
+    let gesehen: Vec<Dreieck> = teile.iter().flat_map(|t| t.d.chunks_exact(3).map(|i| [i[0], i[1], i[2]].map(|k| t.p[k as usize]))).filter(unten).collect();
+    let hier: Vec<Dreieck> = idx.chunks_exact(3).map(|i| [i[0], i[1], i[2]].map(|k| pos[k as usize])).filter(unten).collect();
+    let (gesehen, hier) = (Baum::neu(&gesehen), Baum::neu(&hier));
+    // (nothing below: far down; from inside a body: None)
+    let boden = |b: &Baum, x: f32, z: f32| match b.treffer([x, VON, z], [0.0, -1.0, 0.0], 0.0, 12.0, &|_| true) {
+        Some(h) if h.hinten => None,
+        Some(h) => Some(VON - h.t),
+        None => Some(-10.0),
+    };
+    let hoeher = |x: f32, z: f32| Some((boden(&hier, x, z)?, boden(&gesehen, x, z)?)).filter(|(h, s)| *h > s + UM);
+    let (mut zahl, mut alle, mut schlimm) = (0, 0, None::<([f64; 2], f32, f32)>);
+    for k in 0..(zelle * 2.0) as usize {
+        for i in 0..(zelle * 2.0) as usize {
+            let (x, z) = (0.5 * i as f32 + 0.23, 0.5 * k as f32 + 0.27);
+            alle += 1;
+            let Some((h, s)) = hoeher(x, z).filter(|_| [(0.1, 0.0), (-0.1, 0.0), (0.0, 0.1), (0.0, -0.1)].iter().all(|d| hoeher(x + d.0, z + d.1).is_some())) else { continue };
+            zahl += 1;
+            if schlimm.is_none_or(|w| h - s > w.1 - w.2) {
+                schlimm = Some(([o[0] + x as f64, o[2] + z as f64], h, s));
+            }
+        }
+    }
+    (zahl, alle, schlimm)
 }
 
 /// the collision of what a script built
@@ -109,7 +146,7 @@ pub fn bauen(geo: &Geo, umgebung: Option<&Geo>, id: CellId, o: &BakeOptions) -> 
     }
     let mut arten: Vec<(String, usize, usize)> = arten.into_iter().map(|(n, e)| (String::from(n), e.0, e.1)).collect();
     arten.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
-    let b = Bericht { vorher: geo.triangles(), nachher: n / 3, koerper: h.alle.len(), bleiben: h.huelle.len(), aktiv: flags.iter().map(|f| (f & 7).count_ones() as usize).sum(), zeiten: h.zeiten, arten };
+    let b = Bericht { zu_hoch: zu_hoch(&teile, &pos, &idx, o.cell, o3), vorher: geo.triangles(), nachher: n / 3, koerper: h.alle.len(), bleiben: h.huelle.len(), aktiv: flags.iter().map(|f| (f & 7).count_ones() as usize).sum(), zeiten: h.zeiten, arten };
     let mut data = CellData::new(id, o.cell);
     if !idx.is_empty() {
         data.colliders.push(CellCollider { pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], layers: 1, shape: ColliderShape::Mesh { positions: pos, indices: idx, flags } });
@@ -147,6 +184,10 @@ fn bake(dir: &str, args: &[String]) -> Result<(), String> {
         "Kollision {} {}: {} Dreiecke von {}, {} von {} Körpern, {} aktive Kanten, {:.2} MB, {:.1} s ({:.1} und {:.1})\n",
         id.x, id.z, r.nachher, r.vorher, r.bleiben, r.koerper, r.aktiv, bytes.len() as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6, r.zeiten[0], r.zeiten[1]
     );
+    let b = match r.zu_hoch {
+        (0, n, _) => b + &format!("  der Boden an {n} Stellen nirgends höher als zu sehen\n"),
+        (k, n, w) => b + &format!("  ACHTUNG: an {k} von {n} Stellen steht man höher, als man es sieht: {}\n", w.map_or(String::new(), |w| format!("am schlimmsten bei {:.1}, {:.1}: auf {:.2} statt {:.2} m", w.0[0], w.0[1], w.1, w.2))),
+    };
     let b = r.arten.iter().take(if args.iter().any(|a| a == "--arten") { 40 } else { 0 }).fold(b, |b, (n, k, d)| b + &format!("    {n:<28} {k:>6} Körper {d:>7} Dreiecke\n"));
     write_whole(&format!("{dir}/bericht.txt"), b.as_bytes())?;
     write_whole(&format!("{dir}/teil.pack"), &pack.encode())?;

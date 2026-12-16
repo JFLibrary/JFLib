@@ -82,7 +82,7 @@ CONTENT = ROOT / "apps" / "game2" / "content"
 EXE = ".exe" if sys.platform == "win32" else ""
 TARGET = "win" if sys.platform == "win32" else "linux"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from vorrat import Abbruch, Laeufe, Vorrat, kerne, kurz, nebeneinander, speicher, zahlen, zeilen  # noqa: E402 (beside this file)
+from vorrat import Abbruch, Laeufe, Vorrat, kerne, kurz, nebeneinander, speicher, umbenennen, zahlen, zeilen  # noqa: E402 (beside this file)
 
 # (S35) the worlds of a bake, the side of a near piece (metres)
 WELTEN = ("nah", "fern", "koll")
@@ -383,6 +383,10 @@ def bericht(teile, name, i, k):
     """a block's numbers from what its bakes said: (name, i, k, near pieces, instances, triangles, MB, far triangles, its textures' MB,
     the collision's triangles)"""
     nah, fern, koll = ((teile[w][0] / "bericht.txt").read_text(encoding="utf-8") for w in WELTEN)
+    # (a floor higher than the one that is seen: kollision.rs)
+    for z in koll.splitlines():
+        if "ACHTUNG" in z:
+            print(f"  Zelle {i},{k}: {z.strip()}")
     z = re.findall(r"Zelle +-?\d+ +-?\d+: +(\d+) Instanzen, +(\d+) Dreiecke, Kollision +\d+, +([\d.]+) MB", nah)
     f = re.search(r"Ferne -?\d+ -?\d+: (\d+) Dreiecke", fern)
     t = re.search(r"Texturen ([\d.]+) MB", fern)
@@ -645,7 +649,7 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
         staende.append(f"{w} {hashlib.sha256((out / f'stand_{w}.txt').read_bytes()).hexdigest()}\n")
     neu = out / "stand.txt.neu"
     neu.write_text("welten 1\n" + "".join(staende), encoding="utf-8", newline="\n")
-    os.replace(neu, out / "stand.txt")
+    umbenennen(neu, out / "stand.txt")
     h, files, size = hash_dir(out / "welt")
     summe = f"zellen checksum={h}"
     mb = {f"{w} {d}": sum(p.stat().st_size for p in (out / "welt" / w / d).glob("*")) / 1e6 for w in WELTEN for d in ("cells", "tex")}
@@ -678,7 +682,7 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
     lines = [f"# die Welt von Spiel 2, gebacken von apps/game2/tools/welt.py ({' '.join(namen)})", summe] + zeile + anker + [f"stempel {stempel}"]
     neu = out / "welt.txt.neu"
     neu.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    os.replace(neu, manifest)
+    umbenennen(neu, manifest)
     (out / "welt.log").write_text("\n".join(l.protokoll), encoding="utf-8")
     print("\n".join(lines[1:]))
     if dieselbe:

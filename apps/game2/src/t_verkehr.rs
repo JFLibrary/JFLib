@@ -195,7 +195,9 @@ fn gleis(c: &mut Ctx) {
                         }
                     }
                 }
-                (a <= b).then_some((0.5 * (a + b), h))
+                // (from its outer edge: where the paving lies half a millimetre under the guard, the bake lifts the guard to the head's
+                // height, umgebung::trennen)
+                (b - a > 0.05).then_some((if seite > 0.0 { b - 0.03 } else { a + 0.03 }, h))
             };
             if let (Some((r, h)), Some((l, _))) = (kopf(1.0), kopf(-1.0)) {
                 orte += 1;

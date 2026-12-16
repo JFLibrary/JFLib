@@ -21,7 +21,8 @@
 //                standing at the market and turning round once (10 s), then along a route at a walker's (1.5 m/s, 1.7 m up, 135 m)
 //                and a car's pace (12 m/s, 2.2 m up, the whole route), looking 30 m ahead: the frames as above, what came and
 //                went, the process's memory and the GPU's at most, the instances in the scene and those the GPU found visible, the
-//                worst frames that put near pieces into the scene and that dropped some.  The route: the tram line from the
+//                worst frames that put near pieces into the scene and that dropped some.  ((foundation round) in the whole town with
+//                its life: people, traffic and the tram around the eye, a tick a frame; --ohne-leben without it.)  The route: the tram line from the
 //                station across the market to the castle (citymap.jfs, line 240), or --bench-weg "X,Z;X,Z;...".  --nur stehen,
 //                gehen,fahren: some of them
 //
@@ -464,6 +465,12 @@ fn laden_um(sz: &mut Szene, dev: &gpu::Device, off: &mut Off, p: Vec3) -> Result
     Ok((plat::time_us() - t0) as f64 / 1e6)
 }
 
+/// a tick of the town's life around the eye: the figure stands under it, beside the route
+fn lebt(s: &mut game2_core::spiel::Spiel, p: Vec3) {
+    s.figur = physics::CharacterState::new(Vec3::new(p.x, 0.0, p.z + 5.0));
+    s.tick(&game2_core::spiel::Eingabe::default());
+}
+
 /// (before wave 5, S22) the whole town along a route as in the window (see the module header) -> per part its name and frames
 fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
     let dir = crate::welt::ordner().ok_or("keine gebackene Welt (python apps/game2/tools/welt.py --stadt, game2 --welt build/game2-stadt)")?;
@@ -486,6 +493,16 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
         sz.bild.ansicht = v0;
         let (cpu0, _, _) = plat::win_test_usage();
         let dauer = laden_um(&mut sz, &dev, &mut off, p0)?;
+        // (half a minute before the first frame: the streets are full by then)
+        let mut leben = None;
+        if welt.ganze_stadt(&orte) && !crate::flag("--ohne-leben") {
+            let mut s = crate::t_spiel::nachbau_spiel()?;
+            s.beleben();
+            for _ in 0..1800 {
+                lebt(&mut s, p0);
+            }
+            leben = Some(s);
+        }
         out(&format!("  stadt {name}: geladen in {dauer:.1} s ({:.1} s CPU), {} Stücke nah, {} Blöcke fern\n", (plat::win_test_usage().0 - cpu0) as f64 / 1e6, sz.stats.cells, sz.stats.fern));
         if let Some(sc) = sz.scene_mut() {
             sc.set_stats(true);
@@ -502,6 +519,13 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
         for k in 0..n {
             let (p, v) = blick(&weg, &teil, k as f64 / 60.0);
             sz.bild.ansicht = v;
+            let t0 = plat::time_us();
+            if let Some(s) = &mut leben {
+                lebt(s, p);
+                sz.bild.leben = crate::szene::LebenBild::von(s);
+                sz.bild.leben.leute.sehen(v.eye, v.forward);
+            }
+            let takt = plat::time_us() - t0;
             let vor = (sz.strom.as_ref().map_or((0, 0, 0), |s| { let x = s.nah.stats(); (x.shown, x.hidden, x.failures) }), plat::time_us());
             let ev = sz.streamen(p).len() as u32;
             let strom = plat::time_us() - vor.1;
@@ -515,7 +539,7 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
             (ersatz, spaet) = (ersatz.min(weit), spaet + (weit < 55.0) as u32);
             let h = sz.horizont();
             (gesehen, ungesehen) = (gesehen + h.seen, ungesehen + h.unseen);
-            bilder.push(Bild { strom, vorb, rest, tex: sz.stats.textures_up, zellen: sz.stats.cells_up, ereignisse: ev, versteckt: ging, instanzen: sz.instanzen(),
+            bilder.push(Bild { takt, strom, vorb, rest, tex: sz.stats.textures_up, zellen: sz.stats.cells_up, ereignisse: ev, versteckt: ging, instanzen: sz.instanzen(),
                                was: format!("{:.0} s bei {:.0}, {:.0}, {} Stücke, {} warten, nach {name}", k as f64 / 60.0, p.x, p.z, sz.stats.cells, sz.stats.waiting), ..Bild::default() });
             if k % 30 == 0 || kam + ging > 0 {
                 live_max = live_max.max(sz.zellen_geladen() as usize);

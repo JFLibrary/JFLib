@@ -2579,10 +2579,10 @@ Der Nutzer ist durch die ganze Stadt gelaufen und gefahren. Seine zehn Punkte, w
 | Nr. | Befund | Ursache | Stand |
 | --- | --- | --- | --- |
 | 1 | Man fällt durch den Markt | Seit b743b8757 baut das Spiel die Kollision einer Zelle an der Ladentür auf einem Thread, merkte sich aber nur eine; in der ganzen Stadt reichen zwei Zellen an die Tür (-3,0 und -3,-1), und eine bekam nie ihren Boden. Das Viertel der Tests hat diese zweite nicht | **behoben**; `--test boden` lädt die Stadt wie das Fenster, zu drei Zeitpunkten begonnen |
-| 2 | 3 GB RAM, bis 80 % GPU | 22 Zellen im Umkreis von 260 m liegen in vollem Detail im Speicher (Platz für 28 der größten: 2,4 GB Ecken und Indizes), alle 361 Texturen der Stadt sind vorgehalten (505 MB), die Bildrate ist nicht begrenzt; 9,1 GB zugesagter Speicher im Messlauf | Grundlagenrunde |
-| 3 | Flimmern, schwarze Ringe, die mitwandern | Das Überblenden der Detailstufen mit einem Punktmuster (ein Ring je Stufe um die Kamera), dazu nur FXAA: Drähte, Sprossen und Dachkanten zerfallen in Pixel, Texturen ohne anisotrope Filterung. Die Kamera selbst ist ruhig (0,000 mm beim Stehen und Gehen) | gemessen (`game2 --ruhe DIR`), Grundlagenrunde |
+| 2 | 3 GB RAM, bis 80 % GPU | 22 Zellen im Umkreis von 260 m liegen in vollem Detail im Speicher (Platz für 28 der größten: 2,4 GB Ecken und Indizes), alle 361 Texturen der Stadt sind vorgehalten (505 MB), die Bildrate ist nicht begrenzt; 9,1 GB zugesagter Speicher im Messlauf | **neu gebaut** ([die Welt](#grundlagenrunde-die-welt-stand-16122026)), höchstens 80 Bilder je Sekunde |
+| 3 | Flimmern, schwarze Ringe, die mitwandern | Das Überblenden der Detailstufen mit einem Punktmuster (ein Ring je Stufe um die Kamera), dazu nur FXAA: Drähte, Sprossen und Dachkanten zerfallen in Pixel, Texturen ohne anisotrope Filterung. Die Kamera selbst ist ruhig (0,000 mm beim Stehen und Gehen) | **neu gebaut** ([das ruhige Bild](#grundlagenrunde-das-ruhige-bild-und-das-pflaster-stand-16122026)) |
 | 4 | Licht geht durch die Lampenschirme | Punktlichter in alle Richtungen | **behoben**: ein Kegel bis zum Rand des Schirms, dazu schwach, was der Boden zurückwirft |
-| 5 | Pflaster nicht in Richtung der Straße | Alle Böden sind auf die Achsen der Welt gelegt | Grundlagenrunde (die Stadt wird dafür neu gebacken) |
+| 5 | Pflaster nicht in Richtung der Straße | Alle Böden sind auf die Achsen der Welt gelegt | **neu gebaut** (ebenda): Reihen quer zur Straße, die mit ihr drehen |
 | 6 | Das Auto kippt, Lenken bremst zu stark | Nicht die Kurve, sondern Bordsteine: 8 cm Federweg übrig, der Schwerpunkt 77 cm hoch. Und voller Einschlag bei jedem Tempo: die Vorderräder stellten sich quer | **behoben**: 25 cm Federweg, Schwerpunkt 52 cm, Einschlag nach Tempo (`--test auto`) |
 | 7 | Ladebildschirm, zu früh gestartet fällt man | wie 1 | **gebaut** (neues Spiel, Spiel laden) |
 | 8 | Die Sicht soll der Maus folgen | S20 hat das Einfangen des Zeigers ausgeschlossen | **gebaut** (S36, vom Nutzer erlaubt); das Bild dreht sich sofort mit, nicht erst mit dem nächsten Takt |
@@ -3221,7 +3221,7 @@ früheren Stand. An manchen Hausecken zeigt jetzt der Eckpfosten zum Giebel hin,
 einer Ebene, das Backen legt jetzt das Holz 2 mm davor). Dabei fielen zwei Fehler auf, die behoben sind: Schlitze unter den Hauben
 der Schornsteine und ein Zaunpfosten ohne Vorderseite (das Weglassen des Unsichtbaren sah schmale Ränder nicht; jetzt prüft es sie,
 `modeltool --test ferne`, `raender`), und Schatten unter den Dächern, die fehlten, solange die Stellvertreter in die letzte Kaskade
-warfen. Offen blieben die Fensterläden, siehe unten. Die Helligkeit des Himmels schwankt zwischen zwei Läufen desselben Programms um bis
+warfen. Offen blieben die Fensterläden (seit dem Zusammenführen behoben, siehe dort). Die Helligkeit des Himmels schwankt zwischen zwei Läufen desselben Programms um bis
 zu 4 von 255 (die automatische Belichtung).
 
 **Prüfsummen**: `game2 --sums`: `nachbau=f20f4499a36535d3 values=2674` und `werkbank=7ebf31e3e8d20e67 values=6414` wie vorher; `welt=` im Viertel `fb3958b2782cb856
@@ -3236,13 +3236,7 @@ von `game2 --sums` sind auf Windows und Linux gleich. Unverändert, ebenfalls au
   Stufe der nahen Texturen nur für die nächsten Stücke (rund 270 MB), Ecken mit 16 statt 32 Byte (rund 220 MB) und den fernen Texturen
   in BC1 (rund 100 MB). Das ergäbe 1,7 bis 2,2 GB, also auch noch nicht das Ziel. Außerdem wächst der eigene Teil beim Fahren von 0,5 auf
   1,0 GB; woran das liegt, ist nicht untersucht.
-- **Fensterläden an Steinhäusern** sind am Stellvertreter zu schmal: Die innere Hälfte zeigt das Gewände statt des Ladens (Bilder in `fassade`).
-  Auf 60 bis 90 m sieht man das, wenn man hinschaut; am Übergang trägt manchmal ein Haus links schmale und rechts breite Läden. Vermutlich
-  steht das Gewände als eigener Körper in der Hülle; nachgewiesen ist es nicht. Zu beheben in `huelle.rs`, danach 24 Minuten
-  Rechenzeit für die Ferne.
 - **Schräge Fassaden** sind in der Ferne weicher als früher. Anisotrope Filterung (8fach, ausprobiert, nicht eingebaut) macht Fenster und Schilder
   klarer und kostet beim Gehen rund 0,1 ms; die schmalen Läden behebt sie nicht.
-- Andere Modelle (`Welt::modell`) lesen ihre Bilder noch aus dem .glb. Mit `Welt::modell_ohne_bilder`, `Welt::bild` und
-  `render3d::gltf::upload_with` geht es wie bei der Werkstatt.
 - Das Marktviertel der Tests hat dieselben drei Welten, aber weiter ein gemeinsames Skript: Ändert sich dort ein Haus, backen alle
   vier Blöcke.

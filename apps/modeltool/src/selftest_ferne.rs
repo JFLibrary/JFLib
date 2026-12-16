@@ -220,6 +220,7 @@ fn kollision(c: &mut Ctx, g: &Geo) {
         c.check(false, || String::from("kollision: kein Netz"));
         return;
     };
+    c.check(r.zu_hoch.0 == 0 && r.zu_hoch.1 > 4000, || format!("kollision: ein Boden höher als zu sehen: {:?}", r.zu_hoch));
     c.check(flags.len() == indices.len() / 3 && d.meshes.is_empty(), || String::from("kollision: Kanten und Dreiecke"));
     let t: Vec<Dreieck> = indices.chunks_exact(3).map(|i| [i[0], i[1], i[2]].map(|k| positions[k as usize])).collect();
     let am_rand = t.iter().filter(|t| [0usize, 2].iter().any(|&a| [0.0f32, 32.0].iter().any(|&w| t.iter().all(|q| q[a] == w)))).count();
@@ -408,6 +409,61 @@ fn vorlagen(c: &mut Ctx) {
         let v = bleibt(&[wand.clone(), kiste([0.2, 0.2, vor - 0.07], [9.8, 2.9, vor])]);
         c.check(v == erwartet, || format!("vorlagen: eine Platte {vor} m vor der Wand: es bleiben {v:?}"));
     }
+    // a footbridge in one part: planks 2 m long between two beams 12 cm higher; one walks on the planks
+    let mut steg = Teil::default();
+    let mut dazu = |t: Teil| {
+        let n = steg.p.len() as u32;
+        steg.p.extend(t.p);
+        steg.d.extend(t.d.iter().map(|i| n + i));
+    };
+    for i in 0..12 {
+        dazu(kiste([0.0, -0.05, 0.25 * i as f32], [2.0, 0.0, 0.25 * i as f32 + 0.24]));
+    }
+    dazu(kiste([-0.1, -0.1, 0.0], [0.0, 0.12, 3.0]));
+    dazu(kiste([2.0, -0.1, 0.0], [2.1, 0.12, 3.0]));
+    let h = huelle(&[steg], &crate::kollision::MASSE);
+    let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
+    let boden = Baum::neu(&d).treffer([1.0, 5.0, 1.6], [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).map(|h| 5.0 - h.t);
+    c.check(boden.is_some_and(|y| y.abs() < 0.01), || format!("vorlagen: auf den Bohlen eines Stegs liegt der Boden bei {boden:?}"));
+    // a coping 12 cm high around a corner, in five pieces, one of them the bend: no floor inside it
+    let mut kante = Teil::default();
+    let mut dazu = |t: Teil| {
+        let n = kante.p.len() as u32;
+        kante.p.extend(t.p);
+        kante.d.extend(t.d.iter().map(|i| n + i));
+    };
+    for i in 0..2 {
+        dazu(kiste([8.0 + 4.0 * i as f32, -0.1, 0.0], [11.9 + 4.0 * i as f32, 0.12, 0.4]));
+        dazu(kiste([0.0, -0.1, 8.0 + 4.0 * i as f32], [0.4, 0.12, 11.9 + 4.0 * i as f32]));
+    }
+    // (the bend: two arms with their corner, one body)
+    let ring: [[f32; 2]; 6] = [[0.0, 0.0], [7.9, 0.0], [7.9, 0.4], [0.4, 0.4], [0.4, 7.9], [0.0, 7.9]];
+    let mut bogen = Teil { p: ring.iter().map(|q| [q[0], 0.12, q[1]]).chain(ring.iter().map(|q| [q[0], -0.1, q[1]])).collect(), ..Teil::default() };
+    for t in [[0u32, 2, 1], [0, 3, 2], [0, 4, 3], [0, 5, 4]] {
+        bogen.d.extend([t[0], t[1], t[2], t[0] + 6, t[2] + 6, t[1] + 6]);
+    }
+    for a in 0..6u32 {
+        let b = (a + 1) % 6;
+        bogen.d.extend([a, b, b + 6, a, b + 6, a + 6]);
+    }
+    dazu(bogen);
+    let h = huelle(&[kante], &crate::kollision::MASSE);
+    let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
+    let b = Baum::neu(&d);
+    let hoehe = |x: f32, z: f32| b.treffer([x, 5.0, z], [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).map(|h| 5.0 - h.t);
+    c.check(hoehe(3.0, 3.0).is_none() && hoehe(4.0, 0.2).is_some_and(|y| (y - 0.12).abs() < 0.01), || format!("vorlagen: innen im Bogen einer Uferkante liegt der Boden bei {:?}, auf ihr bei {:?}", hoehe(3.0, 3.0), hoehe(4.0, 0.2)));
+    // a bank that bends inwards, ground without sides (what nobody sees of a plate is gone): simplified, it does not grow over the water
+    // (large ground: in the mean over its triangles the edge hardly counts)
+    let n = 24;
+    let bucht = |i: usize| { let x = i as f64 / n as f64 * 2.0 - 1.0; [(x * 6.0) as f32, 0.0, (1.6 * x * x) as f32] };
+    let mut ufer = crate::huelle::Koerper { p: (0..=n).map(bucht).chain((0..=n).map(|i| { let q = bucht(i); [q[0], 0.0, -90.0] })).collect(), ..Default::default() };
+    let m = n as u32 + 1;
+    ufer.d = (0..n as u32).flat_map(|i| [[i, i + 1, m + i], [i + 1, m + i + 1, m + i]]).collect();
+    let neu = crate::huelle::vereinfachen(&ufer, 0.015, 0.03);
+    let d: Vec<Dreieck> = (0..neu.d.len()).map(|t| neu.dreieck(t)).collect();
+    let b = Baum::neu(&d);
+    let ueber = (0..200).filter(|i| { let x = *i as f32 / 100.0 - 0.995; b.treffer([x * 6.0, 5.0, 1.6 * x * x + 0.1], [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).is_some() }).count();
+    c.check(ueber == 0, || format!("vorlagen: an {ueber} von 200 Stellen liegt Boden 10 cm über dem Ufer ({} von {} Dreiecken)", neu.d.len(), ufer.d.len()));
     // an archway 50 cm deep (its back and its two sides), the board 4 cm behind its front; then a pipe in its place
     let nische = [kiste([0.0, 0.0, -0.9], [4.0, 4.0, -0.5]), kiste([0.0, 0.0, -0.5], [1.35, 4.0, 0.0]), kiste([2.65, 0.0, -0.5], [4.0, 4.0, 0.0])];
     for (was, erwartet) in [(kiste([1.35, 0.0, -0.08], [2.65, 2.2, -0.04]), true), (kiste([1.40, 0.0, -0.08], [1.44, 2.2, -0.04]), false)] {

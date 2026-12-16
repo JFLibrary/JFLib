@@ -306,14 +306,26 @@ fn ersatz(teil: u32, ks: &[Koerper]) -> Option<Koerper> {
     let (tief, hoch) = grenzen(n);
     let mut out = Koerper { teil, ..Koerper::default() };
     if hoch - tief <= 0.25 {
+        // (what lies flat is walked on: no plate as high as the highest of them over the others, a bridge's planks between the beams
+        // along its edges)
+        if n[1] > 0.9 && ks.iter().any(|k| k.p.iter().map(|&q| punkt(q, n)).fold(f32::NEG_INFINITY, f32::max) < hoch - 0.03) {
+            return None;
+        }
         // a plate: the outlines of all of them together
         let ringe: Vec<Vec<[f64; 2]>> = ks.iter().map(|k| umriss(k.p.iter().map(|&q| [punkt(q, u) as f64, punkt(q, v) as f64]).collect())).filter(|r| r.len() >= 3).collect();
         let f = geom::Fill::new(&ringe, geom::region::FillRule::NonZero).ok()?;
         // (the rows' teeth are none: where they fill their outline, a whole roof's side, it is the plate)
         let voll: f64 = f.triangles.iter().map(|t| { let [a, b, c] = t.map(|i| f.points[i as usize]); ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * 0.5 }).sum();
+        // (the outline of a bent body is larger than the body: the coping of a quay around a corner would be a floor over the path inside
+        // the bend; pieces of ground along a bank, a floor over the water: what lies flat may not grow at all)
+        let liegt = n[1] > 0.9;
+        let eigen: f64 = ks.iter().flat_map(|k| (0..k.d.len()).map(move |t| { let [a, b, c] = k.dreieck(t); (punkt(kreuz(sub(b, a), sub(c, a)), n) as f64).abs() * 0.25 })).sum();
+        if voll > if liegt { 1.005 } else { 1.2 } * eigen {
+            return None;
+        }
         let ganz = glatter(umriss(ringe.concat()), 0.04);
         let raum: f64 = (0..ganz.len()).map(|i| { let (a, b) = (ganz[i], ganz[(i + 1) % ganz.len()]); (a[0] * b[1] - a[1] * b[0]) * 0.5 }).sum();
-        let f = if voll > 0.86 * raum { geom::Fill::new(&[ganz], geom::region::FillRule::NonZero).ok()? } else { f };
+        let f = if voll > 0.86 * raum && !liegt { geom::Fill::new(&[ganz], geom::region::FillRule::NonZero).ok()? } else { f };
         if f.triangles.len() > 2000 || f.triangles.is_empty() {
             return None;
         }
@@ -582,8 +594,22 @@ pub fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], frei: f32) -> bool {
     [(0.05, 0.05), (0.9, 0.05), (0.05, 0.9)].iter().any(|&(u, v)| probe(u, v))
 }
 
-/// a body simplified: points only, no seams (its faces get their normals anew)
+/// a body simplified: points only, no seams (its faces get their normals anew).  The simplifier keeps what was there near what is left
+/// (Options::max_distance), not the other way round: at an inward bend of its edge an open piece of ground grew over the water beside
+/// it, by 60 cm along a bank.  So what is new is held against the old too: grown farther than twice `weit`, it is done again with its
+/// edges where they are, and left as it was if that does not help
 pub fn vereinfachen(k: &Koerper, fehler: f64, weit: f64) -> Koerper {
+    let alt = Baum::neu(&(0..k.d.len()).map(|t| k.dreieck(t)).collect::<Vec<_>>());
+    for fest in [false, true] {
+        let neu = einfacher(k, fehler, weit, fest);
+        if neu.d.len() == k.d.len() || (0..neu.d.len()).all(|t| proben(&neu.dreieck(t), 0.4, &mut |q| alt.abstand(q, 2.0 * weit as f32 + 0.005).is_some())) {
+            return neu;
+        }
+    }
+    k.clone()
+}
+
+fn einfacher(k: &Koerper, fehler: f64, weit: f64, fest: bool) -> Koerper {
     let mesh = geom::Mesh {
         positions: k.p.iter().map(|p| Vec3::new(p[0] as f64, p[1] as f64, p[2] as f64)).collect(),
         normals: vec![Vec3::Y; k.p.len()],
@@ -594,6 +620,7 @@ pub fn vereinfachen(k: &Koerper, fehler: f64, weit: f64) -> Koerper {
     let mut o = geom::simplify::Options::new(0);
     o.max_error = fehler;
     o.max_distance = weit;
+    o.lock_border = fest;
     let Ok(s) = geom::simplify::simplify(&mesh, &o) else { return k.clone() };
     let mut out = Koerper { teil: k.teil, p: s.mesh.positions.iter().map(|p| [p.x as f32, p.y as f32, p.z as f32]).collect(), d: s.mesh.indices.chunks_exact(3).map(|t| [t[0], t[1], t[2]]).collect(), ..Koerper::default() };
     out.messen();

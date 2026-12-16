@@ -21,6 +21,18 @@ import threading
 import time
 from pathlib import Path
 
+
+def umbenennen(von, nach):
+    """os.replace that waits a moment for who still has the file open: on Windows a virus scanner or the indexer looks into a file
+    the instant it is written, and renaming it fails until it is done (up to ten seconds here, then the error)"""
+    for k in range(40):
+        try:
+            return os.replace(von, nach)
+        except PermissionError:
+            if sys.platform != "win32" or k == 39:
+                raise
+            time.sleep(min(0.05 * (k + 1), 0.3))
+
 WIN = sys.platform == "win32"
 
 
@@ -139,10 +151,10 @@ class Vorrat:
             ziel = d / (fassung + endung)
             if ziel.is_dir():
                 shutil.rmtree(ziel)
-            os.replace(p, ziel)
+            umbenennen(p, ziel)
         neu = d / (fassung + ".neu")
         neu.write_text(text, encoding="utf-8", newline="\n")
-        os.replace(neu, d / (fassung + ".txt"))
+        umbenennen(neu, d / (fassung + ".txt"))
         with self._sperre:
             self.benutzt.add(str(ort))
         return z, ort
