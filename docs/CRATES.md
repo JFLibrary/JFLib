@@ -601,6 +601,11 @@ Braucht eine eigene Zusage. Namen und Versionen lassen sich danach nur noch zur�
    JFNetworker baut damit ohne `[patch.crates-io]`. Die Fassade von 0.1.0 kennt ihn nicht (eine veröffentlichte Version
    bleibt, wie sie ist); seit 2026-11-10 ist er auf `main` ein offizieller Stil wie die anderen vier: `jflib::style_netlab`,
    `JFLIB_STYLE=netlab`, `cargo jflib package --styles netlab`. Das nächste Release bringt das mit.
+   **Kritzel (2026-12-16):** [JFLibrary/Kritzel](https://github.com/JFLibrary/Kritzel) (der Name bleibt, App-ID `org.jfreund.Kritzel`), mit `jflib = "0.2"`
+   von crates.io und einem neuen ersten Commit. Dort kam die Transparenz dazu. Hier entfernt: `apps/Kritzel`. Die Prüfungen,
+   die es als Test-App nahmen, nehmen jetzt andere: `x11check.py window` das `template` mit der Titelleiste der Bibliothek
+   (das Bild in der Zwischenablage prüft `linuxtest --test clip --png 1`), `gui_ipc_check.py` jfWord, die Browser-Prüfungen
+   `template`, `gallery` und jfWord, `measure.py` `gallery` und `template`. Die Fixture `small.png` liegt bei `dndtest`.
 2. `cargo publish --workspace --dry-run`, dann in Abhängigkeitsreihenfolge hochladen. Vorher die aktuellen Limits von
    crates.io für neue Crates prüfen, bei 57 Stück kann das dauern. Stand 2026-11-08: `cargo publish --workspace
    --dry-run` baut und packt alle 60 Crates in ihrer Reihenfolge (Exit 0, ohne Warnungen); `cargo publish` in einem

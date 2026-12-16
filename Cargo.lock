@@ -40,23 +40,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "Kritzel"
-version = "0.1.0"
-dependencies = [
- "jflib-agent-core",
- "jflib-build",
- "jflib-fx",
- "jflib-gfx",
- "jflib-img-core",
- "jflib-img-png",
- "jflib-plat",
- "jflib-rt",
- "jflib-style-winui",
- "jflib-text",
- "jflib-ui",
-]
-
-[[package]]
 name = "a11ytest"
 version = "0.1.0"
 dependencies = [

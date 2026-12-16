@@ -24,7 +24,7 @@ expect text:"HTML: <b>fett</b>" exists
 expect text:"Abgelegt: Text+HTML -> HTML-Ziel (kopieren)" exists
 drop 360 229 url https://example.org/a url https://example.org/b
 expect text:"URL: https://example.org/a https://example.org/b" exists
-drop 500 229 image apps/Kritzel/tests/fixtures/small.png
+drop 500 229 image apps/dndtest/tests/fixtures/small.png
 expect text:"Bild: PNG 64x48" exists
 # (asked to move: files are copied, else their source would delete them)
 drop 640 229 files build/dnd/a.txt build/dnd/b.txt move

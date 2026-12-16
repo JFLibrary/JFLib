@@ -45,7 +45,7 @@ async function rpc(page,method,params={}) {
 }
 async function state(page,domain='ui') {return rpc(page,'state/inspect',{domain,limit:100});}
 async function action(page,name,input={},revision) {
-  if(revision===undefined) revision=(await state(page,name.startsWith('ui.')?'ui':name.startsWith('image.')?'image':'document')).revision;
+  if(revision===undefined) revision=(await state(page,name.startsWith('ui.')?'ui':'document')).revision;
   return rpc(page,'actions/execute',{action:name,input,expectedRevision:revision});
 }
 async function until(fn,predicate,description,timeout=15000) {
@@ -134,22 +134,6 @@ async function renderCheck(page,engine,app) {
     return {size:true,pixels};
   },png.toString('base64'));
   assert.deepEqual(difference,{size:true,pixels:0},'Canvas matches the shared Rust PNG renderer exactly');
-}
-async function kritzelChecks(page) {
-  let image=await state(page,'image');
-  assert.ok(image.totalLayers>0 && image.width>0);
-  await action(page,'image.canvas.resize',{width:40,height:24},image.revision);
-  await action(page,'image.layer.fill',{argb:0xff1862c7});
-  const pixel=(await action(page,'image.pixel',{x:3,y:4})).value;
-  assert.equal(pixel.argb,0xff1862c7);
-  await action(page,'image.layer.add');
-  image=await state(page,'image');assert.equal(image.totalLayers,2);
-  await action(page,'image.layer.fill',{argb:0xffe96831});
-  await action(page,'image.rotate.right');
-  image=await state(page,'image');assert.equal(image.width,24);assert.equal(image.height,40);
-  await action(page,'image.undo');
-  image=await state(page,'image');assert.equal(image.width,40);assert.equal(image.height,24);
-  assert.equal((await action(page,'image.pixel',{x:3,y:4})).value.argb,0xffe96831);
 }
 async function storageRecord(page,path) {
   return page.evaluate(path=>new Promise((resolve,reject)=>{
@@ -349,15 +333,14 @@ try {
           if(app==='template')await templateChecks(page);
           if(app==='gallery')await galleryChecks(page);
           if(app==='jfWord') {await storageFailureChecks(page,engine);await formatShortcutChecks(page);await wordChecks(page,engine);}
-          if(app==='Kritzel')await kritzelChecks(page);
-          if(app==='template'||app==='Kritzel')await renderCheck(page,engine,app);
+          if(app==='template')await renderCheck(page,engine,app);
           await page.setViewportSize({width:980,height:700});
           const resized=await until(()=>pixels(page),v=>v.width===980 && v.height===662,'host resize to software framebuffer');
           await page.screenshot({path:resolve(artifact,`${engine}-${app}.png`)});
-          // the agent badge sits in a title bar of the app's own (AF_CUSTOM_TITLEBAR: jfWord, Kritzel);
+          // the agent badge sits in a title bar of the app's own (AF_CUSTOM_TITLEBAR: jfWord);
           // the browser draws none for the main window, the host bar's button is the control there
           const badge=(await state(page)).widgets.find(w=>w.id===0xffff7440);
-          const ownTitlebar=app==='jfWord'||app==='Kritzel';
+          const ownTitlebar=app==='jfWord';
           assert.equal(Boolean(badge),ownTitlebar,ownTitlebar?'own titlebar shows enabled agent control':'no library titlebar in the browser');
           await page.evaluate(()=>{window.__oldAgent=window.jfguiAgent;});
           if(badge) {
