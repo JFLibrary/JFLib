@@ -91,6 +91,15 @@ mod texquelle;
 mod weltbau;
 #[cfg(not(target_arch = "wasm32"))]
 mod zellstufe;
+// (GAME2 foundation round, S35) the far stand-in of a block of the town and its collision, both from its shell, with rays
+#[cfg(not(target_arch = "wasm32"))]
+mod fern;
+#[cfg(not(target_arch = "wasm32"))]
+mod huelle;
+#[cfg(not(target_arch = "wasm32"))]
+mod kollision;
+#[cfg(not(target_arch = "wasm32"))]
+mod strahl;
 mod host;
 mod json;
 #[cfg(not(target_arch = "wasm32"))]
@@ -131,6 +140,8 @@ mod selftest_pflanzen;
 mod selftest_stufen;
 // (GAME2 lettering) text from font outlines and the sign kinds (group schrift)
 mod selftest_schrift;
+#[cfg(not(target_arch = "wasm32"))]
+mod selftest_ferne;
 #[cfg(not(target_arch = "wasm32"))]
 mod selftest_vorrat;
 mod selftest_subdiv;
@@ -574,6 +585,15 @@ fn run_main() -> i32 {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = value("--zellteil") {
         return zellstufe::command(&dir, &args);
+    }
+    // (GAME2 foundation round, S35) the same block far away, and what one bumps into
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--fernteil") {
+        return fern::command(&dir, &args);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--kollteil") {
+        return kollision::command(&dir, &args);
     }
     // (game 2 after wave 4, S16) a build with the check for bare walls (walls.rs)
     #[cfg(not(target_arch = "wasm32"))]

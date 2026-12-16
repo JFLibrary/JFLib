@@ -1,0 +1,6 @@
+#!args --test ferne
+#!timeout 600
+# (GAME2 foundation round, S35) the far stand-ins and the collision of a streamed world (selftest_ferne.rs): the rays against every
+# triangle in turn; the shell of a house (openings closed, what lies on it and what nobody sees gone, rows of tiles one plate);
+# its collision (the door open, the window shut, ground everywhere); a cell in pieces and cut out; the stand-in twice the same
+# bytes, the wall's, the window's and the roof's colour where one looks

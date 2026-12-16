@@ -37,11 +37,51 @@ pub struct BakeOptions {
     /// of the collision and out of the active edges (the context's too): the side faces of the ground's plates where two
     /// cells meet, which made four triangles at every edge there and so nearly every edge on a border active
     pub open_borders: bool,
+    /// (foundation round, S35) the run's cell in pieces of this side (metres; the cell's side a whole multiple): the world's
+    /// cells are the pieces, each part whole in the piece its middle lies in, of those of the run's cell (stueck_von; without
+    /// one_cell of the cell its middle lies in).  None: a cell is a cell
+    pub piece: Option<f64>,
+    /// (S35) no collision in the cells: it is a world of its own (kollision.rs)
+    pub no_collision: bool,
+}
+
+/// (foundation round, S35) which piece of the cell `id` a part belongs to: the one its middle lies in, x + z * n; a part whose middle lies
+/// outside the cell (a courtyard that reaches into the next one) is the nearest piece's
+pub fn stueck_von(p: &[[f32; 3]], grid: &Grid, id: CellId, piece: f64) -> u8 {
+    let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+    for q in p {
+        for a in 0..3 {
+            lo[a] = lo[a].min(q[a] as f64);
+            hi[a] = hi[a].max(q[a] as f64);
+        }
+    }
+    stueck_bei([0.5 * (lo[0] + hi[0]), 0.5 * (lo[2] + hi[2])], grid, id, piece)
+}
+
+/// (S35) `--ausschnitt`: a script that built several cells (the market quarter) cut to the parts whose middle lies in `id` -> the others
+pub fn ausschnitt(geo: &mut crate::geodatei::Geo, grid: &Grid, id: CellId) -> crate::geodatei::Geo {
+    let drin = |p: &crate::geodatei::GeoPart| {
+        let (lo, hi) = p.positions.iter().fold(([f32::INFINITY; 2], [f32::NEG_INFINITY; 2]), |(lo, hi), q| ([lo[0].min(q[0]), lo[1].min(q[2])], [hi[0].max(q[0]), hi[1].max(q[2])]));
+        grid.cell_of(physics::Vec3::new(0.5 * (lo[0] as f64 + hi[0] as f64), 0.0, 0.5 * (lo[1] as f64 + hi[1] as f64))) == id
+    };
+    let mut rest = crate::geodatei::Geo { materials: geo.materials.clone(), ..Default::default() };
+    let parts = core::mem::take(&mut geo.parts);
+    for p in parts {
+        if drin(&p) { geo.parts.push(p) } else { rest.parts.push(p) }
+    }
+    rest
+}
+
+fn stueck_bei(mitte: [f64; 2], grid: &Grid, id: CellId, piece: f64) -> u8 {
+    let o = grid.origin(id);
+    let n = (grid.size() / piece) as i64;
+    let k = |v: f64| (geom::math::floor(v / piece) as i64).clamp(0, n - 1);
+    (k(mitte[0] - o.x) + k(mitte[1] - o.z) * n) as u8
 }
 
 impl Default for BakeOptions {
     fn default() -> BakeOptions {
-        BakeOptions { cell: 128.0, bc7: Some(BC7_NORMAL), lods: false, compact: Some(CompactOptions::default()), only: None, one_cell: None, merge: None, open_borders: false }
+        BakeOptions { cell: 128.0, bc7: Some(BC7_NORMAL), lods: false, compact: Some(CompactOptions::default()), only: None, one_cell: None, merge: None, open_borders: false, piece: None, no_collision: false }
     }
 }
 
@@ -78,7 +118,7 @@ impl Merge {
     }
 
     /// every point lies in one of the kept boxes
-    fn kept(&self, pts: &[[f64; 3]]) -> bool {
+    pub fn kept(&self, pts: &[[f64; 3]]) -> bool {
         self.keep[..self.keep_n].iter().any(|b| pts.iter().all(|p| p[0] >= b[0] && p[1] >= b[1] && p[2] >= b[2] && p[0] <= b[3] && p[1] <= b[4] && p[2] <= b[5]))
     }
 }
@@ -488,7 +528,14 @@ pub fn bake_doc_from(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
     let t0 = plat::time_us();
     let grid = Grid::new(o.cell).ok_or("die Größe der Zellen")?;
     let mut report = BakeReport::default();
-    let mut pack = Pack::new(o.cell);
+    // ((S35) the world's cells: the pieces, where the bake has them)
+    let piece = o.piece.unwrap_or(o.cell);
+    let welt = Grid::new(piece).ok_or("die Größe der Stücke")?;
+    let je = geom::math::floor(o.cell / piece);
+    if o.piece.is_some() && (je * piece != o.cell || !(1.0..=15.0).contains(&je)) {
+        return Err(String::from("--stueck S: die Zelle ist kein Vielfaches davon"));
+    }
+    let mut pack = Pack::new(piece);
     // ---- materials and the textures they name: (image, sRGB, nearest) -> the pack's texture
     let mut keys: Vec<(usize, bool, bool)> = Vec::new();
     for m in &doc.materials {
@@ -594,8 +641,16 @@ pub fn bake_doc_from(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
         let centre = physics::Vec3::new(0.5 * (lo[0] + hi[0]), 0.5 * (lo[1] + hi[1]), 0.5 * (lo[2] + hi[2]));
         // ((GAME2 before wave 5) --eine-zelle: what the run builds belongs to its cell)
         let id = o.one_cell.unwrap_or_else(|| grid.cell_of(centre));
-        let o3 = grid.origin(id).to_array();
-        let b = cells.entry(id).or_insert_with(|| Building { data: CellData::new(id, o.cell), shared: BTreeMap::new(), coll_pos: Vec::new(), coll_idx: Vec::new(), coll_tri: Vec::new(), parts: Vec::new() });
+        // ((S35) the piece of it)
+        let id = match o.piece {
+            Some(s) => {
+                let (k, n) = (stueck_bei([centre.x, centre.z], &grid, id, s) as i32, je as i32);
+                CellId::new(id.x * n + k % n, id.z * n + k / n)
+            }
+            None => id,
+        };
+        let o3 = welt.origin(id).to_array();
+        let b = cells.entry(id).or_insert_with(|| Building { data: CellData::new(id, piece), shared: BTreeMap::new(), coll_pos: Vec::new(), coll_idx: Vec::new(), coll_tri: Vec::new(), parts: Vec::new() });
         let material = match prim.material {
             Some(m) if m < doc.materials.len() => m as u32,
             _ => {
@@ -632,6 +687,9 @@ pub fn bake_doc_from(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
         }
         report.instances += 1;
         report.triangles += (prim.indices.len() / 3) as u64;
+        if o.no_collision {
+            continue;
+        }
         // its triangles into the cell's collision and the scene's list
         let base = b.coll_pos.len() as u32;
         let wbase = world_pos.len() as u32;
@@ -1016,7 +1074,7 @@ pub fn cell_lods(data: &mut CellData) -> (Vec<u8>, Vec<u64>, crate::umgebung::Ge
 }
 
 /// positions welded by their bits (-0 = +0), the triangles on the welded ones; the first of equal positions stays
-fn weld(pos: &[[f32; 3]], idx: &[u32]) -> (Vec<[f32; 3]>, Vec<u32>) {
+pub fn weld(pos: &[[f32; 3]], idx: &[u32]) -> (Vec<[f32; 3]>, Vec<u32>) {
     let key = |p: &[f32; 3]| [(p[0] + 0.0).to_bits(), (p[1] + 0.0).to_bits(), (p[2] + 0.0).to_bits()];
     let mut order: Vec<u32> = (0..pos.len() as u32).collect();
     order.sort_by(|&a, &b| key(&pos[a as usize]).cmp(&key(&pos[b as usize])).then(a.cmp(&b)));
@@ -1114,7 +1172,7 @@ pub fn summary(b: &Baked, dir: &str) -> String {
 }
 
 /// (S33) the options of a bake from a command line: --zelle M, --stufen, --zellformat 1|2 with --normalen 8, --lz4, --zstd N,
-/// --nur-zellen X0,Z0,X1,Z1, --eine-zelle X,Z, --zusammen B with --einzeln X0,Y0,Z0,X1,Y1,Z1, --grenzen-offen (BakeOptions' fields;
+/// --nur-zellen X0,Z0,X1,Z1, --eine-zelle X,Z, --zusammen B with --einzeln X0,Y0,Z0,X1,Y1,Z1, --grenzen-offen, --stueck S, --ohne-kollision (BakeOptions' fields;
 /// bc7 is the textures' business)
 pub fn options(args: &[String]) -> Result<BakeOptions, String> {
     let arg = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1)).map(|s| s.as_str());
@@ -1174,5 +1232,10 @@ pub fn options(args: &[String]) -> Result<BakeOptions, String> {
         }
         None => None,
     };
-    Ok(BakeOptions { cell, lods: has("--stufen"), bc7: Some(BC7_NORMAL), compact, only, one_cell, merge, open_borders: has("--grenzen-offen") })
+    // ((foundation round, S35) --stueck S: the cell's parts in pieces of S metres, the cells of the world)
+    let piece = match arg("--stueck") {
+        Some(v) => Some(v.parse::<f64>().ok().filter(|s| s.is_finite() && *s >= 1.0).ok_or("--stueck S: die Seite eines Stücks in Metern")?),
+        None => None,
+    };
+    Ok(BakeOptions { cell, lods: has("--stufen"), bc7: Some(BC7_NORMAL), compact, only, one_cell, merge, open_borders: has("--grenzen-offen"), piece, no_collision: has("--ohne-kollision") })
 }

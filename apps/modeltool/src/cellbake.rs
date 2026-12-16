@@ -401,7 +401,7 @@ pub fn tests(c: &mut crate::selftest::Ctx) {
             return;
         }
     };
-    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: None, only: None, one_cell: None, merge: None, open_borders: false };
+    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: None, only: None, one_cell: None, merge: None, open_borders: false, piece: None, no_collision: false };
     let (a, b) = match (bake_doc(&doc, &o), bake_doc(&doc, &o)) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(e), _) | (_, Err(e)) => {
@@ -580,7 +580,7 @@ fn tests_merge(c: &mut crate::selftest::Ctx, doc: &gltf::Document, unmerged: &Ba
     c.check(named > 0, || String::from("merge: no part named tuerblatt in the style sample"));
     let mut m = Merge::new(8.0);
     m.keep_box(keep);
-    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: None, only: None, one_cell: None, merge: Some(m), open_borders: false };
+    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: None, only: None, one_cell: None, merge: Some(m), open_borders: false, piece: None, no_collision: false };
     let (a, b) = match (bake_doc(doc, &o), bake_doc(doc, &o)) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(e), _) | (_, Err(e)) => {
@@ -704,7 +704,7 @@ fn tests_merge(c: &mut crate::selftest::Ctx, doc: &gltf::Document, unmerged: &Ba
 /// same scene again into its world changes nothing but the cells' files (every texture and material found by its content);
 /// the scene with textures of another size beside it adds every texture under a name of its own and every material
 fn tests_v2(c: &mut crate::selftest::Ctx, doc: &gltf::Document, v1: &Baked) {
-    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: Some(CompactOptions::default()), only: None, one_cell: None, merge: None, open_borders: false };
+    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: Some(CompactOptions::default()), only: None, one_cell: None, merge: None, open_borders: false, piece: None, no_collision: false };
     let (a, b) = match (bake_doc(doc, &o), bake_doc(doc, &o)) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(e), _) | (_, Err(e)) => {

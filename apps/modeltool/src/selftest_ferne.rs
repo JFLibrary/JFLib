@@ -1,0 +1,349 @@
+// selftest_ferne -- (GAME2 foundation round, S35) group "ferne": the far stand-ins and the collision of a streamed world (README, "Nah und
+// fern")
+//
+//   strahlen   strahl::Baum against every triangle in turn: the first hit of a ray, the distance of a point; how many closed bodies a
+//              point lies in
+//   huelle     a house: its window openings closed, the frames and the sill on its wall and the box inside it gone, roof and chimney
+//              kept; rows of tiles as one plate, a stack of logs as one box; the opening of a door that begins at the floor is
+//              closed only where the measures say so
+//   kollision  the same house: a walk's ray through the door, none through the window, none through the ground; the parts of a kept
+//              box out of it; nothing on the cells' borders
+//   stueck     a scene in pieces of a cell: every triangle once, in the piece its part's middle lies in, the cell's own checks; a
+//              scene of four cells cut to each of them: together the whole
+//   bild       the stand-in: twice the same bytes, as large as the house, an instance per piece at its corner, few triangles;
+//              its atlas has the colours of the wall, the window and the roof where rays find them
+//
+// Not in the browser (threads, BC7).
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use game::cellfile::ColliderShape;
+use game::cells::{CellId, Grid};
+
+use crate::cellbake::BakeOptions;
+use crate::fern::{Ort, Texel};
+use crate::geodatei::Geo;
+use crate::huelle::{Grob, Teil, huelle, zerlegen};
+use crate::selftest::{Ctx, Rng};
+use crate::strahl::{Baum, Dreieck, P, add, eins, kreuz, laenge, mal, punkt, sub};
+
+pub fn ferne(c: &mut Ctx) {
+    strahlen(c);
+    let Some(g) = haus(c) else { return };
+    schale(c, &g);
+    kollision(c, &g);
+    stueck(c, &g);
+    bild(c, &g);
+}
+
+/// a house of 8 x 8 m and 5 m up to the eaves at (12, 12) of the cell 0, 0: two windows in its front, a door, a box inside, a roof of rows of
+/// tiles, a chimney, logs beside it, its ground
+const HAUS: &str = r#"
+for m in [["wand", [0.8, 0.7, 0.5]], ["rahmen", [0.05, 0.1, 0.6]], ["dach", [0.6, 0.1, 0.05]], ["boden", [0.3, 0.3, 0.3]], ["holz", [0.4, 0.25, 0.1]]] {
+    model.material(m[0], {color: m[1]})
+}
+fn quader(a, b) {
+    return geom.box(b[0] - a[0], b[1] - a[1], b[2] - a[2]).move((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2)
+}
+model.add(quader([0, -0.5, 0], [32, 0, 32]), "boden", "boden")
+let wand = geom.difference(quader([8, 0, 8], [16, 5, 16]), quader([8.3, 0.1, 8.3], [15.7, 4.8, 15.7]))
+wand = geom.difference(wand, quader([9, 1.5, 15], [10.2, 3, 17]))
+wand = geom.difference(wand, quader([13, 1.5, 15], [14.2, 3, 17]))
+wand = geom.difference(wand, quader([11, 0.1, 15], [12, 2.1, 17]))
+model.add(wand, "wand", "wand")
+for x in [9, 13] {
+    model.add(quader([x, 1.5, 15.8], [x + 1.2, 3, 15.9]), "rahmen", "fenster")
+    model.add(quader([x, 1.4, 16], [x + 1.2, 1.5, 16.1]), "holz", "bank")
+}
+model.add(quader([10, 0.2, 10], [12, 1.2, 12]), "holz", "kiste_innen")
+model.add(quader([11.5, 4.5, 11.5], [12.1, 8, 12.1]), "wand", "schornstein")
+for s in [0, 1] {
+    let reihen = []
+    for k in 0..20 {
+        let u = k * 0.22
+        reihen.push(quader([7.8, 0, u], [16.2, 0.04, u + 0.26]).rotate_x(-2))
+    }
+    let seite = geom.merge(reihen).rotate_x(-30)
+    if s == 1 {
+        seite = seite.rotate_y(180).move(24, 0, 0)
+    }
+    model.add(seite.move(0, 5.0, 8.0 + 8.0 * s), "dach", "dachseite")
+}
+let stapel = []
+for i in 0..6 {
+    for k in 0..6 {
+        stapel.push(quader([18 + i * 0.16, k * 0.16, 9], [18.15 + i * 0.16, 0.15 + k * 0.16, 10]))
+    }
+}
+model.add(geom.merge(stapel), "holz", "stapel")
+"#;
+
+fn haus(c: &mut Ctx) -> Option<Geo> {
+    let r = crate::run::run_script("haus.jfs", HAUS, &[], &mut |p: &str| Err(format!("kein Modul {p}")));
+    let ok = c.check(r.ok() && r.model.parts.len() == 11, || format!("das Haus: {} Teile, {:?}", r.model.parts.len(), r.problems.first().map(|p| p.message.clone())));
+    ok.then(|| crate::geo::geo_of(&r.model))
+}
+
+fn zufall(rng: &mut Rng, um: f64) -> P {
+    [rng.range(-um, um) as f32, rng.range(-um, um) as f32, rng.range(-um, um) as f32]
+}
+
+fn strahlen(c: &mut Ctx) {
+    let mut rng = Rng::new(35);
+    for runde in 0..c.n(6) {
+        let n = [1, 2, 7, 40, 300, 1200][runde % 6];
+        let d: Vec<Dreieck> = (0..n).map(|_| { let m = zufall(&mut rng, 5.0); [add(m, zufall(&mut rng, 0.8)), add(m, zufall(&mut rng, 0.8)), add(m, zufall(&mut rng, 0.8))] }).collect();
+        let b = Baum::neu(&d);
+        for _ in 0..200 {
+            let (o, r) = (zufall(&mut rng, 6.0), eins(zufall(&mut rng, 1.0)));
+            // (every triangle on its own: a tree of one)
+            let mut nah: Option<(u32, f32)> = None;
+            for (i, t) in d.iter().enumerate() {
+                let n = kreuz(sub(t[1], t[0]), sub(t[2], t[0]));
+                let k = punkt(n, r);
+                if k == 0.0 {
+                    continue;
+                }
+                let s = punkt(n, sub(t[0], o)) / k;
+                let q = add(o, mal(r, s));
+                let innen = (0..3).all(|e| punkt(kreuz(sub(t[(e + 1) % 3], t[e]), sub(q, t[e])), n) > 1e-4 * punkt(n, n));
+                if s > 0.0 && innen && nah.is_none_or(|x| s < x.1) {
+                    nah = Some((i as u32, s));
+                }
+            }
+            let h = b.treffer(o, r, 0.0, 50.0, &|_| true);
+            if let Some((i, s)) = nah {
+                c.check(h.is_some_and(|h| h.t <= s + 1e-3), || format!("strahlen: {n} Dreiecke: {i} in {s} nicht getroffen: {:?}", h.map(|h| (h.nr, h.t))));
+            }
+            if let Some(h) = h {
+                let t = d[h.nr as usize];
+                let q = add(o, mal(r, h.t));
+                let p = add(add(mal(t[0], 1.0 - h.u - h.v), mal(t[1], h.u)), mal(t[2], h.v));
+                c.check(laenge(sub(p, q)) < 2e-3, || format!("strahlen: ein Treffer {} mm neben dem Dreieck", laenge(sub(p, q)) * 1000.0));
+                let hinten = punkt(kreuz(sub(t[1], t[0]), sub(t[2], t[0])), r) > 0.0;
+                c.check(h.hinten == hinten, || String::from("strahlen: die falsche Seite"));
+            }
+            // the distance: never above that to a corner or to points on the triangles, and one there is within it
+            let mut am = f32::INFINITY;
+            for t in &d {
+                for (u, v) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (0.3, 0.3), (0.5, 0.5), (0.5, 0.0), (0.0, 0.5)] {
+                    am = am.min(laenge(sub(o, add(add(mal(t[0], 1.0 - u - v), mal(t[1], u)), mal(t[2], v)))));
+                }
+            }
+            let a = b.abstand(o, 100.0);
+            c.check(a.is_some_and(|a| a <= am + 1e-4 && a + 0.9 >= am), || format!("strahlen: der Abstand {a:?}, eine Probe {am}"));
+            c.check(b.abstand(o, am * 0.2).is_none_or(|x| x <= am * 0.2 + 1e-5), || String::from("strahlen: weiter als verlangt"));
+        }
+    }
+    // closed bodies: one in the other, one beside them
+    let wuerfel = |m: P, h: f32| -> Vec<Dreieck> {
+        let e = |i: usize| [m[0] + if i & 1 == 0 { -h } else { h }, m[1] + if i & 2 == 0 { -h } else { h }, m[2] + if i & 4 == 0 { -h } else { h }];
+        [[0, 2, 1], [1, 2, 3], [4, 5, 6], [5, 7, 6], [0, 1, 4], [1, 5, 4], [2, 6, 3], [3, 6, 7], [0, 4, 2], [2, 4, 6], [1, 3, 5], [3, 7, 5]].iter().map(|t: &[usize; 3]| t.map(e)).collect()
+    };
+    let b = Baum::neu(&[wuerfel([0.0; 3], 2.0), wuerfel([0.1, 0.2, 0.0], 1.0), wuerfel([6.0, 0.0, 0.0], 1.0)].concat());
+    for (p, w) in [([0.1, 0.1, 0.2], 2), ([1.5, 0.3, 0.2], 1), ([3.5, 0.3, 0.2], 0), ([6.1, 0.1, 0.2], 1), ([0.0, 9.0, 0.0], 0)] {
+        let n = b.windung(p, eins([0.13, 0.94, 0.31]));
+        c.check(n == w, || format!("strahlen: {p:?} liegt in {n} Körpern, nicht in {w}"));
+    }
+}
+
+fn teile(g: &Geo) -> Vec<Teil> {
+    g.parts.iter().map(|p| Teil { p: p.positions.clone(), d: p.indices.clone(), grob: Grob::default() }).collect()
+}
+
+/// the shell's triangles of the parts with this name; whether it has a body that stands for many of it
+fn davon(g: &Geo, h: &crate::huelle::Huelle, name: &str) -> (usize, bool) {
+    let mein = |i: u32| g.parts[h.alle[i as usize].teil as usize].name == name;
+    (h.huelle.iter().filter(|(i, _)| mein(*i)).map(|(_, k)| k.d.len()).sum(), h.huelle.iter().any(|(i, _)| mein(*i) && *i as usize >= h.alle.len() - h.ganze))
+}
+
+fn schale(c: &mut Ctx, g: &Geo) {
+    let t = teile(g);
+    c.check(zerlegen(&t).len() == 1 + 1 + 4 + 1 + 1 + 40 + 36, || format!("huelle: {} Körper", zerlegen(&t).len()));
+    let h = huelle(&t, &crate::fern::MASSE);
+    let n: usize = h.huelle.iter().map(|(_, k)| k.d.len()).sum();
+    c.check(h.ganze == 3 && n < 120, || format!("huelle: {n} Dreiecke, {} Körper stehen für viele", h.ganze));
+    for (name, da, viele) in [("boden", true, false), ("wand", true, false), ("dachseite", true, true), ("stapel", true, true), ("schornstein", true, false), ("fenster", false, false), ("bank", false, false), ("kiste_innen", false, false)] {
+        let (d, v) = davon(g, &h, name);
+        c.check((d > 0) == da && v == viele, || format!("huelle: {name}: {d} Dreiecke, steht für viele: {v}"));
+    }
+    // the front wall: no opening any more, and nothing of the inside
+    let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
+    let b = Baum::neu(&d);
+    for x in [9.5, 11.5, 13.5] {
+        let tr = b.treffer([x, 2.0, 20.0], [0.0, 0.0, -1.0], 0.0, 30.0, &|_| true);
+        c.check(tr.is_some_and(|h| (h.t - 4.0).abs() < 0.05 && !h.hinten), || format!("huelle: bei x = {x} ist die Wand in {:?} m", tr.map(|h| h.t)));
+    }
+    // a foot's measures: the door stays open
+    let h = huelle(&t, &crate::kollision::MASSE);
+    let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
+    let b = Baum::neu(&d);
+    for (x, offen) in [(9.5, false), (11.5, true), (13.5, false)] {
+        let tr = b.treffer([x, 1.8, 20.0], [0.0, 0.0, -1.0], 0.0, 30.0, &|_| true);
+        c.check(tr.is_some_and(|h| (h.t > 4.5) == offen), || format!("huelle zum Gehen: bei x = {x}: {:?} m, offen {offen}", tr.map(|h| h.t)));
+    }
+}
+
+fn kollision(c: &mut Ctx, g: &Geo) {
+    let id = CellId::new(0, 0);
+    let mut o = BakeOptions { cell: 32.0, ..BakeOptions::default() };
+    o.open_borders = true;
+    let mut merge = crate::zellkern::Merge::new(16.0);
+    // (the logs are the game's)
+    (merge.keep[0], merge.keep_n) = ([17.9, -0.1, 8.9, 19.2, 1.2, 10.2], 1);
+    o.merge = Some(merge);
+    let (d, r) = match crate::kollision::bauen(g, None, id, &o) {
+        Ok(x) => x,
+        Err(e) => {
+            c.check(false, || format!("kollision: {e}"));
+            return;
+        }
+    };
+    c.check(r.nachher < r.vorher / 3, || format!("kollision: {} von {} Dreiecken", r.nachher, r.vorher));
+    let Some(ColliderShape::Mesh { positions, indices, flags }) = d.colliders.first().map(|c| &c.shape) else {
+        c.check(false, || String::from("kollision: kein Netz"));
+        return;
+    };
+    c.check(flags.len() == indices.len() / 3 && d.meshes.is_empty(), || String::from("kollision: Kanten und Dreiecke"));
+    let t: Vec<Dreieck> = indices.chunks_exact(3).map(|i| [i[0], i[1], i[2]].map(|k| positions[k as usize])).collect();
+    let am_rand = t.iter().filter(|t| [0usize, 2].iter().any(|&a| [0.0f32, 32.0].iter().any(|&w| t.iter().all(|q| q[a] == w)))).count();
+    c.check(am_rand == 0, || format!("kollision: {am_rand} Dreiecke auf den Grenzen der Zelle"));
+    let b = Baum::neu(&t);
+    for k in 0..64 {
+        for i in 0..64 {
+            let (x, z) = (0.25 + 0.5 * i as f32, 0.25 + 0.5 * k as f32);
+            let h = b.treffer([x, 30.0, z], [0.0, -1.0, 0.0], 0.0, 60.0, &|_| true);
+            c.check(h.is_some_and(|h| h.t < 30.01 && !h.hinten), || format!("kollision: kein Boden bei {x}, {z}: {:?}", h.map(|h| h.t)));
+        }
+    }
+    let weg = |x: f32, y: f32, z: f32, d: P| b.treffer([x, y, z], d, 0.0, 10.0, &|_| true).map_or(10.0, |h| h.t);
+    c.check(weg(11.5, 1.0, 18.0, [0.0, 0.0, -1.0]) > 2.5, || String::from("kollision: die Tür ist zu"));
+    c.check((weg(9.6, 2.0, 18.0, [0.0, 0.0, -1.0]) - 2.0).abs() < 0.06, || String::from("kollision: das Fenster ist offen"));
+    c.check(weg(18.4, 0.5, 12.0, [0.0, 0.0, -1.0]) > 5.0, || String::from("kollision: die Teile des ausgenommenen Kastens sind darin"));
+}
+
+/// a cell's triangles in the world's frame: the corners' bits, sorted
+fn dreiecke(cells: &[(CellId, Vec<u8>)], size: f64) -> Vec<[[i64; 3]; 3]> {
+    let mut v = Vec::new();
+    let Some(grid) = Grid::new(size) else { return v };
+    for (id, b) in cells {
+        let Ok(d) = game::cellfile::CellData::decode(b) else { continue };
+        let o = grid.origin(*id);
+        for i in &d.instances {
+            let m = &d.meshes[i.mesh as usize];
+            for t in m.indices.chunks_exact(3) {
+                // (to the tenth of a millimetre: a corner is relative to its mesh's own middle)
+                let mut e = [t[0], t[1], t[2]].map(|k| {
+                    let p = m.positions[k as usize];
+                    [o.x + i.pos[0] + p[0] as f64, o.y + i.pos[1] + p[1] as f64, o.z + i.pos[2] + p[2] as f64].map(|x| geom::math::floor(x * 1000.0 + 0.5) as i64)
+                });
+                e.sort_unstable();
+                v.push(e);
+            }
+        }
+    }
+    v.sort_unstable();
+    v
+}
+
+fn stueck(c: &mut Ctx, g: &Geo) {
+    let (Some(gross), Some(klein)) = (Grid::new(32.0), Grid::new(8.0)) else { return };
+    let doc = crate::cellbake::script_doc("haus.jfs", HAUS, &[], &mut |p: &str| Err(format!("kein Modul {p}")), 16);
+    let doc = match doc {
+        Ok(d) => d,
+        Err(e) => {
+            c.check(false, || format!("stueck: {e}"));
+            return;
+        }
+    };
+    let ganz = BakeOptions { cell: 32.0, bc7: None, compact: None, ..BakeOptions::default() };
+    let geteilt = BakeOptions { piece: Some(8.0), no_collision: true, ..ganz.clone() };
+    match (crate::cellbake::bake_doc(&doc, &ganz), crate::cellbake::bake_doc(&doc, &geteilt)) {
+        (Ok(a), Ok(b)) => {
+            let (x, y) = (dreiecke(&a.cells, 32.0), dreiecke(&b.cells, 8.0));
+            c.check(x == y && !x.is_empty(), || format!("stueck: {} Dreiecke in der Zelle, {} in ihren Stücken", x.len(), y.len()));
+            c.check(b.pack.cell_size == 8.0 && b.cells.len() >= 3 && b.cells.iter().all(|(id, _)| (0..4).contains(&id.x) && (0..4).contains(&id.z)), || format!("stueck: Stücke {:?}", b.cells.iter().map(|c| c.0).collect::<Vec<_>>()));
+            c.check(b.cells.iter().all(|(_, f)| game::cellfile::CellData::decode(f).is_ok_and(|d| d.colliders.is_empty())), || String::from("stueck: Kollision trotz --ohne-kollision"));
+            // a part lies in the piece its middle lies in
+            for p in &g.parts {
+                let s = crate::zellkern::stueck_von(&p.positions, &gross, CellId::new(0, 0), 8.0) as i32;
+                c.check(b.cells.iter().any(|(id, _)| id.x + 4 * id.z == s), || format!("stueck: {} gehört in das Stück {s}, das es nicht gibt", p.name));
+            }
+        }
+        (Err(e), _) | (_, Err(e)) => {
+            c.check(false, || format!("stueck: {e}"));
+        }
+    }
+    // cut to each of its cells of 8 m
+    let mut zahl = 0;
+    for z in 0..4 {
+        for x in 0..4 {
+            let mut t = g.clone();
+            let rest = crate::zellkern::ausschnitt(&mut t, &klein, CellId::new(x, z));
+            c.check(t.parts.len() + rest.parts.len() == g.parts.len() && t.materials == g.materials && rest.materials == g.materials, || String::from("stueck: der Ausschnitt und der Rest sind nicht das Ganze"));
+            zahl += t.parts.len();
+        }
+    }
+    c.check(zahl == g.parts.len(), || format!("stueck: {zahl} Teile in den Ausschnitten, {} im Ganzen", g.parts.len()));
+}
+
+fn bild(c: &mut Ctx, g: &Geo) {
+    let ort = Ort { cell: 32.0, id: CellId::new(0, 0), stueck: 8.0 };
+    let t = Texel { wand: 0.08, dach: 0.1, boden: 0.2 };
+    let mach = || crate::fern::bauen(g.clone(), &[], ort, &t, img_dds::BCQ_NORMAL, true);
+    let (a, b) = match (mach(), mach()) {
+        (Ok(a), Ok(b)) => (a, b),
+        (Err(e), _) | (_, Err(e)) => {
+            c.check(false, || format!("bild: {e}"));
+            return;
+        }
+    };
+    c.check(a.zelle.encode() == b.zelle.encode() && a.pack.encode() == b.pack.encode() && a.dateien() == b.dateien(), || String::from("bild: zweimal gebacken, zwei Ergebnisse"));
+    let n = a.zelle.counts().instance_triangles;
+    c.check(n < 120 && a.zelle.colliders.is_empty(), || format!("bild: {n} Dreiecke"));
+    let (mut lo, mut hi) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
+    for i in &a.zelle.instances {
+        c.check(i.pos[1] == 0.0 && [i.pos[0], i.pos[2]].iter().all(|v| (0..4).any(|k| *v == 8.0 * k as f64)), || format!("bild: eine Instanz bei {:?}", i.pos));
+        let (l, h) = a.zelle.meshes[i.mesh as usize].bounds();
+        for k in 0..3 {
+            lo[k] = lo[k].min(l[k] + i.pos[k] as f32);
+            hi[k] = hi[k].max(h[k] + i.pos[k] as f32);
+        }
+    }
+    c.check((lo[0]).abs() < 0.01 && (hi[0] - 32.0).abs() < 0.01 && (hi[1] - 8.0).abs() < 0.1, || format!("bild: von {lo:?} bis {hi:?}"));
+    // the colours where one looks: through the stand-in's triangles into the atlas
+    let Some((s, px)) = a.bild() else {
+        c.check(false, || String::from("bild: kein Bild"));
+        return;
+    };
+    let (mut d, mut uv, mut atlas) = (Vec::new(), Vec::new(), Vec::new());
+    for i in &a.zelle.instances {
+        let m = &a.zelle.meshes[i.mesh as usize];
+        for t in m.indices.chunks_exact(3) {
+            let e = [t[0], t[1], t[2]];
+            d.push(e.map(|k| { let p = m.positions[k as usize]; [p[0] + i.pos[0] as f32, p[1], p[2] + i.pos[2] as f32] }));
+            uv.push(e.map(|k| m.uvs[k as usize]));
+            atlas.push(a.pack.materials[i.material as usize].base_color_texture.texture == 0);
+        }
+    }
+    let baum = Baum::neu(&d);
+    let farbe = |o: P, r: P| -> Option<[u8; 3]> {
+        let h = baum.treffer(o, r, 0.0, 60.0, &|_| true)?;
+        let (k, w) = (h.nr as usize, [1.0 - h.u - h.v, h.u, h.v]);
+        if !atlas[k] {
+            return None;
+        }
+        let q = [0, 1].map(|a| (0..3).map(|e| uv[k][e][a] * w[e]).sum::<f32>());
+        let (x, y) = ((q[0] * s as f32) as usize % s, (q[1] * s as f32) as usize % s);
+        let p = (y * s + x) * 4;
+        Some([px[p], px[p + 1], px[p + 2]])
+    };
+    // (the debug picture is RGBA; which is the largest channel and which the least tells the materials apart)
+    let vorn: P = [0.0, 0.0, -1.0];
+    for (was, o, r, f) in [("die Wand", [8.5, 2.0, 25.0], vorn, (0, 2)), ("das Fenster", [9.6, 2.2, 25.0], vorn, (2, 0)), ("das andere", [13.6, 2.2, 25.0], vorn, (2, 0)), ("das Dach", [10.0, 20.0, 15.0], [0.0, -1.0, 0.0], (0, 2))] {
+        let x = farbe(o, r);
+        c.check(x.is_some_and(|x| x[f.0] as i32 > x[f.1] as i32 + 25), || format!("bild: {was}: {x:?}"));
+    }
+}

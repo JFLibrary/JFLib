@@ -13,7 +13,7 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen", "vorrat"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen", "vorrat", "ferne"];
 /// (follow-up of wave 4b) groups that run only when named: minutes long
 pub const EXTRA: &[&str] = &["pflanzen_samen", "stufen"];
 
@@ -117,6 +117,9 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             // (GAME2 before wave 5, S33) the stages of a bake against the bake in one run (not in the browser, as zellen)
             #[cfg(not(target_arch = "wasm32"))]
             "vorrat" => crate::selftest_vorrat::vorrat(&mut c),
+            // (GAME2 foundation round, S35) the far stand-ins and the collision (not in the browser, as zellen)
+            #[cfg(not(target_arch = "wasm32"))]
+            "ferne" => crate::selftest_ferne::ferne(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

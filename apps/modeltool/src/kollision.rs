@@ -1,0 +1,150 @@
+// kollision -- (GAME2 foundation round, S35) modeltool --kollteil: the collision of a block of the town on its own (docs/GAMECORE.md
+// "Nah und fern"): what one walks and drives on and bumps into, so small that a game keeps the whole town's in memory and no ground
+// is ever missing.
+//
+//   modeltool --kollteil ORDNER --geo DATEI [--geo-umgebung DATEI] --eine-zelle X,Z [--zelle 128] [--grenzen-offen]
+//             [--einzeln X0,Y0,Z0,X1,Y1,Z1 ...] [--ausschnitt]
+//        the shell of the block (huelle.rs) with the measures of a foot: the windows closed, what lies within 3 cm on a wall left
+//        out, what nobody reaches left out, the rest simplified to 1 cm (higher than 4 m: 5 cm, the crowns of trees 12 cm).  Until
+//        this round the collision was every triangle of the picture, three quarters of a cell's memory.  The parts wholly in a box
+//        of --einzeln are not in it (the leaves of a door that the game turns itself: it has bodies of its own for them).  ORDNER
+//        gets teil.pack, texturen.txt (empty), cells/X_Z.cell (one collider, no meshes), bericht.txt.
+//
+// The active edges are those of the whole block with what --geo-umgebung built around it, as before (zellkern.rs).
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use game::cellfile::{CellCollider, CellData, ColliderShape, Pack, PackCell, cell_path};
+use game::cells::{CellId, Grid};
+
+use crate::geodatei::{Geo, arg, write_whole};
+use crate::huelle::{Grob, Masse, Teil, huelle};
+use crate::out;
+use crate::zellkern::{BakeOptions, ausschnitt, flatten_t_junctions, in_grid_plane, options, weld};
+
+/// the shell one bumps into: windows closed (an opening that begins 60 cm above a body's foot; a door stays open), what stands out
+/// no more than 3 cm is not felt, a face is reached when 2 m are free before it
+pub const MASSE: Masse = Masse { auf: 0.03, kleinst: 0.15, loch: 7.0, schwelle: 0.6, frei: 2.0, fehler: 0.01, weit: 0.02 };
+/// nobody bumps into what begins higher than this unless it is large (a roof, a wall: the camera and rays still meet them)
+const HOCH: f32 = 5.0;
+/// the trees' wood and crowns that begin higher than this are not there
+const KRONE: f32 = 2.3;
+
+/// what a run of it found
+#[derive(Clone, Debug, Default)]
+pub struct Bericht {
+    pub vorher: usize,
+    pub nachher: usize,
+    pub koerper: usize,
+    pub bleiben: usize,
+    pub aktiv: usize,
+}
+
+/// the collision of what a script built
+pub fn bauen(geo: &Geo, umgebung: Option<&Geo>, id: CellId, o: &BakeOptions) -> Result<(CellData, Bericht), String> {
+    let grid = Grid::new(o.cell).ok_or("die Größe der Zellen")?;
+    let o3 = grid.origin(id).to_array();
+    let lokal = |q: &[f32; 3]| [(q[0] as f64 - o3[0]) as f32, (q[1] as f64 - o3[1]) as f32, (q[2] as f64 - o3[2]) as f32];
+    let mut teile = Vec::new();
+    for p in &geo.parts {
+        let art = geo.materials[p.material as usize].texture.split(' ').nth(1).unwrap_or("");
+        let baum = matches!(art, "bark" | "foliage" | "leaves");
+        // (leaves are no wall; the parts of a kept box are the game's)
+        let welt: Vec<[f64; 3]> = p.positions.iter().map(|q| q.map(|x| x as f64)).collect();
+        if art == "leaves" || p.indices.is_empty() || o.merge.is_some_and(|m| m.kept(&welt)) {
+            continue;
+        }
+        teile.push(Teil {
+            p: p.positions.iter().map(lokal).collect(),
+            d: p.indices.clone(),
+            grob: if baum { Grob { ab: KRONE, kleinst: f32::INFINITY, fehler: 0.06, weit: 0.12, immer: art == "foliage" } } else { Grob { ab: HOCH, kleinst: 2.0, fehler: 0.04, weit: 0.08, immer: false } },
+        });
+    }
+    let h = huelle(&teile, &MASSE);
+    // ---- one mesh, the triangles in the planes of the cells' grid left out, with the block's and its surroundings' edges
+    let (mut pos, mut idx): (Vec<[f32; 3]>, Vec<u32>) = (Vec::new(), Vec::new());
+    for (_, k) in &h.huelle {
+        let base = pos.len() as u32;
+        pos.extend_from_slice(&k.p);
+        for d in &k.d {
+            let t = d.map(|i| k.p[i as usize].map(|x| x as f64));
+            if !(o.open_borders && in_grid_plane(t, o.cell)) {
+                idx.extend(d.iter().map(|i| base + i));
+            }
+        }
+    }
+    let (pos, idx) = weld(&pos, &idx);
+    // (two bodies in one place may leave the same triangle twice: an edge of four is a wall)
+    let n = idx.len();
+    let (mut alle_pos, mut alle_idx) = (pos.clone(), idx.clone());
+    for p in umgebung.iter().flat_map(|u| &u.parts) {
+        let base = alle_pos.len() as u32;
+        alle_pos.extend(p.positions.iter().map(lokal));
+        for d in p.indices.chunks_exact(3) {
+            let t = [d[0], d[1], d[2]].map(|i| lokal(&p.positions[i as usize]).map(|x| x as f64));
+            if !(o.open_borders && in_grid_plane(t, o.cell)) {
+                alle_idx.extend(d.iter().map(|i| base + i));
+            }
+        }
+    }
+    let mut flags = physics::active_edge_flags(&alle_pos, &alle_idx, physics::ACTIVE_EDGE_COS).map_err(|e| format!("die Kollision: {e:?}"))?;
+    if o.open_borders {
+        flatten_t_junctions(&alle_pos, &alle_idx, &mut flags, o.cell);
+    }
+    flags.truncate(n / 3);
+    let b = Bericht { vorher: geo.triangles(), nachher: n / 3, koerper: h.alle.len(), bleiben: h.huelle.len(), aktiv: flags.iter().map(|f| (f & 7).count_ones() as usize).sum() };
+    let mut data = CellData::new(id, o.cell);
+    if !idx.is_empty() {
+        data.colliders.push(CellCollider { pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], layers: 1, shape: ColliderShape::Mesh { positions: pos, indices: idx, flags } });
+    }
+    Ok((data, b))
+}
+
+fn bake(dir: &str, args: &[String]) -> Result<(), String> {
+    let t0 = plat::time_us();
+    let geo = |f: &str| plat::read_file(f).ok_or_else(|| format!("kann {f} nicht lesen")).and_then(|b| Geo::decode(&b).map_err(|e| format!("{f}: {e}")));
+    let o = options(args)?;
+    let id = o.one_cell.ok_or("--kollteil braucht --eine-zelle X,Z")?;
+    let mut g = geo(arg(args, "--geo").ok_or("--geo DATEI fehlt")?)?;
+    let mut u = match arg(args, "--geo-umgebung") {
+        Some(f) => Some(geo(f)?),
+        None => None,
+    };
+    if args.iter().any(|a| a == "--ausschnitt") {
+        // (what the script built besides the block is what stands around it)
+        u = Some(ausschnitt(&mut g, &Grid::new(o.cell).ok_or("die Größe der Zellen")?, id));
+    }
+    let (data, r) = bauen(&g, u.as_ref(), id, &o)?;
+    let dir = dir.trim_end_matches(['/', '\\']);
+    for sub in ["", "/cells"] {
+        if !plat::mkdir(&format!("{dir}{sub}")) {
+            return Err(format!("kann den Ordner {dir}{sub} nicht anlegen"));
+        }
+    }
+    let bytes = data.encode_compact(&o.compact.unwrap_or_default());
+    let mut pack = Pack::new(o.cell);
+    pack.cells.push(PackCell { id, bytes: bytes.len() as u64, counts: data.counts(), bounds: data.bounds() });
+    write_whole(&format!("{dir}/{}", cell_path(id)), &bytes)?;
+    write_whole(&format!("{dir}/texturen.txt"), b"")?;
+    let b = format!(
+        "Kollision {} {}: {} Dreiecke von {}, {} von {} Körpern, {} aktive Kanten, {:.2} MB, {:.1} s\n",
+        id.x, id.z, r.nachher, r.vorher, r.bleiben, r.koerper, r.aktiv, bytes.len() as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6
+    );
+    write_whole(&format!("{dir}/bericht.txt"), b.as_bytes())?;
+    write_whole(&format!("{dir}/teil.pack"), &pack.encode())?;
+    out(&b);
+    Ok(())
+}
+
+/// modeltool --kollteil ORDNER ...: 0, 2 what is wrong
+pub fn command(dir: &str, args: &[String]) -> i32 {
+    match bake(dir, args) {
+        Ok(()) => 0,
+        Err(e) => {
+            out(&format!("modeltool: {e}\n"));
+            2
+        }
+    }
+}

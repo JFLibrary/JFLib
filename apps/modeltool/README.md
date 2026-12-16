@@ -354,6 +354,8 @@ builds by hand, Ctrl+Q ends.
 | `src/geo.rs`, `src/geotex.rs`, `src/zellstufe.rs`, `src/weltbau.rs` | (game 2 before wave 5) the stages of a bake, each a command of its own: `--lauf`, `--texturen`, `--zellteil`, `--fuegen` |
 | `src/geodatei.rs`, `src/texkern.rs`, `src/texquelle.rs`, `src/farbe.rs`, `src/bild.rs` | (game 2 before wave 5) the files between the stages (a run's geometry `.geo`, a texture's levels), where a bake's textures come from, colours and PNGs without a renderer |
 | `src/zellkern.rs`, `src/stufenkern.rs` | (game 2 before wave 5) the bake of a scene into cells and the levels of one mesh, without scripts, renderer and encoder (until then in cellbake.rs and gruppen.rs) |
+| `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`) |
+| `tests/ferne.uis`, `src/selftest_ferne.rs` | (game 2, foundation round) their tests (group `ferne`) |
 | `src/kennung.rs`, `build.rs` | (game 2 before wave 5) the marks of the stages (`--stufen-kennung`): a hash over every source a stage's code can reach |
 | `tests/vorrat.uis`, `src/selftest_vorrat.rs` | (game 2 before wave 5) the stages' tests (group `vorrat`) |
 | `src/json.rs` | the report's JSON |
@@ -607,6 +609,38 @@ changed (apps/game2/tools/welt.py; the world's files are the same bytes either w
 `geom.difference`, and most of them made the same body again (a window's frame, sill, moulding). A run now keeps them by what they
 were made of (`src/again.rs`; found by the whole input, not its hash alone), and a bevel itself takes less (lib/geom: a corner's
 coordinates in pairs of f64 where that decides the last bit, faces that are not cut moved instead of copied). The same bits.
+
+## Near and far (game 2, foundation round, S35)
+
+```sh
+modeltool --zellteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 --ohne-kollision --zusammen 16   # near: a block in pieces of 32 m
+modeltool --fernteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 [--fern-texel WALL,ROOF,GROUND] [--fern-bild FILE.png]
+modeltool --kollteil PIECE --geo F.geo [--geo-umgebung U.geo] --eine-zelle X,Z --grenzen-offen [--einzeln BOX ...]
+```
+
+A streamed world whose full detail is only near the player needs two more things of every block: what it looks like from afar, and
+what one walks on. All three come from the same `.geo` and are put together as three worlds (apps/game2/tools/welt.py; why, and what
+the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.md#nah-und-fern-spiel-2-grundlagenrunde-s35)).
+
+- **The near pieces** (`--stueck S`): the cell's parts in pieces of S metres that are the world's cells; each part is whole in the
+  piece its middle lies in. `--ohne-kollision`: their collision is a world of its own.
+- **The shell** (`src/huelle.rs`), what the other two are made of: the parts' connected bodies from the largest to the smallest;
+  one that lies on larger ones within some centimetres (a beam, a shutter, a sign, a window's frame) is left to the texture, one
+  smaller than the measure is left out; openings of a flat face (windows, doors) are closed; a part of many bodies in one layer
+  (the rows of tiles of a roof's side) is one plate, one that fills a box (a stack of logs) that box; triangles that no ray
+  reaches from outside, and those inside another body, go; the rest is simplified within a few centimetres.
+- **The far stand-in** (`--fernteil`, `src/fern.rs`): the shell and one atlas of its colours. Every flat part of the shell is a chart;
+  each texel is looked up by rays from a little before the shell inwards (`src/strahl.rs`), so what lies on a wall is in the picture where
+  it was. One picture from above holds the block's ground; a narrow strip has one colour. Trees keep their own materials at 128
+  texels, their crowns simplified, few and larger leaves. One instance per near piece and material, at the piece's corner: a game
+  takes a piece's stand-in away when the near one is there. `--fern-bild` writes the atlas' first page and lists which kinds of parts
+  take its texels and triangles.
+- **The collision** (`--kollteil`, `src/kollision.rs`): the shell with a foot's measures (3 cm; a door stays open, a window is
+  closed), no leaves, no branches above 2.3 m; the active edges as before, with the surroundings of `--geo-umgebung`. The parts
+  wholly in a box of `--einzeln` are not in it (game 2's shop door: the game turns its leaves itself).
+- `--ausschnitt`: the `.geo` holds several blocks (the market quarter's script); only the parts whose middle lies in this one count.
+
+Group `ferne` (`src/selftest_ferne.rs`, `tests/ferne.uis`) checks them on a small house.
 
 ## The whole town as one world (game 2 before wave 5, S22)
 
