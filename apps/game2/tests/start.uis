@@ -25,6 +25,7 @@ shot build/game2_pause.png
 click "Speichern"
 expect text:"Gespeichert." exists
 click "Laden"
+wait 500
 expect "Weiterspielen" missing
 expect text:"12,00 M" exists
 key esc
@@ -32,5 +33,6 @@ expect "Hauptmenü" exists
 click "Hauptmenü"
 expect text:"Eine Kleinstadt im Sommer 1912" exists
 click "Spiel laden"
+wait 500
 expect text:"12,00 M" exists
 expect_nowarn
