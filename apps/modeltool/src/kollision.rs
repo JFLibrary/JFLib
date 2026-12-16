@@ -4,8 +4,8 @@
 //
 //   modeltool --kollteil ORDNER --geo DATEI [--geo-umgebung DATEI] --eine-zelle X,Z [--zelle 128] [--grenzen-offen]
 //             [--einzeln X0,Y0,Z0,X1,Y1,Z1 ...] [--ausschnitt] [--arten]
-//        the shell of the block (huelle.rs) with the measures of a foot: the windows closed, what lies within 3 cm on a wall left
-//        out, what nobody reaches left out, the rest simplified to 1 cm (higher than 2.3 m: 10 cm, the crowns of trees 12 cm).  Until
+//        the shell of the block (huelle.rs) with the measures of a foot: the windows closed, what lies within 6 cm on a wall left
+//        out, what nobody reaches left out, the rest simplified to 3 cm (higher than 2.3 m: 10 cm, the crowns of trees 12 cm).  Until
 //        this round the collision was every triangle of the picture, three quarters of a cell's memory.  The parts wholly in a box
 //        of --einzeln are not in it (the leaves of a door that the game turns itself: it has bodies of its own for them).  ORDNER
 //        gets teil.pack, texturen.txt (empty), cells/X_Z.cell (one collider, no meshes), bericht.txt.
@@ -26,8 +26,9 @@ use crate::out;
 use crate::zellkern::{BakeOptions, ausschnitt, flatten_t_junctions, in_grid_plane, options, weld};
 
 /// the shell one bumps into: windows closed (an opening that begins 60 cm above a body's foot; a door stays open), what stands out
-/// no more than 3 cm is not felt, a face is reached when 2 m are free before it
-pub const MASSE: Masse = Masse { auf: 0.03, kleinst: 0.15, loch: 7.0, schwelle: 0.6, frei: 2.0, fehler: 0.01, weit: 0.02 };
+/// no more than 6 cm is not felt nor what is smaller than 45 cm (a clamp of a pipe, a cabbage), a face is reached when 2 m are free
+/// before it
+pub const MASSE: Masse = Masse { auf: 0.06, kleinst: 0.45, loch: 7.0, schwelle: 0.6, frei: 2.0, fehler: 0.015, weit: 0.03 };
 /// nobody bumps into what begins higher than this unless it is large (a roof, a wall: the camera and rays still meet them); what
 /// stands out less than 30 cm there (beams, shutters, gutters) is not there
 const HOCH: f32 = 2.3;

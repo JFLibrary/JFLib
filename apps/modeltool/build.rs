@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// a stage and the file its code starts in
-const ROOTS: [(&str, &[&str]); 6] = [
+const ROOTS: [(&str, &[&str]); 7] = [
     // a script's run: geometry from a description (geo.rs)
     ("SKRIPT", &["geo.rs"]),
     // a generated texture as a file (geotex.rs)
@@ -24,13 +24,15 @@ const ROOTS: [(&str, &[&str]); 6] = [
     // geometry into a block's far stand-in (fern.rs), into its collision (kollision.rs)
     ("FERN", &["fern.rs"]),
     ("KOLL", &["kollision.rs"]),
+    // a model's pictures as textures (glbbilder.rs)
+    ("BILDER", &["glbbilder.rs"]),
     // a script's model as a .glb with its textures (main.rs build: run.rs, then export_rich.rs or export.rs)
     ("GLB", &["run.rs", "export_rich.rs", "export.rs", "json.rs"]),
 ];
 
 /// (stage, crate, files): a crate of which a stage uses a few files only, and these name nothing else of their crate that computes
 /// (looked at by hand: no other file of the crate adds to their types)
-const PARTS: [(&str, &str, &[&str]); 8] = [
+const PARTS: [(&str, &str, &[&str]); 9] = [
     // the cells' files and their numbers; the rest of lib/game is the running game
     ("ZELLE", "game", &["src/cellfile.rs", "src/cellfile/compact.rs", "src/cellgrid.rs"]),
     // a document's types and its instances; nothing is read or written
@@ -42,12 +44,13 @@ const PARTS: [(&str, &str, &[&str]); 8] = [
     ("KOLL", "gltf", &["lib.rs", "rig.rs"]),
     // the levels of a texture, its file; the rest of render3d draws
     ("TEXTUR", "render3d", &["texture.rs", "ktx2.rs", "math.rs"]),
+    ("BILDER", "render3d", &["texture.rs", "ktx2.rs", "math.rs"]),
 ];
 
 /// (stage, crate): crates left out.  plat (files, the clock, threads) and crypto (hashes of results) compute nothing of a result;
 /// anim turns the bones of a figure, and a .geo file has no figure (geo.rs leaves its parts out), a texture's one box none either;
 /// gpu and shader take a texture onto a device, which nothing here has
-const OHNE: [(&str, &str); 8] = [("", "plat"), ("", "crypto"), ("SKRIPT", "anim"), ("TEXTUR", "anim"), ("TEXTUR", "gpu"), ("TEXTUR", "shader"), ("FERN", "gpu"), ("FERN", "shader")];
+const OHNE: [(&str, &str); 11] = [("", "plat"), ("", "crypto"), ("SKRIPT", "anim"), ("TEXTUR", "anim"), ("TEXTUR", "gpu"), ("TEXTUR", "shader"), ("FERN", "gpu"), ("FERN", "shader"), ("BILDER", "gpu"), ("BILDER", "shader"), ("BILDER", "anim")];
 
 /// names of main.rs the modules may use (the console, the version): nothing of a result either
 const MAIN: [&str; 3] = ["out", "err", "APP_VERSION"];

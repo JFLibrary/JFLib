@@ -6,6 +6,9 @@
 //   huelle     a house: its window openings closed, the frames and the sill on its wall and the box inside it gone, roof and chimney
 //              kept; rows of tiles as one plate, a stack of logs as one box; the opening of a door that begins at the floor is
 //              closed only where the measures say so
+//   unsichtbar  the house's near piece without what nobody sees (verborgen.rs): a third of its triangles and more gone, the box inside
+//              whole; rays from outside meet the same faces at the same places as before, also through a window's glass, and none
+//              meets a hole; what a game moves stays whole
 //   kollision  the same house: a walk's ray through the door, none through the window, none through the ground; the parts of a kept
 //              box out of it; nothing on the cells' borders
 //   stueck     a scene in pieces of a cell: every triangle once, in the piece its part's middle lies in, the cell's own checks; a
@@ -16,6 +19,7 @@
 // Not in the browser (threads, BC7).
 
 use alloc::format;
+use alloc::vec;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -34,6 +38,7 @@ pub fn ferne(c: &mut Ctx) {
     let Some(g) = haus(c) else { return };
     schale(c, &g);
     kollision(c, &g);
+    unsichtbar(c, &g);
     stueck(c, &g);
     bild(c, &g);
 }
@@ -247,6 +252,43 @@ fn dreiecke(cells: &[(CellId, Vec<u8>)], size: f64) -> Vec<[[i64; 3]; 3]> {
     }
     v.sort_unstable();
     v
+}
+
+fn unsichtbar(c: &mut Ctx, g: &Geo) {
+    let netz = |g: &Geo, ohne: &str| -> Vec<Dreieck> {
+        g.parts.iter().filter(|p| p.name != ohne).flat_map(|p| p.indices.chunks_exact(3).map(|t| [t[0], t[1], t[2]].map(|i| p.positions[i as usize])).collect::<Vec<_>>()).collect()
+    };
+    // (the windows' frames are glass here: what is behind them counts as seen)
+    let durch: Vec<bool> = g.materials.iter().map(|m| m.name == "rahmen").collect();
+    let voll = Baum::neu(&netz(g, ""));
+    for (was, glas, fest) in [("zu", vec![false; durch.len()], true), ("Glas", durch, true), ("beweglich", vec![false; g.materials.len()], false)] {
+        let mut h = g.clone();
+        let stapel = |p: &[[f32; 3]]| !fest && p.iter().all(|q| q[0] > 17.5 && q[0] < 20.0);
+        let (a, b) = crate::verborgen::weglassen(&mut h, &glas, &stapel);
+        let von = |n: &str, g: &Geo| g.parts.iter().filter(|p| p.name == n).map(|p| p.indices.len() / 3).sum::<usize>();
+        c.check(a == g.triangles() && b == h.triangles() && b * 3 < a * 2, || format!("unsichtbar, {was}: {b} von {a} Dreiecken bleiben"));
+        c.check(von("kiste_innen", &h) > 0, || format!("unsichtbar, {was}: die Kiste innen hat {} Dreiecke", von("kiste_innen", &h)));
+        c.check((von("stapel", &h) == von("stapel", g)) == !fest, || format!("unsichtbar, {was}: vom Stapel bleiben {} von {}", von("stapel", &h), von("stapel", g)));
+        c.check(h.parts.iter().all(|p| p.positions.len() == p.normals.len() && p.positions.len() == p.uvs.len() && p.indices.iter().all(|&i| (i as usize) < p.positions.len())), || format!("unsichtbar, {was}: ein Teil mit falschen Ecken"));
+        let leer = Baum::neu(&netz(&h, ""));
+        let mut rng = Rng::new(7);
+        let mut anders = 0;
+        for _ in 0..4000 {
+            // from a place on a dome around the house to a place in it
+            let (w, y) = (rng.range(0.0, core::f64::consts::TAU), rng.range(0.1, 1.0));
+            let (s, k) = (geom::math::sin(w), geom::math::cos(w));
+            let o = [(16.0 + 24.0 * k) as f32, (25.0 * y) as f32, (12.0 + 24.0 * s) as f32];
+            let z = [rng.range(7.0, 20.0) as f32, rng.range(0.0, 8.0) as f32, rng.range(7.0, 17.0) as f32];
+            let d = eins(sub(z, o));
+            let (x, y) = (voll.treffer(o, d, 0.0, 100.0, &|_| true), leer.treffer(o, d, 0.0, 100.0, &|_| true));
+            anders += match (x, y) {
+                (Some(x), Some(y)) => (x.t - y.t).abs() > 2e-3,
+                (None, None) => false,
+                _ => true,
+            } as u32;
+        }
+        c.check(anders == 0, || format!("unsichtbar, {was}: {anders} von 4000 Strahlen von außen treffen etwas anderes"));
+    }
 }
 
 fn stueck(c: &mut Ctx, g: &Geo) {

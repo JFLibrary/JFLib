@@ -335,7 +335,7 @@ fn fetch(uri: &str, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Lim
     Ok(b)
 }
 
-pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document> {
+pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits, decode: bool) -> Result<Document> {
     if json_bytes.len() > limits.json_bytes {
         return Err(Error::Limit(format!("the JSON has {} bytes, the limit is {}", json_bytes.len(), limits.json_bytes)));
     }
@@ -394,7 +394,7 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
         }
         cx.views.push(View { buffer, offset, length, stride });
     }
-    let images = read_images(&mut cx, files)?;
+    let images = read_images(&mut cx, files, decode)?;
     let textures = read_textures(&mut cx, images.len())?;
     let materials = read_materials(&mut cx, textures.len())?;
     let meshes = read_meshes(&mut cx, materials.len())?;
@@ -469,7 +469,7 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
 
 // ---------------------------------------------------------------- images, textures, materials
 
-fn read_images(cx: &mut Ctx, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> Result<Vec<Image>> {
+fn read_images(cx: &mut Ctx, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, decode: bool) -> Result<Vec<Image>> {
     let root = cx.root;
     // which images a texture uses: only those are decoded
     let mut used = vec![false; arr(root, "images").len()];
@@ -508,6 +508,12 @@ fn read_images(cx: &mut Ctx, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> 
             }
             (None, None) => return invalid(format!("{w}: neither uri nor bufferView")),
         };
+        // ((GAME2 foundation round, S35) load_without_images)
+        if !decode {
+            let (width, height) = image_size(&data, &w)?;
+            out.push(Image { name, width, height, rgba: Vec::new() });
+            continue;
+        }
         let (width, height, rgba) = decode_image(&data, cx.limits, &w)?;
         bytes = bytes.saturating_add(rgba.len() as u64);
         if bytes > cx.limits.image_bytes {
@@ -516,6 +522,25 @@ fn read_images(cx: &mut Ctx, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> 
         out.push(Image { name, width, height, rgba });
     }
     Ok(out)
+}
+
+/// (S35) the size a PNG's or JPEG's header says
+fn image_size(data: &[u8], what: &str) -> Result<(u32, u32)> {
+    let size = if data.starts_with(&[0x89, b'P', b'N', b'G']) {
+        match data.get(16..24) {
+            Some(b) => (u32::from_be_bytes([b[0], b[1], b[2], b[3]]), u32::from_be_bytes([b[4], b[5], b[6], b[7]])),
+            None => return invalid(format!("{what}: a PNG cut off before its size")),
+        }
+    } else if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        let mut m = img_core::ImgMeta::default();
+        if img_jpeg::meta(data, &mut m, 0) != 0 {
+            return invalid(format!("{what}: a JPEG without a readable frame header"));
+        }
+        (m.w as u32, m.h as u32)
+    } else {
+        return Err(Error::Unsupported(format!("{what}: neither PNG nor JPEG")));
+    };
+    if size.0 == 0 || size.1 == 0 { invalid(format!("{what}: an image without pixels")) } else { Ok(size) }
 }
 
 /// a PNG or JPEG (by its first bytes, not the mimeType) as straight rgba rows

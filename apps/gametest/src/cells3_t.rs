@@ -75,6 +75,16 @@ fn by_content(c: &mut Ctx) {
         c.check(s.ready_around(Vec3::new(60.0, 0.0, 2.0), 3.0), || format!("by content {an}: nothing within 3 m of 60, so all of it is ready"));
     }
     out("  cells3: cells loaded by the distance to their content\n");
+    // a radius over the whole world and far beyond it: every cell, at once (the squares within it are a hundred thousand million)
+    let (pack, _) = world("alles", 35);
+    let p = StreamParams { load_radius: 5.0e6, unload_radius: 6.0e6, requests_per_update: 64, shows_per_update: 64, show_triangles: u64::MAX };
+    let mut s = Streamer::new(&pack, &format!("{DIR}alles"), p, Loading::Frames { budget_us: u64::MAX });
+    let t0 = plat::time_us();
+    for _ in 0..4 {
+        let _ = s.update(&[Vec3::new(40.0, 0.0, 40.0)]);
+    }
+    c.check(s.live().len() == pack.cells.len() && s.ready_around(Vec3::ZERO, 5.0e6), || format!("a radius over everything: {} of {} cells live", s.live().len(), pack.cells.len()));
+    c.check(plat::time_us() - t0 < 2_000_000, || format!("a radius over everything took {} ms", (plat::time_us() - t0) / 1000));
 }
 
 /// a world of 5 x 5 random cells of 32 m (seed `seed`) as mem://.../NAME -> the pack and the cells' files

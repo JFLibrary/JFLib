@@ -130,9 +130,18 @@ fn bake(dir: &str, args: &[String]) -> Result<(), String> {
     let read = |f: &str| plat::read_file(f).ok_or_else(|| format!("kann {f} nicht lesen"));
     let geo = |f: &str| Geo::decode(&read(f)?).map_err(|e| format!("{f}: {e}"));
     let o = options(args)?;
-    let g = geo(arg(args, "--geo").ok_or("--geo DATEI fehlt")?)?;
+    let mut g = geo(arg(args, "--geo").ok_or("--geo DATEI fehlt")?)?;
+    // ((foundation round, S35) near pieces: two materials' surfaces in one plane a step apart, as the levels of detail needed it)
+    let beweglich = |p: &[[f32; 3]]| o.merge.is_some_and(|m| m.kept(&p.iter().map(|q| q.map(|x| x as f64)).collect::<Vec<_>>()));
+    let ebenen = o.piece.map(|_| crate::umgebung::trennen_geo(&mut g, &beweglich));
     let liste = read(arg(args, "--texturliste").ok_or("--texturliste DATEI fehlt")?)?;
     let texturen = texturliste(&String::from_utf8(liste).map_err(|_| "--texturliste: kein UTF-8")?)?;
+    // ((S35) and nothing in them that nobody sees)
+    let gesehen = o.piece.map(|_| {
+        let t = plat::time_us();
+        let durch: Vec<bool> = g.materials.iter().map(|m| m.alpha < 1.0 || texturen.iter().any(|t| t.1.spec == m.texture && t.1.cutout)).collect();
+        (crate::verborgen::weglassen(&mut g, &durch, &beweglich), plat::time_us() - t)
+    });
     let context: Vec<(Vec<[f32; 3]>, Vec<u32>)> = match arg(args, "--geo-umgebung") {
         Some(f) => geo(f)?.parts.into_iter().map(|p| (p.positions, p.indices)).collect(),
         None => Vec::new(),
@@ -170,6 +179,12 @@ fn bake(dir: &str, args: &[String]) -> Result<(), String> {
     // (last: a piece without its pack is not finished)
     write_whole(&format!("{dir}/teil.pack"), &b.pack.encode())?;
     out(&s);
+    if let Some(((a, b), us)) = gesehen {
+        out(&format!("  {} von {a} Dreiecken sieht niemand ({:.1} s)\n", a - b, us as f64 / 1e6));
+    }
+    if let Some(e) = ebenen {
+        out(&format!("  Flächen zweier Materialien in einer Ebene: {} Paare, {:.1} m²; {} Flächen {:.0} mm davor gesetzt\n", e.paare, e.flaeche, e.gehoben, crate::umgebung::HUB * 1000.0));
+    }
     out(&format!("  gelesen in {:.1} s, gebacken in {:.1} s, zusammen {:.1} s\n", read_us as f64 / 1e6, b.report.total_us as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6));
     Ok(())
 }

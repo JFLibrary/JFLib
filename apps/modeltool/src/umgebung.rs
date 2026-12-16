@@ -251,7 +251,8 @@ pub fn trennen(data: &mut CellData, u: &Arc<Umgebung>) -> Getrennt {
     // ---- the faces' points out of the plane
     let mut weg: BTreeMap<usize, BTreeMap<u32, Vec3>> = BTreeMap::new();
     for (s, unter) in &ueber {
-        let Some(w) = wo.iter().position(|x| s.0 >= x.1 && s.0 < x.1 + x.2.len() as u32) else { continue };
+        // (the last whose pieces begin at or before this one)
+        let Some(w) = wo.partition_point(|x| x.1 <= s.0).checked_sub(1).filter(|&w| s.0 < wo[w].1 + wo[w].2.len() as u32) else { continue };
         let (_, erste, teile, m) = &wo[w];
         let hub = HUB * rang.get(s).copied().unwrap_or(1) as f64;
         // (each plane of the face once, each point of it once)
@@ -283,6 +284,26 @@ pub fn trennen(data: &mut CellData, u: &Arc<Umgebung>) -> Getrennt {
         }
     }
     out
+}
+
+/// (GAME2 foundation round, S35) the same for what a script built, before it is cut into pieces (a house's plinth may lie in another
+/// piece than its wall): the parts' points move.  The parts `nicht` names stay (a door's leaves, which a game turns)
+pub fn trennen_geo(geo: &mut crate::geodatei::Geo, nicht: &dyn Fn(&[[f32; 3]]) -> bool) -> Getrennt {
+    let mut data = CellData::new(game::cells::CellId::new(0, 0), 1.0);
+    let mut welche = Vec::new();
+    for (k, p) in geo.parts.iter().enumerate().filter(|(_, p)| !p.indices.is_empty() && !nicht(&p.positions)) {
+        welche.push(k);
+        data.instances.push(CellInstance { mesh: data.meshes.len() as u32, material: p.material, pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], scale: [1.0; 3] });
+        data.meshes.push(game::cellfile::CellMesh { positions: p.positions.clone(), normals: p.normals.clone(), uvs: p.uvs.clone(), indices: p.indices.clone() });
+    }
+    let u = Arc::new(Umgebung::new(&data));
+    let g = trennen(&mut data, &u);
+    if g.gehoben > 0 {
+        for (k, m) in welche.into_iter().zip(data.meshes) {
+            geo.parts[k].positions = m.positions;
+        }
+    }
+    g
 }
 
 /// a node of Umgebung's tree: its box; a leaf's first entry in `order` and count, else count 0, the first child and the second

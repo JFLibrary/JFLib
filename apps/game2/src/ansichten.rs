@@ -73,7 +73,9 @@ pub fn unterschied(a: &[u8], b: &[u8]) -> (usize, usize, f64, Vec<u8>) {
 
 fn lesen(pfad: &str) -> Option<(Vec<u8>, usize, usize)> {
     let s = img_png::decode_pargb(&plat::read_file(pfad)?)?;
-    Some((s.px.iter().flat_map(|p| [(p >> 16) as u8, (p >> 8) as u8, *p as u8, 255]).collect(), s.w as usize, s.h as usize))
+    // (rows of b g r a)
+    let (w, h, zeile) = (s.w as usize, s.h as usize, s.stride as usize);
+    Some(((0..h).flat_map(|y| s.px[y * zeile..y * zeile + 4 * w].chunks_exact(4)).flat_map(|p| [p[2], p[1], p[0], 255]).collect(), w, h))
 }
 
 fn laufen(dir: &str) -> Result<(), String> {

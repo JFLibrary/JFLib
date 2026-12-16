@@ -59,9 +59,17 @@ pub struct Welt {
     pub auto: Arc<gltf::Document>,
 }
 
-fn glb(path: &str) -> Result<Arc<gltf::Document>, String> {
-    let b = plat::read_file(path).ok_or_else(|| format!("{path} fehlt"))?;
-    gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).map(Arc::new).map_err(|e| format!("{path}: {e:?}"))
+/// a model of the bake; `bilder`: its pictures decoded (until S35 always: half a gigabyte of texels for four models)
+fn glb(ordner: &str, bilder: bool) -> Result<Arc<gltf::Document>, String> {
+    let path = format!("{ordner}/model.glb");
+    let b = plat::read_file(&path).ok_or_else(|| format!("{path} fehlt"))?;
+    let l = &gltf::Limits::DEFAULT;
+    if bilder { gltf::load(&b, &mut |_| None, l) } else { gltf::load_without_images(&b, &mut |_| None, l) }.map(Arc::new).map_err(|e| format!("{path}: {e:?}"))
+}
+
+/// the pictures of the model in `ordner` lie beside it as textures for the GPU (welt.py since S35; modeltool --glb-bilder)
+fn hat_bilder(ordner: &str) -> bool {
+    plat::file_exists(&format!("{ordner}/bilder/liste.txt")) == 1
 }
 
 impl Welt {
@@ -72,16 +80,37 @@ impl Welt {
             Pack::decode(&b).map_err(|e| format!("{p}: {e:?}"))
         };
         let (nah, fern, koll) = (pack("nah")?, pack("fern")?, pack("koll")?);
-        Ok(Welt { dir: String::from(dir), nah, fern, koll, werkstatt: glb(&format!("{dir}/werkstatt/model.glb"))?, figur: glb(&format!("{dir}/figur/model.glb"))?, auto: glb(&format!("{dir}/auto/model.glb"))? })
+        let modell = |n: &str| {
+            let o = format!("{dir}/{n}");
+            glb(&o, !hat_bilder(&o))
+        };
+        Ok(Welt { dir: String::from(dir), nah, fern, koll, werkstatt: modell("werkstatt")?, figur: modell("figur")?, auto: modell("auto")? })
     }
 
     /// (wave 5) a further model of the game by its name in content/modelle.txt; None: this world was baked without it
     pub fn modell(&self, name: &str) -> Result<Option<Arc<gltf::Document>>, String> {
-        let p = format!("{}/modelle/{name}/model.glb", self.dir);
-        if plat::file_exists(&p) != 1 {
+        self.modell_mit(name, true)
+    }
+
+    /// (S35) the same without its pictures where they lie beside it as textures (`bild` gives those): at once, and nothing of them
+    /// stays in memory
+    pub fn modell_ohne_bilder(&self, name: &str) -> Result<Option<Arc<gltf::Document>>, String> {
+        self.modell_mit(name, !hat_bilder(&format!("{}/modelle/{name}", self.dir)))
+    }
+
+    fn modell_mit(&self, name: &str, bilder: bool) -> Result<Option<Arc<gltf::Document>>, String> {
+        let o = format!("{}/modelle/{name}", self.dir);
+        if plat::file_exists(&format!("{o}/model.glb")) != 1 {
             return Ok(None);
         }
-        glb(&p).map(Some)
+        glb(&o, bilder).map(Some)
+    }
+
+    /// (S35) picture `k` of a model ("werkstatt", "figur", "auto", "modelle/NAME") as a texture for the GPU, as a colour or as data
+    /// (normals, roughness): for render3d::gltf::upload_with.  None: not baked so
+    pub fn bild(&self, modell: &str, k: usize, farbe: bool) -> Option<render3d::ktx2::Ktx2> {
+        let b = plat::read_file(&format!("{}/{modell}/bilder/{k}_{}.ktx2", self.dir, if farbe { "farbe" } else { "daten" }))?;
+        render3d::ktx2::Ktx2::read(&b).ok()
     }
 
     /// the folder of one of its worlds for lib/game's Streamer: "nah", "fern", "koll"

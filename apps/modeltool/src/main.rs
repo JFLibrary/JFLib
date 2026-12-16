@@ -95,11 +95,15 @@ mod zellstufe;
 #[cfg(not(target_arch = "wasm32"))]
 mod fern;
 #[cfg(not(target_arch = "wasm32"))]
+mod glbbilder;
+#[cfg(not(target_arch = "wasm32"))]
 mod huelle;
 #[cfg(not(target_arch = "wasm32"))]
 mod kollision;
 #[cfg(not(target_arch = "wasm32"))]
 mod strahl;
+#[cfg(not(target_arch = "wasm32"))]
+mod verborgen;
 mod host;
 mod json;
 #[cfg(not(target_arch = "wasm32"))]
@@ -594,6 +598,11 @@ fn run_main() -> i32 {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = value("--kollteil") {
         return kollision::command(&dir, &args);
+    }
+    // (S35) a model's pictures as textures for the GPU
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--glb-bilder") {
+        return glbbilder::command(&dir, &args);
     }
     // (game 2 after wave 4, S16) a build with the check for bare walls (walls.rs)
     #[cfg(not(target_arch = "wasm32"))]

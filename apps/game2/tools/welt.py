@@ -33,7 +33,8 @@ or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a juncti
                  The quarter is apps/game2/content/stadt/markt.jfs (the market of GameCAD's plan with its houses, the town hall,
                  the style sample at its corner, the ground of the four blocks it touches); the town the 72 blocks of
                  content/stadt/stadt_zellen.py's list, rows from north to south, west to east
-  werkstatt/     the workshop's furniture (apps/game2/content/spiel/werkstatt.jfs) as model.glb with its textures
+  werkstatt/     the workshop's furniture (apps/game2/content/spiel/werkstatt.jfs) as model.glb with its textures, and (S35) these as
+                 bilder/N_farbe.ktx2, N_daten.ktx2 (modeltool --glb-bilder): what the game puts on the GPU; so with every model
   figur/         the style sample's figure in its rest pose with its skin (figur.jfs --param pose=ruhe)
   auto/          the style sample's car (auto.jfs)
   modelle/NAME/  (wave 5) every further model of the game, one line each in apps/game2/content/modelle.txt: vehicles, people,
@@ -157,7 +158,7 @@ def druck(out):
     return "".join(f"druck {l}\n" for l in out.splitlines())
 
 
-STUFEN = ("skript", "textur", "zelle", "fern", "koll", "glb")
+STUFEN = ("skript", "textur", "zelle", "fern", "koll", "bilder", "glb")
 
 
 def kennungen(exe):
@@ -314,7 +315,12 @@ class Backen:
             for p in params:
                 a += ["--param", p]
             return a, lambda out: (self.module(d), {".glb": d / "glb"})
-        return Path(f"{self.stufe('glb', lauf, f'glb {name}', machen)[1]}.glb")
+        d = Path(f"{self.stufe('glb', lauf, f'glb {name}', machen)[1]}.glb")
+        # ((S35) its pictures as textures that go onto the GPU as they are)
+        glb = d / "model.glb"
+        lauf = kurz("bilder", self.kennung["bilder"], hashlib.sha256(glb.read_bytes()).hexdigest(), self.bc7)
+        b = self.stufe("bilder", lauf, f"bilder {name}", lambda a: (["--glb-bilder", a / "bilder", "--glb", glb, "--bc7", self.bc7], lambda out: ("bilder 1\n", {".bilder": a / "bilder"})))[1]
+        return d, Path(f"{b}.bilder")
 
     def lage(self):
         """content/spiel/lage.jfs: orte.jfs must have the workshop's frame in the town (it stops with the lines that belong
@@ -623,7 +629,7 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
     # ---- the world (a welt.txt says that the rest is whole: gone before anything changes, written last).  Always put together, also
     # when the pieces are the ones of last time (the stamp): every file there is compared with what it should be, so one that was
     # changed, lost or left behind since is put right
-    stempel = kurz("welt 2", *namen, *[v.rel(t[w][0]) for t in teile for w in WELTEN if w in t], *[v.rel(g) for g in glbs], *anker)
+    stempel = kurz("welt 2", *namen, *[v.rel(t[w][0]) for t in teile for w in WELTEN if w in t], *[v.rel(p) for g in glbs for p in g], *anker)
     manifest = out / "welt.txt"
     dieselbe = manifest.exists() and f"stempel {stempel}" in manifest.read_text(encoding="utf-8").splitlines()
     out.mkdir(parents=True, exist_ok=True)
@@ -660,13 +666,14 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
             shutil.rmtree(p)
     if (out / "modelle").is_dir() and not any((out / "modelle").iterdir()):
         (out / "modelle").rmdir()
-    for (n, _, _), g in zip(glb, glbs):
+    for (n, _, _), (g, bilder) in zip(glb, glbs):
         data = (g / "model.glb").read_bytes()
-        ziel = out / n / "model.glb"
-        if not ziel.exists() or ziel.read_bytes() != data:
+        soll = {"model.glb": data, **{f"bilder/{p.name}": p.read_bytes() for p in sorted(bilder.iterdir())}}
+        if any(not (out / n / k).exists() or (out / n / k).read_bytes() != x for k, x in soll.items()):
             dieselbe = False
             shutil.rmtree(out / n, ignore_errors=True)
             shutil.copytree(g, out / n)
+            shutil.copytree(bilder, out / n / "bilder")
         zeile.append(f"{n}/model.glb {len(data)} {hashlib.sha256(data).hexdigest()}")
     lines = [f"# die Welt von Spiel 2, gebacken von apps/game2/tools/welt.py ({' '.join(namen)})", summe] + zeile + anker + [f"stempel {stempel}"]
     neu = out / "welt.txt.neu"
@@ -678,7 +685,7 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
         print(f"{out}: nichts geändert")
     frei = v.aufraeumen(int(float(arg("--vorrat-grenze", "20")) * 1e9))
     was = []
-    for st in ("auftraege", "skript", "textur", "fern", "koll", "zelle", "glb", "lage"):
+    for st in ("auftraege", "skript", "textur", "fern", "koll", "zelle", "glb", "bilder", "lage"):
         g = b.gelaufen.get(st, [])
         if g or b.gefunden.get(st):
             was.append(f"{st} {len(g)} gelaufen ({sum(x[1] for x in g):.0f} s, CPU {sum(x[2] for x in g):.0f} s), {b.gefunden.get(st, 0)} aus dem Vorrat")

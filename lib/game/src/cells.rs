@@ -423,7 +423,10 @@ impl Streamer {
 
     /// the listed cells within r of p
     fn around(&self, p: Vec3, r: f64) -> Vec<CellId> {
-        if self.by_content {
+        // (a radius over a whole world, where everything is to be there: the squares in it may be millions, the listed cells are few;
+        // both ways give the same cells in the same order)
+        let side = 2.0 * r / self.grid.size() + 1.0;
+        if self.by_content || (r >= 0.0 && p.is_finite() && side * side > self.listed.len() as f64) {
             self.listed.keys().copied().filter(|&id| self.distance_sq(id, p) <= r * r).collect()
         } else {
             self.grid.cells_within(p, r).into_iter().filter(|id| self.listed.contains_key(id)).collect()

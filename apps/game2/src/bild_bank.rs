@@ -172,16 +172,28 @@ const TEXEL: u32 = 512;
 impl Teile {
     /// the bench's things of the baked world (None: baked without them)
     pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt) -> Result<Option<Teile>, String> {
-        let Some(doc) = welt.modell("geraete")? else { return Ok(None) };
+        let Some(doc) = welt.modell_ohne_bilder("geraete")? else { return Ok(None) };
         let daten = Arc::new(Daten::eingebaut()?);
         let e = |x: gpu::GpuError| format!("geraete: {x}");
         // the materials: the textures smaller, the normals and the roughness only for wood and brass
         let mut stoffe = Vec::new();
         for m in &doc.materials {
             let mut tex = |t: &Option<gltf::TextureRef>, srgb: bool| -> Result<Option<TextureRef>, String> {
-                let Some(img) = t.as_ref().and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i)).filter(|i| i.width > 0) else { return Ok(None) };
-                let (w, h, v) = kleiner(img.width, img.height, &img.rgba, TEXEL);
-                let id = r.add_texture(&TextureData { width: w, height: h, rgba: &v, srgb, nearest: false }).map_err(e)?;
+                let Some((k, img)) = t.as_ref().and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i).map(|b| (i, b))).filter(|(_, b)| b.width > 0) else { return Ok(None) };
+                let id = match welt.bild("modelle/geraete", k, srgb) {
+                    // ((S35) baked for the GPU: without its largest levels)
+                    Some(mut b) => {
+                        while b.size > TEXEL && b.levels.len() > 1 {
+                            b.levels.remove(0);
+                            b.size /= 2;
+                        }
+                        b.with_levels(|l| r.add_texture_levels(l)).map_err(e)?
+                    }
+                    None => {
+                        let (w, h, v) = kleiner(img.width, img.height, &img.rgba, TEXEL);
+                        r.add_texture(&TextureData { width: w, height: h, rgba: &v, srgb, nearest: false }).map_err(e)?
+                    }
+                };
                 Ok(Some(TextureRef { texture: id, sampling: render3d::Sampling::LINEAR }))
             };
             let mut mat = Material::color(1.0, 1.0, 1.0);

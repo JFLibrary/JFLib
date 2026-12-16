@@ -67,6 +67,12 @@ fn sampling(s: &g::Sampler) -> Sampling {
 
 /// the document's meshes, textures, materials, and the instances of `scene` (None: the document's)
 pub fn upload(r: &mut Renderer, doc: &g::Document, scene: Option<usize>) -> Result<Imported> {
+    upload_with(r, doc, scene, &mut |_, _| None)
+}
+
+/// (GAME2 foundation round, S35) as `upload`, with textures from elsewhere: `textures` is asked for each (image, sRGB) a material takes
+/// and gives its levels ready for the GPU (a KTX2 file baked beside the model); None: the document's own image
+pub fn upload_with(r: &mut Renderer, doc: &g::Document, scene: Option<usize>, textures: &mut dyn FnMut(usize, bool) -> Option<crate::ktx2::Ktx2>) -> Result<Imported> {
     let mut out = Imported::default();
     let note = |out: &mut Imported, s: String| {
         if !out.notes.contains(&s) {
@@ -96,7 +102,10 @@ pub fn upload(r: &mut Renderer, doc: &g::Document, scene: Option<usize>) -> Resu
         let id = match uploaded.get(&(image.0, srgb, nearest)) {
             Some(id) => *id,
             None => {
-                let id = r.add_texture(&TextureData { width: image.1.width, height: image.1.height, rgba: &image.1.rgba, srgb, nearest })?;
+                let id = match textures(image.0, srgb).filter(|k| k.srgb == srgb) {
+                    Some(k) => k.with_levels(|l| r.add_texture_levels(l))?,
+                    None => r.add_texture(&TextureData { width: image.1.width, height: image.1.height, rgba: &image.1.rgba, srgb, nearest })?,
+                };
                 uploaded.insert((image.0, srgb, nearest), id);
                 out.textures += 1;
                 id

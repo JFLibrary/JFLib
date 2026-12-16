@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [win_audio.rs (Windows)](#platwin_audiors-windows) · [linux_audio.rs (Linux)](#platlinux_audiors-linux) · [screen.rs](#platscreenrs) · [hotkey.rs](#plathotkeyrs) · [present_copy.rs](#platpresent_copyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [fuzz.rs](#platfuzzrs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [win_audio.rs (Windows)](#platwin_audiors-windows) · [linux_audio.rs (Linux)](#platlinux_audiors-linux) · [screen.rs](#platscreenrs) · [fine.rs](#platfiners) · [hotkey.rs](#plathotkeyrs) · [present_copy.rs](#platpresent_copyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [fuzz.rs](#platfuzzrs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -129,7 +129,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
   <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cellfile/compact.rs](#gamesrccellfilecompactrs) · [src/cellgrid.rs](#gamesrccellgridrs) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs) · [src/worldstate.rs](#gamesrcworldstaters)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
-  <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
+  <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/horizon.rs](#game_render3dsrchorizonrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
   <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/bvh.rs](#geomsrcbvhrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs) · [src/simplify.rs](#geomsrcsimplifyrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
@@ -23115,6 +23115,16 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 - **`struct MaterialId(pub u32)`**
   a material of a Renderer.  (G7f) As MeshId: a place and how often it was used before (Renderer::remove_material)
 
+- **`struct MeshViews`**
+  (GAME2 foundation round, S35) in which views of a scene a mesh's instances are drawn (Renderer::set_mesh_views): the camera's, and
+  as a caster of the sun's shadow each cascade's, the nearest first
+  - `camera: bool`
+  - `cascades: [bool; CASCADES_MAX]`
+
+**`impl MeshViews`**
+
+- **`const ALL: MeshViews = MeshViews { camera: true, cascades: [true; CASCADES_MAX] }`**
+
 - **`enum AlphaClass`**
   how a material's alpha is drawn, and so the lists and pipelines its instances take (docs/RENDER3D.md "Listen je
   Alpha-Modus"; Material::alpha_class, MaterialDesc::alpha_class)
@@ -23264,6 +23274,11 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   grows to hold every level (cull_sphere).  Scenes send the mesh's instances again with their next frame ((GAME2 before
   wave 5, S32) until then every instance they had).  Invalid for meshes the renderer does not have and thresholds not
   finite, not above 0 or not falling
+- **`fn set_mesh_views(&mut self, mesh: MeshId, v: MeshViews) -> Result<()>`**
+  (GAME2 foundation round, S35) in which views of its scenes a mesh's instances are drawn (MeshViews::ALL unless set; a new mesh
+  has all).  A scene takes it with its next prepare.  Invalid for a mesh the renderer does not have
+- **`fn mesh_views(&self, mesh: MeshId) -> MeshViews`**
+  (S35) in which views a mesh's instances are drawn
 - **`fn lods(&self, mesh: MeshId) -> &[Lod]`**
   (G5d) a mesh's detail levels (empty: none)
 - **`fn cull_sphere(&self, mesh: MeshId) -> Option<([f64; 3], f64)>`**
@@ -23295,6 +23310,8 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   live textures
 - **`fn texture_bytes(&self) -> u64`**
   bytes of GPU memory the texture arrays take
+- **`fn texture_classes(&self) -> Vec<(u32, bool, u32, u32, u64)>`**
+  (GAME2 foundation round, S35) the texture arrays there are: (texels a side, sRGB, layers in use, layers, bytes)
 - **`fn texture_array(&self, class: u32, srgb: bool) -> Option<&Texture>`**
   (tests) the array of a size class and colour space (layers: TextureInfo::layer), None without a texture
 - **`fn add_material(&mut self, m: &Material) -> Result<MaterialId>`**
@@ -34205,6 +34222,24 @@ before CGWindowListCreateImage), which need the user's screen recording right fo
 
 - **`fn shot_pixel(s: &Shot, x: i32, y: i32) -> Option<u32>`**
   the pixel 0xRRGGBB at x, y of a shot's B, G, R, x rows (None outside)
+
+### `plat/fine.rs`
+
+Source: [`lib/plat/fine.rs`](../lib/plat/fine.rs)
+
+```text
+fine -- (GAME2 foundation round, S35) waits as short as they are asked for
+
+  fine_timers(true)    the system's timer at its finest for this process, until fine_timers(false): a wait of 4 ms (an event loop's
+                       timeout, ui.timer, sleep_ms) takes 4 to 5 ms.  On Windows waits otherwise end with the clock's tick, up
+                       to 15.6 ms late, too coarse to pace a game's pictures (timeBeginPeriod; calls nest, and the process's
+                       end undoes it).  Elsewhere waits are that fine anyway: nothing happens
+
+For a program that paces pictures while it does: a finer clock wakes the processor more often.
+```
+
+- **`fn fine_timers(on: bool) -> bool`**
+  the finest waits for this process, or back to the system's (see the module header) -> whether the system took it
 
 ### `plat/hotkey.rs`
 
@@ -84626,6 +84661,8 @@ him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und 
                      again while the old ones stay; take_swapped() gives the ones whose new data has come, for the caller to
                      put in the place of the old (CellColliders::swap, CellScene::swap), take_swap_failures() the ones whose
                      new file could not be read: the old cell stays
+  (GAME2 foundation round, S35) Streamer::set_distance_by_content(true): a cell is as far as what is in it (the pack's bounds), not
+                     as its square: for cells whose content reaches beyond it, or small ones that hold a long street
 
 Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
 f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
@@ -84749,6 +84786,12 @@ ORIGIN_STEP: f64 = 512.0
 - **`fn new(pack: &Pack, base: &str, params: StreamParams, mode: Loading) -> Streamer`**
   the cells of `pack`, whose files lie in `base` (a folder of the VFS: app://, data://, mem://, a path; cells/X_Z.cell
   beside the pack), decoded as `mode` says
+- **`fn set_distance_by_content(&mut self, on: bool)`**
+  (GAME2 foundation round, S35) how far a cell is: false, the default, the distance to its square; true, the distance to the box
+  around what is in it (PackCell::bounds, horizontally; an empty cell: its square).  A cell that owns whole parts by their
+  middles reaches beyond its square (a street of 100 m in a piece of 32): by its square it would come too late
+- **`fn distance_sq(&self, id: CellId, p: Vec3) -> f64`**
+  the squared horizontal distance from a point to a cell the pack lists (set_distance_by_content)
 - **`fn set_state(&mut self, state: &WorldState)`**
   (GAME2 before wave 5, S33) the files this pack's cells have: a file that is another one (a bake is writing the world anew)
   is refused as one that cannot be read, so no cell with the numbers of another pack comes in (with set_retry_failed it
@@ -88661,6 +88704,8 @@ instances of a render3d scene, only what changed is written, the scene's origin 
                      instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs); (GAME2 wave
                      4b) the cells' levels of detail (CellLods, set_lods), a byte budget for textures per update, the
                      texture arrays' room made before streaming (reserve_textures)
+  (GAME2 foundation round, S35) Horizon   near cells around the eye and the stand-ins of everything else, each taking the other's
+                     place unseen (horizon.rs)
 
 Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -88786,6 +88831,10 @@ origin from lib/game's Origin (docs/GAMECORE.md "Zellen und Nachladen")
                       &cell) for each of Streamer::take_swapped(): the old cell stays in the scene until the new one's
                       textures, levels and meshes are up, then one takes the other's place in one update
 
+  (GAME2 foundation round, S35) near cells and far stand-ins (horizon.rs): cs.set_hold(true): a cell whose textures and meshes are up
+                      waits for let_in before it goes into the scene (complete() lists those); cs.set_out(id, k, true, ..): one
+                      instance of a shown cell out of the scene and back, its mesh stays up
+
 A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
 pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
 ```
@@ -88863,6 +88912,27 @@ TEXTURES_PER_UPDATE: u32 = 4
   the meshes of the cells in the scene.  false, the default: both stay in memory as long as a cell needs them (wave
   3a's way: a new device puts everything up again from memory).  In game 2's whole town the files and meshes were about
   half of 4.3 GB
+- **`fn set_hold(&mut self, on: bool)`**
+  (GAME2 foundation round, S35) true: a cell that is not in the scene yet waits, once its textures and meshes are up, until let_in
+  names it (a game that shows something else in its place picks the moment: horizon.rs); false, the default: it goes into the
+  scene with the update that has all of it up.  A cell that takes an old one's place (swap) never waits
+- **`fn complete(&self) -> Vec<CellId>`**
+  (S35) the cells that wait for let_in, everything of them up
+- **`fn let_in(&mut self, id: CellId)`**
+  (S35) a cell may go into the scene: with the next update, or the one that has all of it up
+- **`fn set_out(&mut self, id: CellId, k: u32, out: bool, s: &mut Scene) -> Result<bool>`**
+  (S35) instance `k` (in the order of the cell's file) of a shown cell out of the scene (`out`) or back in; its mesh and
+  material stay on the renderer.  instances() keeps the id of one that is out: it is not in the scene until it is back, and has
+  another id then.  -> whether something changed
+- **`fn set_role(&mut self, id: CellId, k: u32, by: [f64; 3], views: MeshViews, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  (S35) instance `k` of a shown cell moved by `by` metres from its place (0: back to it), and in which views its mesh is drawn (the
+  mesh's: every instance of it, Renderer::set_mesh_views): a stand-in that casts the shadow of what it stands for stands a little
+  away from the sun and is in no camera's picture.  Nothing for one that is out (set_out)
+- **`fn set_views(&self, id: CellId, views: MeshViews, r: &mut Renderer) -> Result<()>`**
+  (S35) in which views the meshes of a shown cell are drawn (Renderer::set_mesh_views)
+- **`fn placing(&self, id: CellId) -> Option<u64>`**
+  (S35) a number that is another one each time a cell goes into the scene, also when its new data takes the old one's place
+  (swap): whoever keeps something about its instances knows when it is out of date.  None: not in the scene
 - **`fn release_meshes(&mut self, streamer: &mut Streamer) -> u64`**
   (S31) with set_free_uploaded: the CPU copy of the meshes of every cell in the scene that still has it is freed in the
   streamer (Streamer::release_meshes: on its worker when it drops off its thread; the collision stays) -> the bytes
@@ -88952,6 +89022,68 @@ TEXTURES_PER_UPDATE: u32 = 4
 
 - **`fn follow(origin: &Origin, scene: &mut Scene) -> bool`**
   the scene's origin where lib/game's Origin is -> it moved (Scene::set_origin uploads every instance once)
+
+### `game_render3d/src/horizon.rs`
+
+Source: [`lib/game_render3d/src/horizon.rs`](../lib/game_render3d/src/horizon.rs)
+
+```text
+horizon -- (GAME2 foundation round, S35) a streamed world near and far: full detail only in small cells around the eye, everything
+else as stand-ins that are all in memory at once, so nothing is ever missing at the horizon (docs/GAMECORE.md "Nah und fern")
+
+  the near cells   a world of small cells (cells.rs: a Streamer with a short radius, a CellScene), held back by the CellScene
+                   (set_hold) until this module lets them in
+  the far cells    a world of its own in larger cells (a whole multiple of the near ones' side), each holding one instance or a few
+                   per near cell, placed at that cell's corner relative to its own: which tells whose stand-in it is
+  Horizon::update  once a frame: what stands in for what; a near cell goes into the scene, and its stand-in out of it in the same
+                   frame, at a moment nobody sees it: while it is out of the camera's view, or once it is nearer than
+                   `at_once` metres (a cell that comes into reach 100 m away is let in when the eye turns away, at the
+                   latest 70 m away); a near cell that went has its stand-in back in the same frame
+
+  set_proxies      (a scene with three cascades or more) a stand-in whose near cell is in the scene does not go out of it: it leaves
+                   the camera's picture and casts the shadows of the near cell into the last, coarsest cascade, a few thousand
+                   triangles instead of a million, moved a little away from the sun (what lies behind its closed windows and
+                   under its smooth roofs must not stand in its shadow); the near cell casts into the others
+
+There is no cross-fade and no pattern of dots: the stand-ins are made so that from `at_once` metres on what they change is about
+a pixel, and the change is one frame's, a cell at a time.
+```
+
+- **`struct Eye`**
+  the camera as the horizon needs it
+  - `view: View`
+  - `half: f64` -- half the height of what it sees a metre away (the tangent of half the vertical field of view), width over height
+  - `aspect: f64`
+
+- **`struct HorizonStats`**
+  what an update did
+  - `unseen: u32` -- near cells let in: out of the view, or because they were near; near cells that wait for their moment
+  - `seen: u32`
+  - `waiting: u32`
+  - `back: u32` -- stand-ins that came back
+  - `standing: u32` -- instances of stand-ins in the scene now, out of it
+  - `out: u32`
+
+- **`struct Horizon`**
+  which stand-ins belong to which near cells, and who is in the scene (see the module header)
+
+**`impl Horizon`**
+
+- **`fn new(at_once: f64) -> Horizon`**
+  a near cell in view changes places with its stand-in once it is nearer than `at_once` metres
+- **`fn set_at_once(&mut self, metres: f64)`**
+- **`fn set_proxies(&mut self, p: Option<(usize, [f64; 3])>)`**
+  the stand-ins cast for their near cells into the last of `cascades` cascades, moved by `by` metres (away from the sun; 25 cm);
+  None: they go out of the scene and the near cells cast into every cascade.  Takes hold with the next `after`
+- **`fn stats(&self) -> HorizonStats`**
+- **`fn clear(&mut self)`**
+  (a new renderer or scene) nothing is known of the two CellScenes any more
+- **`fn before(&mut self, near: &mut CellScene, near_cells: &Streamer, far: &CellScene, far_cells: &Streamer, eye: &Eye, fast: bool)`**
+  Once a frame, after the events of both streamers and CellScene::update of the far cells, before that of the near ones (which
+  puts in what is let in here; then `after`).  `fast`: every near cell that is complete at once (a loading screen)
+- **`fn after(&mut self, near: &CellScene, far: &mut CellScene, r: &mut Renderer, s: &mut Scene) -> Result<HorizonStats>`**
+  After CellScene::update of the near cells, in the same frame: the stand-ins of those in the scene go out of it, those of the
+  ones that are not come back
 
 ### `game_render3d/src/figure.rs`
 

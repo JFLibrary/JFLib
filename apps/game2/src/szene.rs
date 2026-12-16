@@ -594,15 +594,18 @@ fn libm_pow(x: f32, y: f32) -> f32 {
 }
 
 /// a material of a glTF document as render3d::gltf::upload makes it (textures uploaded again), its base colour times `tint`
-fn material_getoent(r: &mut Renderer, doc: &gltf::Document, mi: usize, tint: [f32; 3]) -> gpu::Result<MaterialId> {
+fn material_getoent(r: &mut Renderer, doc: &gltf::Document, mi: usize, tint: [f32; 3], bild: &dyn Fn(usize, bool) -> Option<render3d::ktx2::Ktx2>) -> gpu::Result<MaterialId> {
     let m = &doc.materials[mi];
     let tex = |r: &mut Renderer, t: &Option<gltf::TextureRef>, srgb: bool| -> gpu::Result<Option<TextureRef>> {
         let Some(t) = t else { return Ok(None) };
-        let Some(img) = doc.textures.get(t.texture).and_then(|x| x.image).and_then(|i| doc.images.get(i)) else { return Ok(None) };
+        let Some((k, img)) = doc.textures.get(t.texture).and_then(|x| x.image).and_then(|i| doc.images.get(i).map(|b| (i, b))) else { return Ok(None) };
         if img.width == 0 {
             return Ok(None);
         }
-        let id = r.add_texture(&TextureData { width: img.width, height: img.height, rgba: &img.rgba, srgb, nearest: false })?;
+        let id = match bild(k, srgb) {
+            Some(b) => b.with_levels(|l| r.add_texture_levels(l))?,
+            None => r.add_texture(&TextureData { width: img.width, height: img.height, rgba: &img.rgba, srgb, nearest: false })?,
+        };
         // (modeltool's textures repeat, trilinear)
         Ok(Some(TextureRef { texture: id, sampling: render3d::Sampling::LINEAR }))
     };
@@ -913,7 +916,7 @@ impl Szene {
         }
         let stadt = Some(Bildstadt { nah, fern, horizont: Horizon::new(NAH_TAUSCH * nah_faktor()) });
         // the workshop's furniture where orte.jfs puts the house
-        let imp = render3d::gltf::upload(&mut r, &welt.werkstatt, None).map_err(|x| e("Werkstatt", x))?;
+        let imp = render3d::gltf::upload_with(&mut r, &welt.werkstatt, None, &mut |k, farbe| welt.bild("werkstatt", k, farbe)).map_err(|x| e("Werkstatt", x))?;
         let wi = w.iso();
         for inst in &imp.instances {
             let t = inst.transform;
@@ -923,7 +926,7 @@ impl Szene {
         }
         // the figure: its skin, the gait on its rig
         let fdoc = &welt.figur;
-        let fimp = render3d::gltf::upload(&mut r, fdoc, None).map_err(|x| e("Figur", x))?;
+        let fimp = render3d::gltf::upload_with(&mut r, fdoc, None, &mut |k, farbe| welt.bild("figur", k, farbe)).map_err(|x| e("Figur", x))?;
         let skins = render3d::gltf::upload_skins(&mut r, fdoc, &fimp, None).map_err(|x| e("Figur", x))?;
         let rig = Rig::from_skin(fdoc, 0).map_err(|x| format!("Figur: {x:?}"))?;
         let gang = Gang::neu(&self.gd, &rig.skeleton)?;
@@ -953,7 +956,7 @@ impl Szene {
             if let Some(wm) = weste {
                 let orig = [0x3d as f32 / 255.0, 0x3a as f32 / 255.0, 0x36 as f32 / 255.0];
                 let tint = [0, 1, 2].map(|k| (linear(p.weste[k]) / linear(orig[k])).clamp(0.0, 4.0));
-                let neu = material_getoent(&mut r, fdoc, wm, tint).map_err(|x| e("Weste", x))?;
+                let neu = material_getoent(&mut r, fdoc, wm, tint, &|k, farbe| welt.bild("figur", k, farbe)).map_err(|x| e("Weste", x))?;
                 let alt = fimp.materials.get(wm).copied();
                 for x in ps.iter_mut() {
                     if Some(x.material) == alt {
@@ -966,7 +969,7 @@ impl Szene {
         let figuren = Figuren { rig, gang, fahrer, spieler, leute };
         // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
         let adoc = &welt.auto;
-        let aimp = render3d::gltf::upload(&mut r, adoc, None).map_err(|x| e("Auto", x))?;
+        let aimp = render3d::gltf::upload_with(&mut r, adoc, None, &mut |k, farbe| welt.bild("auto", k, farbe)).map_err(|x| e("Auto", x))?;
         let dreh = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
         let koerper = auto_koerper();
         let mut auto = Vec::new();

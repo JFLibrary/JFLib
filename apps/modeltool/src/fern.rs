@@ -346,6 +346,24 @@ fn karten(nr: u32, stueck: u8, k: &Koerper, t: &Texel, material: u32) -> Vec<Kar
                 continue;
             }
             let (d, normalen): (Vec<[P; 3]>, Vec<[P; 3]>) = g.iter().map(|&i| (d[i], normalen[i])).unzip();
+            // (a strip up a gable fills little of an upright box: turned along the edge that gives the smallest one)
+            let (mut u, mut v, mut lo, mut bb, mut hh) = (u, v, lo, bb, hh);
+            let mut kanten: Vec<P> = d.iter().flat_map(|t| (0..3).map(|e| sub(t[(e + 1) % 3], t[e]))).collect();
+            kanten.sort_by(|a, b| laenge(*b).total_cmp(&laenge(*a)));
+            let aufrecht = bb * hh;
+            for k in kanten.iter().take(24) {
+                let a = eins(sub(*k, mal(m, punkt(*k, m))));
+                let b = kreuz(m, a);
+                let (mut l, mut h) = ([f32::INFINITY; 2], [f32::NEG_INFINITY; 2]);
+                for q in d.iter().flatten() {
+                    let q = [punkt(*q, a), punkt(*q, b)];
+                    (l, h) = ([l[0].min(q[0]), l[1].min(q[1])], [h[0].max(q[0]), h[1].max(q[1])]);
+                }
+                let (x, y) = (h[0] - l[0], h[1] - l[1]);
+                if a != [0.0; 3] && x * y < 0.75 * aufrecht && x * y < bb * hh - 1e-4 {
+                    (u, v, lo, bb, hh) = (a, b, l, x, y);
+                }
+            }
             // (a narrow strip, a kerb's side, a board's edge: one colour)
             if bb.min(hh) < 0.35 {
                 out.push(Karte { ecken: vec![[[0.0; 2]; 3]; d.len()], normalen, d, fleck: Some(material), ..leer.clone() });
@@ -354,7 +372,7 @@ fn karten(nr: u32, stueck: u8, k: &Koerper, t: &Texel, material: u32) -> Vec<Kar
             let platz = SEITE_MAX - 2 * RAND;
             let texel = (if m[1].abs() > 0.3 { t.dach } else { t.wand }).max(bb / (platz - 1) as f32).max(hh / (platz - 1) as f32);
             let weit = |x: f32| ((x / texel) as usize + 1).min(platz) + 2 * RAND;
-            out.push(Karte { d, ecken: g.iter().map(|&i| ecken[i]).collect(), normalen, n: m, u, v, von: lo, texel, b: weit(bb), h: weit(hh), ..leer.clone() });
+            out.push(Karte { ecken: d.iter().map(|t| t.map(|q| [punkt(q, u), punkt(q, v)])).collect(), d, normalen, n: m, u, v, von: lo, texel, b: weit(bb), h: weit(hh), ..leer.clone() });
         }
     }
     out

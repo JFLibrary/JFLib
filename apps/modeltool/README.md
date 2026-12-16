@@ -635,7 +635,7 @@ the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.
   texels, their crowns simplified, few and larger leaves. One instance per near piece and material, at the piece's corner: a game
   takes a piece's stand-in away when the near one is there. `--fern-bild` writes the atlas' first page and lists which kinds of parts
   take its texels and triangles.
-- **The collision** (`--kollteil`, `src/kollision.rs`): the shell with a foot's measures (3 cm; a door stays open, a window is
+- **The collision** (`--kollteil`, `src/kollision.rs`): the shell with a foot's measures (6 cm; a door stays open, a window is
   closed), no leaves, no branches above 2.3 m; the active edges as before, with the surroundings of `--geo-umgebung`. The parts
   wholly in a box of `--einzeln` are not in it (game 2's shop door: the game turns its leaves itself).
 - `--ausschnitt`: the `.geo` holds several blocks (the market quarter's script); only the parts whose middle lies in this one count.
