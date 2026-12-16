@@ -523,7 +523,12 @@ impl Spiel {
         }
         let tempo = self.sim.velocity(self.wagen.koerper).map_or(Vec3::ZERO, |v| v.0);
         let boden = Vec3::new(lage.pos.x, lage.pos.y - AUTO_HOCH, lage.pos.z);
-        hs.push(Hindernis { art: Art::Wagen, nr: 0, ort: boden, gier: gier_von_iso(&lage), halb: [AUTO_HALB.x, AUTO_HALB.z], tempo });
+        // (the parked one to the millimetre: after a load it settles anew, some thousandths of a millimetre beside where it stood, and
+        // whoever walks round it would go another way than without the save)
+        let steht = tempo.length() < 0.05;
+        let grob = |v: f64| if steht { (v * 1024.0) as i64 as f64 / 1024.0 } else { v };
+        let ort = Vec3::new(grob(boden.x), grob(boden.y), grob(boden.z));
+        hs.push(Hindernis { art: Art::Wagen, nr: 0, ort, gier: grob(gier_von_iso(&lage)), halb: [AUTO_HALB.x, AUTO_HALB.z], tempo: if steht { Vec3::ZERO } else { tempo } });
         hs.extend_from_slice(&l.sammlung.hindernisse);
         let absichten = core::mem::take(&mut l.sammlung.absichten);
         let u = Umfeld { takt: self.takt, fokus, figur, hindernisse: &hs, absichten: &absichten };

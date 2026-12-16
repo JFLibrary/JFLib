@@ -44,6 +44,9 @@ ENDE = 5.2            # the middle of the car this far from the ends of the rail
 # the roads
 BREIT = 0.85          # half the widest vehicle
 LANG = 2.2            # half the longest vehicle's wheel base and overhang (the check of the ground under it)
+PUFFER = 4.32         # half the tram car's length (bahn_masse.jfs)
+VORN, HINTEN = 2.10, 2.15  # a motor vehicle from its middle to its ends (verkehr.rs)
+LUFT_BAHN = 0.30      # over a junction: nearer than this to the tram's car a vehicle waits (in the lanes LUFT has to do)
 LUFT = 0.20           # between a vehicle and what stands beside it
 RAUS = 260.0          # a country road goes on this far beyond the built cells
 SCHRITT = 1.0         # the points of a way are at most so far apart in curves
@@ -122,6 +125,27 @@ def bei(p, S, s):
     d = ((b[0] - a[0]) / l, (b[1] - a[1]) / l)
     t = s - S[k]
     return [a[0] + d[0] * t, a[1] + d[1] * t], d
+
+
+def kasten(p, S, s, achse, hinten, vorn, halb):
+    """a vehicle whose middle is at s of a way, its axles `achse` before and behind it on the way: (middle, direction, ends, half width)"""
+    a, b = bei(p, S, s - achse)[0], bei(p, S, s + achse)[0]
+    l = math.dist(a, b)
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ((b[0] - a[0]) / l, (b[1] - a[1]) / l), hinten, vorn, halb
+
+
+def kasten_abstand(a, b):
+    """how near two of them are (0: they touch): points round the one to the other, and the other way round"""
+    best = 1e9
+    for (m, d, h, v, w), (n, e, h1, v1, w1) in ((a, b), (b, a)):
+        for k in range(7):
+            l = h + (v - h) * k / 6
+            for q in (-w, w):
+                x, z = m[0] + d[0] * l - d[1] * q - n[0], m[1] + d[1] * l + d[0] * q - n[1]
+                u, t = x * e[0] + z * e[1], abs(-x * e[1] + z * e[0]) - w1
+                u = max(h1 - u, u - v1)
+                best = min(best, math.hypot(max(u, 0.0), max(t, 0.0)))
+    return best
 
 
 def naechster(p, S, q):
@@ -312,19 +336,19 @@ class Knoten:
 PLAETZE = [
     {"name": "Marktplatz", "mitte": [-255.0, -10.0], "enden": [["Hohe Straße", [-319.0, -11.0]], ["Brückenstraße", [-191.5, -21.0]], ["Obertorstraße", [-271.0, -43.0]], ["Untertorstraße", [-243.0, 17.0]]],
      "wege": {
-         # eastwards south of the rails and the poles, westwards between the stop's sign and the fountain
+         # eastwards south of the rails and the poles, westwards between the stop, where people wait, and the fountain
          (0, 1): [[-306.0, -5.6], [-255.0, -10.0], [-212.0, -13.2]],
-         (1, 0): [[-207.0, -24.0], [-236.0, -23.2], [-262.0, -22.6], [-303.0, -17.6]],
+         (1, 0): [[-207.0, -24.0], [-236.0, -23.6], [-262.0, -23.2], [-303.0, -17.6]],
          (0, 2): [[-306.0, -5.8], [-292.0, -6.5], [-277.5, -16.0], [-271.2, -32.0]],
          (0, 3): [[-306.0, -5.6], [-262.0, -9.4], [-247.0, -2.0]],
-         (1, 2): [[-207.0, -24.0], [-240.0, -23.0], [-262.0, -21.8], [-268.4, -32.0]],
+         (1, 2): [[-207.0, -24.0], [-240.0, -23.6], [-262.0, -22.9], [-268.4, -32.0]],
          (1, 3): [[-207.0, -22.5], [-232.0, -14.0], [-243.0, 0.0]],
          (2, 0): [[-272.6, -35.0], [-279.0, -21.0], [-303.0, -17.0]],
          (2, 1): [[-272.4, -34.0], [-273.0, -20.0], [-258.0, -9.8], [-212.0, -13.2]],
          (2, 3): [[-272.4, -34.0], [-273.0, -20.0], [-258.0, -8.0], [-246.6, 2.0]],
-         (3, 0): [[-240.5, 4.0], [-247.0, -21.0], [-266.0, -22.2], [-303.0, -17.4]],
+         (3, 0): [[-240.5, 4.0], [-243.4, -14.0], [-246.4, -23.4], [-266.0, -22.8], [-303.0, -17.4]],
          (3, 1): [[-239.8, 4.0], [-232.0, -10.6], [-212.0, -13.2]],
-         (3, 2): [[-240.5, 4.0], [-246.0, -21.0], [-263.0, -22.6], [-268.6, -32.0]],
+         (3, 2): [[-240.5, 4.0], [-243.4, -14.0], [-246.4, -23.4], [-263.0, -22.9], [-268.6, -32.0]],
      }},
     {"name": "Bahnhofsplatz", "mitte": [-728.0, 7.5], "enden": [["Bahnhofstraße", [-700.0, 7.5]], ["Am Bahnhof", [-732.5, -35.0]], ["Am Bahnhof", [-732.5, 50.0]]],
      "wege": {
@@ -336,6 +360,8 @@ PLAETZE = [
          (2, 1): [[-730.6, 38.0], [-728.0, 8.0], [-730.6, -24.0]],
      }},
 ]
+# the player begins at the stop "Markt" (content/spiel/orte.jfs)
+START = [-254.0, -20.0]
 # an end of a street where vehicles turn round: the middle of the turn, its radius, the side
 WENDEN = {"Schloßstraße": {"ort": [360.0, -268.0], "punkte": [[368.0, -269.6], [379.0, -271.0], [386.0, -277.0], [382.0, -284.5], [374.5, -283.5], [368.0, -276.5], [364.4, -271.0], [361.8, -270.0]]}}
 TEMPO = {"main": 5.6, "side": 4.7, "country": 7.5}
@@ -507,6 +533,10 @@ def netz(plan, bahn):
     for h in plan["trams"][0]["stops"]:
         hindernisse.append((h["sign"], 0.1, "Haltestelle"))
     orte = (CONTENT / "spiel" / "orte.jfs").read_text(encoding="utf-8")
+    # (where people stand and wait, and where the player begins: room beside them, 0.65 m as the people keep it)
+    hindernisse.append((START, 0.85, "der Anfang des Spiels"))
+    for x in range(-259, -250):
+        hindernisse.append(([x, -18.8], 0.55, "wer an der Haltestelle Markt wartet"))
     for m in re.finditer(r'\{name: "(\w+)", ort: \[([-\d.]+), [-\d.]+, ([-\d.]+)\]', orte):
         hindernisse.append(([float(m.group(2)), float(m.group(3))], 0.6, m.group(1)))
     flaechen = [(g["kind"], g["rings"], (min(q[0] for r in g["rings"] for q in r), min(q[1] for r in g["rings"] for q in r),
@@ -641,23 +671,35 @@ def netz(plan, bahn):
                     wege[i]["kreuzt"].append(j)
                     wege[j]["kreuzt"].append(i)
     # where a way crosses the rails: [from, to] along the way, [from, to] along the line
+    # (the two as rectangles, the car's ends swing out in its bends: where they come nearer than LUFT_BAHN to each other.  The way's
+    # piece is from where the front of the longest motor vehicle comes to where its rear leaves, the line's without half the car)
     linie, SL = bahn["linie"], bahn["S"]
-    for x in spuren + wege:
+    wagen = [kasten(linie, SL, ENDE + k * 0.5, RADSTAND / 2, -PUFFER, PUFFER, BAHN_HALB) for k in range(int((SL[-1] - 2 * ENDE) / 0.5) + 1)]
+    for x, luft in [(s, LUFT) for s in spuren] + [(w, LUFT_BAHN) for w in wege]:
         p = x["p"]
         S = bogen(p)
         x["bahn"] = []
-        s, cur = 0.0, None
-        while s <= S[-1] + 0.1:
-            q = bei(p, S, min(s, S[-1]))[0]
+        # (a way's end lies on the next lane, and the vehicle with it)
+        rand = 1.0 if luft == LUFT_BAHN else 0.0
+        s, cur = -rand, None
+        while s <= S[-1] + rand:
+            q = bei(p, S, s)[0]
             d, t, _ = naechster(linie, SL, q)
-            if d < BAHN_HALB + BREIT + 0.25 and 0.0 < t < SL[-1]:
-                cur = [s, s, t, t] if cur is None else [cur[0], s, min(cur[2], t), max(cur[3], t)]
-            elif cur is not None:
+            stellen = []
+            if d < BAHN_HALB + HINTEN + 1.0:
+                f = kasten(p, S, s, 1.3, -HINTEN, VORN, 0.89)
+                k = int((t - ENDE) / 0.5)
+                stellen = [j for j in range(max(0, k - 18), min(len(wagen), k + 19)) if kasten_abstand(f, wagen[j]) < luft]
+            if stellen:
+                a, e = ENDE + stellen[0] * 0.5, ENDE + stellen[-1] * 0.5
+                cur = [s, s, a, e] if cur is None else [cur[0], s, min(cur[2], a), max(cur[3], e)]
+            elif cur is not None and s - cur[1] > 1.0:
                 x["bahn"].append(cur)
                 cur = None
             s += 0.25
         if cur is not None:
             x["bahn"].append(cur)
+        x["bahn"] = [[max(0.0, g[0] + VORN - 0.25), max(g[1] - HINTEN + 0.25, g[0] + VORN), g[2] + PUFFER, max(g[3] - PUFFER, g[2] + PUFFER + 0.1)] for g in x["bahn"]]
     for i, s in enumerate(spuren):
         if s["bahn"]:
             klagen.append(f"Spur {i} {s['strasse']}: streift die Bahn {s['bahn']}")

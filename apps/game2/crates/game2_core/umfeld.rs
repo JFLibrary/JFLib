@@ -18,6 +18,8 @@
 use alloc::vec::Vec;
 
 use physics::math::{sincos, sqrt};
+
+use crate::spiel::TAKTE;
 use physics::Vec3;
 
 /// within this distance of the focus a part of the town's life has bodies in the Simulation (the cells around the focus are
@@ -70,8 +72,18 @@ impl Hindernis {
 }
 
 /// how many points an Absicht has at most, how many seconds it looks ahead
-pub const PUNKTE: usize = 24;
-pub const VORAUS: f64 = 6.5;
+pub const PUNKTE: usize = 28;
+pub const VORAUS: f64 = 8.5;
+
+/// a little farther than it goes: nobody stands right before its nose then, or it would stop before him and not get there
+const DAVOR: f64 = 1.8;
+
+/// (one on wheels that people keep standing, for so many ticks) it waves them over: for ten of every 22 seconds it shows no way it
+/// wants to go.  They cross before it from both sides then, and what had locked up (one who wants out between those who wait for
+/// him) comes loose; after that it shows its way again and it is its turn
+pub fn winkt(gewartet: u32) -> bool {
+    gewartet % (22 * TAKTE) >= 12 * TAKTE
+}
 
 /// where something on wheels is about to go (see the module header)
 #[derive(Clone, Copy, Debug)]
@@ -90,6 +102,8 @@ pub struct Absicht {
     pub n: usize,
     /// how long it takes to pass a point
     pub dauer: f64,
+    /// it does not start before so many seconds (the tram at its stop)
+    pub verzug: f64,
     /// the circle around them
     pub mitte: [f64; 2],
     pub radius: f64,
@@ -108,27 +122,29 @@ pub struct Streifen {
 }
 
 impl Absicht {
+    /// its first points are its body, from the rear to this one at its front
+    pub const KOERPER: usize = 2;
+
     /// `frei`: how far its front may go until it has to stop for anything but people (INFINITY: nothing known); it pulls up from
     /// `tempo` with `anzug` to `hoch`, after `verzug` seconds; `ort`: the middle of its way so far ahead of its front
     #[allow(clippy::too_many_arguments)]
     pub fn neu(art: Art, nr: u32, halb: f64, lang: f64, tempo: f64, anzug: f64, hoch: f64, frei: f64, verzug: f64, ort: impl Fn(f64) -> [f64; 2]) -> Absicht {
-        let mut a = Absicht { art, nr, halb, lang, tempo, punkte: [[0.0; 3]; PUNKTE], n: 0, dauer: lang / tempo.max(1.3), mitte: ort(0.0), radius: 0.0 };
+        let mut a = Absicht { art, nr, halb, lang, tempo, punkte: [[0.0; 3]; PUNKTE], n: 0, dauer: lang / tempo.max(1.3), verzug, mitte: ort(0.0), radius: 0.0 };
         let hoch = hoch.max(tempo);
         let bis_hoch = (hoch * hoch - tempo * tempo) / (2.0 * anzug);
         let zeit = |d: f64| verzug + if d < bis_hoch { (sqrt(tempo * tempo + 2.0 * anzug * d) - tempo) / anzug } else { (hoch - tempo) / anzug + (d - bis_hoch) / hoch };
         // (how far it gets in the time shown)
         let t = (VORAUS - verzug).max(0.0);
         let t_hoch = (hoch - tempo) / anzug;
-        let weit = if t < t_hoch { tempo * t + 0.5 * anzug * t * t } else { bis_hoch + (t - t_hoch) * hoch }.min(frei);
-        if weit < 0.25 {
+        let weit = if t < t_hoch { tempo * t + 0.5 * anzug * t * t } else { bis_hoch + (t - t_hoch) * hoch }.min(frei + DAVOR);
+        if weit < 0.25 || frei < 0.25 {
             return a;
         }
         // (its body in two pieces, then ahead)
-        const KOERPER: usize = 2;
-        let schritt = (weit / (PUNKTE - 1 - KOERPER) as f64).max(0.7);
+        let schritt = (weit / (PUNKTE - 1 - Self::KOERPER) as f64).max(0.7);
         let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
         while a.n < PUNKTE {
-            let d = if a.n < KOERPER { -lang * (KOERPER - a.n) as f64 / KOERPER as f64 } else { ((a.n - KOERPER) as f64 * schritt).min(weit) };
+            let d = if a.n < Self::KOERPER { -lang * (Self::KOERPER - a.n) as f64 / Self::KOERPER as f64 } else { ((a.n - Self::KOERPER) as f64 * schritt).min(weit) };
             let p = ort(d);
             a.punkte[a.n] = [p[0], p[1], if d < 0.0 { d / lang * a.dauer } else { zeit(d) }];
             for i in 0..2 {

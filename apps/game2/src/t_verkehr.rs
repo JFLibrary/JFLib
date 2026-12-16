@@ -350,6 +350,27 @@ fn im_wagen_gehen(s: &mut Spiel, punkte: &[[f64; 2]]) -> bool {
     true
 }
 
+/// the traffic's section as version 1 wrote it: without the permissions' numbers and how far each one wants to go
+fn als_version_1(b: &[u8]) -> Vec<u8> {
+    let u32_bei = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]) as usize;
+    let mut aus = Vec::new();
+    // the dice, the next number | the permissions | when the next one comes, the evening, how many
+    aus.extend_from_slice(&b[..12]);
+    aus.extend_from_slice(&b[16..25]);
+    let mut i = 25;
+    for _ in 0..u32_bei(21) {
+        // its number, kind, colour, route, place on it, eight numbers | will | its permission | which | waiting, horn, its poses
+        let kopf = 10 + u32_bei(i + 6) * 3 + 4 + 64;
+        aus.extend_from_slice(&b[i..i + kopf]);
+        i += kopf + 8;
+        aus.extend_from_slice(&b[i..i + 5]);
+        i += 9;
+        aus.extend_from_slice(&b[i..i + 8 + 2 * 56 + 8]);
+        i += 8 + 2 * 56 + 8;
+    }
+    aus
+}
+
 fn mitfahren(c: &mut Ctx) -> Summe {
     let mut sum = Summe::default();
     let mut s = match nur_bahn() {
@@ -696,9 +717,9 @@ fn netz(c: &mut Ctx) {
         let d = |p: [f64; 2], q: [f64; 2]| physics::math::sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]));
         c.check(d(a, b) < 0.01 && d(e, f) < 0.01, || format!("netz: Weg {i} beginnt {:.2} m neben seiner Spur und endet {:.2} m neben der nächsten", d(a, b), d(e, f)));
         c.check(ra[0] * rb[0] + ra[1] * rb[1] > 0.5 && re[0] * rf[0] + re[1] * rf[1] > 0.5, || format!("netz: Weg {i} knickt an einem Ende"));
-        for (k, frei) in &w.kreuzt {
+        for (k, frei, ab) in &w.kreuzt {
             let o = &n.wege[*k as usize];
-            c.check(o.knoten_gleich(w, &n) && o.kreuzt.iter().any(|x| x.0 as usize == i) && *frei <= o.weg.laenge() + 1.0, || format!("netz: die Wege {i} und {k} kreuzen sich nicht gegenseitig"));
+            c.check(o.knoten_gleich(w, &n) && o.kreuzt.iter().any(|x| x.0 as usize == i) && *frei <= o.weg.laenge() + 1.0 && *ab <= w.weg.laenge(), || format!("netz: die Wege {i} und {k} kreuzen sich nicht gegenseitig"));
         }
     }
     for (i, s) in n.spuren.iter().enumerate() {
@@ -774,7 +795,7 @@ fn verkehr(c: &mut Ctx) -> Summe {
     b.takt = a.takt;
     {
         let (mut r, mut rb) = (::game::save::Reader::new(&w.buf, *b"VERK"), ::game::save::Reader::new(&wb.buf, *b"BAHN"));
-        match (<Verkehr as Teil>::lesen(&mut r, 1), <Bahn as Teil>::lesen(&mut rb, 1)) {
+        match (<Verkehr as Teil>::lesen(&mut r, Verkehr::VERSION), <Bahn as Teil>::lesen(&mut rb, Bahn::VERSION)) {
             (Ok(v), Ok(x)) => {
                 let mut h = Hand { sim: &mut b.sim, dinge: &mut b.dinge, laute: &mut b.laute };
                 b.v.uebernehmen(v, &mut h);
@@ -787,7 +808,22 @@ fn verkehr(c: &mut Ctx) -> Summe {
         // (cut anywhere it is refused)
         for k in [1, w.buf.len() / 3, w.buf.len() - 1] {
             let mut r = ::game::save::Reader::new(&w.buf[..k], *b"VERK");
-            c.check(<Verkehr as Teil>::lesen(&mut r, 1).is_err(), || format!("verkehr: ein bei {k} abgeschnittener Stand wird gelesen"));
+            c.check(<Verkehr as Teil>::lesen(&mut r, Verkehr::VERSION).is_err(), || format!("verkehr: ein bei {k} abgeschnittener Stand wird gelesen"));
+        }
+        // (a save of version 1 is read too: the same vehicles drive on)
+        let alt = als_version_1(&w.buf);
+        let mut r = ::game::save::Reader::new(&alt, *b"VERK");
+        let v = <Verkehr as Teil>::lesen(&mut r, 1);
+        c.check(v.is_ok() && r.left() == 0, || format!("verkehr: ein Stand der Version 1 lässt sich nicht lesen: {:?}", v.as_ref().err()));
+        if let (Ok(v), Ok(mut d)) = (v, Strasse::neu()) {
+            d.takt = a.takt;
+            let mut h = Hand { sim: &mut d.sim, dinge: &mut d.dinge, laute: &mut d.laute };
+            d.v.uebernehmen(v, &mut h);
+            let da = d.v.wagen.iter().map(|f| (f.nr, f.s)).eq(a.v.wagen.iter().map(|f| (f.nr, f.s)));
+            for _ in 0..3000 {
+                d.tick(&wagen);
+            }
+            c.check(da && d.v.wagen.iter().all(|f| f.gewartet < 2900), || String::from("verkehr: nach einem Stand der Version 1 steht jemand"));
         }
     }
     let (mut x, mut y) = (Summe::default(), Summe::default());
