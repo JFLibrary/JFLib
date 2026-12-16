@@ -166,7 +166,7 @@ enum Beginn {
     Stand(Vec<u8>),
 }
 
-/// (S35) the loading screen stays at least this long (microseconds)
+/// (S35) the loading screen stays at least this long where there is something to load (microseconds)
 const LADEN_MINDESTENS: u64 = 400_000;
 
 /// the game's window
@@ -428,8 +428,9 @@ impl App2 {
         let fertig = {
             let sz = self.szene.borrow();
             // (a picture that does not come, no GPU or a fault of its own: the ground is enough after a while)
-            // ((S35) not before it could be read: a screen that only flashes up looks like a fault)
-            now > self.lade_seit + LADEN_MINDESTENS && sz.geladen(fokus) || sz.bereit() && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
+            // ((S35) at once where all of it is there already (a saved game read while playing), else not before the screen could be
+            // read: one that only flashes up looks like a fault)
+            (self.lade_bilder == 2 || now > self.lade_seit + LADEN_MINDESTENS) && sz.geladen(fokus) || sz.bereit() && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
         };
         if fertig {
             self.szene.borrow_mut().schnell(false);

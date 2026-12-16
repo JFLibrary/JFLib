@@ -1782,7 +1782,7 @@ horizont.after(&nah, &mut fern, &mut renderer, &mut scene)?;
 
 Vorher und nachher, die Ziele und was verfehlt ist: [GAME2.md, „Grundlagenrunde: die Welt"](GAME2.md#grundlagenrunde-die-welt-stand-16122026). Was das Spiel
 am Markt hält (`game2 --speicher`): 68 MB Kollision der ganzen Stadt, 945 MB Texturen auf der Grafikkarte (nah und Modelle 750, fern
-196), 397 MB Netze (fern 120), 1,77 GB im Ganzen; ein Bild 4,0 ms (Schatten 0,4, Hauptdurchgang 2,4, danach 1,1).
+196), 403 MB Netze (fern 120), 1,77 GB im Ganzen; ein Bild 4,6 ms (Schatten 0,9, Hauptdurchgang 2,5, danach 1,1).
 
 ### Tests
 
@@ -1798,7 +1798,13 @@ horizont` misst, was der Tausch von nah und fern im Bild ändert, `game2 --ansic
   auf der Grafikkarte (505 MB). Die größte Stufe sieht man nur bis etwa 8 m: Lädt man sie nur für die nächsten Stücke, blieben rund
   230 MB.
 - **Ecken mit 16 statt 32 Byte** halbierten die Netze.
-- **Anisotrope Filterung** fehlt; am meisten gewännen die Stellvertreter, deren Fassaden man entlang einer Straße schräg sieht.
+- **Anisotrope Filterung** fehlt; am meisten gewännen die Stellvertreter, deren Fassaden man entlang einer Straße schräg sieht. Ausprobiert
+  (8fach, eine Zeile in `render3d/texture.rs`, nicht eingebaut): Fenster und Schilder der Ferne werden klarer, das Gehen kostet rund 0,1 ms
+  mehr.
+- **Fensterläden vor einem Gewände** sind am Stellvertreter zu schmal: Über der inneren Hälfte zeigt er das Gewände. Vermutlich steht es als
+  eigener Körper in der Hülle (`huelle.rs`, `liegt_auf`).
+- **Das Unsichtbare** wird an Punkten geprüft (alle 18 cm und 6 mm innerhalb des Randes jedes Dreiecks): Ein schmaler Streifen mitten in einem
+  Dreieck, den man zwischen zwei anderen Teilen hindurch sieht, kann noch verlorengehen. Gesehen ist keiner.
 - Das Innere hohler Häuser (Dachräume, Kirchenschiff) bleibt in den nahen Stücken: Was mehr als 1,2 m freien Blick hat, gilt als gesehen.
 - `Scene`s Zahlen für die Bilder (`FrameStats::visible`) sind in einem Bild, in dem Listen dazukommen, vereinzelt falsch; gezeichnet
   wird richtig.
