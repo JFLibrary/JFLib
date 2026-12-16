@@ -366,6 +366,7 @@ builds by hand, Ctrl+Q ends.
 | `src/motion.rs`, `src/motionmeasure.rs`, `src/motiongeom.rs` | (game 2) the motion check: the body, the regions, the test poses and the joints' ranges, the run; the measurements; the geometry under them |
 | `src/motionreport.rs`, `src/motionrun.rs`, `src/motionsheet.rs`, `src/host/motion_api.rs` | (game 2) its report, `--bewegung`, the inspection sheet, the script's `model.expect_motion`, `motion_pose`, `joint_range`, `motion_allow` |
 | `tests/motion.uis`, `src/selftest_motion.rs` | (game 2) the motion check's tests (group `motion`) |
+| `src/host/paving.rs`, `src/pflaster.rs`, `src/texgen_pflaster.rs`, `src/selftest_pflaster.rs`, `tests/pflaster.uis` | (game 2, wave 5) `geom.paving`, `m.uv_path`: ground paved along its ways, and the texture kinds for it; their checks (group `pflaster`) |
 | `src/host/lettering.rs`, `src/selftest_schrift.rs`, `tests/schrift.uis` | (game 2) `geom.text`, `geom.text_size`, `geom.region`: text from font outlines and regions with holes as solids; their checks (group `schrift`) |
 | `tests/watch.uis`, `tests/watch_fehler.uis`, `tests/kaputt.jfs` | the window headless: the views, dragging, building again; a script with a warning and an error |
 | `tests/web.mjs` | the WebAssembly builds in Node |
@@ -453,6 +454,23 @@ boxes along strokes:
   kerning and tracking; the sample of every kind (`schilder.jfs`) fits with strict tolerances (0.5 mm), its broken
   variant (`--param fehler=1`) is found at every kind, a text that does not fit stops the build with a message.
 
+
+## Ground paved along its ways (game 2, wave 5)
+
+- **`geom.paving(contours, ways, y, options)`** (`src/host/paving.rs`, `src/pflaster.rs`): a region of the ground (contours and holes,
+  `[[[x, z], ...], ...]`) as one mesh facing up, its UV running along the ways. A way is `{points: [[x, z], ...], half: half its
+  width, on: true}` (`on`: straight on beyond its ends); each takes its strip, the first one first, so it runs through a crossing
+  and the others end at its edge; the last one also takes what no way took. Its segments meet on the bisectors of its bends, and
+  between two of them the place along the way runs evenly at every distance from its middle: rows of stones turn with the bend
+  (in strips of at most 2 degrees). Options: `tile` (the metres of the material's tile: neighbouring strips lie a whole tile
+  apart, which nobody sees and which keeps their edges through the simplifier of the detail levels), `rows: true` (u across the way:
+  rows from kerb to kerb; else u along it: slabs), `across`, `along` (metres of ground a metre of texture covers), `without` (ways
+  whose strips stay out), `only: true` (nothing but the strips). Watertight: corners on another strip's edge are in that edge.
+- **`m.uv_path(path, options)`**: UV along a path instead of by box projection, for what `geom.sweep` made (a kerb, a gutter).
+- **Texture kinds** (`src/texgen_pflaster.rs`): `rows` (setts in rows along u), `arcs` (small setts in segment arcs side by side along u),
+  `curb` (kerb stones with joints), `flags` (slabs in courses along u).
+- **Seen and walked on** (`src/zellkern.rs`): a part of the material `nur_stoss` goes into a cell's collision only, a part whose name
+  begins with `belag ` into its picture only. Game 2's plates stay triangle for triangle what they were under their paving.
 
 ## Levels of detail, plants, impostors (game 2, wave 4b)
 

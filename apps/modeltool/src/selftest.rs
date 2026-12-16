@@ -13,7 +13,7 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen", "vorrat"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen", "vorrat", "pflaster"];
 /// (follow-up of wave 4b) groups that run only when named: minutes long
 pub const EXTRA: &[&str] = &["pflanzen_samen", "stufen"];
 
@@ -109,6 +109,8 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "stadt" => crate::selftest_stadt::stadt(&mut c),
             // (GAME2 lettering) text from font outlines, regions with holes, the sign kinds
             "schrift" => crate::selftest_schrift::schrift(&mut c),
+            // (GAME2 wave 5) ground paved along its ways
+            "pflaster" => crate::selftest_pflaster::pflaster(&mut c),
             // (GAME2 wave 4b) the plants
             "pflanzen" => crate::selftest_pflanzen::pflanzen(&mut c),
             "pflanzen_samen" => crate::selftest_pflanzen::pflanzen_samen(&mut c),

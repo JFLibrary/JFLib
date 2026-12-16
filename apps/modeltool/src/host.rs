@@ -46,6 +46,8 @@ pub use cage::{CameraDef, LightDef, PartSkin, PoseDef, PoseRot, SkelObj, SkinMod
 mod motion_api;
 /// (GAME2 lettering) geom.text, geom.text_size: lines of text as solids from real font outlines
 mod lettering;
+/// (GAME2 wave 5) geom.paving, m.uv_path
+mod paving;
 /// (GAME2 lettering) the fonts geom.text knows: name and file (the checks of group schrift)
 pub fn lettering_fonts() -> &'static [(&'static str, &'static [u8])] {
     lettering::FONTS
@@ -93,6 +95,8 @@ pub fn api() -> Api {
         .method("jitter(amount: float, seed: int = 1): mesh", "jeder Punkt zufällig (aus seed) um bis zu amount Meter je Achse verschoben: behauene Steine, krumme Balken")
         .method("bend(radius: float): mesh", "um die Z-Achse gebogen: x läuft als Bogen mit diesem Radius um (0, radius, 0); negativ hängt durch")
         .method("uv(meters: float = 1): mesh", "UV jetzt per Box-Projektion an dieser Stelle (meters je Einheit) und behalten: die Maserung folgt dem Teil, wenn es danach gedreht wird")
+        // (GAME2 wave 5) host/paving.rs
+        .method("uv_path(path: list, options: map = {}): mesh", "UV entlang eines Wegs [[x, z], ...] statt der Box-Projektion (ein Bordstein, eine Rinne aus geom.sweep): u läuft mit dem Weg, an jeder Biegung mit; waagrechte Flächen nehmen den Abstand quer zum Weg, die anderen ihre Höhe (plus turn); options {tile: Meter je Wiederholung des Materials (1), rows: true: v läuft mit dem Weg, across, along: Meter Boden je Meter Textur quer und längs (1), turn}")
         // (GAME2 wave 4b)
         .method("normals_from(center: vec | list, amount: float = 1): mesh", "die Normalen zur Richtung von center weg gedreht (amount 0: wie sie sind, 1: ganz): eine Krone aus Laubballen schattiert wie ein Körper statt wie einzelne Kugeln")
         .method("closest(points: list): list", "je Punkt der Liste der nächste Punkt der Oberfläche: {point, normal (des Dreiecks, nach außen), distance}; so sitzt etwas sicher auf einer verbeulten Fläche (eine Blattkarte auf ihrem Laubballen)")
@@ -102,7 +106,7 @@ pub fn api() -> Api {
     let mut gone: Vec<String> = Vec::new();
     for m in &mesh.methods {
         // (GAME2 wave 2c: methods added since never were functions)
-        if ["soft_move", "jitter", "bend", "uv", "normals_from", "closest", "transform"].contains(&m.name.as_str()) {
+        if ["soft_move", "jitter", "bend", "uv", "uv_path", "normals_from", "closest", "transform"].contains(&m.name.as_str()) {
             continue;
         }
         if !gone.contains(&m.name) {
@@ -136,6 +140,8 @@ pub fn api() -> Api {
         .func("geom.text(text: str, font: str, cap: float, depth: float, options: map = {}): map", "eine Zeile Text als Körper aus den Umrissen einer Schrift (font \"DejaVu Serif Bold\" oder \"Inter SemiBold\"), gesetzt mit Unterschneidung, gleichmäßig so skaliert, dass die Versalhöhe cap Meter ist: die Grundlinie auf y = 0, der Anfang der Zeile bei x = 0, die Rückseite auf z = 0, die Vorderseite bei z = depth; options {tracking: Sperrung in Tausendstel des Gevierts (0), tolerance: so weit weichen die Kanten höchstens von den Kurven ab (Meter, cap / 400), bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}; gibt {m, w (Vorschub der Zeile), cap, xh (x-Höhe), asc, desc, ink {x0, y0, x1, y1} (die Box der Umrisse), glyphs, bevel (die genommene Fase: kleiner, wo die gewünschte nicht passt)}")
         .func("geom.text_size(text: str, font: str, cap: float, tracking: float = 0): map", "die Maße einer Zeile wie geom.text, ohne Körper: {w, cap, xh, asc, desc, ink, glyphs}")
         .func("geom.region(contours: list, depth: float, options: map = {}): mesh", "eine Fläche aus Umrissen [[[x, y], ...], ...] (Ansicht von vorn; äußere Umrisse und Löcher in beliebiger Richtung) als Körper von z = 0 bis depth: ein Rahmen, ein Ring, eine Platte mit Öffnungen; options {rule: \"evenodd\" (ein Umriss in einem anderen ist ein Loch) oder \"nonzero\", bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}")
+        // (GAME2 wave 5) host/paving.rs
+        .func("geom.paving(contours: list, ways: list, y: float, options: map = {}): mesh", "eine Fläche des Bodens [[[x, z], ...], ...] (gerade oder ungerade: ein Umriss in einem anderen ist ein Loch) als Pflaster auf der Höhe y, nur die Oberseite: ihre UV laufen mit den Wegen ways, einer Liste von {points: [[x, z], ...], half: halbe Breite, on: true: über die Enden hinaus gerade weiter}; jeder Weg nimmt seinen Streifen, der erste zuerst (an einer Kreuzung läuft er durch), der letzte auch, was übrig bleibt; an jeder Biegung drehen sich die Reihen mit; options {tile: Meter je Wiederholung des Materials (1), rows: true: u quer zum Weg (Reihen von Bordstein zu Bordstein), sonst längs, across, along: Meter Boden je Meter Textur quer und längs (1), without: Wege, deren Streifen frei bleibt (dort liegt ein anderer Stein), only: true: nur die Streifen der Wege}")
         .namespace("profile", "Profile: Listen von Punkten [x, y]")
         .func("profile.rect(w: float, h: float): list", "Rechteck um den Ursprung")
         .func("profile.circle(r: float, n: int = 32): list", "Vieleck mit n Ecken auf einem Kreis um den Ursprung")
@@ -1018,6 +1024,7 @@ impl ModelHost<'_> {
                 "along" => self.along(cx, name, args),
                 "text" | "text_size" => self.text_fn(cx, name, f, args),
                 "region" => self.region_fn(cx, name, args),
+                "paving" => self.paving_fn(cx, name, args),
                 _ => Err(Fail::Unknown),
             },
             "cage" => self.cage_fn(cx, name, f, args),
