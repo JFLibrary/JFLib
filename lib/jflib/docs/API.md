@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [win_audio.rs (Windows)](#platwin_audiors-windows) · [linux_audio.rs (Linux)](#platlinux_audiors-linux) · [screen.rs](#platscreenrs) · [hotkey.rs](#plathotkeyrs) · [present_copy.rs](#platpresent_copyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [fuzz.rs](#platfuzzrs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [win_audio.rs (Windows)](#platwin_audiors-windows) · [linux_audio.rs (Linux)](#platlinux_audiors-linux) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [present_copy.rs](#platpresent_copyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [fuzz.rs](#platfuzzrs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -23007,6 +23007,12 @@ TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. .
 LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgs ...
 TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
 HDR_WGSL: &str = include_str!("hdr.wgsl")
+/// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
+TEMPORAL_WGSL: &str = include_str!("temporal.wgsl")
+VS_MOTION_SPV: &[u32] = spv::VS_MOTION
+FS_MOTION_SPV: &[u32] = spv::FS_MOTION
+FS_RESOLVE_SPV: &[u32] = spv::FS_RESOLVE
+FS_SHARPEN_SPV: &[u32] = spv::FS_SHARPEN
 FS_LOOK_SPV: &[u32] = spv::FS_LOOK
 /// (GAME2 wave 4b) impostors: draw.wgsl's vertex shaders and fragment shaders, look.wgsl's of the picture of style 1
 VS_IMPOSTOR_SPV: &[u32] = spv::VS_IMPOSTOR
@@ -23291,6 +23297,11 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   names (set_material without it, or remove_material, first).  A scene prepared before the removal does not record
   (Invalid): it prepares again
 - **`fn texture_info(&self, id: TextureId) -> Option<TextureInfo>`**
+- **`fn set_anisotropy(&mut self, samples: u16) -> Result<u16>`**
+  (GAME2 wave 5) textures seen at a slant keep their detail along them: up to `samples` along the longer side of a pixel's
+  print (1, as at first: trilinear; 2, 4, 8, 16), at most what the device has (Limits::max_anisotropy; 1 without
+  Features::anisotropy) -> what it is now.  For textures with Sampling::LINEAR; frames in flight keep the old sampler
+- **`fn anisotropy(&self) -> u16`**
 - **`fn texture_count(&self) -> u32`**
   live textures
 - **`fn texture_bytes(&self) -> u64`**
@@ -23803,6 +23814,16 @@ Split).  hdr.rs records those passes.
 - **`fn set_sky_light(&mut self, s: Option<&SkyLight>) -> Result<()>`**
   (GAME2 wave 2b) the ambient light as a sky light (SkyLight); None: Sun::ambient or the environment as before
 - **`fn sky_light(&self) -> Option<SkyLight>`**
+- **`fn set_texture_bias(&mut self, levels: f32)`**
+  (GAME2 wave 5) the textures' mip levels shifted by `levels` (-4 ..= 12; 0: as the derivatives say; above 0 softer: with 12
+  every texture its mean colour).  Antialias::Temporal adds its own (Temporal::mip_bias).  Drawn by look.wgsl's pipelines,
+  like the settings above; outside the range: clamped
+- **`fn texture_bias(&self) -> f32`**
+- **`fn set_normal_spread(&mut self, on: bool)`**
+  (GAME2 wave 5) a normal map's mip levels keep the roughness: where a texel's normals point many ways (the mean of them is
+  shorter than 1), the highlight is as wide as theirs together, instead of one sharp glint that jumps from pixel to pixel.
+  false at first (as before)
+- **`fn normal_spread(&self) -> bool`**
 - **`fn exposure_buffer(&self) -> Option<&Buffer>`**
   (GAME2 wave 2b; tests) the automatic exposure's state on the GPU: f32 exposure, its goal, the mean log2 luminance, u32
   frames seen, then 128 bins (zeroed after each frame), None before the first frame that had one
@@ -23960,6 +23981,10 @@ group.  Scene::prepare drops those not used lately.
   - `None`
   - `Fxaa` -- FXAA 3.11, quality preset 12: the scene is drawn into an image of the renderer's (the target's size and format), FXAA
     writes it to the target.  The target's old contents are replaced (Load::Keep becomes a clear)
+  - `Temporal` -- (GAME2 wave 5) over time (temporal.rs, Scene::set_temporal): every frame shifted by a part of a pixel and averaged with the
+    frames before, which are brought to where their surfaces are now.  The scene is drawn in linear light (as with AO or
+    bloom); the depth attachment must be sampled and as large as Renderer::set_size says.  For GPUs that can afford about
+    half a millisecond of an RTX 2070 at 1920 x 1080 (Quality::antialias)
 
 ### `render3d/quality.rs`
 
@@ -24009,6 +24034,9 @@ time; discrete GPUs (an NVIDIA T500 at the low end) stay far above.
   - `soft_shadows: Option<SoftShadows>` -- (GAME2 wave 2b) soft shadows (Scene::set_soft_shadows): High 16 taps and a search of 12, Medium 12 and 8, Low 8 and 6
     (penumbras up to 12 texels), Software none (the 3 x 3 filter)
   - `bloom: Option<Bloom>` -- (GAME2 wave 2b) bloom (Scene::set_bloom): High 6 levels, Medium 5, Low and Software none
+  - `antialias: Antialias` -- (GAME2 wave 5) the anti-aliasing (Scene::set_antialias): over time on High and Medium, FXAA on Low, Software and in a
+    browser (the level Basis without Vulkan)
+  - `anisotropy: u16` -- (GAME2 wave 5) the samples along a slanted texture (Renderer::set_anisotropy): High 8, Medium 4, Low 2, Software 1
 
 **`impl Quality`**
 
@@ -24545,6 +24573,69 @@ CASCADES_MAX: usize = 4
   - `axes: [[f64; 3]; 3]` -- the light's basis: x and y of the map, z towards the sun
   - `z_far: f64` -- the depth range along z (world, absolute): far side, near side
   - `z_near: f64`
+
+### `render3d/temporal.rs`
+
+Source: [`lib/render3d/temporal.rs`](../../../lib/render3d/temporal.rs)
+
+```text
+temporal -- (GAME2 wave 5, the calm picture) anti-aliasing over time (temporal.wgsl; docs/RENDER3D.md "Zeitliche
+Kantenglättung"): Scene::set_antialias(Antialias::Temporal).  The scene is drawn in linear light (look.rs, the variant Hdr or
+Split), each frame shifted by a part of a pixel; after its passes and before the exposure, the bloom and the last pass:
+
+  motion     the instances that moved since the last frame once more: where each point was (their transform of the last frame,
+             a posed mesh's vertices of the last frame) minus where it is, into an Rg16Float image
+  resolve    the frame averaged with the history, which is taken where the pixel's surface was (from the depth and the last
+             camera, or from the motion image), drawn towards the colours around the pixel where it does not belong
+  sharpen    into the scene's image, which the passes after it read as before
+
+The scene keeps (SceneTemporal): the last frame's camera, the transforms of what moved (set_transform notes the old one of an
+instance that takes another), whose joints changed (set_joints), a copy of the posed meshes' vertices of the last frame (copied
+at the start of the frame, before the skinning pass writes the new ones).  The renderer keeps the pipelines (Post) and per
+depth attachment the images (Set, in hdr.rs's node): two histories that take turns, the motion.  A history belongs to one
+scene and its frame before: another scene, a frame that never went out, another size, set_temporal_cut start a new one.
+```
+
+- **`struct Temporal`**
+  (GAME2 wave 5) what Antialias::Temporal does (Scene::set_temporal).  Made with `new` and changed field by field (it may grow)
+  - `phases: u32` -- how many places of a pixel take turns (2 ..= 64; a Halton sequence)
+  - `still: u32` -- the most frames a pixel's mean holds: standing still, and moving by a pixel a frame and more (1 ..= 100)
+  - `moving: u32`
+  - `clamp: f32` -- how far from the mean of the pixels around it the history may lie, in their standard deviations (0.5 ..= 8): smaller, less
+    ghosting and more flicker
+  - `sharpness: f32` -- 0 ..= 1: the sharpening after it
+  - `mip_bias: f32` -- the textures' mip levels shifted by this (-3 ..= 0): a pixel sees several places of its square, so finer levels settle
+  - `filter: f32` -- how fast a sample's weight falls with its distance from the pixel's middle (1 ..= 50: exp(-filter d^2), d in pixels): small,
+    a soft picture with the calmest edges; large, each pixel the mean of its own square
+
+**`impl Temporal`**
+
+- **`const fn new() -> Temporal`**
+  16 places, 64 frames standing and 8 moving, 1.25 deviations, a sharpening of 0.7, one mip level finer, samples weighted by
+  exp(-8 d^2): measured in game 2's town against pictures with 36 samples a pixel (game2 --ruhe)
+
+- **`struct TemporalStats`**
+  (GAME2 wave 5; tests and measurements) what the last prepare gave the temporal anti-aliasing (Scene::temporal_stats)
+  - `movers: u32` -- instances drawn into the motion image, their triangles, the vertices of posed meshes copied for it
+  - `triangles: u64`
+  - `vertices: u64`
+  - `shift: [f32; 2]` -- this frame's shift in pixels (x right, y down)
+
+**`impl Scene`**
+
+- **`fn set_temporal(&mut self, t: &Temporal) -> Result<()>`**
+  (GAME2 wave 5) the temporal anti-aliasing's settings (for Antialias::Temporal).  Invalid for values out of range
+- **`fn temporal(&self) -> Temporal`**
+- **`fn set_temporal_cut(&mut self)`**
+  (GAME2 wave 5) the next frame shows something else (the camera jumped, another place): it starts a new history instead of
+  blending out of the old picture
+- **`fn temporal_stats(&self) -> TemporalStats`**
+  (GAME2 wave 5; tests and measurements) what the last prepare gave the temporal anti-aliasing
+- **`fn set_subpixel(&mut self, p: Option<[f64; 2]>)`**
+  (GAME2 wave 5; tests, pictures of reference) the picture drawn shifted by a part of a pixel (x right, y down), for a target
+  of the renderer's own size (Renderer::set_size): the mean of many such pictures is one with many samples a pixel.  Not
+  together with Antialias::Temporal, which shifts by itself; the noise of shadows, occlusion and cross-fades takes another
+  turn with each call.  None: not shifted, the noise as ever
 
 ### `render3d/terrain.rs`
 
@@ -29788,6 +29879,8 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
            sounds (WASAPI, PulseAudio protocol, WebAudio, AAudio)               (audio.rs)
   screen:  monitors() (rect, work area, dpi, refresh, primary; SET_MONITORS), pick_start (a
            pixel's colour anywhere), capture_start (pictures of the screen)  (screen.rs)
+  frameclock: refresh_clock() (when the display takes its pictures: Windows), precise_wait(on)
+           (the window loop's waits end on time)                            (frameclock.rs)
   hotkey:  hotkey_register / hotkey_unregister / hotkey_take: global shortcuts (RegisterHotKey,
            XGrabKey, the GlobalShortcuts portal)                             (hotkey.rs)
   threads: thread_spawn(stack, f) -> Thread (join), thread_yield(), Sem (post / wait),
@@ -34205,6 +34298,25 @@ before CGWindowListCreateImage), which need the user's screen recording right fo
 
 - **`fn shot_pixel(s: &Shot, x: i32, y: i32) -> Option<u32>`**
   the pixel 0xRRGGBB at x, y of a shot's B, G, R, x rows (None outside)
+
+### `plat/frameclock.rs`
+
+Source: [`lib/plat/frameclock.rs`](../../../lib/plat/frameclock.rs)
+
+- **`struct RefreshClock`**
+  (GAME2 wave 5) when the display takes its pictures (refresh_clock)
+  - `period_us: f64` -- a refresh takes this long (microseconds)
+  - `at_us: u64` -- the moment of one refresh, the last before the call or near it (`time_us`)
+
+- **`fn precise_wait(on: bool)`**
+  (GAME2 wave 5) the window loop's waits end on time (false at first); see the module
+
+- **`fn precise_wait_on() -> bool`**
+  whether precise_wait is on
+
+- **`fn refresh_clock() -> Option<RefreshClock>`**
+  (GAME2 wave 5) the display's clock as the compositor has it (the primary display's, or the fastest's, as Windows sees fit); see
+  the module
 
 ### `plat/hotkey.rs`
 

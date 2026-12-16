@@ -112,6 +112,8 @@ pub struct Studio {
     pub vorher: Moment,
     pub gang: Gangwerk,
     pub leute: Vec<Gangwerk>,
+    /// (2026-12-16; ruhe.rs, trials) other settings of the anti-aliasing over time
+    pub werte: Option<render3d::Temporal>,
 }
 
 impl Studio {
@@ -138,7 +140,7 @@ impl Studio {
         }
         let vorher = Moment::von(&s);
         let leute = vec![Gangwerk::default(); s.leute.len()];
-        Ok(Studio { dev, s, sz, off, vorher, gang: Gangwerk::default(), leute })
+        Ok(Studio { dev, s, sz, off, vorher, gang: Gangwerk::default(), leute, werte: None })
     }
 
     /// the picture now from the game's state (the gaits stepped by a tick)
@@ -161,6 +163,12 @@ impl Studio {
     fn tick(&mut self, e: &game2_core::spiel::Eingabe, zeit: Tageszeit) -> Result<(), String> {
         self.s.tick(e);
         self.bild(zeit);
+        self.off.frame(&self.dev, &mut self.sz, false).map_err(|e| format!("{e}"))?;
+        Ok(())
+    }
+
+    /// a frame of the picture now, not read back
+    pub fn zeichnen(&mut self) -> Result<(), String> {
         self.off.frame(&self.dev, &mut self.sz, false).map_err(|e| format!("{e}"))?;
         Ok(())
     }

@@ -2096,6 +2096,23 @@ fn wait_os(deadline_us: u64) -> u32 {
             }
             ((deadline_us - now + 999) / 1000).min(INFINITE as u64 - 1) as u32
         };
+        // (frameclock.rs) precise_wait: a timer of high resolution ends the wait instead of the system's clock
+        let timer = if deadline_us != u64::MAX && ms < 1000 && crate::frameclock::precise_wait_on() {
+            crate::frameclock::timer_until(deadline_us.saturating_sub(crate::time_us()))
+        } else {
+            0
+        };
+        if timer != 0 {
+            let h = [if ev != 0 { ev } else { timer }, timer];
+            let n = 1 + (ev != 0) as u32;
+            // SAFETY: n valid handles.
+            let r = unsafe { MsgWaitForMultipleObjectsEx(n, h.as_ptr() as usize, ms + 1, QS_ALLINPUT, MWMO_INPUTAVAILABLE) };
+            if r == 0 && ev != 0 {
+                evq_push(super::thread::wake_consume());
+            }
+            // (the timer, a message, or late: the loop looks again and at the clock)
+            continue;
+        }
         // handles: the plat::wake event, if any
         // SAFETY: ev is a valid handle when n = 1.
         let r = unsafe { MsgWaitForMultipleObjectsEx((ev != 0) as u32, &ev as *const isize as usize, ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE) };

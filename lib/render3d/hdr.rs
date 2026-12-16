@@ -169,6 +169,8 @@ pub(crate) struct Node {
     /// the last pass without bloom, the histogram's group
     g_last: OnceCell<BindGroup>,
     g_cs: OnceCell<BindGroup>,
+    /// (GAME2 wave 5) the histories and the motion (temporal.rs)
+    temporal: OnceCell<crate::temporal::Set>,
     used: Cell<u64>,
     next: OnceCell<Box<Node>>,
 }
@@ -264,6 +266,18 @@ impl Node {
     }
 }
 
+impl Node {
+    /// (GAME2 wave 5) the images of the anti-aliasing over time
+    fn temporal(&self, dev: &Device, p: &crate::temporal::Post) -> Result<&crate::temporal::Set> {
+        if let Some(t) = self.temporal.get() {
+            return Ok(t);
+        }
+        let comp = self.comp(dev)?;
+        let _ = self.temporal.set(crate::temporal::Set::new(dev, p, comp, &self.depth)?);
+        self.temporal.get().ok_or(GpuError::Invalid("hdr: no history"))
+    }
+}
+
 impl BloomSet {
     /// the way up with n levels: [U n-1 from L n-1 and L n, ..., U 1 from L 1 and U 2]
     fn up(&self, dev: &Device, p: &Post, n: usize) -> Result<&[BindGroup]> {
@@ -295,7 +309,7 @@ pub(crate) fn find<'a>(head: &'a OnceCell<Box<Node>>, depth: &TextureView, now: 
             Some(n) => at = &n.next,
             None => {
                 let _ = at.set(Box::new(Node { depth: depth.clone(), comp: OnceCell::new(), split: OnceCell::new(), ao: Default::default(), bloom: OnceCell::new(),
-                                               g_last: OnceCell::new(), g_cs: OnceCell::new(), used: Cell::new(now), next: OnceCell::new() }));
+                                               g_last: OnceCell::new(), g_cs: OnceCell::new(), temporal: OnceCell::new(), used: Cell::new(now), next: OnceCell::new() }));
                 if let Some(n) = at.get() {
                     return n;
                 }
@@ -365,6 +379,20 @@ impl Renderer {
             None => node.last_plain(dev, p)?,
         };
         let cs_group = node.cs(dev, p)?;
+        // (GAME2 wave 5) the anti-aliasing over time reads the depth buffer after the scene's passes
+        let temporal = match (s.temporal.on, self.look.temporal.as_deref()) {
+            (true, Some(tp)) => {
+                if !c.depth.view.usage().contains(TextureUsage::SAMPLED) {
+                    return Err(GpuError::Invalid("record: Antialias::Temporal needs a depth attachment with TextureUsage::SAMPLED"));
+                }
+                if s.temporal.size != c.depth.view.size() {
+                    return Err(GpuError::Invalid("record: Antialias::Temporal: the target is not as large as Renderer::set_size says"));
+                }
+                Some(node.temporal(dev, tp)?)
+            }
+            (true, None) => return Err(GpuError::Invalid("record: no temporal pipelines (Scene::prepare comes first)")),
+            _ => None,
+        };
         let up_groups = match bloom {
             Some((b, n)) => Some(b.up(dev, p, n)?),
             None => None,
@@ -389,7 +417,8 @@ impl Renderer {
         };
         // the passes with the depth buffer: phase 1, phase 2, with the outline or the light apart one for the blended instances
         // and particles; between them the depth buffer stays Layout::Sampled
-        let n_depth = 1 + pyramid.is_some() as usize + (outline || split) as usize;
+        // (GAME2 wave 5: with the anti-aliasing over time one more at the end, empty: the depth buffer as the caller wants it)
+        let n_depth = 1 + pyramid.is_some() as usize + (outline || split) as usize + temporal.is_some() as usize;
         let dat = |k: usize| {
             let (first, last) = (k == 0, k + 1 == n_depth);
             DepthAttachment { load: if first { depth.load } else { Load::Keep }, before: if first { depth.before } else { Layout::Sampled },
@@ -501,6 +530,12 @@ impl Renderer {
             e.begin_render(&RenderPassDesc { color: &[at], depth: Some(dat(k_after)) });
             self.draw_blend(e, s);
             self.draw_particles(e, s, c.parts);
+            e.end_render();
+        }
+        // (GAME2 wave 5) the anti-aliasing over time: the scene's image replaced by its mean with the frames before
+        if let Some(set) = temporal {
+            self.temporal_passes(e, s, set, comp, fg)?;
+            e.begin_render(&RenderPassDesc { color: &[], depth: Some(dat(n_depth - 1)) });
             e.end_render();
         }
         // the automatic exposure: the histogram of the scene's image, then the exposure (before the passes that read it)

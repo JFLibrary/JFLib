@@ -131,6 +131,7 @@ mod selftest_pflanzen;
 mod selftest_stufen;
 // (GAME2 lettering) text from font outlines and the sign kinds (group schrift)
 mod selftest_schrift;
+mod selftest_pflaster;
 #[cfg(not(target_arch = "wasm32"))]
 mod selftest_vorrat;
 mod selftest_subdiv;
@@ -148,6 +149,9 @@ mod umgebung;
 mod texgen;
 // (GAME2 wave 4b) the plants' texture kinds: bark, leaves, foliage, grass
 mod texgen_pflanzen;
+/// (GAME2 wave 5) ground paved along its ways, and the stones for it
+mod pflaster;
+mod texgen_pflaster;
 // (game 2 after wave 4, S16) bare walls seen from public space (--waende)
 mod walls;
 // (GAME2 wave 4b) several ways to draw a scene measured in turns (--szene --bench --vergleich)

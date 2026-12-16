@@ -17,8 +17,8 @@ wand "kirche schiff" "kirche turm" "kirche chor" "kirche giebel" "kirche glocken
 wand "bahnhof erdgeschoss" "bahnhof geschoss" "bahnhof giebel" "bahnhof halle"
 wand "hof *wand" "weiler *wand" "weiler giebel" "weiler gefach"
 
-# der Boden: öffentlich (von dort sieht man hin) und privat (Höfe)
-oeffentlich fahrbahn platz gehweg gasse pfad gruen land gleisbett "wasser fluss" flussbett bordstein rinne gully ufermauer uferkante weg bankett
+# der Boden: öffentlich (von dort sieht man hin) und privat (Höfe).  (Welle 5: "belag *", das Pflaster über den Platten)
+oeffentlich "belag *" fahrbahn platz gehweg gasse pfad gruen land gleisbett "wasser fluss" flussbett bordstein rinne gully ufermauer uferkante weg bankett
 privat hof "hof *boden"
 
 # was den Blick nicht verstellt: Bäume, Masten, Laternen, Draht

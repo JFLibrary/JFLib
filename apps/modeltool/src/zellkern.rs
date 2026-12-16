@@ -45,6 +45,13 @@ impl Default for BakeOptions {
     }
 }
 
+/// (GAME2 wave 5, the paving) a part of this material is in the collision and not in the picture (the ground's plates under their
+/// paving)
+pub const ONLY_COLLISION: &str = "nur_stoss";
+/// a part whose name begins so is in the picture and not in the collision (the paving: the plates under it are what one walks on, and
+/// stay triangle for triangle what they were)
+pub const ONLY_PICTURE: &str = "belag ";
+
 /// img_dds::BCQ_NORMAL (cellbake.rs holds the two together)
 pub const BC7_NORMAL: u32 = 2;
 
@@ -604,7 +611,12 @@ pub fn bake_doc_from(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
             }
         };
         let local: Vec<[f32; 3]> = wp.iter().map(|p| [(p[0] - o3[0]) as f32, (p[1] - o3[1]) as f32, (p[2] - o3[2]) as f32]).collect();
-        if uses[&(i.mesh, i.primitive)] == 1 {
+        // ((GAME2 wave 5) the ground: its plates are what one walks on, the paving over them is what one sees)
+        let unseen = prim.material.and_then(|m| doc.materials.get(m)).is_some_and(|m| m.name == ONLY_COLLISION);
+        let unfelt = doc.nodes.get(i.node).is_some_and(|n| n.name.starts_with(ONLY_PICTURE));
+        if unseen {
+            // (no mesh, no instance)
+        } else if uses[&(i.mesh, i.primitive)] == 1 {
             // in the cell's frame
             let normals = if identity { prim.normals.clone() } else { prim.normals.iter().map(|n| apply_normal(&i.world, *n)).collect() };
             let mesh = b.data.meshes.len() as u32;
@@ -632,6 +644,9 @@ pub fn bake_doc_from(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
         }
         report.instances += 1;
         report.triangles += (prim.indices.len() / 3) as u64;
+        if unfelt {
+            continue;
+        }
         // its triangles into the cell's collision and the scene's list
         let base = b.coll_pos.len() as u32;
         let wbase = world_pos.len() as u32;

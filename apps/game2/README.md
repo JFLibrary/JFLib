@@ -68,6 +68,19 @@ the levels' bias (`Scene::set_lod_bias`, 1: a pixel's error), `--bench --bench-t
 route with and without the levels, counts what they change and looks for patches of the picture that do, where a surface goes
 (docs/GAME2.md, "Vor Welle 5: die ganze Stadt" and "die Detailstufen").
 
+**The calm picture, the even frames** (16.12.2026, docs/GAME2.md "Grundlagenrunde"). The picture is anti-aliased over time and its textures
+are filtered along their slant on GPUs that can afford it (render3d's `Quality`); `--kanten zeitlich|fxaa|aus` and `--anisotropie N`
+change that, `--zeitlich "name=value,.."` the settings (trials). The window draws a picture for every nth refresh of the display,
+as many as the machine keeps up with and never more (`src/takt.rs`), each for the moment it will be seen at.
+
+```sh
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt          # how much the picture flickers beside pictures with 36 samples a pixel
+build/release/win/game2.exe --ruhe DIR --ruhe-teil ursachen,stehen,streifen,bewegt,zeit,ansehen   # its causes, standing, a strip of
+                                                                         # frames, what moves, the GPU's time (the list: src/ruhe.rs)
+build/release/win/game2.exe --ruhe DIR --ruhe-teil ansehen --blick "NAME=x,y,z,x,y,z;.."          # pictures of views of your own (eye, target)
+build/win/game2.exe --test takt                                          # the pacing on 60, 120, 144, 165 Hz, played in numbers
+```
+
 **Change something in the town and see it in the running game** (before wave 5, S33):
 
 ```sh

@@ -59,6 +59,7 @@ use ui::*;
 
 use crate::klang::{Gehoert, Klang, Rahmen};
 use crate::szene::{Bild, LebenBild, Moment, Szene, Tageszeit};
+use crate::takt::Takt;
 use crate::texte::{geld, meldung, t};
 use crate::welt::Welt;
 
@@ -216,6 +217,11 @@ pub struct App2 {
     pad: PadEingabe,
     akku: f64,
     last_us: u64,
+    /// (2026-12-16) which refresh of the display each picture is for (takt.rs), the moment the last one is seen at (us), when to ask
+    /// for the display's clock again
+    uhr: Takt,
+    gesehen: u64,
+    anzeige: u64,
     vorher: Option<Moment>,
     jetzt: Option<Moment>,
     /// (wave 5) the town's life after the last two ticks; the sounds since the last frame and who plays them
@@ -300,6 +306,9 @@ impl App2 {
             pad: PadEingabe::default(),
             akku: 0.0,
             last_us: 0,
+            uhr: Takt::default(),
+            gesehen: 0,
+            anzeige: 0,
             vorher: None,
             jetzt: None,
             leben: [LebenBild::default(), LebenBild::default()],
@@ -445,6 +454,8 @@ impl App2 {
         };
         if fertig {
             self.szene.borrow_mut().schnell(false);
+            // (what the pictures cost while everything came in says nothing about those to come)
+            self.uhr.neu_messen();
             self.tasten.clear();
             (self.benutzen, self.springen, self.weiter, self.blick, self.akku) = (false, false, false, (0.0, 0.0), 0.0);
             self.hupe = false;
@@ -1225,13 +1236,61 @@ fn text_w(s: &str, px: i32) -> i32 {
     (s.chars().count() as f64 * px as f64 * 0.55) as i32
 }
 
+/// (2026-12-16) how often the display's clock is asked for (us)
+const ANZEIGE_US: u64 = 500_000;
+
+impl App2 {
+    /// (2026-12-16) the seconds from the last picture to this one (0: no picture is due now, or another pass of the same frame): a
+    /// picture shows the moment its refresh of the display is seen at, and the game goes from one such moment to the next
+    /// (takt.rs).  A script's run has no display: its own clock, a picture a frame, as ever
+    fn takten(&mut self, ui: &Ui, now_us: u64) -> f64 {
+        let t = if ui.headless() {
+            now_us
+        } else {
+            if now_us >= self.anzeige {
+                self.anzeige = now_us + ANZEIGE_US;
+                plat::precise_wait(true);
+                let (periode, moment) = display();
+                self.uhr.anzeige(periode, moment);
+            }
+            for (cpu, gpu) in self.szene.borrow_mut().kosten.drain(..) {
+                self.uhr.gebraucht(cpu, gpu);
+            }
+            let Some(t) = self.uhr.faellig(now_us) else { return 0.0 };
+            self.szene.borrow_mut().begonnen = plat::time_us();
+            t
+        };
+        let dt = if self.gesehen == 0 { 0.0 } else { (t.saturating_sub(self.gesehen) as f64 * 1e-6).min(0.25) };
+        self.gesehen = t;
+        dt
+    }
+}
+
+/// (2026-12-16) the display the window is on: a refresh in us, the moment of one (0: not known).  The compositor's clock where it is
+/// this display's, else what the system says about the monitor
+pub fn display() -> (f64, f64) {
+    let r = plat::win_get_rect(0).unwrap_or([0; 4]);
+    let hz = plat::screen::monitor_at(r[0] + r[2] / 2, r[1] + r[3] / 2).map_or(0.0, |m| m.refresh_mhz as f64 / 1000.0);
+    let von_hz = if hz > 1.0 { 1e6 / hz } else { 1e6 / 60.0 };
+    match plat::refresh_clock() {
+        Some(c) if hz <= 1.0 || (c.period_us - von_hz).abs() < 0.02 * von_hz => (c.period_us, c.at_us as f64),
+        _ => (von_hz, 0.0),
+    }
+}
+
 impl App for App2 {
     fn frame(&mut self, ui: &mut Ui) {
         let (w, h) = (ui.fb().w, ui.fb().h);
         let now_us = plat::task::now_us();
-        let dt = if self.last_us == 0 { 0.0 } else { (now_us.saturating_sub(self.last_us) as f64 * 1e-6).min(0.25) };
+        // (the first pass of a frame, not the further ones of its layout)
+        let neu = now_us != self.last_us;
         self.last_us = now_us;
-        self.ver = self.ver.wrapping_add(1);
+        let dt = self.takten(ui, now_us);
+        // (what wakes the window between two pictures, the mouse for one, draws none)
+        let faellig = dt > 0.0 || ui.headless();
+        if faellig {
+            self.ver = self.ver.wrapping_add(1);
+        }
         let drawn = self.szene.borrow().stats.frames;
         if now_us >= self.rate.0 + 500_000 {
             self.rate = (now_us, drawn, drawn.saturating_sub(self.rate.1) as f64 * 1e6 / now_us.saturating_sub(self.rate.0).max(1) as f64);
@@ -1301,7 +1360,7 @@ impl App for App2 {
         }
         // the mouse: caught, it turns the view (S36); where the platform cannot catch it and at the bench the right button held
         // turns it; the wheel zooms
-        self.fangen(ui, aktiv, dt > 0.0);
+        self.fangen(ui, aktiv, neu);
         if inp.btn & (1 << BTN_RIGHT) != 0 && !self.gefangen {
             if let Some((x0, y0)) = self.maus {
                 self.blick.0 += (inp.x - x0) as f64 * DREH_MAUS;
@@ -1335,7 +1394,7 @@ impl App for App2 {
         // the game: cells around it, then its ticks from the clock (none while the cells around it are not in)
         if self.zustand == Zustand::Laden {
             self.bild(0.0);
-        } else if self.spiel.is_some() && self.zustand != Zustand::Start {
+        } else if self.spiel.is_some() && self.zustand != Zustand::Start && faellig {
             self.streamen();
             let fokus = self.spiel.as_ref().map_or(Vec3::ZERO, |s| s.fokus());
             let bereit = self.szene.borrow().bereit(fokus, 40.0);
@@ -1371,7 +1430,7 @@ impl App for App2 {
         let ohr = self.szene.borrow().bild.ansicht;
         let r = Rahmen { laeuft: self.zustand == Zustand::Spielen && aktiv, abend: self.zeit == Tageszeit::Abend, ohr, gang: (self.gang.phase, self.gang.tempo) };
         self.klang.bild(self.spiel.as_ref(), &r, dt, &mut self.gehoert);
-        ui.timer(TIMER_FRAME, 1);
+        ui.timer(TIMER_FRAME, if ui.headless() { 1 } else { self.uhr.warten(now_us) });
         // ((S33) what --beobachten says; not a text of the game, not translated)
         if !self.zeile.0.is_empty() && now_us < self.zeile.1 {
             App2::block(ui, w / 2, ui.dp(16), 1, &[self.zeile.0.clone()], false);

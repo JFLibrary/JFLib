@@ -114,6 +114,9 @@
 //                    the live cells reads their files again and draws the same (cellfreetest.rs)
 //        lodbias     (GAME2 before wave 5, S31) Scene::set_lod_bias: the levels by the projected size times a bias, against
 //                    the CPU's pick placed directly (lodbiastest.rs)
+//        temporal    (GAME2 wave 5) the anti-aliasing over time: a still picture against the mean of 64 shifted ones, the flicker of
+//                    a walk against FXAA's, a moving box and a bending limb without ghosts, its histories (temporaltest.rs)
+//        filter      (GAME2 wave 5) anisotropic textures and the normals' spread against the mean of many shifted pictures
 //        lists       (GAME2 before wave 5, S32) a scene's lists kept from one prepare to the next: cells, levels, the
 //                    cross-fade's band, materials, sides and meshes change in a random sequence, every state against a
 //                    scene built anew: picture, lists, entries (liststest.rs)
@@ -215,6 +218,7 @@ mod lodtest;
 // (GAME2 wave 2b) the picture of style 1; its gallery image is the browser's too
 #[cfg(not(target_arch = "wasm32"))]
 mod looktest;
+mod temporaltest;
 mod lookgallery;
 #[cfg(not(target_arch = "wasm32"))]
 mod lookscene;

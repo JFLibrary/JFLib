@@ -705,6 +705,8 @@ pub struct Scene {
     pub(crate) skin: skin::SceneSkin,
     /// (GAME2 wave 2b) the picture of style 1: what the scene chose of look.rs and keeps for it
     pub(crate) look: crate::look::SceneLook,
+    /// (GAME2 wave 5) the anti-aliasing over time: the last frame's camera, what moved since (temporal.rs)
+    pub(crate) temporal: crate::temporal::SceneTemporal,
 }
 
 /// (G7f) an emitter of a scene: its description, its particles' next serial number, how often its place was left, alive
@@ -1002,6 +1004,7 @@ impl Scene {
             terrain: None,
             skin: skin::SceneSkin::default(),
             look: crate::look::SceneLook::new(),
+            temporal: crate::temporal::SceneTemporal::new(),
             dev,
         })
     }
@@ -1407,6 +1410,7 @@ impl Scene {
         }
         self.live += 1;
         self.mark(slot);
+        self.temporal.comes(InstanceId { slot, era }, slot as usize);
         Ok(InstanceId { slot, era })
     }
 
@@ -1447,6 +1451,7 @@ impl Scene {
             self.stale = true;
             self.slots[i].mirrored = mirrored;
         }
+        self.temporal.moves(id, i, &self.slots[i].t, t);
         self.slots[i].t = *t;
         self.mark(id.slot);
         Ok(())
@@ -1750,6 +1755,8 @@ impl Scene {
 
     /// (G7f) anti-aliasing over the finished image (Antialias::None at first)
     pub fn set_antialias(&mut self, a: Antialias) {
+        // (GAME2 wave 5) over time: from its first frame on the scene notes what moves
+        self.temporal.switch(a == Antialias::Temporal);
         self.antialias = a;
     }
 
@@ -2511,15 +2518,28 @@ impl Scene {
             }
         }
         let fr = crate::look::Frame { camera: &self.camera, sun: &self.sun, origin: self.origin, time: self.time, viewmodel: self.viewmodel.is_some(),
-                                      tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage, need };
+                                      tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage, need,
+                                      temporal: self.temporal.on, turn: self.temporal.turn(), mip_bias: if self.temporal.on { self.temporal.settings.mip_bias } else { 0.0 } };
         crate::look::prepare(&mut self.look, r, &fr, &mut lights)?;
         if let Some(t) = &mut self.terrain {
             t.look = self.look.variant;
         }
+        // (GAME2 wave 5) the anti-aliasing over time: this frame's shift, what moved since the last one
+        let size = r.depth.as_ref().map_or((0, 0), |d| (d.width(), d.height()));
+        let shift = self.shift(size);
+        let depth = if self.viewmodel.is_some() { (0.5, 0.0) } else { (1.0, 0.0) };
+        {
+            let mut block = self.camera.view_block(self.origin, depth);
+            block[51] *= self.lod_bias;
+            let fr = crate::temporal::Frame { block, size, viewmodel: self.viewmodel.is_some(), exposure: self.exposure };
+            self.prepare_temporal(r, slot, &fr)?;
+        }
         let f = &self.frames[slot];
         // (G5d) the cascades take the camera's detail levels; (G7f) with a viewmodel the world's depth takes 0 ..= 0.5
-        let depth = if self.viewmodel.is_some() { (0.5, 0.0) } else { (1.0, 0.0) };
         let mut view = self.camera.view_block(self.origin, depth);
+        if shift != [0.0; 2] {
+            Scene::shifted(&mut view, shift);
+        }
         // (GAME2 wave 4b) the cross-fade's band (the camera's views only: the cascades take the levels without it)
         if self.fading() {
             view[57] = self.lod_fade;
@@ -2553,7 +2573,11 @@ impl Scene {
         // (G7f) the viewmodel's view: the camera's eye and axes, its lens, its depth 0.5 ..= 1
         let vm_cam = self.viewmodel.map(|v| v.camera(&self.camera));
         if let Some(c) = &vm_cam {
-            f.stage.write(VM_AT, &c.view_block(self.origin, (0.5, 0.5)))?;
+            let mut b = c.view_block(self.origin, (0.5, 0.5));
+            if shift != [0.0; 2] {
+                Scene::shifted(&mut b, shift);
+            }
+            f.stage.write(VM_AT, &b)?;
             self.upload.bytes += crate::VIEW_BYTES;
         }
         // (G7f) the outline's uniform block: colour, width, crease, the lenses (post.wgsl Outline)
@@ -2703,12 +2727,49 @@ impl Scene {
         self.waited = false;
         // (GAME2 wave 2b) the frame zeroed a new exposure state
         self.look.submitted();
+        self.temporal.submitted();
         // (G7f) the frame cleared a new ring and took the particles born for it
         if let Some(p) = &mut self.particles {
             p.fresh = false;
             p.last.clear();
             p.zero_frame.clear();
         }
+    }
+}
+
+/// (GAME2 wave 5) what temporal.rs asks of the slots
+impl InstanceId {
+    pub(crate) fn slot_index(&self) -> usize {
+        self.slot as usize
+    }
+}
+
+impl Scene {
+    /// the frames that went out
+    pub(crate) fn frame_number(&self) -> u64 {
+        self.frame
+    }
+
+    /// the live slots of posed meshes (prepare_skin's)
+    pub(crate) fn posed_slots(&self) -> Vec<u32> {
+        self.skin.posed_slots().to_vec()
+    }
+
+    /// a live instance of the world that writes depth: its transform, mesh, sphere and the scale of its detail levels
+    pub(crate) fn seen_as(&self, r: &Renderer, id: InstanceId) -> Option<crate::temporal::SeenAs> {
+        let i = self.get(id).ok()?;
+        let s = &self.slots[i];
+        if s.vm || !crate::temporal::writes_depth(r.kind_of(s.material).class) {
+            return None;
+        }
+        let (sphere, _) = records(s, r, self.origin, &self.camera);
+        let mesh = slot(s.mesh);
+        let levels = r.lods.get(mesh).is_some_and(|l| !l.is_empty());
+        let scale = match self.camera.ortho {
+            Some(h) => 2.0 / h,
+            None => 1.0 / math::tan(self.camera.fov_y * 0.5),
+        };
+        Some(crate::temporal::SeenAs { transform: s.t, mesh, sphere, lod_scale: if levels { scale * self.lod_bias as f64 } else { 0.0 } })
     }
 }
 

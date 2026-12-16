@@ -38,7 +38,7 @@ use game2_core::spiel::{AUTO_HOCH, RAD_ACHSE, RAD_RADIUS, RAD_SPUR};
 use game2_core::welt::{self, Zellkoerper};
 use game_render3d::cells::CellScene;
 use game_render3d::{skin_bones, SkinnedFigure, SkinnedPart};
-use gpu::{ColorAttachment, CommandEncoder, Device, GpuError, Level, SubmitId};
+use gpu::{ColorAttachment, CommandEncoder, DepthAttachment, Device, GpuError, Level, SubmitId};
 use physics::{Iso, Quat, Simulation, Vec3};
 use render3d::{Antialias, AutoExposure, Grade, Instance, InstanceId, Light, LightKind, Lut, Material, MaterialDesc, MaterialId, MeshData, Quality, Renderer, RendererDesc, Scene, Shadows, SkyLight,
                Sun, TextureData, TextureRef, Tonemap, Transform};
@@ -202,6 +202,47 @@ fn norm(v: [f64; 3]) -> [f64; 3] {
     [v[0] / l, v[1] / l, v[2] / l]
 }
 
+/// (2026-12-16, the calm picture) the anti-aliasing: the GPU's (over time on those that can afford it, FXAA on the weak ones),
+/// or what `--kanten zeitlich|fxaa|aus` asks for
+pub fn kantenglaettung(q: Option<&Quality>) -> Antialias {
+    match crate::arg("--kanten").as_deref() {
+        Some("zeitlich") => Antialias::Temporal,
+        Some("fxaa") => Antialias::Fxaa,
+        Some("aus") => Antialias::None,
+        _ => q.map_or(Antialias::Fxaa, |q| q.antialias),
+    }
+}
+
+/// (2026-12-16) the settings of the anti-aliasing over time: render3d's; for trials `--zeitlich "name=value,.."` (still, moving, clamp,
+/// sharpness, mip_bias, filter, phases)
+pub fn zeitlich() -> render3d::Temporal {
+    zeitlich_aus(&crate::arg("--zeitlich").unwrap_or_default())
+}
+
+pub fn zeitlich_aus(text: &str) -> render3d::Temporal {
+    let mut t = render3d::Temporal::new();
+    for p in text.split(',') {
+        if let Some((n, v)) = p.split_once('=').and_then(|(n, v)| Some((n, v.parse::<f32>().ok()?))) {
+            match n {
+                "still" => t.still = v as u32,
+                "moving" => t.moving = v as u32,
+                "phases" => t.phases = v as u32,
+                "clamp" => t.clamp = v,
+                "sharpness" => t.sharpness = v,
+                "mip_bias" => t.mip_bias = v,
+                "filter" => t.filter = v,
+                _ => {}
+            }
+        }
+    }
+    t
+}
+
+/// (2026-12-16) the samples along slanted textures: the GPU's, or `--anisotropie N` (1: trilinear, as before)
+pub fn anisotropie(q: Option<&Quality>) -> u16 {
+    crate::arg("--anisotropie").and_then(|n| n.parse::<u16>().ok()).filter(|n| (1..=16).contains(n)).unwrap_or_else(|| q.map_or(1, |q| q.anisotropy))
+}
+
 /// the picture of style 1 at the GPU's Quality: sun with soft shadows over the cascades, sky light, ambient occlusion,
 /// HDR with automatic exposure, bloom, a gentle grade, FXAA.  (After wave 4, the frame times) the cascades test their casters
 /// against the view swept toward the sun (wave 4b, Scene::set_shadow_casters: exact, the same picture; game2 --bench
@@ -226,7 +267,11 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     s.set_ao(ao.as_ref())?;
     s.set_tonemap(Tonemap::Neutral);
     s.set_exposure(1.0);
-    s.set_antialias(Antialias::Fxaa);
+    // (2026-12-16) over time where the GPU can (render3d's Temporal: the cross-fades' dots, the noise of shadows and occlusion
+    // settle with the edges), the normal maps' far levels with the roughness of what they leave out
+    s.set_antialias(kantenglaettung(Some(q)));
+    s.set_temporal(&zeitlich())?;
+    s.set_normal_spread(true);
     let bloom = q.bloom.map(|mut b| {
         b.strength = 0.12;
         b.threshold = 1.0;
@@ -460,7 +505,15 @@ struct Gpu {
     stadtleute: Option<crate::bild_leute::Teile>,
     /// (None in the replica, and in a world baked without the devices)
     bank: Option<crate::bild_bank::Teile>,
+    /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
+    /// GPU has none), per place the CPU's time of its picture while its stamps are not read
+    uhr: Option<gpu::Timestamps>,
+    laeuft: [Option<f64>; MESSPLAETZE],
+    platz: usize,
 }
+
+/// (2026-12-16) the pictures whose GPU time may be on its way at once (more than the frames in flight)
+const MESSPLAETZE: usize = 5;
 
 /// what the next frame has to do with the cells
 enum Posten {
@@ -512,6 +565,12 @@ pub struct Szene {
     gpu: Option<Gpu>,
     /// the last error of the GPU's side (the window shows it)
     pub fehler: Option<String>,
+    /// (2026-12-16, takt.rs) when the window began the picture that is drawn next (us, plat::time_us), what the pictures since the last
+    /// look cost: the CPU's time from there until they went to the GPU, the GPU's (us)
+    pub begonnen: u64,
+    pub kosten: Vec<(f64, f64)>,
+    /// (2026-12-16) the last picture's eye and where it looked: a view that jumps starts the anti-aliasing over time anew
+    auge: Option<(Vec3, Vec3)>,
 }
 
 /// the car model's frame in the chassis' (front +z, the origin on the ground between the axles; the chassis looks along -z
@@ -536,6 +595,11 @@ fn zerlegen(m: &[f64; 16]) -> (Iso, [f32; 3]) {
 /// sRGB to linear
 pub fn linear(c: f32) -> f32 {
     if c <= 0.04045 { c / 12.92 } else { libm_pow((c + 0.055) / 1.055, 2.4) }
+}
+
+/// libm_pow for the other files
+pub fn hoch(x: f32, y: f32) -> f32 {
+    libm_pow(x, y)
 }
 
 /// x^y for x in (0, 1] (exp of y ln x through the integer powers and a series: no std; enough for a colour)
@@ -640,7 +704,7 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), spielt: false, bau: Vec::new(), bau_wieder: Vec::new(), tuer_koerper: Vec::new(), tuer_fehlt: Vec::new(), bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gpu: None, fehler: None })
+        Ok(Szene { welt, orte, streamer, kisten, pending: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), spielt: false, bau: Vec::new(), bau_wieder: Vec::new(), tuer_koerper: Vec::new(), tuer_fehlt: Vec::new(), bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None })
     }
 
     /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
@@ -901,6 +965,7 @@ impl Szene {
         let mut r = Renderer::new(dev, &desc).map_err(|x| e("Renderer", x))?;
         let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
         let q = Quality::of(dev);
+        r.set_anisotropy(anisotropie(Some(&q))).map_err(|x| e("Filterung", x))?;
         let w = &self.orte.werkstatt;
         // the ground beyond the quarter: a plate 30 cm under the pavement, 1.2 km around the quarter's middle ((before wave 5,
         // S22) in a world of the whole town 600 m beyond what its cells hold)
@@ -933,7 +998,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None });
+            return Ok(Gpu { r, s, q, cells: None, origin: Origin::default(), tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
         };
         // the cells: every live one again (a new device)
         let mut cells = CellScene::new(&welt.pack, &welt.zellen(), self.laden, &r);
@@ -1065,7 +1130,7 @@ impl Szene {
         let stadtleute = if welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
         let origin = Origin::default();
-        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank })
+        Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 })
     }
 
     /// everything into the scene for a frame of w x h
@@ -1242,7 +1307,13 @@ impl Szene {
         if let Some(b) = g.bank.as_mut() {
             b.setzen(&mut g.r, &mut g.s, &leben.bank)?;
         }
-        // the camera and the origin of the picture
+        // the camera and the origin of the picture ((2026-12-16) a view 2 m or 50 degrees from the last picture's is another place:
+        // nothing of the old one is blended in)
+        let v = &self.bild.ansicht;
+        if self.auge.is_none_or(|(e, f)| (v.eye - e).length() > 2.0 || v.forward.dot(f) < 0.64) {
+            g.s.set_temporal_cut();
+        }
+        self.auge = Some((v.eye, v.forward));
         let aspect = w as f64 / h.max(1) as f64;
         let cam = game_render3d::camera(&self.bild.ansicht, self.bild.fov, aspect, 0.05, f64::INFINITY);
         g.origin.update(self.bild.ansicht.eye);
@@ -1255,9 +1326,14 @@ impl Szene {
     }
 
     pub fn record<'a>(&'a self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>) -> gpu::Result<()> {
+        self.record_mit(e, target, None)
+    }
+
+    /// (tiefe.rs) record with a depth buffer of the caller's
+    pub fn record_mit<'a>(&'a self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>, tiefe: Option<DepthAttachment<'a>>) -> gpu::Result<()> {
         let Some(g) = &self.gpu else { return Err(GpuError::Invalid("game2: die Szene ist nicht an der GPU")) };
         let c = licht(self.bild.zeit).klar;
-        g.r.record(e, &g.s, ColorAttachment { clear: c, ..target }, None)
+        g.r.record(e, &g.s, ColorAttachment { clear: c, ..target }, tiefe)
     }
 
     /// (offscreen) attach to a device
@@ -1269,14 +1345,12 @@ impl Szene {
         ui::GpuContent::submitted(self, id)
     }
 
-    /// render3d's scene (measurements, the tests)
-    /// the light and the picture's settings once more with the next frame (ruhe.rs changes them)
-    pub fn neu_einstellen(&mut self) {
-        if let Some(g) = &mut self.gpu {
-            g.zeit = None;
-        }
+    /// (ruhe.rs: the textures' filter)
+    pub fn renderer_mut(&mut self) -> Option<&mut Renderer> {
+        self.gpu.as_mut().map(|g| &mut g.r)
     }
 
+    /// render3d's scene (measurements, the tests)
     pub fn scene_mut(&mut self) -> Option<&mut Scene> {
         self.gpu.as_mut().map(|g| &mut g.s)
     }
@@ -1344,13 +1418,41 @@ impl ui::GpuContent for Szene {
             self.fehler = Some(format!("{x}"));
             return Err(x);
         }
+        // (2026-12-16) the GPU's time of this picture; those before that are done
+        if let Some(g) = self.gpu.as_mut() {
+            if let Some(ts) = &g.uhr {
+                for k in 0..MESSPLAETZE {
+                    if let (Some(cpu), Ok(t)) = (g.laeuft[k], ts.read_ms(2 * k as u32, 2)) {
+                        self.kosten.push((cpu, (t[1] - t[0]).max(0.0) * 1000.0));
+                        g.laeuft[k] = None;
+                    }
+                }
+                g.platz = (g.platz + 1) % MESSPLAETZE;
+                g.laeuft[g.platz] = None;
+            }
+        }
         let me: &'a Self = self;
-        me.record(e, target)
+        let uhr = me.gpu.as_ref().and_then(|g| g.uhr.as_ref().map(|ts| (ts, 2 * g.platz as u32)));
+        if let Some((ts, k)) = uhr {
+            e.reset_timestamps(ts, k, 2);
+            e.timestamp(ts, k);
+        }
+        let r = me.record(e, target);
+        if let Some((ts, k)) = uhr {
+            e.timestamp(ts, k + 1);
+        }
+        r
     }
 
     fn submitted(&mut self, id: SubmitId) {
         if let Some(g) = &mut self.gpu {
             g.s.submitted(id);
+            let cpu = plat::time_us().saturating_sub(self.begonnen) as f64;
+            if g.uhr.is_some() {
+                g.laeuft[g.platz] = Some(cpu);
+            } else {
+                self.kosten.push((cpu, 0.0));
+            }
         }
     }
 }
