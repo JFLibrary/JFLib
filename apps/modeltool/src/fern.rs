@@ -9,7 +9,7 @@
 //        shell is a chart of it, and each of its texels is looked up by rays from 24 cm before the shell inwards, so windows, beams,
 //        shutters, signs and kerbs are where they were, in the colour they had (the materials' albedo, no light: the game lights
 //        both the same).  Trees keep their own materials at 128 texels: their wood and the hull of their crowns simplified, of the
-//        leaves every sixth, larger.  ORDNER gets teil.pack, texturen.txt, tex/, cells/X_Z.cell (no collision), bericht.txt.
+//        leaves every eighth, larger.  ORDNER gets teil.pack, texturen.txt, tex/, cells/X_Z.cell (no collision), bericht.txt.
 //
 // A block's stand-in is in pieces as its near cells are (--stueck): each piece of either holds the same parts (zellkern::
 // stueck_von), one instance of the cell per piece and material at the piece's corner, so the game takes a piece's stand-in away
@@ -185,7 +185,7 @@ pub struct Texel {
 
 impl Default for Texel {
     fn default() -> Texel {
-        Texel { wand: 0.08, dach: 0.10, boden: 0.20 }
+        Texel { wand: 0.09, dach: 0.11, boden: 0.20 }
     }
 }
 
@@ -593,6 +593,28 @@ impl Ferne {
     }
 }
 
+/// the levels of a page a little sharper than the means of their texels: a facade 150 m away is drawn between two levels, and a
+/// window of a few texels would go under in its wall (each texel away from its four neighbours by a fifth of the difference)
+fn schaerfer(mut levels: Vec<Vec<u8>>) -> Vec<Vec<u8>> {
+    const STARK: i32 = 5;
+    let gross = levels.len() - 1;
+    for (l, px) in levels.iter_mut().enumerate().take(gross.saturating_sub(3)) {
+        let s = 1usize << (gross - l);
+        let alt = px.clone();
+        for y in 0..s {
+            for x in 0..s {
+                for c in 0..3 {
+                    let bei = |x: usize, y: usize| alt[(y * s + x) * 4 + c] as i32;
+                    let m = bei(x, y);
+                    let rings = bei(x.saturating_sub(1), y) + bei((x + 1).min(s - 1), y) + bei(x, y.saturating_sub(1)) + bei(x, (y + 1).min(s - 1));
+                    px[(y * s + x) * 4 + c] = (m + (4 * m - rings) / STARK).clamp(0, 255) as u8;
+                }
+            }
+        }
+    }
+    levels
+}
+
 /// leaves: every `jeder`-th card (a piece of one or two triangles), `groesser` times as large about its middle
 fn blaetter(m: &geom::Mesh, jeder: usize, groesser: f64) -> geom::Mesh {
     let mut out = geom::Mesh::new();
@@ -627,16 +649,16 @@ fn baeume(geo: &Geo, arten: &[Art], stuecke: &[u8]) -> BTreeMap<(u8, u32), CellM
         let (_, _, art, netz) = &t[i];
         let m = crate::stufenkern::cell_mesh(netz)?;
         Some(match art {
-            Art::Blatt => blaetter(&m, 14, 2.8),
+            Art::Blatt => blaetter(&m, 8, 1.6),
             _ => {
                 // (twigs thinner than a pixel at 80 m are none)
                 let mut stuecke = crate::stufenkern::pieces_of(&m);
                 stuecke.retain(|s| s.dick > if *art == Art::Krone { 0.2 } else { 0.07 });
                 let n = m.triangle_count();
                 let m = crate::stufenkern::level_of(&stuecke, if *art == Art::Krone { 0.14 } else { 0.06 }, n * 2, None).map_or(m, |l| l.0);
-                // (a crown's lumps: their outline to a third of a metre, the leaves around it hide the rest)
-                let mut ziel = geom::simplify::Options::new(if *art == Art::Krone { 700 } else { 300 });
-                ziel.max_distance = 0.35;
+                // (a crown's lumps: their outline to 20 cm, the leaves around it hide the rest)
+                let mut ziel = geom::simplify::Options::new(if *art == Art::Krone { 1000 } else { 300 });
+                ziel.max_distance = 0.2;
                 geom::simplify::simplify(&m, &ziel).map_or(m, |s| s.mesh)
             }
         })
@@ -846,7 +868,7 @@ pub fn bauen(mut geo: Geo, texturen: &[(String, crate::geodatei::TexDatei)], ort
         if n == 0 && mit_bild {
             erstes = Some((s, px.chunks_exact(4).flat_map(|c| [c[2], c[1], c[0], c[3]]).collect()));
         }
-        let levels = Arc::new(render3d::mip_chain(&TextureData { width: s as u32, height: s as u32, rgba: &px, srgb: true, nearest: false }));
+        let levels = Arc::new(schaerfer(render3d::mip_chain(&TextureData { width: s as u32, height: s as u32, rgba: &px, srgb: true, nearest: false })));
         let key = source_key(&levels, true, false, Some(bc7));
         let l = levels.clone();
         let bloecke: Option<Vec<Vec<u8>>> = auf_allen_kernen(levels.len(), move |i| render3d::rgba_to_bc7(&l[i], (s as u32 >> i).max(1), bc7)).into_iter().collect();

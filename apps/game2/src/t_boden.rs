@@ -26,11 +26,30 @@ use physics::{CharacterInput, CharacterState, Filter, Vec3};
 use crate::szene::Szene;
 use crate::Ctx;
 
+/// the world of the tests (the quarter unless --welt says otherwise) and, where it is baked, the whole town: a fault that only the
+/// town has reached the user once (15.12.2026)
 pub fn run(c: &mut Ctx) {
-    let welt = match crate::welt::ordner().and_then(|d| crate::welt::Welt::laden(&d).ok()) {
-        Some(w) => Arc::new(w),
-        None => return c.skip("keine gebackene Welt (python apps/game2/tools/welt.py)"),
-    };
+    let mut orte: Vec<String> = crate::welt::ordner().into_iter().collect();
+    if crate::arg("--welt").is_none() {
+        orte.extend(crate::welt::stadt().filter(|s| !orte.contains(s)));
+    }
+    if orte.is_empty() {
+        return c.skip("keine gebackene Welt (python apps/game2/tools/welt.py)");
+    }
+    for d in orte {
+        match crate::welt::Welt::laden(&d) {
+            Ok(w) => {
+                c.note(&d);
+                eine(c, Arc::new(w));
+            }
+            Err(e) => {
+                c.check(false, || e);
+            }
+        }
+    }
+}
+
+fn eine(c: &mut Ctx, welt: Arc<crate::welt::Welt>) {
     let s = match crate::t_spiel::welt_spiel(&welt) {
         Ok((s, _)) => s,
         Err(e) => {

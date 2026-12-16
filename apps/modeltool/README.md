@@ -354,7 +354,7 @@ builds by hand, Ctrl+Q ends.
 | `src/geo.rs`, `src/geotex.rs`, `src/zellstufe.rs`, `src/weltbau.rs` | (game 2 before wave 5) the stages of a bake, each a command of its own: `--lauf`, `--texturen`, `--zellteil`, `--fuegen` |
 | `src/geodatei.rs`, `src/texkern.rs`, `src/texquelle.rs`, `src/farbe.rs`, `src/bild.rs` | (game 2 before wave 5) the files between the stages (a run's geometry `.geo`, a texture's levels), where a bake's textures come from, colours and PNGs without a renderer |
 | `src/zellkern.rs`, `src/stufenkern.rs` | (game 2 before wave 5) the bake of a scene into cells and the levels of one mesh, without scripts, renderer and encoder (until then in cellbake.rs and gruppen.rs) |
-| `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`) |
+| `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs`, `src/verborgen.rs`, `src/glbbilder.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`), what nobody sees out of a near piece, a model's textures (`--glb-bilder`) |
 | `tests/ferne.uis`, `src/selftest_ferne.rs` | (game 2, foundation round) their tests (group `ferne`) |
 | `src/kennung.rs`, `build.rs` | (game 2 before wave 5) the marks of the stages (`--stufen-kennung`): a hash over every source a stage's code can reach |
 | `tests/vorrat.uis`, `src/selftest_vorrat.rs` | (game 2 before wave 5) the stages' tests (group `vorrat`) |
@@ -623,7 +623,10 @@ what one walks on. All three come from the same `.geo` and are put together as t
 the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.md#nah-und-fern-spiel-2-grundlagenrunde-s35)).
 
 - **The near pieces** (`--stueck S`): the cell's parts in pieces of S metres that are the world's cells; each part is whole in the
-  piece its middle lies in. `--ohne-kollision`: their collision is a world of its own.
+  piece its middle lies in. `--ohne-kollision`: their collision is a world of its own. Two things are done to the parts first: what
+  nobody can see goes out (`src/verborgen.rs`: the backs of beams, the undersides of tiles, what lies inside a crown; a third of a
+  dense block's triangles), and where two materials' surfaces lie in one plane one goes 2 mm before the other (`src/umgebung.rs`;
+  until S35 only with levels of detail).
 - **The shell** (`src/huelle.rs`), what the other two are made of: the parts' connected bodies from the largest to the smallest;
   one that lies on larger ones within some centimetres (a beam, a shutter, a sign, a window's frame) is left to the texture, one
   smaller than the measure is left out; openings of a flat face (windows, doors) are closed; a part of many bodies in one layer
@@ -638,6 +641,8 @@ the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.
 - **The collision** (`--kollteil`, `src/kollision.rs`): the shell with a foot's measures (6 cm; a door stays open, a window is
   closed), no leaves, no branches above 2.3 m; the active edges as before, with the surroundings of `--geo-umgebung`. The parts
   wholly in a box of `--einzeln` are not in it (game 2's shop door: the game turns its leaves itself).
+- **A model's textures** (`--glb-bilder DIR --glb FILE.glb`, `src/glbbilder.rs`): the pictures of a .glb as KTX2 files in BC7 with their
+  levels, for a game that puts them on the GPU as they are (`gltf::load_without_images`, `render3d::gltf::upload_with`).
 - `--ausschnitt`: the `.geo` holds several blocks (the market quarter's script); only the parts whose middle lies in this one count.
 
 Group `ferne` (`src/selftest_ferne.rs`, `tests/ferne.uis`) checks them on a small house.

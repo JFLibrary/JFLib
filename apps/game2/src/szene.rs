@@ -100,17 +100,13 @@ fn nah_faktor() -> f64 {
 }
 
 /// (before wave 5, S22) at most about this many bytes of meshes go up a frame (CellScene::set_mesh_bytes_per_update; one mesh
-/// always goes).  A MB costs 0.6 to 0.8 ms; a piece of 32 m is up to 12 MB
-pub const MESH_BUDGET: u64 = 2_500_000;
+/// always goes).  A MB costs 0.6 to 0.8 ms; a piece of 32 m is up to 8 MB, and a car at 12 m/s meets a row of them every 2.7 s
+pub const MESH_BUDGET: u64 = 1_500_000;
 
 /// (S35) room in the renderer's mesh pools before anything is there: what the near pieces around a player take at most, and the
 /// stand-ins (vertices, indices); the pools grow when it is not enough
 pub const ECKEN: u32 = 9_000_000;
 pub const INDIZES: u32 = 18_000_000;
-/// (S35) layers for the near pieces' textures (1024 texels: colours; normals and roughness) before anything is there; more come
-/// when a place needs them
-pub const NAH_FARBEN: u32 = 96;
-pub const NAH_KARTEN: u32 = 192;
 
 /// (before wave 5, S31) a cell that failed to load (its file not readable at the moment: plat::read_file gives None when the
 /// memory for it is not there) is read again this many updates (frames) later, about a second
@@ -893,16 +889,10 @@ impl Szene {
         nah.set_hold(true);
         // (room in the mesh pools first: a doubling copies all of a pool; a device that refuses that much grows them as before)
         let _ = r.reserve_meshes(ECKEN, INDIZES, 0);
-        // ((S35) the stand-ins' pages are all there all the time: their arrays exactly as large; the near pieces' textures as many as
-        // a place in the old town needs at once)
-        for (groesse, zahl) in welt.fern_seiten() {
-            let _ = r.reserve_textures(groesse, true, zahl);
-        }
-        for (srgb, zahl) in [(true, NAH_FARBEN), (false, NAH_KARTEN)] {
-            let alle = welt.nah.textures.iter().filter(|t| t.srgb == srgb).count() as u32;
-            if alle > 0 {
-                let _ = r.reserve_textures(1024, srgb, zahl.min(alle));
-            }
+        // ((S35) the textures' arrays exactly as large as what they may come to hold: growing, they double, and copy all they have.  In
+        // the old town a place needs nearly every texture of the near world; a few more for tinted vests and what others bring)
+        for (groesse, farbe, zahl) in welt.texturen() {
+            let _ = r.reserve_textures(groesse, farbe, zahl + if groesse == 1024 { 6 } else { 0 });
         }
         if let Some(st) = &self.strom {
             // ((S33) one whose new data is on its way comes with it: what the streamer holds is of the pack before)

@@ -21,7 +21,7 @@ content's JFScript; generated, not checked in (decided in wave 3a: the baked mar
                        build's: build/linux/game2-welt); --ohne-link bakes without it
   --tex 512            smaller textures (default 1024), --bc7 schnell|normal|aus (default normal)
   --zusammen B         the near pieces' static parts merged by material in squares of B metres (16; 0: not at all)
-  --fern-texel W,D,B   metres a texel of the far stand-ins: walls, roofs, ground (0.08,0.1,0.2)
+  --fern-texel W,D,B   metres a texel of the far stand-ins: walls, roofs, ground (0.09,0.11,0.2)
 
 What it makes (the game finds game2-welt in its own folder, apps/game2/src/welt.rs: the tool links build/win/game2-welt,
 or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a junction on Windows, a symbolic link elsewhere):

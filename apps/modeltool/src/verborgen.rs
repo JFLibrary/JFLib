@@ -3,7 +3,7 @@
 // a game that draws them 60 times a second pays for a good part of them for nothing, in the picture and once more in every cascade of
 // the sun's shadow.
 //
-//   weglassen(&mut geo, ..)   triangles from which no ray comes 2.5 m far (rays in 48 directions from points at most 12 cm apart, a few
+//   weglassen(&mut geo, ..)   triangles from which no ray comes 1.2 m far (rays in 28 directions from points 18 cm apart, a few
 //                             millimetres before them, none of which may lie inside a closed body) go, with the points only they
 //                             used.  What stands in the way: everything that is not seen through (glass, leaves with holes) and does
 //                             not move (a door's leaves the game turns: neither they nor what is behind them count as hidden)
@@ -20,12 +20,12 @@ use crate::strahl::{Baum, Dreieck, P, add, eins, kreuz, laenge, mal, punkt, rich
 use crate::umgebung::auf_allen_kernen;
 
 /// a face is seen when a ray from it comes this far (metres)
-const WEIT: f32 = 2.5;
+const WEIT: f32 = 1.2;
 /// larger triangles stay (square metres)
 const GROSS: f32 = 0.4;
-/// points on a triangle at most this far apart, and at most so many along a side
-const ABSTAND: f32 = 0.12;
-const PUNKTE: usize = 16;
+/// points on a triangle this far apart, at most so many along a side
+const ABSTAND: f32 = 0.18;
+const PUNKTE: usize = 9;
 
 /// whether a triangle is seen from the side its normal shows (`beide`: from either)
 fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], beide: bool) -> bool {
@@ -42,8 +42,8 @@ fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], beide: bool) -> bool {
     let k = ((l / ABSTAND) as usize + 1).min(PUNKTE);
     let probe = |u: f32, v: f32, n: P| -> bool {
         let o = add(add(a, add(mal(b, u), mal(c, v))), mal(n, 0.003));
-        richt.iter().any(|&r| punkt(r, n) > 0.08 && (r[1] >= 0.0 || o[1] > 0.3) && !baum.verdeckt(o, r, WEIT))
-            && [[0.1331, 0.9411, 0.3106], [-0.4173, 0.8702, 0.2619], [0.3307, 0.8915, -0.3099]].iter().filter(|&&d| baum.windung(o, d) > 0).count() < 2
+        // (a way that ends at the back of a face began inside a closed body: along a wall, in it)
+        richt.iter().any(|&r| punkt(r, n) > 0.08 && (r[1] >= 0.0 || o[1] > 0.3) && !baum.verdeckt(o, r, WEIT) && baum.treffer(o, r, WEIT, 30.0, &|_| true).is_none_or(|h| !h.hinten))
     };
     let seite = |n: P| {
         // (its corners first: what stands out does so there)
@@ -66,7 +66,7 @@ pub fn weglassen(geo: &mut Geo, durchsichtig: &[bool], beweglich: &dyn Fn(&[[f32
     }
     let baum = Arc::new(Baum::neu(&d));
     drop(d);
-    let richt = Arc::new(richtungen(48));
+    let richt = Arc::new(richtungen(28));
     // ---- lots of triangles, so that a tree's crown is not one thread's work
     const LOS: usize = 512;
     let parts = Arc::new(core::mem::take(&mut geo.parts));

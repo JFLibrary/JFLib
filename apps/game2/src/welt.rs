@@ -38,13 +38,20 @@ pub fn ordner() -> Option<String> {
         let exe = exe.replace(['\\'], "/");
         if let Some(k) = exe.rfind('/') {
             let viertel = ["--check", "--test", "--sums", "--bilder", "--bankbilder", "--script", "--bench"].iter().any(|f| crate::flag(f));
-            if !viertel || crate::arg("--bench-teil").as_deref() == Some("stadt") {
+            if !viertel || matches!(crate::arg("--bench-teil").as_deref(), Some("stadt" | "horizont")) {
                 kandidaten.push(format!("{}/game2-stadt", &exe[..k]));
             }
             kandidaten.push(format!("{}/game2-welt", &exe[..k]));
         }
     }
     kandidaten.into_iter().find(|d| plat::file_exists(&format!("{d}/welt/nah/world.pack")) == 1)
+}
+
+/// (S35) the whole town beside the program, if it is baked and linked there (the tests that must run in all of it)
+pub fn stadt() -> Option<String> {
+    let exe = plat::current_exe()?.replace(['\\'], "/");
+    let d = format!("{}/game2-stadt", &exe[..exe.rfind('/')?]);
+    (plat::file_exists(&format!("{d}/welt/nah/world.pack")) == 1).then_some(d)
 }
 
 /// the baked world ((before wave 5, S33) clonable: a game that watches it takes a new pack beside the same models)
@@ -118,20 +125,28 @@ impl Welt {
         format!("{}/welt/{welt}", self.dir)
     }
 
-    /// (S35) the stand-ins' pages: texels a side and how many of them, as their files say (the first bytes of each KTX2: its width at
-    /// 20); one that cannot be read counts as nothing
-    pub fn fern_seiten(&self) -> Vec<(u32, u32)> {
-        let mut n: Vec<(u32, u32)> = Vec::new();
-        for t in self.fern.textures.iter().filter(|t| t.srgb) {
+    /// (S35) the textures the game has on the GPU at most: (texels a side, as a colour, how many) of the stand-ins' pages, the near
+    /// pieces' and the models', as their files say (the first bytes of each KTX2: its width at 20); one that cannot be read counts as
+    /// nothing.  (The arrays are reserved exactly so large: growing, they double)
+    pub fn texturen(&self) -> Vec<(u32, bool, u32)> {
+        let mut pfade: Vec<(String, bool)> = Vec::new();
+        for (w, p) in [("fern", &self.fern), ("nah", &self.nah)] {
+            pfade.extend(p.textures.iter().map(|t| (format!("{}/{}", self.ordner(w), game::cellfile::texture_path(&t.name)), t.srgb)));
+        }
+        for m in ["werkstatt", "figur", "auto"] {
+            let liste = plat::read_file(&format!("{}/{m}/bilder/liste.txt", self.dir)).unwrap_or_default();
+            pfade.extend(String::from_utf8_lossy(&liste).lines().map(|l| (format!("{}/{m}/bilder/{l}", self.dir), l.ends_with("_farbe.ktx2"))));
+        }
+        let mut n: Vec<(u32, bool, u32)> = Vec::new();
+        for (p, farbe) in pfade {
             let mut kopf = [0u8; 24];
-            let p = format!("{}/{}", self.ordner("fern"), game::cellfile::texture_path(&t.name));
             if plat::File::open(&p, plat::FO_READ).and_then(|f| f.read_at(0, &mut kopf)) != Some(24) {
                 continue;
             }
             let b = u32::from_le_bytes([kopf[20], kopf[21], kopf[22], kopf[23]]);
-            match n.iter_mut().find(|x| x.0 == b) {
-                Some(x) => x.1 += 1,
-                None if [128, 256, 512, 1024, 2048].contains(&b) => n.push((b, 1)),
+            match n.iter_mut().find(|x| x.0 == b && x.1 == farbe) {
+                Some(x) => x.2 += 1,
+                None if [128, 256, 512, 1024, 2048].contains(&b) => n.push((b, farbe, 1)),
                 None => {}
             }
         }

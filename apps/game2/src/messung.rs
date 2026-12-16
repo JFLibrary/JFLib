@@ -63,6 +63,8 @@ struct Gpu {
     hoch: f64,
     sicht: f64,
     schatten: f64,
+    /// (S35) of it, each cascade's culling and pass
+    kaskaden: [f64; 4],
     haupt: f64,
     verdeckung: f64,
     nach: f64,
@@ -76,13 +78,14 @@ impl Gpu {
         let gesamt = s[3] - s[0];
         let hoch = s[1] - s[0];
         let sicht = s[2] - s[1];
-        let schatten: f64 = f.cascades.iter().map(|c| c[0] + c[1]).sum();
+        let kaskaden = f.cascades.map(|c| c[0] + c[1]);
+        let schatten: f64 = kaskaden.iter().sum();
         // (the HDR path of style 1, hdr.rs: phase 1's pass, then the pyramid and phase 2's culling, then phase 2's pass and
         // everything after it up to FXAA in the last stamp; FrameStats::draw holds phase 1's and that last part)
         let nach = f.occlusion[2];
         let haupt = f.draw - nach;
         let verdeckung = f.occlusion[0] + f.occlusion[1];
-        Some(Gpu { gesamt, hoch, sicht, schatten, haupt, verdeckung, nach, sichtbar: f.visible })
+        Some(Gpu { gesamt, hoch, sicht, schatten, kaskaden, haupt, verdeckung, nach, sichtbar: f.visible })
     }
 }
 
@@ -166,6 +169,9 @@ fn bericht(name: &str, bilder: &[Bild], langsam: usize) {
         zeile("  Hochladen", gr(&|x| x.hoch));
         zeile("  Sichtbarkeit", gr(&|x| x.sicht));
         zeile("  Schatten (Kaskaden)", gr(&|x| x.schatten));
+        for k in 0..4 {
+            zeile(&format!("    Kaskade {}", k + 1), gr(&|x| x.kaskaden[k]));
+        }
         zeile("  Hauptdurchgang (Phase 1)", gr(&|x| x.haupt));
         zeile("  Pyramide, Sicht Phase 2", gr(&|x| x.verdeckung));
         zeile("  Phase 2, AO, HDR, FXAA", gr(&|x| x.nach));
