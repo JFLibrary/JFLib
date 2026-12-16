@@ -504,6 +504,11 @@ impl SceneSkin {
         self.joints.get(i).map_or(&[], |v| &v[..])
     }
 
+    /// (GAME2 wave 5) the live slots of posed meshes as prepare saw them
+    pub(crate) fn posed_slots(&self) -> &[u32] {
+        &self.posed
+    }
+
     fn user_of(&self, i: usize) -> Option<([f64; 3], f64)> {
         self.user.get(i).copied().flatten()
     }
@@ -560,6 +565,10 @@ impl Scene {
         let i = self.get(id)?;
         if joints.len() > SKIN_JOINTS_MAX as usize || joints.iter().any(|m| m.iter().any(|v| !v.is_finite())) {
             return Err(GpuError::Invalid("Scene::set_joints: at most SKIN_JOINTS_MAX joints, finite"));
+        }
+        // (GAME2 wave 5) other joints than in the last frame: it moves (temporal.rs)
+        if self.skin.joints_of(i) != joints {
+            self.temporal.poses(id, i, &self.slots[i].t);
         }
         let k = &mut self.skin;
         if k.joints.len() <= i {

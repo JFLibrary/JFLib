@@ -43,6 +43,11 @@ pub enum Antialias {
     /// FXAA 3.11, quality preset 12: the scene is drawn into an image of the renderer's (the target's size and format), FXAA
     /// writes it to the target.  The target's old contents are replaced (Load::Keep becomes a clear)
     Fxaa,
+    /// (GAME2 wave 5) over time (temporal.rs, Scene::set_temporal): every frame shifted by a part of a pixel and averaged with the
+    /// frames before, which are brought to where their surfaces are now.  The scene is drawn in linear light (as with AO or
+    /// bloom); the depth attachment must be sampled and as large as Renderer::set_size says.  For GPUs that can afford about
+    /// half a millisecond of an RTX 2070 at 1920 x 1080 (Quality::antialias)
+    Temporal,
 }
 
 /// bytes of post.wgsl's Outline

@@ -404,12 +404,16 @@ pub(crate) struct SceneLook {
     pub cs_group: Option<BindGroup>,
     /// the time of the last frame that had an automatic exposure (its rates come from the time since)
     last_time: Option<f64>,
+    /// (GAME2 wave 5) the textures' mip levels shifted (set_texture_bias), the normals' spread in the roughness
+    /// (set_normal_spread)
+    bias: f32,
+    variance: bool,
 }
 
 impl SceneLook {
     pub(crate) fn new() -> SceneLook {
         SceneLook { ao: None, soft: None, bloom: None, auto: None, lut: None, sky: None, variant: None, expo: None, expo_fresh: false, lut_buf: None, lut_sent: false,
-                    frag_group: None, cs_group: None, last_time: None }
+                    frag_group: None, cs_group: None, last_time: None, bias: 0.0, variance: false }
     }
 
     /// the frame went to the GPU: its exposure buffer is zeroed
@@ -437,6 +441,11 @@ pub(crate) struct Frame<'a> {
     pub stage: &'a Buffer,
     /// the pipelines its lists draw with
     pub need: Need,
+    /// (GAME2 wave 5) anti-aliasing over time is on; the frame's number for the noise's turns (0 without it), the textures' mip
+    /// levels' shift it wants
+    pub temporal: bool,
+    pub turn: u32,
+    pub mip_bias: f32,
 }
 
 /// which of a variant's pipelines a scene draws with: the main pass's [double-sided][alpha class (opaque, MASK)][mirrored],
@@ -457,22 +466,31 @@ fn bayer(x: u32, y: u32) -> u32 {
     4 * m2(x & 1, y & 1) + m2((x >> 1) & 1, (y >> 1) & 1)
 }
 
+/// (GAME2 wave 5) a frame's turn of the noise: multiples of the golden ratio, their whole part left out (0 for frame 0)
+fn golden(turn: u32) -> f64 {
+    let x = turn as f64 * 0.618_033_988_749_894_9;
+    x - math::floor(x)
+}
+
 /// Scene::prepare: what the scene draws with this frame, the renderer's pipelines for it, the stage's blocks; lights: draw.wgsl's
 /// Lights of the frame (its tone mapper goes off for the HDR passes, which tone map at their end)
 pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &mut [f32]) -> Result<()> {
     let terrain_look = fr.terrain.is_some_and(|(t, _)| t[0] || t[1]);
-    let any = l.soft.is_some() || l.sky.is_some() || l.hdr_wanted() || r.look.details > 0 || terrain_look;
+    let any = l.soft.is_some() || l.sky.is_some() || l.hdr_wanted() || r.look.details > 0 || terrain_look || fr.temporal || l.bias != 0.0 || l.variance;
     l.variant = if !any {
         None
     } else if l.ao.is_some() {
         Some(Variant::Split)
-    } else if l.hdr_wanted() {
+    } else if l.hdr_wanted() || fr.temporal {
         Some(Variant::Hdr)
     } else {
         Some(Variant::Plain)
     };
     let Some(variant) = l.variant else { return Ok(()) };
     r.look_pipelines(variant, &fr.need)?;
+    if fr.temporal {
+        r.temporal_pipelines()?;
+    }
     // the Look block
     let mut w = [0f32; (LOOK_BYTES / 4) as usize];
     if let Some(s) = &l.soft {
@@ -495,6 +513,12 @@ pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &
     if h > 1e-9 {
         w[20..23].copy_from_slice(&[(d[0] / h) as f32, 0.0, (d[2] / h) as f32]);
     }
+    // (GAME2 wave 5) the cross-fade's pattern (the threshold's six bits flipped by the frame's number, lowest bit first), the
+    // normals' spread, the textures' levels
+    w[15] = ((fr.turn & 63).reverse_bits() >> 26) as f32;
+    w[19] = l.variance as u32 as f32;
+    let bias = (l.bias + fr.mip_bias) as f64;
+    w[23] = if bias == 0.0 { 1.0 } else { math::pow(2.0, bias) as f32 };
     // (the bounds of look_shade's loop over its textures and of terrain_look's over the layers: look.wgsl Look::terrain)
     w[26] = 6.0;
     w[27] = 4.0;
@@ -511,7 +535,7 @@ pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &
     for y in 0..4u32 {
         for x in 0..4u32 {
             let i = (x + 4 * y) as usize;
-            let a = core::f64::consts::TAU * (bayer(x, y) as f64 + 0.5) / 16.0;
+            let a = core::f64::consts::TAU * ((bayer(x, y) as f64 + 0.5) / 16.0 + golden(fr.turn));
             let (s, c) = math::sincos(a);
             w[32 + 2 * i] = c as f32;
             w[33 + 2 * i] = s as f32;
@@ -556,10 +580,13 @@ fn prepare_hdr(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, variant: Variant
         let (s, co) = math::sincos(core::f64::consts::PI / a.slices as f64);
         w[20..24].copy_from_slice(&[a.slices as f32, co as f32, s as f32, a.half as u32 as f32]);
         w[40..42].copy_from_slice(&[AO_REACH, a.thickness]);
+        // (GAME2 wave 5) the tile's place by the frame's number: Bayer's order backwards, each place once in 16 frames
+        let t = fr.turn & 15;
+        w[42..44].copy_from_slice(&[(((t >> 1) & 1) | ((t >> 3) & 1) << 1) as f32, ((t & 1) | ((t >> 2) & 1) << 1) as f32]);
         // the first slice's direction by the pixel's place (hdr.wgsl indexes by bayer): turns of 0 .. pi / slices, an order
         // apart from the steps' jitter
         for i in 0..16u32 {
-            let a2 = core::f64::consts::PI / a.slices as f64 * (((i * 5 + 2) & 15) as f64 + 0.5) / 16.0;
+            let a2 = core::f64::consts::PI / a.slices as f64 * ((((i * 5 + 2) & 15) as f64 + 0.5) / 16.0 + golden(fr.turn));
             let (s2, c2) = math::sincos(a2);
             w[44 + 2 * i as usize] = c2 as f32;
             w[45 + 2 * i as usize] = s2 as f32;
@@ -649,6 +676,8 @@ pub(crate) struct RendererLook {
     pub hdr: Option<Box<Pipes>>,
     pub split: Option<Box<Pipes>>,
     pub post: Option<Box<crate::hdr::Post>>,
+    /// (GAME2 wave 5) the passes of the anti-aliasing over time
+    pub temporal: Option<Box<crate::temporal::Post>>,
     modules: Option<Box<Modules>>,
     /// per depth attachment its images in linear light (hdr.rs)
     pub nodes: core::cell::OnceCell<Box<crate::hdr::Node>>,
@@ -713,7 +742,7 @@ fn modules(dev: &Device) -> Result<Modules> {
 impl RendererLook {
     pub(crate) fn new(dev: &Device) -> Result<RendererLook> {
         Ok(RendererLook { details: 0, rows: Vec::new(), tex: Vec::new(), descs: Vec::new(), buf: details_buffer(dev, 64)?, cap: 64, dirty: None, up: None,
-                          up_done: core::cell::Cell::new(true), plain: None, hdr: None, split: None, post: None, modules: None, nodes: core::cell::OnceCell::new() })
+                          up_done: core::cell::Cell::new(true), plain: None, hdr: None, split: None, post: None, temporal: None, modules: None, nodes: core::cell::OnceCell::new() })
     }
 
     pub(crate) fn pipes(&self, v: Variant) -> Option<&Pipes> {
@@ -822,6 +851,15 @@ impl Renderer {
             return Ok(());
         }
         self.make_pipes(v, need)
+    }
+
+    /// (GAME2 wave 5) the passes of the anti-aliasing over time (the HDR passes are there: look_pipelines)
+    fn temporal_pipelines(&mut self) -> Result<()> {
+        if self.look.temporal.is_none() {
+            let (Some(m), Some(p)) = (self.look.modules.as_deref(), self.look.post.as_deref()) else { return Err(GpuError::Invalid("look: no HDR pipelines")) };
+            self.look.temporal = Some(Box::new(crate::temporal::Post::new(self, &m.hdr[0], &p.frag1)?));
+        }
+        Ok(())
     }
 
     /// the pipelines of variant v in need that the renderer does not have yet
@@ -1055,6 +1093,28 @@ impl crate::Scene {
 
     pub fn sky_light(&self) -> Option<SkyLight> {
         self.look.sky
+    }
+
+    /// (GAME2 wave 5) the textures' mip levels shifted by `levels` (-4 ..= 12; 0: as the derivatives say; above 0 softer: with 12
+    /// every texture its mean colour).  Antialias::Temporal adds its own (Temporal::mip_bias).  Drawn by look.wgsl's pipelines,
+    /// like the settings above; outside the range: clamped
+    pub fn set_texture_bias(&mut self, levels: f32) {
+        self.look.bias = if levels.is_finite() { levels.clamp(-4.0, 12.0) } else { 0.0 };
+    }
+
+    pub fn texture_bias(&self) -> f32 {
+        self.look.bias
+    }
+
+    /// (GAME2 wave 5) a normal map's mip levels keep the roughness: where a texel's normals point many ways (the mean of them is
+    /// shorter than 1), the highlight is as wide as theirs together, instead of one sharp glint that jumps from pixel to pixel.
+    /// false at first (as before)
+    pub fn set_normal_spread(&mut self, on: bool) {
+        self.look.variance = on;
+    }
+
+    pub fn normal_spread(&self) -> bool {
+        self.look.variance
     }
 
     /// (GAME2 wave 2b; tests) the automatic exposure's state on the GPU: f32 exposure, its goal, the mean log2 luminance, u32
