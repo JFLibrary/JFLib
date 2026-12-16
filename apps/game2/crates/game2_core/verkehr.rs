@@ -16,6 +16,15 @@
 // one with the right of way comes near; who has waited for GEDULD takes his turn all the same.  So nobody waits for one that waits
 // for him: a permission is only held by who can go through.
 //
+// The people: where a vehicle is about to go it shows (umfeld.rs, Absicht: its way ahead as far as it may go if nobody were in it), and
+// the town's people leave that strip or do not step into it.  It brakes for whoever is in it, and goes on when they are out: so
+// nobody waits for one who waits for him.  Whom they keep standing for long waves them over for a while (umfeld.rs, winkt).  It does
+// not stop on one of their crossings nor on the rails: before one it has no room behind (a vehicle ahead, a junction it may not
+// drive onto yet) it stops, and leaves it free.
+//
+// Over a square, where a way is a hundred metres long, one may set off while another is still on a way that crosses its own, if that
+// one will be past where they meet; it waits before that place if not (vor_frueheren: who had the permission first goes first).
+//
 // Something that stands in the lane is passed on the left in an even curve that begins at the vehicle's front, when the road is wide
 // enough, nothing comes the other way and no tram is near: a parked car at once, a person who does not move after a moment.  Until it
 // can, the vehicle stands so far before it that the curve still has its length; a person who steps in close before it has to go himself.
@@ -37,11 +46,25 @@ use crate::leben::{Hand, Teil};
 use crate::netz::{KnotenArt, Netz, Richtung, Stueck};
 use crate::orte::Orte;
 use crate::spiel::{DT, TAKTE};
-use crate::umfeld::{Art, DauerArt, Dauerlaut, Hindernis, Laut, LautArt, Umfeld, VOLL};
+use crate::umfeld::{winkt, Absicht, Art, DauerArt, Dauerlaut, Hindernis, Laut, LautArt, Umfeld, VOLL};
+use crate::passanten::AUF_DEM_GEHWEG;
+use crate::wege::{self, LEIB};
 use crate::welt::EBENE_AUTO;
 
 /// the road's height
 pub const FAHRBAHN: f64 = -0.15;
+
+/// where the straight line from p to q meets the one from a to b: how far along the first (0 .. 1)
+fn schnitt(p: [f64; 2], q: [f64; 2], a: [f64; 2], b: [f64; 2]) -> Option<f64> {
+    let (rx, rz, sx, sz) = (q[0] - p[0], q[1] - p[1], b[0] - a[0], b[1] - a[1]);
+    let d = rx * sz - rz * sx;
+    if d.abs() < 1e-12 {
+        return None;
+    }
+    let (ex, ez) = (a[0] - p[0], a[1] - p[1]);
+    let (t, u) = ((ex * sz - ez * sx) / d, (ex * rz - ez * rx) / d);
+    ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u)).then_some(t)
+}
 
 /// what a vehicle is
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,6 +113,15 @@ impl Sorte {
         matches!(self, Sorte::Droschke | Sorte::Karren)
     }
 
+    /// behind a horse: how far the front of the vehicle itself is before its middle
+    fn kasten_vorn(self) -> Option<f64> {
+        match self {
+            Sorte::Droschke => Some(1.55),
+            Sorte::Karren => Some(1.25),
+            _ => None,
+        }
+    }
+
     pub const ALLE: [Sorte; 4] = [Sorte::Tourer, Sorte::Lieferwagen, Sorte::Droschke, Sorte::Karren];
 
     fn nr(self) -> u8 {
@@ -129,6 +161,12 @@ const VORAUS: f64 = 60.0;
 const LUECKE: f64 = 1.3;
 /// beside a vehicle there is this much air to what it passes (m)
 const SEITLICH: f64 = 0.28;
+/// ... to one of the town's people, who keep more to it themselves (passanten.rs)
+const NEBEN_LEUTEN: f64 = 0.15;
+/// so far before the rails it waits: people get through between it and the tram
+const VOR_GLEIS: f64 = 1.3;
+/// how fast it goes back (m/s)
+const ZURUECK: f64 = 0.4;
 /// the swing to the side: metres ahead per metre aside, and at least so many
 const AUSSCHEREN: f64 = 5.0;
 const SCHWUNG_MIN: f64 = 4.0;
@@ -154,6 +192,10 @@ pub struct Fahrzeug {
     pub quer_ab: f64,
     /// the way onto which it may drive (its index on the route): given and not yet behind it
     pub darf: Option<usize>,
+    /// the how manieth permission that was: who has an earlier one goes first where two ways meet
+    pub darf_nr: u32,
+    /// how far its front may go until it has to stop for something else than people (what Absicht shows)
+    pub will: f64,
     /// ticks it has stood; ticks before it sounds its horn again
     pub gewartet: u32,
     pub pause: u32,
@@ -290,9 +332,13 @@ impl Fahrzeug {
 pub struct Verkehr {
     pub netz: Arc<Netz>,
     linie: Arc<Linie>,
+    /// where the people cross: per lane, then per way over a junction, the pieces of its length [from, to]
+    uebergaenge: Arc<Vec<Vec<[f64; 2]>>>,
     pub wagen: Vec<Fahrzeug>,
     pub zufall: Zufall,
     naechste_nr: u32,
+    /// the permissions given so far
+    darf_nr: u32,
     /// ticks until another may come
     kommt: u32,
     /// fewer in the evening (the window's time of day)
@@ -312,16 +358,78 @@ struct BahnOrt {
     v: f64,
     halb: f64,
     r: f64,
+    /// it starts in so many seconds at the earliest
+    ab: f64,
 }
 
+/// half a crossing's width and a step beside it: what a vehicle leaves free
+const UEBERGANG: f64 = 1.7;
+
 impl Verkehr {
+    /// where the people's ways lead over the roadways of the lanes (Leben::neu: the two nets do not change)
+    pub fn uebergaenge_setzen(&mut self, leute: &wege::Netz) {
+        let n = self.netz.clone();
+        let fuss: Vec<([f64; 2], [f64; 2])> = leute
+            .kanten
+            .iter()
+            .flat_map(|k| k.von as usize..k.bis as usize - 1)
+            .filter(|&i| leute.punkte[i].marken & wege::AUF_FAHRBAHN != 0)
+            .map(|i| ([leute.punkte[i].ort.x, leute.punkte[i].ort.z], [leute.punkte[i + 1].ort.x, leute.punkte[i + 1].ort.z]))
+            .collect();
+        let linien = n.spuren.iter().map(|s| &s.weg).chain(n.wege.iter().map(|w| &w.weg));
+        self.uebergaenge = Arc::new(
+            linien
+                .map(|w| {
+                    let mut z: Vec<[f64; 2]> = Vec::new();
+                    for (i, q) in w.p.windows(2).enumerate() {
+                        for (a, b) in &fuss {
+                            if a[0].max(b[0]) < q[0][0].min(q[1][0]) || a[0].min(b[0]) > q[0][0].max(q[1][0]) || a[1].max(b[1]) < q[0][1].min(q[1][1]) || a[1].min(b[1]) > q[0][1].max(q[1][1]) {
+                                continue;
+                            }
+                            if let Some(t) = schnitt(q[0], q[1], *a, *b) {
+                                let s = w.s[i] + (w.s[i + 1] - w.s[i]) * t;
+                                z.push([s - UEBERGANG, s + UEBERGANG]);
+                            }
+                        }
+                    }
+                    z.sort_by(|a, b| a[0].total_cmp(&b[0]));
+                    // (what overlaps is one)
+                    let mut aus: Vec<[f64; 2]> = Vec::new();
+                    for e in z {
+                        match aus.last_mut() {
+                            Some(l) if e[0] < l[1] + 0.5 => l[1] = l[1].max(e[1]),
+                            _ => aus.push(e),
+                        }
+                    }
+                    aus
+                })
+                .collect(),
+        );
+    }
+
+    /// the people's crossings on a piece
+    pub fn uebergaenge_auf(&self, p: Stueck) -> &[[f64; 2]] {
+        let i = match p {
+            Stueck::Spur(i) => i as usize,
+            Stueck::Weg(i) => self.netz.spuren.len() + i as usize,
+        };
+        self.uebergaenge.get(i).map_or(&[], |v| &v[..])
+    }
+
+    /// is a point of the ground where vehicles drive over or past it
+    pub fn auf_der_fahrt(&self, p: Vec3) -> bool {
+        let n = &self.netz;
+        n.spuren.iter().map(|s| &s.weg).chain(n.wege.iter().map(|w| &w.weg)).any(|w| w.naechster([p.x, p.z]).abstand < 0.89 + 0.65)
+    }
+
     fn bahn_ort(&self, u: &Umfeld<'_>) -> Option<BahnOrt> {
         let h = u.hindernisse.iter().find(|h| h.art == Art::Bahn)?;
         let n = self.linie.weg.naechster([h.ort.x, h.ort.z]);
         let (_, d) = self.linie.weg.bei(n.s);
         let (s, c) = sincos(h.gier);
         let r = if -s * d[0] - c * d[1] >= 0.0 { 1.0 } else { -1.0 };
-        Some(BahnOrt { s: n.s, v: h.tempo.length(), halb: h.halb[1], r })
+        let ab = u.absichten.iter().find(|a| a.art == Art::Bahn).map_or(0.0, |a| a.verzug);
+        Some(BahnOrt { s: n.s, v: h.tempo.length(), halb: h.halb[1], r, ab })
     }
 
     /// the ways on from a lane and how often they are taken
@@ -412,6 +520,8 @@ impl Verkehr {
             quer_ziel: 0.0,
             quer_ab: 0.0,
             darf: None,
+            darf_nr: 0,
+            will: 0.0,
             gewartet: 0,
             pause: 0,
             weg: 0.0,
@@ -603,6 +713,137 @@ impl Verkehr {
         (weit.max(0.0) + lang + w.vorn + w.hinten) / (0.7 * w.tempo.min(4.0)).max(0.8) + (1.0 - f.v / w.tempo).max(0.0) * 1.2
     }
 
+    /// (for the tests' reports) what vehicle k waits for, as far as it can be told from outside a tick
+    pub fn steht_weil(&self, k: usize, hindernisse: &[Hindernis]) -> String {
+        let u = Umfeld { takt: 0, fokus: Vec3::ZERO, figur: None, hindernisse, absichten: &[] };
+        let bahn = self.bahn_ort(&u);
+        let mut out = Vec::new();
+        if let Some((l, v)) = self.vordermann(k).filter(|x| x.0 < 4.0) {
+            out.push(alloc::format!("{l:.1} m hinter einem mit {v:.1} m/s"));
+        }
+        for (l, i) in [false, true].iter().filter_map(|&p| self.im_weg(k, &u, 15.0, p)) {
+            let h = &hindernisse[i];
+            out.push(alloc::format!("{l:.1} m vor {:?} {} bei ({:.1}, {:.1}) mit {:.1} m/s", h.art, h.nr, h.ort.x, h.ort.z, h.tempo.length()));
+        }
+        if let Some((q, weit)) = self.naechste_kreuzung(k).filter(|x| x.1 < 6.0) {
+            let f = &self.wagen[k];
+            if let Stueck::Weg(wi) = f.route[q] {
+                let darf = self.darf(k, q, weit, bahn);
+                let bereit = self.bereit(k, wi, weit, bahn);
+                let ohne_bahn = self.bereit(k, wi, weit, None);
+                let vergeben: Vec<String> = self.wagen.iter().enumerate().filter(|(j, g)| *j != k && g.darf.is_some_and(|d| matches!(g.route.get(d), Some(Stueck::Weg(gi)) if self.netz.wege[wi as usize].kreuzt.iter().any(|x| x.0 == *gi)))).map(|(_, g)| alloc::format!("{:?} {} wartet {}", g.sorte, g.nr, g.gewartet)).collect();
+                out.push(alloc::format!("{weit:.1} m vor Weg {wi}: darf {darf}, bereit {bereit}, ohne die Bahn {ohne_bahn}, vergeben an {vergeben:?}"));
+            }
+        }
+        out.push(alloc::format!("will {:.1}, Vordermann {:?}, Übergang {:.1}, vor früheren {:?}, Gleis {:?}", self.wagen[k].will, self.vordermann(k), self.vor_uebergang(k, 50.0), self.vor_frueheren(k), bahn.and_then(|b| self.vor_gleis(k, b))));
+        out.join("; ")
+    }
+
+    /// vehicle k may go so far (its front): where it stops then, not with its nose or its body on one of the people's crossings nor
+    /// on the rails
+    fn vor_uebergang(&self, k: usize, will: f64) -> f64 {
+        let n = &*self.netz;
+        let f = &self.wagen[k];
+        let w = f.sorte.werte();
+        let lang = w.vorn + w.hinten + 0.6;
+        let mut zonen: [[f64; 2]; 8] = [[0.0; 2]; 8];
+        let mut zahl = 0;
+        let mut l = -f.s - w.vorn;
+        for p in &f.route[f.i..] {
+            let gleise = if let Stueck::Weg(i) = p { &n.wege[*i as usize].gleis[..] } else { &[] };
+            for z in self.uebergaenge_auf(*p).iter().copied().chain(gleise.iter().map(|g| [g[0] - VOR_GLEIS + 0.3, g[1]])) {
+                if l + z[0] > -0.4 && zahl < 8 {
+                    zonen[zahl] = [l + z[0], l + z[1]];
+                    zahl += 1;
+                }
+            }
+            l += n.laenge(*p);
+            if l > will || zahl == 8 {
+                break;
+            }
+        }
+        zonen[..zahl].sort_unstable_by(|a, b| a[0].total_cmp(&b[0]));
+        let mut will = will;
+        for z in zonen[..zahl].iter().rev() {
+            if will < z[1] + lang && will > z[0] - 0.3 {
+                will = z[0] - 0.3;
+            }
+        }
+        will
+    }
+
+    /// vehicle k comes to rails while the tram is on them or will be before it is over: how far its front is from them.  It has asked
+    /// before it drove onto the junction (bereit), but people may have held it up since: without this it stood with its nose at the
+    /// tram's side, and the tram before its nose, for good
+    fn vor_gleis(&self, k: usize, bahn: BahnOrt) -> Option<f64> {
+        let n = &*self.netz;
+        let f = &self.wagen[k];
+        let mut l = -f.s - f.sorte.werte().vorn;
+        for p in &f.route[f.i..] {
+            if let Stueck::Weg(wi) = p {
+                for g in &n.wege[*wi as usize].gleis {
+                    let vor = l + g[0];
+                    if !(-0.3..25.0).contains(&vor) {
+                        continue;
+                    }
+                    let (a, e) = (g[2] - bahn.halb - 1.2, g[3] + bahn.halb + 1.2);
+                    let bis = if bahn.r > 0.0 { a - bahn.s } else { bahn.s - e };
+                    if bahn.s > a && bahn.s < e || bis > 0.0 && bahn.ab + bahn_zeit(bis, bahn.v) < self.dauer(k, vor, g[1] - g[0]) + 0.8 {
+                        return Some((vor - VOR_GLEIS).max(0.0));
+                    }
+                }
+            }
+            l += n.laenge(*p);
+            if l > 25.0 {
+                break;
+            }
+        }
+        None
+    }
+
+    /// how far the rear of vehicle j is along the way at `d` of its route (before it: negative)
+    fn hinten_auf(&self, j: usize, d: usize) -> f64 {
+        let n = &*self.netz;
+        let g = &self.wagen[j];
+        let (davor, danach) = (&g.route[g.i.min(d)..d], &g.route[d.min(g.i)..g.i]);
+        g.s - g.sorte.werte().hinten + danach.iter().map(|p| n.laenge(*p)).sum::<f64>() - davor.iter().map(|p| n.laenge(*p)).sum::<f64>()
+    }
+
+    /// vehicle k is on its way over a square, and another one that had its permission before is not yet past where their ways meet:
+    /// how far its front is from there
+    fn vor_frueheren(&self, k: usize) -> Option<f64> {
+        let n = &*self.netz;
+        let f = &self.wagen[k];
+        let d = f.darf.filter(|d| f.i <= *d)?;
+        let Stueck::Weg(wi) = f.route[d] else { return None };
+        let anfang = f.route[f.i..d].iter().map(|p| n.laenge(*p)).sum::<f64>() - f.s - f.sorte.werte().vorn;
+        let mut best: Option<f64> = None;
+        for (j, g) in self.wagen.iter().enumerate().filter(|(j, g)| *j != k && g.darf_nr < f.darf_nr) {
+            let Some((e, Stueck::Weg(gi))) = g.darf.and_then(|e| g.route.get(e).map(|p| (e, *p))) else { continue };
+            let Some(&(_, frei, ab)) = n.wege[wi as usize].kreuzt.iter().find(|x| x.0 == gi) else { continue };
+            let vor = anfang + ab - 1.0;
+            if vor > -0.5 && self.hinten_auf(j, e) < frei {
+                best = Some(best.map_or(vor, |b| b.min(vor)));
+            }
+        }
+        best
+    }
+
+    /// vehicle k stands with its front over rails, and nobody and nothing is right behind it
+    fn kann_zurueck(&self, k: usize, u: &Umfeld<'_>) -> bool {
+        let n = &*self.netz;
+        let f = &self.wagen[k];
+        let w = f.sorte.werte();
+        let Stueck::Weg(wi) = f.route[f.i] else { return false };
+        let front = f.s + w.vorn;
+        if f.s < w.hinten + 1.5 || !n.wege[wi as usize].gleis.iter().any(|g| front > g[0] - 0.2 && f.s - w.hinten < g[1]) {
+            return false;
+        }
+        let hinten = [f.punkt(n, -w.hinten - 0.5), f.punkt(n, -w.hinten - 1.3)];
+        let frei = |h: &Hindernis| h.art == Art::Verkehr && h.nr == f.nr || hinten.iter().all(|p| h.abstand(Vec3::new(p[0], h.ort.y, p[1])) > w.halb + 0.3);
+        u.hindernisse.iter().all(frei)
+    }
+
     /// is there room for vehicle k behind the way `wi`, and no tram on its rails nor about to come before it is over them
     fn bereit(&self, k: usize, wi: u16, weit: f64, bahn: Option<BahnOrt>) -> bool {
         let n = &*self.netz;
@@ -627,11 +868,26 @@ impl Verkehr {
                 platz = platz.min(hinten + (g.v * 0.5 * fahrt).min(8.0));
             }
         }
-        if platz < w.vorn + w.hinten + LUECKE {
+        // (behind the people's crossing at the mouth, not on it)
+        let lang = w.vorn + w.hinten + LUECKE;
+        let ende = weg.weg.laenge();
+        let mut braucht = lang;
+        for z in self.uebergaenge_auf(Stueck::Weg(wi)) {
+            if z[1] > ende - lang {
+                braucht = braucht.max(z[1] - ende + lang);
+            }
+        }
+        for z in self.uebergaenge_auf(Stueck::Spur(weg.nach)) {
+            if z[0] < braucht {
+                braucht = braucht.max(z[1] + lang);
+            }
+        }
+        if platz < braucht.min(n.spuren[weg.nach as usize].weg.laenge()) {
             return false;
         }
         if let Some(b) = bahn {
-            for g in &weg.gleis {
+            // (over a square there is room to wait before the rails: there it looks again, vor_gleis)
+            for g in weg.gleis.iter().filter(|g| g[0] < lang + 4.0) {
                 let (a, e) = (g[2] - b.halb - 1.2, g[3] + b.halb + 1.2);
                 if b.s > a && b.s < e {
                     return false;
@@ -639,7 +895,7 @@ impl Verkehr {
                 let bis = if b.r > 0.0 { a - b.s } else { b.s - e };
                 if bis > 0.0 {
                     // (it may speed up all the way: one that has just left its stop comes much sooner than its speed says now)
-                    if bahn_zeit(bis, b.v) < self.dauer(k, weit, g[1]) + 3.0 {
+                    if b.ab + bahn_zeit(bis, b.v) < self.dauer(k, weit, g[1]) + 3.0 {
                         return false;
                     }
                 }
@@ -658,6 +914,7 @@ impl Verkehr {
         if f.darf.is_some() || self.wagen.iter().enumerate().any(|(j, g)| j != k && g.route[g.i] == Stueck::Spur(weg.von) && (g.s > f.s || f.route[f.i] != Stueck::Spur(weg.von))) {
             return false;
         }
+        let w = f.sorte.werte();
         let ungeduldig = f.gewartet > GEDULD;
         let fahrt = self.dauer(k, weit, weg.weg.laenge());
         for (j, g) in self.wagen.iter().enumerate() {
@@ -667,14 +924,15 @@ impl Verkehr {
             let gw = g.sorte.werte();
             // a way that crosses this one or leads into the same lane, or turns off from the same lane, given away and not yet free
             if let Some((d, Stueck::Weg(gi))) = g.darf.and_then(|d| g.route.get(d).map(|p| (d, *p))) {
-                if let Some(&(_, frei)) = weg.kreuzt.iter().find(|x| x.0 == gi) {
-                    // (its rear along that way)
-                    let mut l = g.s - gw.hinten;
-                    for p in &g.route[d.min(g.i)..g.i] {
-                        l += n.laenge(*p);
-                    }
-                    if g.i < d || l < frei {
-                        return false;
+                if let Some(&(_, frei, ab)) = weg.kreuzt.iter().find(|x| x.0 == gi) {
+                    let l = self.hinten_auf(j, d);
+                    if l < frei {
+                        // (over a square: it is under way and past where the two ways meet about when this one gets there.  This one
+                        // sets off too, and waits there if the other takes longer, vor_frueheren)
+                        let (er, ich) = ((frei - l) / (0.8 * gw.tempo.min(4.0)), (weit.max(0.0) + ab) / (0.8 * w.tempo.min(4.0)));
+                        if ab < w.vorn + w.hinten + 4.0 || g.i < d || g.gewartet > 4 * TAKTE || er > ich + 8.0 {
+                            return false;
+                        }
                     }
                 }
             }
@@ -683,14 +941,16 @@ impl Verkehr {
             return false;
         }
         // one that has waited long and longer than this one goes first, if only the others on the junction keep it (its room and
-        // the rails are free): the ways given away come to an end, so it gets its turn, and nobody waits for one that cannot go
+        // the rails are free): the ways given away come to an end, so it gets its turn, and nobody waits for one that cannot go.
+        // (after very long also when the tram is what keeps it just now: it will have passed, the others' ways over a square take a
+        // minute and would keep it for the next tram)
         for (j, g) in self.wagen.iter().enumerate() {
             if j == k || g.gewartet <= 2 * GEDULD || g.gewartet <= f.gewartet {
                 continue;
             }
             let Some((gq, gweit)) = self.naechste_kreuzung(j) else { continue };
             let Stueck::Weg(gi) = g.route[gq] else { continue };
-            if gweit < 1.0 && n.wege[gi as usize].von != weg.von && weg.kreuzt.iter().any(|x| x.0 == gi) && self.bereit(j, gi, gweit, bahn) {
+            if gweit < 9.0 && g.v < 0.1 && n.wege[gi as usize].von != weg.von && weg.kreuzt.iter().any(|x| x.0 == gi) && self.bereit(j, gi, gweit, if g.gewartet > 3 * GEDULD { None } else { bahn }) {
                 return false;
             }
         }
@@ -710,7 +970,7 @@ impl Verkehr {
             let gr = n.wege[gi as usize].rang;
             let gzeit = gweit.max(0.0) / g.v.max(1.0);
             let meine = weit.max(0.0) / f.v.max(1.0);
-            let vor = gr > weg.rang && gzeit < fahrt + 1.0 || gr == weg.rang && (gzeit < meine - 0.2 && gzeit < fahrt || g.gewartet > f.gewartet + 60 && gweit < 6.0);
+            let vor = gr > weg.rang && gzeit < fahrt + 1.0 || gr == weg.rang && (gzeit < meine - 0.2 && gzeit < fahrt || g.gewartet > f.gewartet + 60 && gweit < 9.0);
             // (one that itself stands without being able to go does not hold up the others)
             if vor && !(g.v < 0.1 && g.gewartet > 5 * TAKTE) {
                 return false;
@@ -720,7 +980,8 @@ impl Verkehr {
     }
 
     /// what stands or walks in its corridor: the gap before it, what it is
-    fn im_weg(&self, k: usize, u: &Umfeld<'_>, weit: f64) -> Option<(f64, usize)> {
+    /// (`leute`: the town's people, else everything but them)
+    fn im_weg(&self, k: usize, u: &Umfeld<'_>, weit: f64, leute: bool) -> Option<(f64, usize)> {
         let n = &*self.netz;
         let f = &self.wagen[k];
         let w = f.sorte.werte();
@@ -728,6 +989,9 @@ impl Verkehr {
         let mut best: Option<(f64, usize)> = None;
         let reich = w.vorn + weit + 3.0;
         for (i, h) in u.hindernisse.iter().enumerate() {
+            if (h.art == Art::Passant) != leute {
+                continue;
+            }
             let verkehr = h.art == Art::Verkehr;
             // (the other vehicles: the one ahead and the junctions do it; only one that has swung out into this lane counts here)
             if verkehr && (h.nr == f.nr || !self.wagen.iter().any(|g| g.nr == h.nr && g.aus())) {
@@ -738,19 +1002,26 @@ impl Verkehr {
             if d.x * d.x + d.z * d.z > r * r || d.y > 2.0 {
                 continue;
             }
-            let person = matches!(h.art, Art::Figur | Art::Passant);
+            // (the player goes where he likes; the town's people see where this one goes and stay out of it)
+            let person = h.art == Art::Figur;
             // (a tram that stands close at its side while it is on the junction: it has the permission, and after a while it goes on
-            // past it with less air, else both would wait for each other)
-            let breit = if h.art == Art::Bahn && f.gewartet > 8 * TAKTE && matches!(f.route[f.i], Stueck::Weg(_)) { 0.5 * w.halb } else { w.halb + SEITLICH };
+            // past it with less air; where there is none at all it goes back, kann_zurueck)
+            let breit = if h.art == Art::Bahn && f.gewartet > 6 * TAKTE && matches!(f.route[f.i], Stueck::Weg(_)) { w.halb + 0.04 } else if leute { w.halb + if h.ort.y > AUF_DEM_GEHWEG { 0.04 } else { NEBEN_LEUTEN } } else { w.halb + SEITLICH };
             // along its way ahead, from its nose on; a person also where it will be in a moment
             // (not the tram: who has the permission over the rails goes on over them)
-            for t in if person { &[0.0, 0.7, 1.4][..] } else if h.art == Art::Bahn { &[0.0][..] } else { &[0.0, 0.8][..] } {
+            for t in if person { &[0.0, 0.7, 1.4][..] } else if leute || h.art == Art::Bahn { &[0.0][..] } else { &[0.0, 0.8][..] } {
                 let g = Hindernis { ort: h.ort + h.tempo * *t, ..*h };
                 let mut s = w.vorn - 0.4;
                 while s < w.vorn + weit {
+                    // (the town's people are round: as they measure it themselves, passanten.rs, whichever way they look)
                     let nah = |s: f64| {
                         let p = f.punkt(n, s);
-                        g.abstand(Vec3::new(p[0], h.ort.y, p[1])) < breit
+                        if leute {
+                            let (dx, dz) = (p[0] - h.ort.x, p[1] - h.ort.z);
+                            dx * dx + dz * dz < (breit + LEIB) * (breit + LEIB)
+                        } else {
+                            g.abstand(Vec3::new(p[0], h.ort.y, p[1])) < breit
+                        }
                     };
                     if nah(s) {
                         // (where exactly between this step and the last one)
@@ -768,6 +1039,21 @@ impl Verkehr {
                         break;
                     }
                     s += 0.6;
+                }
+            }
+            // somebody beside the horse, before the wheels of what it draws: the gap up to those (a metre is kept of it)
+            if let Some(vorn) = f.sorte.kasten_vorn().filter(|_| person || leute) {
+                let mut s = vorn;
+                while s < w.vorn - 0.4 {
+                    let p = f.punkt(n, s);
+                    if (Vec3::new(p[0], h.ort.y, p[1]) - h.ort).length() < w.halb + LEIB + 0.04 {
+                        let luecke = s - vorn + 0.6;
+                        if best.is_none_or(|b| luecke < b.0) {
+                            best = Some((luecke, i));
+                        }
+                        break;
+                    }
+                    s += 0.3;
                 }
             }
             // a tram at a stop in the lane's direction beside it: its people cross the lane
@@ -880,8 +1166,12 @@ impl Verkehr {
                 ds += 2.0;
             }
         }
+        // (how far its front may go until it stops for anything but people)
+        let mut will = f64::INFINITY;
         // the vehicle ahead
         if let Some((luecke, gv)) = self.vordermann(k) {
+            // (one that drives on makes room meanwhile)
+            will = will.min(luecke - LUECKE + if gv > 0.8 { (gv * 4.0).min(14.0) } else { 0.0 });
             // (behind a faster one no closer than half a second)
             halten(luecke - LUECKE - 0.35 * v, gv.min(v), &mut soll);
             if luecke < LUECKE {
@@ -895,32 +1185,37 @@ impl Verkehr {
             for p in &f.route[f.i..] {
                 l += n.laenge(*p);
             }
+            will = will.min(l - w.vorn - 0.5);
             if l < weit + w.vorn {
                 halten(l - w.vorn - 0.5, 0.0, &mut soll);
             }
         }
         // the junctions ahead
         while let Some((q, l)) = self.naechste_kreuzung(k) {
-            if l > weit + 4.0 {
-                break;
-            }
-            if self.darf(k, q, l, bahn) {
-                self.wagen[k].darf = Some(q);
+            // (where it stops without the permission: before the line, or before the people's crossing in front of it)
+            let halt = self.vor_uebergang(k, l).min(l);
+            if halt <= weit + 4.0 && self.darf(k, q, l, bahn) {
+                self.darf_nr += 1;
+                (self.wagen[k].darf, self.wagen[k].darf_nr) = (Some(q), self.darf_nr);
                 continue;
             }
-            halten(l, 0.0, &mut soll);
-            if l < 0.15 {
-                soll = 0.0;
+            will = will.min(l);
+            if l <= weit + 4.0 {
+                halten(l, 0.0, &mut soll);
+                if l < 0.15 {
+                    soll = 0.0;
+                }
             }
             break;
         }
         // what is in the way
         let mut steht_vor = None;
         // (standing too it sees as far as the longest swing begins before something)
-        if let Some((luecke, i)) = self.im_weg(k, u, weit.max(15.0)) {
+        for leute in [false, true] {
+            let Some((luecke, i)) = self.im_weg(k, u, weit.max(15.0), leute) else { continue };
             let h = u.hindernisse[i];
             let mut platz = 1.0;
-            if h.tempo.length() < 0.1 {
+            if h.tempo.length() < 0.1 && steht_vor.is_none_or(|s: (Hindernis, f64)| luecke < s.1) {
                 steht_vor = Some((h, luecke));
                 // round something that stands there: from where the swing has its length up to it
                 let f = &self.wagen[k];
@@ -940,6 +1235,39 @@ impl Verkehr {
             if luecke < platz + 0.1 {
                 soll = 0.0;
             }
+            if !leute {
+                will = will.min(luecke - platz);
+            } else if luecke < 2.5 && winkt(self.wagen[k].gewartet) {
+                will = 0.0;
+            }
+        }
+        // over a square behind another one
+        if let Some(l) = self.vor_frueheren(k) {
+            will = will.min(l);
+            halten(l, 0.0, &mut soll);
+            if l < 0.1 {
+                soll = 0.0;
+            }
+        }
+        // the rails, when the tram comes after all
+        if let Some(l) = bahn.and_then(|b| self.vor_gleis(k, b)) {
+            will = will.min(l);
+            halten(l, 0.0, &mut soll);
+            if l < 0.1 {
+                soll = 0.0;
+            }
+        }
+        // the people's crossings and the rails: not onto them without room behind them
+        {
+            let vor = self.vor_uebergang(k, will);
+            if vor < will {
+                will = vor;
+                halten(will, 0.0, &mut soll);
+                if will < 0.1 {
+                    soll = 0.0;
+                }
+            }
+            self.wagen[k].will = will.clamp(-1e3, 1e6);
         }
         // in the swing as slowly as its bend wants it, beside what it passes not fast either
         {
@@ -987,6 +1315,9 @@ impl Verkehr {
             }
         }
         // the speed: up by what it can, down as it likes or as it must
+        // (the tram stands right before it on the rails it has begun to cross, and cannot get by itself: the player drove it there.
+        // It goes back step by step until it is off them, then the tram goes on)
+        let zurueck = v == 0.0 && self.wagen[k].gewartet > 10 * TAKTE && steht_vor.is_some_and(|(h, l)| h.art == Art::Bahn && l < 2.0) && self.kann_zurueck(k, u);
         let f = &mut self.wagen[k];
         let dv = soll - v;
         let a = if muss > 0.0 {
@@ -1004,7 +1335,7 @@ impl Verkehr {
         if f.v == 0.0 {
             f.a = f.a.max(0.0);
         }
-        let ds = 0.5 * (v + f.v) * DT;
+        let ds = if zurueck && f.v == 0.0 { -ZURUECK * DT } else { 0.5 * (v + f.v) * DT };
         f.weg += ds;
         f.s = s + ds;
         let _ = i;
@@ -1076,6 +1407,7 @@ pub struct Stand {
     wagen: Vec<(Fahrzeug, [f64; 2])>,
     zufall: u64,
     naechste_nr: u32,
+    darf_nr: u32,
     kommt: u32,
     abend: bool,
 }
@@ -1109,7 +1441,7 @@ fn lies_iso(r: &mut Reader<'_>) -> Result<Iso, SaveError> {
 impl Teil for Verkehr {
     const PREFIX: &'static str = "verkehr:";
     const TAG: [u8; 4] = *b"VERK";
-    const VERSION: u16 = 1;
+    const VERSION: u16 = 2;
     type Stand = Option<Stand>;
 
     fn neu(_orte: &Orte, _h: &mut Hand<'_>) -> Verkehr {
@@ -1118,9 +1450,11 @@ impl Teil for Verkehr {
         let mut v = Verkehr {
             netz,
             linie,
+            uebergaenge: Arc::new(Vec::new()),
             wagen: Vec::new(),
             zufall: Zufall(0x1912_0614),
             naechste_nr: 0,
+            darf_nr: 0,
             kommt: 10 * TAKTE,
             abend: false,
             sorten: SORTEN,
@@ -1157,6 +1491,19 @@ impl Teil for Verkehr {
         }
     }
 
+    fn absichten(&self, out: &mut Vec<Absicht>) {
+        let n = &*self.netz;
+        for f in &self.wagen {
+            let w = f.sorte.werte();
+            let hoch = match f.route[f.i] {
+                Stueck::Spur(x) => n.spuren[x as usize].tempo,
+                Stueck::Weg(x) => n.spuren[n.wege[x as usize].nach as usize].tempo,
+            }
+            .min(w.tempo);
+            out.push(Absicht::neu(Art::Verkehr, f.nr, w.halb, w.vorn + w.hinten, f.v, w.anzug, hoch, f.will.max(0.0), 0.0, |d| f.punkt(n, w.vorn + d)));
+        }
+    }
+
     fn dauerlaute(&self, out: &mut Vec<Dauerlaut>) {
         for f in &self.wagen {
             let vorn = f.vor.wagen.rot.rotate(Vec3::Z);
@@ -1178,6 +1525,7 @@ impl Teil for Verkehr {
     fn schreiben(&self, w: &mut Writer) {
         w.u64(self.zufall.0);
         w.u32(self.naechste_nr);
+        w.u32(self.darf_nr);
         w.u32(self.kommt);
         w.bool(self.abend);
         w.u32(self.wagen.len() as u32);
@@ -1190,11 +1538,12 @@ impl Teil for Verkehr {
                 schreib_stueck(w, *s);
             }
             w.u32(f.i as u32);
-            for x in [f.s, f.v, f.a, f.quer, f.quer_von, f.quer_ziel, f.quer_ab, f.weg] {
+            for x in [f.s, f.v, f.a, f.quer, f.quer_von, f.quer_ziel, f.quer_ab, f.weg, f.will] {
                 w.f64(x);
             }
             w.bool(f.darf.is_some());
             w.u32(f.darf.unwrap_or(0) as u32);
+            w.u32(f.darf_nr);
             w.u32(f.gewartet);
             w.u32(f.pause);
             schreib_iso(w, &f.vor.wagen);
@@ -1203,13 +1552,15 @@ impl Teil for Verkehr {
         }
     }
 
-    fn lesen(r: &mut Reader<'_>, _version: u16) -> Result<Option<Stand>, SaveError> {
+    fn lesen(r: &mut Reader<'_>, version: u16) -> Result<Option<Stand>, SaveError> {
         // (a save of the wave's base: the traffic runs on as it is)
         if r.left() == 0 {
             return Ok(None);
         }
         let zufall = r.u64()?;
         let naechste_nr = r.u32()?;
+        // (version 1 had no numbers of the permissions, and no `will`: the next tick finds it)
+        let darf_nr = if version < 2 { 0 } else { r.u32()? };
         let kommt = r.u32()?;
         let abend = r.bool()?;
         let n = r.count(60)?;
@@ -1233,8 +1584,8 @@ impl Teil for Verkehr {
             if i >= route.len() {
                 return Err(r.malformed("route"));
             }
-            let mut x = [0.0; 8];
-            for y in &mut x {
+            let mut x = [0.0; 9];
+            for y in x.iter_mut().take(if version < 2 { 8 } else { 9 }) {
                 *y = r.finite()?;
             }
             if !(0.0..30.0).contains(&x[1]) {
@@ -1242,6 +1593,7 @@ impl Teil for Verkehr {
             }
             let hat = r.bool()?;
             let d = r.u32()? as usize;
+            let nr_darf = if version < 2 { 0 } else { r.u32()? };
             let (gewartet, pause) = (r.u32()?, r.u32()?);
             let vor = Lage { wagen: lies_iso(r)?, pferd: lies_iso(r)?, lenkung: r.finite()? };
             wagen.push((
@@ -1259,6 +1611,8 @@ impl Teil for Verkehr {
                     quer_ziel: x[5],
                     quer_ab: x[6],
                     darf: hat.then_some(d),
+                    darf_nr: nr_darf,
+                    will: x[8],
                     gewartet,
                     pause,
                     weg: x[7],
@@ -1268,7 +1622,7 @@ impl Teil for Verkehr {
                 [0.0; 2],
             ));
         }
-        Ok(Some(Stand { wagen, zufall, naechste_nr, kommt, abend }))
+        Ok(Some(Stand { wagen, zufall, naechste_nr, darf_nr, kommt, abend }))
     }
 
     fn uebernehmen(&mut self, st: Option<Stand>, h: &mut Hand<'_>) {
@@ -1283,6 +1637,7 @@ impl Teil for Verkehr {
         self.wagen = st.wagen.into_iter().map(|w| w.0).filter(|f| f.route.iter().all(|s| n.gibt(*s)) && f.route.windows(2).all(|p| n.folgt(p[0], p[1])) && f.darf.is_none_or(|d| d < f.route.len())).collect();
         self.zufall = Zufall(st.zufall);
         self.naechste_nr = st.naechste_nr;
+        self.darf_nr = st.darf_nr;
         self.kommt = st.kommt;
         self.abend = st.abend;
         // their bodies where the save left them, with the motion of its last tick

@@ -59,7 +59,7 @@ impl Bude {
         h.extend_from_slice(andere);
         h.extend_from_slice(&self.alt);
         self.laute.clear();
-        let u = Umfeld { takt: self.takt, fokus: self.fokus, figur: self.figur.map(|f| f.0), hindernisse: &h };
+        let u = Umfeld { takt: self.takt, fokus: self.fokus, figur: self.figur.map(|f| f.0), hindernisse: &h, absichten: &[] };
         self.p.tick(&u, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute });
         self.alt.clear();
         self.p.hindernisse(&mut self.alt);
@@ -257,7 +257,7 @@ fn kollision(c: &mut Ctx, n: &Netz) {
     // (from over a kerb's height to the head: beside a kerb the feet stand next to it)
     let koerper = Shape::capsule(0.53, LEIB - 0.01);
     let mut im: Vec<physics::BodyId> = Vec::new();
-    let (mut proben, mut meter) = (0u64, 0.0);
+    let (mut proben, mut meter, mut kanten) = (0u64, 0.0, 0u32);
     let schritt = if c.quick { 2.0 } else { 0.5 };
     let mut geladen: Vec<((i32, i32), Vec<physics::BodyId>)> = Vec::new();
     let mut sim = Simulation::new();
@@ -307,8 +307,14 @@ fn kollision(c: &mut Ctx, n: &Netz) {
                     meter += schritt;
                     // the ground, not just at a kerb
                     if !(k.von..k.bis).any(|j| n.punkte[j as usize].marken & STUFE != 0 && (n.strecke[j as usize] - q).abs() < 0.3) {
-                        let b = grund(l.ort);
-                        c.check(b.is_some_and(|b| (b - l.ort.y).abs() <= 0.02), || format!("Weg {i}, {q:.1} m ({:.2} {:.2}): der Boden auf {b:?} statt {:.2}", l.ort.x, l.ort.z, l.ort.y));
+                        let mut b = grund(l.ort);
+                        let passt = |b: Option<f64>| b.is_some_and(|b| (b - l.ort.y).abs() <= 0.02);
+                        // (where the way runs along right on a kerb's edge the ray may fall down beside it: the way's height 4 cm aside)
+                        if !passt(b) && [(0.04, 0.0), (-0.04, 0.0), (0.0, 0.04), (0.0, -0.04)].iter().any(|d| passt(grund(l.ort + Vec3::new(d.0, 0.0, d.1)))) {
+                            kanten += 1;
+                            b = Some(l.ort.y);
+                        }
+                        c.check(passt(b), || format!("Weg {i}, {q:.1} m ({:.2} {:.2}): der Boden auf {b:?} statt {:.2}", l.ort.x, l.ort.z, l.ort.y));
                     }
                     frei(c, l.ort, &|| format!("Weg {i}, {q:.1} m"));
                     if l.frei > 0.05 {
@@ -334,7 +340,7 @@ fn kollision(c: &mut Ctx, n: &Netz) {
             c.check(b.is_some_and(|b| (b - z.ort.y).abs() <= 0.02), || format!("Ziel {i} ({:?}, {:.2} {:.2}): der Boden auf {b:?} statt {:.2}", z.art, z.ort.x, z.ort.z, z.ort.y));
         }
     }
-    c.note(&format!("{} Zellen: {proben} Stellen der Wege ({:.1} km) frei und auf dem Boden", zellen.len(), meter / 1000.0));
+    c.note(&format!("{} Zellen: {proben} Stellen der Wege ({:.1} km) frei und auf dem Boden, {kanten} davon genau auf einer Bordsteinkante", zellen.len(), meter / 1000.0));
 }
 
 /// the traffic of the long runs: a car along the market every 25 s, the tram every minute

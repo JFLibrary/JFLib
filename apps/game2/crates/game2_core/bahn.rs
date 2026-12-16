@@ -35,7 +35,7 @@ use crate::daten::Daten;
 use crate::leben::{Hand, Teil};
 use crate::orte::Orte;
 use crate::spiel::{DT, TAKTE};
-use crate::umfeld::{Art, DauerArt, Dauerlaut, Hindernis, Laut, LautArt, Umfeld, VOLL};
+use crate::umfeld::{Absicht, Art, DauerArt, Dauerlaut, Hindernis, Laut, LautArt, Umfeld, VOLL, winkt};
 use crate::weg::Weg;
 use crate::welt::EBENE_AUTO;
 
@@ -319,6 +319,8 @@ pub enum Phase {
 /// a car at a stop on the way, at an end of the line before and after the change of ends (ticks)
 pub const HALT: u32 = 9 * TAKTE;
 pub const HALT_ENDE: u32 = 7 * TAKTE;
+/// he rings so long before he goes (ticks)
+const ABFAHRT: u32 = 70;
 /// the gates fold in this time, the driver walks through the car in this time (ticks)
 pub const GITTER_TAKTE: u32 = 54;
 pub const WECHSEL_TAKTE: u32 = 9 * TAKTE;
@@ -430,8 +432,14 @@ impl Bahn {
         })
     }
 
+    /// is a point of the ground where the car drives over or past it
+    pub fn auf_der_fahrt(&self, p: Vec3) -> bool {
+        self.linie.weg.naechster([p.x, p.z]).abstand < self.masse.halb + 0.65
+    }
+
     /// what stands on the rails ahead: how far the car may go until it, and whether something comes near them -> (gap, close)
-    fn voraus(&self, hs: &[Hindernis]) -> (f64, bool) {
+    fn voraus(&self, u: &Umfeld<'_>) -> (f64, bool) {
+        let hs = u.hindernisse;
         let l = &self.linie;
         let m = &self.masse;
         let r = self.richtung as f64;
@@ -474,21 +482,54 @@ impl Bahn {
                 nah |= luecke < 4.0 + 3.0 * self.v;
             }
         }
+        // a vehicle that is on the rails already: it leaves it the ground it still has to drive over (one that crosses them aslant
+        // would else find the car's front in its way, and both would stand)
+        for a in u.absichten {
+            if a.art != Art::Verkehr || !a.nahe(Vec3::new(hier[0], 0.0, hier[1]), m.puffer + 40.0) {
+                continue;
+            }
+            let (von, bis) = if r > 0.0 { (self.s, self.s + 44.0) } else { (self.s - 44.0, self.s) };
+            let auf = |p: &[f64; 3]| {
+                let n = l.weg.naechster_in([p[0], p[1]], von.max(0.0), bis.min(l.weg.laenge()));
+                let weit = (n.s - self.s) * r;
+                (n.abstand < m.halb + a.halb + SEITLICH && weit > m.puffer).then_some(weit)
+            };
+            if a.punkte[..Absicht::KOERPER + 1].iter().any(|p| auf(p).is_some()) {
+                for weit in a.punkte[..a.n].iter().filter_map(auf) {
+                    frei = frei.min((weit - a.halb - m.puffer).max(0.0));
+                }
+            }
+        }
         (frei, nah)
+    }
+
+    /// (for the tests' reports) what the car waits for, as far as it can be told from outside a tick
+    pub fn steht_weil(&self, hindernisse: &[Hindernis], absichten: &[Absicht]) -> String {
+        let mut aus = format!("Bahn bei {:.1} m, {:.1} m/s, {:?} zu {}, steht {}", self.s, self.v, self.phase, self.linie.halte[self.ziel].name, self.gewartet);
+        for h in hindernisse {
+            let u = Umfeld { takt: 0, fokus: Vec3::ZERO, figur: None, hindernisse: core::slice::from_ref(h), absichten: &[] };
+            let (frei, _) = self.voraus(&u);
+            if frei < 4.0 {
+                aus += &format!("; {frei:.1} m vor {:?} {} bei ({:.1}, {:.1}) mit {:.1} m/s", h.art, h.nr, h.ort.x, h.ort.z, h.tempo.length());
+            }
+        }
+        let u = Umfeld { takt: 0, fokus: Vec3::ZERO, figur: None, hindernisse: &[], absichten };
+        aus + &format!("; den Wagen auf den Schienen lässt sie {:.1} m", self.voraus(&u).0)
     }
 
     /// the timetable's driver: what he does with the controls in this tick
     fn fahrplan(&mut self, u: &Umfeld<'_>) -> Fuehrung {
         let mut f = Fuehrung { tueren: self.fuehrung.tueren, ..Fuehrung::default() };
         let lage = self.lage(self.s);
-        let (frei, nah) = self.voraus(u.hindernisse);
+        let (frei, nah) = self.voraus(u);
         let r = self.richtung as f64;
         let letzter = self.linie.halte.len() - 1;
         match self.phase {
             Phase::Fahrt => {
                 f.tueren = false;
                 let bis = ((self.halt_s(self.ziel) - self.s) * r).max(0.0);
-                if self.v < 0.02 && bis < 0.12 {
+                // (also when somebody made it stand a hand's breadth before: so short a way it does not start again)
+                if self.v < 0.02 && bis < 0.35 {
                     self.phase = Phase::Halt(0);
                     f.bremse = 1.0;
                     return f;
@@ -572,7 +613,7 @@ impl Bahn {
                 f.bremse = 1.0;
                 f.klingel = t == 0 || t == 22;
                 self.phase = Phase::Abfahrt(t + 1);
-                if t >= 70 {
+                if t >= ABFAHRT {
                     // the next stop
                     self.ziel = if self.richtung > 0 { (self.ziel + 1).min(letzter) } else { self.ziel.saturating_sub(1) };
                     self.phase = Phase::Fahrt;
@@ -790,6 +831,21 @@ impl Teil for Bahn {
             halb: [self.masse.halb, self.masse.puffer],
             tempo: Vec3::new(-s * self.v, 0.0, -c * self.v),
         });
+    }
+
+    fn absichten(&self, out: &mut Vec<Absicht>) {
+        let l = &self.linie;
+        let (r, m) = (self.richtung as f64, &self.masse);
+        // (as far as the next stop; at a stop it goes nowhere until he rings; with the player at the controller: on, when it moves)
+        let (frei, verzug) = match self.phase {
+            _ if self.fahrer == Fahrer::Spieler => (if self.v > 0.05 { f64::INFINITY } else { 0.0 }, 0.0),
+            Phase::Fahrt if winkt(self.gewartet) => (0.0, 0.0),
+            Phase::Fahrt => (((self.halt_s(self.ziel) - self.s) * r).max(0.0), 0.0),
+            Phase::Halt(t) => (0.0, (HALT.saturating_sub(t) + ABFAHRT) as f64 * DT),
+            Phase::Abfahrt(t) => (f64::INFINITY, ABFAHRT.saturating_sub(t) as f64 * DT),
+        };
+        let von = self.s + r * m.puffer;
+        out.push(Absicht::neu(Art::Bahn, NR, m.halb, 2.0 * m.puffer, self.v, 0.8, l.erlaubt(self.s).max(3.0), frei, verzug, |d| l.weg.bei((von + r * d).clamp(0.0, l.weg.laenge())).0));
     }
 
     fn dauerlaute(&self, out: &mut Vec<Dauerlaut>) {

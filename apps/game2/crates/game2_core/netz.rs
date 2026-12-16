@@ -77,9 +77,10 @@ pub struct Kreuzweg {
     pub nach: u16,
     pub art: Richtung,
     pub rang: i32,
-    /// the ways that come too near to this one (they cross it, lead into the same lane, turn off from the same lane) and from which
-    /// length along them on they are clear of it again: a vehicle whose rear is past it is no longer in the way
-    pub kreuzt: Vec<(u16, f64)>,
+    /// the ways that come too near to this one (they cross it, lead into the same lane, turn off from the same lane), from which
+    /// length along them on they are clear of it again (a vehicle whose rear is past it is no longer in the way), and from which
+    /// length along this one on they are near
+    pub kreuzt: Vec<(u16, f64, f64)>,
     /// over the rails: [from, to] along the way, [from, to] along the tram's line
     pub gleis: Vec<[f64; 4]>,
     pub weg: Weg,
@@ -190,7 +191,7 @@ impl Netz {
             }
             let mut kreuzt = Vec::new();
             for k in w.get("kreuzt").and_then(|v| v.liste()).ok_or("netz.jfs: kreuzt fehlt")? {
-                kreuzt.push((k.zahl().ok_or("netz.jfs: kreuzt: eine Zahl erwartet")? as u16, 0.0));
+                kreuzt.push((k.zahl().ok_or("netz.jfs: kreuzt: eine Zahl erwartet")? as u16, 0.0, 0.0));
             }
             let b = bogen(&weg);
             spuren[von].weiter.push(i as u16);
@@ -205,13 +206,14 @@ impl Netz {
         for i in 0..n {
             let von = wege[i].von;
             let andere: Vec<u16> = spuren[von as usize].weiter.iter().copied().filter(|&k| k as usize != i).collect();
-            wege[i].kreuzt.extend(andere.into_iter().map(|k| (k, 0.0)));
-            let frei: Vec<f64> = wege[i].kreuzt.iter().map(|&(k, _)| {
-                let dicht = |p: &[f64; 2]| punkte[i].iter().any(|q| (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) < BREIT * BREIT);
-                punkte[k as usize].iter().rposition(dicht).map_or(0.0, |l| (l + 1) as f64 * PAAR)
+            wege[i].kreuzt.extend(andere.into_iter().map(|k| (k, 0.0, 0.0)));
+            let frei: Vec<(f64, f64)> = wege[i].kreuzt.iter().map(|&(k, _, _)| {
+                let nah = |p: &[f64; 2], wege: &[[f64; 2]]| wege.iter().any(|q| (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) < BREIT * BREIT);
+                let (hier, dort) = (&punkte[i], &punkte[k as usize]);
+                (dort.iter().rposition(|p| nah(p, hier)).map_or(0.0, |l| (l + 1) as f64 * PAAR), hier.iter().position(|p| nah(p, dort)).map_or(0.0, |l| l as f64 * PAAR))
             }).collect();
-            for (k, f) in wege[i].kreuzt.iter_mut().zip(frei) {
-                k.1 = f;
+            for (k, (f, ab)) in wege[i].kreuzt.iter_mut().zip(frei) {
+                (k.1, k.2) = (f, ab);
             }
         }
         let gebaut = d.get("gebaut").and_then(|v| v.zahlen::<4>()).ok_or("netz.jfs: gebaut fehlt")?;

@@ -43,6 +43,9 @@ const FAHRBAHN: u8 = 6;
 const UEBERGANG: u8 = 7;
 const BRUECKE: u8 = 8;
 
+/// so many squares of the raster to a side of one of the triangles' compartments
+const FACH: usize = 4;
+
 fn geht(k: u8) -> bool {
     !matches!(k, NICHTS | FAHRBAHN)
 }
@@ -54,6 +57,9 @@ struct Feld {
     h: usize,
     art: Vec<u8>,
     boden: Vec<f32>,
+    /// the triangles one can stand on, and per square of FACH x FACH of the raster those that touch it: the exact height at a point
+    flaechen: Vec<[[f64; 3]; 3]>,
+    fach: Vec<Vec<u32>>,
     zu: Vec<bool>,
     /// metres a person's middle may move from here in any direction (negative: it may not stand here)
     frei: Vec<f32>,
@@ -62,12 +68,34 @@ struct Feld {
 impl Feld {
     fn neu(x0: f64, z0: f64, x1: f64, z1: f64) -> Feld {
         let (w, h) = (((x1 - x0) / M) as usize, ((z1 - z0) / M) as usize);
-        Feld { x0, z0, w, h, art: vec![NICHTS; w * h], boden: vec![f32::NEG_INFINITY; w * h], zu: vec![false; w * h], frei: vec![-1.0; w * h] }
+        Feld { x0, z0, w, h, art: vec![NICHTS; w * h], boden: vec![f32::NEG_INFINITY; w * h], flaechen: Vec::new(), fach: vec![Vec::new(); (w / FACH + 1) * (h / FACH + 1)], zu: vec![false; w * h], frei: vec![-1.0; w * h] }
     }
     fn bei(&self, x: f64, z: f64) -> Option<usize> {
         let (u, v) = ((x - self.x0) / M, (z - self.z0) / M);
         (u >= 0.0 && v >= 0.0 && u < self.w as f64 && v < self.h as f64).then(|| v as usize * self.w + u as usize)
     }
+    /// the ground's height at a point itself: the triangles of the collision there (the raster knows it at its squares' middles,
+    /// and beside a kerb the next one lies 15 cm lower)
+    fn hoehe(&self, x: f64, z: f64) -> f64 {
+        // (where the file will have it: it keeps places to a thirty-second of a metre)
+        let (x, z) = (wege::gerundet(x, 0), wege::gerundet(z, 1));
+        let Some(i) = self.bei(x, z) else { return 0.0 };
+        let hoechst = if self.art[i] == BRUECKE { 0.65 } else { 0.1 };
+        let mut y = f64::NEG_INFINITY;
+        for &k in &self.fach[(i / self.w / FACH) * (self.w / FACH + 1) + i % self.w / FACH] {
+            if let Some(h) = hoehe_auf(&self.flaechen[k as usize], x, z).filter(|h| *h <= hoechst) {
+                y = y.max(h);
+            }
+        }
+        if y.is_finite() {
+            y
+        } else if self.boden[i].is_finite() {
+            self.boden[i] as f64
+        } else {
+            0.0
+        }
+    }
+
     fn mitte(&self, i: usize) -> (f64, f64) {
         (self.x0 + ((i % self.w) as f64 + 0.5) * M, self.z0 + ((i / self.w) as f64 + 0.5) * M)
     }
@@ -215,6 +243,15 @@ fn ferne(w: usize, h: usize, f: impl Fn(usize) -> bool) -> Vec<f32> {
         eine(&mut d, r * w, 1, w);
     }
     d
+}
+
+/// how high a triangle that looks up is over a point (None: beside it)
+fn hoehe_auf(t: &[[f64; 3]; 3], x: f64, z: f64) -> Option<f64> {
+    let (u, v) = ([t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]], [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]]);
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    let innen = |a: &[f64; 3], b: &[f64; 3]| (b[0] - a[0]) * (z - a[2]) - (b[2] - a[2]) * (x - a[0]);
+    let (e0, e1, e2) = (innen(&t[0], &t[1]), innen(&t[1], &t[2]), innen(&t[2], &t[0]));
+    ((e0 >= -1e-9 && e1 >= -1e-9 && e2 >= -1e-9) || (e0 <= 1e-9 && e1 <= 1e-9 && e2 <= 1e-9)).then(|| t[0][1] - (n[0] * (x - t[0][0]) + n[2] * (z - t[0][2])) / n[1])
 }
 
 /// a triangle cut to the square [x0, x0 + M] x [z0, z0 + M] -> its lowest and highest point there
@@ -405,6 +442,13 @@ fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, ze
                     if n[1] * n[1] < 0.5 * (n[0] * n[0] + n[2] * n[2] + n[1] * n[1]) || lo[1] > 0.65 {
                         return;
                     }
+                    let nr = f.flaechen.len() as u32;
+                    f.flaechen.push(*t);
+                    for r in r0 / FACH..=r1 / FACH {
+                        for c in c0 / FACH..=c1 / FACH {
+                            f.fach[r * (f.w / FACH + 1) + c].push(nr);
+                        }
+                    }
                     for r in r0..=r1 {
                         for c in c0..=c1 {
                             let i = r * f.w + c;
@@ -412,10 +456,7 @@ fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, ze
                                 continue;
                             }
                             let (x, z) = f.mitte(i);
-                            let innen = |a: &[f64; 3], b: &[f64; 3]| (b[0] - a[0]) * (z - a[2]) - (b[2] - a[2]) * (x - a[0]);
-                            let (e0, e1, e2) = (innen(&t[0], &t[1]), innen(&t[1], &t[2]), innen(&t[2], &t[0]));
-                            if (e0 >= -1e-9 && e1 >= -1e-9 && e2 >= -1e-9) || (e0 <= 1e-9 && e1 <= 1e-9 && e2 <= 1e-9) {
-                                let y = t[0][1] - (n[0] * (x - t[0][0]) + n[2] * (z - t[0][2])) / n[1];
+                            if let Some(y) = hoehe_auf(t, x, z) {
                                 // (the lowest storey one can stand on: nothing above 10 cm is the ground but on a bridge)
                                 let hoechst = if f.art[i] == BRUECKE { 0.65 } else { 0.1 };
                                 if y <= hoechst && y as f32 > f.boden[i] {
@@ -742,7 +783,7 @@ fn block(bau: &mut Bau, mut f: Feld, plan: &Daten, zeilen: &str, pack: &Pack, ze
         }
         nummer[n] = bau.knoten.len() as u16;
         let (x, z) = f.mitte(i);
-        bau.knoten.push(Punkt { ort: Vec3::new(x, f.boden[i] as f64, z), frei: f.frei[i] as f64, schraege: 0.0, marken: marken(&f, x, z) });
+        bau.knoten.push(Punkt { ort: Vec3::new(x, f.hoehe(x, z), z), frei: f.frei[i] as f64, schraege: 0.0, marken: marken(&f, x, z) });
     }
     let kanten0 = bau.kanten.len();
     for (&(a, b), &(_, i, j)) in &grenzen {
@@ -934,7 +975,7 @@ fn kante(f: &Feld, pfad: &[usize], tief: &[[[f64; 2]; 2]], marken: &dyn Fn(&Feld
         }
     }
     // the heights: a kerb between two points of different height, where an outline of the low ground crosses the piece
-    let hoehe = |x: f64, z: f64| f.bei(x, z).map_or(0.0, |i| if f.boden[i].is_finite() { f.boden[i] as f64 } else { 0.0 });
+    let hoehe = |x: f64, z: f64| f.hoehe(x, z);
     let mut aus: Vec<Punkt> = Vec::new();
     for k in 0..m {
         let (x, z, frei) = linie[k];
@@ -1017,6 +1058,63 @@ fn kante(f: &Feld, pfad: &[usize], tief: &[[[f64; 2]; 2]], marken: &dyn Fn(&Feld
         neu.push(Punkt { ort: Vec3::new(x, a.ort.y, z), frei, schraege, marken: a.marken | STUFE });
         neu.push(Punkt { ort: Vec3::new(x, b.ort.y, z), frei, schraege, marken: b.marken });
     }
+    // (the plan's outline and the baked kerb are not everywhere at one place, at a corner up to half a metre apart: the step goes to
+    // where the ground has it)
+    for k in 0..neu.len().saturating_sub(1) {
+        let (a, b) = (neu[k], neu[k + 1]);
+        if (a.ort.y - b.ort.y).abs() < 0.08 || (a.ort.x - b.ort.x).abs().max((a.ort.z - b.ort.z).abs()) > 0.02 {
+            continue;
+        }
+        let (vor, nach) = (if k == 0 { alle[0] } else { neu[k - 1] }, neu.get(k + 2).copied().unwrap_or(alle[alle.len() - 1]));
+        let stuecke = [(vor.ort, a.ort), (b.ort, nach.ort)];
+        let mut gefunden: Option<(f64, f64, f64)> = None;
+        // (from where the ground is as high as the way says before the step: the step before this one may lie a little beside its kerb)
+        let mut schon = false;
+        let mut weg = -(a.ort - vor.ort).length();
+        for (p, q) in stuecke {
+            let l = (q - p).length();
+            let m = (l / 0.02) as usize + 1;
+            for j in 1..m {
+                let t = j as f64 / m as f64;
+                let (x, z) = (p.x + (q.x - p.x) * t, p.z + (q.z - p.z) * t);
+                let wie_vorher = (hoehe(x, z) - a.ort.y).abs() < 0.08;
+                schon |= wie_vorher;
+                if gefunden.is_none() && schon && !wie_vorher {
+                    gefunden = Some((weg + l * t, x, z));
+                }
+            }
+            weg += l;
+        }
+        if let Some((_, x, z)) = gefunden.filter(|g| g.0.abs() > 0.1) {
+            for i in [k, k + 1] {
+                (neu[i].ort.x, neu[i].ort.z) = (x, z);
+            }
+        }
+    }
+    // (an inner point right on a kerb: up and down again at one place; one step, or none)
+    let mut k = 0;
+    while k < neu.len() {
+        let nah = |j: usize, neu: &[Punkt]| (neu[j].ort.x - neu[k].ort.x).abs().max((neu[j].ort.z - neu[k].ort.z).abs()) < 0.08;
+        let mut e = k;
+        while neu[k].marken & STUFE != 0 && e + 1 < neu.len() && nah(e + 1, &neu) {
+            e += 1;
+        }
+        if e > k + 1 {
+            let (a, b) = (neu[k], neu[e]);
+            neu.drain(k + 1..=e);
+            if (a.ort.y - b.ort.y).abs() >= 0.08 {
+                neu.insert(k + 1, Punkt { ort: Vec3::new(a.ort.x, b.ort.y, a.ort.z), ..b });
+            }
+        }
+        k += 1;
+    }
+    // (a step is where the next point lies above or below)
+    for k in 0..neu.len() {
+        let stufe = neu.get(k + 1).is_some_and(|n| (n.ort.y - neu[k].ort.y).abs() >= 0.08 && (n.ort.x - neu[k].ort.x).abs().max((n.ort.z - neu[k].ort.z).abs()) < 0.02);
+        if !stufe {
+            neu[k].marken &= !STUFE;
+        }
+    }
     neu
 }
 
@@ -1070,7 +1168,7 @@ fn ziele(bau: &mut Bau, f: &Feld, plan: &Daten, zeilen: &str, kanten0: usize, sc
     let mut namen: BTreeMap<String, u16> = BTreeMap::new();
     let mut ohne = 0usize;
     let mut zahl_art: BTreeMap<u8, usize> = BTreeMap::new();
-    let boden = |x: f64, z: f64| f.bei(x, z).map_or(0.0, |i| if f.boden[i].is_finite() { f.boden[i] as f64 } else { 0.0 });
+    let boden = |x: f64, z: f64| f.hoehe(x, z);
     let mut dazu = |bau: &mut Bau, art: Zielart, x: f64, z: f64, tuer: Vec3, name: &str| -> bool {
         let frei = f.frei_bei(x, z);
         if frei < 0.0 {
