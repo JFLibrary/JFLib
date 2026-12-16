@@ -689,7 +689,7 @@ Offen nach AN4:
 
 **Stand 2026-11-29:** fertig. Auf dem Emulator (x86-64, API 35) geprüft, der CI-Job ist auf GitHub grün (unten).
 `jfWord` lief am 2026-11-29 auch auf dem A56 (auf Zuruf des Nutzers); dessen zwei Funde (die Bildschirmtastatur,
-der Name des PDFs) sind behoben und auf dem Emulator geprüft, der Nachtest auf dem A56 steht aus.
+der Name des PDFs) sind behoben, der Nachtest auf dem A56 mit der Samsung-Tastatur ist seit 2026-12-16 grün.
 
 - **`jfWord` hat Android** (Entscheidung des Nutzers vom 2026-11-28, Offene Frage 1): `android` in `TARGETS`, ein
   eigenes Manifest (`apps/jfWord/android/`, Paket `org.jfreund.jfWord`, keine Berechtigung, kein `INTERNET`: jfWord
@@ -769,7 +769,8 @@ gelesen; die Dateinamen in `/sdcard`, `Download` und `Documents` sind wie vorher
   `/Producer(jfguiLib)`, das Seitenbild 1653 × 2337, also 200 dpi). Danach ist jfWord wieder beim Dokument.
 - Das Menüband rollt seitwärts mit dem Finger, die Statusleiste ebenso; die Seite ist breiter als der Bildschirm.
 
-Funde auf dem A56 (beide behoben am 2026-11-29, auf dem Emulator geprüft; der Nachtest auf dem A56 steht aus):
+Funde auf dem A56 (beide behoben am 2026-11-29, auf dem Emulator geprüft; der Nachtest auf dem A56 vom 2026-12-16
+ist grün, unten):
 
 1. **Behoben: Die Bildschirmtastatur erreichte den Text der Seite nicht.** Die Samsung-Tastatur öffnete sich, nahm
    Tippen an (sie zeigte Vorschläge), aber im Dokument kam nichts an; Tastenereignisse (`adb input text`, eine echte
@@ -814,9 +815,30 @@ Funde auf dem A56 (beide behoben am 2026-11-29, auf dem Emulator geprüft; der N
    den Anzeigenamen samt `.docx`. Der Titel ist jetzt der Name ohne Endung (`job_title` in `print_ui.rs`), „Als PDF
    speichern“ schlägt „Dokument.pdf“ vor.
 
+**Nachtest auf dem A56** (2026-12-16 auf Zuruf des Nutzers, Stand origin/main dddb3ec67 mit den beiden Korrekturen;
+`org.jfreund.jfword.a56test` und `org.jflib.gallery.a56test`, jeder Buchstabe auf einer Taste der Samsung-Tastatur
+getippt; danach deinstalliert, die Testdateien gelöscht, die Dateinamen in `/sdcard`, `Download` und `Documents` wie
+vorher):
+
+- **jfWord:** Tippen mit Vorschlägen kommt an und nichts doppelt; ein angetippter Vorschlag ersetzt das Wort („hallo“
+  → „Hallo“), auch ein früheres Wort, in das man die Einfügemarke setzt („schone“ → „schöne“); Löschen, Enter,
+  Löschen über das Absatzende. Absatz 1 bleibt normal, Absatz 2 fett, auch nach Vorschlag und Korrektur; so steht es
+  auch in der gespeicherten Datei. Der Vorschlagstext ist nicht unterstrichen (unten, „Offen nach AN5“).
+- **Das Rich-Text-Feld der `androidGallery`:** das Wort ist beim Tippen unterstrichen und steht danach einmal da;
+  Vorschlag, Löschen, Enter, Löschen über das Absatzende; fett (Strg+B) bleibt fett, auch im Vorschlagstext.
+- **Der Name des PDFs:** aus „Dokument.docx“ wird `/sdcard/Dokument.PDF`.
+- Nach einem angetippten Vorschlag legt die Samsung-Tastatur selbst ein Leerzeichen ab, auch vor einem Enter
+  („Welt ␣“ am Absatzende). Das ist ihr Verhalten: Androids eigenes `EditText` mit demselben `EditorInfo` bekommt in
+  einer kleinen Referenz-App dasselbe `commitText(" ")`.
+
 Offen nach AN5:
 
-- Der Nachtest beider Funde auf dem A56 (Samsung-Tastatur mit Vorschlägen, der Name des PDFs), nur auf Zuruf.
+- jfWord auf jeder Plattform, beim Nachtest gefunden, nicht behoben: ein Leerzeichen am Zeilenende hat keine Breite.
+  `doc_layout` nimmt es aus der Zeile (`lib.rs`, `while line.atoms.last()…space`), `rich_ui.rs` gibt ihm darum
+  dieselbe x-Position wie der Stelle davor, und `hit` nimmt bei Gleichstand die erste. Ein Tipp oder Klick hinter das
+  Zeilenende setzt die Einfügemarke vor das Leerzeichen („neu ␣“, dann „x“ ergibt „neux“; nach der Ende-Taste
+  „neu x“), und ein getipptes Leerzeichen bewegt sie erst mit dem nächsten Buchstaben. Auf dem Telefon fällt es auf,
+  weil die Tastatur solche Leerzeichen von selbst setzt.
 - Den Vorschlagstext zeigen Textfelder und `ui.textbox_surface` auf Android als normalen Text (ersetzt, nicht
   unterstrichen): der Spiegel gibt Rust den Bereich des Vorschlags nicht mit.
 - Ein selbst gezeichnetes Feld gibt der Tastatur keinen Text um die Einfügemarke (die Tastatur sieht nur ihren
