@@ -714,8 +714,9 @@ impl App2 {
     /// (S36) the pointer is the game's while it plays, so that the view follows the mouse: caught when the game runs in the
     /// window in front, free in every menu, in a dialog, at the bench.  The platform lets it go by itself with Esc and with the
     /// window losing the focus: then the game pauses.  A script's run plays the lock (lib/ui, headless) and never touches the
-    /// system's pointer; one with a real window catches nothing
-    fn fangen(&mut self, ui: &mut Ui, aktiv: bool) {
+    /// system's pointer; one with a real window catches nothing.  `neu`: the first pass of a frame, only there it is asked for (a
+    /// change of the lock lays the window out again); the mouse's way is taken in every pass, it is given once
+    fn fangen(&mut self, ui: &mut Ui, aktiv: bool, neu: bool) {
         let frei = self.ohne_fang || self.scripted && !ui.headless();
         let will = !frei && aktiv && self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
         if !will {
@@ -730,6 +731,9 @@ impl App2 {
             return;
         }
         if !self.gefangen {
+            if !neu {
+                return;
+            }
             match ui.pointer_lock(true) {
                 PointerLock::Unsupported | PointerLock::Refused => self.ohne_fang = true,
                 _ => self.gefangen = true,
@@ -1276,7 +1280,7 @@ impl App for App2 {
     fn frame(&mut self, ui: &mut Ui) {
         let (w, h) = (ui.fb().w, ui.fb().h);
         let now_us = plat::task::now_us();
-        // (once a frame, not in the further passes of its layout)
+        // (the first pass of a frame, not the further ones of its layout)
         let neu = now_us != self.last_us;
         self.last_us = now_us;
         let dt = self.takten(ui, now_us);
@@ -1354,9 +1358,7 @@ impl App for App2 {
         }
         // the mouse: caught, it turns the view (S36); where the platform cannot catch it and at the bench the right button held
         // turns it; the wheel zooms
-        if neu {
-            self.fangen(ui, aktiv);
-        }
+        self.fangen(ui, aktiv, neu);
         if inp.btn & (1 << BTN_RIGHT) != 0 && !self.gefangen {
             if let Some((x0, y0)) = self.maus {
                 self.blick.0 += (inp.x - x0) as f64 * DREH_MAUS;
