@@ -46,10 +46,10 @@ pub struct Temporal {
 }
 
 impl Temporal {
-    /// 16 places, 32 frames standing and 8 moving, 1.25 deviations, a sharpening of 0.7, one mip level finer, samples weighted by
+    /// 16 places, 64 frames standing and 8 moving, 1.25 deviations, a sharpening of 0.7, one mip level finer, samples weighted by
     /// exp(-8 d^2): measured in game 2's town against pictures with 36 samples a pixel (game2 --ruhe)
     pub const fn new() -> Temporal {
-        Temporal { phases: 16, still: 32, moving: 8, clamp: 1.25, sharpness: 0.7, mip_bias: -1.0, filter: 8.0 }
+        Temporal { phases: 16, still: 64, moving: 8, clamp: 1.25, sharpness: 0.7, mip_bias: -1.0, filter: 8.0 }
     }
 
     fn check(&self) -> Result<()> {

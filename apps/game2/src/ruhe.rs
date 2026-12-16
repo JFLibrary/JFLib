@@ -730,7 +730,7 @@ fn bewegt(st: &mut Studio, dir: &str, w: u32, h: u32) -> Result<(), String> {
     Ok(())
 }
 
-/// the GPU's time of a frame (ms, the median of 60 over a walk) in ways that take turns over five rounds
+/// the GPU's time of a frame (ms, the median of 140 over a walk and the fastest tenth) in ways that take turns over ten rounds
 fn zeit(st: &mut Studio) -> Result<(), String> {
     let j = jetzt(st);
     let wege = [
@@ -745,7 +745,7 @@ fn zeit(st: &mut Studio) -> Result<(), String> {
     for b in blicke()? {
         hin(st, &b)?;
         let mut t: Vec<Vec<f64>> = vec![Vec::new(); wege.len()];
-        for _ in 0..5 {
+        for _ in 0..10 {
             for (i, (_, w)) in wege.iter().enumerate() {
                 stellen(st, w)?;
                 st.sz.scene_mut().ok_or("keine Szene")?.set_stats(true);
@@ -765,7 +765,9 @@ fn zeit(st: &mut Studio) -> Result<(), String> {
         }
         for (i, (name, _)) in wege.iter().enumerate() {
             t[i].sort_by(|a, b| a.total_cmp(b));
-            out(&format!("  {}, {name}: {:.3} ms ({} Bilder)\n", b.name, t[i].get(t[i].len() / 2).copied().unwrap_or(0.0), t[i].len()));
+            // (the fastest tenth: what other programs do on the card falls on the rest)
+            let q = |n: usize| t[i].get(t[i].len() / n).copied().unwrap_or(0.0);
+            out(&format!("  {}, {name}: {:.3} ms, das schnellste Zehntel {:.3} ms ({} Bilder)\n", b.name, q(2), q(10), t[i].len()));
         }
     }
     Ok(())
