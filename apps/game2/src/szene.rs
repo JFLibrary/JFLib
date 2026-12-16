@@ -1247,6 +1247,13 @@ impl Szene {
         self.gpu.as_ref().and_then(|g| g.stadt.as_ref()).map_or_else(Default::default, |c| c.horizont.stats())
     }
 
+    /// (S35, the measurement) how far away the nearest near piece is that is still only a stand-in (metres, to what it holds)
+    pub fn naechster_ersatz(&self, fokus: Vec3) -> f64 {
+        let (Some(st), Some(b)) = (self.strom.as_ref(), self.gpu.as_ref().and_then(|g| g.stadt.as_ref())) else { return f64::INFINITY };
+        let weit = b.nah.pack().cells.iter().filter(|c| b.nah.instances(c.id).is_empty()).map(|c| st.nah.distance_sq(c.id, fokus)).fold(f64::INFINITY, f64::min);
+        physics::math::sqrt(weit)
+    }
+
     /// (S35) the texture arrays: texels a side, sRGB, in use, layers, bytes
     pub fn textur_klassen(&self) -> Vec<(u32, bool, u32, u32, u64)> {
         self.gpu.as_ref().map_or_else(Vec::new, |g| g.r.texture_classes())

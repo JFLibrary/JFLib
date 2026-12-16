@@ -493,6 +493,8 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
         let mut bilder = Vec::with_capacity(n);
         let (mut gezeigt, mut versteckt, mut warten, mut fehl, mut live_max) = (0u32, 0u32, 0u32, 0u32, 0usize);
         let (mut gesehen, mut ungesehen) = (0u32, 0u32);
+        // (S35) the nearest piece that was still only a stand-in, the frames where one was nearer than 55 m (it is due at 60)
+        let (mut ersatz, mut spaet) = (f64::INFINITY, 0u32);
         // (at most: the process's working set and private bytes, the GPU's textures, meshes, the meshes' pools, what the device holds)
         let mut most = [0u64; 6];
         for k in 0..n {
@@ -507,6 +509,8 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
             let (_, vorb, rest) = off.frame_zeiten(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
             // (the window's game stands still while the collision around the figure is not there)
             warten += !sz.bereit() as u32;
+            let weit = sz.naechster_ersatz(p);
+            (ersatz, spaet) = (ersatz.min(weit), spaet + (weit < 55.0) as u32);
             let h = sz.horizont();
             (gesehen, ungesehen) = (gesehen + h.seen, ungesehen + h.unseen);
             bilder.push(Bild { strom, vorb, rest, tex: sz.stats.textures_up, zellen: sz.stats.cells_up, ereignisse: ev, versteckt: ging, instanzen: sz.instanzen(),
@@ -522,7 +526,7 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
         }
         gpu_zuordnen(&mut sz, &mut bilder);
         let mb = most.map(|x| x as f64 / 1e6);
-        out(&format!("  stadt {name}: {:.0} s: {gezeigt} Stücke kamen, {versteckt} gingen, {fehl} fehlgeschlagen; höchstens {live_max} geladen; mit ihrem Stellvertreter getauscht {ungesehen} ungesehen, {gesehen} im Blick; Bilder, in denen das Spiel gewartet hätte: {warten}\n", n as f64 / 60.0));
+        out(&format!("  stadt {name}: {:.0} s: {gezeigt} Stücke kamen, {versteckt} gingen, {fehl} fehlgeschlagen; höchstens {live_max} geladen; mit ihrem Stellvertreter getauscht {ungesehen} ungesehen, {gesehen} im Blick; Bilder, in denen das Spiel gewartet hätte: {warten}; das nächste Stück, das noch sein Stellvertreter zeigte, in {ersatz:.0} m, näher als 55 m in {spaet} Bildern\n", n as f64 / 60.0));
         out(&format!("  stadt {name}: höchstens der Prozess {:.0} MB im Arbeitsspeicher, {:.0} MB privat; die GPU {:.0} MB im Ganzen, darin {:.0} MB Texturen, {:.0} MB Meshes ({:.0} MB Platz)\n", mb[0], mb[1], mb[5], mb[2], mb[3], mb[4]));
         alle.push((format!("stadt {name}"), bilder));
     }

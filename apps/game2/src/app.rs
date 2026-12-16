@@ -166,6 +166,9 @@ enum Beginn {
     Stand(Vec<u8>),
 }
 
+/// (S35) the loading screen stays at least this long (microseconds)
+const LADEN_MINDESTENS: u64 = 400_000;
+
 /// the game's window
 pub struct App2 {
     szene: Rc<RefCell<Szene>>,
@@ -425,7 +428,8 @@ impl App2 {
         let fertig = {
             let sz = self.szene.borrow();
             // (a picture that does not come, no GPU or a fault of its own: the ground is enough after a while)
-            sz.geladen(fokus) || sz.bereit() && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
+            // ((S35) not before it could be read: a screen that only flashes up looks like a fault)
+            now > self.lade_seit + LADEN_MINDESTENS && sz.geladen(fokus) || sz.bereit() && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
         };
         if fertig {
             self.szene.borrow_mut().schnell(false);
