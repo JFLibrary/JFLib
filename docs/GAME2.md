@@ -3275,7 +3275,18 @@ Laden am Markt bis alles im Bild ist: 2,0 s (offscreen, Dateien im Cache von Win
 aus dem Vorrat: 11 Minuten.
 
 **Geprüft**: `game2 --check` im Viertel 12 013 679 von 12 013 679; die Gruppen welt, boden, grenzen, verkehr, passanten und bild in der ganzen Stadt
-12 425 657 von 12 425 657; die zehn Skripte auf Windows und Linux. Prüfsummen der Zellen: Stadt `e7dbda1d0e904f29`, Viertel `2213632a6534c80d`.
+12 425 657 von 12 425 657; die zehn Skripte auf Windows und Linux. Prüfsummen der Zellen: Stadt `e7dbda1d0e904f29`, Viertel `2213632a6534c80d`. `game2 --sums`
+auf der fertig gebackenen Welt: `welt=c183c47ae9e874bd` im Viertel, `c403816dac1bf0a1` in der Stadt; `nachbau` und `werkbank` wie vorher.
+
+**Die Ruhe in der neuen Welt** (`game2 --ruhe`, dieselben acht Orte): Pixel über 4 Stufen vorher → jetzt: Hohe Straße 5,35 → 0,61 %, Markt zur
+Kirche 2,55 → 0,19 %, Markt zur Brücke 3,65 → 0,28 %, ferne Dächer 3,54 → 0,31 %, Drähte 3,37 → 0,27 %, Schaufenster 1,47 → 0,06 %, Hafnergasse
+2,08 → 0,17 %, Markt am Abend 1,81 → 0,12 %; über 16 Stufen keiner. Die Kamera steht im Stehen und auf dem Markt still; über Gleise und
+Bordstein bewegt sie sich höchstens 7 mm je Takt.
+
+**Volle Testreihe** auf 8e39ef8bb (Windows und Linux, 83 min): 1702 von 1709 Skripten, 705 Unit-Tests; `build_rs.py check`, `tools/gendoc.py --check`
+und `cargo check` von render3d, game_render3d, plat, gltf und game für wasm32 und Android grün. Die Fehler, alle bekannt: jfWord `rich_fields` und
+`rich_field_remove` (Windows und Linux), fonttest `selftest` (beide) und `render2dtest/window.uis` unter Linux (dieselben 1904 Pixel wie auf
+origin/main 318dc7681: die Umgebung in WSL; render2d ist in diesem Zweig nicht angefasst).
 
 **Offen**
 
