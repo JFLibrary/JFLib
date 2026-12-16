@@ -104,9 +104,13 @@ impl Takt {
         self.ab(t - 0.5 * self.periode)
     }
 
-    /// from a picture's beginning to its completion (us): the CPU's part, then the GPU's
+    /// from a picture's beginning to its refresh (us): the CPU's part, the GPU's, the time left free.  Never so much that the quick
+    /// pictures are ready before the refresh that comes before theirs (they would be seen a refresh early): where the costs vary by
+    /// about a refresh, the middle of them lies in the middle of it
     fn vorlauf(&self) -> f64 {
-        anteil(&self.cpu[..self.da], 0.9) + anteil(&self.gpu[..self.da], 0.9) + self.luft
+        let (cpu, gpu) = (&self.cpu[..self.da], &self.gpu[..self.da]);
+        let (lang, kurz) = (anteil(cpu, 0.9) + anteil(gpu, 0.9), anteil(cpu, 0.1) + anteil(gpu, 0.1));
+        (lang + self.luft).min(0.5 * (lang + kurz + self.periode)).max(0.0)
     }
 
     /// what a picture takes as a rule, with the least time the compositor wants
@@ -114,8 +118,17 @@ impl Takt {
         anteil(&self.cpu[..self.da], 0.5) + anteil(&self.gpu[..self.da], 0.5) + 0.3 * LUFT
     }
 
+    /// a refresh was missed: the next pictures are begun a little earlier
+    fn frueher(&mut self) {
+        self.luft = (1.3 * self.luft).min(LUFT_HOECHSTENS * self.periode).max(LUFT);
+    }
+
     /// a picture's cost: the CPU's time from its beginning until it was handed over, the GPU's (0: not known)
     pub fn gebraucht(&mut self, cpu_us: f64, gpu_us: f64) {
+        // (one that took longer than it was begun ahead has missed its refresh)
+        if self.da >= 8 && cpu_us + gpu_us > self.vorlauf() - 0.3 * LUFT {
+            self.frueher();
+        }
         self.cpu[self.hin] = cpu_us.clamp(0.0, 1e6) as f32;
         self.gpu[self.hin] = gpu_us.clamp(0.0, 1e6) as f32;
         self.hin = (self.hin + 1) % N;
@@ -163,9 +176,9 @@ impl Takt {
         if now + self.dauer() > t {
             // (too late for it: the next refresh it can still reach; and the next ones are begun a little earlier)
             t = self.ab(now + self.dauer());
-            self.luft = (1.3 * self.luft).min(LUFT_HOECHSTENS * self.periode).max(LUFT);
+            self.frueher();
         } else {
-            self.luft -= 0.005 * (self.luft - LUFT);
+            self.luft -= 0.002 * (self.luft - LUFT);
         }
         // (never two pictures for one refresh)
         if t < self.letzte + 0.5 * self.periode {
