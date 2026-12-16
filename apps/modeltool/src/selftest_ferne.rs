@@ -9,6 +9,7 @@
 //   unsichtbar  the house's near piece without what nobody sees (verborgen.rs): an eighth of its triangles and more gone, the box inside
 //              there; rays from outside meet the same faces at the same places as before, also through a window's glass, and none
 //              meets a hole; what a game moves stays whole
+//   raender    a chimney's cap, a fence's post and a sill that stand out by a few centimetres: rays from outside find them as before
 //   kollision  the same house: a walk's ray through the door, none through the window, none through the ground; the parts of a kept
 //              box out of it; nothing on the cells' borders
 //   stueck     a scene in pieces of a cell: every triangle once, in the piece its part's middle lies in, the cell's own checks; a
@@ -39,6 +40,7 @@ pub fn ferne(c: &mut Ctx) {
     schale(c, &g);
     kollision(c, &g);
     unsichtbar(c, &g);
+    raender(c);
     stueck(c, &g);
     bild(c, &g);
 }
@@ -288,6 +290,59 @@ fn unsichtbar(c: &mut Ctx, g: &Geo) {
             } as u32;
         }
         c.check(anders == 0, || format!("unsichtbar, {was}: {anders} von 4000 Strahlen von außen treffen etwas anderes"));
+    }
+}
+
+/// what stands out by a few centimetres only: a chimney's cap over its brick, a fence's post over the boards, a sill over its wall
+/// (the boards touch: the sides of a gap of a millimetre do go, they are no more to be seen than its darkness)
+const RAENDER: &str = r#"
+model.material("stein", {color: [0.6, 0.3, 0.2]})
+fn quader(a, b) {
+    return geom.box(b[0] - a[0], b[1] - a[1], b[2] - a[2]).move((a[0] + b[0]) / 2.0, a[1], (a[2] + b[2]) / 2.0)
+}
+model.add(quader([-4, -0.5, -4], [8, 0, 4]), "stein", "boden")
+model.add(quader([0, 0, 0], [0.6, 1.6, 0.5]), "stein", "schornstein")
+model.add(quader([-0.03, 1.6, -0.03], [0.63, 1.68, 0.53]), "stein", "haube")
+for i in 0..20 {
+    model.add(quader([2 + i * 0.1, 0.05, 0], [2.1 + i * 0.1, 1.2, 0.02]), "stein", "brett")
+}
+model.add(quader([2.5, 0, 0.02], [2.62, 1.25, 0.14]), "stein", "pfosten")
+model.add(quader([2.0, 0.9, 0.02], [4.0, 0.98, 0.06]), "stein", "riegel")
+model.add(quader([5, 0, 0], [7, 2, 0.3]), "stein", "mauer")
+model.add(quader([5.4, 1, -0.04], [6.6, 1.05, 0.2]), "stein", "bank")
+"#;
+
+fn raender(c: &mut Ctx) {
+    let r = crate::run::run_script("raender.jfs", RAENDER, &[], &mut |p: &str| Err(format!("kein Modul {p}")));
+    if !c.check(r.ok() && r.model.parts.len() == 27, || format!("raender: {} Teile, {:?}", r.model.parts.len(), r.problems.first().map(|p| p.message.clone()))) {
+        return;
+    }
+    let g = crate::geo::geo_of(&r.model);
+    let netz = |g: &Geo| -> Vec<Dreieck> { g.parts.iter().flat_map(|p| p.indices.chunks_exact(3).map(|t| [t[0], t[1], t[2]].map(|i| p.positions[i as usize])).collect::<Vec<_>>()).collect() };
+    let mut h = g.clone();
+    let (a, b) = crate::verborgen::weglassen(&mut h, &vec![false; g.materials.len()], &|_| false);
+    c.check(b < a, || format!("raender: {b} von {a} Dreiecken bleiben"));
+    let (voll, leer) = (Baum::neu(&netz(&g)), Baum::neu(&netz(&h)));
+    let mut rng = Rng::new(11);
+    for (was, von, bis) in [("Haube", [-0.04f32, 1.5, -0.04], [0.64f32, 1.7, 0.54]), ("Pfosten", [2.48, 1.15, 0.0], [2.64, 1.26, 0.15]), ("Bank", [5.38, 0.98, -0.05], [6.62, 1.07, 0.02])] {
+        let (mut anders, mut wo) = (0, Vec::new());
+        for _ in 0..6000 {
+            let (w, y) = (rng.range(0.0, core::f64::consts::TAU), rng.range(0.2, 4.0));
+            let z: P = core::array::from_fn(|k| rng.range(von[k] as f64, bis[k] as f64) as f32);
+            let o = [z[0] + (3.0 * geom::math::cos(w)) as f32, y as f32, z[2] + (3.0 * geom::math::sin(w)) as f32];
+            let d = eins(sub(z, o));
+            let (x, y) = (voll.treffer(o, d, 0.0, 30.0, &|_| true), leer.treffer(o, d, 0.0, 30.0, &|_| true));
+            let fehlt = match (&x, &y) {
+                (Some(x), Some(y)) => (x.t - y.t).abs() > 2e-3,
+                (None, None) => false,
+                _ => true,
+            };
+            anders += fehlt as u32;
+            if fehlt && wo.len() < 6 {
+                wo.push(x.map(|h| add(o, mal(d, h.t))));
+            }
+        }
+        c.check(anders == 0, || format!("raender, {was}: {anders} von 6000 Strahlen von außen treffen etwas anderes; es fehlt, was bei {wo:.3?} war"));
     }
 }
 

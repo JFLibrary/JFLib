@@ -3,8 +3,8 @@
 // a game that draws them 60 times a second pays for a good part of them for nothing, in the picture and once more in every cascade of
 // the sun's shadow.
 //
-//   weglassen(&mut geo, ..)   triangles from which no ray comes 1.2 m far (rays in 28 directions from points 18 cm apart, a few
-//                             millimetres before them, none of which may lie inside a closed body) go, with the points only they
+//   weglassen(&mut geo, ..)   triangles from which no ray comes 1.2 m far (rays in 28 directions from points 18 cm apart and from its
+//                             rim, a few millimetres before them, none of which may lie inside a closed body) go, with the points only they
 //                             used.  What stands in the way: everything that is not seen through (glass, leaves with holes) and does
 //                             not move (a door's leaves the game turns: neither they nor what is behind them count as hidden)
 //
@@ -26,6 +26,8 @@ const GROSS: f32 = 0.4;
 /// points on a triangle this far apart, at most so many along a side
 const ABSTAND: f32 = 0.18;
 const PUNKTE: usize = 9;
+/// the points of its rim lie this far inside
+const RAND: f32 = 0.006;
 
 /// whether a triangle is seen from the side its normal shows (`beide`: from either)
 fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], beide: bool) -> bool {
@@ -45,10 +47,25 @@ fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], beide: bool) -> bool {
         // (a way that ends at the back of a face began inside a closed body: along a wall, in it)
         richt.iter().any(|&r| punkt(r, n) > 0.08 && (r[1] >= 0.0 || o[1] > 0.3) && !baum.verdeckt(o, r, WEIT) && baum.treffer(o, r, WEIT, 30.0, &|_| true).is_none_or(|h| !h.hinten))
     };
+    // its rim: a few millimetres inside its corners and along its sides.  What stands out of something else does so there, often by
+    // less than the points inside are apart: the underside of a chimney's cap, a fence's post above the boards
+    let am_rand = |u: f32, v: f32| -> (f32, f32) {
+        let (x, y) = (1.0 / 3.0 - u, 1.0 / 3.0 - v);
+        let w = laenge(add(mal(b, x), mal(c, y)));
+        let f = if w > 0.0 { (RAND / w).min(0.2) } else { 0.0 };
+        (u + x * f, v + y * f)
+    };
     let seite = |n: P| {
-        // (its corners first: what stands out does so there)
-        [(0.06f32, 0.06f32), (0.88, 0.06), (0.06, 0.88)].iter().any(|&(u, v)| probe(u, v, n))
-            || (0..k).any(|i| (0..k - i).any(|j| probe((i as f32 + 1.0 / 3.0) / k as f32, (j as f32 + 1.0 / 3.0) / k as f32, n)))
+        [(0.0f32, 0.0f32), (1.0, 0.0), (0.0, 1.0)].iter().any(|&(u, v)| {
+            let (u, v) = am_rand(u, v);
+            probe(u, v, n)
+        }) || (0..k).any(|i| {
+            let x = (i as f32 + 0.5) / k as f32;
+            [(x, 0.0), (0.0, x), (x, 1.0 - x)].iter().any(|&(u, v)| {
+                let (u, v) = am_rand(u, v);
+                probe(u, v, n)
+            })
+        }) || (0..k).any(|i| (0..k - i).any(|j| probe((i as f32 + 1.0 / 3.0) / k as f32, (j as f32 + 1.0 / 3.0) / k as f32, n)))
     };
     seite(n) || (beide && seite(mal(n, -1.0)))
 }
