@@ -1,11 +1,11 @@
 // takt -- (2026-12-16, the user: micro stutters, the picture jumps by a few pixels) when the window draws its next picture and
 // which moment that picture shows
 //
-// Before: a picture was begun whenever the window's loop came round (a timer of 1 ms, which Windows rounds up to its clock of
-// 15.6 ms unless something else wakes the loop, the mouse for one), it showed the moment it was begun at, and the display took
-// the newest finished one at each refresh (mailbox).  64 pictures a second on a display of 60, 120 or 165 Hz: some refreshes show
-// the same picture twice, others leave one out, and the steps of the motion do not fit the time they are seen at.  At the feet
-// of the figure 2.5 cm of walking are six pixels: the ground jumped by some of them, up and down as it seems.
+// Before: a picture was begun whenever the window's loop came round (a timer of 1 ms, which Windows may round up to its clock of
+// 15.6 ms), it showed the moment it was begun at, and the display took the newest finished one at each refresh (mailbox).  64
+// pictures a second, or as many as the machine could draw (120 to 170 measured in a window, taktfenster.rs): some refreshes show a
+// picture that is older than the next one's, and the steps of the motion do not fit the time they are seen at.  At the feet of the
+// figure 2.5 cm of walking are six pixels: the ground jumped by some of them, up and down as it seems.
 //
 // Now: every picture belongs to a refresh of the display.  Every nth one, as the machine can keep up with (n from what the
 // pictures cost the CPU and the GPU), never more than the display shows.  A picture is begun early enough to be ready for its

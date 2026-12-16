@@ -2798,3 +2798,185 @@ Suite prüft modeltool dazu `bahn_passung`, `droschke_passung`, `karren_passung`
   Nase tritt und stehen bleibt, hält sie auf, solange er will.
 - Nach dem Wechsel auf einen Stand mit neuen Modellen muss die Welt einmal neu zusammengestellt werden (`welt.py --stadt --release`, rund
   eine Minute); eine Welt ohne sie bleibt ohne Leben.
+
+## Grundlagenrunde: das ruhige Bild und das Pflaster (Stand 16.12.2026)
+
+Aus der Rückmeldung nach dem ersten Spielen (oben, Punkte 2 bis 4): Das Bild flimmert, es springt um ein paar Pixel, das Pflaster liegt
+quer zu den Straßen.
+
+### Woher das Flimmern kam
+
+`game2 --ruhe DIR` misst es jetzt gegen eine Referenz mit 36 Proben je Pixel: Jede Ansicht wird über 14 Schritte eines Gangs (2,5 cm je
+Bild) so gezeichnet, wie sie wirklich aussieht, wie das Spiel sie vorher zeichnete und wie es sie jetzt zeichnet. Was ein Bild neben
+seiner Referenz zeigt, ist sein Fehler; ein Fehler, der auf seiner Fläche liegen bleibt, ist Unschärfe, einer, der von Bild zu Bild
+wechselt, ist Flimmern. Die Fehler der Nachbarbilder werden dort genommen, wo die Fläche in ihnen liegt (aus Tiefe und Kameraweg). Das Maß
+wird mitgemessen: die Referenz selbst, nur weicher gezeichnet, flimmert nicht; was das Maß dort anzeigt, steht neben jedem Ort. Eine
+zweite Zahl („auf der Fläche“) fragt das Bild allein: wie sehr sich die Farbe einer Fläche von Bild zu Bild ändert, auf ihrem Weg verfolgt.
+Auch die Referenz hat eine, denn Kanten geben etwas frei, Glas spiegelt anders, und 36 Proben im Quadrat eines Pixels lassen von einer
+Fuge, die schmaler ist, noch etwas übrig.
+
+Zwei frühere Fassungen des Maßes waren falsch: Die erste zählte die Bewegung scharfer Texturen, die zweite las Unschärfe als Flimmern (sie
+verlor zwischen den Pixeln der Nachbarbilder feines Detail). Ihre Zahlen gelten nicht.
+
+**Jede Ursache einzeln** (`--ruhe-teil ursachen`, die Stadt von vorher, 16 Proben; der Anteil der Pixel, die sich um mehr als 4 Stufen neben
+der Referenz ändern):
+
+| | Hohe Straße | ferne Dächer |
+| --- | --- | --- |
+| wie vorher (FXAA, trilinear) | 5,66 % | 3,79 % |
+| ohne FXAA | 6,71 % | 4,88 % |
+| ohne Texturen (jede ihre mittlere Farbe) | 5,57 % | 3,74 % |
+| ohne Detailstufen, ohne deren Überblendung | 5,65 % | 3,79 % |
+| ohne Umgebungsverdeckung | 5,38 % | 3,86 % |
+| ohne Schatten | 7,24 % | 4,77 % |
+| ohne Sonne (kein Glanz, keine Schatten) | 2,73 % | 1,44 % |
+| nur anisotrope Filterung dazu | 5,79 % | 3,90 % |
+| nur die Streuung der Normalen dazu | 5,65 % | 3,80 % |
+| nur die zeitliche Kantenglättung statt FXAA | 0,97 % | 0,61 % |
+
+Also: Sichtbar flimmerten die **Kanten der Geometrie**, die schmaler sind als ein Pixel oder an ihm entlanglaufen (Sprossen, Dachkanten,
+Drähte, Masten), um so mehr, je heller die Sonne sie macht; FXAA nimmt davon ein Sechstel. Texturen, Schatten, Verdeckung und Detailstufen
+tragen fast nichts dazu bei. Die schwarzen Ringe der Überblendung sind so wenige Pixel, dass sie im Mittel verschwinden; man sah sie, weil sie
+als Linie mitwandern. Die anisotrope Filterung macht nichts ruhiger: Sie macht scharf (der Fehler fällt von 6,9 auf 4,7), und das Ruhige kommt
+aus der Zeit.
+
+Die Belichtung war keine Ursache: Das Spiel stellt die Uhr der automatischen Belichtung nie (`Scene::set_time`), sie bleibt beim Wert des
+ersten Bilds stehen. Das Bild ist damit so abgestimmt, wie es freigegeben wurde; ich habe es so gelassen.
+
+### Was das Bild jetzt ruhig macht
+
+- **Zeitliche Kantenglättung** (`Antialias::Temporal` in render3d, [RENDER3D.md](RENDER3D.md#zeitliche-kantenglättung-game2-welle-5)): Jedes Bild
+  wird um einen Teil eines Pixels verschoben gezeichnet und mit den Bildern davor gemittelt, jedes dorthin geholt, wo seine Punkte jetzt
+  liegen. Figuren, Wagen und Bahn bringen ihre eigene Bewegung mit. Die schwarzen Ringe sind weg: Das Punktmuster der Überblendung wechselt
+  von Bild zu Bild und mittelt sich aus.
+- **Anisotrope Filterung** (8 Proben auf schnellen, 4 auf mittleren, 2 auf schwachen GPUs): Das Pflaster hat seine Steine bis zu den Häusern
+  statt nach wenigen Metern zu verschwimmen.
+- **Glanz in der Ferne**: Die Mip-Stufen der Normalenkarten behalten ihre Rauheit (`Scene::set_normal_spread`), feine Glanzlichter auf Glas
+  und Ziegeln bleiben so breit, wie sie aus der Nähe sind.
+- FXAA bleibt für schwache GPUs, Software und den Browser. Zum Vergleichen: `game2 --kanten zeitlich|fxaa|aus`, `--anisotropie N`.
+
+**Gemessen** (RTX 2070 SUPER, 1920 x 1080, Flimmern in Stufen von 255):
+
+| Ort | Pixel über 4 Stufen, vorher → jetzt | Mittel neben der Referenz | auf der Fläche (Referenz selbst) | Fehler |
+| --- | --- | --- | --- | --- |
+| Hohe Straße | 5,32 % → 0,60 % | 1,11 → 0,57 | 0,96 → 0,31 (0,50) | 5,8 → 4,3 |
+| Markt zur Kirche | 2,66 % → 0,22 % | 0,69 → 0,40 | 0,55 → 0,21 (0,33) | 5,6 → 3,9 |
+| Markt zur Brücke | 3,65 % → 0,28 % | 0,89 → 0,51 | 0,73 → 0,26 (0,42) | 5,5 → 3,9 |
+| ferne Dächer | 3,62 % → 0,35 % | 0,86 → 0,48 | 0,72 → 0,28 (0,43) | 5,4 → 4,0 |
+| Drähte | 3,34 % → 0,27 % | 0,92 → 0,53 | 0,81 → 0,27 (0,45) | 5,0 → 3,8 |
+| Schaufenster | 1,52 % → 0,06 % | 0,57 → 0,29 | 0,50 → 0,16 (0,23) | 3,1 → 2,4 |
+| Hafnergasse | 2,14 % → 0,17 % | 0,56 → 0,26 | 0,52 → 0,15 (0,21) | 1,8 → 1,6 |
+| Markt am Abend | 1,83 % → 0,13 % | 0,46 → 0,23 | 0,38 → 0,12 (0,19) | 2,3 → 1,9 |
+
+Was man sieht, sind die Pixel, die sich um mehr als vier Stufen neben ihrer Referenz ändern: Davon sind an allen acht Orten 4 bis 11 % übrig;
+über 16 Stufen änderten sich vorher bis 0,4 % der Pixel, jetzt keiner mehr. Das Mittel über alle Pixel fiel neben der Referenz nur auf 47 bis
+58 %, denn darin steckt, was die Referenz selbst flimmert: Auf der Fläche gemessen ist das Bild jetzt ruhiger als sie (29 bis 39 % von
+vorher). Das Maß zeigt an einem Bild, das nicht flimmern kann, 0,05 bis 0,16 Stufen. Auch näher an der Referenz ist das Bild: Es ist schärfer,
+nicht weicher.
+
+Im Stehen stand das Bild vorher still, jetzt wechseln die Stellen im Pixel: Über 32 Bilder ändern sich 0,4 bis 1,5 % der
+Pixel um mehr als 4 Stufen, unter 0,1 % um mehr als 16 (Kanten von Schatten unter Dachvorsprüngen, spiegelndes Glas, weit entfernte Sprossen).
+
+Gemessen sind Ruhe und Kosten an der Stadt vor der letzten Korrektur des Pflasters (2 200 Dreiecke weniger); die Bilder des Pflasters zeigen den
+letzten Stand.
+
+**Kosten** (GPU, Median über 150 Bilder je Weg, die Wege abwechselnd):
+
+| | Hohe Straße | ferne Dächer | Hafnergasse |
+| --- | --- | --- | --- |
+| ganzes Bild vorher → jetzt | 7,53 → 7,86 ms | 6,95 → 7,31 ms | 9,27 → 9,77 ms |
+| zeitliche Kantenglättung | 0,35 ms | 0,35 ms | 0,37 ms |
+| (zum Vergleich: FXAA) | 0,16 ms | 0,14 ms | 0,15 ms |
+| anisotrope Filterung 8 und Streuung der Normalen | 0,14 ms | 0,16 ms | 0,27 ms |
+
+Auf schwächeren GPUs ist es geschätzt, nicht gemessen: Die zeitliche Kantenglättung kostet je Pixel des Bildes, also etwa so viel mal, wie die
+Karte langsamer füllt: auf einer Iris Xe (nach FXAA in RENDER3D.md rund das Dreifache) gut 1 ms in 1080p; dort rechnet das Spiel sie ein
+(Klasse `Medium`, Anisotropie 4), auf `Low` und in Software nicht (FXAA, Anisotropie 2 und 1).
+
+### Gleichmäßige Bilder
+
+**Woher das Springen kam**: Das Fenster begann ein Bild, wenn seine Schleife herumkam. Das gab so viele
+Bilder, wie die Maschine gerade schaffte (im Fenster gemessen 120 bis 170 je Sekunde auf einer Anzeige mit 60 Hz; wo Windows die Schleife nur im
+Takt seiner Uhr weckt, 64), und jedes zeigte den Moment, in dem es begonnen wurde, nicht den, in dem man es sieht. Beim Gehen wandert der Boden vor den Füßen sechs Pixel je Bild; kam ein Bild einen Wechsel der Anzeige früher oder später,
+sprang er um diese Pixel. Die Kamera selbst ist ruhig: 0,000 mm beim Stehen und beim Gehen über den Markt, am Bordstein steigt sie in rund 25
+Takten um seine 15 cm.
+
+**Jetzt** (`src/takt.rs`) gehört jedes Bild zu einem Wechsel der Anzeige: zu jedem, zu jedem zweiten, dritten ..., wie die Maschine mitkommt
+(aus dem, was die Bilder CPU und GPU kosten), nie mehr als die Anzeige zeigt. Das Spiel geht um die Zeit zwischen zwei Wechseln weiter und
+zeigt den Moment, in dem das Bild gesehen wird. Dafür sagt `plat::refresh_clock()` den Takt der Anzeige (Windows), und
+`plat::precise_wait(true)` lässt die Schleife pünktlich aufwachen. Auf Linux kennt das Spiel nur die Länge des Takts, nicht seinen Moment: Die
+Schritte sind so gleichmäßig, ein Bild kann aber einen Wechsel später erscheinen, wenn seine Fertigstellung gerade auf einen fällt.
+
+**Gerechnet** (`game2 --test takt`, Anzeige, Schleife und Kosten in Zahlen gespielt, die Stadt mit 3 ms CPU und 8 ms GPU; um wie viel die
+Schritte der Bewegung neben der Zeit liegen, zu der man sie sieht):
+
+| Anzeige | vorher | jetzt | Bilder je Sekunde jetzt |
+| --- | --- | --- | --- |
+| 60 Hz | 3,9 ms (größter Fehler 14,6) | 0,0 ms | 60 |
+| 120 Hz | 3,0 ms (9,4) | 0,6 ms | 60 |
+| 144 Hz | 3,1 ms (12,2) | 0,7 ms | 72 |
+| 165 Hz | 3,0 ms (9,6) | 0,5 ms | 83 |
+| 60 Hz, andere Programme halten die Schleife auf | 4,7 ms (17,5) | 2,1 ms | 58 |
+| 165 Hz, ebenso | 3,0 ms (9,6) | 1,2 ms | 76 |
+| 165 Hz, die GPU schwankt um 25 % | 3,0 ms (9,6) | 0,2 ms | 83 |
+| 165 Hz, die GPU schwankt um 45 % | 3,7 ms (9,6) | 2,9 ms | 83 |
+
+Was bei 120 bis 165 Hz bleibt, sind die Bilder, die dreimal so lang rechnen (eins von 400): Sie kommen einen Wechsel später. Ohne die Uhr der
+Anzeige (Linux) sind es im Mittel 1,3 bis 1,9 statt 3 bis 4 ms, mit aufgehaltener Schleife kaum weniger als vorher.
+
+**Gemessen im Fenster** (`game2 --takt-fenster`, tests/takt.uis: Bilder, die die GPU 5 bis 7 ms kosten, sechs Sekunden wie vorher und sechs wie
+jetzt, Anzeige 60 Hz). Die Maschine war dabei nie ganz frei:
+
+| | vorher | jetzt |
+| --- | --- | --- |
+| Last 88 % | 162 Bilder je Sekunde, 3,6 ms daneben | 60,0 Bilder, 0,0 ms |
+| Last 9 % | 123 Bilder, 4,3 ms | 58,6 Bilder, 2,3 ms |
+| Last 70 % | 168 Bilder, 4,0 ms | 59,7 Bilder, 1,3 ms |
+
+Die letzte Zeile ist der heutige Stand, die beiden davor der Stand vor der letzten Änderung. Das Fenster hat einen Fehler gezeigt, den die
+Rechnung nicht kannte: Die erste Fassung halbierte die Bildrate, sobald vier Bilder ihren Wechsel verpassten, und fiel neben einer laufenden
+Backung auf 29 Bilder je Sekunde (gerechnet bis auf 13). Jetzt bestimmen allein die Kosten, jeder wievielte Wechsel ein Bild bekommt; ein
+verpasster lässt die nächsten Bilder früher beginnen.
+
+### Das Pflaster folgt der Straße
+
+Vorher lagen die Texturen im Gitter der Welt. Jetzt liegt über jeder Platte der Straßen, Gassen, Gehwege und Plätze ihr Belag
+(`content/stadt/boden.jfs`, Teile „belag *“), gebaut mit zwei neuen Funktionen von modeltool: `geom.paving` schneidet eine Fläche entlang der
+Wege und legt die Textur an ihnen entlang, `m.uv_path` tut dasselbe für Bordsteine und Rinnen.
+
+- **Straßen**: Reihen aus Großpflaster quer von Bordstein zu Bordstein; an jeder Biegung drehen sie sich in Schritten von höchstens 2 Grad
+  mit. An einer Kreuzung läuft die Hauptstraße (dann die breitere) durch, die andere endet an ihrer Kante.
+- **Gassen und Wege**: gröbere, krummere Reihen. Die schmale Leitkante der Rillenschienen, bisher von der Platte verdeckt, ist zu sehen.
+- **Plätze**: Reihen aus Kleinpflaster, ausgerichtet an der Straßenbahn, sonst an der längsten Seite; die Bahn darin auf einem Streifen
+  von 3,5 m aus Großpflaster. Segmentbögen habe ich gebaut und verworfen: In der Schräge, aus der Höhe der Augen, sah der Markt damit
+  gewellt aus, auch mit flacheren und ungleichen Bögen (Bilder im Archiv; die Textur „arcs“ bleibt in modeltool).
+- **Gehwege** Sandsteinplatten in Bahnen längs, **Bordsteine** mit Fugen, **Rinnen** aus drei Reihen; die Brücken ebenso.
+- **Höfe** behalten ihr rundes Pflaster, aber mit einer Kachel von 3 m statt 1 m: Man sah die Wiederholung.
+
+Die alten Platten bleiben, unsichtbar, als das, worauf man geht und fährt: Dreieck für Dreieck dieselben (Material `nur_stoss`), und der Belag
+ist nur im Bild (`zellkern.rs`). Keine Höhe und kein Schritt hat sich geändert. Er soll jede Fläche genau einmal
+decken: In 18 der 72 Zellen nachgesehen, liegen an zwei Stellen noch Splitter von 70 cm² doppelt, und ein Spalt misst 0,6 cm²; die übrigen
+Zellen sind darauf nicht geprüft. `model.sheet` sagt den Prüfungen, dass der Belag keine Rückseite hat.
+
+Die Stadt wuchs dadurch um 21 000 von 48,6 Millionen Dreiecken und 8,4 MB Texturen. **Prüfsummen**: die Zellen sind neu, wie erwartet: die ganze
+Stadt `zellen checksum=2b0eef7a812f8fbd` (vorher `adce05264c86c7d2`), das Viertel `9197e575e1584e07` (vorher `f912421de96106f3`), und die dritte
+Zeile von `modeltool --checksum`, die das Viertel baut: `modeltool stadt
+checksum=584ba94668c171f1 results=24146869` (vorher `461202c178feaaeb results=24023556`). Was man spielt, ist Bit für Bit wie vorher: `game2 --sums` mit allen
+drei Zeilen, Straßenbahn, Verkehr und Klang. In der ganzen Stadt bestehen `boden` (11) und `grenzen` (98 Prüfungen).
+
+Zum Ansehen ohne Backen, in einer halben Minute: `modeltool --szene apps/game2/content/stadt/boden_probe.jfs --out DIR --eye X,Y,Z --target
+X,Y,Z`. Bilder vorher und nachher: `C:\Users\jakob\Documents\JFLib-wip-archiv\g2grund-bild`.
+
+### Offen
+
+- Die Uhr der Anzeige ist die des Windows-Compositors; steht das Spiel auf einem zweiten Monitor mit anderer Rate, und auf Linux, kennt es nur
+  die Länge des Takts (oben).
+- Die automatische Belichtung steht seit Welle 4 still (`Scene::set_time` fehlt): Soll sie folgen, ändert sich das Bild an hellen und dunklen
+  Orten. Das ist eine Frage an den Nutzer.
+- Durchsichtiges (Fensterglas, Wasser) bekommt die Bewegung dessen, was dahinter liegt; am Brunnen und an Scheiben sieht man davon nichts.
+- Die Rillen der Schienen sind mit Pflaster gefüllt statt leer. Die Schienen selbst liegen an den Ecken des Plans eckig (wie zuvor).
+- Segmentbögen für Plätze sind verworfen; die Bilder liegen im Archiv, falls der Nutzer sie doch will.
+- Schwankt die GPU um mehr als einen Wechsel der Anzeige (45 % auf 165 Hz), sind einzelne Bilder zu früh fertig; dagegen hülfe nur, das Zeigen
+  selbst zu verzögern.
+- Die Zahl der Ruhe, die alle Pixel mittelt, liegt bei der Hälfte von vorher, nicht bei einem Drittel (oben).
+- Nicht gemessen: andere GPUs als die RTX 2070 SUPER (Iris Xe, T500, UHD 615).

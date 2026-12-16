@@ -1,7 +1,7 @@
 // taktfenster -- (2026-12-16) game2 --takt-fenster [FILE]: the pacing of the pictures in a real window, measured (tests/takt.uis, the suite's
 // window on the test monitor; no game, no sound, no input).  Pictures that cost the GPU about what the town does go through a
 // swapchain of their own (mailbox, as the game's) for six seconds as the game's loop drew before this round (a wait of 1 ms, which
-// Windows ends at its clock's next tick, each picture of the moment it was begun at) and for six seconds through takt.rs.  Of every
+// Windows may end at its clock's next tick only, each picture of the moment it was begun at) and for six seconds through takt.rs.  Of every
 // picture are kept the moment it shows and when the GPU had finished it (handed over, or the picture before it finished, whichever
 // was later, plus the GPU's own time of it); which refresh of the display it was first seen at follows from the compositor's clock
 // (plat::refresh_clock) as in t_takt.rs: the newest finished picture at each refresh.  Where the clock is not this display's (a second
