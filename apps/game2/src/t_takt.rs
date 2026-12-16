@@ -23,6 +23,14 @@ struct Kosten {
     gpu: f64,
     streut: f64,
     ausreisser: u32,
+    /// other programs keep the processor busy: one wake-up in six is late, by up to so much (us)
+    spaet: f64,
+}
+
+impl Kosten {
+    fn verspaetung(&self, z: &mut Zufall) -> f64 {
+        if self.spaet > 0.0 && z.zahl() * 6.0 < 1.0 { self.spaet * z.zahl() } else { 0.0 }
+    }
 }
 
 struct Zufall(u32);
@@ -98,6 +106,7 @@ fn vorher(k: &Kosten, maus: bool, sekunden: f64, z: &mut Zufall) -> Vec<Bild> {
         gpu_frei = fertig;
         let wach = ab.max(frei);
         t = if maus { wach + 1_000.0 * z.zahl() + 200.0 } else { ((wach + 1_000.0) / UHR) as u64 as f64 * UHR + UHR };
+        t += k.verspaetung(z);
     }
     b
 }
@@ -121,7 +130,7 @@ fn jetzt(k: &Kosten, periode: f64, phase: f64, bekannt: bool, sekunden: f64, z: 
                 t = ab.max(frei) + 100.0;
             }
             // (the loop wakes on time, in whole ms and a little late; now and then the mouse wakes it before)
-            None => t += takt.warten(t as u64) as f64 * 1_000.0 * if z.zahl() < 0.2 { 0.4 } else { 1.0 } + 400.0 * z.zahl() + 20.0,
+            None => t += takt.warten(t as u64) as f64 * 1_000.0 * if z.zahl() < 0.2 { 0.4 } else { 1.0 } + 400.0 * z.zahl() + 20.0 + k.verspaetung(z),
         }
     }
     (b, takt)
@@ -130,9 +139,11 @@ fn jetzt(k: &Kosten, periode: f64, phase: f64, bekannt: bool, sekunden: f64, z: 
 pub fn run(c: &mut Ctx) {
     let mut z = Zufall(0x2545_F491);
     let sekunden = if c.quick { 6.0 } else { 20.0 };
-    // the town on the RTX 2070 SUPER, a weaker machine, a light scene
-    for (name, k) in [("die Stadt", Kosten { cpu: 3_000.0, gpu: 8_000.0, streut: 0.15, ausreisser: 400 }), ("schwache GPU", Kosten { cpu: 5_000.0, gpu: 14_500.0, streut: 0.1, ausreisser: 0 }),
-                      ("leicht", Kosten { cpu: 1_200.0, gpu: 1_800.0, streut: 0.2, ausreisser: 0 })] {
+    // the town on the RTX 2070 SUPER, a weaker machine, a light scene, the town while the processor is busy with something else
+    for (name, k) in [("die Stadt", Kosten { cpu: 3_000.0, gpu: 8_000.0, streut: 0.15, ausreisser: 400, spaet: 0.0 }), ("schwache GPU", Kosten { cpu: 5_000.0, gpu: 14_500.0, streut: 0.1, ausreisser: 0, spaet: 0.0 }),
+                      ("leicht", Kosten { cpu: 1_200.0, gpu: 1_800.0, streut: 0.2, ausreisser: 0, spaet: 0.0 }),
+                      ("die Stadt unter Last", Kosten { cpu: 3_000.0, gpu: 8_000.0, streut: 0.15, ausreisser: 0, spaet: 12_000.0 }),
+                      ("leicht unter Last", Kosten { cpu: 1_200.0, gpu: 1_800.0, streut: 0.2, ausreisser: 0, spaet: 12_000.0 })] {
         for hz in [60.0, 120.0, 143.9, 165.0] {
             let periode = 1e6 / hz;
             let phase = periode * z.zahl();
@@ -144,8 +155,10 @@ pub fn run(c: &mut Ctx) {
             c.note(&format!("{name}, {hz:.0} Hz: vorher {:.2} ms daneben (größter {:.1}), mit der Maus {:.2} ({:.1}); jetzt {:.2} ({:.1}), jeder {}. Wechsel, {:.0} Bilder/s",
                             a.fehler, a.groesster, m.fehler, m.groesster, j.fehler, j.groesster, takt.teiler, j.bilder as f64 / (sekunden - 1.0)));
             // (the town's one picture in 400 that takes three times as long misses its refresh whatever one does: that alone is 0.6 ms)
-            c.check(j.fehler < 0.95, || format!("{name}, {hz} Hz: die Bewegung ist um {:.2} ms je Bild ungleich (höchstens 0,95)", j.fehler));
-            c.check(j.fehler < 0.35 * a.fehler.max(m.fehler).max(1.0), || format!("{name}, {hz} Hz: {:.2} ms, vorher {:.2} und {:.2}", j.fehler, a.fehler, m.fehler));
+            // (and where the loop wakes late, some pictures are late whatever one does: better than before, at the full number of pictures)
+            let (hoechstens, anteil, ohne_uhr) = if k.spaet > 0.0 { (2.4, 0.6, 1.0) } else { (0.95, 0.35, 0.8) };
+            c.check(j.fehler < hoechstens, || format!("{name}, {hz} Hz: die Bewegung ist um {:.2} ms je Bild ungleich (höchstens {hoechstens})", j.fehler));
+            c.check(j.fehler < anteil * a.fehler.max(m.fehler).max(1.0), || format!("{name}, {hz} Hz: {:.2} ms, vorher {:.2} und {:.2}", j.fehler, a.fehler, m.fehler));
             c.check(j.bilder <= j.wechsel + 2, || format!("{name}, {hz} Hz: {} Bilder für {} Wechsel", j.bilder, j.wechsel));
             c.check(j.gesehen + j.bilder / 50 + 2 >= j.bilder, || format!("{name}, {hz} Hz: von {} Bildern sah man {}", j.bilder, j.gesehen));
             // the step fits the cost: not more than one refresh slower than it must be
@@ -160,7 +173,7 @@ pub fn run(c: &mut Ctx) {
                 v += zeigen(&vorher(&k, false, 6.0, &mut z), periode, ph, 6e6).fehler / 16.0;
             }
             c.note(&format!("{name}, {hz:.0} Hz, Anzeige ohne Uhr: {u:.2} ms im Mittel über ihre Lage, vorher {v:.2}"));
-            c.check(u < 0.8 * v, || format!("{name}, {hz} Hz, Anzeige ohne Uhr: {u:.2} ms, vorher {v:.2}"));
+            c.check(u < ohne_uhr * v, || format!("{name}, {hz} Hz, Anzeige ohne Uhr: {u:.2} ms, vorher {v:.2}"));
         }
     }
     // one long hitch: the pictures go on from the refresh after it, none twice, none in a burst

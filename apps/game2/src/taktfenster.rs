@@ -19,8 +19,8 @@ use crate::out;
 use crate::takt::Takt;
 
 const DAUER_US: u64 = 6_000_000;
-/// render passes over the whole target and its copies, enough for some milliseconds of the GPU
-const DURCHGAENGE: usize = 60;
+/// what a picture is to cost the GPU (us), about the town on an RTX 2070 SUPER: so many render passes over the whole target
+const GPU_US: f64 = 7_000.0;
 const PLAETZE: usize = 6;
 
 /// a picture: the moment it shows, begun, handed to the GPU, finished, the GPU's time (us)
@@ -39,6 +39,7 @@ struct Last {
     bild: gpu::Texture,
     ts: Timestamps,
     platz: usize,
+    durchgaenge: usize,
     laeuft: Vec<(usize, Aufnahme, SubmitId)>,
     fertig: Vec<Aufnahme>,
 }
@@ -73,7 +74,7 @@ impl Last {
         let mut e: CommandEncoder = self.dev.encoder()?;
         e.reset_timestamps(&self.ts, k, 2);
         e.timestamp(&self.ts, k);
-        for i in 0..DURCHGAENGE {
+        for i in 0..self.durchgaenge {
             let c = ColorAttachment { view: self.bild.view(), load: gpu::Load::Clear, clear: [i as f32 * 0.01, 0.2, 0.3, 1.0], store: true, before: gpu::Layout::Undefined, after: gpu::Layout::Sampled };
             e.begin_render(&gpu::RenderPassDesc { color: &[c], depth: None });
             e.end_render();
@@ -204,7 +205,19 @@ fn messen(fenster: i32) -> Result<String, String> {
     let sc = dev.create_swapchain(&flaeche, &gpu::SwapchainDesc { present: gpu::PresentMode::Mailbox, ..gpu::SwapchainDesc::DEFAULT }).map_err(e)?;
     let bild = dev.create_texture(&gpu::TextureDesc::d2(2560, 1440, gpu::Format::Rgba16Float, gpu::TextureUsage::COLOR_TARGET | gpu::TextureUsage::SAMPLED)).map_err(e)?;
     let Ok(ts) = dev.create_timestamps(2 * PLAETZE as u32) else { return Ok(String::from("  takt: dieses Gerät misst keine Zeiten\n")) };
-    let mut l = Last { dev, sc, bild, ts, platz: 0, laeuft: Vec::new(), fertig: Vec::new() };
+    let mut l = Last { dev, sc, bild, ts, platz: 0, durchgaenge: 100, laeuft: Vec::new(), fertig: Vec::new() };
+    // (how many passes cost what they are to)
+    for _ in 0..8 {
+        l.zeichnen(plat::time_us() as f64).map_err(e)?;
+    }
+    l.dev.wait_idle().map_err(e)?;
+    l.sammeln();
+    let mitte = {
+        let mut x: Vec<f64> = l.fertig.iter().map(|a| a.gpu).collect();
+        x.sort_by(|a, b| a.total_cmp(b));
+        x.get(x.len() / 2).copied().unwrap_or(0.0)
+    };
+    l.durchgaenge = (100.0 * GPU_US / mitte.max(1.0)).clamp(2.0, 2_000.0) as usize;
     let mut text = String::new();
     let vorher = l.weg(None).map_err(e)?;
     let (p, m) = display();

@@ -24,8 +24,10 @@
 
 /// the pictures whose cost is remembered
 const N: usize = 48;
-/// time between a picture's completion and its refresh that is left free (us): the compositor takes it a little before
+/// time between a picture's completion and its refresh that is left free (us): the compositor takes it a little before.  Where the
+/// window's loop wakes late (other programs keep the processor busy) it grows up to this share of a refresh
 const LUFT: f64 = 1_200.0;
+const LUFT_HOECHSTENS: f64 = 0.45;
 /// the share of a step the cost may take (the rest: what varies)
 const VOLL: f64 = 0.88;
 /// the most refreshes a picture may take (20 pictures a second at 60 Hz)
@@ -46,14 +48,15 @@ pub struct Takt {
     gpu: [f32; N],
     da: usize,
     hin: usize,
-    /// pictures since the step was last changed, pictures that missed their refresh lately
+    /// the time left free now (us, LUFT and more)
+    luft: f64,
+    /// pictures since the step was last changed
     seit: u32,
-    verpasst: u32,
 }
 
 impl Default for Takt {
     fn default() -> Takt {
-        Takt { periode: 1e6 / 60.0, phase: 0.0, teiler: 1, ziel: 0.0, letzte: 0.0, cpu: [0.0; N], gpu: [0.0; N], da: 0, hin: 0, seit: 0, verpasst: 0 }
+        Takt { periode: 1e6 / 60.0, phase: 0.0, teiler: 1, ziel: 0.0, letzte: 0.0, cpu: [0.0; N], gpu: [0.0; N], da: 0, hin: 0, luft: LUFT, seit: 0 }
     }
 }
 
@@ -103,7 +106,12 @@ impl Takt {
 
     /// from a picture's beginning to its completion (us): the CPU's part, then the GPU's
     fn vorlauf(&self) -> f64 {
-        anteil(&self.cpu[..self.da], 0.9) + anteil(&self.gpu[..self.da], 0.9) + LUFT
+        anteil(&self.cpu[..self.da], 0.9) + anteil(&self.gpu[..self.da], 0.9) + self.luft
+    }
+
+    /// what a picture takes as a rule, with the least time the compositor wants
+    fn dauer(&self) -> f64 {
+        anteil(&self.cpu[..self.da], 0.5) + anteil(&self.gpu[..self.da], 0.5) + 0.3 * LUFT
     }
 
     /// a picture's cost: the CPU's time from its beginning until it was handed over, the GPU's (0: not known)
@@ -116,10 +124,11 @@ impl Takt {
 
     /// the costs so far forgotten (another scene): a picture for every refresh again until they are known
     pub fn neu_messen(&mut self) {
-        (self.da, self.hin, self.teiler, self.seit, self.verpasst) = (0, 0, 1, 0, 0);
+        (self.da, self.hin, self.teiler, self.seit) = (0, 0, 1, 0);
     }
 
-    /// the step for what the pictures cost: up at once when it does not fit, down only when it has fitted for a while
+    /// the step for what the pictures cost: up at once when it does not fit, down only when it has fitted for a while.  (Only for what
+    /// they cost: a loop that wakes late gets no more done with fewer pictures, it would end at a few a second)
     fn stellen(&mut self) {
         self.seit += 1;
         if self.da < 8 {
@@ -128,15 +137,12 @@ impl Takt {
         // (the CPU and the GPU work side by side: the slower one sets the pace)
         let braucht = anteil(&self.cpu[..self.da], 0.9).max(anteil(&self.gpu[..self.da], 0.9));
         let passt = |n: u32| braucht <= VOLL * n as f64 * self.periode;
-        if (!passt(self.teiler) || self.verpasst >= 4) && self.teiler < MEHR && self.seit >= 8 {
+        if !passt(self.teiler) && self.teiler < MEHR && self.seit >= 8 {
             self.teiler += 1;
-            (self.seit, self.verpasst) = (0, 0);
-        } else if self.teiler > 1 && self.seit >= 90 && self.verpasst == 0 && braucht <= 0.78 * (self.teiler - 1) as f64 * self.periode {
+            self.seit = 0;
+        } else if self.teiler > 1 && self.seit >= 90 && braucht <= 0.78 * (self.teiler - 1) as f64 * self.periode {
             self.teiler -= 1;
-            (self.seit, self.verpasst) = (0, 0);
-        }
-        if self.seit % 60 == 0 {
-            self.verpasst = 0;
+            self.seit = 0;
         }
     }
 
@@ -154,10 +160,12 @@ impl Takt {
             return None;
         }
         let mut t = self.bei(self.ziel);
-        if fertig > t + 0.25 * self.periode && now > t - 0.5 * self.vorlauf() {
-            // (too late for it: the next refresh it can still reach)
-            t = self.ab(fertig);
-            self.verpasst += 1;
+        if now + self.dauer() > t {
+            // (too late for it: the next refresh it can still reach; and the next ones are begun a little earlier)
+            t = self.ab(now + self.dauer());
+            self.luft = (1.3 * self.luft).min(LUFT_HOECHSTENS * self.periode).max(LUFT);
+        } else {
+            self.luft -= 0.005 * (self.luft - LUFT);
         }
         // (never two pictures for one refresh)
         if t < self.letzte + 0.5 * self.periode {
