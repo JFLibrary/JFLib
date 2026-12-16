@@ -8,6 +8,7 @@
 
 use alloc::format;
 use alloc::rc::Rc;
+use alloc::string::String;
 use alloc::vec::Vec;
 use core::cell::RefCell;
 
@@ -119,13 +120,13 @@ struct Probe {
     ver: u32,
     anzeige: u64,
     uhr: (f64, f64),
+    text: String,
 }
 
 /// the results of one way, from its pictures and the refreshes' clock
-fn auswerten(name: &str, b: &[Aufnahme], periode: f64, moment: f64) {
+fn auswerten(name: &str, b: &[Aufnahme], periode: f64, moment: f64) -> String {
     if b.len() < 60 || periode <= 0.0 {
-        out(&format!("  takt {name}: nur {} Bilder\n", b.len()));
-        return;
+        return format!("  takt {name}: nur {} Bilder\n", b.len());
     }
     let b = &b[20..];
     let (von, bis) = (b[0].fertig, b[b.len() - 1].fertig);
@@ -159,9 +160,9 @@ fn auswerten(name: &str, b: &[Aufnahme], periode: f64, moment: f64) {
         x.sort_by(|a, b| a.total_cmp(b));
         x[x.len() / 2] / 1000.0
     };
-    out(&format!("  takt {name}: {} Bilder, {:.1} je Sekunde, Anzeige {:.2} Hz; die Schritte der Bewegung {:.2} ms daneben (größter {:.1}); {n} Bilder gesehen bei {wechsel} Wechseln, {doppelt} ohne neues; CPU {:.2} ms, GPU {:.2} ms\n",
+    format!("  takt {name}: {} Bilder, {:.1} je Sekunde, Anzeige {:.2} Hz; die Schritte der Bewegung {:.2} ms daneben (größter {:.1}); {n} Bilder gesehen bei {wechsel} Wechseln, {doppelt} ohne neues; CPU {:.2} ms, GPU {:.2} ms\n",
                  b.len(), (b.len() - 1) as f64 * 1e6 / (b[b.len() - 1].begonnen - b[0].begonnen), 1e6 / periode, physics::math::sqrt(quadrat / f64::from(n.max(1))), groesster,
-                 mitte(&|a| a.ab - a.begonnen), mitte(&|a| a.gpu)));
+            mitte(&|a| a.ab - a.begonnen), mitte(&|a| a.gpu))
 }
 
 impl App for Probe {
@@ -210,12 +211,17 @@ impl Probe {
     /// the pictures so far as the results of one way; the next way begins with none
     fn schreiben(&mut self, name: &str) {
         let b = core::mem::take(&mut self.last.borrow_mut().fertig);
-        auswerten(name, &b, self.uhr.0, self.uhr.1);
+        self.text.push_str(&auswerten(name, &b, self.uhr.0, self.uhr.1));
+        if name == "jetzt" {
+            out(&self.text);
+            // (the suite shows no output of a test that passes)
+            plat::write_file("build/game2_takt.txt", self.text.as_bytes());
+        }
     }
 }
 
 pub fn run() -> i32 {
-    let p = Probe { last: Rc::default(), takt: Takt::default(), beginn: 0, neu: false, ver: 0, anzeige: 0, uhr: (0.0, 0.0) };
+    let p = Probe { last: Rc::default(), takt: Takt::default(), beginn: 0, neu: false, ver: 0, anzeige: 0, uhr: (0.0, 0.0), text: String::new() };
     const DESC: AppDesc = AppDesc { title: "Takt", flags: AF_RESIZABLE | AF_GPU_3D | AF_DARK, w: 800, h: 450, min_w: 320, min_h: 200, ..AppDesc::NONE };
     ui::launch(&DESC, p, &style::STYLE)
 }
