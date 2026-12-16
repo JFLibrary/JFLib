@@ -1681,3 +1681,58 @@ for id in streamer.take_swapped() {
   Zellen außerhalb des alten Rands, gilt ihr neuer Rand ab dem nächsten neuen Spiel (eine Zeile auf der Konsole sagt es).
 - Steht die Figur dort, wo die neue Zelle eine Wand hat, steckt sie in ihr; der Charakter-Controller schiebt sie heraus, soweit er
   kann. Ein Suchen nach einem freien Platz gibt es nicht.
+
+## Nah und fern (Spiel 2, Grundlagenrunde, S35)
+
+Der Nutzer spielte die ganze Stadt und sagte: Speicher und Grafiklast sind für so eine einfache Grafik viel zu hoch, es wird viel zu
+viel geladen, „das Laden der Welt muss noch einmal von Grund auf angegangen werden". Dieser Abschnitt ersetzt für Spiel 2, was in
+„Die ganze Stadt als eine Welt", „Die ganze Stadt flüssig" und „Die Detailstufen nachgebessert" steht: Zellen von 128 m in vollem
+Detail bis 260 m, Detailstufen mit Überblenden im Punktmuster, Platz für die 28 größten Zellen auf Vorrat. Die öffentlichen
+Funktionen der Bibliothek bleiben; das Spiel benutzt sie nicht mehr.
+
+### Was vorher war (gemessen am 16.12.2026, RTX 2070 SUPER, 1920 × 1080, Gang durch die Stadt)
+
+| | |
+| --- | --- |
+| Speicher des Prozesses | 4,3 GB im Arbeitsspeicher, 10,7 GB privat |
+| Grafikkarte | 4,3 GB Ecken und Indizes (4,7 GB Platz), 1,0 GB Texturen |
+| GPU je Bild beim Gehen | 8,1 ms im Median, 9,5 ms am 95. Perzentil: Schatten 3,1, Hauptdurchgang 3,1, danach 1,5 ms; beim Fahren bis 14,3 ms |
+| langsamste Bilder (CPU und GPU) | 66 ms beim Gehen, 214 ms beim Fahren |
+
+Wo die 48,5 Millionen Dreiecke der 72 Zellen stecken (235 816 Teile):
+
+- **Kopien**: 18 Millionen Dreiecke stehen mehr als einmal da, nur 30,6 Millionen (59 631 Formen) sind verschieden. Die 20 450
+  Fensterrahmen haben 1 346 Formen und 6,5 Millionen Dreiecke, die Läden 2 566 Formen und 3,5 Millionen.
+- **Kleiner als ein Pixel**: 19,7 Millionen (41 %) sind es schon in 30 m Entfernung.
+- **Die Arten**: Bäume zusammen über 10 Millionen (jeder Baum ist ein eigener), Fensterrahmen 13,4 %, Läden 7,2 %, Maueranker 4,2 %,
+  Türblätter 3,5 %, gemalte Schrift 3,3 %, Fachwerk und Gewände je 2,7 %, Rohrschellen 2,6 %, Firste und Dachziegel je 2,4 %.
+- **Nie zu sehen**: Böden zwischen den Stockwerken, Rückwände am Nachbarhaus, das Innere der Dachräume. Von den Körpern, die die Form
+  eines Blocks machen, ist es gut die Hälfte der Dreiecke.
+- **Die Kollision** war jedes dieser Dreiecke, mit ihren Bäumen drei Viertel des Speichers einer Zelle.
+- **Nichts begrenzte die Bilder je Sekunde**: Das Fenster zeichnete so viele, wie die Grafikkarte schaffte.
+
+### Der Aufbau
+
+Aus denselben Teilen werden drei Welten gebacken, jede ein gewöhnliches Paket mit Zellen (`world.pack`, `cells/`, `tex/`), jede mit
+einem eigenen `Streamer`:
+
+| Welt | Zellen | Was darin ist | Was davon im Speicher ist |
+| --- | --- | --- | --- |
+| `nah` | Stücke von 32 m | alles in vollem Detail, je Material in Quadraten von 16 m zusammengelegt, keine Kollision | bis 80 m um den Spieler, verworfen ab 100 m; ihre Texturen nur, solange ein Stück sie braucht |
+| `fern` | Blöcke von 128 m | ein Stellvertreter: die Hülle der Häuser und des Bodens in einigen Tausend Dreiecken, dazu eine gebackene Farbtextur mit Fenstern, Läden, Fachwerk und Schildern; Bäume vereinfacht mit eigenem Material | alle 72, immer |
+| `koll` | Blöcke von 128 m | worauf man geht und fährt und wogegen man stößt: dieselbe Hülle mit den Maßen eines Fußes | alle 72, immer |
+
+- **Fern ist immer da.** Am Horizont fehlt nie etwas, nichts taucht dort auf, und nichts wird dort nachgeladen.
+- **Ein nahes Stück und sein Stellvertreter tauschen in einem Bild den Platz.** Im Stellvertreter eines Blocks ist jedes nahe Stück
+  eine eigene Instanz. Ist ein nahes Stück ganz auf der Grafikkarte, kommt es in dem Augenblick in die Szene, in dem es niemand
+  sieht: sofort, wenn es nicht im Bild der Kamera ist, sonst erst, wenn es näher als 60 m ist (`game_render3d::horizon`). Kein
+  Überblenden, kein Punktmuster, kein Ring, der mitläuft.
+- **Warum man den Tausch kaum sieht**: In 60 m ist ein Pixel 6 cm breit. Was der Stellvertreter weglässt oder vereinfacht, ist kleiner
+  oder in seiner Textur; über 60 m wirft in diesem Spiel nichts mehr Schatten, und das Licht ist dasselbe.
+- **Die Kollision der ganzen Stadt** ist klein genug, um immer da zu sein. So kann kein Loch im Boden sein, auch nicht, während
+  nachgeladen wird; Verkehr und Leute fahren und gehen überall auf demselben Boden, und das Spiel hängt nicht davon ab, was gerade
+  geladen ist. Die Flügel der Ladentür lässt schon das Backen weg; das Spiel muss nichts mehr herausrechnen.
+- **Schatten**: In die ersten Kaskaden werfen die nahen Stücke selbst. In die letzte, gröbste wirft für sie ihr Stellvertreter
+  (`Renderer::set_mesh_views`): einige Tausend Dreiecke statt Millionen, für Texel von mehreren Zentimetern.
+- **Das Laden**: Kollision, Stellvertreter, dann die nahen Stücke um den Anfang, auf allen Kernen.
+- **Bilder je Sekunde**: so viele, wie die Anzeige braucht (`apps/game2/src/bildtakt.rs`).
