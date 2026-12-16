@@ -2726,12 +2726,46 @@ Sekunden. Der Bogen dafür beginnt an der Spitze des Fahrzeugs und ist 4 bis 10 
 dem Wagen knapp vor die Nase tritt, vor dem bleibt er stehen, bis er weggeht. Die Fahrzeuge folgen ihrem Weg (kinematische Körper, keine
 Fahrphysik): Das ist für 18 Wagen billig und läuft immer gleich.
 
+**Verkehr und Leute zusammen** (16.12.2026, nach dem Zusammenführen mit `claude/g2w5-leute`). Jeder Teil lief für sich, zusammen verkeilten
+sie sich an belebten Übergängen: Ein Karren hielt vor den Leuten auf dem Übergang, sie kamen nicht um ihn herum, er behielt dabei die
+Erlaubnis für die Kreuzung, und hundert Meter weiter wartete ein Lieferwagen zehn Minuten auf sie. Der Grund: Die Leute schlossen aus
+der Geschwindigkeit, was ein Wagen vorhat, und wer steht und losfahren will, hat keine. Jetzt gilt:
+
+- **Wer fährt, zeigt seinen Weg** (`umfeld.rs`, `Absicht`): die nächsten 8,5 s vor seiner Spitze, so weit er käme, wenn niemand davor wäre,
+  mit der Zeit, zu der er frühestens da ist. Die Bahn zeigt ihn, sobald sie läutet.
+- **Die Leute** (`passanten.rs`, `vor_der_fahrt`) gehen über diesen Streifen, wenn sie eine Sekunde vor dem Wagen hinüber sind, sonst warten
+  sie an seinem Rand. Vom Gehweg treten sie nur auf die Fahrbahn, wenn es über alle Spuren reicht und drüben Platz ist. Wer im Streifen ist,
+  geht weiter, zurück oder zur Seite, was am schnellsten geht; wer am Rand wartet, macht ihm Platz. Um einen Wagen, der steht, gehen sie herum.
+  Niemand bleibt mehr auf einem Fleck stehen, über den Wagen fahren.
+- **Ein Wagen hält nicht auf einem Übergang und nicht auf den Schienen**: Ist dahinter kein Platz für ihn, bleibt er davor. Vor den Schienen
+  sieht er noch einmal nach der Bahn, und sie lässt einem, der schon darauf ist, seinen Weg frei.
+- **Abwechselnd**: Wer zwölf Sekunden vor Leuten steht, lässt sie zehn Sekunden lang gehen, dann zeigt er wieder, dass er fährt.
+- **Über den Marktplatz** fahren mehrere zugleich: Wer erst dort ankommt, wo sich die Wege treffen, wenn der andere vorbei ist, fährt schon
+  los und wartet zur Not davor. Vorher durfte immer nur einer, und ein Karren braucht eine Minute.
+- Hat der Spieler die Bahn dicht vor einem Wagen stehen lassen, der über die Schienen will, fährt der Wagen im Schritt zurück.
+
+`netz.py` legt die Wege über den Markt jetzt einen halben Meter weiter weg von den Wartenden der Haltestelle und vom Anfang des Spiels (und
+prüft beides), und es rechnet die Stellen, an denen ein Weg der Bahn nahe kommt, mit den Umrissen von Wagen und Bahn: Am Kalmeufer schwenkte sie
+im Knick bis auf einen Zentimeter an einen Karren heran.
+
+| Die ganze Stadt lebt (Gruppe `leben --ganz`, vier Plätze, je 20 Minuten) | vorher | jetzt |
+| --- | --- | --- |
+| längstes Warten eines Fahrzeugs: Markt, Bahnhofstraße, Hohe Straße, Brückenstraße am Tor (morgens) | 567 s, 1 117 s, 448 s, 643 s | 117 s, 40 s, 46 s, 117 s |
+| zu Fuß am längsten gewartet | 24 s | 24 s |
+| jemand in einem Fahrzeug | nie (am nächsten 0,29 m) | nie (0,33 m) |
+| acht Läufe von je drei Stunden, andere Anfänge (Markt dreimal, Bahnhofstraße zweimal, Hohe Straße zweimal, Brückenstraße) | | kein Stillstand, längstes Warten 45 bis 123 s; zwei Fahrzeuge kamen sich auf 0,28 m nahe, keine Berührung |
+| ein Takt des ganzen Lebens, Markt am Morgen, 170 Leute nah (Median; 99 von 100 unter) | 1,09 ms; 1,85 ms | 0,26 ms; 0,45 ms |
+
+Teuer war nicht die Zahl der Hindernisse, sondern dass jeder Mensch in jedem Takt gegen jedes Fahrzeug Sinus und Cosinus von dessen Richtung neu
+rechnete, beim Platzmachen und beim Wählen für jede von 28 Geschwindigkeiten; mit der Zahl der Leute am Markt wuchs es mit. Jetzt stehen
+sie einmal je Takt bereit, und ein Kreis um das Fahrzeug siebt die meisten vorher aus.
+
 | 30 Minuten Verkehr mit der Bahn | |
 | --- | --- |
-| Fahrzeuge | 18 zugleich, 34 gekommen, 16 gegangen, zusammen 67 km |
-| in Fahrt | 96 % der Zeit, das längste Warten 77 s |
+| Fahrzeuge | 18 zugleich, 33 gekommen, 15 gegangen, zusammen 70 km |
+| in Fahrt | 98 % der Zeit, das längste Warten 35 s |
 | am nächsten kamen sich zwei | 0,61 m, keine Berührung |
-| drei Läufe von sieben Stunden, andere Anfänge | keine Berührung, niemand bleibt stecken; das längste Warten 127, 129 und 136 s (meist ein Karren, der die Bahn vorbeilässt) |
+| drei Läufe von sieben Stunden, andere Anfänge (Stand 15.12., mit den Regeln davor) | keine Berührung, niemand bleibt stecken; das längste Warten 127, 129 und 136 s (meist ein Karren, der die Bahn vorbeilässt) |
 | Rechenzeit | rund 0,05 ms je Takt mit Bahn und Simulation |
 | im Spielstand | 4,0 KB |
 
@@ -2779,8 +2813,8 @@ das stünde eine Figur, die im Wagen mitfährt, nach dem Laden einen Takt lang s
 **Tests**: Gruppe `verkehr` (`src/t_verkehr.rs`): die Linie gegen die gebackenen Schienen; die ganze Fahrt mit Zeiten; Bremswege; die Figur
 fährt die Linie ab, steigt ein und aus, gerät ins Gitter, steht auf den Schienen; das Straßennetz; eine halbe Stunde Verkehr; jemand
 und ein geparkter Wagen im Weg jeder Art; mitten im Lauf gespeichert, geladen und mit derselben Prüfsumme weitergefahren; jedes Modell
-einmal gezeichnet. In der Stadt 2 224, im Viertel 1 874 Prüfungen, alle bestanden. **Prüfsumme** (Windows und Linux gleich): `game2
-verkehr bahn=3a087bc459007ac9 mitfahren=25e24f8216c0901e verkehr=069b5458f7de584c values=317853`. Ohne das Leben unverändert:
+einmal gezeichnet. In der Stadt 2 226, im Viertel 1 876 Prüfungen, alle bestanden. **Prüfsumme** (Windows und Linux gleich): `game2
+verkehr bahn=3a087bc459007ac9 mitfahren=a01d8d8b0de95372 verkehr=1975dea4e0093d7f values=4854336` (Stand 16.12.2026, mit den Leuten). Ohne das Leben unverändert:
 `nachbau=006df978590d9e47`, `welt=c882b89c23aef972 values=2649`; keine Zelle geändert (`adce05264c86c7d2`, `f912421de96106f3`). In der
 Suite prüft modeltool dazu `bahn_passung`, `droschke_passung`, `karren_passung` und `pferd_gang`.
 
@@ -2837,7 +2871,8 @@ drei werden je Takt gesucht.
   und wer kann, nimmt einen anderen Weg. Wer vier Sekunden nicht weiterkommt, drückt sich seitlich vorbei, nach sieben bis elf kehrt er um.
 - **Fern** rückt er nur alle acht Takte auf seinem Weg vor. Die ganze Stadt lebt so weiter, wenn niemand hinsieht.
 - **Der Verkehr**: Vor einer Fahrbahn und vor dem Streifen, auf dem Wagen und Bahn über den Platz fahren, sieht jeder nach, ob etwas kommt, und
-  wartet. Kommt ein Wagen auf jemanden zu, geht er zur Seite, zur Not mit 3,8 m/s: auf die freie Seite, in der Enge (vor einem
+  wartet. Fahrzeuge und Bahn der Stadt zeigen dafür, wohin sie fahren (oben, „Verkehr und Leute zusammen“); beim Auto des Spielers sehen sie auf
+  die Geschwindigkeit. Kommt es auf jemanden zu, geht er zur Seite, zur Not mit 3,8 m/s: auf die freie Seite, in der Enge (vor einem
   Schaufenster, zwischen Wagen und Bahn) dorthin, wo am meisten Luft bleibt. Die Wagen bremsen ihrerseits (`verkehr.rs`).
 - **Die Bahn**: Wer an einer Haltestelle wartet, steigt in eine Bahn, die dort steht, einer nach dem anderen, fährt ein bis zwei Minuten und steigt
   an einer anderen Haltestelle aus, an der gerade eine Bahn steht. Dafür genügt, was die Bahn als Hindernis meldet.
@@ -2901,17 +2936,18 @@ nachgemachte Wagen und Bahnen (3 bis 11 m/s, keiner bremst) berühren niemanden.
 erst der lange Lauf gezeigt: Leute, die neben dem Knoten eines Platzes um einen Punkt kreisten (bis zu zwölf Minuten), und 600 Umkehrer in
 zwanzig Minuten an den engen Stellen der Gehwege.
 
-Mit `--welt build/game2-stadt` prüft die Gruppe jeden halben Meter der Wege gegen die gebackene Kollision: An keiner von 10 859 Stellen und an keinem
-Ziel steht etwas im Weg. An neun Stellen stimmt die **Höhe** nicht (zwei Bordsteinecken und ein Platz an der Haltestelle bei 362, −265 um 15 cm,
-sechs an den Übergängen im Weiler um 8 cm); der Lauf meldet sie als Fehler.
+Mit `--welt build/game2-stadt` prüft die Gruppe jeden halben Meter der Wege gegen die gebackene Kollision: An keiner von 40 142 Stellen und an keinem
+Ziel steht etwas im Weg, und überall stimmt die Höhe. Neun Höhen waren falsch (zwei Bordsteinecken und ein Platz um 15 cm, sechs im Weiler um
+8 cm), weil sie aus dem Raster von 25 cm kamen; seit dem 16.12.2026 nimmt `wegebau.rs` sie aus den Dreiecken der Kollision am Punkt selbst und
+setzt eine Stufe dorthin, wo der gebackene Bordstein liegt. An einer Stelle läuft ein Weg genau auf einer Bordsteinkante.
 
 `game2 --sums`: `nachbau=006df978590d9e47`, `welt=c882b89c23aef972 values=2649` (ganze Stadt `159302bf98d63ce2`) wie vorher, neu
-`leute=e5f641cc549450a8 values=172824` (je eine Minute Markt am Morgen und am Abend mit einem Wagen). Stadt und Viertel gebacken wie zuvor
+`leute=e5f641cc549450a8 values=172824` (je eine Minute Markt am Morgen und am Abend mit einem Wagen; seit dem 16.12.2026
+`f672fea1a8f1db27`: andere Regeln vor dem Verkehr, andere Höhen). Stadt und Viertel gebacken wie zuvor
 (`adce05264c86c7d2`, `f912421de96106f3`).
 
 **Offen**
 
-- Die neun Höhen oben.
 - In der mittleren Stufe (ab 9 m) haben die Hände keine Finger, und der Saum der Matrosenbluse schneidet im Gehen gezackt in die Hose.
 - Das Ein- und Aussteigen ist mit einer nachgemachten Bahn geprüft (zwei Haltestellen im Wechsel); mit der echten (`bahn.rs`, ihre Türen)
   erst nach dem Zusammenführen. Die Leute in der Bahn sieht man nicht.

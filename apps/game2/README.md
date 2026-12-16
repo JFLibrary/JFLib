@@ -139,7 +139,7 @@ the pause, without the window's focus, in every script and test, and where there
 | `src/klang.rs`, `src/klang/` | (wave 5) the sound: `synth.rs` (the bank of computed sounds), `quellen.rs` (what sounds on: motors, wheels, wind, water, clocks, birds, murmur), `misch.rs` (the desk: voices by importance, the room, the ceiling), `karte.rs` (what is under the foot, from `content/klang/boden.karte`; the town's places from `orte.txt`), `regie.rs` (what is to be heard now), `dateien.rs` (`--klang`) |
 | `src/bild_bank.rs` | (wave 5) the bench in the scene: the devices' parts from one baked model (`modelle/geraete`), tools, spare parts, the counter and the shelf |
 | `src/bilder.rs` | `--bilder`, `--bankbilder`, the group `bild` |
-| `crates/game2_core/weg.rs`, `netz.rs`, `bahn.rs`, `verkehr.rs` | (wave 5) lines by their length; the lanes and the ways over the junctions (`content/fahrzeuge/netz.jfs`); the tram on line 1 with a driver's interface and the timetable's driver who uses it; the traffic: vehicles on their routes that keep their distance, give way at the junctions, brake for people and go round what is parked |
+| `crates/game2_core/weg.rs`, `netz.rs`, `bahn.rs`, `verkehr.rs` | (wave 5) lines by their length; the lanes and the ways over the junctions (`content/fahrzeuge/netz.jfs`); the tram on line 1 with a driver's interface and the timetable's driver who uses it; the traffic: vehicles on their routes that keep their distance, give way at the junctions, brake for people and go round what is parked. Each shows where it is about to go (`umfeld.rs`, `Absicht`): the people leave that strip of ground or wait beside it (`passanten.rs`, `vor_der_fahrt`) |
 | `src/fuhrpark.rs`, `src/bild_verkehr.rs`, `src/bilder_verkehr.rs` | (wave 5) the vehicles' models merged by what moves, materials shared by name, levels of detail; the tram, the traffic, the horses (skinned, their steps by the way they go) and the reins in the scene; `--verkehr-bilder` and `--bench-teil verkehr` |
 | `src/messung.rs` | `--bench`: per frame the CPU's parts (tick, streamer, the scene's prepare, the wait) and the GPU's passes (render3d's timestamps), the textures and cells put up; the quarter streamed in as in the window (with and without the textures' budget), three views, the scripted play; the slowest frames; `--bench-teil vergleich`: variants of the picture's settings taking turns over the play's pictures |
 | `src/t_*.rs`, `tests/*.uis` | the test groups and the window's scripts (below) |
@@ -201,7 +201,10 @@ in bends, swerving, over kerbs),
 `passanten` (wave 5: the ways hang together and the shortest is the shortest; the people on
 the market for two minutes in the morning and the evening, `--ganz`: twenty; nobody in another, nobody stuck; a player who walks
 and runs through them and is ringed in, on a square, a pavement, before a door, gets out; cars and a tram made there hit nobody; a save in the
-middle plays on the same; with `--welt build/game2-stadt` every half metre of the ways against the town's baked collision). The window's
+middle plays on the same; with `--welt build/game2-stadt` every half metre of the ways against the town's baked collision),
+`leben` (wave 5: the traffic, the tram and the people together as in the window, a figure at four places in the morning and the
+evening, five minutes each, `--quick`: one, `--ganz`: twenty: nobody in a vehicle, no vehicle, nobody on foot and no tram waits for minutes; a
+tram left standing before a cart that crosses the rails). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
 `auto.uis` (in, drive, handbrake, out), `springen.uis` (the menu, the loading
