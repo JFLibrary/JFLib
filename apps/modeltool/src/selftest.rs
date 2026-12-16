@@ -1024,7 +1024,7 @@ fn script(c: &mut Ctx) {
     // (S3: 65 with 82 forms; GAME2 wave 2c: 50 more with 54 forms, the cage, the skeleton, model.skin/pose/camera/sun/surface,
     // geom.along, profile.ellipse, four methods of a mesh; GAME2 quality round: model.allow, exempt, expect_fit; round 2:
     // model.expect_motion, motion_pose, joint_range, motion_allow; GAME2 lettering: geom.text, text_size, region; GAME2 wave
-    // 4b: m.normals_from, m.closest; before wave 5: m.transform, S33: model.write_data, read_data)
+    // 4b: m.normals_from, m.closest; before wave 5: m.transform, S33: model.write_data, read_data; wave 5: geom.paving, m.uv_path)
     c.check(sigs.len() == 132 && forms == 153, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
