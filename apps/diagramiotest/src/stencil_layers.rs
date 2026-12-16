@@ -11,6 +11,8 @@
 //                       names; every shape of it with LayerMember), its msvShapeCategories
 //   stencils/layers/known      every layer of every stencil is one of diagram_io's LAYERS (a
 //                       stencil with another one does not build), its names in five languages
+//   stencils/layers/names      no two layers of LAYERS share a name in a language, whatever the case
+//                       (Visio would take them as one)
 //   stencils/layers/copies     a master that is a copy in several stencils (the same NameU, the same
 //                       text) has the same layers and categories in each (its UniqueID differs: it
 //                       counts the stencil's NameU)
@@ -208,6 +210,13 @@ fn known(h: &mut H) {
     }
     let five = stencil::LAYERS.iter().all(|l| l.1.iter().all(|n| !n.is_empty()));
     h.check("stencils/layers/known", bad.is_empty() && five, format!("{with} stencils with layers, {} layers known; unknown {bad:?}", stencil::LAYERS.len()));
+    let mut twice: Vec<String> = Vec::new();
+    for (i, (u, names)) in stencil::LAYERS.iter().enumerate() {
+        for (v, others) in &stencil::LAYERS[..i] {
+            twice.extend(names.iter().zip(others).filter(|(a, b)| a.to_lowercase() == b.to_lowercase()).map(|(a, _)| format!("{u} and {v}: {a}")));
+        }
+    }
+    h.check("stencils/layers/names", twice.is_empty(), format!("layers with the same name {twice:?}"));
     let mut copies = 0;
     let mut differ: Vec<String> = Vec::new();
     for ((nu, _), l) in &seen {
