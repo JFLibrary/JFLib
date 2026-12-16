@@ -4,7 +4,7 @@
 //   temporal   a still picture of thin bars and a textured floor settles to the mean of 64 samples a pixel (nearer than FXAA
 //              and than no anti-aliasing); while the camera walks, what its error changes from frame to frame (the flicker) is
 //              at most 0.6 of FXAA's, and standing still the bars do not shimmer; a box that crosses the picture leaves nothing behind and stays as sharp as a still one
-//              (and without its motion it does not: the test can tell); a posed figure likewise, with its joints; a cut starts
+//              (and without its motion it does not: the test can tell); a swinging wire stays whole and single; a posed figure likewise, with its joints; a cut starts
 //              anew; another scene in between, a lost frame and another size do not mix histories; what the API refuses
 //   filter     a floor seen at a slant: with 8 samples along it the stripes far away keep their contrast as the mean of many
 //              samples has it; a normal map's far levels reflect as much of the sun as its near ones with set_normal_spread
@@ -119,6 +119,7 @@ pub fn temporal(t: &mut T) {
     on_levels(t, &mut |t, dev, level| {
         still_and_walk(t, dev, level);
         moving(t, dev, level);
+        wire(t, dev, level);
         posed(t, dev, level);
         histories(t, dev, level);
     });
@@ -264,6 +265,43 @@ fn moving(t: &mut T, dev: &Device, level: &str) {
     let ((a, b), (c, d)) = (results[0], results[1]);
     t.ok(a < 1.6, &format!("{level}: what the box passed is {a:.3} steps from a still picture (at most 1.6; without its motion {c:.3})"));
     t.ok(b < 2.5 && b < 0.8 * d, &format!("{level}: the box itself {b:.3} steps (at most 2.5; without its motion {d:.3})"));
+}
+
+/// a wire of 2.4 cm before the sky, a pixel wide, swinging by a pixel and a half a frame: neither smeared nor doubled
+fn wire(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    w.s.set_antialias(Antialias::Temporal);
+    t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+    let at = |k: i32| Transform { pos: [0.1, 2.7 + 0.035 * k as f64, -3.0], rot: quat([0.0, 0.0, 1.0], 0.1 + 0.004 * k as f64), scale: [3.0, 0.012, 0.012] };
+    let Some(id) = t.res(w.s.add(Instance { mesh: w.cube, material: w.red, transform: at(0) }), "wire") else { return };
+    let mut still = Vec::new();
+    for _ in 0..48 {
+        let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a still wire") else { return };
+        still = i;
+    }
+    w.s.set_temporal_cut();
+    let mut img = Vec::new();
+    for k in -30..=0 {
+        t.res(w.s.set_transform(id, &at(k)), "set_transform");
+        let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a swinging wire") else { return };
+        img = i;
+    }
+    // how dark each column is against the sky: the wire's light is all there, and within two pixels of where the still one is
+    let (a, b) = (greys(&still), greys(&img));
+    let (wd, rows) = (W as usize, 0..70usize);
+    let (mut missing, mut far, mut n) = (0.0f64, 0.0f64, 0.0);
+    for x in (20..300).step_by(4) {
+        let sky = a[x].max(b[x]);
+        let dark = |g: &[f64], y: usize| (sky - g[y * wd + x]).max(0.0);
+        let Some(mid) = rows.clone().max_by(|&p, &q| dark(&a, p).total_cmp(&dark(&a, q))) else { continue };
+        let whole: f64 = (mid.saturating_sub(2)..mid + 3).map(|y| dark(&a, y)).sum();
+        let here: f64 = (mid.saturating_sub(2)..mid + 3).map(|y| dark(&b, y)).sum();
+        let behind: f64 = rows.clone().filter(|&y| y + 2 < mid).map(|y| (dark(&b, y) - dark(&a, y)).max(0.0)).sum::<f64>() + (mid + 3..70).map(|y| (dark(&b, y) - dark(&a, y)).max(0.0)).sum::<f64>();
+        missing += (whole - here) / whole.max(1.0);
+        far += behind / whole.max(1.0);
+        n += 1.0;
+    }
+    t.ok((missing / n).abs() < 0.15 && far / n < 0.15, &format!("{level}: a swinging wire has {:.0} % of the still one's dark, {:.0} % of it elsewhere (at least 85, at most 15)", 100.0 - 100.0 * missing / n, 100.0 * far / n));
 }
 
 fn posed(t: &mut T, dev: &Device, level: &str) {
