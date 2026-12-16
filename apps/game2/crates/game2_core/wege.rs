@@ -243,6 +243,11 @@ impl<'a> Leser<'a> {
     }
 }
 
+/// a coordinate as the file keeps it (achse: 0 x, 1 z)
+pub fn gerundet(v: f64, achse: usize) -> f64 {
+    WURZEL[achse] + (((v - WURZEL[achse]) * RASTER + 0.5) as i64) as f64 / RASTER
+}
+
 /// a point as the file holds it (wegebau.rs writes with it)
 pub fn punkt_bytes(p: &Punkt, out: &mut Vec<u8>) {
     let q = |v: f64, lo: f64, hi: f64| -> f64 {
