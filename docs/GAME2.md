@@ -42,6 +42,7 @@ Vom Nutzer am 05.12.2026:
 | S30 | (10.12.2026) Die Stadt heißt **Gerbersheim** (erfunden; eine Websuche fand keinen Ort dieses Namens); der Bahnhof trägt den Schriftzug. |
 | S31 | (10.12.2026) Eine **eigene Runde vor Welle 5** macht die ganze Stadt flüssig und zur Welt des Spiels: Teile eines Materials beim Backen zusammenfassen, Detailstufen, die CPU-Kopie der Meshes freigeben, ein Boden ohne Seitenflächen an den Zellgrenzen, der Flug mit nur 32 von 91 Zellen geklärt. Welle 5 (Verkehr, Straßenbahn) baut darauf. |
 | S32 | (12.12.2026, nach der zweiten Vorrunde) Die **Detailstufen der Stadt bleiben an**, auch wenn sie auf der RTX 2070 SUPER keine Zeit bringen. Vor Welle 5 behebt eine kleine Runde ihre zwei Schwächen: Flächen, die in einer Stufe verschwinden (der Sockel in 50 bis 60 m), und das teure Überblenden. |
+| S32a | (16.12.2026, folgt aus S35) Die Detailstufen mit ihrem Überblenden gibt es nicht mehr: Nah ist alles in vollem Detail, ab 60 bis 80 m steht ein einfacher Stellvertreter an derselben Stelle ([die Welt](#grundlagenrunde-die-welt-stand-16122026)). |
 | S33 | (15.12.2026, nach der Runde der Detailstufen) **Vor Welle 5 wird das Backen der Stadt schneller**: nur geänderte Zellen werden neu gebacken, mehrere zugleich, und das laufende Spiel tauscht eine neu gebackene Zelle ohne Neustart aus. Die gebackenen Bytes bleiben dabei dieselben. |
 | S34 | (15.12.2026, vor Welle 5, Teil 2) **Der Umriss der Geschichte** in sechs Kapiteln, wie unter [Geschichte](#die-geschichte-in-kapiteln-s34) beschrieben; zwei bis drei Stunden Spielzeit; keine Musik, nur die Klänge der Stadt. |
 | S35 | (15.12.2026, nach dem ersten Spielen der ganzen Stadt) Die Stadt wird **erst beim Start eines Spiels geladen**, hinter einem Ladebildschirm; die Figur **springt**. Speicher und GPU-Last sind für dieses Bild viel zu hoch: **Das Laden und Zeichnen der Welt wird grundlegend neu gebaut**, nicht nachgebessert, zusammen mit einem ruhigen Bild (kein Flimmern) und Straßen, deren Pflaster der Richtung der Straße folgt. Diese Grundlagenrunde kommt vor Teil 2 von Welle 5. |
@@ -180,7 +181,7 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 | 2 Stilprobe | **gebaut** (08.12.2026, mit Qualitätsrunde): Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | **gebaut**: das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | **gebaut**: Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
 | 3 Welt | **gebaut** (08.12.2026): Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | **gebaut**: Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | **gebaut**: Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
 | 4 Spielbar | **gebaut** (09.12.2026, mit der Runde danach): `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren; danach die Kamera über der Schulter, Haberland, die Zeit jedes Bildes (der Fahrer am Steuer offen: der Platz im Wagen ist zu eng) | **gebaut**: Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten; danach Kronen in Stil 1, Büsche bis zum Boden, kompakte Zellen (Version 2), eine Welt aus mehreren Läufen | **gebaut**: Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft; danach jede sichtbare Seite ausgearbeitet, Höfe, der Weiler Erlenried, die Markierung `auto_onkel` |
-| 5 Leben (läuft seit dem 15.12.2026 in zwei Teilen, [Zuschnitt](#welle-5-leben-der-zuschnitt-stand-15122026)) | **Vorrunde gebaut** (10.12.2026, S18 bis S20): der Fahrer am Steuer, AO in halber Auflösung, der Zeiger beim Umsehen verborgen; **zweite Vorrunde gebaut** (11.12.2026, S28, S31): die Kamera von `markt_rathaus` und der Daumen am Kranz, die ganze Stadt als Welt des Spiels (Teile je Material zusammengefasst, Detailstufen, die CPU-Kopien freigegeben, offene Zellgrenzen); die Detailstufen nachgebessert (13.12.2026, S32: keine Fläche verschwindet, das Überblenden billig); das Backen (15.12.2026, S33: die Stadt in 10 bis 17 statt 87 Minuten, ein geändertes Haus in unter einer Minute, das laufende Spiel tauscht die Zelle aus). Offen: Figuren der Stadt (Wege, Tagesablauf, Ausweichen), Verkehr, die Straßenbahn mit Haltestellen | **Vorrunde gebaut** (S21, S22): dichtere Linde und Kastanie, die ganze Stadt als eine Welt mit verteiltem Hochladen. Offen: die Wege zum Geld: Reparaturen, Fahrten, Schichten, die Schießbude | **Vorrunde gebaut** (S23 bis S26): Fenster an allen sichtbaren Seiten, Maueranker statt Reklame, Kirche und Bahnhof gegliedert, der Fahrdraht endet am Mast; zweite Vorrunde (S29, S30): Maueranker gemischt je Haus, „Gerbersheim“ am Bahnhof. Offen: Geschichte in Kapiteln, die drei Zwischensequenzen, der Klang der Stadt |
+| 5 Leben (läuft seit dem 15.12.2026 in zwei Teilen, [Zuschnitt](#welle-5-leben-der-zuschnitt-stand-15122026)) | **Vorrunde gebaut** (10.12.2026, S18 bis S20): der Fahrer am Steuer, AO in halber Auflösung, der Zeiger beim Umsehen verborgen; **zweite Vorrunde gebaut** (11.12.2026, S28, S31): die Kamera von `markt_rathaus` und der Daumen am Kranz, die ganze Stadt als Welt des Spiels (Teile je Material zusammengefasst, Detailstufen, die CPU-Kopien freigegeben, offene Zellgrenzen); die Detailstufen nachgebessert (13.12.2026, S32: keine Fläche verschwindet, das Überblenden billig); das Backen (15.12.2026, S33: die Stadt in 10 bis 17 statt 87 Minuten, ein geändertes Haus in unter einer Minute, das laufende Spiel tauscht die Zelle aus). **Teil 1 gebaut** (15. und 16.12.2026): die Straßenbahn mit Haltestellen und der Verkehr; Maussicht, Springen, Ladebildschirm. **Grundlagenrunde gebaut** (16.12.2026, S35): die Stadt nah und fern, das ruhige Bild, Bilder im Takt der Anzeige, Pflaster entlang der Straßen. Offen (Teil 2): Fahrten und Schichten | **Vorrunde gebaut** (S21, S22): dichtere Linde und Kastanie, die ganze Stadt als eine Welt mit verteiltem Hochladen. **Teil 1 gebaut**: 900 Leute mit Wegen, Tagesablauf und Ausweichen. Offen (Teil 2): das Schützenfest mit der Schießbude | **Vorrunde gebaut** (S23 bis S26): Fenster an allen sichtbaren Seiten, Maueranker statt Reklame, Kirche und Bahnhof gegliedert, der Fahrdraht endet am Mast; zweite Vorrunde (S29, S30): Maueranker gemischt je Haus, „Gerbersheim“ am Bahnhof. **Teil 1 gebaut**: der Klang der Stadt, die Werkbank mit den Reparaturen. Offen (Teil 2): die Geschichte in Kapiteln, die drei Zwischensequenzen |
 | 6 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Luftperspektive | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
 
 Danach, je mit einem eigenen Ja: der Browser (S7), Mehrspieler (S5; dafür braucht `game::net` je
@@ -3240,3 +3241,45 @@ von `game2 --sums` sind auf Windows und Linux gleich. Unverändert, ebenfalls au
   klarer und kostet beim Gehen rund 0,1 ms; die schmalen Läden behebt sie nicht.
 - Das Marktviertel der Tests hat dieselben drei Welten, aber weiter ein gemeinsames Skript: Ändert sich dort ein Haus, backen alle
   vier Blöcke.
+
+## Grundlagenrunde: zusammengeführt (Stand 16.12.2026)
+
+Zweig `claude/g2-leben`: Klang und Werkbank, Bahn und Verkehr, die Leute, das ruhige Bild mit dem Pflaster und die neue Welt zusammen. Was beim
+Zusammenführen dazukam:
+
+- **Ein Bildtakt statt zwei.** Beide Zweige der Grundlagenrunde hatten einen gebaut. Geblieben ist `takt.rs` (jedes Bild gehört zu einem Wechsel der
+  Anzeige) mit der Grenze von 80 Bildern je Sekunde aus dem anderen (`Takt::grenze`, `--rate N`).
+- **Das Pflaster in drei Welten.** Es liegt als reines Bild (Teile `belag *`) über Platten, auf denen man geht (Material `nur_stoss`). Nah gehört es
+  in das Stück seiner Platte, die Kollision hat nur die Platte, der Stellvertreter die Platte mit den Farben des Pflasters. Ohne das lag
+  es nah und fern in verschiedenen Stücken.
+- **Fassaden in der Ferne.** Zwei Fehler der Hülle: Die Gewände einer ganzen Fassade sind eine Platte, so groß wie ihre Wand, und gleich große
+  Körper wurden nie gegeneinander gehalten (die Platte stand vor der halben Breite jedes Ladens). Und ein dünnes Brett durfte 44 cm vor dem Grund
+  einer Einfahrt liegen und fiel weg (Tore fehlten). Am Markt sind nah und fern jetzt auf 60 m kaum zu unterscheiden.
+- **Kein Boden, den man nicht sieht.** Das Backen hält den Boden der Kollision alle halben Meter gegen das Gebaute (`kollision::zu_hoch`; Zeilen mit
+  „ACHTUNG"). Es fand zwei Fehler: die 12 cm hohe Kante einer Ufermauer um eine Ecke als Platte über dem Weg innen, und großen Boden, der an
+  nach innen gewölbten Ufern beim Vereinfachen über das Wasser wuchs. Was noch gemeldet wird, sind Holzstapel, die als Kasten gelten.
+- **Leute und Fahrzeuge** nehmen ihre Texturen fertig aus dem Backen. Die Stoffe der Leute kamen aus den Bildern der Figur, die das neue Laden nicht
+  mehr liest.
+
+| RTX 2070 SUPER, 1920 × 1080, ganze Stadt **mit Leuten, Verkehr und Bahn**, offscreen | Stehen am Markt | Gehen | Fahren | Ziel |
+| --- | --- | --- | --- | --- |
+| GPU je Bild, Median / 95. Perzentil | 4,6 / 5,4 ms | 5,5 / 5,8 ms | 4,5 / 5,7 ms | unter 6,7 ms (40 % bei 60 Bildern/s) |
+| CPU je Bild, Median / 95. Perzentil | 2,2 / 3,0 ms | 1,8 / 2,5 ms | 1,6 / 3,0 ms | |
+| langsamstes Bild (CPU und GPU addiert) | 9,6 ms | 14,8 ms | 13,6 ms | |
+| langsamstes Bild mit kommenden oder gehenden Stücken | | 9,2 ms | 10,7 ms | 12 ms |
+| Arbeitsspeicher des Prozesses, höchstens | 0,67 GB | 0,97 GB | 1,21 GB | 1,5 GB |
+| private Bytes, höchstens | 2,5 GB | 2,9 GB | 3,1 GB | 1,5 GB, **verfehlt** |
+| Grafikkarte, höchstens | 1,9 GB | 1,9 GB | 1,9 GB | 3 GB |
+
+Laden am Markt bis alles im Bild ist: 2,0 s (offscreen, Dateien im Cache von Windows). Backen der ganzen Stadt mit Skripten, Texturen und Modellen
+aus dem Vorrat: 11 Minuten.
+
+**Geprüft**: `game2 --check` im Viertel 12 013 679 von 12 013 679; die Gruppen welt, boden, grenzen, verkehr, passanten und bild in der ganzen Stadt
+12 425 657 von 12 425 657; die zehn Skripte auf Windows und Linux. Prüfsummen der Zellen: Stadt `e7dbda1d0e904f29`, Viertel `2213632a6534c80d`.
+
+**Offen**
+
+- Private Bytes (siehe „die Welt"): größte Stufe der nahen Texturen nur ganz nah, kürzere Ecken, BC1 für die Ferne.
+- Wo jemand dicht vor der Kamera vorbeigeht, kostet der Hauptdurchgang für einige Bilder 8 bis 9 statt 2,4 ms (17 von 5 400 Bildern über
+  12 ms); nicht untersucht.
+- Zwei Straßenbahnen, die sich begegnen, gibt es nicht: eine Ausweiche fehlt.

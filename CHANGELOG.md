@@ -198,6 +198,11 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (wave 5) every sound made by the program itself (steps by the ground, engines, hooves, the tram, the church bell, voices without words, the devices), placed in the town; the workbench, where clocks and musical boxes are opened, cleaned, repaired and paid
 - **game2:** (wave 5) a loading screen before a game begins or goes on, jumping (the space bar, a pad's B), the view follows the mouse while one plays (caught in the window in front, free in every menu; its speed is a setting)
 - **Tests:** (game 2 wave 5) render3dtest `temporal` (edges, a moving and a posed figure, a swinging wire against pictures of many samples); modeltool `pflaster` and the people's fit and motion checks; game2's groups verkehr, passanten, reparatur, klang, boden, auto, takt and leben (traffic, tram and people together at four places)
+- **game:** (game 2 wave 5) `Streamer::set_distance_by_content(on)`: a cell is as far as what is in it (the pack's bounds) instead of as its square, for small cells that own whole parts by their middles; `Streamer::distance_sq(id, p)`
+- **game_render3d:** (game 2 wave 5) `horizon::Horizon`: a streamed world near and far -- full detail in small cells around the eye, stand-ins for everything, all of them always there; a near cell and its stand-in change places within one frame, out of the camera's view or once it is near (`Eye`, `before`, `after`, `set_proxies`: stand-ins that cast into the last cascade). `CellScene::set_hold`, `complete`, `let_in` (cells wait for their moment), `set_out`, `set_role`, `set_views`, `placing`
+- **render3d:** (game 2 wave 5) `Renderer::set_mesh_views(mesh, MeshViews)`, `mesh_views`: a mesh left out of the camera's picture or of single shadow cascades; `texture_classes()` (what the texture arrays hold); `gltf::upload_with` (a document uploaded with textures baked beside it)
+- **gltf:** (game 2 wave 5) `load_without_images`: a document with its images' sizes but without their pixels, for programs that have the textures elsewhere
+- **modeltool:** (game 2 wave 5) the far stand-in of a block of a town (`--fernteil`: its shell simplified, everything else painted onto it by rays), its collision on its own (`--kollteil`, held against what was built: no floor higher than the one that is seen), near pieces without the faces nobody can see (`--stueck S`, `--ohne-kollision`), a model's pictures as textures ready for the GPU (`--glb-bilder`)
 
 ### Changed
 
@@ -231,6 +236,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **geom:** (game 2 before wave 5, S33) Boolean operations and `geom::bevel` take about a fifth less time, with the same bits: a corner's coordinates come from pairs of f64 where these decide the nearest f64 (else from the exact quotient, as before), and a face that a plane does not cut is moved, not copied
 - **game2:** (wave 5) the picture stands still: edges settle over time, textures keep their detail at a slant, every picture belongs to a refresh of the display and shows the moment it is seen at; `--kanten zeitlich|fxaa|aus`, `--anisotropie N`, `--ruhe DIR` measures it, `--takt-fenster` the pace
 - **game2:** (wave 5) the paving follows its street and turns with it, slabs, kerbs and gutters too; the workshop's lamps throw their light down out of their shades; the car keeps its feet at a kerb and steering slows it as tyres do
+- **game2:** (wave 5) the town is stored, loaded and drawn anew: near, far and collision as three worlds (`tools/welt.py` bakes them; a world baked before is not read any more). With people, traffic and the tram 4.5 to 5.5 ms of an RTX 2070 SUPER a picture instead of 6.5 to 8.1 without them, 0.7 to 1.2 GB of memory instead of 4.3, 2 s from the click to the game; at most 80 pictures a second (`--rate N`). Gone: the levels of detail with their cross-fade (`--stufen-faktor`, `--stufen-band`, `--ohne-stufen`). New: `--speicher`, `--ansichten DIR`, `--nah R`, `--bench-teil horizont`
 
 ### Removed
 
@@ -294,6 +300,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (before wave 5, S30) the station's platform roof lies over the platform: since wave 4c it was mirrored into the building (only the columns and the girder stood over the platform, the zinc showed through the rear wall)
 - **Tests:** coretest: the test's SFTP server reads what the client still sends before it closes; on Windows the client lost the last answer to a reset (`a failed WRITE as the pipeline drains`)
 - **game2:** the western half of the market had no floor in the whole town (the window kept one build of a cell whose door opens, and two cells reach the shop's door)
+- **game2:** people, traffic and the tram no longer block each other at busy crossings: vehicles show where they are about to go, people keep that strip free, crossings and rails stay clear
 
 ### Security
 
