@@ -14,9 +14,11 @@
 //   - the mean of both: alpha counts the frames a pixel has seen (1, 2, ... up to a limit), a fresh pixel takes the new frame
 //     whole, then half, a third ...; below 0 when the pixel showed something that moves by itself: where that has gone on, what
 //     it uncovered starts anew (the colours of its edge would stay as faint lines)
-//   - a wire thinner than a pixel is missed by some frames' samples: the colours around the pixel then say that it is gone.  While
-//     the pixel stands still the history is drawn in only when they say so several frames in a row (alpha's fraction counts them,
-//     in sixteenths): wires and glazing bars do not shimmer, and a shadow that has gone is gone after a tenth of a second
+//   - a wire thinner than a pixel is missed by some frames' samples: the colours around the pixel then say that it is gone.  Where
+//     things hardly move on the screen the history is drawn in only when they say so several frames in a row: wires and glazing
+//     bars do not shimmer, and a shadow that has gone is gone after a tenth of a second.  What a near mast uncovers as one walks
+//     by is drawn in at once: alpha's fraction keeps both, in sixteenths: how often in a row (0 ..= 7), 8 for a place whose
+//     thing moved on the screen
 // fs_sharpen: what the resampling softens comes back: a sharpening that never leaves the range of the pixel's neighbours (AMD's
 //   RCAS, FidelityFX FSR 1, MIT licence, after its formulas), back into the scene's image for the passes after it.
 
@@ -262,11 +264,18 @@ fn fs_resolve(@builtin(position) at: vec4f) -> @location(0) vec4f {
     let far = most(abs(off / half));
     let pixels = length(move_by * t.size.xy);
     let seen = floor(abs(h.w));
+    let kept = floor((abs(h.w) - seen) * 16.0 + 0.5);
+    let fast = moves || pixels > 0.5;
     var outside = 0.0;
     var drawn = 0.0;
     if far > 1.0 {
-        outside = min((abs(h.w) - seen) * 16.0 + 1.0, 8.0);
-        drawn = mix(outside * outside / 64.0, 1.0, clamp(4.0 * pixels, 0.0, 1.0));
+        outside = min(select(kept, kept - 8.0, kept >= 8.0) + 1.0, 7.0);
+        drawn = 1.0;
+        if !fast {
+            if kept < 8.0 {
+                drawn = mix(outside * outside / 49.0, 1.0, clamp(4.0 * pixels - 1.0, 0.0, 1.0));
+            }
+        }
         was = mix(was, mid + off / far, drawn);
     }
     // how many frames the mean holds: fewer while the pixel moves (each resampling softens it), fewer when the history lay
@@ -280,7 +289,7 @@ fn fs_resolve(@builtin(position) at: vec4f) -> @location(0) vec4f {
     }
     n = max(floor(n), 1.0);
     let c = mix(was, now, 1.0 / n);
-    return vec4f(unsqueeze(from_ycocg(c), e), (n + outside / 16.0) * mark);
+    return vec4f(unsqueeze(from_ycocg(c), e), (n + (outside + select(0.0, 8.0, fast)) / 16.0) * mark);
 }
 
 // ---------------------------------------------------------------- sharpening
