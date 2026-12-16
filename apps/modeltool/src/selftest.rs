@@ -755,7 +755,7 @@ fn host_objects(c: &mut Ctx) {
     let want = [
         "mesh.tris ist nur lesbar: ein mesh ändert sich nie; jede Methode gibt ein neues",
         // (GAME2 wave 2c: soft_move, jitter, bend, uv added; before wave 5: transform)
-        "mesh hat keine Methode keys (es gibt: move, place, center, rotate_x, rotate_y, rotate_z, rotate, scale, mirror, flip, weld, array, radial, flat, smooth, bevel, bounds, area, volume, check, soft_move, jitter, bend, uv, normals_from, closest, transform)",
+        "mesh hat keine Methode keys (es gibt: move, place, center, rotate_x, rotate_y, rotate_z, rotate, scale, mirror, flip, weld, array, radial, flat, smooth, bevel, bounds, area, volume, check, soft_move, jitter, bend, uv, uv_path, normals_from, closest, transform)",
         "tris ist eine Eigenschaft von mesh, keine Methode – ohne Klammern: .tris",
         "move ist eine Methode von mesh, keine Eigenschaft – mit Klammern: move(..)",
         "mesh hat keine Eigenschaft mesh (es gibt: tris)",
@@ -1025,7 +1025,7 @@ fn script(c: &mut Ctx) {
     // geom.along, profile.ellipse, four methods of a mesh; GAME2 quality round: model.allow, exempt, expect_fit; round 2:
     // model.expect_motion, motion_pose, joint_range, motion_allow; GAME2 lettering: geom.text, text_size, region; GAME2 wave
     // 4b: m.normals_from, m.closest; before wave 5: m.transform, S33: model.write_data, read_data)
-    c.check(sigs.len() == 130 && forms == 151, || format!("{} functions and methods, {} forms", sigs.len(), forms));
+    c.check(sigs.len() == 132 && forms == 153, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
             let params = sig.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");
