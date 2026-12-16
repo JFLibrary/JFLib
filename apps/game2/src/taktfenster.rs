@@ -1,12 +1,12 @@
-// taktfenster -- (2026-12-16) game2 --takt-fenster: the pacing of the pictures in a real window, measured (tests/takt.uis, the suite's
+// taktfenster -- (2026-12-16) game2 --takt-fenster [FILE]: the pacing of the pictures in a real window, measured (tests/takt.uis, the suite's
 // window on the test monitor; no game, no sound, no input).  Pictures that cost the GPU about what the town does go through a
 // swapchain of their own (mailbox, as the game's) for six seconds as the game's loop drew before this round (a wait of 1 ms, which
 // Windows ends at its clock's next tick, each picture of the moment it was begun at) and for six seconds through takt.rs.  Of every
 // picture are kept the moment it shows and when the GPU had finished it (handed over, or the picture before it finished, whichever
 // was later, plus the GPU's own time of it); which refresh of the display it was first seen at follows from the compositor's clock
 // (plat::refresh_clock) as in t_takt.rs: the newest finished picture at each refresh.  Where the clock is not this display's (a second
-// monitor with another rate), the mean over sixteen places of its refreshes.  Printed, and written to build/game2_takt.txt (the
-// suite shows no output of a test that passes): pictures a second, how uneven the steps of the motion are, the largest.
+// monitor with another rate), the mean over sixteen places of its refreshes.  Printed, and written to FILE (the suite
+// shows no output of a test that passes): pictures a second, how uneven the steps of the motion are, the largest.
 
 use alloc::format;
 use alloc::string::String;
@@ -230,7 +230,9 @@ pub fn run() -> i32 {
     match r {
         Ok(t) => {
             out(&t);
-            plat::write_file("build/game2_takt.txt", t.as_bytes());
+            if let Some(datei) = crate::arg("--takt-fenster").filter(|d| !d.starts_with("--")) {
+                plat::write_file(&datei, t.as_bytes());
+            }
             0
         }
         Err(e) => {

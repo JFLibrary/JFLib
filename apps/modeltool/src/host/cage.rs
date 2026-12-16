@@ -701,6 +701,12 @@ impl ModelHost<'_> {
                 self.model.surfaces.push(parts);
                 Ok(Value::Nil)
             }
+            // (GAME2 wave 5)
+            "sheet" => {
+                let parts = self.names_of(cx, name, arg(args, 0), "parts")?;
+                self.model.sheets.extend(parts);
+                Ok(Value::Nil)
+            }
             "sun" => {
                 let dir = vec3(cx, name, args, 0, "direction")?;
                 let strength = num_or(cx, name, args, 1, 1.0, "strength")?;

@@ -183,6 +183,8 @@ pub fn api() -> Api {
         .func("model.write_data(name: str, value: any): nil", "Daten des Laufs für einen anderen: value (Zahlen, Texte, Listen, Maps) als JSON unter name (a-z, 0-9, _, -); modeltool --lauf --daten-nach ORDNER schreibt sie als ORDNER/name.json")
         .func("model.read_data(name: str): any", "die Daten, die der Lauf mit --daten name=DATEI bekam (JSON, wie model.write_data sie schreibt)")
         .func("model.surface(parts: list<str>): nil", "diese Teile sind zusammen eine geschlossene Fläche (ein Körper, nach Kleidung geteilt): die Prüfungen nehmen sie verschweißt als ein Teil")
+        // (GAME2 wave 5)
+        .func("model.sheet(parts: list<str>): nil", "diese Teile (Namen mit * als Platzhalter) sind ein Blatt ohne Rückseite, das auf einem anderen Teil liegt (das Pflaster aus geom.paving): die Prüfungen verlangen nicht, dass sie geschlossen sind, alles andere schon")
         // (GAME2 quality round) the fit check (fit.rs): what is meant, and the check as a rule of the model
         .func("model.allow(a: str | list<str>, b: str | list<str>, depth?: float): nil", "Passung: Stücke der Teile a und b dürfen ineinander stecken, bis depth Meter tief (ohne depth beliebig tief: Balken im Putz, Ziegel aufeinander); Namen mit * als Platzhalter, @name für ein Material; a und b dürfen gleich sein (die Stücke eines Teils untereinander)")
         .func("model.exempt(parts: str | list<str>, kinds: str | list<str>): nil", "Passung: diese Teile dürfen das zeigen: \"floats\" (schwebt), \"hidden\" (liegt ganz in einem anderen), \"coincident\" (liegt genau auf einem anderen), \"free_end\" (ein Stab, dessen Ende nichts berührt), \"open\" (eine Öffnung ohne Füllung), \"penetrates\" (steckt beliebig tief in allem)")
@@ -353,6 +355,8 @@ pub struct Model {
     pub light: Option<LightDef>,
     /// (GAME2 wave 2c) parts that are one closed surface together (a body split by garments): checked welded
     pub surfaces: Vec<Vec<String>>,
+    /// (GAME2 wave 5) model.sheet: parts that are a sheet without a back, names with *
+    pub sheets: Vec<String>,
     /// (GAME2 before wave 5, S33) model.write_data: (name, JSON)
     pub data: Vec<(String, String)>,
 }
@@ -1761,7 +1765,7 @@ impl ModelHost<'_> {
                 self.model.expects.push(Expect { size, tolerance: tol, at: cx.position() });
                 Ok(Value::Nil)
             }
-            "skin" | "pose" | "camera" | "sun" | "surface" => self.model_extra(cx, name, f, args),
+            "skin" | "pose" | "camera" | "sun" | "surface" | "sheet" => self.model_extra(cx, name, f, args),
             "allow" | "exempt" | "expect_fit" => self.model_fit(cx, name, f, args),
             "expect_motion" | "motion_pose" | "joint_range" | "motion_allow" => self.model_motion(cx, name, f, args),
             "uv_scale" => {

@@ -40,6 +40,7 @@ let BOEDEN = ["gehweg", "bordstein", "fahrbahn", "platz", "rinne", "gully", "hof
               "uferkante", "flussbett", "wasser fluss", "bankett"]
 model.allow(BOEDEN, BOEDEN)
 // (Welle 5) der Belag liegt auf seiner Platte: was auf ihr steht, steht auch in ihm, und er schwebt nicht
+model.sheet(["belag *"])
 model.allow("belag *", "*")
 model.exempt("belag *", ["free_end", "floats", "hidden", "coincident", "open", "penetrates"])
 model.exempt(BOEDEN, ["hidden", "coincident"])

@@ -174,10 +174,10 @@ fn area(p: &Poly) -> f64 {
 const CRUMB: f64 = 1e-9;
 /// a corner this near a cut lies on it (m): no piece thinner than this comes of a cut.  (A piece a hair wide and metres long has its
 /// UV from three corners in almost one line: single pixels along it showed another place of the texture)
-const ON: f64 = 3e-3;
+const ON: f64 = 1e-2;
 /// corners this near each other are one, a corner this near another piece's edge goes into it, and a piece no higher than this is
 /// dropped: its neighbours take its corners into their edges and close over it
-const THIN: f64 = 4e-3;
+const THIN: f64 = 1.2e-2;
 
 /// a convex polygon cut by the line through p across m: (what lies where dot(q - p, m) >= 0, the rest)
 fn cut(q: &Poly, p: [f64; 2], m: [f64; 2]) -> (Option<Poly>, Option<Poly>) {
@@ -329,7 +329,7 @@ impl Corners {
     }
 }
 
-/// two pieces that share the edge between corner i and the next of `a` as one, when that is convex still (2 mm)
+/// two pieces that share the edge between corner i and the next of `a` as one, when that is convex still (5 mm)
 fn join(a: &Poly, i: usize, b: &Poly) -> Option<Poly> {
     let (p, q) = (a[i], a[(i + 1) % a.len()]);
     let j = (0..b.len()).find(|&j| b[j] == q && b[(j + 1) % b.len()] == p)?;
@@ -344,11 +344,12 @@ fn join(a: &Poly, i: usize, b: &Poly) -> Option<Poly> {
     }
     let n = r.len();
     let turn = if area(&r) > 0.0 { 1.0 } else { -1.0 };
+    // (every corner inside every edge, not only each inside its two neighbours' line: where an outline has two points a few
+    // millimetres apart, each step of an inward corner is small)
     let convex = n >= 3 && (0..n).all(|k| {
-        let (o, e) = (r[k], sub(r[(k + 2) % n], r[k]));
-        let m = sub(r[(k + 1) % n], o);
+        let (o, e) = (r[k], sub(r[(k + 1) % n], r[k]));
         let l = sqrt(dot(e, e));
-        l > 0.0 && turn * (m[0] * e[1] - m[1] * e[0]) >= -2e-3 * l
+        l < 2.0 * THIN || r.iter().all(|&c| { let m = sub(c, o); turn * (e[0] * m[1] - e[1] * m[0]) >= -5e-3 * l })
     });
     convex.then_some(r)
 }
@@ -482,13 +483,46 @@ fn mesh(mut pieces: Vec<Piece>, tris: &[[[f64; 2]; 3]], y: f64, rep: Repeat) -> 
             let mid = ring.iter().fold([0.0, 0.0], |a, c| [a[0] + c[0] / n as f64, a[1] + c[1] / n as f64]);
             put(mid);
             ring.iter().for_each(|&c| put(c));
-            for i in 0..n as u32 {
-                m.indices.extend([base, base + 1 + i, base + 1 + (i + 1) % n as u32]);
+            for i in 0..n {
+                // (a neighbour's corner a few millimetres inside the edge it was put into may turn a sliver of the fan over: its
+                // place is covered by the triangles beside it)
+                let (a, b) = (sub(ring[i], mid), sub(ring[(i + 1) % n], mid));
+                if b[0] * a[1] - a[0] * b[1] > 2e-6 {
+                    m.indices.extend([base, base + 1 + i as u32, base + 1 + ((i + 1) % n) as u32]);
+                }
             }
         }
     }
     share(&mut m);
+    single(&mut m);
     m
+}
+
+/// every edge between two triangles at most, and these on its two sides: where corners put into edges let slivers lie over each other,
+/// the larger triangle stays
+fn single(m: &mut Mesh) {
+    let n = m.triangle_count();
+    let size = |t: usize| { let [a, b, c] = m.corners(t); (b - a).cross(c - a).y };
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&a, &b| size(b).total_cmp(&size(a)).then(a.cmp(&b)));
+    let mut taken: BTreeSet<(u32, u32)> = BTreeSet::new();
+    let mut keep = vec![false; n];
+    for t in order {
+        let p = m.triangle(t).map(|i| m.points[i as usize]);
+        let edges = [(p[0], p[1]), (p[1], p[2]), (p[2], p[0])];
+        if edges.iter().all(|e| !taken.contains(e)) {
+            taken.extend(edges);
+            keep[t] = true;
+        }
+    }
+    // (a sliver that hangs on no other triangle lies over them)
+    let loose = |t: usize| {
+        let p = m.triangle(t).map(|i| m.points[i as usize]);
+        let [a, b, c] = m.corners(t);
+        let l2 = [b - a, c - b, a - c].iter().map(|e| e.dot(*e)).fold(0.0, f64::max);
+        n > 1 && size(t) < 0.03 * sqrt(l2) && [(p[1], p[0]), (p[2], p[1]), (p[0], p[2])].iter().all(|e| !taken.contains(e))
+    };
+    m.indices = (0..n).filter(|&t| keep[t] && !loose(t)).flat_map(|t| m.triangle(t)).collect();
 }
 
 /// vertices of one place with one UV become one (what the simplifier takes for one surface), vertices of one place one point

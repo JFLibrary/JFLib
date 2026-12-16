@@ -467,6 +467,8 @@ boxes along strokes:
   rows from kerb to kerb; else u along it: slabs), `across`, `along` (metres of ground a metre of texture covers), `without` (ways
   whose strips stay out), `only: true` (nothing but the strips). Watertight: corners on another strip's edge are in that edge.
 - **`m.uv_path(path, options)`**: UV along a path instead of by box projection, for what `geom.sweep` made (a kerb, a gutter).
+- **`model.sheet(parts)`**: these parts are sheets without a back, lying on other parts (the paving): the build's checks do not ask them
+  to be closed; the rest (no flipped, no degenerate triangles, normals with their faces) holds for them too.
 - **Texture kinds** (`src/texgen_pflaster.rs`): `rows` (setts in rows along u), `arcs` (small setts in segment arcs side by side along u),
   `curb` (kerb stones with joints), `flags` (slabs in courses along u).
 - **Seen and walked on** (`src/zellkern.rs`): a part of the material `nur_stoss` goes into a cell's collision only, a part whose name
