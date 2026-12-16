@@ -6,7 +6,8 @@
 //   ersatz       a part of many bodies that lie in one flat layer (the 45 rows of tiles of a roof's side) is one plate with their
 //                outline, one whose bodies fill a box (a stack of firewood) that box
 //   huelle       1. from the largest body to the smallest: one that lies wholly within `auf` of the kept larger ones (a window's
-//                   frame in its wall, a beam on it, a gutter under its roof) is not kept; nor one smaller than `kleinst`
+//                   frame in its wall, a beam on it, a gutter under its roof) is not kept; nor one smaller than `kleinst`.  In
+//                   rounds of half the area, on all cores; then the bodies of a round against the larger ones of the same
 //                2. in a kept body's flat faces the openings up to `loch` square metres are closed (a house's walls are cut open
 //                   for every window): done before the smaller bodies are looked at, so a frame in its opening lies on the wall
 //                3. the triangles no ray leaves for `frei` metres go: the reveals behind a closed opening, the room behind it, backs
@@ -495,13 +496,13 @@ fn proben(t: &Dreieck, weit: f32, f: &mut dyn FnMut(P) -> bool) -> bool {
     f(m)
 }
 
-/// whether every point of a body lies within `auf` of the kept ones (a thin one, a pipe, a rail: most of them, the others within
-/// twice as much)
+/// whether every point of a body lies within `auf` of the kept ones (a slender one, a pipe, a rail: most of them, the others within
+/// twice as much; not a board, however thin: a gate 40 cm before the back of its archway is what one sees there)
 fn liegt_auf(k: &Koerper, baum: &Baum, auf: f32) -> bool {
     if baum.ist_leer() {
         return false;
     }
-    if k.dick < 0.8 * auf {
+    if k.dick < 0.8 * auf && k.flaeche < 0.7 * k.groesse() {
         let (mut alle, mut weit, mut fort) = (0, 0, false);
         for q in k.p.iter().step_by((k.p.len() / 200).max(1)) {
             match baum.abstand(*q, 2.2 * auf) {
@@ -525,6 +526,24 @@ fn liegt_auf(k: &Koerper, baum: &Baum, auf: f32) -> bool {
         }
     }
     true
+}
+
+/// the same against the larger ones of its own round too, which `huelle` looks at side by side: da[erst..], the rounds before at da[..erst].
+/// (The window surrounds of a whole facade are one plate, as large as the wall they lie on: kept, it stood before half of each shutter.)
+/// Only half as far: the timber frame of a facade, as large as what fills it and farther out, is the facade one sees
+fn liegt_auf_runde(k: &Koerper, da: &[(u32, Arc<Koerper>)], erst: usize, auf: f32) -> bool {
+    let nah = |lo: P, hi: P| (0..3).all(|a| lo[a] - 2.2 * auf <= k.hi[a] && hi[a] + 2.2 * auf >= k.lo[a]);
+    if !da[erst..].iter().any(|(_, o)| nah(o.lo, o.hi)) {
+        return false;
+    }
+    let mut d = Vec::new();
+    for (_, o) in da.iter().filter(|(_, o)| nah(o.lo, o.hi)) {
+        d.extend((0..o.d.len()).map(|t| o.dreieck(t)).filter(|t| {
+            let ecke = |f: fn(f32, f32) -> f32| [0, 1, 2].map(|a| f(f(t[0][a], t[1][a]), t[2][a]));
+            nah(ecke(f32::min), ecke(f32::max))
+        }));
+    }
+    liegt_auf(k, &Baum::neu(&d), 0.5 * auf)
 }
 
 /// whether someone sees a triangle: a ray from one of its points, before its face, goes `frei` metres
@@ -606,6 +625,11 @@ fn baum_aus(ks: &[(u32, Arc<Koerper>)]) -> Baum {
     Baum::neu(&d)
 }
 
+/// how near to larger ones a body lies on them
+fn wie_weit(k: &Koerper, g: &Grob, m: &Masse) -> f32 {
+    if k.lo[1] > g.ab { g.auf.max(m.auf) } else { m.auf }
+}
+
 /// the shell of the parts (see the module header).  `immer`: a body that is kept whatever lies beside it
 pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
     let t0 = plat::time_us();
@@ -658,17 +682,20 @@ pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
         let gemacht = auf_allen_kernen(n, move |x| {
             let k = &a[r2[x] as usize];
             let g = &g2[k.teil as usize];
-            if liegt_auf(k, &baum, if k.lo[1] > g.ab { g.auf.max(masse.auf) } else { masse.auf }) {
+            if liegt_auf(k, &baum, wie_weit(k, g, &masse)) {
                 return None;
             }
             let mut k = k.clone();
             fuellen(&mut k, &masse);
             Some(Arc::new(k))
         });
+        let erst = da.len();
         for (x, g) in gemacht.into_iter().enumerate() {
+            let k = &alle[r[x] as usize];
             match g {
-                Some(k) => da.push((r[x], k)),
-                None => auf += 1,
+                // (the larger ones of this round come first)
+                Some(g) if !liegt_auf_runde(k, &da, erst, wie_weit(k, &grob[k.teil as usize], &masse)) => da.push((r[x], g)),
+                _ => auf += 1,
             }
         }
     }

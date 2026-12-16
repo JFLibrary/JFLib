@@ -16,6 +16,8 @@
 //              scene of four cells cut to each of them: together the whole
 //   belag      a square: a plate that is only walked on with two pavings that are only seen (GAME2 wave 5).  Near both in the piece of their
 //              plate, the collision the plate alone, the stand-in with their colours and in the same piece
+//   vorlagen   what lies before a wall as large as the wall itself: the surrounds of its windows as one plate go onto it, a timber frame that
+//              stands 15 cm out stays; a gate's board 40 cm before the back of its archway stays, a thin pipe at the same distance does not
 //   bild       the stand-in: twice the same bytes, as large as the house, an instance per piece at its corner, few triangles;
 //              its atlas has the colours of the wall, the window and the roof where rays find them
 //
@@ -45,6 +47,7 @@ pub fn ferne(c: &mut Ctx) {
     raender(c);
     stueck(c, &g);
     belag(c);
+    vorlagen(c);
     bild(c, &g);
 }
 
@@ -386,6 +389,33 @@ fn stueck(c: &mut Ctx, g: &Geo) {
         }
     }
     c.check(zahl == g.parts.len(), || format!("stueck: {zahl} Teile in den Ausschnitten, {} im Ganzen", g.parts.len()));
+}
+
+fn vorlagen(c: &mut Ctx) {
+    let kiste = |lo: P, hi: P| -> Teil {
+        let mut t = Teil { p: (0..8).map(|i| [if i & 1 == 0 { lo[0] } else { hi[0] }, if i & 2 == 0 { lo[1] } else { hi[1] }, if i & 4 == 0 { lo[2] } else { hi[2] }]).collect(), ..Teil::default() };
+        t.d = vec![0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5];
+        t
+    };
+    let bleibt = |teile: &[Teil]| -> Vec<u32> {
+        let h = huelle(teile, &crate::fern::MASSE);
+        let mut v: Vec<u32> = h.huelle.iter().map(|(i, _)| h.alle[*i as usize].teil).collect();
+        v.sort_unstable();
+        v
+    };
+    let wand = kiste([0.0, 0.0, -0.4], [10.0, 3.0, 0.0]);
+    for (vor, erwartet) in [(0.08f32, vec![0u32]), (0.15, vec![0, 1])] {
+        let v = bleibt(&[wand.clone(), kiste([0.2, 0.2, vor - 0.07], [9.8, 2.9, vor])]);
+        c.check(v == erwartet, || format!("vorlagen: eine Platte {vor} m vor der Wand: es bleiben {v:?}"));
+    }
+    // an archway 50 cm deep (its back and its two sides), the board 4 cm behind its front; then a pipe in its place
+    let nische = [kiste([0.0, 0.0, -0.9], [4.0, 4.0, -0.5]), kiste([0.0, 0.0, -0.5], [1.35, 4.0, 0.0]), kiste([2.65, 0.0, -0.5], [4.0, 4.0, 0.0])];
+    for (was, erwartet) in [(kiste([1.35, 0.0, -0.08], [2.65, 2.2, -0.04]), true), (kiste([1.40, 0.0, -0.08], [1.44, 2.2, -0.04]), false)] {
+        let mut t = nische.to_vec();
+        t.push(was);
+        let v = bleibt(&t);
+        c.check(v.contains(&3) == erwartet, || format!("vorlagen: in der Einfahrt bleiben {v:?}, das Tor {erwartet}"));
+    }
 }
 
 fn belag(c: &mut Ctx) {

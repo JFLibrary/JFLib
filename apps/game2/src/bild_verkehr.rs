@@ -256,7 +256,7 @@ impl Teile {
         // (the files beside each other on threads, taken in this order)
         let mann: crate::fuhrpark::Gruppierung = |_| Some("mann");
         let mut l = Lader::neu(
-            [("bahn", Some(bahn_gruppe as crate::fuhrpark::Gruppierung)), ("wagenfuehrer", Some(mann))].into_iter().chain(VERKEHR.iter().map(|n| (*n, if *n == "pferd" { None } else if matches!(*n, "autofahrer" | "kutscher") { Some(mann) } else { Some(wagen_gruppe as crate::fuhrpark::Gruppierung) }))).map(|(n, g)| (welt.modell_pfad(n), g)).collect(),
+            [("bahn", Some(bahn_gruppe as crate::fuhrpark::Gruppierung)), ("wagenfuehrer", Some(mann))].into_iter().chain(VERKEHR.iter().map(|n| (*n, if *n == "pferd" { None } else if matches!(*n, "autofahrer" | "kutscher") { Some(mann) } else { Some(wagen_gruppe as crate::fuhrpark::Gruppierung) }))).map(|(n, g)| (welt.modell_ordner(n), g)).collect(),
         );
         let (b, w) = (l.naechstes()?, l.naechstes()?);
         let mut bahn = None;
@@ -360,7 +360,7 @@ impl VerkehrTeile {
                 }
                 continue;
             }
-            let haut = Haut::neu(r, v, &f.doc)?;
+            let haut = Haut::neu(r, v, &f)?;
             let gd = GangDaten::lesen(PFERD_GANG)?;
             let gang = Gang::neu(&gd, &haut.rig.skeleton)?;
             // how high the ground lies in the horse's frame at each key of the walk and the trot

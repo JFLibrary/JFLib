@@ -342,13 +342,25 @@ fn linear(c: u32) -> [f32; 3] {
 }
 
 /// a texture of the style sample's figure at 256 texels, its colour taken out (the material's colour goes in its place)
-fn stoff(r: &mut Renderer, doc: &gltf::Document, name: &str, normal: bool) -> Result<Option<TextureRef>, String> {
+fn stoff(r: &mut Renderer, welt: &Welt, name: &str, normal: bool) -> Result<Option<TextureRef>, String> {
+    let doc = &welt.figur;
     let Some(m) = doc.materials.iter().find(|m| m.name == name) else { return Ok(None) };
     let t = if normal { &m.normal_texture } else { &m.base_color_texture };
-    let Some(img) = t.as_ref().and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i)) else { return Ok(None) };
+    let Some((nr, img)) = t.as_ref().and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i).map(|b| (i, b))) else { return Ok(None) };
     const N: usize = 256;
-    let (w, h) = (img.width as usize, img.height as usize);
-    if w < N || h < N || w % N != 0 || h % N != 0 {
+    // ((foundation round) the bake's texture at that size; the document holds its pictures only where there is none)
+    let fertig = welt.bild("figur", nr, !normal).and_then(|b| {
+        let l = (0..b.levels.len()).find(|&l| b.size as usize >> l == N)?;
+        match b.format {
+            render3d::TexelFormat::Bc7 => render3d::bc7_to_rgba(&b.levels[l], N as u32),
+            _ => Some(b.levels[l].clone()),
+        }
+    });
+    let (w, h, rgba) = match &fertig {
+        Some(p) => (N, N, &p[..]),
+        None => (img.width as usize, img.height as usize, &img.rgba[..]),
+    };
+    if w < N || h < N || w % N != 0 || h % N != 0 || rgba.len() < w * h * 4 {
         return Ok(None);
     }
     let (kx, ky) = (w / N, h / N);
@@ -361,7 +373,7 @@ fn stoff(r: &mut Renderer, doc: &gltf::Document, name: &str, normal: bool) -> Re
                 for a in 0..kx {
                     let i = ((y * ky + b) * w + x * kx + a) * 4;
                     for c in 0..3 {
-                        s[c] += img.rgba[i + c] as u32;
+                        s[c] += rgba[i + c] as u32;
                     }
                 }
             }
@@ -407,7 +419,7 @@ impl Teile {
         let vorher = belegt(r);
         let mut docs = Vec::new();
         for n in MODELLE {
-            let Some(d) = welt.modell(n)? else {
+            let Some(d) = welt.modell_ohne_bilder(n)? else {
                 return Ok(t);
             };
             docs.push(d);
@@ -415,7 +427,7 @@ impl Teile {
         // the cloths
         let mut tex = Vec::new();
         for (n, _) in STOFFE {
-            tex.push((stoff(r, &welt.figur, n, false)?, stoff(r, &welt.figur, n, true)?));
+            tex.push((stoff(r, welt, n, false)?, stoff(r, welt, n, true)?));
         }
         let hell = crate::szene::linear(HELL as f32 / 255.0);
         let mut faerben = |c: u32, k: usize, rau: f32| -> Result<[MaterialId; 4], String> {

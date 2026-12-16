@@ -6,7 +6,7 @@
 //             [--fern-texel WAND,DACH,BODEN] [--fern-bild DATEI] [--ausschnitt]
 //        what zellstufe.rs bakes near, far: the shell of the block (huelle.rs: the bodies that make its shape, their openings
 //        closed, nothing nobody sees, simplified to a few centimetres), and a texture with what lies on it: every flat part of the
-//        shell is a chart of it, and each of its texels is looked up by rays from 24 cm before the shell inwards, so windows, beams,
+//        shell is a chart of it, and each of its texels is looked up by rays from 46 cm before the shell inwards, so windows, beams,
 //        shutters, signs and kerbs are where they were, in the colour they had (the materials' albedo, no light: the game lights
 //        both the same).  Trees keep their own materials at 128 texels: their wood and the hull of their crowns simplified, of the
 //        leaves every eighth, larger.  ORDNER gets teil.pack, texturen.txt, tex/, cells/X_Z.cell (no collision), bericht.txt.
@@ -38,8 +38,9 @@ use crate::zellstufe::texturliste;
 
 /// the shell of the far stand-in
 pub const MASSE: Masse = Masse { auf: 0.20, kleinst: 0.50, loch: 14.0, schwelle: -1.0, frei: 14.0, fehler: 0.03, weit: 0.08 };
-/// how far before the shell a ray begins, and how deep behind it it still finds something (a room behind a closed opening)
-const DAVOR: f32 = 0.24;
+/// how far before the shell a ray begins (as far as a thin thing may lie before it and not be a body of its own, huelle::liegt_auf: the
+/// boards of a gate in its archway), and how deep behind it it still finds something (a room behind a closed opening)
+const DAVOR: f32 = 2.2 * MASSE.auf + 0.02;
 const DAHINTER: f32 = 3.0;
 /// texels around a chart
 const RAND: usize = 3;

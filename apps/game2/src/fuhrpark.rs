@@ -6,8 +6,9 @@
 //   Modell     a document's groups: what moves together (a wheel set, a gate, the body) by the names of its parts, each group one mesh
 //              per material in the model's frame, with levels of detail (lib/geom's simplify) and not drawn at all when it is a few
 //              pixels.  A skinned figure is bent into its file's pose on the CPU once (a driver: he sits as he sits)
-//   Lader      reads the models' files beside each other on threads: a file holds its textures as PNGs, a figure's a good hundred MB once
-//              they are decoded, so no more than a few are held at once and each one's pictures go as soon as they are on the GPU
+//   Lader      reads the models' files beside each other on threads, no more than a few at once.  ((foundation round) their textures lie
+//              beside them ready for the GPU, welt::bild_in: of a texture of 1024 texels only the levels up go that a vehicle needs.  A
+//              world baked without them has them as PNGs in the file, a figure's a good hundred MB once they are decoded)
 //   Haut       a skinned document that moves (the horse): its parts merged by material, its skeleton; tier() makes one of it
 //   Gefaehrt   a model's instances in the scene; setzen puts each group where it is, weg() takes them out of sight
 
@@ -70,9 +71,17 @@ fn kleiner(img: &gltf::Image, n: u32) -> (u32, u32, Vec<u8>) {
 }
 
 impl Vorrat {
-    fn textur(&mut self, r: &mut Renderer, doc: &gltf::Document, t: &Option<gltf::TextureRef>, n: u32, srgb: bool) -> gpu::Result<Option<TextureRef>> {
-        let Some(img) = t.and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i)) else { return Ok(None) };
-        if img.width == 0 {
+    fn textur(&mut self, r: &mut Renderer, doc: &gltf::Document, ordner: &str, t: &Option<gltf::TextureRef>, n: u32, srgb: bool) -> gpu::Result<Option<TextureRef>> {
+        let Some((nr, img)) = t.and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i).map(|b| (i, b))) else { return Ok(None) };
+        if let Some(mut b) = crate::welt::bild_in(ordner, nr, srgb) {
+            let ab = (0..b.levels.len()).find(|&l| b.size >> l <= n).unwrap_or(0);
+            b.levels.drain(..ab);
+            b.size >>= ab;
+            self.texel += b.levels.iter().map(|l| l.len() as u64).sum::<u64>();
+            let id = b.with_levels(|l| r.add_texture_levels(l))?;
+            return Ok(Some(TextureRef { texture: id, sampling: render3d::Sampling::LINEAR }));
+        }
+        if img.width == 0 || img.rgba.is_empty() {
             return Ok(None);
         }
         let (w, h, p) = kleiner(img, n);
@@ -82,16 +91,16 @@ impl Vorrat {
     }
 
     /// the textures of a document's materials, those that are not there yet
-    pub fn texturen(&mut self, r: &mut Renderer, doc: &gltf::Document) -> gpu::Result<()> {
+    pub fn texturen(&mut self, r: &mut Renderer, doc: &gltf::Document, ordner: &str) -> gpu::Result<()> {
         for m in &doc.materials {
             if self.texturen.iter().any(|t| t.0 == m.name) {
                 continue;
             }
             let n = if GROSS.contains(&m.name.as_str()) { TEXEL } else { TEXEL_KLEIN };
             let t = [
-                self.textur(r, doc, &m.base_color_texture, n, true)?,
-                self.textur(r, doc, &m.normal_texture, n, false)?,
-                self.textur(r, doc, &m.metallic_roughness_texture, n / 2, false)?,
+                self.textur(r, doc, ordner, &m.base_color_texture, n, true)?,
+                self.textur(r, doc, ordner, &m.normal_texture, n, false)?,
+                self.textur(r, doc, ordner, &m.metallic_roughness_texture, n / 2, false)?,
                 None,
             ];
             // (modeltool packs occlusion, roughness and metal into one picture)
@@ -184,6 +193,8 @@ struct FertigTeil {
 /// a model's file read and its groups made, without the GPU: what a thread does
 pub struct Fertig {
     pub doc: gltf::Document,
+    /// where it was read (its textures lie there)
+    pub ordner: String,
     gruppen: Vec<(&'static str, Vec<FertigTeil>)>,
 }
 
@@ -200,7 +211,7 @@ pub struct Lader {
 }
 
 impl Lader {
-    /// the files and how their parts are grouped (None: the document alone)
+    /// the models' folders and how their parts are grouped (None: the document alone)
     pub fn neu(auftraege: Vec<(String, Option<Gruppierung>)>) -> Lader {
         let mut l = Lader { auftraege, laufend: Vec::new(), weiter: 0 };
         l.anstossen();
@@ -214,7 +225,7 @@ impl Lader {
             let fach: Fach = Arc::new(SpinLock::new(None));
             let f = fach.clone();
             let arbeit = move || {
-                let d = crate::welt::glb_wenn_da(&pfad).map(|d| d.map(|doc| Fertig { gruppen: gruppe.map_or(Vec::new(), |g| Modell::rechnen(&doc, g)), doc }));
+                let d = crate::welt::glb_wenn_da(&pfad).map(|d| d.map(|doc| Fertig { gruppen: gruppe.map_or(Vec::new(), |g| Modell::rechnen(&doc, g)), doc, ordner: pfad.clone() }));
                 *f.lock() = Some(d);
             };
             // (without threads it is done here)
@@ -333,7 +344,7 @@ impl Modell {
     /// what a Lader read, its textures and meshes onto the GPU -> the model and its materials
     pub fn neu(r: &mut Renderer, v: &mut Vorrat, f: &Fertig) -> Result<Modell, String> {
         let e = |x: gpu::GpuError| format!("{x}");
-        v.texturen(r, &f.doc).map_err(e)?;
+        v.texturen(r, &f.doc, &f.ordner).map_err(e)?;
         let mut gruppen = Vec::new();
         for (name, liste) in &f.gruppen {
             let mut teile = Vec::new();
@@ -364,8 +375,9 @@ pub struct Haut {
 }
 
 impl Haut {
-    pub fn neu(r: &mut Renderer, v: &mut Vorrat, doc: &gltf::Document) -> Result<Haut, String> {
-        v.texturen(r, doc).map_err(|e| format!("{e}"))?;
+    pub fn neu(r: &mut Renderer, v: &mut Vorrat, f: &Fertig) -> Result<Haut, String> {
+        let doc = &f.doc;
+        v.texturen(r, doc, &f.ordner).map_err(|e| format!("{e}"))?;
         let rig = anim::Rig::from_skin(doc, 0).map_err(|e| format!("{e:?}"))?;
         // per material: the triangles, the joints and weights
         let mut roh: Vec<(Roh, Vec<[u16; 4]>, Vec<[f32; 4]>)> = Vec::new();

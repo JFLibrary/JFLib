@@ -81,13 +81,22 @@ fn hat_bilder(ordner: &str) -> bool {
     plat::file_exists(&format!("{ordner}/bilder/liste.txt")) == 1
 }
 
-/// (wave 5) a model's file, None when there is none
-pub fn glb_wenn_da(path: &str) -> Result<Option<gltf::Document>, String> {
-    if plat::file_exists(path) != 1 {
+/// (wave 5) the model in `ordner`, None when there is none; (foundation round) without its pictures where they lie beside it as textures
+/// for the GPU (bild_in)
+pub fn glb_wenn_da(ordner: &str) -> Result<Option<gltf::Document>, String> {
+    let path = format!("{ordner}/model.glb");
+    if plat::file_exists(&path) != 1 {
         return Ok(None);
     }
-    let b = plat::read_file(path).ok_or_else(|| format!("{path} fehlt"))?;
-    gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).map(Some).map_err(|e| format!("{path}: {e:?}"))
+    let b = plat::read_file(&path).ok_or_else(|| format!("{path} fehlt"))?;
+    let l = &gltf::Limits::DEFAULT;
+    if hat_bilder(ordner) { gltf::load_without_images(&b, &mut |_| None, l) } else { gltf::load(&b, &mut |_| None, l) }.map(Some).map_err(|e| format!("{path}: {e:?}"))
+}
+
+/// (S35) picture `k` of the model in `ordner` as a texture for the GPU (Welt::bild)
+pub fn bild_in(ordner: &str, k: usize, farbe: bool) -> Option<render3d::ktx2::Ktx2> {
+    let b = plat::read_file(&format!("{ordner}/bilder/{k}_{}.ktx2", if farbe { "farbe" } else { "daten" }))?;
+    render3d::ktx2::Ktx2::read(&b).ok()
 }
 
 impl Welt {
@@ -127,8 +136,7 @@ impl Welt {
     /// (S35) picture `k` of a model ("werkstatt", "figur", "auto", "modelle/NAME") as a texture for the GPU, as a colour or as data
     /// (normals, roughness): for render3d::gltf::upload_with.  None: not baked so
     pub fn bild(&self, modell: &str, k: usize, farbe: bool) -> Option<render3d::ktx2::Ktx2> {
-        let b = plat::read_file(&format!("{}/{modell}/bilder/{k}_{}.ktx2", self.modelle, if farbe { "farbe" } else { "daten" }))?;
-        render3d::ktx2::Ktx2::read(&b).ok()
+        bild_in(&format!("{}/{modell}", self.modelle), k, farbe)
     }
 
     /// the folder of one of its worlds for lib/game's Streamer: "nah", "fern", "koll"
@@ -182,11 +190,11 @@ impl Welt {
 
     /// (wave 5) does this world have such a model (one baked before wave 5 has none), and where its file is
     pub fn hat_modell(&self, name: &str) -> bool {
-        plat::file_exists(&self.modell_pfad(name)) == 1
+        plat::file_exists(&format!("{}/model.glb", self.modell_ordner(name))) == 1
     }
 
-    pub fn modell_pfad(&self, name: &str) -> String {
-        format!("{}/modelle/{name}/model.glb", self.modelle)
+    pub fn modell_ordner(&self, name: &str) -> String {
+        format!("{}/modelle/{name}", self.modelle)
     }
 
     /// (before wave 5, S22) what the cells hold on the ground, [x0, z0, x1, z1]: every cell's square and its content (a cell
