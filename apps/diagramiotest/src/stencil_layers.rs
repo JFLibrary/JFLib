@@ -113,21 +113,21 @@ fn built(folder: &'static str) -> Option<Document> {
     stencil::build(&files_of("stencils", folder), Measure::Metric).ok().map(|b| b.doc)
 }
 
-fn master_shape(d: &Document, m: MasterRef) -> Option<ShapeRef> {
+pub(crate) fn master_shape(d: &Document, m: MasterRef) -> Option<ShapeRef> {
     d.master(m).and_then(|x| x.master_shape()).map(|slot| ShapeRef { owner: Owner::Master(m), slot })
 }
 
-fn name_u(d: &Document, m: MasterRef) -> String {
+pub(crate) fn name_u(d: &Document, m: MasterRef) -> String {
     d.master(m).and_then(|x| x.header.name_u).map(|n| String::from(d.str(n))).unwrap_or_default()
 }
 
 // the master page's Layer rows: (Name, NameUniv)
-fn layer_rows(d: &Document, m: MasterRef) -> Vec<(String, String)> {
+pub(crate) fn layer_rows(d: &Document, m: MasterRef) -> Vec<(String, String)> {
     let Some(sec) = d.sym("Layer") else { return Vec::new() };
     d.section_rows(SheetRef::Master(m), SecKey::one(sec)).into_iter().map(|r| (String::from(r.text("Name").unwrap_or("")), String::from(r.text("NameUniv").unwrap_or("")))).collect()
 }
 
-fn user_text(d: &Document, s: SheetRef, row: &str) -> Option<String> {
+pub(crate) fn user_text(d: &Document, s: SheetRef, row: &str) -> Option<String> {
     let (sec, r, v) = (d.sym("User")?, d.sym(row)?, d.sym("Value")?);
     d.resolve(s, &CellAddr::row(SecKey::one(sec), RowKey::Named(r), v)).value().text().map(|t| String::from(d.str(t)))
 }

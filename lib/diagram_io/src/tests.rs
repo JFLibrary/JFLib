@@ -223,6 +223,16 @@ fn stencil_parts() {
         assert_eq!(f(SheetRef::Shape(k), "TxtLocPinX"), "TxtWidth*0.5");
         assert_eq!(f(SheetRef::Shape(g), "TxtPinX"), "");
     }
+    // (JD52 Visio check) TxtAngle alone is part of a text block too
+    {
+        let b = build(&master("", "", &part.replace("QuickStyleFillColor = 101", "TxtAngle = 0 deg"))).expect("a part with TxtAngle builds");
+        let d = &b.doc;
+        let m = d.masters().next().expect("the master");
+        let slot = d.master(m).and_then(|x| x.master_shape()).expect("the master shape");
+        let k = d.shape(ShapeRef { owner: Owner::Master(m), slot }).and_then(|s| s.children().next()).expect("the part");
+        let f = |n: &str| d.sym(n).and_then(|c| d.resolve(SheetRef::Shape(k), &CellAddr::single(c)).formula().expr()).map(|f| alloc::string::String::from(d.str(f))).unwrap_or_default();
+        assert_eq!((f("TxtWidth"), f("TxtPinX")), (alloc::string::String::from("Width*1"), alloc::string::String::from("Width*0.5")));
+    }
     // dropped in English: the part shows its English text
     let mut d = vsdx::new_document(DocKind::Drawing, Measure::Metric);
     let pg = d.pages().next().expect("a page");

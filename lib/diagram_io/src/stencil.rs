@@ -1715,7 +1715,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
 // (JD26 Visio check) a shape that writes part of its text block gets the rest with Visio's
 // defaults (the shape's box): Visio takes a missing cell of a text block it has as 0 (a level of
 // the layered pyramid with TxtPinY alone showed its text 0 wide at its left edge), JFDiagrammer
-// as the box; a shape without any of the six keeps Visio's box
+// as the box; a shape without any of the six and TxtAngle keeps Visio's box
 const TEXT_XFORM: &[(&str, &str)] = &[
     ("TxtPinX", "Width*0.5"),
     ("TxtPinY", "Height*0.5"),
@@ -1768,7 +1768,8 @@ fn in_order(file: &str, line: u32, texts: &[String; 5]) -> Result<(), SourceErro
 
 fn text_xform_whole(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, cells: &[Cell0], line: u32) -> Result<(), SourceError> {
     let own = |n: &str| cells.iter().any(|c| c.name == n);
-    if !TEXT_XFORM.iter().any(|&(n, _)| own(n)) {
+    // (JD52 Visio check) TxtAngle alone as well: the beam's text was 0 wide at its left end
+    if !own("TxtAngle") && !TEXT_XFORM.iter().any(|&(n, _)| own(n)) {
         return Ok(());
     }
     for &(name, f) in TEXT_XFORM.iter().filter(|&&(n, _)| !own(n)) {

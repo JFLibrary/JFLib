@@ -416,6 +416,7 @@ mod stencil_sw;
 mod stencil_bp;
 mod stencil_business;
 mod stencil_layers;
+mod stencil_rules;
 mod jd52;
 // (JD43) the flowchart norms and the older software notations of P3
 mod stencil_notations;
@@ -1018,6 +1019,10 @@ fn run() -> i32 {
         // (JD52, SH-G02) layers and shape categories of the stencils
         if h.on("stencils/layers") {
             stencil_layers::run(&mut h);
+        }
+        // (JD52) what Visio reads differently: figures of one section, part of a text block
+        if h.on("stencils/rules") {
+            stencil_rules::run(&mut h);
         }
         // (JD27) the process notations
         if h.on("stencils/process") {

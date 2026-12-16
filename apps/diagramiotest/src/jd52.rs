@@ -12,11 +12,16 @@
 //     jd52-ebenen.vsdx       a wall, a door, a window, a flowchart process and a PC dropped in
 //                            English: the page's layers Wall, Door, Window, Flowchart, Network;
 //                            schablonen/ the three stencils with layers
+//     jd52-<folder>-alle.vsdx  every master of the stencils of ALLE dropped on one page (in German):
+//                            the page's layers; the stencil in schablonen/, the page as we draw it in
+//                            jfd-<folder>-alle.png, soll-ebenen.tsv (folder, master, its layers, its
+//                            categories) to compare with what Visio reads
 //     jd52-cff.vsdx          a cross-functional flowchart from right to left (page 1), the same
 //                            turned vertical with its steps (page 2), the lanes copied onto a page
 //                            (page 3), the look Kontur and wide margins (page 4)
 
 use alloc::format;
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use diagram_core::formula::Engine;
@@ -25,8 +30,9 @@ use diagram_core::{instance, ops, DocKind, Document, Owner, PageRef, ShapeRef, S
 use diagram_io::stencil;
 use diagram_io::vsdx::{self, Measure, WriteOptions};
 
-use crate::out;
+use crate::stencil_structs::render_page_at;
 use crate::templates::files_of;
+use crate::{out, stencil_layers};
 
 /// the picture cells' variants: page name, (cell, value, unit)
 pub(crate) const VARIANTS: &[(&str, &[(&str, f64, Option<Unit>)])] = &[
@@ -221,6 +227,51 @@ fn ebenen(dir: &str, path: &str) -> bool {
     write(&doc, path)
 }
 
+/// the stencils whose layers and categories Visio is asked for: connectors, layers by master, copies
+/// of another stencil's masters, scaled masters
+/// with the page's scale (1:N) and a master's cell on the paper (mm)
+const ALLE: [(&str, f64, f64); 9] =
+    [("connectors", 1.0, 50.0), ("bpmn", 1.0, 80.0), ("bld_structure", 50.0, 130.0), ("bath_kitchen", 50.0, 60.0), ("site_plants", 100.0, 110.0), ("pid_valves", 1.0, 40.0), ("office_accessories", 50.0, 60.0), ("office_equipment", 50.0, 60.0), ("cabinets", 50.0, 60.0)];
+
+fn ebenen_alle(dir: &str) -> bool {
+    let mut soll = String::new();
+    let mut ok = true;
+    for (folder, scale, cell) in ALLE {
+        let Some(st) = stencil_of(dir, folder) else { return false };
+        for m in st.masters() {
+            let layers: Vec<String> = stencil_layers::layer_rows(&st, m).into_iter().map(|r| r.1).collect();
+            let cats = stencil_layers::master_shape(&st, m).and_then(|s| stencil_layers::user_text(&st, SheetRef::Shape(s), "msvShapeCategories")).unwrap_or_default();
+            soll.push_str(&format!("{folder}\t{}\t{}\t{cats}\n", stencil_layers::name_u(&st, m), layers.join(",")));
+        }
+        // the masters as the app drops them, at their size, on a page of their scale
+        let names: Vec<String> = st.masters().map(|m| stencil_layers::name_u(&st, m)).collect();
+        let (cols, unit) = (7usize, cell * scale / 25.4);
+        let rows = names.len().div_ceil(cols);
+        let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+        let Some(page) = doc.pages().next() else { return false };
+        let mut tx = doc.transaction("Ebenen");
+        let sheet = SheetRef::Page(page);
+        for (name, v, u) in [
+            ("DrawingScale", scale / 25.4, Some(Unit::Millimeters)),
+            ("PageScale", 1.0 / 25.4, Some(Unit::Millimeters)),
+            ("DrawingScaleType", if scale == 1.0 { 0.0 } else { 4.0 }, None),
+            ("PageWidth", cols as f64 * unit, Some(Unit::Millimeters)),
+            ("PageHeight", rows as f64 * unit, Some(Unit::Millimeters)),
+        ] {
+            let a = tx.single(name);
+            ok &= tx.set_constant(sheet, &a, Value::Num(v), u).is_ok();
+        }
+        for (k, nu) in names.iter().enumerate() {
+            let (c, r) = (k % cols, k / cols);
+            ok &= drop(&mut tx, &st, nu, page, (c as f64 + 0.5) * unit, (rows as f64 - r as f64 - 0.5) * unit, 0).is_some();
+        }
+        let _ = tx.commit();
+        ok &= write(&doc, &format!("{dir}/jd52-{folder}-alle.vsdx"));
+        ok &= render_page_at(&mut doc, page, &format!("{dir}/jfd-{folder}-alle.png"), 110.0);
+    }
+    ok & plat::write_file(&format!("{dir}/soll-ebenen.tsv"), soll.as_bytes())
+}
+
 fn cff_file(path: &str) -> bool {
     let Ok(src) = stencil::build(&files_of("stencils", "cff"), Measure::Metric).map(|b| b.doc) else { return false };
     let Ok(rect) = stencil::build(&files_of("stencils", "flowchart"), Measure::Metric).map(|b| b.doc) else { return false };
@@ -292,6 +343,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
     ok &= zuschnitt(&format!("{dir}/jd52-zuschnitt.vsdx"));
     ok &= marketing(dir, &format!("{dir}/jd52-marketing.vsdx"));
     ok &= ebenen(dir, &format!("{dir}/jd52-ebenen.vsdx"));
+    ok &= ebenen_alle(dir);
     ok &= cff_file(&format!("{dir}/jd52-cff.vsdx"));
     if ok { 0 } else { 1 }
 }
