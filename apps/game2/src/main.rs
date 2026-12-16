@@ -16,7 +16,7 @@
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
-//                                  (wave 5) verkehr passanten reparatur klang
+//                                  (wave 5) verkehr passanten reparatur klang boden auto takt
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
@@ -28,7 +28,11 @@
 //   game2 --ao-voll                (with --bilder, --bench) the ambient occlusion at full resolution as until S19
 //   game2 --bench --bench-teil stadt  (before wave 5) walking, driving and flying along the tram line through the town
 //   game2 --bench --bench-teil stufen [--bench-bilder DIR]  (S31) the walk with and without the levels of detail
-//   game2 --ruhe DIR               (2026-12-15) how calm the picture is while one walks (src/ruhe.rs)
+//   game2 --ruhe DIR [--ruhe-teil orte,ursachen,streifen,bewegt,zeit]   (2026-12-15) how calm the picture is while one walks,
+//                                  against a reference of many samples a pixel (src/ruhe.rs)
+//   game2 --takt-fenster --auto-close MS   (2026-12-16) the pacing of the pictures measured in a real window of its own, no game (the
+//                                  suite's, tests/takt.uis: src/taktfenster.rs)
+//   game2 --kanten zeitlich|fxaa|aus, --anisotropie N   (2026-12-16) the anti-aliasing and the textures' filter in place of the GPU's own
 //   game2 --behalten               (S31) the CPU's copies of the cells' meshes and textures stay (as until S31)
 //   game2 --stufen-faktor K        (S31) the levels' bias (Scene::set_lod_bias; 1: a pixel's error)
 //   game2 --stufen-band B          (S31) the levels' cross-fade band (0.15; 0: they switch at once)
@@ -55,6 +59,8 @@ mod klang;
 mod messung;
 mod ruhe;
 mod szene;
+mod takt;
+mod taktfenster;
 mod t_auto;
 mod t_boden;
 mod t_daten;
@@ -65,9 +71,11 @@ mod t_menu;
 mod t_passanten;
 mod t_reparatur;
 mod t_spiel;
+mod t_takt;
 mod t_tausch;
 mod t_verkehr;
 mod texte;
+mod tiefe;
 mod welt;
 
 use alloc::format;
@@ -132,12 +140,12 @@ impl Ctx {
 }
 
 /// the options of a run with the window (the others are handled before it)
-const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--ohne-stufen", "--stufen-faktor", "--stufen-band", "--zeiten",
+const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--ohne-stufen", "--stufen-faktor", "--stufen-band", "--zeiten", "--kanten", "--anisotropie",
     // the UI library's own (lib/ui)
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -167,6 +175,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "klang" => t_klang::run(&mut c),
             "boden" => t_boden::run(&mut c),
             "auto" => t_auto::run(&mut c),
+            // (2026-12-16) even motion on displays of 60 to 165 Hz
+            "takt" => t_takt::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -201,6 +211,10 @@ fn run() -> i32 {
     // ((2026-12-15) how calm the picture is while one walks)
     if let Some(dir) = arg("--ruhe") {
         return ruhe::run(&dir);
+    }
+    // ((2026-12-16) the pacing of the pictures in a real window of its own: tests/takt.uis)
+    if flag("--takt-fenster") {
+        return taktfenster::run();
     }
     if let Some(dir) = arg("--bankbilder") {
         return bilder::bank(&dir);

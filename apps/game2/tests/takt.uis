@@ -1,0 +1,5 @@
+#!args --takt-fenster --auto-close 12500
+#!lock desktop
+#!timeout 120
+# (2026-12-16) the one real window of game 2: pictures that cost the GPU some milliseconds, paced as before and as now
+# (src/takt.rs); the numbers are in the output, the test is that the window runs and ends by itself
