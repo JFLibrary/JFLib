@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Audit: a magnifying glass over a document</title>
+  <path class="body" d="M8 3H28L36 11V45H8Z" fill="#F7F8FA"/>
+  <path class="shade" d="M28 3V11H36Z" fill="#DCDFE3"/>
+  <path class="port" d="M13 17H30M13 22H27M13 27H25M13 32H24M13 37H28" stroke="#4F555D" stroke-width="1.25"/>
+  <rect class="port" x="8.5" y="-2.75" width="15" height="5.5" rx="2" transform="translate(40 25) rotate(45)" fill="#4F555D"/>
+  <circle class="tint" cx="40" cy="25" r="11" fill="#4F7396"/>
+  <circle class="screen" cx="40" cy="25" r="7.5" fill="#CAD4DF" stroke-width="1.25"/>
+</svg>

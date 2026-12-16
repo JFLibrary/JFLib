@@ -1,0 +1,42 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD20 (UI-17): Datei › Optionen › Barrierefreiheit -- Tastenkombinationen in
+# QuickInfos anzeigen (on: a ribbon button's QuickInfo names its shortcut, off: not); the
+# QuickInfo-Format is the one setting of Allgemein (changed here, Allgemein shows it);
+# Barrierefreiheitsprüfung beim Arbeiten weiter ausführen puts the check's result into the status
+# bar, a click there opens the pane Barrierefreiheit
+move button:"Zeigertool"
+wait 1500
+expect text:"Zeigertool (Strg+1)" exists
+move 900,650
+click tab:"Datei"
+click button:"Optionen"
+click button:"Barrierefreiheit"
+expect button:"Barrierefreiheit" checked
+expect text:"QuickInfo-Format" exists
+expect switch:"Tastenkombinationen in QuickInfos anzeigen" checked
+expect switch:"Barrierefreiheitsprüfung beim Arbeiten weiter ausführen" unchecked
+shot build/JFDiagrammer-options-a11y.png
+click switch:"Tastenkombinationen in QuickInfos anzeigen"
+expect switch:"Tastenkombinationen in QuickInfos anzeigen" unchecked
+# the QuickInfo-Format here and on Allgemein: one setting
+click #42512
+click "Ohne Beschreibung"
+click button:"Allgemein"
+expect #248649743 text "Ohne Beschreibung"
+click button:"Barrierefreiheit"
+click #42512
+click "Mit Beschreibung"
+# the status bar
+click switch:"Barrierefreiheitsprüfung beim Arbeiten weiter ausführen"
+key esc
+click tab:"Start"
+move button:"Zeigertool"
+wait 1500
+expect text:"Zeigertool (Strg+1)" missing
+move 900,650
+# a new drawing's page is called Seite-1: a tip
+expect button:"Barrierefreiheit: Untersuchen" exists
+click button:"Barrierefreiheit: Untersuchen"
+expect text:"Standardname der Seite: Seite-1" missing
+expect listitem:"Standardname der Seite: Seite-1" exists
+expect checkbox:"Beim Arbeiten weiter prüfen" checked

@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Chefsessel (SH-171): Sitz, breite Armlehnen, Lehne, dahinter die Kopfstütze, je eine Fläche mit Fuge.
+master: Executive chair
+name.de: Chefsessel
+name.en: Executive chair
+name.es: Sillón de dirección
+name.it: Poltrona direzionale
+name.fr: Fauteuil de direction
+prompt.de: Drehsessel mit gepolsterten Armlehnen, hoher Lehne und Kopfstütze in Draufsicht, maßstäblich.
+prompt.en: Swivel armchair with padded armrests, a high back and a headrest in top view, to scale.
+prompt.es: Sillón giratorio con reposabrazos acolchados, respaldo alto y reposacabezas en planta, a escala.
+prompt.it: Poltrona girevole con braccioli imbottiti, schienale alto e poggiatesta in pianta, in scala.
+prompt.fr: Fauteuil pivotant à accoudoirs rembourrés, dossier haut et appui-tête vu de dessus, à l'échelle.
+keywords.de: Chefsessel, Drehsessel, Bürosessel, Direktion, Büro, Möbel
+keywords.en: executive chair, swivel armchair, office armchair, management, office, furniture
+keywords.es: sillón de dirección, sillón giratorio, oficina, mueble
+keywords.it: poltrona direzionale, poltrona girevole, ufficio, mobile
+keywords.fr: fauteuil de direction, fauteuil pivotant, bureau, mobilier
+scale: 1:50
+
+[Shape]
+Width = 760 mm
+Width.us = 29.92126 in
+Height = 820 mm
+Height.us = 32.28346 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Sitz
+[Geometry]
+MoveTo  X = Width*0.18+User.J*0.5; Y = 0
+LineTo  X = Width*0.82-User.J*0.5; Y = 0
+LineTo  X = Width*0.82-User.J*0.5; Y = Height*0.68-User.J*0.5
+LineTo  X = Width*0.18+User.J*0.5; Y = Height*0.68-User.J*0.5
+LineTo  X = Width*0.18+User.J*0.5; Y = 0
+
+# Armlehnen
+[Geometry]
+MoveTo  X = 0; Y = Height*0.04
+LineTo  X = Width*0.18-User.J*0.5; Y = Height*0.04
+LineTo  X = Width*0.18-User.J*0.5; Y = Height*0.68-User.J*0.5
+LineTo  X = 0; Y = Height*0.68-User.J*0.5
+LineTo  X = 0; Y = Height*0.04
+
+[Geometry]
+MoveTo  X = Width*0.82+User.J*0.5; Y = Height*0.04
+LineTo  X = Width; Y = Height*0.04
+LineTo  X = Width; Y = Height*0.68-User.J*0.5
+LineTo  X = Width*0.82+User.J*0.5; Y = Height*0.68-User.J*0.5
+LineTo  X = Width*0.82+User.J*0.5; Y = Height*0.04
+
+# Lehne
+[Geometry]
+MoveTo  X = Width*0.04; Y = Height*0.68+User.J*0.5
+LineTo  X = Width*0.96; Y = Height*0.68+User.J*0.5
+LineTo  X = Width*0.96; Y = Height*0.9-User.J*0.5
+LineTo  X = Width*0.04; Y = Height*0.9-User.J*0.5
+LineTo  X = Width*0.04; Y = Height*0.68+User.J*0.5
+
+# Kopfstütze
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.9+User.J*0.5
+LineTo  X = Width*0.7; Y = Height*0.9+User.J*0.5
+LineTo  X = Width*0.7; Y = Height
+LineTo  X = Width*0.3; Y = Height
+LineTo  X = Width*0.3; Y = Height*0.9+User.J*0.5

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Führungskraft (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (executive.svg)
+master: Executive
+name.de: Führungskraft
+name.en: Executive
+name.es: Directivo
+name.it: Dirigente
+name.fr: Dirigeant
+prompt.de: Eine Person in leitender Stellung, die Entscheidungen trifft.
+prompt.en: A person in a senior position who makes decisions.
+prompt.es: Una persona en un puesto directivo que toma decisiones.
+prompt.it: Una persona in posizione di vertice che prende decisioni.
+prompt.fr: Une personne à un poste de direction qui prend les décisions.
+keywords.de: Führungskraft, Leitung, Geschäftsführung, Direktor, Chef
+keywords.en: executive, director, leadership, senior management, boss
+keywords.es: directivo, director, dirección, gerente, jefe
+keywords.it: dirigente, direttore, direzione, vertice, capo
+keywords.fr: dirigeant, directeur, direction, cadre supérieur, patron
+text.de: Führungskraft
+text.en: Executive
+text.es: Directivo
+text.it: Dirigente
+text.fr: Dirigeant
+line_style: Connector
+svg: executive.svg
+include: ../workflow_common/icon.inc

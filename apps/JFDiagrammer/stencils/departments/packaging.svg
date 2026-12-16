@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Packaging: a closed carton sealed with tape</title>
+  <path class="body" d="M6 17H40V44H6Z" fill="#F7F8FA"/>
+  <g class="shade" fill="#DCDFE3">
+    <path d="M6 17L22 5H56L40 17Z"/>
+    <path d="M40 17L56 5V32L40 44Z"/>
+  </g>
+  <path class="tint" d="M20 17L36 5H42L26 17ZM20 17H26V27H20Z" fill="#4F7396"/>
+</svg>

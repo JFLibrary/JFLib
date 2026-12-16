@@ -1,0 +1,41 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Bewölkt (SH-274): eine große Wolke links unten und eine kleine rechts oben, beide wie die Wolke bei Regen,
+# nebeneinander mit Abstand.
+master: Cloudy
+name.de: Bewölkt
+name.en: Cloudy
+name.es: Nublado
+name.it: Nuvoloso
+name.fr: Nuageux
+prompt.de: Wettersymbol: zwei Wolken.
+prompt.en: Weather symbol: two clouds.
+prompt.es: Símbolo meteorológico: dos nubes.
+prompt.it: Simbolo meteo: due nuvole.
+prompt.fr: Symbole météo : deux nuages.
+keywords.de: bewölkt, Wolken, bedeckt, Wetter, Wettersymbol
+keywords.en: cloudy, clouds, overcast, weather, weather symbol
+keywords.es: nublado, nubes, cubierto, tiempo, meteorología
+keywords.it: nuvoloso, nuvole, coperto, meteo, tempo
+keywords.fr: nuageux, nuages, couvert, météo, temps
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+
+# kleine Wolke
+[Geometry]
+MoveTo  X = Width*0.5025; Y = Height*0.62
+LineTo  X = Width*0.8875; Y = Height*0.62
+EllipticalArcTo  X = Width*0.871; Y = Height*0.774; A = Width*0.926; B = Height*0.6915; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.6675; Y = Height*0.851; A = Width*0.783; B = Height*0.873; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5025; Y = Height*0.62; A = Width*0.508; B = Height*0.752; C = 0 deg; D = 1
+
+# große Wolke
+[Geometry]
+MoveTo  X = Width*0.055; Y = Height*0.14
+LineTo  X = Width*0.685; Y = Height*0.14
+EllipticalArcTo  X = Width*0.658; Y = Height*0.392; A = Width*0.748; B = Height*0.257; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.325; Y = Height*0.518; A = Width*0.514; B = Height*0.554; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.055; Y = Height*0.14; A = Width*0.064; B = Height*0.356; C = 0 deg; D = 1

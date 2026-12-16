@@ -1,0 +1,124 @@
+# Erzeugt von stencils/make_walls.py (JD31) -- nicht von Hand ändern.
+# Eckpfeiler (SH-213): L-förmiger Pfeiler, die Schenkel bis zum gelben Punkt dick (Ecke unten links).
+master: Corner pillar
+name.de: Eckpfeiler
+name.en: Corner pillar
+name.es: Pilar de esquina
+name.it: Pilastro d'angolo
+name.fr: Pilier d'angle
+prompt.de: Pfeiler um eine Wandecke in L-Form; der gelbe Punkt setzt die Dicke der Schenkel.
+prompt.en: L-shaped pillar around a wall corner; the yellow handle sets the thickness of the legs.
+prompt.es: Pilar en L alrededor de una esquina; el punto amarillo fija el espesor de los brazos.
+prompt.it: Pilastro a L attorno a un angolo; il punto giallo fissa lo spessore dei bracci.
+prompt.fr: Pilier en L autour d'un angle ; la poignée jaune fixe l'épaisseur des branches.
+keywords.de: Eckpfeiler, Pfeiler, Ecke, Stütze, Grundriss
+keywords.en: corner pillar, pillar, corner, column, floor plan
+keywords.es: pilar de esquina, pilar, esquina, columna
+keywords.it: pilastro d'angolo, pilastro, angolo, colonna
+keywords.fr: pilier d'angle, pilier, angle, poteau
+scale: 1:50
+
+[Shape]
+Width = 615 mm
+Width.us = 24 in
+Height = 615 mm
+Height.us = 24 in
+FillForegnd = THEMEGUARD(IF(User.Mode=2,THEMEVAL("Light"),THEMEVAL("Dark")))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = IF(User.Mode=1,2,1)
+ShdwPattern = 0
+
+[User]
+# 0 gefüllt, 1 schraffiert, 2 Umriss (Prop.Display, in der Sprache der Liste)
+Mode: Value = MAX(0,LOOKUP(Prop.Display,Prop.Display.Format))
+A: Value = MIN(MAX(Controls.Leg,Width*0.1),Width*0.9)
+B: Value = MIN(MAX(Controls.Leg.Y,Height*0.1),Height*0.9)
+
+[Property]
+Thickness: Type = 2
+           Label.de = "Wanddicke"
+           Label.en = "Wall thickness"
+           Label.es = "Espesor del muro"
+           Label.it = "Spessore del muro"
+           Label.fr = "Épaisseur du mur"
+           Prompt.de = "Dicke der Wand"
+           Prompt.en = "Thickness of the wall"
+           Prompt.es = "Espesor del muro"
+           Prompt.it = "Spessore del muro"
+           Prompt.fr = "Épaisseur du mur"
+           Format = "0 u"
+           Format.us = "0.## u"
+           Value = 240 mm
+           Value.us = 6 in
+Display: Type = 1
+         Label.de = "Darstellung"
+         Label.en = "Display"
+         Label.es = "Representación"
+         Label.it = "Rappresentazione"
+         Label.fr = "Représentation"
+         Prompt.de = "Wie die Wand gezeichnet wird: gefüllt, schraffiert oder als Umriss"
+         Prompt.en = "How the wall is drawn: filled, hatched or as an outline"
+         Prompt.es = "Cómo se dibuja el muro: relleno, rayado o como contorno"
+         Prompt.it = "Come viene disegnato il muro: pieno, tratteggiato o come contorno"
+         Prompt.fr = "Comment le mur est dessiné : plein, hachuré ou en contour"
+         Format.de = "Gefüllt;Schraffiert;Umriss"
+         Format.en = "Filled;Hatched;Outline"
+         Format.es = "Relleno;Rayado;Contorno"
+         Format.it = "Pieno;Tratteggiato;Contorno"
+         Format.fr = "Plein;Hachuré;Contour"
+         Value = INDEX(0,Prop.Display.Format)
+
+[Actions]
+Display: Action = 0
+         Menu.de = "Darstellung"
+         Menu.en = "Display"
+         Menu.es = "Representación"
+         Menu.it = "Rappresentazione"
+         Menu.fr = "Représentation"
+Display0: Action = SETF(GETREF(Prop.Display),"INDEX(0,Prop.Display.Format)")
+          Checked = User.Mode=0; FlyoutChild = TRUE
+          Menu.de = "Gefüllt"
+          Menu.en = "Filled"
+          Menu.es = "Relleno"
+          Menu.it = "Pieno"
+          Menu.fr = "Plein"
+Display1: Action = SETF(GETREF(Prop.Display),"INDEX(1,Prop.Display.Format)")
+          Checked = User.Mode=1; FlyoutChild = TRUE
+          Menu.de = "Schraffiert"
+          Menu.en = "Hatched"
+          Menu.es = "Rayado"
+          Menu.it = "Tratteggiato"
+          Menu.fr = "Hachuré"
+Display2: Action = SETF(GETREF(Prop.Display),"INDEX(2,Prop.Display.Format)")
+          Checked = User.Mode=2; FlyoutChild = TRUE
+          Menu.de = "Umriss"
+          Menu.en = "Outline"
+          Menu.es = "Contorno"
+          Menu.it = "Contorno"
+          Menu.fr = "Contour"
+
+[Controls]
+Leg: X = Width*0.4; Y = Height*0.4
+     XDyn = Controls.Leg; YDyn = Controls.Leg.Y
+     XCon = 0; YCon = 0; CanGlue = FALSE
+     Tip.de = "Dicke der Schenkel"
+     Tip.en = "Thickness of the legs"
+     Tip.es = "Espesor de los brazos"
+     Tip.it = "Spessore dei bracci"
+     Tip.fr = "Épaisseur des branches"
+
+[Connection]
+Row  X = 0; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = 0; DirX = 0; DirY = 0
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+Row  X = User.A; Y = User.B; DirX = 0; DirY = 0
+
+[Geometry]
+NoLine = User.Mode=0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = User.B
+LineTo  X = User.A; Y = User.B
+LineTo  X = User.A; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

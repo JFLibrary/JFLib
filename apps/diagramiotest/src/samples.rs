@@ -183,7 +183,7 @@ fn drawing(h: &mut H, l: &Loaded) {
         format!("{} themes", doc.themes.len()));
     let parts: Vec<(String, String)> = doc.parts.iter().map(|p| (String::from(doc.str(p.name)), String::from(doc.str(p.rel_type)))).collect();
     let want = [
-        "/docProps/core.xml", "/docProps/app.xml", "/visio/windows.xml", "/visio/comments.xml", "/visio/data/connections.xml",
+        "/docProps/core.xml", "/docProps/app.xml", "/visio/windows.xml", "/visio/data/connections.xml",
         "/visio/data/recordsets.xml", "/visio/data/recordset1.xml", "/visio/solutions/solutions.xml", "/custom/thing.bin", "/orphan.dat",
         "/visio/media/image1.png",
     ];
@@ -195,6 +195,11 @@ fn drawing(h: &mut H, l: &Loaded) {
         names.len() == want.len() && want.iter().all(|w| names.contains(w)) && orphan && windows
             && thing.is_some_and(|t| t.data == [0, 1, 2, 3, 255] && doc.str(t.content_type) == "application/x-test"),
         format!("{names:?}"));
+    // (JD20) the comments part became doc.comments
+    let c = &doc.comments;
+    h.check("samples/comments",
+        c.authors.len() == 1 && c.authors[0].name == "A" && c.authors[0].id == 0 && c.list.is_empty() && diagram_io::comments::editable(doc),
+        format!("{c:?}"));
     let ext = doc.rels.iter().find(|r| r.external);
     h.check("samples/rels",
         doc.rels.len() == 19 && ext.is_some_and(|r| doc.str(r.target) == "https://example.org/never-fetched" && r.part.is_none() && doc.str(r.source) == "/visio/document.xml")

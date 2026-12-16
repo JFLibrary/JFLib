@@ -89,7 +89,7 @@ Was hilft:
    eventfd, die der Host mit `ALooper_addFd` beobachtet; der Rückruf läuft auf dem UI-Thread und holt ein Bild.
    Kein JNI pro Wecken, kein Warten auf die 250 ms des Leerlaufs.
 5. **`INTERNET` aus `PERMISSIONS`.** Das Standard-Manifest bekommt `INTERNET`, wenn die App kein `PERMISSIONS`
-   hat (alles erlaubt) oder `net.connect` oder `net.listen` nennt. `tools/android.py` und `cargo jflib android`
+   hat (alles erlaubt) oder `net.connect`, `net.listen` oder `net.mdns` nennt. `tools/android.py` und `cargo jflib android`
    verweigern ein eigenes Manifest ohne `INTERNET` bei solchen Regeln, wie heute bei `location`.
 6. **Nur die Zertifikate des Systems.** `certs` liest die CA-Ordner des Systems. Vom Nutzer installierte CAs
    bleiben draußen, wie bei Android-Apps ab API 24 üblich (Network Security Config).

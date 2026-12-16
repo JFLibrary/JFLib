@@ -1,0 +1,434 @@
+// Bäume einer Flussstadt im Sommer 1912 (Spiel 2, Welle 4b; Kronen nach Stil 1 seit der Runde nach Welle 4, S16),
+// stilisiert-detailliert wie die Stilprobe: ein Stamm mit Wurzelanlauf, Hauptäste, die je eine Laubmasse tragen, Zweige in
+// die Klumpen der Masse, die Klumpen als gemalte Kissen (unterteilte Flächen, gemaltes Laub) mit einem Saum aus Blattkarten
+// (ausgeschnittene Blätter, beidseitig), bei Obstbäumen Früchte.  Alles aus den Maßen einer Art (arten.jfs) und einem
+// Samen: dieselben Zahlen geben denselben Baum auf jedem Ziel.
+//
+//   bauen(art, samen)   die Teile {m, mat, name}, der Stamm mittig auf y = 0
+//
+// Wie ein Baum entsteht (jeder Schritt hängt an den Maßen des vorigen):
+//   1. Die Hülle der Krone: von der Krone unten (a.stamm_h) bis zum Scheitel, ihr Halbmesser je Höhe nach der Form der Art
+//      (ei: eiförmig, unten am breitesten; kuppel: breite, schwere Kuppel; offen: weit und unregelmäßig; schirm: niedrig und
+//      breit; hoch: schmal und aufrecht).
+//   2. Die Massen: a.massen Laubmassen auf der Hülle, im goldenen Winkel um den Stamm, in Höhen, die abwechseln; jede
+//      etwas nach innen, so weit ihr Halbmesser reicht.  Zwischen den Massen bleiben Lücken: dort sieht man die Äste und
+//      den Himmel durch die Krone (je Art mehr oder weniger: a.luecke).
+//   3. Die Äste: je Masse ein Hauptast, beim Leittrieb (Linde, Platane, Birne) vom Leittrieb in seiner Höhe, sonst vom Kopf
+//      des Stamms; er holt nach außen aus und hebt sich (a.steil), bei knorrigen Arten mit Knicken (a.knorrig).  Er endet in
+//      der Mitte seiner Masse.  Zweige gehen von seinem äußeren Drittel zu den Klumpen am Rand der Masse.
+//   4. Die Klumpen: je Masse ein Kern in ihrer Mitte und Klumpen ringsum, nach außen und oben verteilt (sie überlappen den
+//      Kern: die Masse ist ein Körper); jeder ein Kissen: breiter als hoch, unten flacher, weich verbeult.  Die Normalen
+//      jeder Masse von ihrer Mitte weg gedreht (m.normals_from): sie schattiert als eine Form mit Licht oben und Schatten
+//      unten, die Krone liest sich als Massen, nicht als eine Kugel und nicht als viele.
+//   5. Die Blattkarten: dünne Platten (3 mm, beide Seiten Blätter), auf der wirklichen Oberfläche ihres Klumpens
+//      (m.closest), entlang der Normale dort, ein Drittel darin, oben und außen dichter: Sie brechen den Umriss.  Karten
+//      und Früchte, die den Stamm träfen, entfallen.
+//   6. Früchte (Obstbäume, im Sommer grün bis halbreif): kleine Kugeln halb aus dem Laub.
+//
+// Die Regeln der Passung (modeltool --pruefen, model.expect_fit): Äste stecken in Stamm und Ästen, die Klumpen in ihren
+// Ästen und ineinander, die Karten in den Klumpen, die Früchte in den Klumpen; eine Karte oder ein Zweig, der ganz im Laub
+// liegt, ist unsichtbar, kein Fehler einer Konstruktion.
+
+let zufall = import("zufall.jfs")
+let arten = import("arten.jfs")
+
+model.allow("* aeste*", ["* stamm", "* aeste*"])
+model.allow("* laub", ["* aeste*", "* stamm", "* laub"])
+model.allow("* blaetter", ["* laub", "* aeste*", "* blaetter"])
+// (Früchte hängen in Büscheln aneinander und an den Ästen)
+model.allow("* fruechte", ["* laub", "* blaetter", "* fruechte", "* aeste*"])
+model.exempt("* blaetter", ["hidden"])
+// (ein Zweig kann zwischen zwei Klumpen ganz im Laub liegen: unsichtbar, kein Fehler)
+model.exempt("* aeste2", ["hidden"])
+
+fn teil(m, mat, name) { return {m: m, mat: mat, name: name} }
+
+/// ein Rahmen quer zu t (Einheitsvektoren u, w), u möglichst nahe an u0 (Paralleltransport entlang eines Pfads)
+fn _rahmen(t, u0) {
+  let u = u0 - t * vec.dot(u0, t)
+  if u.length() < 1e-6 {
+    u = math.abs(t.y) < 0.9 ? vec(0, 1, 0) - t * t.y : vec(1, 0, 0) - t * t.x
+  }
+  u = u.normalized()
+  return [u, vec.cross(t, u)]
+}
+
+/// ein Ring aus n Punkten um c quer zu t im Rahmen (u, w), Radius r je Winkel (eine Funktion grad -> Faktor), gegen den
+/// Uhrzeigersinn um t
+fn _ring(c, u, w, r, n, form) {
+  let p = []
+  for k in 0..n {
+    let a = 360.0 * k / n
+    let f = r * form(a)
+    p.push(c + u * (f * math.cos_deg(a)) + w * (f * math.sin_deg(a)))
+  }
+  return p
+}
+
+/// eine Röhre entlang der Punkte pfad mit den Radien radien (je Punkt), n Punkte je Ring, glatt (eine Stufe unterteilt);
+/// am Ende eine Kuppe, am Anfang (flach) ein Deckel oder eine Kuppe: ein geschlossener Körper
+fn roehre(pfad, radien, n, flach, form) {
+  let ringe = []
+  let u = vec(1, 0, 0)
+  let k = 0
+  while k < len(pfad) {
+    let a = pfad[k > 0 ? k - 1 : 0]
+    let b = pfad[k < len(pfad) - 1 ? k + 1 : k]
+    let t = (b - a).normalized()
+    let fr = _rahmen(t, u)
+    u = fr[0]
+    ringe.push(_ring(pfad[k], fr[0], fr[1], radien[k], n, k == 0 ? form : fn(a) { return 1.0 }))
+    k += 1
+  }
+  // (der Stamm steht flach auf dem Boden; ein Ast beginnt im Holz, aus dem er wächst, mit einer Kuppe wie an seinem Ende)
+  return cage.loft(ringe, true, flach ? "ngon" : {pole: 0.3}, {pole: 0.3})
+}
+
+/// ein gebogener Pfad von a nach b in m Schritten: die Mitte um biege (ein vec) aus der Geraden gehoben
+fn bogen(a, b, biege, m) {
+  let p = []
+  for k in 0..(m + 1) {
+    let t = float(k) / m
+    p.push(vec.lerp(a, b, t) + biege * (4.0 * t * (1.0 - t)))
+  }
+  return p
+}
+
+/// ein knorriger Pfad: der Bogen, die inneren Punkte quer verschoben (um bis zu knick, Anteil der Länge), zur Mitte hin am
+/// meisten und mit den Nachbarn geglättet; knickte er irgendwo um mehr als 45 Grad, der Bogen ohne Knicke
+fn _knorrig(p, knick, z) {
+  if knick <= 0.0 { return p }
+  let lang = (p[len(p) - 1] - p[0]).length()
+  let n = len(p)
+  let off = [vec(0, 0, 0)]
+  for k in 1..(n - 1) {
+    let t = float(k) / (n - 1)
+    off.push(vec(zufall.zw(z, -1, 1), zufall.zw(z, -0.5, 0.7), zufall.zw(z, -1, 1)) * (lang * knick * math.sin_deg(180.0 * t)))
+  }
+  off.push(vec(0, 0, 0))
+  let q = [p[0]]
+  for k in 1..(n - 1) {
+    q.push(p[k] + (off[k - 1] + off[k] * 2.0 + off[k + 1]) * 0.25)
+  }
+  q.push(p[n - 1])
+  // (ein Knick über 45 Grad faltete die Röhre an seiner Innenseite: dann der glatte Bogen)
+  for k in 1..(n - 1) {
+    let d1 = q[k] - q[k - 1]
+    let d2 = q[k + 1] - q[k]
+    if vec.dot(d1, d2) < 0.7 * d1.length() * d2.length() { return p }
+  }
+  return q
+}
+
+/// der Halbmesser der Hülle (Anteil des Kronenradius) in der Höhe u (0 unten, 1 oben) nach der Form der Art
+fn huelle(form, u) {
+  let w = 0.5
+  let c = 0.5
+  if form == "ei" {
+    c = 0.4
+    w = 0.62
+  } else if form == "kuppel" {
+    c = 0.3
+    w = 0.72
+  } else if form == "schirm" {
+    c = 0.32
+    w = 0.7
+  } else if form == "hoch" {
+    c = 0.32
+    w = 0.7
+  } else if form == "offen" {
+    c = 0.42
+    w = 0.78
+  }
+  let d = (u - c) / w
+  let r = math.sqrt(math.max(0.0, 1.0 - d * d))
+  // (hoch: nach oben schmaler; ei: eine stumpfe Spitze)
+  if form == "hoch" { r = r * (1.0 - 0.35 * u) }
+  if form == "ei" { r = r * (1.0 - 0.3 * u) }
+  return math.max(0.25, r)
+}
+
+/// ein Laubklumpen um c, Radius r: ein Kissen (breiter als hoch, unten flacher), weich verbeult; eine glatte Fläche mit UV
+/// in Metern.  Ein Würfel aus einer Fläche je Seite wird durch die Unterteilung rund; seine Ecken weich gezogen
+fn klumpen_mesh(c, r, hoch, z) {
+  let sx = zufall.zw(z, 0.88, 1.14)
+  let h = r * hoch * zufall.zw(z, 0.92, 1.08)
+  // (der Käfig eines Würfels zieht sich beim Unterteilen auf etwa 0.6 seiner Größe zusammen)
+  let k = cage.box(3.2 * r * sx, 3.2 * h, 3.2 * r / sx, 1, 1, 1).rotate_y(zufall.zw(z, 0, 90)).move(c.x, c.y - 1.6 * h, c.z)
+  // die Unterseite flacher: ihre Mitte gehoben
+  k = k.soft_move(c + vec(0, -1.7 * h, 0), r * 1.5, vec(0, h * 0.6, 0))
+  // Buckel des Laubs, oben und an den Seiten
+  for i in 0..6 {
+    let a = zufall.zw(z, 0, 360)
+    let y = zufall.zw(z, -0.2, 0.9)
+    let s = vec(r * math.cos_deg(a), h * y, r * math.sin_deg(a)) * 1.6
+    let o = s.normalized() * (r * zufall.zw(z, -0.18, 0.3))
+    k = k.soft_move(c + s, r * 1.0, o)
+  }
+  return k.mesh(2)
+}
+
+/// eine Blattkarte (3 mm dick, b breit, l lang) um c, ihre Länge entlang der Einheitsachse achse, ihre Fläche quer zu der
+/// Einheitsnormale quer (senkrecht auf achse); die UV der großen Seiten in Metern: ein geschlossener Körper
+fn karte_achse(c, achse, quer, b, l) {
+  let k = geom.box(b, 0.003, l).move(0, -0.0015, 0).uv(1.0)
+  // y nach quer: um y x quer; dann z (wohin es dabei ging) um quer nach achse
+  let z1 = vec(0, 0, 1)
+  let ax = vec.cross(vec(0, 1, 0), quer)
+  let s = ax.length()
+  if s > 1e-6 {
+    let g = math.atan2(s, quer.y) * 180.0 / math.pi
+    k = k.rotate(g, ax * (1.0 / s))
+    z1 = _dreh(z1, ax * (1.0 / s), g)
+  } else if quer.y < 0 {
+    k = k.rotate_x(180)
+    z1 = vec(0, 0, -1)
+  }
+  let g2 = math.atan2(vec.dot(vec.cross(z1, achse), quer), vec.dot(z1, achse)) * 180.0 / math.pi
+  return k.rotate(g2, quer).move(c)
+}
+
+/// eine Blattkarte quer zu n um c (für Büsche): b breit, l lang, um n gedreht (dreh in Grad)
+fn karte_mesh(c, n, b, l, dreh) {
+  let k = geom.box(b, 0.003, l).move(0, -0.0015, 0).uv(1.0).rotate_y(dreh)
+  let ax = vec.cross(vec(0, 1, 0), n)
+  let s = ax.length()
+  if s > 1e-6 {
+    k = k.rotate(math.atan2(s, n.y) * 180.0 / math.pi, ax * (1.0 / s))
+  } else if n.y < 0 {
+    k = k.rotate_x(180)
+  }
+  return k.move(c)
+}
+
+/// v um die Einheitsachse k um grad gedreht (rechtshändig, wie m.rotate)
+fn _dreh(v, k, grad) {
+  let c = math.cos_deg(grad)
+  let s = math.sin_deg(grad)
+  return v * c + vec.cross(k, v) * s + k * (vec.dot(k, v) * (1.0 - c))
+}
+
+/// der kleinste Abstand von p zur Strecke a-b
+fn _zur_strecke(p, a, b) {
+  let ab = b - a
+  let t = math.clamp(vec.dot(p - a, ab) / math.max(vec.dot(ab, ab), 1e-12), 0.0, 1.0)
+  return (p - (a + ab * t)).length()
+}
+
+/// ob ein Stück um die Strecke von p nach q (mit rand Metern ringsum) den Stamm träfe: seine Achse (pfad) mit den Radien der
+/// Ringe des Käfigs (die Lappen des Wurzelanlaufs eingerechnet)
+fn _am_stamm(p, q, rand, pfad, radien) {
+  for i in 0..5 {
+    let x = vec.lerp(p, q, i / 4.0)
+    for k in 0..(len(pfad) - 1) {
+      if _zur_strecke(x, pfad[k], pfad[k + 1]) < math.max(radien[k], radien[k + 1]) * 1.2 + rand + 0.03 {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+/// die Blattkarten eines Klumpens (sein Netz lm, seine Box bb): n Karten der Größe groesse (die Art: a.karte) an zufälligen
+/// Stellen der wirklichen Oberfläche, oben und außen (weg von aussen_von) dichter, je eine entlang der Normale dort (um bis
+/// zu 19 Grad gekippt), ein Drittel innen; die den Stamm träfen, entfallen.  Gibt die Netze, die Normalen von mitte weg
+/// gedreht
+fn blattkarten(lm, bb, n, groesse, z, mitte, aussen_von, stamm_pfad, stamm_radien) {
+  let ex = bb.size * 0.5
+  let ziele = []
+  let wahl = []
+  let raus = vec(bb.center.x - aussen_von.x, 0, bb.center.z - aussen_von.z)
+  raus = raus.length() > 1e-6 ? raus.normalized() : vec(1, 0, 0)
+  for k in 0..n {
+    let az = zufall.zw(z, 0, 360)
+    let el = zufall.zw(z, -0.35, 0.95)
+    let dir = vec(math.cos_deg(az) * math.sqrt(1.0 - el * el), el, math.sin_deg(az) * math.sqrt(1.0 - el * el))
+    // (nach außen gezogen: die Seite zum Stamm hin trägt weniger Karten)
+    dir = (dir + raus * 0.45).normalized()
+    // (ein Punkt außen auf der Richtung; der nächste Punkt der Fläche dazu ist der Fuß der Karte)
+    ziele.push(bb.center + vec(dir.x * ex.x, dir.y * ex.y, dir.z * ex.z) * 1.3)
+    wahl.push({l: groesse * zufall.zw(z, 0.8, 1.2), b: groesse * zufall.zw(z, 0.75, 1.1), kipp: zufall.zw(z, -0.9, 0.9),
+               q: vec(zufall.zw(z, -1, 1), zufall.zw(z, -1, 1), zufall.zw(z, -1, 1))})
+  }
+  let fuss = lm.closest(ziele)
+  let out = []
+  for k in 0..n {
+    let s = fuss[k].point
+    let nn = fuss[k].normal
+    let w = wahl[k]
+    let quer = vec.cross(nn, w.q)
+    if quer.length() < 1e-3 { continue }
+    quer = quer.normalized()
+    let achse = (nn + vec.cross(quer, nn) * w.kipp).normalized()
+    // vom Fuß ein Drittel hinein, zwei Drittel hinaus
+    let c = s + achse * (w.l / 6.0)
+    if _am_stamm(c - achse * (w.l * 0.5), c + achse * (w.l * 0.5), w.b * 0.5, stamm_pfad, stamm_radien) { continue }
+    // (die Normalen der Karte wie die der Masse: sie schattiert mit ihr, ohne Glanz einer flachen Platte)
+    out.push(karte_achse(c, achse, quer, w.b, w.l).normals_from(mitte, 0.85))
+  }
+  return out
+}
+
+/// die Teile eines Baums der Art `art` (ein Name aus arten.jfs) mit dem Samen `samen`
+fn bauen(art, samen) {
+  let a = arten.art(art)
+  let z = zufall.neu(zufall.samen("${art} ${samen}"))
+  let t = []
+  // ---- 1. die Hülle der Krone
+  let hoehe = a.hoehe * zufall.zw(z, 0.92, 1.08)
+  let kr = a.krone_r * zufall.zw(z, 0.92, 1.08)
+  let unten = a.stamm_h
+  let kh = hoehe - unten
+  let neig = vec(zufall.zw(z, -1, 1), 0, zufall.zw(z, -1, 1)) * (kr * 0.04)
+  // ---- der Stamm: unten mit Wurzelanlauf (Lappen), leicht geneigt zum Kopf
+  let kopf = vec(neig.x * 0.5, a.stamm_h, neig.z * 0.5)
+  let ring_n = 10
+  let lappen = a.lappen
+  let seed_l = zufall.zw(z, 0, 360)
+  let wurzeln = fn(g) { return 1.0 + 0.16 * math.max(0.0, math.cos_deg(lappen * (g + seed_l))) }
+  let pfad = []
+  let radien = []
+  let m = 7
+  for k in 0..(m + 1) {
+    let s = float(k) / m
+    let y = a.stamm_h * (1.0 + 0.15) * s
+    pfad.push(vec(kopf.x * s * s, y, kopf.z * s * s))
+    let anlauf = 0.45 * math.max(0.0, 1.0 - s * 4.0) * math.max(0.0, 1.0 - s * 4.0)
+    radien.push(a.stamm_r * (1.0 + anlauf - 0.28 * s))
+  }
+  let stamm = roehre(pfad, radien, ring_n, true, wurzeln).mesh(1)
+  let stamm_pfad = pfad
+  let stamm_radien = radien
+  let r_kopf = a.stamm_r * 0.72
+  // ---- der Leittrieb (Linde, Platane, Birne): vom Kopf des Stamms bis unter den Scheitel, er trägt die oberste Masse
+  let leit = []
+  let aeste = []
+  let leit_top = vec(neig.x, unten + kh * 0.78, neig.z)
+  if a.leit {
+    leit = _knorrig(bogen(kopf - vec(0, a.stamm_h * 0.1, 0), leit_top, vec(neig.x, 0, neig.z) * 0.5, 5), a.knorrig * 0.5, z)
+    let r0 = r_kopf * 0.8
+    aeste.push(roehre(leit, [r0, r0 * 0.85, r0 * 0.7, r0 * 0.55, r0 * 0.42, r0 * 0.3], 8, false, fn(x) { return 1.0 }).mesh(1))
+  }
+  // ---- 2. die Massen auf der Hülle: im goldenen Winkel, die Höhen wechseln (Stufen von unten nach oben)
+  let n_m = a.massen
+  let massen = []
+  let gold = 137.50776
+  let a0 = zufall.zw(z, 0, 360)
+  for i in 0..n_m {
+    // die Höhe: die Massen über die Stufen verteilt, mit Zufall; die letzte (beim Leittrieb) oben
+    let u = (i + 0.5) / n_m
+    u = a.u_unten + (a.u_oben - a.u_unten) * math.clamp(u + zufall.zw(z, -0.5, 0.5) / n_m, 0.0, 1.0)
+    let phi = a0 + gold * i + zufall.zw(z, -14, 14)
+    let rm = kr * a.masse_r * zufall.zw(z, 0.85, 1.15)
+    // nach innen, so weit ihr Halbmesser reicht (a.luecke: mehr hinaus, größere Lücken)
+    let d = math.max(rm * 0.4, kr * huelle(a.form, u) - rm * (1.0 - a.luecke))
+    let c = vec(neig.x + math.cos_deg(phi) * d, unten + kh * u, neig.z + math.sin_deg(phi) * d)
+    massen.push({c: c, r: rm, phi: phi, u: u})
+  }
+  if a.leit {
+    massen.push({c: leit_top + vec(0, kr * a.masse_r * 0.35, 0), r: kr * a.masse_r * 0.95, phi: a0, u: 1.0})
+  }
+  // ---- 3. die Hauptäste: vom Leittrieb in ihrer Höhe oder vom Kopf des Stamms zur Mitte ihrer Masse
+  let neben = []
+  let haupt = []
+  for i in 0..len(massen) {
+    let ms = massen[i]
+    if a.leit && i == len(massen) - 1 {
+      // (die oberste Masse sitzt auf dem Leittrieb)
+      haupt.push(leit)
+      continue
+    }
+    let start = kopf + vec(0, -zufall.zw(z, 0.0, a.stamm_h * 0.15), 0)
+    if a.leit {
+      // am Leittrieb, ein Stück unter der Masse
+      let k = math.clamp(int((ms.c.y - a.steil * (ms.c - kopf).length() * 0.35 - kopf.y) / (leit_top.y - kopf.y) * 5.0), 0, 4)
+      start = leit[k]
+    }
+    let ende = ms.c
+    let aus = vec(ende.x - start.x, 0, ende.z - start.z)
+    let lang = (ende - start).length()
+    // er holt nach außen aus und hebt sich: steile Arten heben sich mehr, ausladende holen weiter aus; ein Ast, der schon
+    // steil steigt, hebt sich kaum noch (sonst knickte ihn der Bogen an seinem Fuß ein)
+    let waag = aus.length() / math.max(lang, 1e-6)
+    let biege = vec(0, lang * a.steil * 0.25 * waag, 0) + aus * (0.12 + 0.12 * (1.0 - a.steil))
+    let p = _knorrig(bogen(start, ende, biege, 5), a.knorrig, z)
+    let r0 = r_kopf * a.ast_r * zufall.zw(z, 0.85, 1.1)
+    aeste.push(roehre(p, [r0, r0 * 0.86, r0 * 0.72, r0 * 0.6, r0 * 0.5, r0 * 0.42], 7, false, fn(x) { return 1.0 }).mesh(1))
+    haupt.push(p)
+  }
+  // ---- 4. die Klumpen: der Kern in der Mitte jeder Masse, die übrigen ringsum nach außen und oben; Zweige vom äußeren
+  // Drittel des Hauptasts zu den Klumpen am Rand
+  let laub = []
+  let karten = []
+  let huellen = []
+  let mitte = vec(neig.x, unten + kh * 0.5, neig.z)
+  for i in 0..len(massen) {
+    let ms = massen[i]
+    let raus = vec(ms.c.x - mitte.x, 0, ms.c.z - mitte.z)
+    raus = raus.length() > 1e-6 ? raus.normalized() : vec(math.cos_deg(ms.phi), 0, math.sin_deg(ms.phi))
+    let kl = [{c: ms.c, r: ms.r * a.kern_r}]
+    let n_k = a.klumpen - 1
+    for j in 0..n_k {
+      let az = 360.0 * j / n_k + zufall.zw(z, -25, 25)
+      let el = zufall.zw(z, -0.35, 0.75)
+      let dir = vec(math.cos_deg(az) * math.sqrt(1.0 - el * el), el, math.sin_deg(az) * math.sqrt(1.0 - el * el))
+      dir = (dir + raus * 0.55 + vec(0, 0.15, 0)).normalized()
+      let rk = ms.r * a.klumpen_r * zufall.zw(z, 0.82, 1.18)
+      kl.push({c: ms.c + dir * (ms.r * zufall.zw(z, 0.58, 0.78)), r: rk})
+    }
+    // (die Normalen einer Masse von ihrer Mitte weg, ein wenig zur Mitte der Krone hin: Licht oben und außen)
+    let nm = ms.c + (mitte - ms.c) * 0.25
+    for j in 0..len(kl) {
+      let k = kl[j]
+      let lm = klumpen_mesh(k.c, k.r, a.kissen, z)
+      laub.push(lm.normals_from(nm, 0.6))
+      let bb = lm.bounds()
+      huellen.push({bb: bb, m: lm})
+      for c in blattkarten(lm, bb, j == 0 ? a.karten / 2 : a.karten, a.karte, z, nm, mitte, stamm_pfad, stamm_radien) {
+        karten.push(c)
+      }
+      // ein Zweig zu jedem Klumpen am Rand, vom äußeren Drittel des Hauptasts
+      if j % 2 == 1 {
+        let p = haupt[i]
+        let s = p[len(p) - 2 - int(zufall.zw(z, 0, 1.99))]
+        let lang = (k.c - s).length()
+        if lang > k.r * 0.8 {
+          let r0 = r_kopf * a.ast_r * 0.32
+          let auf = math.max(0.0, (k.c.y - s.y) / lang)
+          let zp = bogen(s, k.c, vec(0, lang * 0.12 * auf, 0), 3)
+          neben.push(roehre(zp, [r0, r0 * 0.72, r0 * 0.5, r0 * 0.34], 5, false, fn(x) { return 1.0 }).mesh(1))
+        }
+      }
+    }
+  }
+  t.push(teil(stamm, "rinde_${a.name}", "${a.name} stamm"))
+  t.push(teil(geom.merge(aeste), "rinde_${a.name}", "${a.name} aeste"))
+  if len(neben) > 0 {
+    t.push(teil(geom.merge(neben), "rinde_${a.name}", "${a.name} aeste2"))
+  }
+  t.push(teil(geom.merge(laub), "laub_${a.name}", "${a.name} laub"))
+  t.push(teil(geom.merge(karten), "blatt_${a.name}", "${a.name} blaetter"))
+  // ---- 6. Früchte (Obstbäume): kleine Kugeln halb in der Oberfläche der Klumpen, eher unten und außen
+  if a.fruechte > 0 {
+    let fr = []
+    for h in huellen {
+      let ex = h.bb.size * 0.5
+      let ziele = []
+      for k in 0..a.fruechte {
+        let az = zufall.zw(z, 0, 360)
+        let el = zufall.zw(z, -0.7, 0.4)
+        let dir = vec(math.cos_deg(az) * math.sqrt(1.0 - el * el), el, math.sin_deg(az) * math.sqrt(1.0 - el * el))
+        ziele.push(h.bb.center + vec(dir.x * ex.x, dir.y * ex.y, dir.z * ex.z) * 1.3)
+      }
+      for f in h.m.closest(ziele) {
+        let c = f.point + f.normal * (a.frucht_r * 0.35)
+        if _am_stamm(c, c, a.frucht_r, stamm_pfad, stamm_radien) { continue }
+        fr.push(geom.sphere(a.frucht_r, 10).move(c.x, c.y - a.frucht_r, c.z))
+      }
+    }
+    t.push(teil(geom.merge(fr), "frucht_${a.name}", "${a.name} fruechte"))
+  }
+  // der Baum steht auf dem Boden: der tiefste Punkt des Stamms auf y = 0 (die Unterteilung hebt den Deckel des Käfigs)
+  let boden = stamm.bounds().min.y
+  return [teil(x.m.move(0, -boden, 0), x.mat, x.name) for x in t]
+}

@@ -1,0 +1,221 @@
+# Abteilungen (SH-009): die Symbole der Schablone, in der Reihenfolge der Seitenleiste.
+# Format (make_workflow.py): je Symbol ein Block
+#   [datei] NameU            datei.svg im selben Ordner, NameU englisch und eindeutig
+#   name: de | en | es | it | fr
+#   prompt: de | en | es | it | fr        ein Satz: was es ist
+#   keywords: de | en | es | it | fr      je Sprache 4-8 Stichworte, durch Komma getrennt
+
+[accounting] Accounting
+name: Buchhaltung | Accounting | Contabilidad | Contabilità | Comptabilité
+prompt: Die Buchhaltung eines Unternehmens. | The accounting department of a company. | El departamento de contabilidad de una empresa. | Il reparto contabilità di un'azienda. | Le service comptabilité d'une entreprise.
+keywords: Buchhaltung, Rechnungswesen, Finanzen, Rechner, Abteilung | accounting, bookkeeping, finance, calculator, department | contabilidad, finanzas, calculadora, departamento | contabilità, finanza, calcolatrice, reparto | comptabilité, finances, calculatrice, service
+
+[accounts_payable] Accounts payable
+name: Kreditorenbuchhaltung | Accounts payable | Cuentas por pagar | Contabilità fornitori | Comptabilité fournisseurs
+prompt: Die Kreditorenbuchhaltung bezahlt die Rechnungen der Lieferanten. | Accounts payable pays the suppliers' invoices. | El departamento de cuentas por pagar abona las facturas de los proveedores. | La contabilità fornitori paga le fatture dei fornitori. | La comptabilité fournisseurs règle les factures des fournisseurs.
+keywords: Kreditoren, Verbindlichkeiten, Zahlungsausgang, Rechnungen, Lieferanten, Buchhaltung | accounts payable, liabilities, outgoing payments, invoices, suppliers, accounting | cuentas por pagar, pagos, proveedores, facturas, contabilidad | debiti, pagamenti in uscita, fornitori, fatture, contabilità | fournisseurs, dettes, paiements sortants, factures, comptabilité
+
+[accounts_receivable] Accounts receivable
+name: Debitorenbuchhaltung | Accounts receivable | Cuentas por cobrar | Contabilità clienti | Comptabilité clients
+prompt: Die Debitorenbuchhaltung überwacht die Zahlungen der Kunden. | Accounts receivable collects the payments from customers. | El departamento de cuentas por cobrar gestiona los cobros de los clientes. | La contabilità clienti gestisce gli incassi dai clienti. | La comptabilité clients suit les encaissements des clients.
+keywords: Debitoren, Forderungen, Zahlungseingang, Kunden, Mahnwesen, Buchhaltung | accounts receivable, receivables, incoming payments, customers, collections, accounting | cuentas por cobrar, cobros, clientes, facturación, contabilidad | crediti, incassi, clienti, solleciti, contabilità | clients, créances, encaissements, relances, comptabilité
+
+[audit] Audit
+name: Revision | Audit | Auditoría | Revisione interna | Audit
+prompt: Die Revision prüft Abläufe und Zahlen des Unternehmens. | Audit checks the company's processes and figures. | La auditoría revisa los procesos y las cuentas de la empresa. | La revisione interna controlla i processi e i conti dell'azienda. | L'audit contrôle les processus et les comptes de l'entreprise.
+keywords: Revision, Prüfung, Kontrolle, Überwachung, Compliance, Lupe | audit, review, control, monitoring, compliance, magnifier | auditoría, revisión, control, supervisión, cumplimiento, lupa | revisione, audit, controllo, verifica, conformità, lente | audit, contrôle, vérification, surveillance, conformité, loupe
+
+[bank] Bank
+name: Bank | Bank | Banco | Banca | Banque
+prompt: Eine Bank als Stelle außerhalb des Unternehmens. | A bank as a party outside the company. | Un banco como entidad externa a la empresa. | Una banca come ente esterno all'azienda. | Une banque comme partenaire extérieur à l'entreprise.
+keywords: Bank, Geldinstitut, Zahlung, extern | bank, financial institution, payment, external | banco, entidad financiera, pago, externo | banca, istituto finanziario, pagamento, esterno | banque, établissement financier, paiement, externe
+
+[executive_board] Executive board
+name: Vorstand | Executive board | Comité de dirección | Comitato di direzione | Comité de direction
+prompt: Der Vorstand ist das Gremium, das das Unternehmen leitet. | The executive board is the body that runs the company. | El comité de dirección es el órgano que dirige la empresa. | Il comitato di direzione è l'organo che guida l'azienda. | Le comité de direction est l'instance qui dirige l'entreprise.
+keywords: Vorstand, Geschäftsleitung, Gremium, Sitzung, Konferenztisch | executive board, board, directors, committee, boardroom | comité de dirección, consejo, directivos, reunión, sala de juntas | comitato di direzione, consiglio, dirigenti, riunione, sala riunioni | comité de direction, conseil, dirigeants, réunion, salle du conseil
+
+[cafeteria] Cafeteria
+name: Kantine | Cafeteria | Comedor | Mensa aziendale | Restaurant d'entreprise
+prompt: Die Kantine, in der die Belegschaft isst. | The cafeteria where the staff eat. | El comedor donde come el personal. | La mensa dove mangiano i dipendenti. | Le restaurant d'entreprise où mange le personnel.
+keywords: Kantine, Essen, Mittagessen, Pause, Verpflegung | cafeteria, canteen, lunch, meals, break room | comedor, comida, almuerzo, cafetería, descanso | mensa, pranzo, pasti, ristorazione, pausa | cantine, restaurant d'entreprise, déjeuner, repas, pause
+
+[print_shop] Print shop
+name: Druckerei | Print shop | Reprografía | Centro stampa | Reprographie
+prompt: Die hauseigene Druckerei und Kopierstelle. | The in-house print shop and copy center. | El servicio interno de impresión y copias. | Il centro stampa e copie interno all'azienda. | Le service interne d'impression et de copie.
+keywords: Druckerei, Kopierstelle, Drucken, Kopieren, Drucksachen | print shop, copy center, printing, copying, print jobs | reprografía, imprenta, impresión, copias, fotocopias | centro stampa, tipografia, stampa, copie, fotocopie | reprographie, imprimerie, impression, copies, photocopies
+
+[customer_service] Customer service
+name: Kundendienst | Customer service | Atención al cliente | Assistenza clienti | Service client
+prompt: Der Kundendienst beantwortet Fragen und hilft bei Problemen. | Customer service answers questions and helps with problems. | El servicio de atención al cliente responde a las consultas y ayuda con los problemas. | L'assistenza clienti risponde alle domande e aiuta a risolvere i problemi. | Le service client répond aux questions et aide à résoudre les problèmes.
+keywords: Kundendienst, Kundenservice, Support, Hotline, Callcenter, Headset | customer service, support, help desk, hotline, call center, headset | atención al cliente, soporte, servicio de asistencia, centro de llamadas, auriculares | assistenza clienti, supporto, servizio clienti, call center, cuffie | service client, assistance, support, hotline, centre d'appels, casque
+
+[data_center] Data center
+name: Rechenzentrum | Data center | Centro de datos | Data center | Centre de données
+prompt: Das Rechenzentrum mit den Servern des Unternehmens. | The data center with the company's servers. | El centro de datos con los servidores de la empresa. | Il data center con i server dell'azienda. | Le centre de données avec les serveurs de l'entreprise.
+keywords: Rechenzentrum, Server, IT, Racks, Abteilung | data center, servers, IT, racks, department | centro de datos, servidores, TI, racks, departamento | data center, server, IT, rack, reparto | centre de données, serveurs, informatique, baies, service
+
+[department] Department
+name: Abteilung | Department | Departamento | Reparto | Service
+prompt: Eine Abteilung als Teil der Organisation. | A department as a unit of the organization. | Un departamento como unidad de la organización. | Un reparto come unità dell'organizzazione. | Un service en tant qu'unité de l'organisation.
+keywords: Abteilung, Bereich, Organisation, Organigramm, Einheit | department, division, unit, organization, org chart | departamento, área, unidad, organización, organigrama | reparto, divisione, unità, organizzazione, organigramma | service, division, unité, organisation, organigramme
+
+[design] Design
+name: Design | Design | Diseño | Design | Design
+prompt: Die Designabteilung gestaltet Produkte und ihr Aussehen. | Design shapes products and how they look. | El departamento de diseño crea los productos y define su aspecto. | Il reparto design progetta i prodotti e il loro aspetto. | Le service design conçoit les produits et leur apparence.
+keywords: Design, Gestaltung, Entwurf, Grafik, Kreativ, Palette | design, creative, graphics, styling, palette | diseño, creatividad, diseño gráfico, estilo, paleta | design, creatività, grafica, stile, tavolozza | design, création, graphisme, style, palette
+
+[engineering] Engineering
+name: Konstruktion | Engineering | Ingeniería | Ufficio tecnico | Bureau d'études
+prompt: Die Konstruktion entwickelt und zeichnet technische Lösungen. | Engineering develops and draws technical solutions. | El departamento de ingeniería desarrolla y diseña soluciones técnicas. | L'ufficio tecnico sviluppa e disegna soluzioni tecniche. | Le bureau d'études conçoit et dessine les solutions techniques.
+keywords: Konstruktion, Technik, Entwicklung, technisches Zeichnen, Zirkel | engineering, technical design, drafting, development, compass | ingeniería, oficina técnica, diseño técnico, desarrollo, compás | ufficio tecnico, ingegneria, progettazione, disegno tecnico, compasso | bureau d'études, ingénierie, conception, dessin technique, compas
+
+[facilities] Facilities
+name: Gebäudemanagement | Facilities | Servicios generales | Servizi generali | Services généraux
+prompt: Das Gebäudemanagement betreut Gebäude, Räume und Haustechnik. | Facilities look after buildings, rooms and building services. | Los servicios generales se ocupan de los edificios, los espacios y las instalaciones. | I servizi generali curano edifici, spazi e impianti. | Les services généraux gèrent les bâtiments, les locaux et les équipements.
+keywords: Gebäudemanagement, Gebäudeverwaltung, Haustechnik, Instandhaltung, Hausmeister, Anlagen | facilities, facility management, buildings, maintenance, caretaker, equipment | servicios generales, mantenimiento, edificios, instalaciones, conserjería | servizi generali, facility management, manutenzione, edifici, impianti | services généraux, gestion des bâtiments, maintenance, locaux, équipements
+
+[finance] Finance
+name: Finanzwesen | Finance | Finanzas | Finanza | Finance
+prompt: Das Finanzwesen plant und steuert das Geld des Unternehmens. | Finance plans and manages the company's money. | El departamento financiero planifica y gestiona el dinero de la empresa. | Il reparto finanza pianifica e gestisce il denaro dell'azienda. | Le service financier planifie et gère l'argent de l'entreprise.
+keywords: Finanzen, Finanzwesen, Controlling, Budget, Geld, Münzen | finance, financial planning, controlling, budget, money, coins | finanzas, planificación financiera, control de gestión, presupuesto, dinero, monedas | finanza, pianificazione finanziaria, controllo di gestione, budget, denaro, monete | finance, planification financière, contrôle de gestion, budget, argent, pièces
+
+[headquarters] Headquarters
+name: Hauptsitz | Headquarters | Sede central | Sede centrale | Siège social
+prompt: Der Hauptsitz: die Zentrale des Unternehmens. | The headquarters: the company's head office. | La sede central: la oficina principal de la empresa. | La sede centrale: il quartier generale dell'azienda. | Le siège social : la direction centrale de l'entreprise.
+keywords: Hauptsitz, Zentrale, Firmensitz, Unternehmen, Konzern | headquarters, head office, main office, corporate, company | sede central, oficina central, sede social, empresa, corporativo | sede centrale, sede legale, direzione generale, azienda, gruppo | siège social, siège, maison mère, entreprise, groupe
+
+[human_resources] Human resources
+name: Personalwesen | Human resources | Recursos humanos | Risorse umane | Ressources humaines
+prompt: Das Personalwesen kümmert sich um Mitarbeiter, Einstellungen und Personalakten. | Human resources looks after staff, hiring and personnel files. | El departamento de recursos humanos se ocupa del personal, la contratación y los expedientes. | Le risorse umane si occupano del personale, delle assunzioni e dei fascicoli. | Les ressources humaines s'occupent du personnel, du recrutement et des dossiers.
+keywords: Personal, Personalabteilung, HR, Mitarbeiter, Einstellung, Personalakte | human resources, HR, personnel, staff, hiring, personnel file | recursos humanos, RRHH, personal, empleados, contratación, expediente | risorse umane, HR, personale, dipendenti, assunzioni, fascicolo | ressources humaines, RH, personnel, salariés, recrutement, dossier
+
+[it_services] IT services
+name: IT-Abteilung | IT services | Informática | Servizi informatici | Service informatique
+prompt: Die IT-Abteilung betreut Computer, Software und Netze. | IT services look after computers, software and networks. | El departamento de informática se ocupa de los ordenadores, el software y las redes. | I servizi informatici gestiscono computer, software e reti. | Le service informatique gère les ordinateurs, les logiciels et les réseaux.
+keywords: IT, Informatik, EDV, Software, Computer, Informationsdienste | IT, information services, computers, software, help desk | informática, TI, sistemas, software, ordenadores | informatica, IT, sistemi informativi, software, computer | informatique, DSI, systèmes d'information, logiciels, ordinateurs
+
+[international] International
+name: Auslandsabteilung | International | Internacional | Ufficio estero | International
+prompt: Die Auslandsabteilung betreut Geschäfte und Partner im Ausland. | The international department handles business and partners abroad. | El departamento internacional gestiona los negocios y socios en el extranjero. | L'ufficio estero segue gli affari e i partner all'estero. | Le service international gère les affaires et les partenaires à l'étranger.
+keywords: Ausland, International, Export, weltweit, Globus | international, foreign, abroad, export, worldwide, globe | internacional, extranjero, exportación, mundial, globo | estero, internazionale, export, mondo, globo | international, étranger, export, monde, globe
+
+[inventory] Inventory
+name: Lagerbestand | Inventory | Inventario | Inventario | Gestion des stocks
+prompt: Der Lagerbestand: welche Waren vorrätig sind und wie viele. | Inventory: which goods are in stock and how many. | Inventario: qué mercancías hay en existencia y cuántas. | Inventario: quali merci sono a magazzino e in che quantità. | Gestion des stocks : quelles marchandises sont en stock et en quelle quantité.
+keywords: Lagerbestand, Inventar, Vorrat, Bestand, Regal, Inventur | inventory, stock, stock levels, stocktaking, shelf | inventario, existencias, stock, almacén, estantería | inventario, scorte, giacenze, magazzino, scaffale | stocks, inventaire, réserves, magasin, étagère
+
+[legal] Legal
+name: Rechtsabteilung | Legal | Departamento jurídico | Ufficio legale | Service juridique
+prompt: Die Rechtsabteilung berät in Rechtsfragen und prüft Verträge. | The legal department gives legal advice and reviews contracts. | El departamento jurídico asesora en cuestiones legales y revisa los contratos. | L'ufficio legale fornisce consulenza legale e controlla i contratti. | Le service juridique conseille sur les questions de droit et vérifie les contrats.
+keywords: Recht, Rechtsabteilung, Verträge, Juristen, Justiz, Waage | legal, law, contracts, lawyers, justice, scales | jurídico, legal, contratos, abogados, justicia, balanza | legale, diritto, contratti, avvocati, giustizia, bilancia | juridique, droit, contrats, juristes, justice, balance
+
+[mail_room] Mail room
+name: Poststelle | Mail room | Correspondencia | Ufficio posta | Service courrier
+prompt: Die Poststelle nimmt Briefe an, verteilt und versendet sie. | The mail room receives, distributes and sends letters. | El servicio de correspondencia recibe, reparte y envía las cartas. | L'ufficio posta riceve, smista e spedisce la corrispondenza. | Le service courrier reçoit, distribue et expédie le courrier.
+keywords: Poststelle, Post, Briefe, Briefkasten, Hauspost | mail room, mail, letters, post, letter box | correspondencia, correo, cartas, buzón, correo interno | posta, corrispondenza, lettere, cassetta postale, smistamento | courrier, poste, lettres, boîte aux lettres, tri
+
+[management] Management
+name: Management | Management | Dirección | Direzione | Direction
+prompt: Das Management: die Führungskräfte, die Ziele setzen und entscheiden. | Management: the executives who set goals and make decisions. | La dirección: los directivos que fijan los objetivos y toman las decisiones. | La direzione: i dirigenti che fissano gli obiettivi e prendono le decisioni. | La direction : les cadres dirigeants qui fixent les objectifs et décident.
+keywords: Management, Führung, Führungskraft, Leitung, Manager, Chef | management, executives, leadership, manager, head | dirección, gerencia, directivos, liderazgo, gerente, jefe | direzione, management, dirigenti, leadership, manager, responsabile | direction, management, dirigeants, encadrement, manager, chef
+
+[manufacturing] Manufacturing
+name: Produktion | Manufacturing | Producción | Produzione | Production
+prompt: Die Produktion stellt die Erzeugnisse des Unternehmens her. | Manufacturing makes the company's products. | El área de producción fabrica los productos de la empresa. | La produzione realizza i prodotti dell'azienda. | La production fabrique les produits de l'entreprise.
+keywords: Produktion, Fertigung, Fabrik, Werk, Herstellung | manufacturing, production, factory, plant, assembly | producción, fabricación, fábrica, planta, montaje | produzione, fabbricazione, fabbrica, stabilimento, montaggio | production, fabrication, usine, atelier, assemblage
+
+[marketing] Marketing
+name: Marketing | Marketing | Marketing | Marketing | Marketing
+prompt: Das Marketing macht Produkte bekannt und wirbt für sie. | Marketing makes products known and promotes them. | El marketing da a conocer los productos y los promociona. | Il marketing fa conoscere i prodotti e li promuove. | Le marketing fait connaître les produits et en assure la promotion.
+keywords: Marketing, Werbung, Kampagne, Markt, Megafon | marketing, advertising, campaign, promotion, market, megaphone | marketing, publicidad, campaña, promoción, mercado, megáfono | marketing, pubblicità, campagna, promozione, mercato, megafono | marketing, publicité, campagne, promotion, marché, mégaphone
+
+[fleet] Fleet
+name: Fuhrpark | Fleet | Flota de vehículos | Parco auto | Parc automobile
+prompt: Der Fuhrpark mit den Fahrzeugen des Unternehmens. | The fleet of company vehicles. | La flota de vehículos de la empresa. | Il parco auto aziendale. | Le parc automobile de l'entreprise.
+keywords: Fuhrpark, Fahrzeuge, Dienstwagen, Autos, Flotte | fleet, vehicles, company cars, cars, motor pool | flota, vehículos, coches de empresa, automóviles | parco auto, veicoli, auto aziendali, flotta | parc automobile, véhicules, voitures de service, flotte
+
+[operations] Operations
+name: Operatives Geschäft | Operations | Operaciones | Gestione operativa | Opérations
+prompt: Das operative Geschäft hält die täglichen Abläufe in Gang. | Operations keep the daily processes running. | El área de operaciones mantiene en marcha los procesos diarios. | La gestione operativa fa funzionare i processi quotidiani. | Les opérations assurent le bon déroulement des activités quotidiennes.
+keywords: Betrieb, operatives Geschäft, Abläufe, Prozesse, Tagesgeschäft, Zahnräder | operations, processes, daily business, running, gears | operaciones, procesos, gestión diaria, funcionamiento, engranajes | gestione operativa, operations, processi, attività quotidiane, ingranaggi | opérations, exploitation, processus, activités, engrenages
+
+[packaging] Packaging
+name: Verpackung | Packaging | Embalaje | Imballaggio | Emballage
+prompt: Die Verpackung packt Waren sicher für den Versand ein. | Packaging packs goods safely for shipping. | El departamento de embalaje empaqueta la mercancía de forma segura para su envío. | L'imballaggio confeziona la merce in modo sicuro per la spedizione. | L'emballage conditionne les marchandises en toute sécurité pour l'expédition.
+keywords: Verpackung, Karton, Paket, Packen, Klebeband | packaging, carton, parcel, packing, tape | embalaje, caja, paquete, empaquetado, cinta adhesiva | imballaggio, scatola, pacco, confezionamento, nastro adesivo | emballage, carton, colis, conditionnement, ruban adhésif
+
+[payroll] Payroll
+name: Lohnbuchhaltung | Payroll | Nóminas | Ufficio paghe | Paie
+prompt: Die Lohnbuchhaltung rechnet Löhne und Gehälter ab und zahlt sie aus. | Payroll calculates and pays wages and salaries. | El departamento de nóminas calcula y paga los sueldos y salarios. | L'ufficio paghe calcola e versa stipendi e salari. | Le service paie calcule et verse les salaires.
+keywords: Lohnbuchhaltung, Lohn, Gehalt, Gehaltsabrechnung, Lohntüte | payroll, wages, salaries, pay slip, pay envelope | nóminas, sueldos, salarios, recibo de nómina, pagas | paghe, stipendi, salari, busta paga, cedolino | paie, salaires, fiche de paie, bulletin de salaire, rémunération
+
+[public_relations] Public relations
+name: Öffentlichkeitsarbeit | Public relations | Relaciones públicas | Relazioni pubbliche | Relations publiques
+prompt: Die Öffentlichkeitsarbeit informiert Presse und Öffentlichkeit und gibt Publikationen heraus. | Public relations informs the press and the public and issues publications. | El departamento de relaciones públicas informa a la prensa y al público y edita las publicaciones. | Le relazioni pubbliche informano la stampa e il pubblico e curano le pubblicazioni. | Les relations publiques informent la presse et le public et éditent les publications.
+keywords: Öffentlichkeitsarbeit, PR, Presse, Publikationen, Zeitung, Kommunikation | public relations, PR, press, publications, newspaper, communications | relaciones públicas, prensa, publicaciones, periódico, comunicación | relazioni pubbliche, PR, stampa, pubblicazioni, giornale, comunicazione | relations publiques, presse, publications, journal, communication
+
+[purchasing] Purchasing
+name: Einkauf | Purchasing | Compras | Acquisti | Achats
+prompt: Der Einkauf beschafft Waren und Leistungen für das Unternehmen. | Purchasing buys goods and services for the company. | El departamento de compras adquiere bienes y servicios para la empresa. | L'ufficio acquisti compra beni e servizi per l'azienda. | Le service achats achète les biens et services de l'entreprise.
+keywords: Einkauf, Beschaffung, Bestellung, Lieferanten, Einkaufswagen | purchasing, procurement, ordering, buying, shopping cart | compras, aprovisionamiento, pedidos, adquisiciones, carrito | acquisti, approvvigionamento, ordini, fornitori, carrello | achats, approvisionnement, commandes, fournisseurs, chariot
+
+[quality_assurance] Quality assurance
+name: Qualitätssicherung | Quality assurance | Control de calidad | Controllo qualità | Assurance qualité
+prompt: Die Qualitätssicherung prüft, ob Produkte und Abläufe den Anforderungen entsprechen. | Quality assurance checks that products and processes meet the requirements. | El control de calidad comprueba que los productos y procesos cumplen los requisitos. | Il controllo qualità verifica che prodotti e processi rispettino i requisiti. | L'assurance qualité vérifie que les produits et les processus respectent les exigences.
+keywords: Qualität, Qualitätssicherung, Prüfung, Norm, Siegel, Freigabe | quality, quality assurance, QA, inspection, standards, seal | calidad, control de calidad, inspección, normas, sello | qualità, controllo qualità, ispezione, norme, certificazione | qualité, assurance qualité, contrôle, normes, label
+
+[receiving] Receiving
+name: Warenannahme | Receiving | Recepción de mercancías | Ricevimento merci | Réception des marchandises
+prompt: Die Warenannahme nimmt gelieferte Waren entgegen und prüft sie. | Receiving takes in delivered goods and checks them. | La recepción de mercancías recibe y revisa los productos entregados. | Il ricevimento merci accetta e controlla la merce consegnata. | La réception des marchandises accueille et contrôle les livraisons.
+keywords: Warenannahme, Wareneingang, Anlieferung, Lieferung, Karton | receiving, incoming goods, goods receipt, deliveries, carton | recepción, entrada de mercancías, entregas, mercancía, caja | ricevimento merci, merce in entrata, consegne, accettazione, scatola | réception, arrivée des marchandises, livraisons, quai, carton
+
+[reception] Reception
+name: Empfang | Reception | Recepción | Reception | Accueil
+prompt: Der Empfang begrüßt Besucher und nimmt Anrufe entgegen. | Reception welcomes visitors and takes calls. | La recepción atiende a las visitas y las llamadas. | La reception accoglie i visitatori e risponde alle chiamate. | L'accueil reçoit les visiteurs et répond aux appels.
+keywords: Empfang, Rezeption, Besucher, Anmeldung, Klingel | reception, front desk, visitors, lobby, bell | recepción, mostrador, visitas, entrada, timbre | reception, accoglienza, visitatori, portineria, campanello | accueil, réception, visiteurs, hall, sonnette
+
+[research_development] Research and development
+name: Forschung und Entwicklung | Research and development | Investigación y desarrollo | Ricerca e sviluppo | Recherche et développement
+prompt: Forschung und Entwicklung erarbeitet neue Produkte und Verfahren. | Research and development creates new products and methods. | El departamento de investigación y desarrollo crea nuevos productos y procesos. | Il reparto ricerca e sviluppo crea nuovi prodotti e processi. | Le service recherche et développement crée de nouveaux produits et procédés.
+keywords: Forschung, Entwicklung, Labor, Innovation, Erlenmeyerkolben | research, development, laboratory, innovation, flask | investigación, desarrollo, I+D, laboratorio, innovación, matraz | ricerca, sviluppo, laboratorio, innovazione, beuta | recherche, développement, laboratoire, innovation, fiole
+
+[sales] Sales
+name: Vertrieb | Sales | Ventas | Vendite | Ventes
+prompt: Der Vertrieb verkauft die Produkte an Kunden. | Sales sells the products to customers. | El departamento de ventas vende los productos a los clientes. | L'ufficio vendite vende i prodotti ai clienti. | Le service commercial vend les produits aux clients.
+keywords: Vertrieb, Verkauf, Kunden, Angebot, Preis, Preisschild | sales, selling, customers, offers, price, price tag | ventas, comercial, clientes, ofertas, precio, etiqueta | vendite, commerciale, clienti, offerte, prezzo, cartellino | ventes, commercial, clients, offres, prix, étiquette
+
+[security] Security
+name: Sicherheit | Security | Seguridad | Sicurezza | Sécurité
+prompt: Der Sicherheitsdienst schützt Gelände, Gebäude und Zugänge. | Security protects the site, buildings and entrances. | El servicio de seguridad protege las instalaciones, los edificios y los accesos. | La sicurezza protegge l'area, gli edifici e gli accessi. | La sécurité protège le site, les bâtiments et les accès.
+keywords: Sicherheit, Werkschutz, Wachdienst, Zugang, Schutz, Schild | security, guards, site security, access control, protection, shield | seguridad, vigilancia, control de acceso, protección, escudo | sicurezza, vigilanza, controllo accessi, protezione, scudo | sécurité, gardiennage, contrôle d'accès, protection, bouclier
+
+[shipping] Shipping
+name: Versand | Shipping | Envíos | Spedizione | Expédition
+prompt: Der Versand: Waren gehen an Kunden hinaus. | Shipping: goods go out to customers. | Envíos: la mercancía sale hacia los clientes. | Spedizione: la merce esce verso i clienti. | Expédition : les marchandises partent vers les clients.
+keywords: Versand, Warenausgang, Lieferung, Lkw, Abteilung | shipping, outgoing goods, delivery, truck, department | envíos, salida de mercancía, entrega, camión, departamento | spedizione, merce in uscita, consegna, camion, reparto | expédition, sortie de marchandises, livraison, camion, service
+
+[branch_office] Branch office
+name: Niederlassung | Branch office | Sucursal | Filiale | Succursale
+prompt: Eine Niederlassung des Unternehmens an einem anderen Ort. | A branch of the company in another location. | Una sucursal de la empresa en otra ubicación. | Una filiale dell'azienda in un'altra sede. | Une succursale de l'entreprise sur un autre site.
+keywords: Niederlassung, Filiale, Zweigstelle, Standort, Außenstelle | branch office, branch, location, site, field office | sucursal, delegación, oficina, ubicación, sede | filiale, succursale, sede distaccata, ufficio, località | succursale, agence, filiale, site, implantation
+
+[suppliers] Suppliers
+name: Lieferanten | Suppliers | Proveedores | Fornitori | Fournisseurs
+prompt: Die Lieferanten, die dem Unternehmen Waren liefern. | The suppliers who deliver goods to the company. | Los proveedores que suministran mercancía a la empresa. | I fornitori che consegnano la merce all'azienda. | Les fournisseurs qui livrent des marchandises à l'entreprise.
+keywords: Lieferanten, Zulieferer, Lieferung, Paket, extern | suppliers, vendors, delivery, parcel, external | proveedores, suministro, entrega, paquete, externo | fornitori, consegna, pacco, forniture, esterno | fournisseurs, livraison, colis, prestataires, externe
+
+[telecommunications] Telecommunications
+name: Telekommunikation | Telecommunications | Telecomunicaciones | Telecomunicazioni | Télécommunications
+prompt: Die Telekommunikation betreut Telefon, Funk und Datenverbindungen. | Telecommunications looks after telephone, radio and data links. | El área de telecomunicaciones se ocupa de la telefonía, la radio y las conexiones de datos. | Le telecomunicazioni gestiscono telefonia, radio e collegamenti dati. | Les télécommunications gèrent la téléphonie, la radio et les liaisons de données.
+keywords: Telekommunikation, Telefon, Funk, Antenne, Netz | telecommunications, telephony, radio, antenna, network | telecomunicaciones, telefonía, radio, antena, red | telecomunicazioni, telefonia, radio, antenna, rete | télécommunications, téléphonie, radio, antenne, réseau
+
+[treasury] Treasury
+name: Treasury | Treasury | Tesorería | Tesoreria | Trésorerie
+prompt: Das Treasury verwaltet Liquidität, Konten und Geldanlagen. | Treasury manages cash, accounts and investments. | La tesorería gestiona la liquidez, las cuentas y las inversiones. | La tesoreria gestisce liquidità, conti e investimenti. | La trésorerie gère les liquidités, les comptes et les placements.
+keywords: Treasury, Liquidität, Finanzverwaltung, Geldanlage, Tresor | treasury, cash management, liquidity, investments, safe | tesorería, liquidez, gestión de efectivo, inversiones, caja fuerte | tesoreria, liquidità, gestione della cassa, investimenti, cassaforte | trésorerie, liquidités, gestion de trésorerie, placements, coffre-fort
+
+[warehouse] Warehouse
+name: Lager | Warehouse | Almacén | Magazzino | Entrepôt
+prompt: Das Lager, in dem Waren aufbewahrt werden. | The warehouse where goods are stored. | El almacén donde se guarda la mercancía. | Il magazzino dove si conservano le merci. | L'entrepôt où sont stockées les marchandises.
+keywords: Lager, Lagerhaus, Lagerhalle, Halle, Waren | warehouse, storage, depot, storehouse, goods | almacén, depósito, nave, mercancía | magazzino, deposito, capannone, merci | entrepôt, dépôt, stockage, hangar, marchandises

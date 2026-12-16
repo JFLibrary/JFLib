@@ -574,7 +574,7 @@ pub fn unique_name(doc: &Document, base: &str) -> String {
 
 // a name-based GUID ("{XXXXXXXX-XXXX-4XXX-8XXX-XXXXXXXXXXXX}") of the parts: the same parts give
 // the same ID (files written twice are the same)
-fn guid(parts: &[&str]) -> String {
+pub(crate) fn guid(parts: &[&str]) -> String {
     let mut a: u64 = 0xcbf2_9ce4_8422_2325;
     let mut b: u64 = 0x9e37_79b9_7f4a_7c15;
     for p in parts {

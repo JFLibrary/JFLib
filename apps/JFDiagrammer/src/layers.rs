@@ -19,6 +19,8 @@
 //                                 layer's own shapes still glue and snap, LY-04)
 //   active_before(doc) / assign_new   edit_doc::edit: shapes an edit adds to a page with active
 //                                 layers and that are on no layer yet go onto the active ones
+//   Row / rows_of / apply_rows    (JD22 panes) the table's rows and their one undo step, shared
+//                                 with the pane Ebenen (panes_more/layer_pane.rs)
 //
 // Visio's cells (Layer section of the page sheet, a row per layer, IX its number; the shape's
 // LayerMember "0;2"): Name, NameUniv, Visible, Print, Active, Lock, Snap, Glue, Color (a colour
@@ -46,25 +48,32 @@ const ID_ASSIGN: u32 = 0x8600;
 const ID_PROPS: u32 = 0x8800;
 
 // i18n
-const COLORS: [&str; 8] = ["Schwarz", "Weiß", "Rot", "Grün", "Blau", "Gelb", "Magenta", "Cyan"];
+pub(crate) const COLORS: [&str; 8] = ["Schwarz", "Weiß", "Rot", "Grün", "Blau", "Gelb", "Magenta", "Cyan"];
 // i18n
-const COLUMNS: [&str; 7] = ["Sichtbar", "Drucken", "Aktiv", "Sperren", "Einrasten", "Kleben", "Farbe"];
+pub(crate) const COLUMNS: [&str; 7] = ["Sichtbar", "Drucken", "Aktiv", "Sperren", "Einrasten", "Kleben", "Farbe"];
 /// the Layer cells of the columns (Farbe: Color, 255 when off)
 const CELLS: [&str; 6] = ["Visible", "Print", "Active", "Lock", "Snap", "Glue"];
 
-/// a layer of the page with its values
+/// a layer of the page with its values ((JD22 panes) the pane Ebenen shares them)
 #[derive(Clone, Debug, PartialEq)]
-struct Row {
+pub(crate) struct Row {
     /// its row (None: new)
-    ix: Option<u32>,
-    name: String,
-    univ: String,
-    count: usize,
+    pub ix: Option<u32>,
+    pub name: String,
+    pub univ: String,
+    pub count: usize,
     /// Visible, Print, Active, Lock, Snap, Glue, colour on (0 / 1)
-    flags: [i32; 7],
+    pub flags: [i32; 7],
     /// the colour index (0..7 offered) and its transparency in percent
-    color: i32,
-    trans: i32,
+    pub color: i32,
+    pub trans: i32,
+}
+
+impl Row {
+    /// (JD22 panes) a new layer's row as Neu… makes it
+    pub(crate) fn new(name: &str) -> Row {
+        Row { ix: None, name: String::from(name), univ: String::from(name), count: 0, flags: [1, 1, 0, 0, 1, 1, 0], color: 2, trans: 0 }
+    }
 }
 
 /// a row of Ebene zuweisen: the layer (None: new), its name, 0 off, 1 on, 2 some shapes
@@ -119,8 +128,8 @@ pub(crate) fn available(app: &Diagrammer, id: u32) -> bool {
     }
 }
 
-// the layers of a page as rows of the table (counts: every shape on it, subshapes too)
-fn rows_of(doc: &Document, page: PageRef) -> Vec<Row> {
+/// the layers of a page as rows of the table (counts: every shape on it, subshapes too)
+pub(crate) fn rows_of(doc: &Document, page: PageRef) -> Vec<Row> {
     let mut rows: Vec<Row> = doc
         .layers(page)
         .into_iter()
@@ -285,8 +294,8 @@ pub(crate) fn open_props(app: &mut Diagrammer, ui: &mut Ui) {
     ui.repass();
 }
 
-// shapes on a page that are on deleted layers only (LY-04)
-fn doomed(doc: &Document, page: PageRef, deleted: &[u32]) -> Vec<ShapeRef> {
+/// shapes on a page that are on deleted layers only (LY-04)
+pub(crate) fn doomed(doc: &Document, page: PageRef, deleted: &[u32]) -> Vec<ShapeRef> {
     doc.top_shapes(Owner::Page(page))
         .filter(|&s| {
             let m = doc.layer_members(s);
@@ -361,7 +370,7 @@ pub(crate) fn props_dialog(app: &mut Diagrammer, ui: &mut Ui) {
     let fresh = !name.is_empty() && !st.rows.iter().any(|r| r.name == name);
     ui.next_flags(if fresh { 0 } else { ST_DISABLED });
     if ui.button(ID_PROPS + 6, t("Neu…")) & EV_ACT != 0 && fresh {
-        st.rows.push(Row { ix: None, name: name.clone(), univ: name.clone(), count: 0, flags: [1, 1, 0, 0, 1, 1, 0], color: 2, trans: 0 });
+        st.rows.push(Row::new(&name));
         st.sel = st.rows.len() as i32 - 1;
         st.name.clear();
     }
@@ -434,11 +443,19 @@ fn write_row(tx: &mut Transaction, page: PageRef, ix: u32, r: &Row) -> Result<()
 // Ebeneneigenschaften, OK: deletions (with their shapes), changed and new rows; one undo step
 fn apply_props(app: &mut Diagrammer, ui: &mut Ui) {
     let st = &app.layers;
-    let (Some(page), rows, mut deleted) = (st.page, st.rows.clone(), st.deleted.clone()) else { return };
+    let (Some(page), rows, deleted) = (st.page, st.rows.clone(), st.deleted.clone()) else { return };
+    apply_rows(app, ui, page, &rows, &deleted, t("Ebeneneigenschaften"));
+}
+
+/// the page's layers as `rows` say (rows with an index changed, rows without one new), the
+/// layers `deleted` gone with the shapes that are on no other layer (LY-04); one undo step
+/// named `label` (the dialog, (JD22 panes) the pane Ebenen) -> it was applied
+pub(crate) fn apply_rows(app: &mut Diagrammer, ui: &mut Ui, page: PageRef, rows: &[Row], deleted: &[u32], label: &str) -> bool {
+    let mut deleted = deleted.to_vec();
     let before = app.opened.as_ref().map(|o| rows_of(&o.doc, page)).unwrap_or_default();
     let owner = Owner::Page(page);
-    let Some(o) = app.opened.as_mut() else { return };
-    let r = edit_doc::edit(o, t("Ebeneneigenschaften"), true, |tx, eng| {
+    let Some(o) = app.opened.as_mut() else { return false };
+    let r = edit_doc::edit(o, label, true, |tx, eng| {
         // LY-04: the shapes on deleted layers only, then the layers (the highest first: the
         // others keep their numbers while they go)
         let gone = doomed(tx.doc(), page, &deleted);
@@ -476,6 +493,7 @@ fn apply_props(app: &mut Diagrammer, ui: &mut Ui) {
         app.se.select(&[]);
     }
     ui.repass();
+    r.is_ok()
 }
 
 // ---------------------------------------------------------------- the canvas

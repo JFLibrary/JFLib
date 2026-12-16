@@ -48,11 +48,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::datetime`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-One fix in `cron`: a day field that begins with `*` and a step (`*/2`) now needs both day fields to
-match, as Vixie cron does, and `7-7` as the day of the week is Sunday rather than every day.
-Everything is in the [changelog](https://docs.rs/crate/jflib-datetime/latest/source/CHANGELOG.md).
+Nothing in this crate. It is released again as 0.2.2 only because all of JFLib's crates move
+together. The [changelog](https://docs.rs/crate/jflib-datetime/latest/source/CHANGELOG.md) says the
+same.
 
 ## Documentation
 

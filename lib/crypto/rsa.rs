@@ -71,11 +71,25 @@ impl PublicKey {
             return false;
         }
         let oid = [0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, hash.nist_arc()];
+        self.pkcs1_matches(&em, &oid, digest)
+    }
+
+    /// RSASSA-PKCS1-v1_5 with SHA-1 (a 20-byte digest): only for protocols defined with it, as
+    /// DNSSEC's algorithms 5 and 7 (RFC 3110, 5155), which RFC 9905 deprecates; HashAlg has
+    /// no SHA-1, so nothing else signs or verifies with it by accident
+    pub fn verify_pkcs1_sha1(&self, digest: &[u8], sig: &[u8]) -> bool {
+        let Some(em) = self.public_op(sig) else { return false };
+        // id-sha1 1.3.14.3.2.26
+        digest.len() == 20 && self.pkcs1_matches(&em, &[0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a], digest)
+    }
+
+    /// em is the padded DigestInfo of this algorithm (with or without the NULL parameter)
+    fn pkcs1_matches(&self, em: &[u8], oid: &[u8], digest: &[u8]) -> bool {
         [true, false].iter().any(|&with_null| {
             let alg_len = oid.len() + if with_null { 2 } else { 0 };
             let mut t = Vec::new();
             t.extend_from_slice(&[0x30, (alg_len + 2 + 2 + digest.len()) as u8, 0x30, alg_len as u8]);
-            t.extend_from_slice(&oid);
+            t.extend_from_slice(oid);
             if with_null {
                 t.extend_from_slice(&[0x05, 0x00]);
             }

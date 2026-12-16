@@ -1,0 +1,271 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Gateway (BPMN 2.0, SH-015): eine Raute, 16 mm, der Text darunter.  Der Typ ist eine
+# Shape-Daten-Liste und steht im Kontextmenü (Gateway-Typ): exklusiv ohne und mit X, inklusiv (Ring),
+# parallel (Plus), komplex (Stern), ereignisbasiert (Kreis, Ring und Fünfeck), startend exklusiv
+# und startend parallel.  Teile: Body (Raute aus dem Design), Ink (Marke in der Linienfarbe von
+# Body).
+master: Gateway
+name.de: Gateway
+name.en: Gateway
+name.es: Compuerta
+name.it: Gateway
+name.fr: Passerelle
+prompt.de: Verzweigung oder Zusammenführung des Ablaufs. Den Typ wählen Sie im Kontextmenü.
+prompt.en: Splits or joins the flow. Choose the type in the context menu.
+prompt.es: Divide o une el flujo. Elija el tipo en el menú contextual.
+prompt.it: Divide o unisce il flusso. Scegli il tipo nel menu contestuale.
+prompt.fr: Divise ou réunit le flux. Choisissez le type dans le menu contextuel.
+keywords.de: Gateway, Verzweigung, Zusammenführung, exklusiv, parallel, inklusiv, BPMN
+keywords.en: gateway, split, join, exclusive, parallel, inclusive, BPMN
+keywords.es: compuerta, gateway, división, unión, exclusiva, paralela, inclusiva, BPMN
+keywords.it: gateway, diramazione, unione, esclusivo, parallelo, inclusivo, BPMN
+keywords.fr: passerelle, gateway, division, jonction, exclusive, parallèle, inclusive, BPMN
+line_style: Connector
+
+[Shape]
+Width = 16 mm
+Width.us = 0.625 in
+Height = 16 mm
+Height.us = 0.625 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 10 mm
+TxtHeight.us = 0.4 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+SelectMode = 0
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "BPMN;Gateway"
+GType:  Value = MAX(0,LOOKUP(Prop.GatewayType,Prop.GatewayType.Format))
+
+[Property]
+GatewayType:  Type = 1
+        Label.de = "Gateway-Typ"
+        Label.en = "Gateway type"
+        Label.es = "Tipo de compuerta"
+        Label.it = "Tipo di gateway"
+        Label.fr = "Type de passerelle"
+        Prompt.de = "Wie der Ablauf verzweigt oder zusammenläuft"
+        Prompt.en = "How the flow splits or joins"
+        Prompt.es = "Cómo se divide o se une el flujo"
+        Prompt.it = "Come il flusso si divide o si unisce"
+        Prompt.fr = "Comment le flux se divise ou se réunit"
+        Format.de = "Exklusiv;Exklusiv mit Markierung;Inklusiv;Parallel;Komplex;Ereignisbasiert;Ereignisbasiert, startend exklusiv;Ereignisbasiert, startend parallel"
+        Format.en = "Exclusive;Exclusive with marker;Inclusive;Parallel;Complex;Event-based;Event-based, instantiating exclusive;Event-based, instantiating parallel"
+        Format.es = "Exclusiva;Exclusiva con marcador;Inclusiva;Paralela;Compleja;Basada en eventos;Basada en eventos, de inicio exclusiva;Basada en eventos, de inicio paralela"
+        Format.it = "Esclusivo;Esclusivo con marcatore;Inclusivo;Parallelo;Complesso;Basato su eventi;Basato su eventi, di avvio esclusivo;Basato su eventi, di avvio parallelo"
+        Format.fr = "Exclusive;Exclusive avec marqueur;Inclusive;Parallèle;Complexe;Basée sur les événements;Basée sur les événements, de départ exclusive;Basée sur les événements, de départ parallèle"
+        Value = INDEX(0,Prop.GatewayType.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Gateway-Typ"
+        Menu.en = "Gateway type"
+        Menu.es = "Tipo de compuerta"
+        Menu.it = "Tipo di gateway"
+        Menu.fr = "Type de passerelle"
+Type0:  Action = SETF(GETREF(Prop.GatewayType),"INDEX(0,Prop.GatewayType.Format)")
+        Checked = User.GType=0; FlyoutChild = TRUE
+        Menu.de = "Exklusiv"
+        Menu.en = "Exclusive"
+        Menu.es = "Exclusiva"
+        Menu.it = "Esclusivo"
+        Menu.fr = "Exclusive"
+Type1:  Action = SETF(GETREF(Prop.GatewayType),"INDEX(1,Prop.GatewayType.Format)")
+        Checked = User.GType=1; FlyoutChild = TRUE
+        Menu.de = "Exklusiv mit Markierung"
+        Menu.en = "Exclusive with marker"
+        Menu.es = "Exclusiva con marcador"
+        Menu.it = "Esclusivo con marcatore"
+        Menu.fr = "Exclusive avec marqueur"
+Type2:  Action = SETF(GETREF(Prop.GatewayType),"INDEX(2,Prop.GatewayType.Format)")
+        Checked = User.GType=2; FlyoutChild = TRUE
+        Menu.de = "Inklusiv"
+        Menu.en = "Inclusive"
+        Menu.es = "Inclusiva"
+        Menu.it = "Inclusivo"
+        Menu.fr = "Inclusive"
+Type3:  Action = SETF(GETREF(Prop.GatewayType),"INDEX(3,Prop.GatewayType.Format)")
+        Checked = User.GType=3; FlyoutChild = TRUE
+        Menu.de = "Parallel"
+        Menu.en = "Parallel"
+        Menu.es = "Paralela"
+        Menu.it = "Parallelo"
+        Menu.fr = "Parallèle"
+Type4:  Action = SETF(GETREF(Prop.GatewayType),"INDEX(4,Prop.GatewayType.Format)")
+        Checked = User.GType=4; FlyoutChild = TRUE
+        Menu.de = "Komplex"
+        Menu.en = "Complex"
+        Menu.es = "Compleja"
+        Menu.it = "Complesso"
+        Menu.fr = "Complexe"
+Type5:  Action = SETF(GETREF(Prop.GatewayType),"INDEX(5,Prop.GatewayType.Format)")
+        Checked = User.GType=5; FlyoutChild = TRUE
+        Menu.de = "Ereignisbasiert"
+        Menu.en = "Event-based"
+        Menu.es = "Basada en eventos"
+        Menu.it = "Basato su eventi"
+        Menu.fr = "Basée sur les événements"
+Type6:  Action = SETF(GETREF(Prop.GatewayType),"INDEX(6,Prop.GatewayType.Format)")
+        Checked = User.GType=6; FlyoutChild = TRUE
+        Menu.de = "Ereignisbasiert, startend exklusiv"
+        Menu.en = "Event-based, instantiating exclusive"
+        Menu.es = "Basada en eventos, de inicio exclusiva"
+        Menu.it = "Basato su eventi, di avvio esclusivo"
+        Menu.fr = "Basée sur les événements, de départ exclusive"
+Type7:  Action = SETF(GETREF(Prop.GatewayType),"INDEX(7,Prop.GatewayType.Format)")
+        Checked = User.GType=7; FlyoutChild = TRUE
+        Menu.de = "Ereignisbasiert, startend parallel"
+        Menu.en = "Event-based, instantiating parallel"
+        Menu.es = "Basada en eventos, de inicio paralela"
+        Menu.it = "Basato su eventi, di avvio parallelo"
+        Menu.fr = "Basée sur les événements, de départ parallèle"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+# die Raute
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# exklusiv: X
+[Geometry]
+NoShow = Sheet.1!User.GType<>1
+MoveTo  X = Width*0.6697; Y = Height*0.599
+LineTo  X = Width*0.599; Y = Height*0.6697
+LineTo  X = Width*0.5; Y = Height*0.5707
+LineTo  X = Width*0.401; Y = Height*0.6697
+LineTo  X = Width*0.3303; Y = Height*0.599
+LineTo  X = Width*0.4293; Y = Height*0.5
+LineTo  X = Width*0.3303; Y = Height*0.401
+LineTo  X = Width*0.401; Y = Height*0.3303
+LineTo  X = Width*0.5; Y = Height*0.4293
+LineTo  X = Width*0.599; Y = Height*0.3303
+LineTo  X = Width*0.6697; Y = Height*0.401
+LineTo  X = Width*0.5707; Y = Height*0.5
+LineTo  X = Width*0.6697; Y = Height*0.599
+
+# inklusiv: dicker Ring
+[Geometry]
+NoShow = Sheet.1!User.GType<>2
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.71; B = Height*0.5; C = Width*0.5; D = Height*0.71
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.65; B = Height*0.5; C = Width*0.5; D = Height*0.65
+
+# parallel: Plus
+[Geometry]
+NoShow = Sheet.1!User.GType<>3
+MoveTo  X = Width*0.73; Y = Height*0.445
+LineTo  X = Width*0.73; Y = Height*0.555
+LineTo  X = Width*0.555; Y = Height*0.555
+LineTo  X = Width*0.555; Y = Height*0.73
+LineTo  X = Width*0.445; Y = Height*0.73
+LineTo  X = Width*0.445; Y = Height*0.555
+LineTo  X = Width*0.27; Y = Height*0.555
+LineTo  X = Width*0.27; Y = Height*0.445
+LineTo  X = Width*0.445; Y = Height*0.445
+LineTo  X = Width*0.445; Y = Height*0.27
+LineTo  X = Width*0.555; Y = Height*0.27
+LineTo  X = Width*0.555; Y = Height*0.445
+LineTo  X = Width*0.73; Y = Height*0.445
+
+# komplex: Stern aus Plus und X
+[Geometry]
+NoShow = Sheet.1!User.GType<>4
+MoveTo  X = Width*0.73; Y = Height*0.458
+LineTo  X = Width*0.73; Y = Height*0.542
+LineTo  X = Width*0.6014; Y = Height*0.542
+LineTo  X = Width*0.6923; Y = Height*0.6329
+LineTo  X = Width*0.6329; Y = Height*0.6923
+LineTo  X = Width*0.542; Y = Height*0.6014
+LineTo  X = Width*0.542; Y = Height*0.73
+LineTo  X = Width*0.458; Y = Height*0.73
+LineTo  X = Width*0.458; Y = Height*0.6014
+LineTo  X = Width*0.3671; Y = Height*0.6923
+LineTo  X = Width*0.3077; Y = Height*0.6329
+LineTo  X = Width*0.3986; Y = Height*0.542
+LineTo  X = Width*0.27; Y = Height*0.542
+LineTo  X = Width*0.27; Y = Height*0.458
+LineTo  X = Width*0.3986; Y = Height*0.458
+LineTo  X = Width*0.3077; Y = Height*0.3671
+LineTo  X = Width*0.3671; Y = Height*0.3077
+LineTo  X = Width*0.458; Y = Height*0.3986
+LineTo  X = Width*0.458; Y = Height*0.27
+LineTo  X = Width*0.542; Y = Height*0.27
+LineTo  X = Width*0.542; Y = Height*0.3986
+LineTo  X = Width*0.6329; Y = Height*0.3077
+LineTo  X = Width*0.6923; Y = Height*0.3671
+LineTo  X = Width*0.6014; Y = Height*0.458
+LineTo  X = Width*0.73; Y = Height*0.458
+
+# ereignisbasiert: Kreis, Ring und Fünfeck
+[Geometry]
+NoShow = Sheet.1!User.GType<>5
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.72; B = Height*0.5; C = Width*0.5; D = Height*0.72
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.68; B = Height*0.5; C = Width*0.5; D = Height*0.68
+MoveTo  X = Width*0.5; Y = Height*0.61
+LineTo  X = Width*0.3859; Y = Height*0.5271
+LineTo  X = Width*0.4295; Y = Height*0.3929
+LineTo  X = Width*0.5705; Y = Height*0.3929
+LineTo  X = Width*0.6141; Y = Height*0.5271
+LineTo  X = Width*0.5; Y = Height*0.61
+
+# startend exklusiv: Kreis und Fünfeck
+[Geometry]
+NoShow = Sheet.1!User.GType<>6
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.72; B = Height*0.5; C = Width*0.5; D = Height*0.72
+MoveTo  X = Width*0.5; Y = Height*0.62
+LineTo  X = Width*0.3764; Y = Height*0.5302
+LineTo  X = Width*0.4236; Y = Height*0.3848
+LineTo  X = Width*0.5764; Y = Height*0.3848
+LineTo  X = Width*0.6236; Y = Height*0.5302
+LineTo  X = Width*0.5; Y = Height*0.62
+
+# startend parallel: Kreis und Plus
+[Geometry]
+NoShow = Sheet.1!User.GType<>7
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.72; B = Height*0.5; C = Width*0.5; D = Height*0.72
+MoveTo  X = Width*0.65; Y = Height*0.46
+LineTo  X = Width*0.65; Y = Height*0.54
+LineTo  X = Width*0.54; Y = Height*0.54
+LineTo  X = Width*0.54; Y = Height*0.65
+LineTo  X = Width*0.46; Y = Height*0.65
+LineTo  X = Width*0.46; Y = Height*0.54
+LineTo  X = Width*0.35; Y = Height*0.54
+LineTo  X = Width*0.35; Y = Height*0.46
+LineTo  X = Width*0.46; Y = Height*0.46
+LineTo  X = Width*0.46; Y = Height*0.35
+LineTo  X = Width*0.54; Y = Height*0.35
+LineTo  X = Width*0.54; Y = Height*0.46
+LineTo  X = Width*0.65; Y = Height*0.46

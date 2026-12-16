@@ -4,8 +4,9 @@
 //   Füllung und Linie   fill: none / solid, colour (colour menu), transparency; line: none /
 //                       solid, colour, transparency, weight, dash, cap, line ends and their
 //                       size, rounding
-//   Effekte             shadow: none / outer, colour, transparency, offset; the 3D effects
-//                       (P3) stay disabled
+//   Effekte             (JD22 format) the shadow: format_more/shadow.rs (presets, colour,
+//                       transparency, size, blur, angle, distance, kind); the 3D effects (P3)
+//                       stay disabled
 //   Text                (later: the dialog Text, RS-09)
 //
 // Every control shows the value the engine computes (a "Themed" cell's design value) and
@@ -131,7 +132,7 @@ fn line(app: &mut Diagrammer, ui: &mut Ui) {
     }
     color_row(app, ui, ID + 0x40, Target::Line, F::Cell("LineColor"));
     trans_row(app, ui, ID + 0x32, "LineColorTrans", t("Transparenz der Linie"));
-    number_row(app, ui, ID + 0x33, t("Stärke"), "LineWeight", ("pt", 72.0), &RangeF::new(0.0, 72.0, 0.25, 2, 0), t("Linienstärke"));
+    number_row(app, ui, ID + 0x33, t("Stärke"), "LineWeight", ("pt", 72.0), &RangeF::new(0.0, 72.0, 0.25, 2, RG_FREE), t("Linienstärke"));
     let dashes: alloc::vec::Vec<u32> = fm::DASHES.iter().map(|d| d.0).collect();
     let pics: alloc::vec::Vec<&str> = fm::DASHES.iter().map(|d| d.1).collect();
     choice_row(app, ui, ID + 0x34, t("Strichtyp"), "LinePattern", &dashes, &pics, t("Strichtyp"));
@@ -145,26 +146,7 @@ fn line(app: &mut Diagrammer, ui: &mut Ui) {
     choice_row(app, ui, ID + 0x38, t("Endpfeil"), "EndArrow", &ends, &names, t("Pfeile"));
     choice_row(app, ui, ID + 0x39, t("Endgröße"), "EndArrowSize", &[0, 1, 2, 3, 4, 5, 6], &sizes, t("Pfeile"));
     let (u, k) = if crate::edit_canvas::metric(app) { ("mm", 25.4) } else { ("in", 1.0) };
-    number_row(app, ui, ID + 0x3A, t("Abrundung"), "Rounding", (u, k), &RangeF::new(0.0, 1000.0, 0.5, 2, 0), t("Abrundung"));
-}
-
-fn shadow(app: &mut Diagrammer, ui: &mut Ui) {
-    heading(ui, t("Schatten"));
-    let was = fc::num(app, F::Cell("ShdwPattern")).unwrap_or(0.0) != 0.0;
-    let on = on_off(app, ui, ID + 0x50, "ShdwPattern", t("Kein Schatten"), t("Schatten außen"), t("Schatten"));
-    if on && !was {
-        // a soft shadow at first (the design's effect styles mostly have none): the simple
-        // kind, 60 % transparent, as one more step of the same undo history
-        fc::set(app, ui, t("Schatten"), &[(F::Cell("ShapeShdwType"), String::from("THEMEGUARD(1)")), (F::Cell("ShdwForegndTrans"), String::from("THEMEGUARD(60%)"))]);
-    }
-    if !on {
-        return;
-    }
-    color_row(app, ui, ID + 0x60, Target::Shadow, F::Cell("ShdwForegnd"));
-    trans_row(app, ui, ID + 0x52, "ShdwForegndTrans", t("Transparenz des Schattens"));
-    let (u, k) = if crate::edit_canvas::metric(app) { ("mm", 25.4) } else { ("in", 1.0) };
-    number_row(app, ui, ID + 0x53, t("Abstand X"), "ShapeShdwOffsetX", (u, k), &RangeF::new(-1000.0, 1000.0, 0.5, 2, 0), t("Schatten"));
-    number_row(app, ui, ID + 0x54, t("Abstand Y"), "ShapeShdwOffsetY", (u, k), &RangeF::new(-1000.0, 1000.0, 0.5, 2, 0), t("Schatten"));
+    number_row(app, ui, ID + 0x3A, t("Abrundung"), "Rounding", (u, k), &RangeF::new(0.0, 1000.0, 0.5, 2, RG_FREE), t("Abrundung"));
 }
 
 /// the pane
@@ -190,7 +172,8 @@ pub(crate) fn pane(app: &mut Diagrammer, ui: &mut Ui, id_pane: u32) {
         fill(app, ui);
         line(app, ui);
     } else if sel && app.format_tab == 1 {
-        shadow(app, ui);
+        // (JD22 format) presets, colour, transparency, size, blur, angle, distance, kind
+        crate::format_more::shadow_pane(app, ui);
     }
     // the parts that come later (P2, P3), disabled
     let later: &[&str] = match app.format_tab {

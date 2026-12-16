@@ -1,0 +1,68 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Zweiersofa (SH-192): wie das Sofa, zwei Sitzkissen.
+master: Loveseat
+name.de: Zweiersofa
+name.en: Loveseat
+name.es: Sofá de dos plazas
+name.it: Divano a due posti
+name.fr: Canapé deux places
+prompt.de: Zweisitzer-Sofa in Draufsicht, maßstäblich (150 x 90 cm).
+prompt.en: Two-seat sofa in top view, to scale (150 x 90 cm).
+prompt.es: Sofá de dos plazas en planta, a escala (150 x 90 cm).
+prompt.it: Divano a due posti in pianta, in scala (150 x 90 cm).
+prompt.fr: Canapé deux places vu de dessus, à l'échelle (150 x 90 cm).
+keywords.de: Zweiersofa, Zweisitzer, Sofa, Couch, Wohnzimmer, Möbel
+keywords.en: loveseat, two-seat sofa, sofa, couch, living room, furniture
+keywords.es: sofá de dos plazas, sofá, salón, mueble
+keywords.it: divano a due posti, divano, soggiorno, mobile
+keywords.fr: canapé deux places, canapé, salon, mobilier
+scale: 1:50
+
+[Shape]
+Width = 1500 mm
+Width.us = 59.05512 in
+Height = 900 mm
+Height.us = 35.43307 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Rückenlehne
+[Geometry]
+MoveTo  X = 0; Y = Height*0.75+User.J*0.5
+LineTo  X = Width; Y = Height*0.75+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.75+User.J*0.5
+
+# Armlehnen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.14-User.J*0.5; Y = 0
+LineTo  X = Width*0.14-User.J*0.5; Y = Height*0.75-User.J*0.5
+LineTo  X = 0; Y = Height*0.75-User.J*0.5
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.86+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.75-User.J*0.5
+LineTo  X = Width*0.86+User.J*0.5; Y = Height*0.75-User.J*0.5
+LineTo  X = Width*0.86+User.J*0.5; Y = 0
+
+# Sitzkissen
+[Geometry]
+MoveTo  X = Width*0.14+User.J*0.5; Y = 0
+LineTo  X = Width*0.5-User.J*0.5; Y = 0
+LineTo  X = Width*0.5-User.J*0.5; Y = Height*0.75-User.J*0.5
+LineTo  X = Width*0.14+User.J*0.5; Y = Height*0.75-User.J*0.5
+LineTo  X = Width*0.14+User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.5+User.J*0.5; Y = 0
+LineTo  X = Width*0.86-User.J*0.5; Y = 0
+LineTo  X = Width*0.86-User.J*0.5; Y = Height*0.75-User.J*0.5
+LineTo  X = Width*0.5+User.J*0.5; Y = Height*0.75-User.J*0.5
+LineTo  X = Width*0.5+User.J*0.5; Y = 0

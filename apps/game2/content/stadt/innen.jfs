@@ -1,0 +1,350 @@
+// Innenräume aus Modulen (Spiel 2, Welle 4c): ein Baukasten für die Räume der Stadt (Böden aus Dielen oder Platten,
+// Decken mit Balken, Täfelung, Innentüren, Treppen, Lampen, Möbel: Tische, Stühle, Bänke, Theke, Regale, Fässer, ein
+// Kachelofen, Wanduhr) und mit ihm drei Räume hinter ihren Türen: die Halle des Rathauses, die Gaststube des Gasthauses
+// „Zum Goldenen Hirsch“ und die Offizin der Apotheke am Markt.  (Die Werkstatt des Großonkels richtet Welle 4a ein.)
+//
+// Ein Raum ist ein Quader {x0, x1, z0, z1, y0, y1} im Bezug seines Hauses (vorn z = 0, die Tür in der Wand bei z1, der
+// Boden bei y0, die Decke bei y1).  Jede Funktion gibt Teile in diesem Bezug.  Was steht, steht auf dem Boden, was hängt,
+// hängt an der Decke, die Täfelung liegt an den Wänden (die Passung prüft es).
+//
+//   raum_haus(teile, pl, art)   ein Haus der Grammatik mit einem Raum im Erdgeschoss (der Körper ausgeschnitten, das
+//                               Dunkel hinter Fenstern und Türen entfernt) und seiner Einrichtung: art "gaststube", "laden"
+//   halle(r)                    die Halle des Rathauses in ihrem Raum r
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let laden = import("../stilprobe/ladenhaus_bau.jfs")
+let zf = import("zufall.jfs")
+
+let MOEBEL = ["innen tisch", "innen stuhl", "innen bank", "innen theke", "innen regal", "innen fass", "innen ofen", "innen treppe", "innen pfosten",
+              "innen lampe", "innen ware", "innen schrank", "innen tafel"]
+model.allow(["innen *"], ["innen *"])
+// Möbel stehen auf dem Boden, die Täfelung und Regale stehen an den Wänden, Lampen und Pfosten hängen an der Decke, die
+// Balken der Decke liegen in ihr: in jeder Art von Mauer und Boden 2 cm tief
+model.allow(["innen *"], ["erdgeschoss", "geschoss", "rathaus *", "sockel", "boden", "rathaus boden"], 0.021)
+model.allow(["innen dielen", "innen decke", "innen balken"], ["erdgeschoss", "rathaus *", "gewaende", "zarge"], 0.05)
+model.allow(["uhr *"], ["innen *", "erdgeschoss"], 0.01)
+// die Sitze der Bänke ruhen bis an ihre Enden auf den Wangen, die Pfosten tragen ihre Sattelhölzer, die Beine der Stühle
+// ihre Lehnen, die Platte der Theke liegt bündig auf ihr: keine Stäbe vor etwas
+model.exempt(["innen bank", "innen pfosten", "innen stuhl", "innen theke"], "free_end")
+
+/// ein Boden aus Dielen über dem Raum, 3 cm stark, die Oberseite bei y
+fn dielen(r, y) {
+  return [ht.teil(ht.kiste(r.x0, y - 0.03, r.z0, r.x1, y, r.z1).uv(1), "dielen", "innen dielen")]
+}
+
+/// eine Decke: Putz unter der Decke des Raums und Balken quer, alle 0,9 m
+fn decke(r) {
+  let t = [ht.teil(ht.kiste(r.x0, r.y1 - 0.02, r.z0, r.x1, r.y1, r.z1).uv(1), "putz_hell", "innen decke")]
+  let b = []
+  let n = int(math.max(2, math.floor((r.z1 - r.z0) / 0.9)))
+  for k in 1..n {
+    let z = r.z0 + (r.z1 - r.z0) * k / n
+    b.push(ht.kiste(r.x0, r.y1 - 0.2, z - 0.08, r.x1, r.y1 - 0.02, z + 0.08))
+  }
+  t.push(ht.teil(geom.merge(b).uv(1), "eiche_dunkel", "innen balken"))
+  return t
+}
+
+/// Täfelung an den Wänden des Raums bis h hoch: Bretter, oben eine Leiste; frei: [{seite: "vorn" | "hinten" | "links" |
+/// "rechts", a, b}] Stücke ohne Täfelung (Türen, Fenster: von a bis b entlang der Wand)
+fn taefelung(r, h, frei = []) {
+  let st = []
+  let wand = fn(seite, a0, a1) {
+    // die Stücke der Wand ohne die freien
+    let stuecke = [[a0, a1]]
+    for f in frei {
+      if f.seite == seite {
+        let neu = []
+        for s in stuecke {
+          if f.b <= s[0] || f.a >= s[1] {
+            neu.push(s)
+          } else {
+            if f.a > s[0] + 0.05 { neu.push([s[0], f.a]) }
+            if f.b < s[1] - 0.05 { neu.push([f.b, s[1]]) }
+          }
+        }
+        stuecke = neu
+      }
+    }
+    for s in stuecke {
+      if seite == "vorn" { st.push(ht.kiste(s[0], r.y0, r.z1 - 0.03, s[1], r.y0 + h, r.z1)) }
+      if seite == "hinten" { st.push(ht.kiste(s[0], r.y0, r.z0, s[1], r.y0 + h, r.z0 + 0.03)) }
+      if seite == "links" { st.push(ht.kiste(r.x0, r.y0, s[0], r.x0 + 0.03, r.y0 + h, s[1])) }
+      if seite == "rechts" { st.push(ht.kiste(r.x1 - 0.03, r.y0, s[0], r.x1, r.y0 + h, s[1])) }
+    }
+  }
+  wand("vorn", r.x0 + 0.03, r.x1 - 0.03)
+  wand("hinten", r.x0 + 0.03, r.x1 - 0.03)
+  wand("links", r.z0, r.z1)
+  wand("rechts", r.z0, r.z1)
+  return [ht.teil(geom.merge(st).uv(1), "laden_braun", "innen taefelung")]
+}
+
+/// Putz auf den Wänden hinten und an den Seiten über der Täfelung (y_von) bis zur Decke: für Räume in Mauern aus Quadern
+fn wandputz(r, y_von) {
+  let p = [ht.kiste(r.x0 + 0.02, y_von, r.z0, r.x1 - 0.02, r.y1, r.z0 + 0.02)]
+  p.push(ht.kiste(r.x0, y_von, r.z0, r.x0 + 0.02, r.y1, r.z1))
+  p.push(ht.kiste(r.x1 - 0.02, y_von, r.z0, r.x1, r.y1, r.z1))
+  return [ht.teil(geom.merge(p).uv(1), "putz_hell", "innen putz")]
+}
+
+/// ein Tisch w x d, h hoch, die Mitte bei (x, z)
+fn tisch(x, z, w, d, h, y0) {
+  let t = [ht.kiste(x - w / 2, y0 + h - 0.05, z - d / 2, x + w / 2, y0 + h, z + d / 2).bevel(0.01, 1)]
+  for sx in [-1, 1] {
+    for sz in [-1, 1] {
+      // (die Beine bündig an den Ecken: die Platte liegt bis an ihre Enden auf)
+      t.push(ht.kiste(x + sx * (w / 2 - 0.04) - 0.04, y0, z + sz * (d / 2 - 0.04) - 0.04, x + sx * (w / 2 - 0.04) + 0.04, y0 + h - 0.04, z + sz * (d / 2 - 0.04) + 0.04))
+    }
+  }
+  t.push(ht.kiste(x - w / 2 + 0.1, y0 + h - 0.15, z - 0.03, x + w / 2 - 0.1, y0 + h - 0.05, z + 0.03))
+  return [ht.teil(geom.merge(t).uv(1), "eiche", "innen tisch")]
+}
+
+/// ein Stuhl, die Sitzfläche bei (x, z), die Lehne nach -dir (dir: 1 die Lehne hinten -z, -1 vorn)
+fn stuhl(x, z, y0, dir) {
+  let t = [ht.kiste(x - 0.21, y0 + 0.43, z - 0.2, x + 0.21, y0 + 0.47, z + 0.2)]
+  // die vorderen Beine bis unter den Sitz, die hinteren durch ihn bis oben: sie tragen die Lehne
+  let zl = z - dir * 0.18
+  for sx in [-1, 1] {
+    t.push(ht.kiste(x + sx * 0.17 - 0.02, y0, z + dir * 0.16 - 0.02, x + sx * 0.17 + 0.02, y0 + 0.44, z + dir * 0.16 + 0.02))
+    t.push(ht.kiste(x + sx * 0.17 - 0.02, y0, zl - 0.02, x + sx * 0.17 + 0.02, y0 + 0.92, zl + 0.02))
+  }
+  t.push(ht.kiste(x - 0.19, y0 + 0.75, zl - 0.02, x + 0.19, y0 + 0.9, zl + 0.02))
+  return [ht.teil(geom.merge(t).uv(1), "eiche", "innen stuhl")]
+}
+
+/// eine Bank l lang entlang x, die Mitte bei (x, z)
+fn bank(x, z, l, y0) {
+  let t = [ht.kiste(x - l / 2, y0 + 0.42, z - 0.17, x + l / 2, y0 + 0.47, z + 0.17)]
+  for sx in [-1, 1] {
+    t.push(ht.kiste(x + sx * (l / 2 - 0.03) - 0.03, y0, z - 0.15, x + sx * (l / 2 - 0.03) + 0.03, y0 + 0.43, z + 0.15))
+  }
+  return [ht.teil(geom.merge(t).uv(1), "eiche", "innen bank")]
+}
+
+/// eine Theke von x0 bis x1, ihre Vorderseite bei z (zur Tür hin, +z), 0,6 m tief, 1,05 m hoch
+fn theke(x0, x1, z, y0) {
+  let t = [ht.teil(ht.kiste(x0, y0, z - 0.55, x1, y0 + 1.0, z).uv(1), "laden_braun", "innen theke")]
+  t.push(ht.teil(ht.kiste(x0, y0 + 0.99, z - 0.6, x1, y0 + 1.05, z + 0.04).bevel(0.01, 1).uv(1), "eiche_dunkel", "innen theke"))
+  // Füllungen vorn
+  let f = []
+  let n = int(math.max(1, math.floor((x1 - x0) / 0.8)))
+  for k in 0..n {
+    let a = x0 + (x1 - x0) * k / n + 0.08
+    let b = x0 + (x1 - x0) * (k + 1) / n - 0.08
+    f.push(ht.kiste(a, y0 + 0.15, z, b, y0 + 0.85, z + 0.015))
+  }
+  t.push(ht.teil(geom.merge(f).uv(1), "eiche_dunkel", "innen theke"))
+  return t
+}
+
+/// ein Regal von x0 bis x1 an der Wand bei z (es steht vor ihr, nach +z), h hoch, mit Fächern und Waren (ware: "flasche",
+/// "dose", "kiste")
+fn regal(x0, x1, z, y0, h, ware, samen) {
+  let t = []
+  let k = [ht.kiste(x0, y0, z, x0 + 0.04, y0 + h, z + 0.38), ht.kiste(x1 - 0.04, y0, z, x1, y0 + h, z + 0.38), ht.kiste(x0, y0, z, x1, y0 + h, z + 0.02)]
+  let n = int(math.max(3, math.floor(h / 0.42)))
+  for q in 0..(n + 1) {
+    let y = y0 + 0.08 + (h - 0.12) * q / n
+    k.push(ht.kiste(x0 + 0.04, y, z + 0.02, x1 - 0.04, y + 0.03, z + 0.38))
+  }
+  t.push(ht.teil(geom.merge(k).uv(1), "eiche", "innen regal"))
+  let r = zf.neu(samen)
+  let w = []
+  for q in 0..n {
+    let y = y0 + 0.08 + (h - 0.12) * q / n + 0.03
+    let x = x0 + 0.1
+    while x < x1 - 0.14 {
+      if zf.ja(r, 0.8) {
+        if ware == "flasche" {
+          w.push(geom.cylinder(0.035, 0.2, 10).move(x, y, z + 0.2))
+          w.push(geom.cylinder(0.012, 0.06, 8).move(x, y + 0.2, z + 0.2))
+        } else {
+          w.push(ht.kiste(x - 0.04, y, z + 0.1, x + 0.04, y + 0.16, z + 0.3))
+        }
+      }
+      x += 0.12
+    }
+  }
+  if len(w) > 0 { t.push(ht.teil(geom.merge(w).uv(0.3), ware == "flasche" ? "flasche" : "dose", "innen ware")) }
+  return t
+}
+
+/// eine Lampe, die an der Decke bei (x, z) hängt: Stange, Schirm, Glocke aus Glas
+fn lampe(x, z, y1) {
+  let t = [ht.teil(geom.cylinder(0.01, 0.9, 8).move(x, y1 - 0.88, z), "messing", "innen lampe")]
+  t.push(ht.teil(geom.cone(0.25, 0.14, 20, 0.05).move(x, y1 - 0.98, z), "messing", "innen lampe"))
+  t.push(ht.teil(geom.sphere(0.09, 14).move(x, y1 - 1.12, z), "laternenglas", "innen lampe glas"))
+  return t
+}
+
+/// ein Fass liegend auf einem Bock, längs x, die Mitte bei (x, z)
+fn fass(x, z, y0) {
+  let prof = [[0, -0.45], [0.26, -0.45], [0.31, -0.2], [0.33, 0.0], [0.31, 0.2], [0.26, 0.45], [0, 0.45]]
+  let f = geom.lathe([[p[0], p[1] + 0.45] for p in prof], 20, 40).move(0, -0.45, 0).rotate_z(90).move(x, y0 + 0.62, z)
+  let t = [ht.teil(f.uv(0.5), "eiche_hell", "innen fass")]
+  // der Bock: zwei Hölzer, auf denen das Fass liegt (1 cm in ihm)
+  let bock = [ht.kiste(x - 0.34, y0, z - 0.3, x - 0.26, y0 + 0.38, z + 0.3), ht.kiste(x + 0.26, y0, z - 0.3, x + 0.34, y0 + 0.38, z + 0.3)]
+  t.push(ht.teil(geom.merge(bock).uv(1), "eiche_dunkel", "innen fass"))
+  return t
+}
+
+/// ein Kachelofen in einer Ecke, die Mitte bei (x, z): Sockel, Kasten aus grünen Kacheln, Gesims, ein Aufsatz
+fn ofen(x, z, y0) {
+  let t = [ht.teil(ht.kiste(x - 0.55, y0, z - 0.45, x + 0.55, y0 + 0.15, z + 0.45).uv(1), "granit", "innen ofen")]
+  t.push(ht.teil(ht.kiste(x - 0.5, y0 + 0.15, z - 0.4, x + 0.5, y0 + 1.2, z + 0.4).uv(0.4), "laden_gruen", "innen ofen"))
+  t.push(ht.teil(ht.kiste(x - 0.56, y0 + 1.2, z - 0.46, x + 0.56, y0 + 1.3, z + 0.46).bevel(0.02, 1).uv(1), "granit", "innen ofen"))
+  t.push(ht.teil(ht.kiste(x - 0.38, y0 + 1.3, z - 0.3, x + 0.38, y0 + 1.85, z + 0.3).uv(0.4), "laden_gruen", "innen ofen"))
+  return t
+}
+
+/// ein Schrank mit Schubladen (die Apotheke) von x0 bis x1 an der Wand bei z, 0,5 m tief
+fn schrank(x0, x1, z, y0, h) {
+  let t = [ht.teil(ht.kiste(x0, y0, z, x1, y0 + h, z + 0.5).uv(1), "eiche_dunkel", "innen schrank")]
+  let k = []
+  let nx = int(math.max(2, math.floor((x1 - x0) / 0.3)))
+  let ny = int(math.max(2, math.floor(h / 0.22)))
+  for i in 0..nx {
+    for j in 0..ny {
+      let a = x0 + (x1 - x0) * i / nx + 0.02
+      let b = x0 + (x1 - x0) * (i + 1) / nx - 0.02
+      let c = y0 + h * j / ny + 0.02
+      let d = y0 + h * (j + 1) / ny - 0.02
+      k.push(ht.kiste(a, c, z + 0.5, b, d, z + 0.515))
+      k.push(ht.kiste((a + b) / 2 - 0.03, (c + d) / 2 - 0.01, z + 0.515, (a + b) / 2 + 0.03, (c + d) / 2 + 0.01, z + 0.53))
+    }
+  }
+  t.push(ht.teil(geom.merge(k).uv(1), "eiche", "innen schrank"))
+  return t
+}
+
+// ---------------------------------------------------------------- die Räume
+
+/// der Raum im Erdgeschoss eines Hauses der Grammatik: von der Front (hinter den Nischen der Fenster) bis vor die
+/// Rückwand, zwischen den Seitenwänden, vom Sockel (er liegt unter dem ganzen Haus, 12 cm über der Schwelle: hinter
+/// dem Flur der Tür eine Stufe in den Raum) bis unter die Decke des Erdgeschosses
+fn raum_von(pl) {
+  let y0 = math.max(pl.s + 0.12, 0.35)
+  return {x0: 0.45, x1: pl.W - 0.45, z0: -pl.D + 0.45, z1: -0.5, y0: y0, y1: pl.s + pl.h0 - 0.45}
+}
+
+/// Ein Haus der Grammatik (seine Teile, sein Plan) mit einem Raum im Erdgeschoss: der Körper ausgeschnitten, das Dunkel
+/// hinter Fenstern und Türen im Raum entfernt, die Einrichtung der Art ("gaststube", "offizin") dazu.  Teile
+fn raum_haus(teile, pl, art) {
+  let r = raum_von(pl)
+  let box = ht.kiste(r.x0, r.y0, r.z0, r.x1, r.y1, r.z1 + 0.001)
+  let out = []
+  for q in teile {
+    let b = q.m.bounds()
+    if q.name == "erdgeschoss" {
+      out.push(ht.teil(geom.difference(q.m, box), q.mat, q.name))
+    } else if q.name == "raum" && b.min.z >= r.z0 - 0.6 && b.max.z <= r.z1 + 0.02 && b.min.x >= r.x0 - 0.6 && b.max.x <= r.x1 + 0.6 && b.min.y < r.y1 {
+      // (das Dunkel hinter einem Fenster oder einer Tür: dahinter liegt jetzt der Raum)
+    } else {
+      out.push(q)
+    }
+  }
+  for q in dielen(r, r.y0 + 0.03) { out.push(q) }
+  for q in decke(r) { out.push(q) }
+  let fl = {x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, y0: r.y0 + 0.03, y1: r.y1}
+  // die Wände innen verputzt (über der Täfelung der Gaststube)
+  for q in wandputz(fl, art == "gaststube" ? fl.y0 + 1.1 : fl.y0) { out.push(q) }
+  if art == "gaststube" {
+    for q in gaststube(fl, pl) { out.push(q) }
+  } else if art == "offizin" {
+    for q in offizin(fl, pl) { out.push(q) }
+  } else {
+    for q in offizin(fl, pl) { out.push(q) }
+  }
+  return out
+}
+
+/// Die Gaststube: die Schanktheke an der Rückwand mit Fässern dahinter, zwei Tische mit Stühlen, eine Bank an der Wand,
+/// der Kachelofen in der Ecke, Lampen, Täfelung
+fn gaststube(r, pl) {
+  let t = []
+  let w = r.x1 - r.x0
+  let d = r.z1 - r.z0
+  for q in taefelung(r, 1.1, [{seite: "vorn", a: r.x0, b: r.x1}]) { t.push(q) }
+  // die Theke quer vor der Rückwand, 1,2 m davor; dahinter zwei Fässer
+  for q in theke(r.x0 + 0.6, r.x1 - 1.4, r.z0 + 1.6, r.y0) { t.push(q) }
+  for q in fass(r.x0 + 1.2, r.z0 + 0.55, r.y0) { t.push(q) }
+  if w > 3.6 { for q in fass(r.x0 + 2.2, r.z0 + 0.55, r.y0) { t.push(q) } }
+  // ein Tisch mit vier Stühlen in der Mitte zur Tür hin, eine Bank an der Seite
+  let tz = r.z0 + 1.6 + 1.3
+  if tz + 0.8 < r.z1 - 0.9 {
+    for q in tisch(r.x0 + w * 0.45, tz + 0.4, 1.2, 0.8, 0.76, r.y0) { t.push(q) }
+    for q in stuhl(r.x0 + w * 0.45 - 0.35, tz + 0.4 - 0.65, r.y0, 1) { t.push(q) }
+    for q in stuhl(r.x0 + w * 0.45 + 0.35, tz + 0.4 - 0.65, r.y0, 1) { t.push(q) }
+    for q in stuhl(r.x0 + w * 0.45 - 0.35, tz + 0.4 + 0.65, r.y0, -1) { t.push(q) }
+  }
+  for q in ofen(r.x1 - 0.6, r.z0 + 0.55, r.y0) { t.push(q) }
+  for q in lampe(r.x0 + w * 0.45, tz + 0.4, r.y1) { t.push(q) }
+  for q in lampe(r.x0 + w * 0.4, r.z0 + 1.3, r.y1) { t.push(q) }
+  return t
+}
+
+/// Die Offizin der Apotheke: der Ladentisch quer durch den Raum, dahinter Regale mit Flaschen an der Rückwand und ein
+/// Schrank mit Schubladen an der Seite, eine Lampe
+fn offizin(r, pl) {
+  let t = []
+  let w = r.x1 - r.x0
+  for q in theke(r.x0 + 0.5, r.x1 - 0.9, r.z0 + 2.4, r.y0) { t.push(q) }
+  for q in regal(r.x0 + 0.1, r.x1 - 0.1, r.z0, r.y0, math.min(2.3, r.y1 - r.y0 - 0.25), "flasche", pl.samen) { t.push(q) }
+  // der Schrank an der linken Wand, nach +x offen: im Bezug des Schranks (nach +z) gedreht
+  let L = math.min(1.2, r.z1 - r.z0 - 3.2)
+  if L > 0.6 {
+    for q in schrank(0.0, L, 0.0, r.y0, 1.2) { t.push(ht.teil(q.m.rotate_y(90).move(r.x0, 0, r.z0 + 2.9 + L), q.mat, q.name)) }
+  }
+  for q in lampe(r.x0 + w / 2, r.z0 + 2.0, r.y1) { t.push(q) }
+  for q in lampe(r.x0 + w / 2, r.z1 - 1.2, r.y1) { t.push(q) }
+  return t
+}
+
+/// Eine Treppe w breit, die von (x, y0, z) über die Länge l nach -z auf die Höhe h steigt, mit einem Handlauf an der
+/// Seite +x (für Räume mit einem Obergeschoss; die Halle des Rathauses braucht keine)
+fn treppe(x, y0, z, w, h, l) {
+  let n = int(math.ceil(h / 0.18))
+  let st = []
+  for k in 0..n {
+    st.push(ht.kiste(x - w / 2, y0, z - l * (k + 1) / n, x + w / 2, y0 + h * (k + 1) / n, z - l * k / n))
+  }
+  let t = [ht.teil(geom.merge(st).uv(1), "eiche", "innen treppe")]
+  t.push(ht.teil(geom.sweep(profile.circle(0.025, 8), [[x + w / 2 - 0.05, y0 + 0.95, z], [x + w / 2 - 0.05, y0 + h + 0.95, z - l]], false, 0), "eiche_dunkel", "innen treppe"))
+  return t
+}
+
+/// Die Halle des Rathauses in ihrem Raum r (Bezug des Rathauses): Täfelung, eine Decke mit Balken, zwei Pfosten mit
+/// Sattelhölzern unter einem Unterzug, ein langer Tisch mit Bänken, Bänke an den Wänden, zwei Lampen, eine Uhr an der
+/// Rückwand, ein Kachelofen
+fn halle(r) {
+  let t = []
+  let w = r.x1 - r.x0
+  let d = r.z1 - r.z0
+  let tw = 2.4
+  for q in taefelung(r, 1.3, [{seite: "vorn", a: (r.x0 + r.x1) / 2 - tw / 2 - 0.2, b: (r.x0 + r.x1) / 2 + tw / 2 + 0.2}]) { t.push(q) }
+  for q in wandputz(r, r.y0 + 1.3) { t.push(q) }
+  for q in decke(r) { t.push(q) }
+  // der Unterzug längs der Halle, zwei Pfosten mit Sattelhölzern
+  let zm = (r.z0 + r.z1) / 2
+  t.push(ht.teil(ht.kiste(r.x0, r.y1 - 0.42, zm - 0.15, r.x1, r.y1 - 0.2, zm + 0.15).uv(1), "eiche_dunkel", "innen pfosten"))
+  for x in [r.x0 + w / 3, r.x0 + 2 * w / 3] {
+    t.push(ht.teil(ht.kiste(x - 0.14, r.y0, zm - 0.14, x + 0.14, r.y1 - 0.6, zm + 0.14).uv(1), "eiche_dunkel", "innen pfosten"))
+    t.push(ht.teil(ht.kiste(x - 0.7, r.y1 - 0.62, zm - 0.13, x + 0.7, r.y1 - 0.42, zm + 0.13).uv(1), "eiche_dunkel", "innen pfosten"))
+  }
+  // der lange Tisch hinter den Pfosten, Bänke zu beiden Seiten
+  let tz = r.z0 + d * 0.3
+  for q in tisch(r.x0 + w / 2, tz, w * 0.45, 0.9, 0.76, r.y0) { t.push(q) }
+  for q in bank(r.x0 + w / 2, tz - 0.75, w * 0.42, r.y0) { t.push(q) }
+  for q in bank(r.x0 + w / 2, tz + 0.75, w * 0.42, r.y0) { t.push(q) }
+  // Bänke an der Rückwand neben dem Ofen
+  for q in bank(r.x0 + w * 0.25, r.z0 + 0.3, 2.4, r.y0) { t.push(q) }
+  for q in ofen(r.x1 - 0.7, r.z0 + 0.6, r.y0) { t.push(q) }
+  // die Uhr an der Rückwand (ihr Gehäuse 5 mm im Putz)
+  for q in laden.uhr(0.6, "messing", false) { t.push(ht.teil(q.m.move(r.x0 + w / 2, r.y0 + 2.6, r.z0 + 0.6 * 0.14 + 0.015), q.mat, q.name)) }
+  for x in [r.x0 + w / 3, r.x0 + 2 * w / 3] {
+    for q in lampe(x, tz, r.y1) { t.push(q) }
+  }
+  return t
+}

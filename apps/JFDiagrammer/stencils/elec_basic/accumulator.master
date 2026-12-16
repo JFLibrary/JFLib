@@ -1,0 +1,133 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Akkumulator, galvanische Zelle (IEC 60617 06-15-01): lange dünne Platte (positiv), kurze dicke
+# Platte (negativ, im Teil Ink).  Polarität (Pluszeichen) im Kontextmenü.
+master: Accumulator
+name.de: Akkumulator
+name.en: Accumulator
+name.es: Acumulador
+name.it: Accumulatore
+name.fr: Accumulateur
+prompt.de: Galvanische Zelle (Akkumulator) nach IEC 60617: lange Platte positiv, kurze dicke Platte negativ. Varianten im Kontextmenü.
+prompt.en: Galvanic cell (accumulator) to IEC 60617: long plate positive, short thick plate negative. Variants in the context menu.
+prompt.es: Célula galvánica (acumulador) según IEC 60617: placa larga positiva, placa corta y gruesa negativa. Variantes en el menú contextual.
+prompt.it: Cella galvanica (accumulatore) secondo IEC 60617: armatura lunga positiva, corta e spessa negativa. Varianti nel menu contestuale.
+prompt.fr: Élément galvanique (accumulateur) selon la CEI 60617 : plaque longue positive, plaque courte et épaisse négative. Variantes dans le menu contextuel.
+keywords.de: Akkumulator, Akku, Zelle, Batterie, galvanisches Element, Primärzelle, IEC 60617
+keywords.en: accumulator, cell, battery, galvanic cell, primary cell, secondary cell, IEC 60617
+keywords.es: acumulador, célula, pila, batería, elemento galvánico, IEC 60617
+keywords.it: accumulatore, cella, pila, batteria, elemento galvanico, IEC 60617
+keywords.fr: accumulateur, élément, pile, batterie, élément galvanique, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Polarity:  Value = IF(Prop.Polarity,1,0)
+
+[Property]
+Polarity:  Type = 3
+        Label.de = "Polarität"
+        Label.en = "Polarity"
+        Label.es = "Polaridad"
+        Label.it = "Polarità"
+        Label.fr = "Polarité"
+        Prompt.de = "Pluszeichen am positiven Pol"
+        Prompt.en = "Plus sign at the positive pole"
+        Prompt.es = "Signo más en el polo positivo"
+        Prompt.it = "Segno più sul polo positivo"
+        Prompt.fr = "Signe plus au pôle positif"
+        Value = FALSE
+
+[Actions]
+Polarity:  Action = SETF(GETREF(Prop.Polarity),NOT(Prop.Polarity))
+        Checked = User.Polarity=1
+        Menu.de = "Polarität anzeigen"
+        Menu.en = "Show polarity"
+        Menu.es = "Mostrar polaridad"
+        Menu.it = "Mostra polarità"
+        Menu.fr = "Afficher la polarité"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.45; Y = Height*0.5
+MoveTo  X = Width*0.45; Y = Height*0.1
+LineTo  X = Width*0.45; Y = Height*0.9
+MoveTo  X = Width*0.57; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Polarity=1)
+NoFill = TRUE
+MoveTo  X = Width*0.28; Y = Height*0.8
+LineTo  X = Width*0.37; Y = Height*0.8
+MoveTo  X = Width*0.325; Y = Height*0.71
+LineTo  X = Width*0.325; Y = Height*0.89
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.53; Y = Height*0.3
+LineTo  X = Width*0.57; Y = Height*0.3
+LineTo  X = Width*0.57; Y = Height*0.7
+LineTo  X = Width*0.53; Y = Height*0.7
+LineTo  X = Width*0.53; Y = Height*0.3

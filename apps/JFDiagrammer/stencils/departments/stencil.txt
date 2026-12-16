@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Abteilungen (SH-009, JD27): Symbole für Unternehmensbereiche, eigene Grafik im Stil des Symbolsatzes.
+stencil: Departments
+file: departments
+name.de: Abteilungen
+name.en: Departments
+name.es: Departamentos
+name.it: Reparti
+name.fr: Services
+category: flowchart
+masters: accounting, accounts_payable, accounts_receivable, audit, bank, executive_board, cafeteria, print_shop, customer_service, data_center, department, design, engineering, facilities, finance, headquarters, human_resources, it_services, international, inventory, legal, mail_room, management, manufacturing, marketing, fleet, operations, packaging, payroll, public_relations, purchasing, quality_assurance, receiving, reception, research_development, sales, security, shipping, branch_office, suppliers, telecommunications, treasury, warehouse

@@ -1,0 +1,102 @@
+# Zusammengesetzter Zustand: ein Container mit gerundeten Ecken, der Name im Kopf über einer Linie;
+# nimmt Zustände auf und wächst mit.  Eine Gruppe (Teile, JD26): die Gruppe zeichnet den Kasten und
+# trägt den Namen, das Teil „HeadLine“ ist die Linie unter dem Kopf (Verbinder-Liste, in Kontrast weiß
+# wie die Kopflinie der Klasse; mit der Linie des Kastens verschwände sie in Designs ohne
+# Shape-Linien).  DisplayMode 1: die Gruppe zeichnet hinter ihren Teilen, sonst verdeckte ihre Fläche
+# die Linie.
+master: Composite state
+name.de: Zusammengesetzter Zustand
+name.en: Composite state
+name.es: Estado compuesto
+name.it: Stato composito
+name.fr: État composite
+prompt.de: Zustand mit Unterzuständen: legen Sie Zustände hinein, er wächst mit.
+prompt.en: State with substates: drop states into it and it grows with them.
+prompt.es: Estado con subestados: coloque estados dentro y crece con ellos.
+prompt.it: Stato con sottostati: rilascia gli stati al suo interno e cresce con essi.
+prompt.fr: État avec des sous-états : déposez-y des états, il s'agrandit avec eux.
+keywords.de: zusammengesetzter Zustand, Unterzustand, Container, Zustandsautomat, UML
+keywords.en: composite state, substate, container, state machine, UML
+keywords.es: estado compuesto, subestado, contenedor, máquina de estados, UML
+keywords.it: stato composito, sottostato, contenitore, macchina a stati, UML
+keywords.fr: état composite, sous-état, conteneur, machine à états, UML
+text.de: Zusammengesetzter Zustand
+text.en: Composite state
+text.es: Estado compuesto
+text.it: Stato composito
+text.fr: État composite
+
+[Shape]
+Width = 80 mm
+Width.us = 3 in
+Height = 60 mm
+Height.us = 2.25 in
+DisplayMode = 1
+TxtWidth = Width
+TxtHeight = User.JFD_HeadingSize
+TxtPinX = Width*0.5
+TxtPinY = Height-User.JFD_HeadingSize*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "UML;CompositeState"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = GUARD(MAX(8 mm,TEXTHEIGHT(TheText,Width)))
+                                  Value.us = GUARD(MAX(0.3 in,TEXTHEIGHT(TheText,Width)))
+R:                                Value = MIN(6 mm,Width*0.2,Height*0.2)
+                                  Value.us = MIN(0.25 in,Width*0.2,Height*0.2)
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo   X = Width; Y = User.R; A = User.R*0.29289322
+LineTo  X = Width; Y = Height-User.R
+ArcTo   X = Width-User.R; Y = Height; A = User.R*0.29289322
+LineTo  X = User.R; Y = Height
+ArcTo   X = 0; Y = Height-User.R; A = User.R*0.29289322
+LineTo  X = 0; Y = User.R
+ArcTo   X = Geometry1.X1; Y = Geometry1.Y1; A = User.R*0.29289322
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+
+[Part HeadLine]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+# die Linie unter dem Kopf
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0

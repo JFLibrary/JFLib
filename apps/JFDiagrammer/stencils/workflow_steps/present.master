@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Präsentieren (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (present.svg)
+master: Present
+name.de: Präsentieren
+name.en: Present
+name.es: Presentar
+name.it: Presentare
+name.fr: Présenter
+prompt.de: Jemand stellt anderen etwas vor.
+prompt.en: Someone presents something to others.
+prompt.es: Alguien presenta algo a otras personas.
+prompt.it: Qualcuno presenta qualcosa ad altri.
+prompt.fr: Quelqu'un présente quelque chose à d'autres personnes.
+keywords.de: präsentieren, Präsentation, Vortrag, vorstellen, Tafel, Diagramm
+keywords.en: present, presentation, talk, board, chart
+keywords.es: presentar, presentación, exposición, pizarra, gráfico
+keywords.it: presentare, presentazione, relazione, lavagna, grafico
+keywords.fr: présenter, présentation, exposé, tableau, graphique
+text.de: Präsentieren
+text.en: Present
+text.es: Presentar
+text.it: Presentare
+text.fr: Présenter
+line_style: Connector
+svg: present.svg
+include: ../workflow_common/icon.inc

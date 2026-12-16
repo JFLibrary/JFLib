@@ -1,0 +1,39 @@
+#!args apps/JFDiagrammer/tests/plan_page.vsdx --no-system-fonts
+# JFDiagrammer, JD31: walls, doors and dimensions (SH-213, SH-268) -- plan_page.vsdx is an empty A3
+# page at 1:50 (diagramiotest --write-jd31-gegenprobe); Weitere Shapes › Pläne und Grundrisse ›
+# Wände, Türen und Fenster; a door dropped a little beside a wall goes into it (on its axis, its
+# width kept); a dimension glued to the wall's ends shows 3000 (mm at 1:50); moving the wall moves
+# the door and the dimension along; the door dragged off the wall comes loose and keeps its width
+click button:"Weitere Shapes"
+click "Pläne und Grundrisse"
+click "Wände, Türen und Fenster"
+drag button:"Wand" 400,400
+a11y expect announced "„Wand“ abgelegt"
+expect listitem:"Wand" rect 342 396 116 8
+# 5 px (some 150 mm) below the wall's axis: the door goes onto the axis
+drag button:"Tür" 395,405
+a11y expect announced "„Tür“ abgelegt"
+expect listitem:"Tür" rect 379 364 32 40
+expect button:"Länge: 885 mm  Winkel: 0°" exists
+# the dimension is far down the list
+wheel 116,600 -360
+wait 400
+drag button:"Steuerung: Bemaßung" 400,500
+expect listitem:"1030" exists
+# its begin and end onto the ends of the wall's axis
+drag 384,509 348,400
+drag 416,491 452,400
+expect listitem:"3000" rect 347 386 106 14
+expect button:"Länge: 3000 mm  Winkel: 0°" exists
+shot build/JFDiagrammer-plans-walls.png
+# the wall by its right part: the door and the dimension come along
+drag 440,400 440,450
+expect listitem:"Wand" rect 334 437 116 9
+expect listitem:"Tür" rect 371 406 32 40
+expect listitem:"3000" rect 339 427 106 15
+# the door off the wall: it comes loose, keeps its width; wall and dimension stay
+drag 387,441 387,560
+expect listitem:"Tür" rect 374 530 32 40
+expect button:"Länge: 885 mm  Winkel: 0°" exists
+expect listitem:"Wand" rect 334 437 116 9
+expect listitem:"3000" rect 339 427 106 15

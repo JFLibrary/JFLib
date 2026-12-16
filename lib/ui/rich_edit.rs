@@ -12,7 +12,11 @@
 //        RT_OPEN_LINKS: the editor opens an activated http, https or mailto link with open_url
 //        itself (other links only reach the app); RT_TAB: Tab
 //        outside a list inserts a tab (else Tab moves the focus on); RT_PLAIN_PASTE: paste
-//        only text.
+//        only text; (JD20) RT_SPELL: misspelled words get a red wavy line, each run checked in
+//        its language (Fmt::lang, "" the UI's spell_language), the menu key or a right click on
+//        one offers suggestions, "Zum Wörterbuch hinzufügen", "Ignorieren" (edit_spell.rs; the
+//        word being typed is marked once the caret leaves it; spell_errors(id) gives the marks
+//        as byte ranges into doc.text()).
 //   ui.richtext_toolbar(id, editor, &mut doc, RTB_*) -> EV_ACT when it changed doc
 //        undo / redo, paragraph style, font family (registered families: font_register),
 //        size, bold / italic / underline / strike, text and highlight colour, link, alignment,
@@ -75,6 +79,8 @@ pub const RT_OPEN_LINKS: u32 = 4;
 pub const RT_TAB: u32 = 8;
 /// a paste takes only the text
 pub const RT_PLAIN_PASTE: u32 = 16;
+/// (JD20) spell checking as TB_SPELL, each run in its language (Fmt::lang)
+pub const RT_SPELL: u32 = 32;
 
 /// richtext_toolbar groups: undo / redo
 pub const RTB_HISTORY: u32 = 1;
@@ -193,6 +199,8 @@ struct View {
     link_open: bool,
     link_text: String,
     caret_rect: [i32; 4],
+    // (JD20) the last change was typing (RT_SPELL: the word at the caret is not marked yet)
+    typing: bool,
 }
 
 /// the editors of one window (WinParts::rich): their views by id, so an editor of the same id in
@@ -685,7 +693,10 @@ impl Ui {
         let hit0 = self.wp.ctx.hits[self.wp.ctx.hit_cur].len();
         let ev = self.behave(id, hb);
         let disabled = self.wp.ctx.last_state == SS_DISABLED as u32;
-        let focused = !disabled && self.ed_focused(id);
+        // (JD20) the spell menu open with the keys keeps the editor focused
+        let spell = flags & RT_SPELL != 0 && !ro;
+        let menu_open = spell && self.spell_menu_open(id);
+        let focused = !disabled && (self.ed_focused(id) || menu_open);
         let mut out = ev & (EV_HOVER | EV_HELD | EV_DOUBLE | EV_RCLICK | EV_DRAG);
         if focused {
             // a selection set from outside (a screen reader) since the last frame
@@ -717,6 +728,7 @@ impl Ui {
         let c = &self.wp.ctx;
         let press = c.pressed & (1 << BTN_LEFT) != 0 && ev & EV_HOVER != 0 && c.active == id;
         if press && !disabled {
+            v.typing = false;
             let view = RView { doc: &*doc, lays: &lays, tops: &tops };
             let p = view.hit(cx, cy);
             let link = view.char_at(cx, cy).and_then(|q| doc.link_at(q).map(String::from));
@@ -765,7 +777,7 @@ impl Ui {
             v.drag = 0;
         }
         // ---- keys and typed text
-        if focused && !v.link_open {
+        if focused && !v.link_open && !menu_open {
             loop {
                 if doc.revision() != laid {
                     (lays, tops, total) = self.rt_layout(&mut v, doc, tw);
@@ -791,6 +803,7 @@ impl Ui {
                 let Some(act) = act else { break };
                 self.ed_key_take();
                 v.t0 = self.now_ms;
+                v.typing = false;
                 match act {
                     EdAct::Sel(s) => doc.set_selection(s),
                     EdAct::Del(a, b, _) if !ro => {
@@ -824,11 +837,24 @@ impl Ui {
                     doc.insert_text_kind(&s, RK_TYPE);
                     v.t0 = self.now_ms;
                     v.prefx = -1;
+                    v.typing = true;
                 }
             }
         }
         if doc.revision() != laid || lays.len() != doc.para_count() {
             (lays, tops, total) = self.rt_layout(&mut v, doc, tw);
+        }
+        // (JD20) RT_SPELL: the paragraphs that changed are checked; the character under a right
+        // click
+        let mut spell_hit = None;
+        if spell {
+            self.spell_rich_scan(id, doc);
+            if ev & EV_RCLICK != 0 {
+                let view = RView { doc: &*doc, lays: &lays, tops: &tops };
+                spell_hit = view.char_at(cx, cy);
+            }
+        } else {
+            self.spell_rich_clear(id);
         }
         let changed = doc.revision() != rev0;
         let moved = doc.selection() != sel0;
@@ -897,6 +923,8 @@ impl Ui {
         let hc = self.high_contrast;
         let first = tops.partition_point(|&t| t <= v.scroll).saturating_sub(1);
         let mut links: Vec<([i32; 4], String)> = Vec::new();
+        // (JD20) the word being typed stays unmarked
+        let typing_at = if focused && v.typing && doc.selection().is_empty() { Some(doc.selection().caret) } else { None };
         for line in first..lays.len() {
             let top = ty + tops[line] - v.scroll;
             if top > ty + th {
@@ -905,6 +933,7 @@ impl Ui {
             let l = &lays[line];
             let p = doc.para(line);
             let ptop = top + l.top;
+            let smarks = if spell { self.spell_rich_marks(id, line) } else { Vec::new() };
             // quotation bar, list marker
             if p.style == PS_QUOTE {
                 let x = tx + self.dp(LEVEL_W) * p.level as i32 + self.dp(4);
@@ -1019,6 +1048,18 @@ impl Ui {
                         }
                     }
                 }
+                // (JD20) the marks of the spell check in the row
+                for &(a, z) in smarks.iter().filter(|m| m.1 > row.a && m.0 < row.b) {
+                    if typing_at == Some(TextPos::new(line, z)) {
+                        continue;
+                    }
+                    let (x0, x1) = (tx + row.x(a.max(row.a)), tx + row.x(z.min(row.b)));
+                    let (x0, x1) = (x0.min(x1), x0.max(x1));
+                    let c = self.color(T_CRIT);
+                    self.draw_color(c);
+                    self.spell_wave(x0, x1, ry + row.base);
+                    self.spell_rich_rect(id, line, a, [x0, ry, (x1 - x0).max(1), row.h]);
+                }
             }
         }
         // the caret
@@ -1089,6 +1130,15 @@ impl Ui {
         // ---- the link flyout
         if v.link_open {
             self.rt_link_flyout(id, doc, &mut v);
+        }
+        // ---- (JD20) the spell menu: opened by a right click or the menu key, its choice
+        if spell && !v.link_open {
+            let rev = doc.revision();
+            self.spell_rich_input(id, doc, ev, spell_hit, focused);
+            if doc.revision() != rev {
+                out |= EV_ACT;
+                v.typing = false;
+            }
         }
         self.wp.rich.views.insert(id, v);
         // views of editors no longer drawn go

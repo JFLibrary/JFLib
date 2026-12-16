@@ -1,0 +1,23 @@
+// Materialien der Stilprobe: jede erzeugte Textur auf einer Platte mit gerundeten Kanten und einer Kugel davor,
+// im Licht der Schaubilder.  modeltool materialien.jfs --cameras --tex 1024
+//   Die Materialien selbst stehen in material.jfs (die Häuser, die Straße, die Figur und das Auto nehmen sie von dort).
+
+let mat = import("material.jfs")
+model.name("Materialien")
+mat.all()
+
+let names = mat.names()
+let cols = 6
+let i = 0
+for n in names {
+  let col = i % cols
+  let row = (i - col) / cols
+  let x = (col - (cols - 1) / 2.0) * 1.1
+  let z = -row * 1.25
+  model.add(geom.box(1.0, 0.08, 1.0).bevel(0.02, 2).uv(1).move(x, 0, z), n, "platte ${n}")
+  model.add(geom.sphere(0.22, 32).uv(0.5).move(x + 0.2, 0.08, z + 0.2), n, "kugel ${n}")
+  i += 1
+}
+model.camera("tafel", [0, 7.5, 4.2], [0, 0, -1.9], 42, 1800, 1500)
+model.camera("nah", [-2.2, 1.6, 1.6], [-1.6, 0.1, -0.6], 38, 1400, 1000)
+model.sun([0.45, 0.8, 0.5], 1.0, 1.0)

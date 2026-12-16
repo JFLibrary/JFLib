@@ -33,6 +33,7 @@ unsafe extern "system" {
     fn GetCommandLineW() -> *const u16;
     fn QueryPerformanceCounter(c: *mut i64) -> i32;
     fn QueryPerformanceFrequency(f: *mut i64) -> i32;
+    fn GetTickCount64() -> u64;
     fn Sleep(ms: u32);
 }
 
@@ -77,6 +78,13 @@ pub fn time_us() -> u64 {
         QueryPerformanceFrequency(&mut f);
     }
     (c as u128 * 1_000_000 / f.max(1) as u128) as u64
+}
+
+/// microseconds since boot, the time the machine slept or hibernated included (GetTickCount64:
+/// milliseconds of the interrupt time, which goes on asleep)
+pub fn boot_time_us() -> u64 {
+    // SAFETY: no arguments.
+    unsafe { GetTickCount64() }.saturating_mul(1000)
 }
 
 pub fn sleep_ms(ms: u32) {

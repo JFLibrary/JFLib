@@ -8,8 +8,9 @@ expect text:"Erscheinungsbild" exists
 expect text:"Benutzername" exists
 expect switch:"Startbildschirm beim Programmstart anzeigen" checked
 shot build/JFDiagrammer-options.png
-# (#24849: the options page Speichern; the File register and the toolbar have one too)
-click #24849
+# (#24850: the options page Speichern -- the third since JD20 added Dokumentprüfung; the File
+# register and the toolbar have one too)
+click #24850
 expect text:"AutoWiederherstellen-Informationen speichern" exists
 click button:"Erweitert"
 expect button:"Erweitert" checked

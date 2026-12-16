@@ -1,0 +1,24 @@
+# Gerichtete Assoziation: durchgezogen, offene Spitze (12) am Ende.
+master: Directed Association
+name.de: Gerichtete Assoziation
+name.en: Directed association
+name.es: Asociación dirigida
+name.it: Associazione diretta
+name.fr: Association orientée
+prompt.de: Gerichtete Assoziation: offene Spitze zur Klasse, die navigierbar ist.
+prompt.en: Directed association: open arrowhead towards the navigable class.
+prompt.es: Asociación dirigida: punta abierta hacia la clase navegable.
+prompt.it: Associazione diretta: punta aperta verso la classe navigabile.
+prompt.fr: Association orientée : pointe ouverte vers la classe navigable.
+keywords.de: gerichtete Assoziation, navigierbar, Pfeil, Beziehung, UML
+keywords.en: directed association, navigable, arrow, relationship, UML
+keywords.es: asociación dirigida, navegable, flecha, relación, UML
+keywords.it: associazione diretta, navigabile, freccia, relazione, UML
+keywords.fr: association orientée, navigable, flèche, relation, UML
+style: Connector
+include: ../uml_common/link.inc, ../uml_common/class_actions.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 12
+LinePattern = 1

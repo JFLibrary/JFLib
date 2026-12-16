@@ -1,0 +1,65 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD28: organization charts (DA-11, RK-04, UI-36) -- cards of the stencil
+# Organigramm (found by the Shapes search) dropped on a card report to it: a reporting line from
+# the superior, the card below it, its subordinates in a row (Ablegen auf Vorgesetzte, one undo
+# step); a card typed over keeps its fields, the lines go into Name and Title (Shape-Daten); the
+# context register Organigramm shows while the page has cards; a card moved onto another card
+# reports to that one
+focus #24577
+type "organigramm"
+expect tab:"Organigramm" missing
+drag button:"Führung" 640,250
+a11y expect announced "„Führung“ abgelegt"
+expect tab:"Organigramm" exists
+expect listitem:"Name" rect 577 225 126 50
+# typed over: the first line the name, the rest the title
+click 640,250
+type "Anna Berger\nGeschäftsführerin"
+click 1100,650
+expect listitem:"Anna Berger" rect 577 225 126 50
+# a Leitung on her card: below it, with a reporting line
+drag button:"Leitung" 640,250
+a11y expect announced "„Leitung“ abgelegt"
+expect listitem:"Name" rect 577 300 126 51
+expect listitem:"Berichtslinie" rect 640 275 1 25
+click 640,325
+type "Jonas Weber\nVertrieb"
+click 1100,650
+# two positions on his card: side by side below it
+drag button:"Position" 640,325
+expect listitem:"Name" rect 577 376 126 50
+click 640,400
+type "Lea Kraus\nAußendienst"
+click 1100,650
+drag button:"Position" 640,325
+expect listitem:"Lea Kraus" rect 507 376 125 50
+expect listitem:"Name" rect 648 376 125 50
+expect listitem:"Berichtslinie.18" exists
+shot build/JFDiagrammer-orgchart-drop.png
+# one undo step: the second position and its line go, the first is back in the middle
+key ctrl+z
+expect listitem:"Name" missing
+expect listitem:"Berichtslinie.18" missing
+expect listitem:"Lea Kraus" rect 577 376 126 50
+key ctrl+y
+expect listitem:"Name" rect 648 376 125 50
+click 710,401
+type "Tom Roth\nInnendienst"
+click 1100,650
+# Tom moved onto Anna's card: he reports to her now, beside Jonas
+drag 710,401 640,250
+expect listitem:"Tom Roth" rect 648 300 125 51
+expect listitem:"Jonas Weber" rect 507 300 125 51
+expect listitem:"Lea Kraus" rect 507 376 125 50
+expect listitem:"Berichtslinie.18" missing
+expect listitem:"Berichtslinie.19" rect 640 275 70 25
+# one undo step back
+key ctrl+z
+expect listitem:"Tom Roth" rect 648 376 125 50
+expect listitem:"Jonas Weber" rect 577 300 126 51
+key ctrl+y
+# Shape-Daten of Anna's card: the typed lines
+click 640,250
+cmd 5139
+expect #20784 text "Anna Berger"
+expect #20788 text "Geschäftsführerin"

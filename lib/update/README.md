@@ -74,11 +74,11 @@ Windows, Linux and macOS; in the browser and on Android `jflib` leaves it out.
 `cargo jflib package --update DIR` writes a signed channel per style next to the packages. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-update/latest/source/CHANGELOG.md) says the
-same.
+An update that was cut off in the middle keeps its backup and is finished at the next start, and the
+backup of every replaced file carries its SHA-256, checked before one is put back. Everything is in
+the [changelog](https://docs.rs/crate/jflib-update/latest/source/CHANGELOG.md).
 
 ## Documentation
 

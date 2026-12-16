@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Wasserfläche, 16 px</title>
+  <path class="hi tint" fill="#C2D2E5" stroke="#1F5FA8" d="M2.5 8.5C2.5 5 5 2.5 8.5 2.5S14.5 5 14.5 8.5 12 14.5 8 14.5 2.5 12 2.5 8.5Z"/>
+  <path class="ink" stroke="#1D2228" d="M5 8.5C6 7.5 7 9.5 8 8.5S10 7.5 11 8.5"/>
+</svg>

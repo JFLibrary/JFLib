@@ -99,19 +99,29 @@ pub fn remove(ctx: &Ctx, c: &Call) -> Response {
     if h.kind == HostKind::Server {
         return conflict("Der Backup-Server selbst kann nicht entfernt werden");
     }
-    if all::<bc_proto::model::Job>(&ctx.db, C_JOBS).iter().any(|j| j.host_id == id) {
-        return conflict("Jobs sichern diesen Host noch");
-    }
-    // the certificate is revoked: its fingerprint goes on the list the TLS layer checks
-    let mut revoked: Vec<String> = ctx.db.get(C_META, "revoked").map(|v| j::Field::take(v.get("fingerprints"))).unwrap_or_default();
-    if !h.fingerprint.is_empty() && !revoked.contains(&h.fingerprint) {
-        revoked.push(h.fingerprint.clone());
-    }
-    let _ = ctx.db.write(|_, tx| {
+    // the jobs and the revoked list read in the transaction: a page that cannot be read ends it
+    // (a job missed would leave a job without its host, a shorter list would lift revocations)
+    let mut used = false;
+    let r = ctx.db.write(|view, tx| {
+        if view.list(C_JOBS)?.iter().any(|(_, v)| rec::<bc_proto::model::Job>(Some(v.clone())).is_some_and(|j| j.host_id == id)) {
+            used = true;
+            return Ok(());
+        }
+        // the certificate is revoked: its fingerprint goes on the list the TLS layer checks
+        let mut revoked: Vec<String> = view.get(C_META, "revoked")?.map(|v| j::Field::take(v.get("fingerprints"))).unwrap_or_default();
+        if !h.fingerprint.is_empty() && !revoked.contains(&h.fingerprint) {
+            revoked.push(h.fingerprint.clone());
+        }
         tx.delete(C_HOSTS, &id);
         tx.put(C_META, "revoked", j::obj([("fingerprints", j::Field::put(&revoked))]));
         Ok::<(), datastore::StoreError>(())
     });
+    if let Err(e) = r {
+        return util::internal(&format!("Der Host konnte nicht entfernt werden: {}", e));
+    }
+    if used {
+        return conflict("Jobs sichern diesen Host noch");
+    }
     c.audit("host.remove", &h.name, "Zertifikat gesperrt");
     no_content()
 }
@@ -172,9 +182,13 @@ pub fn browse(ctx: &Ctx, c: &Call) -> Response {
 }
 
 pub fn check(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(h): Option<Host> = rec(ctx.get(C_HOSTS, &c.param("id"))) else { return not_found("Host nicht gefunden") };
     let hh = h.clone();
-    let op = Ops::start(ctx, "host.check", &format!("Verbindung zu {} prüfen", h.name), &c.actor(), &h.id, "", Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "host.check", &format!("Verbindung zu {} prüfen", h.name), &c.actor(), &h.id, "", Box::new(move |o| {
         if hh.kind == HostKind::Server {
             return Ok(String::from("Der Backup-Server selbst ist erreichbar"));
         }

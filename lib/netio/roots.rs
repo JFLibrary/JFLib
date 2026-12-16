@@ -9,6 +9,12 @@
 //        response goes to Windows' and Apple's checks; verify_system itself does not check it
 //        (Linux takes none): the TLS client does (tls/conn.rs check_staple, by
 //        ClientConfig::revocation), another caller with x509::ocsp::check
+//   verify_system_chain(chain, host, extra, ocsp, now) -> Result<Vec<Cert>, Refused>
+//        verify_system, and the path the system trusts: the leaf first, up to the root or extra
+//        CA (Windows' and Apple's own path, a root the server left out included -- what a TLSA
+//        record of usage PKIX-TA may name, RFC 7671 5.4; Linux, Android: the path x509 builds
+//        to the bundle, else to an extra CA).  netio's check of the leaf after the system's yes
+//        as for verify_system; a certificate of the system's path netio cannot read is left out
 //   verify_system_roots(chain, host, roots, now)
 //        the same with only these CAs trusted, nothing fetched: the system's checks against a
 //        PKI of one's own (tools/limbo_check.py --system); an empty host checks no name
@@ -26,7 +32,7 @@ use alloc::vec::Vec;
 
 use plat::sync::Mutex;
 
-use crate::x509::{check_leaf, verify_chain, Cert, PubKey, Usage};
+use crate::x509::{check_leaf, verify_chain, verify_path, Cert, PubKey, Usage};
 
 pub use plat::certs::{Reason, Refused};
 
@@ -84,39 +90,64 @@ pub fn verify_system(chain: &[Cert], host: &str, extra: &[Cert], ocsp: Option<&[
     if host.is_empty() {
         return Err(Refused::new(Reason::Name, "no host name to check"));
     }
-    system(chain, host, extra, ocsp, None, now)
+    system(chain, host, extra, ocsp, None, false, now).map(|_| ())
+}
+
+/// verify_system, and the path the system trusts (leaf first, up to the root or extra CA; a
+/// root the server left out included): Windows' and Apple's own, on Linux the path to the
+/// bundle (or to an extra CA)
+pub fn verify_system_chain(chain: &[Cert], host: &str, extra: &[Cert], ocsp: Option<&[u8]>, now: i64) -> Result<Vec<Cert>, Refused> {
+    if host.is_empty() {
+        return Err(Refused::new(Reason::Name, "no host name to check"));
+    }
+    system(chain, host, extra, ocsp, None, true, now)
 }
 
 /// a server chain against only these CAs, with the system's checks (Linux: verify_chain's);
 /// an empty host checks no name
 pub fn verify_system_roots(chain: &[Cert], host: &str, roots: &[Cert], now: i64) -> Result<(), Refused> {
-    system(chain, host, &[], None, Some(roots), now)
+    system(chain, host, &[], None, Some(roots), false, now).map(|_| ())
 }
 
-fn system(chain: &[Cert], host: &str, extra: &[Cert], ocsp: Option<&[u8]>, roots: Option<&[Cert]>, now: i64) -> Result<(), Refused> {
+/// the system's check; with `want` the path it trusts (else an empty one)
+fn system(chain: &[Cert], host: &str, extra: &[Cert], ocsp: Option<&[u8]>, roots: Option<&[Cert]>, want: bool, now: i64) -> Result<Vec<Cert>, Refused> {
     let Some(leaf) = chain.first() else { return Err(Refused::new(Reason::Other, "no certificate")) };
     let ders: Vec<&[u8]> = chain.iter().map(|c| c.der.as_slice()).collect();
     let os = match roots {
         None => {
             let e: Vec<&[u8]> = extra.iter().map(|c| c.der.as_slice()).collect();
-            plat::certs::verify_tls_server(&ders, host, ocsp, &e, now)
+            if want {
+                plat::certs::verify_tls_server_chain(&ders, host, ocsp, &e, now)
+            } else {
+                plat::certs::verify_tls_server(&ders, host, ocsp, &e, now).map(|r| r.map(|()| Vec::new()))
+            }
         }
         Some(r) => {
             let r: Vec<&[u8]> = r.iter().map(|c| c.der.as_slice()).collect();
-            plat::certs::verify_tls_server_roots(&ders, host, &r, now)
+            plat::certs::verify_tls_server_roots(&ders, host, &r, now).map(|r| r.map(|()| Vec::new()))
         }
     };
     match os {
         // the leaf once more as netio checks it everywhere (x509::check_leaf): a system that
         // takes the subject's CN as a name, a CA's certificate as a server's, keyCertSign or
         // name constraints in a leaf, says the same here as on Linux
-        Some(Ok(())) => {
+        Some(Ok(built)) => {
             if matches!(leaf.key, PubKey::Other) {
                 return Err(Refused::new(Reason::Other, "a key netio does not take (netio's check after the system's)"));
             }
-            check_leaf(leaf, now, Some(host).filter(|h| !h.is_empty()), Usage::Server).map_err(|text| Refused { reason: leaf_reason(leaf, host, now), text: format!("{} (netio's check after the system's)", text) })
+            check_leaf(leaf, now, Some(host).filter(|h| !h.is_empty()), Usage::Server).map_err(|text| Refused { reason: leaf_reason(leaf, host, now), text: format!("{} (netio's check after the system's)", text) })?;
+            if !want {
+                return Ok(Vec::new());
+            }
+            // the system's path as netio reads it; the leaf first even where the system hands
+            // out none
+            let mut path: Vec<Cert> = built.iter().filter_map(|d| Cert::parse(d)).collect();
+            if path.first().is_none_or(|c| c.der != leaf.der) {
+                path.insert(0, leaf.clone());
+            }
+            Ok(path)
         }
-        Some(r) => r,
+        Some(Err(e)) => Err(e),
         None => {
             let bundle;
             let anchors: &[Cert] = match roots {
@@ -127,7 +158,9 @@ fn system(chain: &[Cert], host: &str, extra: &[Cert], ocsp: Option<&[u8]>, roots
                 }
             };
             let name = Some(host).filter(|h| !h.is_empty());
-            let r = verify_chain(chain, anchors, now, name, Usage::Server).map_err(|text| {
+            // the path itself only when it is wanted (verify_path clones its certificates)
+            let to = |anchors: &[Cert]| if want { verify_path(chain, anchors, now, name, Usage::Server) } else { verify_chain(chain, anchors, now, name, Usage::Server).map(|()| Vec::new()) };
+            let r = to(anchors).map_err(|text| {
                 let reason = match leaf_reason(leaf, host, now) {
                     Reason::Other => Reason::UnknownCa,
                     r => r,
@@ -136,7 +169,7 @@ fn system(chain: &[Cert], host: &str, extra: &[Cert], ocsp: Option<&[u8]>, roots
             });
             // the extra CAs where the bundle gives no path (a company CA the program trusts)
             match r {
-                Err(e) if roots.is_none() && e.reason == Reason::UnknownCa && !extra.is_empty() => verify_chain(chain, extra, now, name, Usage::Server).map_err(|_| e),
+                Err(e) if roots.is_none() && e.reason == Reason::UnknownCa && !extra.is_empty() => to(extra).map_err(|_| e),
                 r => r,
             }
         }

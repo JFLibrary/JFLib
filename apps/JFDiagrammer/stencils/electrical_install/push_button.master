@@ -1,0 +1,48 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Taster (SH-E03): offener Kreis mit einem gefüllten Punkt in der Mitte.
+master: Push-button
+name.de: Taster
+name.en: Push-button
+name.es: Pulsador
+name.it: Pulsante
+name.fr: Bouton-poussoir
+prompt.de: Taster (etwa für Stromstoßschalter oder Klingel) nach DIN EN 60617-11.
+prompt.en: Push-button (for an impulse relay or a bell, say) after DIN EN 60617-11.
+prompt.es: Pulsador (por ejemplo para telerruptor o timbre) según DIN EN 60617-11.
+prompt.it: Pulsante (ad esempio per relè passo-passo o campanello) secondo DIN EN 60617-11.
+prompt.fr: Bouton-poussoir (par exemple pour télérupteur ou sonnerie) selon DIN EN 60617-11.
+keywords.de: Taster, Drucktaster, Klingeltaster, Stromstoß, Schalter, Lichtschalter, Elektro, Installation
+keywords.en: push-button, button, bell push, switch, light switch, electrical, installation
+keywords.es: pulsador, botón, interruptor, eléctrico, instalación
+keywords.it: pulsante, tasto, interruttore, elettrico, impianto
+keywords.fr: bouton-poussoir, poussoir, interrupteur, électrique, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kreis
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.22; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.22
+
+# Punkt (gefüllt)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.07; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.07

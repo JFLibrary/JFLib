@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Einkauf (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (purchasing.svg)
+master: Purchasing
+name.de: Einkauf
+name.en: Purchasing
+name.es: Compras
+name.it: Acquisti
+name.fr: Achats
+prompt.de: Der Einkauf beschafft Waren und Leistungen für das Unternehmen.
+prompt.en: Purchasing buys goods and services for the company.
+prompt.es: El departamento de compras adquiere bienes y servicios para la empresa.
+prompt.it: L'ufficio acquisti compra beni e servizi per l'azienda.
+prompt.fr: Le service achats achète les biens et services de l'entreprise.
+keywords.de: Einkauf, Beschaffung, Bestellung, Lieferanten, Einkaufswagen
+keywords.en: purchasing, procurement, ordering, buying, shopping cart
+keywords.es: compras, aprovisionamiento, pedidos, adquisiciones, carrito
+keywords.it: acquisti, approvvigionamento, ordini, fornitori, carrello
+keywords.fr: achats, approvisionnement, commandes, fournisseurs, chariot
+text.de: Einkauf
+text.en: Purchasing
+text.es: Compras
+text.it: Acquisti
+text.fr: Achats
+line_style: Connector
+svg: purchasing.svg
+include: ../workflow_common/icon.inc

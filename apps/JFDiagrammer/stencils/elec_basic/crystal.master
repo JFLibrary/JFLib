@@ -1,0 +1,156 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Schwingquarz, piezoelektrischer Kristall mit zwei Elektroden (IEC 60617-4): Rechteck 3 x 5 mm zwischen zwei
+# Platten 7 mm.  Elektroden im Kontextmenü: drei (dritte Elektrode unten, Anschluss unten) oder vier, zwei Paare
+# (dazu eine oben, Anschluss oben); die Verbindungspunkte 3 und 4 sitzen sonst auf den Anschlüssen
+# links und rechts.  Unsicher: die Lage der dritten und vierten Elektrode (hier unter und über dem
+# Kristall) nach der Normzeichnung.
+master: Crystal
+name.de: Schwingquarz
+name.en: Crystal
+name.es: Cristal piezoeléctrico
+name.it: Cristallo piezoelettrico
+name.fr: Quartz piézoélectrique
+prompt.de: Piezoelektrischer Kristall (Schwingquarz) nach IEC 60617: ein Rechteck zwischen zwei Elektroden; auch mit drei oder vier Elektroden. Varianten im Kontextmenü.
+prompt.en: Piezoelectric crystal to IEC 60617: a rectangle between two electrodes; also with three or four electrodes. Variants in the context menu.
+prompt.es: Cristal piezoeléctrico según IEC 60617: un rectángulo entre dos electrodos; también con tres o cuatro electrodos. Variantes en el menú contextual.
+prompt.it: Cristallo piezoelettrico secondo IEC 60617: un rettangolo tra due elettrodi; anche con tre o quattro elettrodi. Varianti nel menu contestuale.
+prompt.fr: Quartz piézoélectrique selon la CEI 60617 : un rectangle entre deux électrodes ; aussi avec trois ou quatre électrodes. Variantes dans le menu contextuel.
+keywords.de: Schwingquarz, Quarz, Kristall, piezoelektrisch, Resonator, Quarzoszillator, Takt, IEC 60617
+keywords.en: crystal, quartz, piezoelectric crystal, resonator, crystal oscillator, clock, IEC 60617
+keywords.es: cristal, cuarzo, cristal piezoeléctrico, resonador, oscilador, reloj, IEC 60617
+keywords.it: cristallo, quarzo, cristallo piezoelettrico, risonatore, oscillatore, clock, IEC 60617
+keywords.fr: quartz, cristal, quartz piézoélectrique, résonateur, oscillateur, horloge, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Electrodes:  Value = MAX(0,LOOKUP(Prop.Electrodes,Prop.Electrodes.Format))
+
+[Property]
+Electrodes:  Type = 1
+        Label.de = "Elektroden"
+        Label.en = "Electrodes"
+        Label.es = "Electrodos"
+        Label.it = "Elettrodi"
+        Label.fr = "Électrodes"
+        Prompt.de = "Zwei Elektroden, drei oder vier (zwei Paare)"
+        Prompt.en = "Two electrodes, three or four (two pairs)"
+        Prompt.es = "Dos electrodos, tres o cuatro (dos pares)"
+        Prompt.it = "Due elettrodi, tre o quattro (due coppie)"
+        Prompt.fr = "Deux électrodes, trois ou quatre (deux paires)"
+        Format.de = "2 Elektroden;3 Elektroden;4 Elektroden (2 Paare)"
+        Format.en = "2 electrodes;3 electrodes;4 electrodes (2 pairs)"
+        Format.es = "2 electrodos;3 electrodos;4 electrodos (2 pares)"
+        Format.it = "2 elettrodi;3 elettrodi;4 elettrodi (2 coppie)"
+        Format.fr = "2 électrodes;3 électrodes;4 électrodes (2 paires)"
+        Value = INDEX(0,Prop.Electrodes.Format)
+
+[Actions]
+Electrodes:  Action = 0
+        Menu.de = "Elektroden"
+        Menu.en = "Electrodes"
+        Menu.es = "Electrodos"
+        Menu.it = "Elettrodi"
+        Menu.fr = "Électrodes"
+Electrodes0:  Action = SETF(GETREF(Prop.Electrodes),"INDEX(0,Prop.Electrodes.Format)")
+        Checked = User.Electrodes=0; FlyoutChild = TRUE
+        Menu.de = "2 Elektroden"
+        Menu.en = "2 electrodes"
+        Menu.es = "2 electrodos"
+        Menu.it = "2 elettrodi"
+        Menu.fr = "2 électrodes"
+Electrodes1:  Action = SETF(GETREF(Prop.Electrodes),"INDEX(1,Prop.Electrodes.Format)")
+        Checked = User.Electrodes=1; FlyoutChild = TRUE
+        Menu.de = "3 Elektroden"
+        Menu.en = "3 electrodes"
+        Menu.es = "3 electrodos"
+        Menu.it = "3 elettrodi"
+        Menu.fr = "3 électrodes"
+Electrodes2:  Action = SETF(GETREF(Prop.Electrodes),"INDEX(2,Prop.Electrodes.Format)")
+        Checked = User.Electrodes=2; FlyoutChild = TRUE
+        Menu.de = "4 Elektroden (2 Paare)"
+        Menu.en = "4 electrodes (2 pairs)"
+        Menu.es = "4 electrodos (2 pares)"
+        Menu.it = "4 elettrodi (2 coppie)"
+        Menu.fr = "4 électrodes (2 paires)"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = IF(User.Electrodes>=1,Width*0.5,0); Y = IF(User.Electrodes>=1,0,Height*0.5); DirX = IF(User.Electrodes>=1,0,1); DirY = IF(User.Electrodes>=1,1,0)
+Row  X = IF(User.Electrodes=2,Width*0.5,Width); Y = IF(User.Electrodes=2,Height,Height*0.5); DirX = IF(User.Electrodes=2,0,-1); DirY = IF(User.Electrodes=2,-1,0)
+
+[Geometry]
+MoveTo  X = Width*0.425; Y = Height*0.25
+LineTo  X = Width*0.575; Y = Height*0.25
+LineTo  X = Width*0.575; Y = Height*0.75
+LineTo  X = Width*0.425; Y = Height*0.75
+LineTo  X = Width*0.425; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.375; Y = Height*0.5
+MoveTo  X = Width*0.625; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.375; Y = Height*0.15
+LineTo  X = Width*0.375; Y = Height*0.85
+MoveTo  X = Width*0.625; Y = Height*0.15
+LineTo  X = Width*0.625; Y = Height*0.85
+
+[Geometry]
+NoShow = NOT(User.Electrodes>=1)
+NoFill = TRUE
+MoveTo  X = Width*0.425; Y = Height*0.15
+LineTo  X = Width*0.575; Y = Height*0.15
+MoveTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Electrodes=2)
+NoFill = TRUE
+MoveTo  X = Width*0.425; Y = Height*0.85
+LineTo  X = Width*0.575; Y = Height*0.85
+MoveTo  X = Width*0.5; Y = Height*0.85
+LineTo  X = Width*0.5; Y = Height

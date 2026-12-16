@@ -1,0 +1,182 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Unijunction-Transistor (IEC 60617-5): der Basisstrich senkrecht, B2 oben und B1 unten rechtwinklig
+# angeschlossen, der Emitter schräg von links (zur B2-Seite hin) mit dem Pfeil zum Basisstrich bei N-Basis,
+# vom Basisstrich weg bei P-Basis (Kontextmenü); Gehäuse ausblendbar.  Anschlüsse E (0, 10), B2 oben,
+# B1 unten wie Basis, Kollektor und Emitter des Bipolartransistors.
+master: Unijunction transistor
+name.de: Unijunction-Transistor
+name.en: Unijunction transistor
+name.es: Transistor uniunión
+name.it: Transistor unigiunzione
+name.fr: Transistor unijonction
+prompt.de: Unijunction-Transistor (Doppelbasisdiode) nach IEC 60617: Emitter links schräg mit Pfeil, die Basen B1 unten und B2 oben am Basisstrich. Varianten im Kontextmenü.
+prompt.en: Unijunction transistor (double-base diode) to IEC 60617: the emitter slanting in from the left with its arrow, bases B1 at the bottom and B2 at the top of the base bar. Variants in the context menu.
+prompt.es: Transistor uniunión (diodo de doble base) según IEC 60617: emisor oblicuo a la izquierda con flecha, bases B1 abajo y B2 arriba en la barra de base. Variantes en el menú contextual.
+prompt.it: Transistor unigiunzione (diodo a doppia base) secondo IEC 60617: emettitore obliquo a sinistra con freccia, basi B1 in basso e B2 in alto sulla barra di base. Varianti nel menu contestuale.
+prompt.fr: Transistor unijonction (diode à double base) selon la CEI 60617 : émetteur oblique à gauche avec flèche, bases B1 en bas et B2 en haut de la barre de base. Variantes dans le menu contextuel.
+keywords.de: UJT, Unijunction-Transistor, UJT-Transistor, Doppelbasisdiode, Emitter, Basis, Kippschwinger, IEC 60617
+keywords.en: UJT, unijunction transistor, double-base diode, emitter, base, relaxation oscillator, IEC 60617
+keywords.es: UJT, transistor uniunión, diodo de doble base, emisor, base, oscilador de relajación, IEC 60617
+keywords.it: UJT, transistor unigiunzione, diodo a doppia base, emettitore, base, oscillatore a rilassamento, IEC 60617
+keywords.fr: UJT, transistor unijonction, diode à double base, émetteur, base, oscillateur à relaxation, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+Base:  Value = MAX(0,LOOKUP(Prop.Base,Prop.Base.Format))
+Envelope:  Value = IF(Prop.Envelope,1,0)
+
+[Property]
+Base:  Type = 1
+        Label.de = "Basis"
+        Label.en = "Base"
+        Label.es = "Base"
+        Label.it = "Base"
+        Label.fr = "Base"
+        Prompt.de = "Basis N-leitend oder P-leitend"
+        Prompt.en = "N-type or P-type base"
+        Prompt.es = "Base de tipo N o de tipo P"
+        Prompt.it = "Base di tipo N o di tipo P"
+        Prompt.fr = "Base de type N ou de type P"
+        Format.de = "N-Basis;P-Basis"
+        Format.en = "N-type base;P-type base"
+        Format.es = "Base N;Base P"
+        Format.it = "Base N;Base P"
+        Format.fr = "Base N;Base P"
+        Value = INDEX(0,Prop.Base.Format)
+Envelope:  Type = 3
+        Label.de = "Gehäuse"
+        Label.en = "Envelope"
+        Label.es = "Envolvente"
+        Label.it = "Involucro"
+        Label.fr = "Enveloppe"
+        Prompt.de = "Der Kreis um das Bauelement (IEC 60617: darf entfallen)"
+        Prompt.en = "The circle around the device (IEC 60617: may be left out)"
+        Prompt.es = "El círculo alrededor del dispositivo (IEC 60617: puede omitirse)"
+        Prompt.it = "Il cerchio intorno al dispositivo (IEC 60617: può essere omesso)"
+        Prompt.fr = "Le cercle autour du composant (CEI 60617 : peut être omis)"
+        Value = TRUE
+
+[Actions]
+Base:  Action = 0
+        Menu.de = "Basis"
+        Menu.en = "Base"
+        Menu.es = "Base"
+        Menu.it = "Base"
+        Menu.fr = "Base"
+Base0:  Action = SETF(GETREF(Prop.Base),"INDEX(0,Prop.Base.Format)")
+        Checked = User.Base=0; FlyoutChild = TRUE
+        Menu.de = "N-Basis"
+        Menu.en = "N-type base"
+        Menu.es = "Base N"
+        Menu.it = "Base N"
+        Menu.fr = "Base N"
+Base1:  Action = SETF(GETREF(Prop.Base),"INDEX(1,Prop.Base.Format)")
+        Checked = User.Base=1; FlyoutChild = TRUE
+        Menu.de = "P-Basis"
+        Menu.en = "P-type base"
+        Menu.es = "Base P"
+        Menu.it = "Base P"
+        Menu.fr = "Base P"
+Envelope:  Action = SETF(GETREF(Prop.Envelope),NOT(Prop.Envelope))
+        Checked = User.Envelope=1
+        Menu.de = "Gehäuse anzeigen"
+        Menu.en = "Show envelope"
+        Menu.es = "Mostrar envolvente"
+        Menu.it = "Mostra involucro"
+        Menu.fr = "Afficher l'enveloppe"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Envelope=1)
+Ellipse  X = Width*0.525; Y = Height*0.5; A = Width*0.9; B = Height*0.5; C = Width*0.525; D = Height*0.875
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.45; Y = Height*0.2
+LineTo  X = Width*0.45; Y = Height*0.8
+MoveTo  X = Width*0.45; Y = Height*0.725
+LineTo  X = Width*0.75; Y = Height*0.725
+LineTo  X = Width*0.75; Y = Height
+MoveTo  X = Width*0.45; Y = Height*0.275
+LineTo  X = Width*0.75; Y = Height*0.275
+LineTo  X = Width*0.75; Y = 0
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.45; Y = Height*0.625
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Base=0)
+MoveTo  X = Width*0.4275; Y = Height*0.6138
+LineTo  X = Width*0.3224; Y = Height*0.6003
+LineTo  X = Width*0.3537; Y = Height*0.5377
+LineTo  X = Width*0.4275; Y = Height*0.6138
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Base=1)
+MoveTo  X = Width*0.2675; Y = Height*0.5338
+LineTo  X = Width*0.3726; Y = Height*0.5472
+LineTo  X = Width*0.3413; Y = Height*0.6098
+LineTo  X = Width*0.2675; Y = Height*0.5338

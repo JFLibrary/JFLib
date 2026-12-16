@@ -55,7 +55,7 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 | `active` | nein | die Schablone, die aufgeklappt ist (Standard: die erste) |
 | `design` | nein | Design aller Seiten: `NetLab` (Standard), `Contour`, `Contrast` (`diagram_core::design::catalog`) |
 | `variant` | nein | Variante des Designs, 1–4 (Standard 1) |
-| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“) |
+| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“), (JD28) `orgchart` (Register „Organigramm“) |
 | `rules` | nein | Datei mit einem Regelsatz (siehe unten) |
 | `starters` | nein | die Startdiagramme, durch Komma getrennt, ohne Endung `.starter`, in Katalog-Reihenfolge |
 | `default` | nein | was der Katalog vorwählt: `blank` (Standard) oder ein Startdiagramm (sein Eintrag in `starters` oder sein universeller Name) |
@@ -72,6 +72,8 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 | `[Pages]` | weitere Seiten nach der ersten (siehe unten) |
 
 Maßstab: `PageScale` ist die Länge auf dem Papier, `DrawingScale` die Länge in der Wirklichkeit.
+(JD31) Pläne (Kategorie `maps`) liegen auf A3 bzw. Tabloid (Grundriss 1:50 und Schriftfeld), die übrigen
+Vorlagen auf A4 bzw. Letter; diagramiotest `templates/page` prüft das.
 1:20 metrisch also `PageScale = 1 mm; DrawingScale = 20 mm; DrawingScaleType = 3`, in US etwa
 `PageScale.us = 1 in; DrawingScale.us = 20 in`. Einheit der Anzeige ist die Einheit, in der
 `PageWidth` geschrieben ist (`U="MM"`, `U="IN"`).
@@ -106,6 +108,7 @@ Nutzer abwandelt, und ein Tipp-Shape, das er löscht.
 | `starter` | ja, erste Kopfzeile | universeller Name; der Dateistamm der Ausgabe ist `<file>-<starter>` |
 | `name.<sprache>` | ja, alle fünf | Name im Katalog, z. B. „Waagerecht“, „Beispiel: Bestellung“ |
 | `description.<sprache>` | nein | eigene Beschreibung (sonst die der Vorlage) |
+| `layout` | nein | (JD28) `orgchart`: nach den Shapes wird jedes Organigramm der Seite unter seiner Wurzel angeordnet wie Organigramm › Neu layouten (`diagram_core::orgchart::relayout`): die Wurzeln (Karten ohne Vorgesetzte) bleiben, wo die Datei sie hinstellt, die übrigen Karten bekommen ihren Platz, die Berichtslinien werden geklebt und verlegt, wie die Anordnung es will. Die Reihenfolge der Untergebenen ist die ihrer Plätze in der Datei. Beispiel: `orgchart/sample.starter` |
 
 ### `[Shapes]`
 
@@ -118,12 +121,23 @@ werden der Reihe nach angelegt, spätere liegen oben.
 | `PinX`, `PinY` | Position (Mitte des Shapes, Länge) |
 | `Width`, `Height` | Größe (Länge), sonst die des Masters |
 | `Angle` | Drehung (`90 deg`) |
-| `Text.<sprache>` | Text in allen fünf Sprachen; ohne ihn der Text des Masters |
+| `Text.<sprache>` | Text in allen fünf Sprachen; ohne ihn der Text des Masters; (JD29) `\n` ist ein Zeilenumbruch |
 | `Tip` | `TRUE`: das Tipp-Shape. Es bekommt `User.JFD_Tip`; die App wählt es nach dem Anlegen nicht aus und Tests finden es daran |
+| `List` | (JD29) statt `PinX`/`PinY`: das Shape wird eine Zeile der Liste in der Zeile davor (Klasse, Entität), hinten angefügt; die Liste legt ihre Zeilen untereinander und wächst (`structure::add_members`, `layout_list`). Beispiele: `uml/class.starter`, `database/crows_foot.starter` |
+| `In` | (JD29) das Shape wird Mitglied des Containers in der Zeile davor, der Container wächst um es (Anwendungsfälle in der Systemgrenze: `uml/use_case.starter`) |
+| `Stencil`, `Master` mit `From`, `To` | (JD29) ein Verbinder-Master (UML-Beziehung, Krähenfuß-Beziehung) zwischen den Shapes zweier Zeilen davor, beide Enden dynamisch geklebt und verlegt |
 | `From`, `To` | statt `Master`: ein dynamischer Verbinder zwischen zwei Shapes dieser Datei (die Zeilennamen von Zeilen davor, keine Verbinder), an beiden Enden dynamisch geklebt (`glue::new_connector`); `Text.<sprache>` beschriftet ihn |
 | `Cff` | statt `Master`: ein funktionsübergreifendes Flussdiagramm, `"horizontal"` oder `"vertical"`, mit `Lanes` Bahnen (Standard 2, mindestens 1) und `Phases` Phasen (Standard 1); `PinX`/`PinY` ist hier die linke obere Ecke, `Text.<sprache>` der Titel. Die Master kommen aus der Schablone `cff`, aufgebaut wie die App es tut (`diagram_core::structure::cff::create`) |
 | `BeginX`, `BeginY`, `EndX`, `EndY` | (JD26) statt `PinX`/`PinY` (und ohne `Width`, `Angle`): ein 1D-Master an diesen Enden (Längen) |
 | `BeginOn`, `BeginPoint`, `EndOn`, `EndPoint` | (JD26) das Ende klebt an Verbindungspunkt `…Point` (ab 1, wie Visios `Connections.X1`) des Shapes der Zeile `…On` davor (kein Verbinder aus `From`/`To`), wie das Kleben in der App (`glue::glue`); braucht `BeginX` … `EndY`. Beispiele: `block/sample.starter` (Pfeile zwischen Blöcken), `cause_effect/fishbone.starter` (Kategorien an der Hauptgräte, Ursachen an den Kategorien) |
+| `Actions` | (JD27) Zeilen der `[Actions]` des Masters, `;`-getrennt (`"Type1;Trig2"`), nach dem Ablegen der Reihe nach ausgeführt wie ein Klick im Kontextmenü (`Engine::run_action`): so setzt ein Startdiagramm den Typ eines Shapes (Nachrichten-Startereignis, Sendeaufgabe, bedingter Fluss). Eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiele: `bpmn/sample.starter` |
+| `Prop.<Zeile>` | (JD28) der Wert der Shape-Daten `<Zeile>` eines Master-Shapes (`Prop.Name = "Dr. Anna Berger"`): ein Text oder eine Zahl; mit Sprachendungen in allen fünf Sprachen (`Prop.Title.de = "Leitung"` …), dann steht der Text der Bausprache im Shape und alle fünf in seinem `User.JFD_TrN` (`Property.Title.Value\|de\|en\|es\|it\|fr`), aus dem `to_drawing` die Sprache nimmt. Eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiel: `orgchart/sample.starter` (die Karten zeigen Name und Titel über Textfelder) |
+| `User.<Zeile>` | (JD28) eine User-Zelle des Shapes als Konstante (Zahl, `TRUE`/`FALSE`, Text), angelegt, wenn der Master sie nicht hat (`User.JFD_OrgLayout = 4`: die Untergebenen dieser Karte untereinander) |
+| `Controls.<Zeile>.X`, `.Y` | (JD31) die Lage eines Steuerpunkts, den der Master hat, als Länge (`Controls.Line.Y = -700 mm`: der Abstand einer Maßlinie) |
+
+(JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
+Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;
+Beispiel: `floor_plan/sample.starter`, geschrieben von `make_plan_templates.py`).
 
 ```
 [Shapes]
@@ -207,6 +221,7 @@ Die Formeln nutzen Visios Prüffunktionen (`ROLE()`, `HASCATEGORY()`, `AGGCOUNT(
 | Seitenblatt | `User.JFD_Name` | Seitenname in fünf Sprachen |
 | | `User.JFD_LayerN` | Name der Ebene mit IX N−1 in fünf Sprachen |
 | Shape | `User.JFD_Text` | Text in fünf Sprachen |
+| | `User.JFD_TrN` | (JD28) Shape-Daten in fünf Sprachen aus `Prop.<Zeile>.<sprache>` (`Property.Title.Value\|de\|en\|es\|it\|fr`, das Format der übersetzten Zellen eines Masters) |
 | | `User.JFD_Tip` | `TRUE` am Tipp-Shape (`V='1' U='BOOL'`) |
 
 ## Neue Zeichnung aus einer Vorlage
@@ -220,9 +235,10 @@ oder eine `.vstx` des Nutzers) eine neue, unbenannte Zeichnung (DF-05, VL-03):
    den `JFD_`-Zellen: der Text aus dem `JFD_Text` des Shapes, sonst aus dem des Masters, wenn das
    Shape einen der Master-Texte zeigt; Name (mit dem „.ID“ einer zweiten Instanz) und übersetzte
    Zellen (`JFD_TrN`) wie beim Ablegen (`instance::place`), soweit das Shape einen ihrer Werte
-   zeigt. Name, Beschreibung und Kategorien im Regelsatz-Teil kommen in der gewählten Sprache
-   aus `JFD_RuleSetN`/`JFD_RuleN`. Danach fallen `JFD_Name`, `JFD_Description`, `JFD_Category`,
-   `JFD_Order`, `JFD_Starter`, `JFD_Default`, `JFD_Text` und `JFD_LayerN` weg. `JFD_Template`,
+   zeigt; (JD28) die Shape-Daten aus dem eigenen `JFD_TrN` des Shapes. Name, Beschreibung und
+   Kategorien im Regelsatz-Teil kommen in der gewählten Sprache aus `JFD_RuleSetN`/`JFD_RuleN`.
+   Danach fallen `JFD_Name`, `JFD_Description`, `JFD_Category`, `JFD_Order`, `JFD_Starter`,
+   `JFD_Default`, `JFD_Text`, `JFD_LayerN` und die `JFD_TrN` der Shapes weg. `JFD_Template`,
    `JFD_Registers`, `JFD_Tip` und die Regel-Übersetzungen bleiben. Neu berechnet werden nur die
    geänderten Shapes (und was von ihnen abhängt).
 3. Die App öffnet die Schablonen aus dem Fensterteil in dieser Reihenfolge und klappt die aktive

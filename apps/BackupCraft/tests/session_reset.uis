@@ -1,0 +1,26 @@
+#!args --fixture --lang en
+# Unsaved notification credentials belong to one authenticated session.
+size 1440 1100
+wait 50
+click "Settings"
+click "Notifications"
+wait 20
+focus #0xA0009C
+key ctrl+a
+type "first-session-user"
+expect #0xA0009C text "first-session-user"
+focus #0xA0009D
+type "first-session-password"
+click #0x100006
+click "Sign out"
+wait 50
+expect #0xE00004 text ""
+click #0xE00006
+wait 50
+click "Settings"
+click "Notifications"
+wait 20
+expect #0xA0009C text "backup"
+expect "first-session-user" missing
+# Password widgets expose masking only; eight characters are the fresh server placeholder.
+expect #0xA0009D text "●●●●●●●●"

@@ -1,0 +1,43 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# 6 Pt. Text (SH-267): Text Only in fester Schriftgröße 6 pt, links, mittig in der Höhe, ohne Ränder.
+master: 6 pt text
+name.de: 6 Pt. Text
+name.en: 6 pt text
+name.es: Texto de 6 pt
+name.it: Testo 6 pt
+name.fr: Texte 6 pt
+prompt.de: Text ohne Rahmen in 6 Punkt, links ausgerichtet.
+prompt.en: Text without a frame in 6 points, left-aligned.
+prompt.es: Texto sin marco de 6 puntos, alineado a la izquierda.
+prompt.it: Testo senza cornice a 6 punti, allineato a sinistra.
+prompt.fr: Texte sans cadre en 6 points, aligné à gauche.
+keywords.de: Text, 6 Pt. Text, Beschriftung, Schrift, Plan, Anmerkung
+keywords.en: text, 6 pt, label, lettering, plan, annotation
+keywords.es: texto, 6 pt, rótulo, letra, plano, anotación
+keywords.it: testo, 6 pt, etichetta, scritta, pianta, annotazione
+keywords.fr: texte, 6 pt, étiquette, inscription, plan, annotation
+text.de: Text
+text.en: Text
+text.es: Texto
+text.it: Testo
+text.fr: Texte
+style: Text Only
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 5 mm
+Height.us = 0.2 in
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Character]
+Row  Size = 6 pt
+
+[Paragraph]
+Row  HorzAlign = 0

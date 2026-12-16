@@ -6,19 +6,19 @@
 //   doc.paras() / para(i) / selection() / set_selection(sel) / revision()
 //   editing at the selection (each one undoable step): insert_text(s), insert_paras(frag)
 //   (paste), delete(a, b), split() (Enter), toggle(RF_*), set_color / set_bg / set_size /
-//   set_font / set_link / clear_format, set_align(RA_*), toggle_list(LS_*), indent(delta),
+//   set_font / set_link / set_lang / clear_format, set_align(RA_*), toggle_list(LS_*), indent(delta),
 //   set_style(PS_*); with an empty selection the character formats apply to the text typed
 //   next (current_fmt shows them)
 //   doc.undo() / redo() / can_undo() / can_redo() / undo_label() / is_dirty() / mark_saved()
 //
 //   Fmt { flags RF_BOLD | RF_ITALIC | RF_UNDER | RF_STRIKE, color, bg, size (1/10 pt),
-//         font (family), link }      0 / "" = the editor's default
+//         font (family), link, lang (BCP 47, JD20) }      0 / "" = the editor's default
 //   Para { align RA_*, list LS_*, level 0..8, style PS_* } + its text and runs
 //
 // JSON ("jfrich" 1):
 //   {"jfrich":1,"font":"","size":11,"paras":[{"align":"center","list":"bullet","level":1,
 //    "style":"h1","runs":[{"t":"Hallo ","b":1},{"t":"Welt","i":1,"u":1,"s":1,"color":"#c00000",
-//    "bg":"#ffff00","size":14.5,"font":"DejaVu Serif","link":"https://example.org"}],
+//    "bg":"#ffff00","size":14.5,"font":"DejaVu Serif","link":"https://example.org","lang":"en-GB"}],
 //    "mark":{"b":1}}]}
 // (attributes at their default are left out; "mark" is the format of an empty paragraph).
 //
@@ -95,6 +95,9 @@ pub struct Fmt {
     pub font: String,
     /// link target ("": not a link)
     pub link: String,
+    /// (JD20) the language of the text, a BCP 47 tag ("": the editor's; RT_SPELL checks each run
+    /// in its language)
+    pub lang: String,
 }
 
 impl Fmt {
@@ -975,9 +978,16 @@ impl RichDoc {
         self.map_sel(tr("Link"), true, &|f: &mut Fmt| f.link = u.clone())
     }
 
-    /// back to the default format (links stay)
+    /// (JD20) the language of the selection (without one: of what is typed next), a BCP 47
+    /// tag ("": the editor's)
+    pub fn set_lang(&mut self, tag: &str) -> bool {
+        let t = String::from(tag);
+        self.map_sel(tr("Sprache"), false, &|f: &mut Fmt| f.lang = t.clone())
+    }
+
+    /// back to the default format (links and the language stay)
     pub fn clear_format(&mut self) -> bool {
-        self.map_sel(tr("Format löschen"), false, &|f: &mut Fmt| *f = Fmt { link: core::mem::take(&mut f.link), ..Fmt::default() })
+        self.map_sel(tr("Format löschen"), false, &|f: &mut Fmt| *f = Fmt { link: core::mem::take(&mut f.link), lang: core::mem::take(&mut f.lang), ..Fmt::default() })
     }
 
     // ------------------------------------------------------------------ paragraph edits
@@ -1294,6 +1304,9 @@ fn fmt_json(f: &Fmt) -> Value {
     if !f.link.is_empty() {
         o.insert("link", Value::string(f.link.clone()));
     }
+    if !f.lang.is_empty() {
+        o.insert("lang", Value::string(f.lang.clone()));
+    }
     o
 }
 
@@ -1315,6 +1328,7 @@ fn fmt_of_json(v: &Value) -> Fmt {
     f.size = v.get("size").and_then(size_of_json).unwrap_or(0);
     f.font = s("font").unwrap_or("").into();
     f.link = s("link").unwrap_or("").into();
+    f.lang = s("lang").unwrap_or("").into();
     f
 }
 

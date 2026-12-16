@@ -1,0 +1,32 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Eckverbindung (SH-171, Eckfläche): quadratische Platte zwischen zwei Tischen im rechten Winkel.
+master: Corner connector
+name.de: Eckverbindung
+name.en: Corner connector
+name.es: Unión de esquina
+name.it: Raccordo angolare
+name.fr: Liaison d'angle
+prompt.de: Quadratische Verbindungsplatte (80 x 80 cm) für zwei Tische im rechten Winkel, in Draufsicht, maßstäblich.
+prompt.en: Square connecting top (80 x 80 cm) for two tables at a right angle, in top view, to scale.
+prompt.es: Tablero de unión cuadrado (80 x 80 cm) para dos mesas en ángulo recto, en planta, a escala.
+prompt.it: Piano di raccordo quadrato (80 x 80 cm) per due tavoli ad angolo retto, in pianta, in scala.
+prompt.fr: Plateau de liaison carré (80 x 80 cm) pour deux tables à angle droit, vu de dessus, à l'échelle.
+keywords.de: Eckfläche, Eckverbindung, Verkettungsplatte, Eckplatte, Tisch, Büro
+keywords.en: corner connector, corner top, linking top, desk connector, table, office
+keywords.es: unión de esquina, tablero de unión, esquinero, mesa, oficina
+keywords.it: raccordo angolare, piano di raccordo, angolare, tavolo, ufficio
+keywords.fr: liaison d'angle, plateau d'angle, angle de liaison, table, bureau
+scale: 1:50
+
+[Shape]
+Width = 800 mm
+Width.us = 31.49606 in
+Height = 800 mm
+Height.us = 31.49606 in
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

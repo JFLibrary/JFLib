@@ -1,0 +1,172 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Leuchtstofflampe: die Röhre 15 x 5 mm mit runden Enden, der Punkt der Gasfüllung; mit zwei Anschlüssen
+# (links, rechts) je eine Elektrode als Strich 2,5 mm, mit vier Anschlüssen (Kontextmenü) je eine
+# Heizwendel als Bogen zwischen zwei Anschlüssen oben und unten.  Die vier Verbindungspunkte folgen der
+# Wahl (bei zwei Anschlüssen liegen je zwei auf einem).  Unsicherheit: die Röhrenform ist die
+# verbreitete DIN-EN-Darstellung (Entladungslampe mit Glühkathoden, IEC 60617), kein nachgeprüfter
+# Eintrag.
+master: Fluorescent lamp
+name.de: Leuchtstofflampe
+name.en: Fluorescent lamp
+name.es: Lámpara fluorescente
+name.it: Lampada fluorescente
+name.fr: Lampe fluorescente
+prompt.de: Leuchtstofflampe nach IEC 60617: eine Röhre mit Elektroden an beiden Enden; mit vier Anschlüssen als Heizwendeln. Varianten im Kontextmenü.
+prompt.en: Fluorescent lamp to IEC 60617: a tube with electrodes at both ends; with four terminals as heated filaments. Variants in the context menu.
+prompt.es: Lámpara fluorescente según IEC 60617: un tubo con electrodos en ambos extremos; con cuatro terminales como filamentos. Variantes en el menú contextual.
+prompt.it: Lampada fluorescente secondo IEC 60617: un tubo con elettrodi alle due estremità; con quattro terminali come filamenti. Varianti nel menu contestuale.
+prompt.fr: Lampe fluorescente selon la CEI 60617 : un tube avec des électrodes aux deux extrémités ; avec quatre bornes comme filaments. Variantes dans le menu contextuel.
+keywords.de: Leuchtstofflampe, Leuchtstoffröhre, Gasentladungslampe, Heizwendel, Glühkathode, Röhre, IEC 60617
+keywords.en: fluorescent lamp, fluorescent tube, discharge lamp, filament, heated cathode, tube, IEC 60617
+keywords.es: lámpara fluorescente, tubo fluorescente, lámpara de descarga, filamento, cátodo caliente, IEC 60617
+keywords.it: lampada fluorescente, tubo fluorescente, lampada a scarica, filamento, catodo caldo, IEC 60617
+keywords.fr: lampe fluorescente, tube fluorescent, lampe à décharge, filament, cathode chaude, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Terms:  Value = MAX(0,LOOKUP(Prop.Terms,Prop.Terms.Format))
+
+[Property]
+Terms:  Type = 1
+        Label.de = "Anschlüsse"
+        Label.en = "Terminals"
+        Label.es = "Terminales"
+        Label.it = "Terminali"
+        Label.fr = "Bornes"
+        Prompt.de = "Zwei Anschlüsse oder vier (zwei Heizwendeln)"
+        Prompt.en = "Two terminals or four (two heated filaments)"
+        Prompt.es = "Dos terminales o cuatro (dos filamentos)"
+        Prompt.it = "Due terminali o quattro (due filamenti)"
+        Prompt.fr = "Deux bornes ou quatre (deux filaments)"
+        Format.de = "2 Anschlüsse;4 Anschlüsse"
+        Format.en = "2 terminals;4 terminals"
+        Format.es = "2 terminales;4 terminales"
+        Format.it = "2 terminali;4 terminali"
+        Format.fr = "2 bornes;4 bornes"
+        Value = INDEX(0,Prop.Terms.Format)
+
+[Actions]
+Terms:  Action = 0
+        Menu.de = "Anschlüsse"
+        Menu.en = "Terminals"
+        Menu.es = "Terminales"
+        Menu.it = "Terminali"
+        Menu.fr = "Bornes"
+Terms0:  Action = SETF(GETREF(Prop.Terms),"INDEX(0,Prop.Terms.Format)")
+        Checked = User.Terms=0; FlyoutChild = TRUE
+        Menu.de = "2 Anschlüsse"
+        Menu.en = "2 terminals"
+        Menu.es = "2 terminales"
+        Menu.it = "2 terminali"
+        Menu.fr = "2 bornes"
+Terms1:  Action = SETF(GETREF(Prop.Terms),"INDEX(1,Prop.Terms.Format)")
+        Checked = User.Terms=1; FlyoutChild = TRUE
+        Menu.de = "4 Anschlüsse"
+        Menu.en = "4 terminals"
+        Menu.es = "4 terminales"
+        Menu.it = "4 terminali"
+        Menu.fr = "4 bornes"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = IF(User.Terms=1,Width*0.25,0); Y = IF(User.Terms=1,Height,Height*0.5); DirX = IF(User.Terms=1,0,1); DirY = IF(User.Terms=1,-1,0)
+Row  X = IF(User.Terms=1,Width*0.75,Width); Y = IF(User.Terms=1,Height,Height*0.5); DirX = IF(User.Terms=1,0,-1); DirY = IF(User.Terms=1,-1,0)
+Row  X = IF(User.Terms=1,Width*0.25,0); Y = IF(User.Terms=1,0,Height*0.5); DirX = IF(User.Terms=1,0,1); DirY = IF(User.Terms=1,1,0)
+Row  X = IF(User.Terms=1,Width*0.75,Width); Y = IF(User.Terms=1,0,Height*0.5); DirX = IF(User.Terms=1,0,-1); DirY = IF(User.Terms=1,1,0)
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height*0.75
+EllipticalArcTo  X = Width*0.75; Y = Height*0.25; A = Width*0.875; B = Height*0.5; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.25
+EllipticalArcTo  X = Width*0.25; Y = Height*0.75; A = Width*0.125; B = Height*0.5; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Terms=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.275; Y = Height*0.5
+MoveTo  X = Width*0.725; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.275; Y = Height*0.375
+LineTo  X = Width*0.275; Y = Height*0.625
+MoveTo  X = Width*0.725; Y = Height*0.375
+LineTo  X = Width*0.725; Y = Height*0.625
+
+[Geometry]
+NoShow = NOT(User.Terms=1)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = Height*0.65
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.25; Y = Height*0.35
+MoveTo  X = Width*0.25; Y = Height*0.65
+EllipticalArcTo  X = Width*0.25; Y = Height*0.35; A = Width*0.325; B = Height*0.5; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.65
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.35
+MoveTo  X = Width*0.75; Y = Height*0.65
+EllipticalArcTo  X = Width*0.75; Y = Height*0.35; A = Width*0.675; B = Height*0.5; C = 0 deg; D = Width/Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.375; A = Width*0.5225; B = Height*0.375; C = Width*0.5; D = Height*0.42

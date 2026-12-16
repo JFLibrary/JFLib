@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Write: a pencil writing a line</title>
+  <path class="ink" d="M3 41C5 37 7.5 36.5 8.5 39.5C9.5 42.5 11.5 43 13.5 40C15 37.5 17.5 37.5 18.5 40.5C19.2 42.3 20.5 42.5 22 41.5"/>
+  <g transform="translate(22 41) rotate(-45)">
+    <rect class="tint" x="11" y="-5" width="26" height="10" fill="#A0703C"/>
+    <rect class="shade" x="37" y="-5" width="4.5" height="10" fill="#DCDFE3"/>
+    <rect class="body" x="41.5" y="-5" width="6" height="10" rx="2" fill="#F7F8FA"/>
+    <path class="shade" d="M11 -5L0 0L11 5Z" fill="#DCDFE3"/>
+    <path class="port" d="M4 -1.8L0 0L4 1.8Z" fill="#4F555D" stroke-width="1"/>
+  </g>
+</svg>

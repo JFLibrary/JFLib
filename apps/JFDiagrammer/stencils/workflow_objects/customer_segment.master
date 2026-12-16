@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Kundensegment (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (customer_segment.svg)
+master: Customer segment
+name.de: Kundensegment
+name.en: Customer segment
+name.es: Segmento de clientes
+name.it: Segmento di clientela
+name.fr: Segment de clientèle
+prompt.de: Eine Gruppe von Kunden mit gemeinsamen Merkmalen, als Anteil am Markt.
+prompt.en: A group of customers with shared traits, as a share of the market.
+prompt.es: Un grupo de clientes con rasgos comunes, como parte del mercado.
+prompt.it: Un gruppo di clienti con caratteristiche comuni, come quota del mercato.
+prompt.fr: Un groupe de clients aux caractéristiques communes, en tant que part du marché.
+keywords.de: Kundensegment, Zielgruppe, Kundengruppe, Marktanteil, Segment
+keywords.en: customer segment, target group, market share, segment, audience
+keywords.es: segmento de clientes, público objetivo, cuota de mercado, segmento
+keywords.it: segmento di clientela, target, quota di mercato, segmento, pubblico
+keywords.fr: segment de clientèle, cible, part de marché, segment, public
+text.de: Kundensegment
+text.en: Customer segment
+text.es: Segmento de clientes
+text.it: Segmento di clientela
+text.fr: Segment de clientèle
+line_style: Connector
+svg: customer_segment.svg
+include: ../workflow_common/icon.inc

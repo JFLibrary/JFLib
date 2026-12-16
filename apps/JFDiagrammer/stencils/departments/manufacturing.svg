@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Manufacturing: a factory with a sawtooth roof and a chimney</title>
+  <rect class="tint" x="45" y="4" width="8" height="20" fill="#4F7396"/>
+  <path class="body" d="M5 44V24L17 16V24L29 16V24L41 16V24H59V44Z" fill="#F7F8FA"/>
+  <g class="screen" fill="#CAD4DF" stroke-width="1">
+    <rect x="9" y="29" width="7" height="6"/><rect x="20" y="29" width="7" height="6"/><rect x="31" y="29" width="7" height="6"/>
+  </g>
+  <rect class="shade" x="45" y="31" width="9" height="13" fill="#DCDFE3" stroke-width="1"/>
+  <path class="ink" d="M3 44H61"/>
+</svg>

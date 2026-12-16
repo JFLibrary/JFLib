@@ -1,0 +1,13 @@
+// Die Gaslaterne der Stilprobe als eigenes Modell.  modeltool laterne.jfs --beauty --tex 1024
+let mat = import("material.jfs")
+let ht = import("haus_teile.jfs")
+let lat = import("laterne_bau.jfs")
+model.name("Gaslaterne")
+mat.all()
+ht.add(lat.bauen(), fn(m) { return m })
+model.budget(8000)
+model.expect_size(0.97, 5.17, 0.62, 0.01)
+// die Passung als Prüfung des Modells: ein Befund (etwas schwebt, steckt ungewollt in etwas, endet frei, eine
+// Öffnung bleibt leer) bricht den Bau ab (Exit-Code 3); was gewollt ineinander steckt, sagen die Module
+model.expect_fit()
+model.camera("close", [0.9, 4.6, 1.3], [0, 4.2, 0], 35)

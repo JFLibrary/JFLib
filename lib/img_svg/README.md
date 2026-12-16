@@ -70,11 +70,11 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::img_svg`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-img-svg/latest/source/CHANGELOG.md) says the
-same.
+SVG files are read with `jflib-formats`' forgiving XML reader. Repeated attributes are found by
+sorting, and an element whose name is no UTF-8 is closed by its end tag. Everything is in the
+[changelog](https://docs.rs/crate/jflib-img-svg/latest/source/CHANGELOG.md).
 
 ## Documentation
 

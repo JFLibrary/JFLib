@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Print shop: a printer with a sheet going in and a printed page coming out</title>
+  <rect class="body" x="18" y="3" width="28" height="14" fill="#F7F8FA"/>
+  <path class="port" d="M22 8H42M22 12H36" stroke="#4F555D" stroke-width="1.25"/>
+  <rect class="tint" x="5" y="14" width="54" height="22" rx="3" fill="#4F7396"/>
+  <rect class="screen" x="45" y="18" width="9" height="5" rx="1" fill="#CAD4DF" stroke-width="1"/>
+  <rect class="port" x="12" y="26.5" width="40" height="3.5" rx="1.25" fill="#4F555D"/>
+  <path class="body" d="M16 28.25V44.5H48V28.25" fill="#F7F8FA"/>
+  <path class="port" d="M20 34H44M20 38.5H38" stroke="#4F555D" stroke-width="1.25"/>
+</svg>

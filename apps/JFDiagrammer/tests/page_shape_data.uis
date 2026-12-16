@@ -1,0 +1,41 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 pages (PG-12): with nothing selected the task pane Shape-Daten and Shape-Daten
+# definieren work on the page shown (its own Property section, as in Visio); a selected shape
+# shows its own data again; Einfügen › Link with nothing selected edits the page's hyperlinks
+cmd 5139
+expect tab:"Shape-Daten" selected
+expect text:"Die Seite hat keine Shape-Daten. Wählen Sie ein Shape aus, um seine Daten zu sehen." exists
+cmd 5632
+expect dialog:"Shape-Daten definieren" exists
+click "Neu"
+click #1544552464
+key ctrl+a
+type "Projekt"
+click #1544552468
+type "Neubau"
+click "OK"
+expect dialog:"Shape-Daten definieren" missing
+expect text:"Shape-Daten der Seite" exists
+expect text:"Projekt" exists
+expect #20784 text "Neubau"
+# changed in the pane, one undo step
+click #20784
+key ctrl+a
+type "Umbau"
+key enter
+expect #20784 text "Umbau"
+key ctrl+z
+expect #20784 text "Neubau"
+# a shape selected: its data (none), not the page's
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+expect listitem:"Sheet.4" selected
+expect text:"Projekt" missing
+expect text:"Das Shape hat keine Shape-Daten." exists
+key esc
+expect text:"Projekt" exists
+# the page's hyperlinks
+cmd 4617
+expect dialog:"Hyperlinks" exists
+click button:"Abbrechen"

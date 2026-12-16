@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Cafeteria: a plate between a fork and a knife</title>
+  <circle class="body" cx="32" cy="24" r="16.5" fill="#F7F8FA"/>
+  <circle class="shade" cx="32" cy="24" r="10.5" fill="#DCDFE3" stroke-width="1"/>
+  <path class="tint" d="M6 5V15C6 17.6 7.2 19.3 8.25 20.1V42.25C8.25 43.2 8.9 43.8 9.75 43.8H10.25C11.1 43.8 11.75 43.2 11.75 42.25V20.1C12.8 19.3 14 17.6 14 15V5Z" fill="#4F7396"/>
+  <path class="ink" d="M8.7 5V13M11.3 5V13" stroke-width="1"/>
+  <path class="tint" d="M51 5C55 5.5 58 10 58 17V24.5H54.5V42.25C54.5 43.2 53.85 43.8 53 43.8H52.5C51.65 43.8 51 43.2 51 42.25Z" fill="#4F7396"/>
+</svg>

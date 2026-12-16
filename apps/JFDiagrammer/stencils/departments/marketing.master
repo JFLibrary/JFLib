@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Marketing (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (marketing.svg)
+master: Marketing
+name.de: Marketing
+name.en: Marketing
+name.es: Marketing
+name.it: Marketing
+name.fr: Marketing
+prompt.de: Das Marketing macht Produkte bekannt und wirbt für sie.
+prompt.en: Marketing makes products known and promotes them.
+prompt.es: El marketing da a conocer los productos y los promociona.
+prompt.it: Il marketing fa conoscere i prodotti e li promuove.
+prompt.fr: Le marketing fait connaître les produits et en assure la promotion.
+keywords.de: Marketing, Werbung, Kampagne, Markt, Megafon
+keywords.en: marketing, advertising, campaign, promotion, market, megaphone
+keywords.es: marketing, publicidad, campaña, promoción, mercado, megáfono
+keywords.it: marketing, pubblicità, campagna, promozione, mercato, megafono
+keywords.fr: marketing, publicité, campagne, promotion, marché, mégaphone
+text.de: Marketing
+text.en: Marketing
+text.es: Marketing
+text.it: Marketing
+text.fr: Marketing
+line_style: Connector
+svg: marketing.svg
+include: ../workflow_common/icon.inc

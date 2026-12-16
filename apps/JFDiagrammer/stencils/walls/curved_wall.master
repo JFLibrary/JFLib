@@ -1,0 +1,148 @@
+# Erzeugt von stencils/make_walls.py (JD31) -- nicht von Hand ändern.
+# Gekrümmte Wand (SH-213): 1D auf der Achse (Kreisbogen durch Anfang, Ende und die Pfeilhöhe am gelben
+# Punkt), die Flächen außen und innen konzentrisch: Radius R +- Dicke/2, Pfeilhöhe s*(R+-t)/R.
+# Türen rasten nur in gerade Wände ein (die Achse hat keine Strecke); die Enden kleben wie bei der Wand.
+master: Curved wall
+name.de: Gekrümmte Wand
+name.en: Curved wall
+name.es: Muro curvo
+name.it: Muro curvo
+name.fr: Mur courbe
+prompt.de: Gebogene Wand auf ihrer Achse; der gelbe Punkt setzt die Krümmung. Die Enden kleben an andere Wände.
+prompt.en: Curved wall on its axis; the yellow handle sets the bend. The ends glue to other walls.
+prompt.es: Muro curvo sobre su eje; el punto amarillo fija la curvatura. Los extremos se pegan a otros muros.
+prompt.it: Muro curvo sul suo asse; il punto giallo fissa la curvatura. Le estremità si incollano ad altri muri.
+prompt.fr: Mur courbe sur son axe ; la poignée jaune fixe la courbure. Les extrémités se collent à d'autres murs.
+keywords.de: gekrümmte Wand, Bogenwand, Rundung, Wand, Grundriss
+keywords.en: curved wall, arc wall, bend, wall, floor plan
+keywords.es: muro curvo, pared curva, arco, muro, plano
+keywords.it: muro curvo, parete curva, arco, muro, pianta
+keywords.fr: mur courbe, mur en arc, courbure, mur, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 3120 mm
+EndX.us = 126 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = User.JFD_WallThickness
+FillForegnd = THEMEGUARD(IF(User.Mode=2,THEMEVAL("Light"),THEMEVAL("Dark")))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = IF(User.Mode=1,2,1)
+ShdwPattern = 0
+
+[User]
+# die Dicke
+JFD_WallThickness: Value = Prop.Thickness
+# Geometry2 ist die Achse (ein Bogen: keine Strecke zum Einrasten)
+JFD_WallAxis: Value = 2
+# 0 gefüllt, 1 schraffiert, 2 Umriss (Prop.Display, in der Sprache der Liste)
+Mode: Value = MAX(0,LOOKUP(Prop.Display,Prop.Display.Format))
+# die Pfeilhöhe der Achse (vorzeichenbehaftet)
+Sg: Value = Controls.Bulge.Y-Height*0.5
+# nie null (Radius endlich)
+Sa: Value = IF(ABS(User.Sg)<1 mm,IF(User.Sg<0,-1 mm,1 mm),User.Sg)
+    Value.us = IF(ABS(User.Sg)<0.04 in,IF(User.Sg<0,-0.04 in,0.04 in),User.Sg)
+# der Radius, mit dem Vorzeichen der Pfeilhöhe
+R: Value = (Width*Width*0.25+User.Sa*User.Sa)/(2*User.Sa)
+# Faktor außen (Seite der Pfeilhöhe)
+Ko: Value = (User.R+Height*0.5*SIGN(User.Sa))/User.R
+# Faktor innen
+Ki: Value = (User.R-Height*0.5*SIGN(User.Sa))/User.R
+
+[Property]
+Thickness: Type = 2
+           Label.de = "Wanddicke"
+           Label.en = "Wall thickness"
+           Label.es = "Espesor del muro"
+           Label.it = "Spessore del muro"
+           Label.fr = "Épaisseur du mur"
+           Prompt.de = "Dicke der Wand"
+           Prompt.en = "Thickness of the wall"
+           Prompt.es = "Espesor del muro"
+           Prompt.it = "Spessore del muro"
+           Prompt.fr = "Épaisseur du mur"
+           Format = "0 u"
+           Format.us = "0.## u"
+           Value = 240 mm
+           Value.us = 6 in
+Display: Type = 1
+         Label.de = "Darstellung"
+         Label.en = "Display"
+         Label.es = "Representación"
+         Label.it = "Rappresentazione"
+         Label.fr = "Représentation"
+         Prompt.de = "Wie die Wand gezeichnet wird: gefüllt, schraffiert oder als Umriss"
+         Prompt.en = "How the wall is drawn: filled, hatched or as an outline"
+         Prompt.es = "Cómo se dibuja el muro: relleno, rayado o como contorno"
+         Prompt.it = "Come viene disegnato il muro: pieno, tratteggiato o come contorno"
+         Prompt.fr = "Comment le mur est dessiné : plein, hachuré ou en contour"
+         Format.de = "Gefüllt;Schraffiert;Umriss"
+         Format.en = "Filled;Hatched;Outline"
+         Format.es = "Relleno;Rayado;Contorno"
+         Format.it = "Pieno;Tratteggiato;Contorno"
+         Format.fr = "Plein;Hachuré;Contour"
+         Value = INDEX(0,Prop.Display.Format)
+
+[Actions]
+Display: Action = 0
+         Menu.de = "Darstellung"
+         Menu.en = "Display"
+         Menu.es = "Representación"
+         Menu.it = "Rappresentazione"
+         Menu.fr = "Représentation"
+Display0: Action = SETF(GETREF(Prop.Display),"INDEX(0,Prop.Display.Format)")
+          Checked = User.Mode=0; FlyoutChild = TRUE
+          Menu.de = "Gefüllt"
+          Menu.en = "Filled"
+          Menu.es = "Relleno"
+          Menu.it = "Pieno"
+          Menu.fr = "Plein"
+Display1: Action = SETF(GETREF(Prop.Display),"INDEX(1,Prop.Display.Format)")
+          Checked = User.Mode=1; FlyoutChild = TRUE
+          Menu.de = "Schraffiert"
+          Menu.en = "Hatched"
+          Menu.es = "Rayado"
+          Menu.it = "Tratteggiato"
+          Menu.fr = "Hachuré"
+Display2: Action = SETF(GETREF(Prop.Display),"INDEX(2,Prop.Display.Format)")
+          Checked = User.Mode=2; FlyoutChild = TRUE
+          Menu.de = "Umriss"
+          Menu.en = "Outline"
+          Menu.es = "Contorno"
+          Menu.it = "Contorno"
+          Menu.fr = "Contour"
+
+[Controls]
+Bulge: X = Width*0.5; Y = Height*0.5+Width*0.2
+       XDyn = Controls.Bulge; YDyn = Controls.Bulge.Y
+       XCon = 1; YCon = 0; CanGlue = FALSE
+       Tip.de = "Krümmung ändern"
+       Tip.en = "Change the bend"
+       Tip.es = "Cambiar la curvatura"
+       Tip.it = "Modifica la curvatura"
+       Tip.fr = "Modifier la courbure"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Wand zwischen den beiden Bögen
+[Geometry]
+NoLine = User.Mode=0
+MoveTo  X = Width*0.5+(-Width*0.5)*User.Ko; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ko
+ArcTo  X = Width*0.5+(Width*0.5)*User.Ko; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ko; A = -User.Sa*User.Ko
+LineTo  X = Width*0.5+(Width*0.5)*User.Ki; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ki
+ArcTo  X = Width*0.5+(-Width*0.5)*User.Ki; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ki; A = User.Sa*User.Ki
+LineTo  X = Width*0.5+(-Width*0.5)*User.Ko; Y = (Height*0.5+User.Sa-User.R)+(Height*0.5-(Height*0.5+User.Sa-User.R))*User.Ko
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+ArcTo  X = Width; Y = Height*0.5; A = -User.Sa

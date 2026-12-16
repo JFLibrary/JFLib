@@ -1037,6 +1037,10 @@ fn churn_final(r: &mut Renderer, sc: &mut Scene) -> Result<()> {
 /// through FXAA, with particles, with a viewmodel
 pub const G7F2: [&str; 6] = ["ortho", "toon", "outline", "fxaa", "particles", "viewmodel"];
 
+/// (GAME2 wave 1c) the terrain's gallery, after G7F2: the small test landscape from above, four bands, shadows; drawn by
+/// terraintest::gallery_in (this file is uigputest's too, which has no terraintest)
+pub const TERRAIN: [&str; 1] = ["terrain"];
+
 /// (G7f part 2) a small arena with two figures of plain shapes: ground, walls, a crate, a ramp, a pillar, a ball, two figures
 /// (body, head, legs, arms); meshes plate, cube, ball, prism; untextured.  toon: every material in that look
 pub fn arena_scene(toon: Option<render3d::Toon>) -> Described {

@@ -1,0 +1,31 @@
+# Erzeugt von templates/make_plan_templates.py (JD31) -- nicht von Hand ändern.
+# Hausplan (VL-60, JD31): wie der Grundriss, mit den Wohnmöbeln statt der Büromöbel; ohne Startdiagramm.
+template: Home Plan
+file: home_plan
+name.de: Hausplan
+name.en: Home Plan
+name.es: Plano de vivienda
+name.it: Pianta della casa
+name.fr: Plan de maison
+description.de: Wohnungs- und Hauspläne im Maßstab 1:50: Wände, Türen und Fenster, Wohnmöbel, Bemaßung und Anmerkungen.
+description.en: Flat and house plans at a scale of 1:50: walls, doors and windows, furniture, dimensions and annotations.
+description.es: Planos de viviendas a escala 1:50: muros, puertas y ventanas, muebles, cotas y anotaciones.
+description.it: Piante di appartamenti e case in scala 1:50: muri, porte e finestre, mobili, quote e annotazioni.
+description.fr: Plans d'appartements et de maisons à l'échelle 1:50 : murs, portes et fenêtres, meubles, cotes et annotations.
+category: maps
+order: 81
+stencils: walls, furniture, dimensions, annotations, title_blocks
+active: walls
+
+[PageSheet]
+PageWidth = 21000 mm
+PageHeight = 14850 mm
+PageScale = 1 mm
+DrawingScale = 50 mm
+DrawingScaleType = 4
+PageWidth.us = 816 in
+PageHeight.us = 528 in
+PageScale.us = 0.25 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2

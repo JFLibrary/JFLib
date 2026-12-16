@@ -1,0 +1,37 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD29: classes and tables are lists (ST-04, SH-253, SH-223) -- the class of
+# "UML-Klasse" dropped on the page brings its rows (member, separator, member: Visio's
+# msvSDListItemMaster1..3); the insert triangle adds a member and starts its text; a text too long
+# for one line wraps, the row and the class grow; undo takes it back; the entity of the crow's foot
+# stencil brings its key, separator and attribute rows
+click button:"Weitere Shapes"
+click "Software und Datenbank"
+click "UML-Klasse"
+drag button:"Klasse" 600,400
+expect listitem:"Klasse" rect 525 362 150 56
+shot build/JFDiagrammer-software-class.png
+expect button:"Element einfügen" exists
+click button:"Element einfügen"
+type "+ neu() : void"
+key esc
+expect listitem:"+ neu() : void" rect 530 400 55 10
+expect listitem:"Klasse" rect 525 362 150 71
+# a long text wraps: the row and the class grow
+key f2
+key ctrl+a
+type "+ berechneSumme(posten : Liste, rabatt : Prozent) : Betrag"
+key esc
+expect listitem:"+ berechneSumme(posten : Liste, rabatt : Prozent) : Betrag" rect 530 399 144 21
+expect listitem:"Klasse" rect 525 362 150 79
+shot build/JFDiagrammer-software-class-wrap.png
+key ctrl+z
+expect listitem:"+ neu() : void" rect 530 400 55 10
+expect listitem:"Klasse" rect 525 362 150 71
+# the entity of the crow's foot stencil: key, separator, two attributes
+click button:"Weitere Shapes"
+click "Software und Datenbank"
+click "Krähenfuß-Datenbanknotation"
+drag button:"Entität mit Attributen" 900,400
+expect listitem:"Entität" rect 812 362 176 71
+expect listitem:"id : INTEGER" exists
+shot build/JFDiagrammer-software-entity.png

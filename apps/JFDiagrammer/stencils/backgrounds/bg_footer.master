@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_pages.py (JD22) -- nicht von Hand ändern.
+# Hintergrund „Sockel“ (JD22, PG-09):
+# ein Band in Variantenfarbe 7 (Schiefer) unten (8 % der Höhe, 12 bis 24 mm) mit einer Linie in
+# Variantenfarbe 1 darauf, die Seite in einem hellen Grau.
+master: JFD Background - Base band
+name.de: Sockel
+name.en: Base band
+name.es: Zócalo
+name.it: Zoccolo
+name.fr: Socle
+prompt.de: Hintergrund: ein dunkles Band unten. Füllt die Hintergrundseite und folgt den Farben des Designs.
+prompt.en: Background: a dark band at the bottom. Fills the background page and follows the colours of the design.
+prompt.es: Fondo: una banda oscura abajo. Llena la página de fondo y sigue los colores del diseño.
+prompt.it: Sfondo: una fascia scura in basso. Riempie la pagina di sfondo e segue i colori del tema.
+prompt.fr: Arrière-plan : un bandeau sombre en bas. Remplit la page d'arrière-plan et suit les couleurs du thème.
+hidden: true
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc, ../pages_common/background.inc
+
+[User]
+B:   Value = MIN(MAX(Height*0.08,12*User.JFD_Unit),24*User.JFD_Unit)
+
+[Part Base]
+
+[Shape]
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor7"),96))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Band]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Sheet.1!User.B
+LineTo  X = 0; Y = Sheet.1!User.B
+LineTo  X = 0; Y = 0
+
+[Part Line]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("VariantColor1"))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Sheet.1!User.B
+LineTo  X = Width; Y = Sheet.1!User.B
+LineTo  X = Width; Y = Sheet.1!User.B+1.5*Sheet.1!User.JFD_Unit
+LineTo  X = 0; Y = Sheet.1!User.B+1.5*Sheet.1!User.JFD_Unit
+LineTo  X = 0; Y = Sheet.1!User.B

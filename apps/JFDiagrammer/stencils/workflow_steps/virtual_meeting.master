@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Virtuelle Besprechung (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (virtual_meeting.svg)
+master: Virtual meeting
+name.de: Virtuelle Besprechung
+name.en: Virtual meeting
+name.es: Reunión virtual
+name.it: Riunione virtuale
+name.fr: Réunion virtuelle
+prompt.de: Mehrere Personen treffen sich per Video.
+prompt.en: Several people meet by video.
+prompt.es: Varias personas se reúnen por videollamada.
+prompt.it: Più persone si riuniscono in videoconferenza.
+prompt.fr: Plusieurs personnes se réunissent en visioconférence.
+keywords.de: virtuelle Besprechung, Videokonferenz, Onlinemeeting, Video, Bildschirm
+keywords.en: virtual meeting, video conference, online meeting, video call, screen
+keywords.es: reunión virtual, videoconferencia, reunión en línea, videollamada, pantalla
+keywords.it: riunione virtuale, videoconferenza, riunione online, videochiamata, schermo
+keywords.fr: réunion virtuelle, visioconférence, réunion en ligne, appel vidéo, écran
+text.de: Virtuelle Besprechung
+text.en: Virtual meeting
+text.es: Reunión virtual
+text.it: Riunione virtuale
+text.fr: Réunion virtuelle
+line_style: Connector
+svg: virtual_meeting.svg
+include: ../workflow_common/icon.inc

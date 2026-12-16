@@ -1,0 +1,97 @@
+# Erzeugt von stencils/make_walls.py (JD31) -- nicht von Hand ändern.
+# Beschriftung gerade Linie (SH-267): Text ohne Rahmen, Bezugslinie vom näheren unteren Ende zur Spitze
+# (Controls.Association) mit gefüllter Pfeilspitze; liegt die Spitze im Text, keine Linie.
+master: Callout straight line
+name.de: Beschriftung gerade Linie
+name.en: Callout straight line
+name.es: Llamada línea recta
+name.it: Richiamo linea retta
+name.fr: Annotation ligne droite
+prompt.de: Hinweistext mit gerader Zeigerlinie und Pfeil. Ziehen Sie den gelben Punkt auf das Ziel.
+prompt.en: Note with a straight leader and arrow. Drag the yellow handle onto the target.
+prompt.es: Nota con línea guía recta y flecha. Arrastre el punto amarillo hasta el destino.
+prompt.it: Nota con linea guida diritta e freccia. Trascina il punto giallo sulla destinazione.
+prompt.fr: Note avec ligne de repère droite et flèche. Faites glisser la poignée jaune sur la cible.
+keywords.de: Beschriftung, Hinweis, Bezugslinie, Zeiger, Anmerkung, Plan
+keywords.en: callout, note, leader, pointer, annotation, plan
+keywords.es: llamada, nota, línea guía, anotación, plano
+keywords.it: richiamo, nota, linea guida, annotazione, pianta
+keywords.fr: annotation, note, ligne de repère, pointeur, plan
+text.de: Hinweis
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+style: Text Only
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 8 mm
+Height.us = 0.3 in
+VerticalAlign = 2
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 1 mm
+BottomMargin.us = 0.04 in
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+LinePattern = 1
+
+[User]
+msvStructureType: Value = "Callout"
+msvShapeCategories: Value = "Callout"
+msvSDCalloutNoHighlight: Value = FALSE
+Ax: Value = Controls.Association
+Ay: Value = Controls.Association.Y
+Out: Value = OR(User.Ax<0,User.Ax>Width,User.Ay<0,User.Ay>Height)
+# das Ende des Unterstrichs, das der Spitze näher ist
+E: Value = IF(User.Ax<Width*0.5,0,Width)
+L: Value = SQRT((User.Ax-User.E)^2+User.Ay^2)
+Ux: Value = IF(User.L>0,(User.Ax-User.E)/User.L,1)
+Uy: Value = IF(User.L>0,User.Ay/User.L,0)
+A: Value = 2.5 mm
+   Value.us = 0.1 in
+Aw: Value = 0.7 mm
+    Value.us = 0.028 in
+
+[Paragraph]
+Row  HorzAlign = IF(User.Ax<Width*0.5,0,2)
+
+# Unterstrich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# Bezugslinie
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.Out)
+MoveTo  X = User.E; Y = 0
+LineTo  X = User.Ax; Y = User.Ay
+
+# Pfeilspitze in Linienfarbe
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.Out)
+MoveTo  X = User.Ax; Y = User.Ay
+LineTo  X = User.Ax-User.Ux*User.A-User.Uy*User.Aw; Y = User.Ay-User.Uy*User.A+User.Ux*User.Aw
+LineTo  X = User.Ax-User.Ux*User.A+User.Uy*User.Aw; Y = User.Ay-User.Uy*User.A-User.Ux*User.Aw
+LineTo  X = User.Ax; Y = User.Ay
+
+[Controls]
+Association: X = -15 mm; Y = -12 mm
+             X.us = -0.6 in
+             Y.us = -0.5 in
+             XDyn = User.E; YDyn = 0
+             XCon = 2; YCon = 2; CanGlue = FALSE
+             Tip.de = "Zeiger auf das Ziel ziehen"
+             Tip.en = "Drag the pointer onto the target"
+             Tip.es = "Arrastre el puntero hasta el destino"
+             Tip.it = "Trascina il puntatore sulla destinazione"
+             Tip.fr = "Faites glisser le pointeur sur la cible"

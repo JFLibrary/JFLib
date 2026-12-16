@@ -10,6 +10,7 @@ rsonly vfs.uis     # The vfs layer has no assembly counterpart.
 rsonly instance.uis # The single-instance channel has no assembly counterpart.
 rsonly tray.uis    # The tray and notification API has no assembly counterpart.
 rsonly cliprich.uis # Rich clipboard API and CF_HTML framing have no assembly counterpart.
+rsonly frame.uis    # plat::set_frame_dark (DWM's dark frames) has no assembly counterpart.
 rsonly a11y.uis    # The accessibility bridge has no assembly counterpart.
 rsonly dirs.uis    # The user folders and the log folder have no assembly counterpart.
 rsonly trash.uis   # plat::trash has no assembly counterpart.

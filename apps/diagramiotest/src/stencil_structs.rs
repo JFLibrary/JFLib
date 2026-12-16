@@ -92,6 +92,10 @@ pub(crate) const CALLOUTS: &[(&str, &str)] = &[
     ("jagged_star_1.master", include_str!("../../JFDiagrammer/stencils/callouts/jagged_star_1.master")),
     ("jagged_star_2.master", include_str!("../../JFDiagrammer/stencils/callouts/jagged_star_2.master")),
     ("auto_dimension.master", include_str!("../../JFDiagrammer/stencils/callouts/auto_dimension.master")),
+    // (JD31) Benutzerdefinierte Beschriftung 1-3 (make_custom_callouts.py)
+    ("custom_callout_1.master", include_str!("../../JFDiagrammer/stencils/callouts/custom_callout_1.master")),
+    ("custom_callout_2.master", include_str!("../../JFDiagrammer/stencils/callouts/custom_callout_2.master")),
+    ("custom_callout_3.master", include_str!("../../JFDiagrammer/stencils/callouts/custom_callout_3.master")),
     ("tip.master", include_str!("../../JFDiagrammer/stencils/callouts/tip.master")),
 ];
 
@@ -155,6 +159,10 @@ const SETS: [(&str, &[(&str, &str)], &[Want]); 3] = [
             ("Jagged star 2", "", false),
             // (JD15) a dimension line whose text field shows its length: no callout
             ("Auto-dimension", "", false),
+            // (JD31) the configurable callouts: frame, leader and leader end in the context menu
+            ("Custom callout 1", "Callout", false),
+            ("Custom callout 2", "Callout", false),
+            ("Custom callout 3", "Callout", false),
             // (JD13) the hidden note box of the templates' start drawings: no callout
             ("Tip", "", true),
         ],
@@ -409,7 +417,21 @@ fn callouts(h: &mut H, mut doc: Document, shapes: &[(String, ShapeRef)]) {
         let in_count = shown(&doc);
         let side = user_num(&doc, ss, "Side");
         let wedge = matches!(nu.as_str(), "Callout rounded" | "Callout bubble" | "Callout bubble horizontal" | "Callout bubble vertical");
-        let ok = bad == 0 && if wedge { side == 0.0 } else { !pointer.is_empty() && out_count == pointer.len() && in_count == 0 };
+        // (JD31) the configurable callouts switch every part by NoShow: of the frame (box,
+        // underline) one stays when the tip goes inside, of the leader (straight or angled, curved)
+        // and its end (arrow, dot) one each shows outside; the defaults: 1 box, straight, arrow;
+        // 2 underline, angled, dot; 3 no frame, curved, no end
+        let custom = match nu.as_str() {
+            "Custom callout 1" | "Custom callout 2" => Some((1, 2)),
+            "Custom callout 3" => Some((0, 1)),
+            _ => None,
+        };
+        let ok = bad == 0
+            && match custom {
+                Some((frame, leader)) => in_count == frame && out_count == frame + leader,
+                None if wedge => side == 0.0,
+                None => !pointer.is_empty() && out_count == pointer.len() && in_count == 0,
+            };
         h.check(
             &format!("stencils/structure/callouts/{nu}"),
             ok,

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Einnahme (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (income.svg)
+master: Income
+name.de: Einnahme
+name.en: Income
+name.es: Ingreso
+name.it: Entrata
+name.fr: Recette
+prompt.de: Geld, das dem Unternehmen zufließt.
+prompt.en: Money that comes into the company.
+prompt.es: Dinero que entra en la empresa.
+prompt.it: Denaro che entra nell'azienda.
+prompt.fr: De l'argent qui entre dans l'entreprise.
+keywords.de: Einnahme, Ertrag, Umsatz, Zahlungseingang, Geld
+keywords.en: income, revenue, earnings, receipt, money
+keywords.es: ingreso, ingresos, cobro, facturación, dinero
+keywords.it: entrata, ricavo, incasso, fatturato, denaro
+keywords.fr: recette, revenu, chiffre d'affaires, encaissement, argent
+text.de: Einnahme
+text.en: Income
+text.es: Ingreso
+text.it: Entrata
+text.fr: Recette
+line_style: Connector
+svg: income.svg
+include: ../workflow_common/icon.inc

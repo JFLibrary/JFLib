@@ -67,6 +67,7 @@ pub(crate) fn relative_of(item: &str, win: bool) -> String {
 
 
 pub fn start_restore(ctx: &Arc<Ctx>, p: &RestorePoint, req: RestoreRequest, user: Option<&User>, actor: &str) -> Result<String, (u16, String)> {
+    let admission = ctx.ops.reserve().map_err(|e| (429, e))?;
     let role = user.map_or(Role::Viewer, |u| u.role);
     let host = if req.host_id.is_empty() { server_host(ctx) } else { rec::<Host>(ctx.get(C_HOSTS, &req.host_id)) }.ok_or((400, String::from("Zielhost nicht gefunden")))?;
     let win = crate::hosts::host_windows(&host);
@@ -103,7 +104,7 @@ pub fn start_restore(ctx: &Arc<Ctx>, p: &RestorePoint, req: RestoreRequest, user
     let title = format!("{}: Wiederherstellung", p.job_name);
     let conflict = req.conflict;
     let original = req.original;
-    let op = Ops::start(ctx, "restore", &title, actor, &p.id, &session.id.clone(), Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "restore", &title, actor, &p.id, &session.id.clone(), Box::new(move |o| {
         let ctx = o.ctx().clone();
         engine::session_log(&ctx, &session, LogLevel::Info, &format!("Wiederherstellung gestartet: {} Einträge nach {} ({})", nodes.len(), if original { "Originalort" } else { target.as_str() }, host.name));
         let dst = if host.kind == HostKind::Agent { Dst::Agent(&host) } else { Dst::Local };

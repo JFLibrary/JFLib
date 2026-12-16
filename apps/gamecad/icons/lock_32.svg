@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Sperren, 32 px</title>
+  <rect class="body" fill="#DCDEE1" x="7.5" y="14.5" width="17" height="14" stroke="#1D2228"/>
+  <path class="ink" stroke="#1D2228" d="M10.5 14V9C10.5 5.5 13 3.5 16 3.5S21.5 5.5 21.5 9V14"/>
+  <rect class="tint" fill="#1F5FA8" x="15" y="19" width="3" height="5"/>
+</svg>

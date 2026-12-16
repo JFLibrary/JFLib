@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Virtual meeting: three people on a monitor</title>
+  <rect class="shade" x="28" y="37" width="8" height="4.5" fill="#DCDFE3"/>
+  <rect class="body" x="19" y="41" width="26" height="3.5" rx="1.5" fill="#F7F8FA"/>
+  <rect class="body" x="5" y="3" width="54" height="34.5" rx="2" fill="#F7F8FA" stroke="none"/>
+  <rect class="screen" x="8" y="6" width="48" height="28.5" fill="#CAD4DF" stroke="none"/>
+  <g class="shade" fill="#DCDFE3" stroke-width="1.25">
+    <path d="M10 34.5V31C10 27 13 24.5 17 24.5C21 24.5 24 27 24 31V34.5Z"/>
+    <path d="M40 34.5V31C40 27 43 24.5 47 24.5C51 24.5 54 27 54 31V34.5Z"/>
+  </g>
+  <g class="body" fill="#F7F8FA" stroke-width="1.25"><circle cx="17" cy="18.5" r="4"/><circle cx="47" cy="18.5" r="4"/></g>
+  <path class="tint" d="M23 34.5V30C23 25.5 27 22 32 22C37 22 41 25.5 41 30V34.5Z" fill="#A0703C" stroke-width="1.25"/>
+  <circle class="body" cx="32" cy="15" r="4.75" fill="#F7F8FA" stroke-width="1.25"/>
+  <rect class="ink" x="5" y="3" width="54" height="34.5" rx="2"/>
+</svg>

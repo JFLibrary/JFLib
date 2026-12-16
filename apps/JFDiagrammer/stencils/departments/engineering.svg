@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Engineering: a drafting compass beside a set square</title>
+  <path class="tint" d="M5 43V10L38 43Z" fill="#4F7396"/>
+  <path class="body" d="M10.5 37.5V23.5L24.5 37.5Z" fill="#F7F8FA"/>
+  <path class="ink" d="M45 10L37.5 40M47 10L54.5 38" stroke-width="5"/>
+  <path class="body" d="M45 10L37.5 40M47 10L54.5 38" stroke="#F7F8FA" stroke-width="2.25"/>
+  <path class="port" d="M37.5 40L36.6 44.5" stroke="#4F555D" stroke-width="1.5"/>
+  <path class="tint" d="M52.4 37.9L56.6 37L55.6 42.5Z" fill="#4F7396" stroke-width="1.25"/>
+  <rect class="port" x="44.75" y="2.5" width="2.5" height="4" rx="0.75" fill="#4F555D"/>
+  <circle class="tint" cx="46" cy="9.5" r="3.5" fill="#4F7396"/>
+</svg>

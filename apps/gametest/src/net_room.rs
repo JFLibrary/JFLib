@@ -161,6 +161,18 @@ fn joins(c: &mut Ctx) {
     let (o, _) = outs(&mut s);
     let last = o.last().and_then(|(_, b)| proto::read_refuse(b));
     c.check(s.rooms().len() == 2 && last == Some(proto::REFUSE_SERVER_FULL), || format!("max_rooms: {} rooms, {:?}", s.rooms().len(), last));
+    // (third review) HELLO without a room and LEAVE, again and again: a room only its maker joined goes with its maker
+    // (each lived empty_room_ms: two such clients in 30 s filled every room); a room more joined stays a while (above)
+    let mut r = server(ServerOptions { max_rooms: 2, ..ServerOptions::default() }, 0);
+    for k in 0..10u32 {
+        hello(&mut r, 100 + k, false, None, "X");
+        r.on_event(&ServerEvent::Disconnected { id: 100 + k, reason: netchan::Reason::Timeout });
+    }
+    let made = r.rooms().len();
+    hello(&mut r, 200, false, None, "Echt");
+    let (o, _) = outs(&mut r);
+    let refused = o.iter().any(|(id, b)| *id == 200 && proto::read_refuse(b).is_some());
+    c.check(made == 0 && !refused && r.rooms().len() == 1, || format!("ten HELLO and LEAVE: {made} rooms left, then a player refused: {refused}"));
     // a big state: a UDP client gets a ticket, a WebSocket client not; FETCH with it gives FULL at the next
     // snapshot tick and the connection ends; a wrong ticket is refused
     // (the props move: after two seconds they are away from the map's baseline)

@@ -10,7 +10,7 @@
 # aktualisieren“ build it anew in one undo step; other shapes' menus have no such row.
 wait 100
 click tab:"Überprüfen"
-expect button:"Neuer Kommentar" disabled
+expect button:"Neuer Kommentar" enabled
 click button:"Shape-Berichte"
 expect dialog:"Berichte" exists
 expect text:"Inventar" exists

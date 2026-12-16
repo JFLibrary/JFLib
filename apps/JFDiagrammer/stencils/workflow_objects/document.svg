@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Document: a page with a folded corner and lines of text</title>
+  <path class="body" d="M17 3H38L48 13V45H17Z" fill="#F7F8FA"/>
+  <path class="shade" d="M38 3V13H48Z" fill="#DCDFE3"/>
+  <rect class="tint" x="22" y="8" width="11" height="5" fill="#3E8A86" stroke="none"/>
+  <path class="port" d="M22 20H43M22 25H43M22 30H43M22 35H43M22 40H35" stroke="#4F555D" stroke-width="1.25"/>
+</svg>

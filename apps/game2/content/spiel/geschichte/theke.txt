@@ -1,0 +1,61 @@
+# Die Zettel auf der Ladentheke (Spiel 2, Welle 5): ein Kunde war da, als niemand in der Werkstatt stand, und hat sein Gerät
+# mit ein paar Zeilen hingestellt.  Welcher Kunde dran ist, sagt der Zähler "theke.kunde" (game2_core, reparatur.rs, setzt ihn:
+# die Nummer in ../geraete/kunden.jfs); "Annehmen" setzt die Marke "theke.ja", das Spiel trägt das Gerät dann zur Werkbank.
+dialog theke
+speaker wendt "Frau Wendt, Drogerie am Markt"
+speaker sommer "Lehrer Sommer, Lateinschule"
+speaker liesel "Liesel aus der Webergasse"
+speaker wirt "Der Wirt vom Goldenen Hirsch"
+speaker bahn "Der Stationsvorsteher"
+speaker rat "Der Ratsdiener"
+speaker kunde "Ein Zettel ohne Namen"
+
+node start
+  if counter(theke.kunde) == 1 -> kaminuhr
+  if counter(theke.kunde) == 2 -> spieluhr
+  if counter(theke.kunde) == 3 -> karussell
+  if counter(theke.kunde) == 4 -> kuckucksuhr
+  if counter(theke.kunde) == 5 -> bahnuhr
+  if counter(theke.kunde) == 6 -> ratsuhr
+  -> laufkundschaft
+
+node kaminuhr
+  wendt: "Geehrter Herr Nachbar! Meine Kaminuhr bleibt alle paar Minuten stehen und ruckt dann weiter, als fehlten ihr die Zähne."
+  wendt: "Ihr Onkel nahm immer vier Mark achtzig. Ich lasse sie holen, sobald sie wieder geht."
+  answer "Den Auftrag annehmen." do set theke.ja; start kaminuhr -> end
+  answer "Später." -> end
+
+node spieluhr
+  sommer: "Sehr geehrter Herr! Die Spieluhr gehörte meiner Mutter. Sie schleicht nur noch, und der Kamm schnarrt."
+  sommer: "Ich biete vier Mark zwanzig, bitte aber um etwas Geduld: Das Gehalt kommt am Ersten."
+  answer "Den Auftrag annehmen." do set theke.ja; start spieluhr -> end
+  answer "Später." -> end
+
+node karussell
+  liesel: "Lieber Herr Uhrmacher! Mein Karussell dreht sich nicht mehr. Es hat laut geknackt."
+  liesel: "Ich habe zwei Mark fünfzehn gespart, und Mutter gibt ein Glas Honig dazu. Reicht das?"
+  answer "Das reicht. Annehmen." do set theke.ja; start karussell -> end
+  answer "Später." -> end
+
+node kuckucksuhr
+  wirt: "Werter Meister! Der Kuckuck in meiner Gaststube ruft nur noch halb, und aus dem Türchen kommt er gar nicht mehr."
+  wirt: "Die Gäste lachen schon. Sechs Mark fünfzig, wenn er wieder ordentlich ruft!"
+  answer "Den Auftrag annehmen." do set theke.ja; start kuckucksuhr -> end
+  answer "Später." -> end
+
+node bahnuhr
+  bahn: "Dienstliche Anfrage. Meine Taschenuhr geht am Tag elf Minuten nach. Das ist für die Bahn untragbar."
+  bahn: "Die Kasse zahlt fünf Mark sechzig, nach Prüfung der Rechnung."
+  answer "Den Auftrag annehmen." do set theke.ja; start bahnuhr -> end
+  answer "Später." -> end
+
+node ratsuhr
+  rat: "Aus dem Sitzungssaal des Rathauses: Die Uhr schlägt nicht mehr, und keiner weiß, wann die Sitzung zu Ende ist."
+  rat: "Der Herr Bürgermeister bewilligt sieben Mark achtzig."
+  answer "Den Auftrag annehmen." do set theke.ja; start ratsuhr -> end
+  answer "Später." -> end
+
+node laufkundschaft
+  kunde: "Bitte nachsehen, was ihm fehlt. Ich komme wieder vorbei und zahle vier Mark."
+  answer "Den Auftrag annehmen." do set theke.ja -> end
+  answer "Später." -> end

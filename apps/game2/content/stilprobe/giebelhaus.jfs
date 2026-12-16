@@ -1,0 +1,19 @@
+// Das schmale Giebelhaus der Stilprobe als eigenes Modell (Blatt mit vorn, Seite, schräg und nah).
+//   modeltool giebelhaus.jfs --beauty --tex 1024 --size 900
+// Gebaut in giebelhaus_bau.jfs; die Straßenecke (strassenecke.jfs) setzt es zwischen das Eckhaus und den Laden.
+
+let mat = import("material.jfs")
+let haus = import("giebelhaus_bau.jfs")
+let ht = import("haus_teile.jfs")
+
+model.name("Giebelhaus")
+mat.all()
+let m = haus.masse()
+// mittig über dem Ursprung
+ht.add(haus.bauen(), fn(x) { return x.move(-m.w / 2, 0, m.d / 2 - m.front / 2) })
+model.budget(20000)
+model.expect_size(6.21, 13.56, 10.75, 0.01)
+// die Passung als Prüfung des Modells: ein Befund (etwas schwebt, steckt ungewollt in etwas, endet frei, eine
+// Öffnung bleibt leer) bricht den Bau ab (Exit-Code 3); was gewollt ineinander steckt, sagen die Module
+model.expect_fit()
+model.camera("close", [1.4, 5.4, 8.2], [-1.0, 4.7, 4.4], 32)

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Mail: an envelope with a stamp</title>
+  <rect class="body" x="5" y="8" width="54" height="33" rx="2" fill="#F7F8FA"/>
+  <path class="ink" d="M6 9.5L32 28L58 9.5M6 39.5L24.5 22.7M58 39.5L39.5 22.7"/>
+  <rect class="tint" x="46" y="12" width="9" height="11" rx="0.5" fill="#3E8A86"/>
+  <rect class="body" x="48.25" y="14.25" width="4.5" height="6.5" stroke="#F7F8FA" stroke-width="1"/>
+</svg>

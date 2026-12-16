@@ -273,14 +273,14 @@ fn numbers_and_formula_texts() {
     // renumbering: rows from IX 3 one down, a reference to the own sheet by ID too
     let map = |x: u32| Some(if x >= 3 { x + 1 } else { x });
     let mut gone = |_: &str, _: u32| String::from("0");
-    let r = text::renumber_rows("Geometry1.X3+Geometry1.Y2+Geometry2.X3+Sheet.7!Geometry1.A5+Sheet.8!Geometry1.X4", Some(7), "Geometry1", text::Form::Geometry, &map, &mut gone);
+    let r = text::renumber_rows("Geometry1.X3+Geometry1.Y2+Geometry2.X3+Sheet.7!Geometry1.A5+Sheet.8!Geometry1.X4", Some(7), false, "Geometry1", text::Form::Geometry, &map, &mut gone);
     assert_eq!(r, "Geometry1.X4+Geometry1.Y2+Geometry2.X3+Sheet.7!Geometry1.A6+Sheet.8!Geometry1.X4");
-    let r = text::renumber_rows("Connections.X3+Connections.Y1", None, "Connections", text::Form::Numbered, &|x| Some(if x >= 1 { x + 1 } else { x }), &mut gone);
+    let r = text::renumber_rows("Connections.X3+Connections.Y1", None, false, "Connections", text::Form::Numbered, &|x| Some(if x >= 1 { x + 1 } else { x }), &mut gone);
     assert_eq!(r, "Connections.X4+Connections.Y1");
-    let r = text::renumber_rows("Char.Size+Char.Color[2]", None, "Char", text::Form::Bracket, &|x| Some(x + 1), &mut gone);
+    let r = text::renumber_rows("Char.Size+Char.Color[2]", None, false, "Char", text::Form::Bracket, &|x| Some(x + 1), &mut gone);
     assert_eq!(r, "Char.Size[2]+Char.Color[3]");
     let mut gone = |c: &str, ix: u32| format!("<{c}{ix}>");
-    let r = text::renumber_rows("Geometry1.X2*2+Geometry1.X3", None, "Geometry1", text::Form::Geometry, &|x| if x == 2 { None } else if x > 2 { Some(x - 1) } else { Some(x) }, &mut gone);
+    let r = text::renumber_rows("Geometry1.X2*2+Geometry1.X3", None, false, "Geometry1", text::Form::Geometry, &|x| if x == 2 { None } else if x > 2 { Some(x - 1) } else { Some(x) }, &mut gone);
     assert_eq!(r, "<X2>*2+Geometry1.X2");
 }
 

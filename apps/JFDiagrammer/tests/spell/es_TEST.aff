@@ -1,0 +1,6 @@
+# es_TEST -- a small Spanish test dictionary of JFDiagrammer's tests (written for them, not a
+# real dictionary; never an asset of the app): the words of tests/spell_*.uis, loaded with
+# --spell-dir apps/JFDiagrammer/tests/spell
+SET UTF-8
+LANG es_ES
+TRY esianrtolcdugmphbfvyqjzñáéíóúxkwESIANRTOLCDUGMPHBFVYQJZÑÁÉÍÓÚXKW

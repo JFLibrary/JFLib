@@ -1,0 +1,55 @@
+#!args --no-system-fonts --picture-dir apps/JFDiagrammer/tests
+# JFDiagrammer, JD28: the register Organigramm (RK-04) -- Shapes › Breite vergrößern / Höhe
+# verkleinern on the selected card (about its middle; the tree laid out again; one undo step),
+# with no card selected on every card; Bild › Mehrere Bilder: a folder (orgchart_fotos), each
+# card gets the picture named like its Name (anna.png, EMPFANG.PNG; the third card has none),
+# one undo step
+focus #24577
+type "organigramm"
+drag button:"Führung" 640,250
+click 640,250
+type "Anna\nGeschäftsführerin"
+click 1100,650
+drag button:"Leitung" 640,250
+click 640,325
+type "Empfang\nZentrale"
+click 1100,650
+drag button:"Position" 640,325
+click 640,400
+type "Lea Kraus\nAußendienst"
+click 1100,650
+click tab:"Organigramm"
+expect listitem:"Anna" rect 577 225 126 50
+# ---- Breite vergrößern on Anna: wider about her middle
+click 640,250
+click button:"Breite vergrößern"
+expect listitem:"Anna" rect 574 225 132 50
+expect listitem:"Empfang" rect 577 300 126 51
+key ctrl+z
+expect listitem:"Anna" rect 577 225 126 50
+# ---- Höhe verkleinern with nothing selected: every card lower
+click 1100,650
+click button:"Höhe verkleinern"
+expect listitem:"Anna" rect 577 228 126 44
+expect listitem:"Lea Kraus" rect 577 366 126 44
+key ctrl+z
+expect listitem:"Lea Kraus" rect 577 376 126 50
+# ---- Mehrere Bilder: the folder orgchart_fotos
+click button:"Mehrere Bilder"
+expect dialog:"Ordner auswählen" exists
+click "orgchart_fotos"
+click button:"Ordner auswählen"
+expect dialog:"Ordner auswählen" missing
+a11y expect announced "Bilder in 2 von 3 Karten eingefügt"
+click 640,250
+expect button:"Bild löschen" enabled
+expect button:"Bild ein-/ausblenden" checked
+click 640,400
+expect button:"Bild löschen" disabled
+shot build/JFDiagrammer-orgchart-photos.png
+# one undo step takes both pictures
+key ctrl+z
+click 640,250
+expect button:"Bild löschen" disabled
+click 640,325
+expect button:"Bild löschen" disabled

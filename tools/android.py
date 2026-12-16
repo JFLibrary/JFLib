@@ -139,10 +139,10 @@ def permission_keys(perms):
 
 def wants_internet(perms):
     """whether an app needs android.permission.INTERNET (docs/ANDROID.md, decision 5): no PERMISSIONS
-    (it may do everything), or net.connect / net.listen there.  Without it Android refuses every
-    socket, EACCES or EPERM (plat::net: NetError::no_internet)"""
+    (it may do everything), or net.connect / net.listen / net.mdns there.  Without it Android refuses
+    every socket, EACCES or EPERM (plat::net: NetError::no_internet)"""
     keys = permission_keys(perms)
-    return keys is None or bool(keys & {'net.connect', 'net.listen'})
+    return keys is None or bool(keys & {'net.connect', 'net.listen', 'net.mdns'})
 
 
 def manifest_gaps(perms, manifest):
@@ -162,8 +162,8 @@ def manifest_gaps(perms, manifest):
     if 'location' in keys and 'ACCESS_FINE_LOCATION' not in manifest and 'ACCESS_COARSE_LOCATION' not in manifest:
         return ('PERMISSIONS has `location`: android/AndroidManifest.xml needs <uses-permission> for '
                 'android.permission.ACCESS_FINE_LOCATION and / or ACCESS_COARSE_LOCATION.')
-    if keys & {'net.connect', 'net.listen'} and 'android.permission.INTERNET' not in manifest:
-        return ('PERMISSIONS has `net.connect` or `net.listen`: android/AndroidManifest.xml needs '
+    if keys & {'net.connect', 'net.listen', 'net.mdns'} and 'android.permission.INTERNET' not in manifest:
+        return ('PERMISSIONS has `net.connect`, `net.listen` or `net.mdns`: android/AndroidManifest.xml needs '
                 '<uses-permission android:name="android.permission.INTERNET" /> (without it Android refuses every socket).')
     return None
 

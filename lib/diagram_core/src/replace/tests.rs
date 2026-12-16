@@ -152,6 +152,40 @@ fn keeps_place_text_data_format_and_glue() {
     assert_eq!(tops[0], n);
 }
 
+// (JD28) the review comments and the bound data rows of the old shape are the new one's: the old
+// shape is deleted, which takes what still names it along
+#[test]
+fn comments_and_data_links_come_along() {
+    let mut f = fx();
+    let a = f.rect([1.0, 1.0, 2.0, 2.0]);
+    let b = f.rect([4.0, 1.0, 5.0, 2.0]);
+    let m = f.master("Other", |_, _| Ok(()));
+    let who = crate::comments::Who { name: "Anna".into(), initials: "A".into() };
+    let id = |f: &Fx, s: ShapeRef| f.doc.shape(s).unwrap().id();
+    let (ia, ib) = (id(&f, a), id(&f, b));
+    let rs = f.edit(|tx, _| {
+        for (s, t) in [(ia, "first"), (ia, "reply"), (ib, "other")] {
+            crate::comments::add(tx, 0, Some(s), &who, t, "2026-12-03T08:00:00")?;
+        }
+        crate::comments::add(tx, 0, None, &who, "page", "2026-12-03T08:00:00")?;
+        let rows = [["1", "x"], ["2", "y"]].iter().map(|r| r.iter().map(|v| crate::data::DataValue::Text((*v).into())).collect()).collect();
+        let set = crate::data::Recordset::from_table("T", &["Key".into(), "Val".into()], rows, &["Key".into()]);
+        let rs = crate::data::add_recordset(tx, None, set)?;
+        crate::data::link(tx, a, rs, 1)?;
+        crate::data::link(tx, b, rs, 2)?;
+        Ok(rs)
+    });
+    let new = f.edit(|tx, eng| replace(tx, eng, &[a], m, 0));
+    let n = id(&f, new[0]);
+    assert_ne!(n, ia);
+    let on = |f: &Fx, s: Option<u32>| f.doc.comments.thread(0, s).iter().map(|c| c.text.clone()).collect::<Vec<_>>();
+    assert_eq!(on(&f, Some(n)), ["first", "reply"]);
+    assert_eq!((on(&f, Some(ib)), on(&f, None)), (alloc::vec!["other".into()], alloc::vec!["page".into()]));
+    assert!(on(&f, Some(ia)).is_empty());
+    assert_eq!((f.doc.data_link(new[0], rs), f.doc.data_link(b, rs)), (Some(1), Some(2)));
+    assert!(f.doc.recordset(rs).unwrap().links.iter().all(|l| l.shape != ia));
+}
+
 #[test]
 fn the_masters_locks_and_copy_cells() {
     let mut f = fx();
@@ -229,4 +263,40 @@ fn several_at_once_keep_their_container() {
     assert!(ms.contains(&made[0]) && ms.contains(&made[1]), "{ms:?}");
     assert_eq!(structure::containers_of(&f.doc, made[1]), alloc::vec![c]);
     let _ = Vec::<u8>::new();
+}
+
+#[test]
+fn fields_come_with_the_text() {
+    use crate::field::{insert, marked, plain, Kind, Spec};
+    let lit = |s: &'static str| Spec { formula: s, format: "", unit: None, kind: Kind::Text };
+    let mut f = fx();
+    let owner = f.owner;
+    // the old shape's master has two fields, the new one's none, the other new one's three
+    let from = f.master("Alt", |_, _| Ok(()));
+    let none = f.master("Ohne", |_, _| Ok(()));
+    let three = f.master("Drei", |_, _| Ok(()));
+    f.edit(|tx, eng| {
+        for (m, vals) in [(from, &["\"M0\"", "\"M1\""][..]), (three, &["\"N0\"", "\"N1\"", "\"N2\""])] {
+            let slot = tx.doc().master(m).and_then(|x| x.master_shape()).unwrap();
+            for v in vals {
+                insert(tx, eng, ShapeRef { owner: Owner::Master(m), slot }, None, &lit(v))?;
+            }
+        }
+        Ok(())
+    });
+    for (to, rows) in [(none, 2), (three, 2)] {
+        // an own text with the inherited fields
+        let old = f.edit(|tx, _| tx.add_instance(owner, from, 3.0, 3.0));
+        f.edit(|tx, eng| ops::set_text(tx, eng, old, marked("{fld 0} und {fld 1}")));
+        assert_eq!(plain(&f.doc, old), "M0 und M1");
+        let new = f.edit(|tx, eng| replace(tx, eng, &[old], to, 0))[0];
+        assert_eq!(plain(&f.doc, new), "M0 und M1");
+        assert_eq!(f.doc.rows(SheetRef::Shape(new), SecKey::one(names::FIELD)).len(), rows);
+        // no text of its own: the new master's text and fields
+        let old = f.edit(|tx, _| tx.add_instance(owner, from, 3.0, 3.0));
+        let new = f.edit(|tx, eng| replace(tx, eng, &[old], to, 0))[0];
+        assert_eq!(plain(&f.doc, new), if to == none { "" } else { "N0
+N1
+N2" });
+    }
 }

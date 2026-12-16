@@ -1,0 +1,18 @@
+// Das Wagenpferd als Modell des Spiels (pferd_bau.jfs; modelle.txt)
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let bau = import("pferd_bau.jfs")
+model.name("Wagenpferd um 1912")
+mat.all()
+fm.all()
+let sk = bau.skelett()
+for t in bau.bauen() { model.add(t.m, t.mat, t.name) }
+if params.get("geschirr", true) { for t in bau.geschirr() { model.add(t.m, t.mat, t.name) } }
+bau.skin(sk)
+model.surface(["pferd rumpf", "pferd beine", "pferd stiefel"])
+model.expect_fit()
+model.budget(32000)
+model.camera("seite", [4.4, 1.25, 0.1], [0.0, 1.0, 0.1], 34, 1600, 1300)
+model.camera("schraeg", [2.4, 1.7, 3.4], [0.0, 1.05, 0.2], 36, 1300, 1300)
+model.camera("hinten", [-2.2, 1.6, -3.2], [0.0, 1.0, -0.1], 36, 1300, 1300)
+model.camera("kopf", [0.95, 1.85, 1.95], [0.0, 1.68, 1.05], 36, 1200, 1000)

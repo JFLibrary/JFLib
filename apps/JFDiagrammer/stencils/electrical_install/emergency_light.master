@@ -1,0 +1,57 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Notleuchte (SH-E03): die Leuchtstofflampe mit einem Kreuz in der Mitte.
+master: Emergency luminaire
+name.de: Notleuchte
+name.en: Emergency luminaire
+name.es: Luminaria de emergencia
+name.it: Lampada di emergenza
+name.fr: Luminaire de secours
+prompt.de: Leuchte für Sicherheitsbeleuchtung (Notleuchte) nach DIN EN 60617-11.
+prompt.en: Luminaire for emergency lighting after DIN EN 60617-11.
+prompt.es: Luminaria de alumbrado de emergencia según DIN EN 60617-11.
+prompt.it: Apparecchio per illuminazione di emergenza secondo DIN EN 60617-11.
+prompt.fr: Luminaire d'éclairage de sécurité selon DIN EN 60617-11.
+keywords.de: Notleuchte, Sicherheitsleuchte, Notbeleuchtung, Rettungsweg, Leuchte, Licht, Elektro, Installation
+keywords.en: emergency luminaire, emergency lighting, escape route, luminaire, light, electrical, installation
+keywords.es: emergencia, alumbrado de emergencia, luminaria, luz, instalación
+keywords.it: emergenza, illuminazione di emergenza, lampada, luce, impianto
+keywords.fr: secours, éclairage de sécurité, BAES, luminaire, lumière, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 16 mm
+Width.us = 0.64 in
+Height = 4 mm
+Height.us = 0.16 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Leuchtstoffröhre: Strich mit Endstrichen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = 0; Y = Height*0.1
+LineTo  X = 0; Y = Height*0.9
+MoveTo  X = Width; Y = Height*0.1
+LineTo  X = Width; Y = Height*0.9
+
+# Kreuz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.1
+LineTo  X = Width*0.6; Y = Height*0.9
+MoveTo  X = Width*0.4; Y = Height*0.9
+LineTo  X = Width*0.6; Y = Height*0.1

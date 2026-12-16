@@ -738,6 +738,15 @@ eigenen Weg. Geprüft mit `plattest --test scan` und `scan-ui` auf dem Mac mini:
 Schließen gibt `Cancelled`. Ein echter Scan steht aus: Der Netzwerkscanner im LAN meldet sich nicht per Bonjour
 (kein `_uscan._tcp`, `icdd` fand 0 Geräte), so fand der Mac ihn nicht.
 
+**Ton (2026-12-05, Spiel 1, Welle 4):** `plat::audio` hat jetzt eine Ausgabe auf macOS und iOS
+([`apple_audio.rs`](../lib/plat/apple_audio.rs), [GUIDE.md, Abschnitt 33](GUIDE.md#33-sound-streams-short-sounds-the-systems-sounds)):
+Core Audios Ausgabe-Einheit, auf macOS AUHAL auf dem Standardgerät, auf iOS RemoteIO mit der Audio-Sitzung in der Kategorie
+Ambient. Der Feed rendert im Rückruf der Einheit auf Core Audios Echtzeit-Thread wie bei AAudio auf Android; ein Thread je Stream
+startet, pausiert und stoppt die Einheit, ein Lauscher auf das Standardgerät öffnet sie auf einem neuen. Gewählt statt einer
+AudioQueue: ein Rückruf je Gerätepuffer ohne die Puffer der Queue und ihre Latenz, dieselbe Einheit auf beiden Systemen.
+Geprüft nur mit Nullen (`audiotest --test silent`, 24 von 24 auf dem Mac mini, 23 von 23 im iOS-Simulator), nie hörbar; die
+Töne des Systems (`plat::audio::sound`) fehlen auf Apple noch. Auf dem iPhone nicht geprüft.
+
 #### Menüs in der Menüleiste (2026-11-10)
 
 Die Hand-Probe des Nutzers im Vollbild zeigte: macOS legt dort, sobald der Zeiger den oberen Bildschirmrand
@@ -954,6 +963,9 @@ mit Apple Silicon ist echte ARM-Hardware für die Prüfung der Atomics.
 - **`readdir`:** Der Eintrag kann kürzer sein als `struct dirent` mit seinen 1024 Bytes Namen. Keine Referenz auf
   den ganzen Eintrag bilden, nur `d_namlen` Bytes lesen.
 - **`fsync`** lässt die Daten auf Apple im Cache des Laufwerks, erst `F_FULLFSYNC` schreibt sie wirklich.
+- **Ton aus SSH ist hörbar:** Ein Programm, das per SSH startet, spielt über den Lautsprecher des Macs (der Mac mini hat einen
+  eingebauten). Tests mit dem echten Gerät dort nur mit Nullen (`audiotest --test silent`); die hörbaren Skripte von `audiotest`
+  laufen nur unter Windows, Linux, Android und im Browser (`#!only`).
 - **FSEvents liefert spät:** Änderungen kurz vor dem Start eines Watchers kommen erst danach an, auch nach
   `FSEventStreamFlushSync`. Erst eine Markierungsdatei grenzt sie sicher ab.
 - **`sockaddr` hat auf Apple ein Längenbyte** vor der Familie (ein Byte), `AF_INET6` ist 30, `SOL_SOCKET` 0xffff, und

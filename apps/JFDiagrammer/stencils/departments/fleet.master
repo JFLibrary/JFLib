@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Fuhrpark (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (fleet.svg)
+master: Fleet
+name.de: Fuhrpark
+name.en: Fleet
+name.es: Flota de vehículos
+name.it: Parco auto
+name.fr: Parc automobile
+prompt.de: Der Fuhrpark mit den Fahrzeugen des Unternehmens.
+prompt.en: The fleet of company vehicles.
+prompt.es: La flota de vehículos de la empresa.
+prompt.it: Il parco auto aziendale.
+prompt.fr: Le parc automobile de l'entreprise.
+keywords.de: Fuhrpark, Fahrzeuge, Dienstwagen, Autos, Flotte
+keywords.en: fleet, vehicles, company cars, cars, motor pool
+keywords.es: flota, vehículos, coches de empresa, automóviles
+keywords.it: parco auto, veicoli, auto aziendali, flotta
+keywords.fr: parc automobile, véhicules, voitures de service, flotte
+text.de: Fuhrpark
+text.en: Fleet
+text.es: Flota de vehículos
+text.it: Parco auto
+text.fr: Parc automobile
+line_style: Connector
+svg: fleet.svg
+include: ../workflow_common/icon.inc

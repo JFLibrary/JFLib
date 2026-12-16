@@ -1,0 +1,43 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Blitz (SH-274): die Wolke von Regen, darunter ein eckiger Blitz mit Abstand.
+master: Lightning
+name.de: Blitz
+name.en: Lightning
+name.es: Rayo
+name.it: Fulmine
+name.fr: Éclair
+prompt.de: Wettersymbol Gewitter: Wolke mit Blitz.
+prompt.en: Weather symbol thunderstorm: cloud with lightning.
+prompt.es: Símbolo meteorológico tormenta: nube con rayo.
+prompt.it: Simbolo meteo temporale: nuvola con fulmine.
+prompt.fr: Symbole météo orage : nuage avec éclair.
+keywords.de: Blitz, Gewitter, Unwetter, Wolke, Wetter, Wettersymbol
+keywords.en: lightning, thunderstorm, storm, cloud, weather, weather symbol
+keywords.es: rayo, tormenta, nube, tiempo, meteorología
+keywords.it: fulmine, temporale, nuvola, meteo, tempo
+keywords.fr: éclair, orage, nuage, météo, temps
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+
+# Wolke
+[Geometry]
+MoveTo  X = Width*0.15; Y = Height*0.4
+LineTo  X = Width*0.85; Y = Height*0.4
+EllipticalArcTo  X = Width*0.82; Y = Height*0.68; A = Width*0.92; B = Height*0.53; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.45; Y = Height*0.82; A = Width*0.66; B = Height*0.86; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.15; Y = Height*0.4; A = Width*0.16; B = Height*0.64; C = 0 deg; D = 1
+
+# Blitz
+[Geometry]
+MoveTo  X = Width*0.47; Y = Height*0.36
+LineTo  X = Width*0.62; Y = Height*0.36
+LineTo  X = Width*0.54; Y = Height*0.24
+LineTo  X = Width*0.62; Y = Height*0.24
+LineTo  X = Width*0.42; Y = Height*0.03
+LineTo  X = Width*0.48; Y = Height*0.19
+LineTo  X = Width*0.4; Y = Height*0.19
+LineTo  X = Width*0.47; Y = Height*0.36

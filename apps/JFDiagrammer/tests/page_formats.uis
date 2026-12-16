@@ -112,6 +112,7 @@ key enter
 expect #20515 text "91,4 mm"
 click #20515
 key ctrl+a
+# a cicero is 4.5 mm in Visio 16 (measured 2026-12-03)
 type "20 c"
 key enter
-expect #20515 text "90,3 mm"
+expect #20515 text "90 mm"

@@ -567,8 +567,55 @@ impl Copier<'_> {
         let old = master.header.id;
         tx.run(Op::MasterInsert { slot, pos, master: Box::new(copy) })?;
         self.masters.insert(old, id);
+        // (JD29) the masters its formulas name with USE("name") (a custom line end such as UML's
+        // filled diamond, a list's item master) come along, as Visio copies them: by NameU, unless
+        // the document has one of that name
+        for name in uses(src, master) {
+            if tx.doc().master_by_name_u(&name).is_some() {
+                continue;
+            }
+            if let Some(u) = src.master_by_name_u(&name).filter(|&u| u != m) {
+                self.master(tx, u)?;
+            }
+        }
         Ok(MasterRef(slot))
     }
+}
+
+// (JD29) the names a master's formulas give USE(): USE("Composite") in BeginArrow, USE("Member")
+// in a list's msvSDListItemMaster
+fn uses(src: &Document, master: &Master) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut add = |c: &Cell| {
+        let crate::cell::Formula::Expr(f) = c.formula else { return };
+        let f = src.str(f);
+        let lower = f.to_ascii_lowercase();
+        let mut from = 0;
+        // USE("Name") in a formula, USE(""Name"") inside a string of one (an action's SETF)
+        while let Some(k) = lower[from..].find("use(\"") {
+            let mut start = from + k + 5;
+            if f[start..].starts_with('"') {
+                start += 1;
+            }
+            let Some(len) = f[start..].find('"') else { break };
+            let name = &f[start..start + len];
+            if !name.is_empty() && !out.iter().any(|o| o == name) {
+                out.push(String::from(name));
+            }
+            from = start + len;
+        }
+    };
+    for slot in master.shapes.iter() {
+        let Some(d) = master.shapes.get(slot) else { continue };
+        d.sheet.cells.iter().for_each(&mut add);
+        for sec in &d.sheet.sections {
+            sec.cells.iter().for_each(&mut add);
+            for r in &sec.rows {
+                r.cells.iter().for_each(&mut add);
+            }
+        }
+    }
+    out
 }
 
 /// master `m` of document `src` in the document of `tx`: the copy already there with the same
@@ -589,6 +636,14 @@ pub fn place(tx: &mut Transaction, page: PageRef, master: MasterRef, x: f64, y: 
         // the paper
         let f = scale_factor(tx.doc(), page, master);
         one_d_ends(tx, master, shape, x, y, f)?;
+        // (JD31) a pin the master guards stays the master's formula, as in Visio (a drawing frame
+        // the size of the page: PinX = GUARD(ThePage!PageWidth*0.5))
+        for name in ["PinX", "PinY"] {
+            if master_guards(tx.doc(), master, name) {
+                let a = tx.single(name);
+                tx.inherit_cell(SheetRef::Shape(shape), &a)?;
+            }
+        }
         if f != 1.0 {
             rescale(tx, shape, f)?;
         }
@@ -645,7 +700,8 @@ pub fn place(tx: &mut Transaction, page: PageRef, master: MasterRef, x: f64, y: 
 /// (JD26) the subshapes of instance `shape` in language `lang` (an index into LANGS): a subshape
 /// whose master subshape has User.JFD_Text (its text in five languages: the parts of a group
 /// master, stencils/README.md) gets the text of `lang` where it shows one of the five or none
-/// -> the subshapes whose text changed
+/// ((JD22) a text with field marks, "Seite {fld 0}", with its fields) -> the subshapes whose
+/// text changed
 pub fn localize_parts(tx: &mut Transaction, shape: ShapeRef, lang: usize) -> Result<Vec<ShapeRef>, EditError> {
     let mut changed = Vec::new();
     let mut stack: Vec<ShapeRef> = tx.doc().shape(shape).map(|s| s.children().collect()).unwrap_or_default();
@@ -655,13 +711,24 @@ pub fn localize_parts(tx: &mut Transaction, shape: ShapeRef, lang: usize) -> Res
         let Some(ms) = tx.doc().master_shape_of(sub) else { continue };
         let Some(all) = user_text(tx.doc(), SheetRef::Shape(ms), JFD_TEXT).map(|t| five(&t)) else { continue };
         let Some(want) = all.get(lang).filter(|w| !w.is_empty()) else { continue };
-        let shown = |doc: &Document, r: ShapeRef| doc.shape(r).and_then(|s| s.text()).map(|t| t.chars());
+        let shown = |doc: &Document, r: ShapeRef| doc.shape(r).and_then(|s| s.text()).cloned();
         let cur = shown(tx.doc(), sub).or_else(|| shown(tx.doc(), ms)).unwrap_or_default();
-        let cur = cur.trim_end_matches('\n');
-        if cur == want.as_str() || !(cur.is_empty() || all.iter().any(|x| x == cur)) {
+        // (JD22) a text with field marks ("Seite {fld 0}", the title blocks of stencils/backgrounds)
+        // is compared and written with its fields
+        let is = |x: &str| {
+            let t = crate::field::marked(x);
+            if crate::field::marks(&t).is_empty() {
+                cur.chars().trim_end_matches('\n') == x
+            } else {
+                cur.items == t.items
+            }
+        };
+        let empty = cur.items.is_empty() || (crate::field::marks(&cur).is_empty() && cur.chars().trim_end_matches('\n').is_empty());
+        if is(want) || !(empty || all.iter().any(|x| is(x))) {
             continue;
         }
-        tx.set_text(sub, Some(Text::plain(want)))?;
+        let t = crate::field::marked(want);
+        tx.set_text(sub, Some(if crate::field::marks(&t).is_empty() { Text::plain(want) } else { t }))?;
         changed.push(sub);
     }
     Ok(changed)
@@ -671,6 +738,18 @@ pub fn localize_parts(tx: &mut Transaction, shape: ShapeRef, lang: usize) -> Res
 // master's moved so that its pin lands on (x, y), and PinX / PinY inherit the master's formulas
 // again (GUARD((BeginX+EndX)/2) ...), so pin, width and angle follow the ends as in Visio;
 // add_instance alone would put the pin there and leave the ends where the master page has them;
+// (JD31) whether the master shape's own cell `name` is a formula under GUARD
+fn master_guards(doc: &Document, master: MasterRef, name: &str) -> bool {
+    let Some(slot) = doc.master(master).and_then(|m| m.master_shape()) else { return false };
+    let (Some(sheet), Some(sym)) = (doc.sheet(SheetRef::Shape(ShapeRef { owner: Owner::Master(master), slot })), doc.sym(name)) else {
+        return false;
+    };
+    match sheet.find(&CellAddr::single(sym)) {
+        crate::sheet::Local::Cell(c) => matches!(c.formula, Formula::Expr(f) if crate::inherit::guarded(doc.str(f))),
+        _ => false,
+    }
+}
+
 // (JD15, MS-10) `f` scales the ends' distance from the pin (1: the master's)
 fn one_d_ends(tx: &mut Transaction, master: MasterRef, shape: ShapeRef, x: f64, y: f64, f: f64) -> Result<(), EditError> {
     let Some(slot) = tx.doc().master(master).and_then(|m| m.master_shape()) else { return Ok(()) };

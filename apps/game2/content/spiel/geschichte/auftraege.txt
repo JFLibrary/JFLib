@@ -1,0 +1,28 @@
+# Die Aufträge (Spiel 2, Welle 4a): lib/game, story/quest.rs.  Ein Schritt ist erledigt, wenn seine Bedingung gilt; der
+# letzte wartet auf "advance" (Kutscher Lindner nimmt seine Uhr zurück, lindner.txt), dann die Belohnung: 3,50 Mark.
+quest taschenuhr "Die Taschenuhr des Kutschers"
+  step oeffnen "Öffne die Taschenuhr an der Werkbank." when flag(uhr.offen)
+  step feder "Hole eine Zugfeder aus dem Schubladenschrank." when has(zugfeder)
+  step einsetzen "Setze die Zugfeder an der Werkbank ein." when flag(uhr.repariert)
+  step zurueck "Bring Kutscher Lindner seine Uhr zurück."
+  reward earn 350; set ruf.uhrmacher
+# (Welle 5) Die Kunden der Werkstatt (../geraete/kunden.jfs): repariert an der Werkbank, dann steht das Stück im Regal, bis es
+# geholt wird; das Geld gibt das Spiel beim Abholen (reparatur.rs), weil einige später oder in Waren zahlen.
+quest kaminuhr "Die Kaminuhr der Frau Wendt"
+  step reparieren "Repariere die Kaminuhr an der Werkbank." when flag(kaminuhr.heil)
+  step abholen "Die Kaminuhr steht im Regal, bis Frau Wendt sie holen lässt." when flag(kaminuhr.geholt)
+quest spieluhr "Die Spieluhr des Lehrers"
+  step reparieren "Repariere die Spieluhr an der Werkbank." when flag(spieluhr.heil)
+  step abholen "Die Spieluhr steht im Regal, bis Lehrer Sommer sie holt." when flag(spieluhr.geholt)
+quest karussell "Liesels Karussell"
+  step reparieren "Repariere das Karussell an der Werkbank." when flag(karussell.heil)
+  step abholen "Das Karussell steht im Regal, bis Liesel es holt." when flag(karussell.geholt)
+quest kuckucksuhr "Der Kuckuck aus dem Goldenen Hirsch"
+  step reparieren "Repariere die Kuckucksuhr an der Werkbank." when flag(kuckucksuhr.heil)
+  step abholen "Die Kuckucksuhr steht im Regal, bis der Wirt sie holt." when flag(kuckucksuhr.geholt)
+quest bahnuhr "Die Uhr des Stationsvorstehers"
+  step reparieren "Repariere die Taschenuhr an der Werkbank." when flag(bahnuhr.heil)
+  step abholen "Die Taschenuhr liegt bereit, bis der Stationsvorsteher sie holt." when flag(bahnuhr.geholt)
+quest ratsuhr "Die Uhr aus dem Rathaus"
+  step reparieren "Repariere die Uhr des Rathauses an der Werkbank." when flag(ratsuhr.heil)
+  step abholen "Die Uhr steht im Regal, bis der Ratsdiener sie holt." when flag(ratsuhr.geholt)

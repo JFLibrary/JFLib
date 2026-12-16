@@ -10,6 +10,9 @@
 //         tiles); valid: a 20 x 20 image in one 256 x 256 tile, 64 x 48 in 16 x 16 tiles
 //   PDN   a layer referenced twice, two layers sharing a pixel block, eight layers sharing their
 //         properties (a long name); valid: the same documents unpatched
+//   core  (U25b, found by fuzzing) PNGs (and BMPs) whose header is too large for IMG_MAXDIM under a memory
+//         budget: ERR_DIMS, as without one (the header check computed w * h * 4 anyway: ERR_LIMIT,
+//         or for 2^32 - 1 x 2^32 - 1 an overflow, a panic where overflow checks are on)
 //
 // One line per check: "ok   NAME (MS ms)" or "FAIL NAME: ..."; exit code 1 when one fails.
 
@@ -19,7 +22,7 @@ use alloc::vec::Vec;
 
 use gfx::{FMT_ARGB, Surface};
 use img_core::io::decode_ex;
-use img_core::{ERR_HDR, ERR_LIMIT, ImgDec, ImgMeta, ImgOpt};
+use img_core::{ERR_DIMS, ERR_HDR, ERR_LIMIT, ImgDec, ImgMeta, ImgOpt};
 use img_pdn::{DocRef, LayerRef};
 
 const SLOW_US: u64 = 5_000_000; // a check that takes longer fails
@@ -50,6 +53,7 @@ pub fn run() -> i32 {
     heif_checks(&mut r);
     tiff(&mut r);
     pdn(&mut r);
+    core(&mut r);
     if r.fails != 0 {
         plat::write_stdout(format!("FAIL {} limit checks\n", r.fails).as_bytes());
         return 1;
@@ -530,4 +534,54 @@ fn pdn(r: &mut Run) {
         }
     }
     r.check("pdn 8 layers share the properties with a 100 KB name", ERR_LIMIT, || pdn_dec(&f, 8));
+}
+
+// ================================================================== core codecs' header check
+
+/// a PNG header of w x h (8-bit RGBA), no image data
+fn png_head(w: u32, h: u32) -> Vec<u8> {
+    let mut d = img_core::io::PNG_SIG.to_vec();
+    let mut ihdr = b"IHDR".to_vec();
+    ihdr.extend_from_slice(&w.to_be_bytes());
+    ihdr.extend_from_slice(&h.to_be_bytes());
+    ihdr.extend_from_slice(&[8, 6, 0, 0, 0]);
+    d.extend_from_slice(&13u32.to_be_bytes());
+    d.extend_from_slice(&ihdr);
+    d.extend_from_slice(&img_core::checksum::crc32(0, &ihdr).to_be_bytes());
+    d.extend_from_slice(&[0, 0, 0, 0]);
+    d.extend_from_slice(b"IEND");
+    d.extend_from_slice(&img_core::checksum::crc32(0, b"IEND").to_be_bytes());
+    d
+}
+
+fn core(r: &mut Run) {
+    let dec = |file: &[u8], maxmem: u64| {
+        let dec = ImgDec { maxmem, ..Default::default() };
+        decode_ex(file, Some(&dec), None).err().unwrap_or(0)
+    };
+    for (w, h) in [(u32::MAX, u32::MAX), (65536, 65536), (70000, 1)] {
+        let file = png_head(w, h);
+        r.check(&format!("core: a PNG of {w} x {h}, no memory budget"), ERR_DIMS, || dec(&file, 0));
+        r.check(&format!("core: a PNG of {w} x {h}, a memory budget of 256 MiB"), ERR_DIMS, || dec(&file, 256 << 20));
+    }
+    // (review) a BMP too: such a side is refused before the decoder, whatever the budget
+    for (w, h) in [(70000, 1), (1, -70000)] {
+        let file = bmp_head(w, h);
+        r.check(&format!("core: a BMP of {w} x {h}, a memory budget of 256 MiB"), ERR_DIMS, || dec(&file, 256 << 20));
+    }
+}
+
+/// a 24-bit BMP's file and info headers (no pixels); h < 0: top-down
+fn bmp_head(w: i32, h: i32) -> Vec<u8> {
+    let mut d = b"BM".to_vec();
+    d.extend_from_slice(&54u32.to_le_bytes()); // file size
+    d.extend_from_slice(&[0; 4]);
+    d.extend_from_slice(&54u32.to_le_bytes()); // pixel data offset
+    d.extend_from_slice(&40u32.to_le_bytes());
+    d.extend_from_slice(&w.to_le_bytes());
+    d.extend_from_slice(&h.to_le_bytes());
+    d.extend_from_slice(&1u16.to_le_bytes());
+    d.extend_from_slice(&24u16.to_le_bytes());
+    d.extend_from_slice(&[0; 24]); // BI_RGB, sizes, resolution, colours
+    d
 }

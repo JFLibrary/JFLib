@@ -79,12 +79,10 @@ says so, and an error here names what is missing.
 `.part_of()`, `.run()` and the files it reads. All of JFLib's crates share one version and are
 released together; keep `jflib-build` at the version of `jflib`.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-On Linux a program links against glibc unless `-C target-feature=+crt-static` makes it one static
-file, and it is linked to a fixed address with `-no-pie`, so `-C relocation-model=static` is only
-needed for the static file. `cargo run` needs no flags and no `--target` on Linux any more; the
-rustflags of older templates still work with `--target`. Everything is in the
+The permission key `gamepad` is known, and on Linux a project in a folder with a blank or a comma in
+its path links. Everything is in the
 [changelog](https://docs.rs/crate/jflib-build/latest/source/CHANGELOG.md).
 
 ## Documentation

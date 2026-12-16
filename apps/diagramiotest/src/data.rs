@@ -70,7 +70,8 @@ fn drawing(xlsx: &str, csv: &str) -> (Document, Vec<ShapeRef>) {
     let (cs, cmd) = data::excel_connection(xlsx, &ExcelTable::Sheet(s("Geräte")), true);
     rs.command = Some(cmd.clone());
     rs.time_refreshed = Some(s("2026-11-23T14:05:00"));
-    let conn = Connection { connection_string: Some(cs), command: Some(cmd), ..Connection::default() };
+    // FileName the workbook, as Visio writes it for an Excel source
+    let conn = Connection { file_name: s(xlsx), connection_string: Some(cs), command: Some(cmd), ..Connection::default() };
     let id = data::add_recordset(&mut tx, Some(conn), rs).expect("recordset");
     let _ = data::auto_link(&mut tx, &shapes, id, &[(0, data::ShapeField::Text)], false);
     let list = Recordset::from_table("Liste", &[s("Name"), s("Wert")], vec![vec![t("a"), DataValue::Num(1.0)], vec![t("b"), DataValue::Num(2.5)]], &[]);
@@ -110,6 +111,49 @@ pub(crate) fn run(h: &mut H) {
     visio_stale_keys(h);
     refresh_saved(h);
     kept_and_hostile(h);
+    bulk(h);
+}
+
+// many shapes and rows in time (third review, group 6): auto_link binds 2000 shapes in one change
+// of the data sets (each binding copied all of them, each copy a step of the undo); refresh of
+// 100000 rows finds rows, removed ones and duplicate keys in maps (10^10 steps before)
+fn bulk(h: &mut H) {
+    let n = 2000usize;
+    let mut doc = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let page = doc.pages().next().expect("page");
+    let mut tx = doc.transaction("shapes");
+    let mut shapes = Vec::with_capacity(n);
+    for i in 0..n {
+        let Ok(sh) = tx.add_shape(Owner::Page(page), None, ShapeKind::Shape) else { break };
+        let _ = tx.set_text(sh, Some(Text::plain(&format!("S{i}"))));
+        shapes.push(sh);
+    }
+    let rows: Vec<Vec<DataValue>> = (0..n).map(|i| vec![t(&format!("S{i}")), DataValue::Num(i as f64)]).collect();
+    let rs = Recordset::from_table("Viele", &[s("Name"), s("Wert")], rows, &[s("Name")]);
+    let id = data::add_recordset(&mut tx, None, rs).expect("recordset");
+    tx.commit();
+    let t0 = plat::time_us();
+    let mut tx = doc.transaction("link");
+    let made = data::auto_link(&mut tx, &shapes, id, &[(0, data::ShapeField::Text)], false).map(|r| r.0.len());
+    tx.commit();
+    let us = plat::time_us().wrapping_sub(t0);
+    let bound = doc.recordset(id).map_or(0, |r| r.links.len());
+    h.check("data/bulk/auto_link", made == Ok(n) && bound == n && us < crate::QUICK_US, format!("{made:?} of {n} shapes bound ({bound} links) in {} ms", us / 1000));
+    // a recordset of 100000 rows refreshed with new values for each
+    let big = 100_000usize;
+    let rows: Vec<Vec<DataValue>> = (0..big).map(|i| vec![t(&format!("K{i}")), DataValue::Num(i as f64)]).collect();
+    let mut tx = doc.transaction("big");
+    let rs = Recordset::from_table("Groß", &[s("Name"), s("Wert")], rows, &[s("Name")]);
+    let big_id = data::add_recordset(&mut tx, None, rs).expect("recordset");
+    tx.commit();
+    let fresh: Vec<Vec<DataValue>> = (0..big).map(|i| vec![t(&format!("K{i}")), DataValue::Num(i as f64 + 0.5)]).collect();
+    let t0 = plat::time_us();
+    let mut tx = doc.transaction("refresh");
+    let r = data::refresh(&mut tx, big_id, &[s("Name"), s("Wert")], fresh, "2026-11-29T10:00:00");
+    tx.commit();
+    let us = plat::time_us().wrapping_sub(t0);
+    let ok = r.as_ref().is_ok_and(|r| r.changed == big && r.removed == 0 && r.added == 0);
+    h.check("data/bulk/refresh", ok && us < 2 * crate::QUICK_US, format!("100000 rows refreshed in {} ms: {:?}", us / 1000, r.as_ref().map(|r| (r.changed, r.added, r.removed))));
 }
 
 // (Visio check 2026-11-27) Visio 16 saves a drawing whose rows it has not loaded with every
@@ -191,6 +235,13 @@ fn own_round_trip(h: &mut H) {
     h.check("data/parts/key", xml.contains("<PrimaryKey ColumnNameID='Gerät'><RowKeyValue RowID='1' Value='Server1'/>") && xml.contains("RowOrder='0'"), s("the key column with its values, RowOrder 0"));
     let ado = pkg.part("visio/data/recordset1.xml").map(|b| String::from_utf8_lossy(b).into_owned()).unwrap_or_default();
     h.check("data/parts/ado", ado.contains("rs:name='IP-Adresse'") && ado.contains("dt:type='dateTime'") && ado.contains("c7='zwei&#10;Zeilen'"), s("ADO recordset: names, types, a line break in a value"));
+    // without row IDs in the cache Visio 16 hangs in GetDataRowIDs and "Daten aktualisieren"
+    // fails with "???" (hand check 2026-11-29): Visio's column first, every row its RowID
+    let row_ids = ado.contains("<s:AttributeType name='c0' rs:name='_Visio_RowID_' rs:number='1' ") && (1..=3).all(|i| ado.contains(&format!("<z:row c0='{i}' c1=")));
+    h.check("data/parts/row-id", row_ids, s("ADO recordset: _Visio_RowID_ first, each row with its RowID"));
+    let conns = pkg.part("visio/data/connections.xml").map(|b| String::from_utf8_lossy(b).into_owned()).unwrap_or_default();
+    let file_names = conns.contains("<DataConnection ID='1' FileName='C:\\Daten\\geräte.xlsx' ") && conns.contains("<DataConnection ID='2' FileName='' ");
+    h.check("data/parts/file-name", file_names, s("FileName: the workbook (as Visio writes it), empty for the text file"));
     // the shape data after reading
     let (pid, sid) = doc.data_ids(shapes[0]).unwrap_or((0, 0));
     let shape = back.data_shape(pid, sid);

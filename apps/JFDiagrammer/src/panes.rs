@@ -5,7 +5,8 @@
 //
 //   P_*                       the panels: Shapes (left), Shape formatieren, Größe und Position,
 //                             Shape-Daten, Verschieben und Zoomen (right), (JD18) Externe
-//                             Daten (under the canvas; all but Shapes hidden at first;
+//                             Daten (under the canvas), (JD22 panes) Navigation,
+//                             Zeichnungsexplorer, Ebenen (panes_more.rs; all but Shapes hidden at first;
 //                             Ansicht › Aufgabenbereiche shows them, the layout is kept in the
 //                             settings)
 //   panels() / content(app, ui, id)   the panels' descriptions and contents
@@ -42,9 +43,10 @@ pub(crate) const P_EXTERNAL: u32 = 15;
 pub(crate) const P_CONFLICTS: u32 = 16;
 /// (JD19, AB-12, DA-08) Datengrafikfelder: on the right (data_graphics_pane.rs)
 pub(crate) const P_DG_FIELDS: u32 = 19;
-/// (S6 wave 2, UI-21) Skripte: the editor over the console and the IDE's panels, under the canvas
-/// (script_ui.rs)
-pub(crate) const P_SCRIPTS: u32 = 20;
+/// (JD20, AB-10) Kommentare: on the right (comments_ui.rs)
+pub(crate) const P_COMMENTS: u32 = 30;
+/// (JD20 a11y, RU-03) Barrierefreiheit: on the right (a11y_check.rs)
+pub(crate) const P_A11Y: u32 = 31;
 
 pub(crate) const ID_DOCK: u32 = 500;
 /// the canvas (JD8 rest: the task panes hand the keyboard back to it after Enter)
@@ -56,7 +58,7 @@ const ID_STATUS: u32 = 0x5800;
 const SIDEBAR_W: i32 = 240;
 
 /// the panels (titles in the current language)
-pub(crate) fn panels() -> [DockPanel<'static>; 9] {
+pub(crate) fn panels() -> [DockPanel<'static>; 13] {
     [
         DockPanel::new(P_SHAPES, t("Shapes"), JD_STENCIL_MENU).at(DOCK_LEFT, 0),
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_FORMAT, crate::tc("Shape formatieren|Bereich"), JD_FILL).at(DOCK_RIGHT, 0) },
@@ -66,7 +68,14 @@ pub(crate) fn panels() -> [DockPanel<'static>; 9] {
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_EXTERNAL, t("Externe Daten"), JD_EXTERNAL_DATA).at(DOCK_BOTTOM, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_CONFLICTS, t("Aktualisierungskonflikte"), JD_REFRESH_ALL).at(DOCK_RIGHT, 0) },
         DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_DG_FIELDS, t("Datengrafikfelder"), JD_DG_FIELDS).at(DOCK_RIGHT, 0) },
-        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_SCRIPTS, t("Skripte"), JD_SCRIPTS).at(DOCK_BOTTOM, 0) },
+        // (JD20 Kommentare)
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_COMMENTS, t("Kommentare"), JD_COMMENTS).at(DOCK_RIGHT, 0) },
+        // (JD20 a11y)
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(P_A11Y, t("Barrierefreiheit"), JD_ACCESSIBILITY_L).at(DOCK_RIGHT, 0) },
+        // (JD22 panes) Navigation, Zeichnungsexplorer, Ebenen (panes_more.rs)
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_NAV, t("Navigation"), JD_TASK_PANES).at(DOCK_RIGHT, 0) },
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_EXPLORER, t("Zeichnungsexplorer"), JD_DRAWING_EXPLORER).at(DOCK_RIGHT, 0) },
+        DockPanel { flags: DP_HIDDEN, ..DockPanel::new(crate::panes_more::P_LAYERS, crate::tc("Ebenen|Bereich"), JD_LAYER_PROPERTIES).at(DOCK_RIGHT, 0) },
     ]
 }
 
@@ -88,15 +97,18 @@ pub(crate) fn content(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         P_EXTERNAL => crate::data_pane::pane(app, ui),
         P_CONFLICTS => crate::data_refresh::pane(app, ui),
         P_DG_FIELDS => crate::data_graphics_pane::pane(app, ui, crate::data_graphics_pane::ID_PANE_BOX),
-        P_SCRIPTS => crate::script_ui::pane(app, ui),
-        _ => {}
+        P_COMMENTS => crate::comments_ui::pane(app, ui),
+        // (JD20 a11y)
+        P_A11Y => crate::a11y_check::pane(app, ui),
+        // (JD22 panes)
+        _ => crate::panes_more::pane(app, ui, id),
     }
 }
 
 // ------------------------------------------------------------------ the context menus
 
 // i18n
-static SHAPE_MENU: [Mi; 25] = [
+static SHAPE_MENU: [Mi; 31] = [
     // (JD15, SP-12) the rows of the shape's Actions section first, as in Visio (cmds_actions.rs)
     Mi::List(crate::cmds_actions::ACTION_ROWS, crate::cmds_actions::ACTION_ROWS_MAX, ""),
     Mi::Cmd(CUT), Mi::Cmd(COPY), Mi::Cmd(PASTE), Mi::Sep,
@@ -111,6 +123,10 @@ static SHAPE_MENU: [Mi; 25] = [
     Mi::Cmd(CONN_BEHAVIOR),
     // (JD15, ST-05) a lane's commands (hidden for other shapes)
     Mi::Cmd(CFF_LANE_BEFORE), Mi::Cmd(CFF_LANE_AFTER),
+    // (JD28) a card's Positionstyp ändern ▸, Untergeordnete anordnen ▸ (none for other shapes)
+    Mi::List(crate::orgchart_cmds::MENU_ROWS, crate::orgchart_cmds::MENU_ROWS_MAX, ""),
+    // (JD33) a timeline's and a marker's commands (hidden for other shapes)
+    Mi::Cmd(TL_CONFIGURE), Mi::Cmd(TL_MARKER), Mi::Cmd(TL_SYNC), Mi::Cmd(TL_EXPAND),
     Mi::Sub("Anordnen", &[Mi::Cmd(BRING_FRONT), Mi::Cmd(BRING_FORWARD), Mi::Cmd(SEND_BACK), Mi::Cmd(SEND_BACKWARD)]),
     // (JD18) Verknüpfung mit Zeile aufheben (data_pane.rs)
     Mi::Sub("Daten", &[Mi::Cmd(PANE_DATA), Mi::Cmd(SHAPE_DATA_DEFINE), Mi::Sep, Mi::Cmd(DATA_UNLINK), Mi::Sep, Mi::Cmd(DG_EDIT_GRAPHIC), Mi::Cmd(PANE_DG_FIELDS)]),
@@ -123,13 +139,19 @@ static SHAPE_MENU: [Mi; 25] = [
     Mi::Sep, Mi::Cmd(ADD_TO_MY_SHAPES),
     // (JD15, SP-01) Shape-Name
     Mi::Cmd(SHAPE_NAME),
+    // (JD20 a11y) Alternativtext bearbeiten...
+    Mi::Cmd(ALT_TEXT),
 ];
 // i18n
-static PAGE_MENU: [Mi; 4] = [
+static PAGE_MENU: [Mi; 7] = [
     Mi::Cmd(PASTE),
     Mi::Sub("Zeichentools", &[Mi::Cmd(RECTANGLE), Mi::Cmd(ELLIPSE), Mi::Cmd(LINE_TOOL), Mi::Cmd(FREEFORM), Mi::Cmd(ARC), Mi::Cmd(PENCIL)]),
     Mi::Sep,
     Mi::Cmd(PAGE_SETUP),
+    // (JD20 a11y) the link history (HL-06)
+    Mi::Sep,
+    Mi::Cmd(LINK_BACK),
+    Mi::Cmd(LINK_FORWARD),
 ];
 // i18n
 // (JD21 glue) the chosen connection point's kind (the connection point tool)
@@ -145,8 +167,6 @@ static TAB_MENU: [Mi; 8] = [
 pub(crate) fn center(app: &mut Diagrammer, ui: &mut Ui) {
     ui.next_size(-1, -1);
     ui.box_begin(0, BOX_V, 0);
-    // (S6 wave 2) a drawing's scripts: the trust bar, a script's question
-    crate::script_ui::bars(app, ui);
     // (JD21 groups) the bar of a group opened on the canvas (groups_view.rs)
     crate::groups_view::bar(app, ui);
     // (JD7) the canvas with the rulers and the edit layer (edit_canvas.rs); the shape's menu while
@@ -326,7 +346,13 @@ pub(crate) fn status(app: &mut Diagrammer, ui: &mut Ui) {
         ui.repass();
     }
     ui.tooltip(t("Größe und Position"));
+    // (JD20 a11y) the accessibility check's result while it runs on (Optionen › Barrierefreiheit)
+    crate::a11y_check::status(app, ui);
+    // (JD20 spell, SB-03) the language at the caret / of the selection; a click sets it
+    crate::dlg_lang::status(app, ui);
     ui.spacer(-1);
+    // (JD22 view) Präsentationsmodus, left of the zoom as in Visio (SB-04)
+    crate::view_more::status_button(app, ui);
     status_cmd(ui, ID_STATUS + 5, ZOOM_OUT);
     zoom_slider(app, ui, ID_STATUS + 4, 120);
     status_cmd(ui, ID_STATUS + 6, ZOOM_IN);

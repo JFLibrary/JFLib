@@ -1,0 +1,27 @@
+# Beziehungslinie (Chen): durchgezogen ohne Enden, der Text ist die Kardinalität.
+master: Relationship connector
+name.de: Beziehungslinie
+name.en: Relationship connector
+name.es: Conector de relación
+name.it: Connettore di relazione
+name.fr: Connecteur de relation
+prompt.de: Linie zwischen Entität und Beziehung oder Attribut; der Text ist die Kardinalität (1, N, M).
+prompt.en: Line between an entity and a relationship or an attribute; the text is the cardinality (1, N, M).
+prompt.es: Línea entre una entidad y una relación o un atributo; el texto es la cardinalidad (1, N, M).
+prompt.it: Linea tra un'entità e una relazione o un attributo; il testo è la cardinalità (1, N, M).
+prompt.fr: Ligne entre une entité et une relation ou un attribut ; le texte est la cardinalité (1, N, M).
+keywords.de: Beziehungslinie, Kardinalität, Linie, Chen, Datenbank
+keywords.en: relationship connector, cardinality, line, Chen, database
+keywords.es: conector de relación, cardinalidad, línea, Chen, base de datos
+keywords.it: connettore di relazione, cardinalità, linea, Chen, database
+keywords.fr: connecteur de relation, cardinalité, ligne, Chen, base de données
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "Database;Chen"

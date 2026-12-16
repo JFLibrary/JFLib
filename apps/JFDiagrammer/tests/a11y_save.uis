@@ -1,0 +1,74 @@
+#!args apps/JFDiagrammer/tests/jd20-a11y.vsdx --no-system-fonts --save-dir build
+# JFDiagrammer, JD20 (ZF-18, HL-02, HL-03, RU-03): what the accessibility work writes survives
+# saving and opening -- jd20-a11y.vsdx gets an alternative text (the shape's menu), a QuickInfo
+# and a relative link (Server), the reading order of Netzplan (the pane's fix) and a
+# Hyperlinkbasis (Datei › Info); saved as build/jd20-a11y-gegenprobe.vsdx (the file of the Visio
+# counter-check, jd20-a11y.md) and opened again, everything is there
+wait 100
+rclick listitem:"Kasten"
+click menuitem:"Alternativtext bearbeiten..."
+expect dialog:"Alternativtext" exists
+type "Lager"
+click #42242
+type "Kasten für Ersatzteile."
+click button:"OK"
+click listitem:"Server"
+cmd 5170
+type "Steht im Keller"
+click button:"OK"
+key ctrl+k
+click #2016411658
+type "Netz/Plan.vsdx"
+click #2016411661
+type "Netzplan"
+click button:"OK"
+cmd 7744
+click listitem:"Doppelte Lesereihenfolge: Netzplan"
+click button:"Lesereihenfolge festlegen"
+cmd 7744
+click tab:"Seite-1"
+click tab:"Datei"
+click button:"Info"
+click #32280
+type "https://example.org/plaene/"
+key esc
+key f12
+click #28940
+key ctrl+a
+type "jd20-a11y-gegenprobe.vsdx"
+click button:"Speichern"
+expect text:"jd20-a11y-gegenprobe – JFDiagrammer" exists
+# opened again
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4098
+click button:"jd20-a11y-gegenprobe.vsdx"
+expect text:"jd20-a11y-gegenprobe – JFDiagrammer" exists
+expect listitem:"Lager" exists
+a11y expect listitem:"Lager" desc "Kasten für Ersatzteile."
+rclick listitem:"Lager"
+click menuitem:"Alternativtext bearbeiten..."
+expect textbox:"Lager" exists
+expect textbox:"Kasten für Ersatzteile." exists
+click button:"Abbrechen"
+click listitem:"Server"
+cmd 5170
+expect textbox:"Steht im Keller" exists
+click button:"Abbrechen"
+key ctrl+k
+expect textbox:"Netz/Plan.vsdx" exists
+expect checkbox:"Relativen Pfad für Hyperlink verwenden" checked
+click button:"Abbrechen"
+click tab:"Datei"
+click button:"Info"
+expect textbox:"https://example.org/plaene/" exists
+key esc
+click tab:"Netzplan"
+click 900,650
+key tab
+expect listitem:"A" selected
+key tab
+expect listitem:"B" selected
+key tab
+expect listitem:"C" selected

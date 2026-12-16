@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Poststelle (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (mail_room.svg)
+master: Mail room
+name.de: Poststelle
+name.en: Mail room
+name.es: Correspondencia
+name.it: Ufficio posta
+name.fr: Service courrier
+prompt.de: Die Poststelle nimmt Briefe an, verteilt und versendet sie.
+prompt.en: The mail room receives, distributes and sends letters.
+prompt.es: El servicio de correspondencia recibe, reparte y envía las cartas.
+prompt.it: L'ufficio posta riceve, smista e spedisce la corrispondenza.
+prompt.fr: Le service courrier reçoit, distribue et expédie le courrier.
+keywords.de: Poststelle, Post, Briefe, Briefkasten, Hauspost
+keywords.en: mail room, mail, letters, post, letter box
+keywords.es: correspondencia, correo, cartas, buzón, correo interno
+keywords.it: posta, corrispondenza, lettere, cassetta postale, smistamento
+keywords.fr: courrier, poste, lettres, boîte aux lettres, tri
+text.de: Poststelle
+text.en: Mail room
+text.es: Correspondencia
+text.it: Ufficio posta
+text.fr: Service courrier
+line_style: Connector
+svg: mail_room.svg
+include: ../workflow_common/icon.inc

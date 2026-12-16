@@ -1,0 +1,15 @@
+# UML-Klasse (SH-253, JD29): Klassendiagramme nach UML 2.5.  Klasse, Schnittstelle und Aufzählung
+# sind Listen (uml_common/classifier.inc) mit Mitgliedern und Trennlinien als Zeilen; Paket
+# (erweitert) ist ein Container.  Die Beziehungen sind dynamische Verbinder
+# (uml_common/relationship.inc), die Art lässt sich im Kontextmenü wechseln.  "Composite" ist das
+# Linienende der Komposition (gefüllte Raute), verborgen.
+stencil: UML Class
+file: uml_class
+name.de: UML-Klasse
+name.en: UML class
+name.es: Clase UML
+name.it: Classe UML
+name.fr: Classe UML
+category: software
+masters: class, member, separator, interface, enumeration, package_expanded, package_collapsed, note, inheritance, interface_realization, association, directed_association, aggregation, composition, dependency, composite
+quick: 4

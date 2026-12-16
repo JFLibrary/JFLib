@@ -1,0 +1,122 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Assoziation (BPMN 2.0, SH-015): ein gepunkteter dynamischer Verbinder, ohne, mit einer oder
+# mit zwei offenen Spitzen (Shape-Daten und Kontextmenü: Richtung).
+master: Association
+name.de: Assoziation
+name.en: Association
+name.es: Asociación
+name.it: Associazione
+name.fr: Association
+prompt.de: Verbindet Daten oder eine Textanmerkung mit einem Element. Die Richtung wählen Sie im Kontextmenü.
+prompt.en: Links data or a text annotation to an element. Choose the direction in the context menu.
+prompt.es: Vincula datos o una anotación de texto con un elemento. Elija la dirección en el menú contextual.
+prompt.it: Collega dati o un'annotazione di testo a un elemento. Scegli la direzione nel menu contestuale.
+prompt.fr: Relie des données ou une annotation textuelle à un élément. Choisissez la direction dans le menu contextuel.
+keywords.de: Assoziation, Verbindung, gepunktet, Daten, Anmerkung, BPMN
+keywords.en: association, link, dotted, data, annotation, BPMN
+keywords.es: asociación, vínculo, punteado, datos, anotación, BPMN
+keywords.it: associazione, collegamento, punteggiato, dati, annotazione, BPMN
+keywords.fr: association, lien, pointillé, données, annotation, BPMN
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.5 in
+EndY = 20 mm
+EndY.us = 0.75 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+ShapeSplittable = 1
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleType = 3
+LinePattern = 3
+BeginArrow = IF(User.D=2,1,0)
+EndArrow = IF(User.D>=1,1,0)
+BeginArrowSize = 2
+EndArrowSize = 2
+
+[User]
+msvShapeCategories:  Value = "BPMN;Flow;Association"
+D:  Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction:  Type = 1
+        Label.de = "Richtung"
+        Label.en = "Direction"
+        Label.es = "Dirección"
+        Label.it = "Direzione"
+        Label.fr = "Direction"
+        Prompt.de = "Ob die Assoziation eine Richtung zeigt"
+        Prompt.en = "Whether the association shows a direction"
+        Prompt.es = "Si la asociación muestra una dirección"
+        Prompt.it = "Se l'associazione mostra una direzione"
+        Prompt.fr = "Si l'association indique une direction"
+        Format.de = "Ohne Richtung;Eine Richtung;Beide Richtungen"
+        Format.en = "No direction;One way;Both ways"
+        Format.es = "Sin dirección;Una dirección;Ambas direcciones"
+        Format.it = "Senza direzione;Una direzione;Entrambe le direzioni"
+        Format.fr = "Sans direction;Une direction;Deux directions"
+        Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Dir:  Action = 0
+        Menu.de = "Richtung"
+        Menu.en = "Direction"
+        Menu.es = "Dirección"
+        Menu.it = "Direzione"
+        Menu.fr = "Direction"
+Dir0:  Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+        Checked = User.D=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Richtung"
+        Menu.en = "No direction"
+        Menu.es = "Sin dirección"
+        Menu.it = "Senza direzione"
+        Menu.fr = "Sans direction"
+Dir1:  Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+        Checked = User.D=1; FlyoutChild = TRUE
+        Menu.de = "Eine Richtung"
+        Menu.en = "One way"
+        Menu.es = "Una dirección"
+        Menu.it = "Una direzione"
+        Menu.fr = "Une direction"
+Dir2:  Action = SETF(GETREF(Prop.Direction),"INDEX(2,Prop.Direction.Format)")
+        Checked = User.D=2; FlyoutChild = TRUE
+        Menu.de = "Beide Richtungen"
+        Menu.en = "Both ways"
+        Menu.es = "Ambas direcciones"
+        Menu.it = "Entrambe le direzioni"
+        Menu.fr = "Deux directions"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

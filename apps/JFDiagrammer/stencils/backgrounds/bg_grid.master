@@ -1,0 +1,290 @@
+# Erzeugt von stencils/make_pages.py (JD22) -- nicht von Hand ändern.
+# Hintergrund „Raster“ (JD22, PG-09):
+# ein Raster wie Rechenpapier: 10 mm (auf großen Seiten ein 48stel der längeren Seite),
+# jede fünfte Linie kräftiger.  Die Linien beginnen unten links; Linien jenseits der Seite fallen
+# in den Nullpunkt (Länge 0).
+master: JFD Background - Grid
+name.de: Raster
+name.en: Grid
+name.es: Cuadrícula
+name.it: Griglia
+name.fr: Quadrillage
+prompt.de: Hintergrund: ein feines Raster wie Rechenpapier. Füllt die Hintergrundseite und folgt den Farben des Designs.
+prompt.en: Background: a fine grid like squared paper. Fills the background page and follows the colours of the design.
+prompt.es: Fondo: una cuadrícula fina como papel cuadriculado. Llena la página de fondo y sigue los colores del diseño.
+prompt.it: Sfondo: una griglia fine come carta a quadretti. Riempie la pagina di sfondo e segue i colori del tema.
+prompt.fr: Arrière-plan : un quadrillage fin comme du papier quadrillé. Remplit la page d'arrière-plan et suit les couleurs du thème.
+hidden: true
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc, ../pages_common/background.inc
+
+[User]
+G:   Value = MAX(10*User.JFD_Unit,Width/48,Height/48)
+
+[Part Base]
+
+[Shape]
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),97))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Fine]
+
+[Shape]
+LineColor = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),80))
+LineWeight = 0.25 pt
+LinePattern = 1
+LineCap = 1
+ShdwPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = IF(Sheet.1!User.G<Width,Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(Sheet.1!User.G<Width,Sheet.1!User.G,0); Y = IF(Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(2*Sheet.1!User.G<Width,2*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(2*Sheet.1!User.G<Width,2*Sheet.1!User.G,0); Y = IF(2*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(3*Sheet.1!User.G<Width,3*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(3*Sheet.1!User.G<Width,3*Sheet.1!User.G,0); Y = IF(3*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(4*Sheet.1!User.G<Width,4*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(4*Sheet.1!User.G<Width,4*Sheet.1!User.G,0); Y = IF(4*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(5*Sheet.1!User.G<Width,5*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(5*Sheet.1!User.G<Width,5*Sheet.1!User.G,0); Y = IF(5*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(6*Sheet.1!User.G<Width,6*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(6*Sheet.1!User.G<Width,6*Sheet.1!User.G,0); Y = IF(6*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(7*Sheet.1!User.G<Width,7*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(7*Sheet.1!User.G<Width,7*Sheet.1!User.G,0); Y = IF(7*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(8*Sheet.1!User.G<Width,8*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(8*Sheet.1!User.G<Width,8*Sheet.1!User.G,0); Y = IF(8*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(9*Sheet.1!User.G<Width,9*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(9*Sheet.1!User.G<Width,9*Sheet.1!User.G,0); Y = IF(9*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(10*Sheet.1!User.G<Width,10*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(10*Sheet.1!User.G<Width,10*Sheet.1!User.G,0); Y = IF(10*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(11*Sheet.1!User.G<Width,11*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(11*Sheet.1!User.G<Width,11*Sheet.1!User.G,0); Y = IF(11*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(12*Sheet.1!User.G<Width,12*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(12*Sheet.1!User.G<Width,12*Sheet.1!User.G,0); Y = IF(12*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(13*Sheet.1!User.G<Width,13*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(13*Sheet.1!User.G<Width,13*Sheet.1!User.G,0); Y = IF(13*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(14*Sheet.1!User.G<Width,14*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(14*Sheet.1!User.G<Width,14*Sheet.1!User.G,0); Y = IF(14*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(15*Sheet.1!User.G<Width,15*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(15*Sheet.1!User.G<Width,15*Sheet.1!User.G,0); Y = IF(15*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(16*Sheet.1!User.G<Width,16*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(16*Sheet.1!User.G<Width,16*Sheet.1!User.G,0); Y = IF(16*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(17*Sheet.1!User.G<Width,17*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(17*Sheet.1!User.G<Width,17*Sheet.1!User.G,0); Y = IF(17*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(18*Sheet.1!User.G<Width,18*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(18*Sheet.1!User.G<Width,18*Sheet.1!User.G,0); Y = IF(18*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(19*Sheet.1!User.G<Width,19*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(19*Sheet.1!User.G<Width,19*Sheet.1!User.G,0); Y = IF(19*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(20*Sheet.1!User.G<Width,20*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(20*Sheet.1!User.G<Width,20*Sheet.1!User.G,0); Y = IF(20*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(21*Sheet.1!User.G<Width,21*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(21*Sheet.1!User.G<Width,21*Sheet.1!User.G,0); Y = IF(21*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(22*Sheet.1!User.G<Width,22*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(22*Sheet.1!User.G<Width,22*Sheet.1!User.G,0); Y = IF(22*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(23*Sheet.1!User.G<Width,23*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(23*Sheet.1!User.G<Width,23*Sheet.1!User.G,0); Y = IF(23*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(24*Sheet.1!User.G<Width,24*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(24*Sheet.1!User.G<Width,24*Sheet.1!User.G,0); Y = IF(24*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(25*Sheet.1!User.G<Width,25*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(25*Sheet.1!User.G<Width,25*Sheet.1!User.G,0); Y = IF(25*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(26*Sheet.1!User.G<Width,26*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(26*Sheet.1!User.G<Width,26*Sheet.1!User.G,0); Y = IF(26*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(27*Sheet.1!User.G<Width,27*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(27*Sheet.1!User.G<Width,27*Sheet.1!User.G,0); Y = IF(27*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(28*Sheet.1!User.G<Width,28*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(28*Sheet.1!User.G<Width,28*Sheet.1!User.G,0); Y = IF(28*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(29*Sheet.1!User.G<Width,29*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(29*Sheet.1!User.G<Width,29*Sheet.1!User.G,0); Y = IF(29*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(30*Sheet.1!User.G<Width,30*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(30*Sheet.1!User.G<Width,30*Sheet.1!User.G,0); Y = IF(30*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(31*Sheet.1!User.G<Width,31*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(31*Sheet.1!User.G<Width,31*Sheet.1!User.G,0); Y = IF(31*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(32*Sheet.1!User.G<Width,32*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(32*Sheet.1!User.G<Width,32*Sheet.1!User.G,0); Y = IF(32*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(33*Sheet.1!User.G<Width,33*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(33*Sheet.1!User.G<Width,33*Sheet.1!User.G,0); Y = IF(33*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(34*Sheet.1!User.G<Width,34*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(34*Sheet.1!User.G<Width,34*Sheet.1!User.G,0); Y = IF(34*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(35*Sheet.1!User.G<Width,35*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(35*Sheet.1!User.G<Width,35*Sheet.1!User.G,0); Y = IF(35*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(36*Sheet.1!User.G<Width,36*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(36*Sheet.1!User.G<Width,36*Sheet.1!User.G,0); Y = IF(36*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(37*Sheet.1!User.G<Width,37*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(37*Sheet.1!User.G<Width,37*Sheet.1!User.G,0); Y = IF(37*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(38*Sheet.1!User.G<Width,38*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(38*Sheet.1!User.G<Width,38*Sheet.1!User.G,0); Y = IF(38*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(39*Sheet.1!User.G<Width,39*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(39*Sheet.1!User.G<Width,39*Sheet.1!User.G,0); Y = IF(39*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(40*Sheet.1!User.G<Width,40*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(40*Sheet.1!User.G<Width,40*Sheet.1!User.G,0); Y = IF(40*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(41*Sheet.1!User.G<Width,41*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(41*Sheet.1!User.G<Width,41*Sheet.1!User.G,0); Y = IF(41*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(42*Sheet.1!User.G<Width,42*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(42*Sheet.1!User.G<Width,42*Sheet.1!User.G,0); Y = IF(42*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(43*Sheet.1!User.G<Width,43*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(43*Sheet.1!User.G<Width,43*Sheet.1!User.G,0); Y = IF(43*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(44*Sheet.1!User.G<Width,44*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(44*Sheet.1!User.G<Width,44*Sheet.1!User.G,0); Y = IF(44*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(45*Sheet.1!User.G<Width,45*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(45*Sheet.1!User.G<Width,45*Sheet.1!User.G,0); Y = IF(45*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(46*Sheet.1!User.G<Width,46*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(46*Sheet.1!User.G<Width,46*Sheet.1!User.G,0); Y = IF(46*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(47*Sheet.1!User.G<Width,47*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(47*Sheet.1!User.G<Width,47*Sheet.1!User.G,0); Y = IF(47*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(48*Sheet.1!User.G<Width,48*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(48*Sheet.1!User.G<Width,48*Sheet.1!User.G,0); Y = IF(48*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = 0; Y = IF(Sheet.1!User.G<Height,Sheet.1!User.G,0)
+LineTo  X = IF(Sheet.1!User.G<Height,Width,0); Y = IF(Sheet.1!User.G<Height,Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(2*Sheet.1!User.G<Height,2*Sheet.1!User.G,0)
+LineTo  X = IF(2*Sheet.1!User.G<Height,Width,0); Y = IF(2*Sheet.1!User.G<Height,2*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(3*Sheet.1!User.G<Height,3*Sheet.1!User.G,0)
+LineTo  X = IF(3*Sheet.1!User.G<Height,Width,0); Y = IF(3*Sheet.1!User.G<Height,3*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(4*Sheet.1!User.G<Height,4*Sheet.1!User.G,0)
+LineTo  X = IF(4*Sheet.1!User.G<Height,Width,0); Y = IF(4*Sheet.1!User.G<Height,4*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(5*Sheet.1!User.G<Height,5*Sheet.1!User.G,0)
+LineTo  X = IF(5*Sheet.1!User.G<Height,Width,0); Y = IF(5*Sheet.1!User.G<Height,5*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(6*Sheet.1!User.G<Height,6*Sheet.1!User.G,0)
+LineTo  X = IF(6*Sheet.1!User.G<Height,Width,0); Y = IF(6*Sheet.1!User.G<Height,6*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(7*Sheet.1!User.G<Height,7*Sheet.1!User.G,0)
+LineTo  X = IF(7*Sheet.1!User.G<Height,Width,0); Y = IF(7*Sheet.1!User.G<Height,7*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(8*Sheet.1!User.G<Height,8*Sheet.1!User.G,0)
+LineTo  X = IF(8*Sheet.1!User.G<Height,Width,0); Y = IF(8*Sheet.1!User.G<Height,8*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(9*Sheet.1!User.G<Height,9*Sheet.1!User.G,0)
+LineTo  X = IF(9*Sheet.1!User.G<Height,Width,0); Y = IF(9*Sheet.1!User.G<Height,9*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(10*Sheet.1!User.G<Height,10*Sheet.1!User.G,0)
+LineTo  X = IF(10*Sheet.1!User.G<Height,Width,0); Y = IF(10*Sheet.1!User.G<Height,10*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(11*Sheet.1!User.G<Height,11*Sheet.1!User.G,0)
+LineTo  X = IF(11*Sheet.1!User.G<Height,Width,0); Y = IF(11*Sheet.1!User.G<Height,11*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(12*Sheet.1!User.G<Height,12*Sheet.1!User.G,0)
+LineTo  X = IF(12*Sheet.1!User.G<Height,Width,0); Y = IF(12*Sheet.1!User.G<Height,12*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(13*Sheet.1!User.G<Height,13*Sheet.1!User.G,0)
+LineTo  X = IF(13*Sheet.1!User.G<Height,Width,0); Y = IF(13*Sheet.1!User.G<Height,13*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(14*Sheet.1!User.G<Height,14*Sheet.1!User.G,0)
+LineTo  X = IF(14*Sheet.1!User.G<Height,Width,0); Y = IF(14*Sheet.1!User.G<Height,14*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(15*Sheet.1!User.G<Height,15*Sheet.1!User.G,0)
+LineTo  X = IF(15*Sheet.1!User.G<Height,Width,0); Y = IF(15*Sheet.1!User.G<Height,15*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(16*Sheet.1!User.G<Height,16*Sheet.1!User.G,0)
+LineTo  X = IF(16*Sheet.1!User.G<Height,Width,0); Y = IF(16*Sheet.1!User.G<Height,16*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(17*Sheet.1!User.G<Height,17*Sheet.1!User.G,0)
+LineTo  X = IF(17*Sheet.1!User.G<Height,Width,0); Y = IF(17*Sheet.1!User.G<Height,17*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(18*Sheet.1!User.G<Height,18*Sheet.1!User.G,0)
+LineTo  X = IF(18*Sheet.1!User.G<Height,Width,0); Y = IF(18*Sheet.1!User.G<Height,18*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(19*Sheet.1!User.G<Height,19*Sheet.1!User.G,0)
+LineTo  X = IF(19*Sheet.1!User.G<Height,Width,0); Y = IF(19*Sheet.1!User.G<Height,19*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(20*Sheet.1!User.G<Height,20*Sheet.1!User.G,0)
+LineTo  X = IF(20*Sheet.1!User.G<Height,Width,0); Y = IF(20*Sheet.1!User.G<Height,20*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(21*Sheet.1!User.G<Height,21*Sheet.1!User.G,0)
+LineTo  X = IF(21*Sheet.1!User.G<Height,Width,0); Y = IF(21*Sheet.1!User.G<Height,21*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(22*Sheet.1!User.G<Height,22*Sheet.1!User.G,0)
+LineTo  X = IF(22*Sheet.1!User.G<Height,Width,0); Y = IF(22*Sheet.1!User.G<Height,22*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(23*Sheet.1!User.G<Height,23*Sheet.1!User.G,0)
+LineTo  X = IF(23*Sheet.1!User.G<Height,Width,0); Y = IF(23*Sheet.1!User.G<Height,23*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(24*Sheet.1!User.G<Height,24*Sheet.1!User.G,0)
+LineTo  X = IF(24*Sheet.1!User.G<Height,Width,0); Y = IF(24*Sheet.1!User.G<Height,24*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(25*Sheet.1!User.G<Height,25*Sheet.1!User.G,0)
+LineTo  X = IF(25*Sheet.1!User.G<Height,Width,0); Y = IF(25*Sheet.1!User.G<Height,25*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(26*Sheet.1!User.G<Height,26*Sheet.1!User.G,0)
+LineTo  X = IF(26*Sheet.1!User.G<Height,Width,0); Y = IF(26*Sheet.1!User.G<Height,26*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(27*Sheet.1!User.G<Height,27*Sheet.1!User.G,0)
+LineTo  X = IF(27*Sheet.1!User.G<Height,Width,0); Y = IF(27*Sheet.1!User.G<Height,27*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(28*Sheet.1!User.G<Height,28*Sheet.1!User.G,0)
+LineTo  X = IF(28*Sheet.1!User.G<Height,Width,0); Y = IF(28*Sheet.1!User.G<Height,28*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(29*Sheet.1!User.G<Height,29*Sheet.1!User.G,0)
+LineTo  X = IF(29*Sheet.1!User.G<Height,Width,0); Y = IF(29*Sheet.1!User.G<Height,29*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(30*Sheet.1!User.G<Height,30*Sheet.1!User.G,0)
+LineTo  X = IF(30*Sheet.1!User.G<Height,Width,0); Y = IF(30*Sheet.1!User.G<Height,30*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(31*Sheet.1!User.G<Height,31*Sheet.1!User.G,0)
+LineTo  X = IF(31*Sheet.1!User.G<Height,Width,0); Y = IF(31*Sheet.1!User.G<Height,31*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(32*Sheet.1!User.G<Height,32*Sheet.1!User.G,0)
+LineTo  X = IF(32*Sheet.1!User.G<Height,Width,0); Y = IF(32*Sheet.1!User.G<Height,32*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(33*Sheet.1!User.G<Height,33*Sheet.1!User.G,0)
+LineTo  X = IF(33*Sheet.1!User.G<Height,Width,0); Y = IF(33*Sheet.1!User.G<Height,33*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(34*Sheet.1!User.G<Height,34*Sheet.1!User.G,0)
+LineTo  X = IF(34*Sheet.1!User.G<Height,Width,0); Y = IF(34*Sheet.1!User.G<Height,34*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(35*Sheet.1!User.G<Height,35*Sheet.1!User.G,0)
+LineTo  X = IF(35*Sheet.1!User.G<Height,Width,0); Y = IF(35*Sheet.1!User.G<Height,35*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(36*Sheet.1!User.G<Height,36*Sheet.1!User.G,0)
+LineTo  X = IF(36*Sheet.1!User.G<Height,Width,0); Y = IF(36*Sheet.1!User.G<Height,36*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(37*Sheet.1!User.G<Height,37*Sheet.1!User.G,0)
+LineTo  X = IF(37*Sheet.1!User.G<Height,Width,0); Y = IF(37*Sheet.1!User.G<Height,37*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(38*Sheet.1!User.G<Height,38*Sheet.1!User.G,0)
+LineTo  X = IF(38*Sheet.1!User.G<Height,Width,0); Y = IF(38*Sheet.1!User.G<Height,38*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(39*Sheet.1!User.G<Height,39*Sheet.1!User.G,0)
+LineTo  X = IF(39*Sheet.1!User.G<Height,Width,0); Y = IF(39*Sheet.1!User.G<Height,39*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(40*Sheet.1!User.G<Height,40*Sheet.1!User.G,0)
+LineTo  X = IF(40*Sheet.1!User.G<Height,Width,0); Y = IF(40*Sheet.1!User.G<Height,40*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(41*Sheet.1!User.G<Height,41*Sheet.1!User.G,0)
+LineTo  X = IF(41*Sheet.1!User.G<Height,Width,0); Y = IF(41*Sheet.1!User.G<Height,41*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(42*Sheet.1!User.G<Height,42*Sheet.1!User.G,0)
+LineTo  X = IF(42*Sheet.1!User.G<Height,Width,0); Y = IF(42*Sheet.1!User.G<Height,42*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(43*Sheet.1!User.G<Height,43*Sheet.1!User.G,0)
+LineTo  X = IF(43*Sheet.1!User.G<Height,Width,0); Y = IF(43*Sheet.1!User.G<Height,43*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(44*Sheet.1!User.G<Height,44*Sheet.1!User.G,0)
+LineTo  X = IF(44*Sheet.1!User.G<Height,Width,0); Y = IF(44*Sheet.1!User.G<Height,44*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(45*Sheet.1!User.G<Height,45*Sheet.1!User.G,0)
+LineTo  X = IF(45*Sheet.1!User.G<Height,Width,0); Y = IF(45*Sheet.1!User.G<Height,45*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(46*Sheet.1!User.G<Height,46*Sheet.1!User.G,0)
+LineTo  X = IF(46*Sheet.1!User.G<Height,Width,0); Y = IF(46*Sheet.1!User.G<Height,46*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(47*Sheet.1!User.G<Height,47*Sheet.1!User.G,0)
+LineTo  X = IF(47*Sheet.1!User.G<Height,Width,0); Y = IF(47*Sheet.1!User.G<Height,47*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(48*Sheet.1!User.G<Height,48*Sheet.1!User.G,0)
+LineTo  X = IF(48*Sheet.1!User.G<Height,Width,0); Y = IF(48*Sheet.1!User.G<Height,48*Sheet.1!User.G,0)
+
+[Part Major]
+
+[Shape]
+LineColor = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),62))
+LineWeight = 0.5 pt
+LinePattern = 1
+LineCap = 1
+ShdwPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = IF(5*Sheet.1!User.G<Width,5*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(5*Sheet.1!User.G<Width,5*Sheet.1!User.G,0); Y = IF(5*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(2*5*Sheet.1!User.G<Width,2*5*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(2*5*Sheet.1!User.G<Width,2*5*Sheet.1!User.G,0); Y = IF(2*5*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(3*5*Sheet.1!User.G<Width,3*5*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(3*5*Sheet.1!User.G<Width,3*5*Sheet.1!User.G,0); Y = IF(3*5*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(4*5*Sheet.1!User.G<Width,4*5*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(4*5*Sheet.1!User.G<Width,4*5*Sheet.1!User.G,0); Y = IF(4*5*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(5*5*Sheet.1!User.G<Width,5*5*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(5*5*Sheet.1!User.G<Width,5*5*Sheet.1!User.G,0); Y = IF(5*5*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(6*5*Sheet.1!User.G<Width,6*5*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(6*5*Sheet.1!User.G<Width,6*5*Sheet.1!User.G,0); Y = IF(6*5*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(7*5*Sheet.1!User.G<Width,7*5*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(7*5*Sheet.1!User.G<Width,7*5*Sheet.1!User.G,0); Y = IF(7*5*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(8*5*Sheet.1!User.G<Width,8*5*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(8*5*Sheet.1!User.G<Width,8*5*Sheet.1!User.G,0); Y = IF(8*5*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = IF(9*5*Sheet.1!User.G<Width,9*5*Sheet.1!User.G,0); Y = 0
+LineTo  X = IF(9*5*Sheet.1!User.G<Width,9*5*Sheet.1!User.G,0); Y = IF(9*5*Sheet.1!User.G<Width,Height,0)
+MoveTo  X = 0; Y = IF(5*Sheet.1!User.G<Height,5*Sheet.1!User.G,0)
+LineTo  X = IF(5*Sheet.1!User.G<Height,Width,0); Y = IF(5*Sheet.1!User.G<Height,5*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(2*5*Sheet.1!User.G<Height,2*5*Sheet.1!User.G,0)
+LineTo  X = IF(2*5*Sheet.1!User.G<Height,Width,0); Y = IF(2*5*Sheet.1!User.G<Height,2*5*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(3*5*Sheet.1!User.G<Height,3*5*Sheet.1!User.G,0)
+LineTo  X = IF(3*5*Sheet.1!User.G<Height,Width,0); Y = IF(3*5*Sheet.1!User.G<Height,3*5*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(4*5*Sheet.1!User.G<Height,4*5*Sheet.1!User.G,0)
+LineTo  X = IF(4*5*Sheet.1!User.G<Height,Width,0); Y = IF(4*5*Sheet.1!User.G<Height,4*5*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(5*5*Sheet.1!User.G<Height,5*5*Sheet.1!User.G,0)
+LineTo  X = IF(5*5*Sheet.1!User.G<Height,Width,0); Y = IF(5*5*Sheet.1!User.G<Height,5*5*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(6*5*Sheet.1!User.G<Height,6*5*Sheet.1!User.G,0)
+LineTo  X = IF(6*5*Sheet.1!User.G<Height,Width,0); Y = IF(6*5*Sheet.1!User.G<Height,6*5*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(7*5*Sheet.1!User.G<Height,7*5*Sheet.1!User.G,0)
+LineTo  X = IF(7*5*Sheet.1!User.G<Height,Width,0); Y = IF(7*5*Sheet.1!User.G<Height,7*5*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(8*5*Sheet.1!User.G<Height,8*5*Sheet.1!User.G,0)
+LineTo  X = IF(8*5*Sheet.1!User.G<Height,Width,0); Y = IF(8*5*Sheet.1!User.G<Height,8*5*Sheet.1!User.G,0)
+MoveTo  X = 0; Y = IF(9*5*Sheet.1!User.G<Height,9*5*Sheet.1!User.G,0)
+LineTo  X = IF(9*5*Sheet.1!User.G<Height,Width,0); Y = IF(9*5*Sheet.1!User.G<Height,9*5*Sheet.1!User.G,0)

@@ -128,6 +128,49 @@ pub fn run(t: &mut T) {
     sni(t);
     alpn(t);
     client_cert_schemes(t);
+    key_updates(t);
+}
+
+/// KeyUpdates (third review): 1100 of them with data between them keep a connection (it ended after the
+/// 1024th: a peer that updates its keys every hour lost it after 43 days), 1025 without data end it, one asking
+/// for an answer gets it
+fn key_updates(t: &mut T) {
+    let p = pki(70, Kind::Ed25519);
+    let fresh = || talk(ClientConfig::new(Trust::Anchors(alloc::vec![p.ca.clone()]), "localhost"), ServerConfig::new(p.server.clone()));
+    let Ok((mut c, mut s)) = fresh() else {
+        t.check("key updates: a connection", false);
+        return;
+    };
+    let mut got = 0;
+    let mut fault = None;
+    for _ in 0..1100 {
+        let r = c.test_key_update(false).and_then(|_| c.write_plain(b"x")).and_then(|_| s.feed(&c.take_out()));
+        if let Err(e) = r {
+            fault = Some(e);
+            break;
+        }
+        let mut b = [0u8; 4];
+        got += s.read_plain(&mut b);
+    }
+    t.check(&format!("key updates: 1100 with a byte after each keep the connection ({got} bytes, {fault:?})"), fault.is_none() && got == 1100 && s.established());
+    // one asking for an answer: the server's answer reaches the client, data both ways under the new keys
+    let r = c.test_key_update(true).and_then(|_| s.feed(&c.take_out())).and_then(|_| s.write_plain(b"pong")).and_then(|_| c.feed(&s.take_out()));
+    let mut b = [0u8; 8];
+    let n = c.read_plain(&mut b);
+    t.check("key updates: one asking for an answer gets it", r.is_ok() && n == 4 && &b[..4] == b"pong");
+    // 1025 without data between them: the connection ends
+    let Ok((mut c, mut s)) = fresh() else {
+        t.check("key updates: a second connection", false);
+        return;
+    };
+    let mut ended = None;
+    for i in 0..1025 {
+        if let Err(e) = c.test_key_update(false).and_then(|_| s.feed(&c.take_out())) {
+            ended = Some((i, e));
+            break;
+        }
+    }
+    t.check(&format!("key updates: 1025 without data end the connection ({ended:?})"), ended.as_ref().is_some_and(|(i, _)| *i == 1024));
 }
 
 fn keys(t: &mut T) {

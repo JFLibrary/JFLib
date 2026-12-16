@@ -1,0 +1,42 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Referenz Rechteck (SH-267): Rechteck mit Text.
+master: Reference rectangle
+name.de: Referenz Rechteck
+name.en: Reference rectangle
+name.es: Referencia rectángulo
+name.it: Riferimento rettangolo
+name.fr: Repère rectangle
+prompt.de: Positionsnummer im Rechteck.
+prompt.en: Item number in a rectangle.
+prompt.es: Número de posición en un rectángulo.
+prompt.it: Numero di posizione in un rettangolo.
+prompt.fr: Numéro de repère dans un rectangle.
+keywords.de: Referenz, Positionsnummer, Rechteck, Kennzeichen
+keywords.en: reference, item number, rectangle, tag
+keywords.es: referencia, número, rectángulo
+keywords.it: riferimento, numero, rettangolo
+keywords.fr: repère, numéro, rectangle
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 7 mm
+Height.us = 0.28 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

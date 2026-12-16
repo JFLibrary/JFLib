@@ -1,0 +1,5 @@
+#!args apps/game2/content/fahrzeuge/gespann.jfs --param art=karren --param ladung=faesser --param probe=ja --out build/modeltool-karren --pruefen --no-images --force
+#!timeout 900
+# (GAME2 wave 5) game 2's two-wheeled cart of 1912 with its barrels (apps/game2/content/fahrzeuge/gespann_bau.jfs) and the coachman
+# on the board across it, between the front board and the load, fit-checked with the inspection sheet (--pruefen): exit 3 on a
+# finding, the sheet then in build/modeltool-karren/pruefbogen_N.png.

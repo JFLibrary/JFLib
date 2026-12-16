@@ -15,7 +15,9 @@ python build_rs.py test gametest                     # tests/*.uis on Windows an
 python build_rs.py run gametest -- --test input      # one group (world tick input camera bridge netcodec lagcomp
                                                      # room netsim bots events leave smooth threads assets audio),
                                                      # --quick: a tenth
+                                                     # (game 2) use cond dialog money quest save cutscene story
 python build_rs.py run gametest -- --checksum        # the determinism checksum of the core
+python build_rs.py run gametest -- --storysum        # (game 2) the game systems': the story "Die Taschenuhr"
 python build_rs.py run gametest -- --netsum          # the netcode's: a recorded session on the simulated link
 python build_rs.py run gametest -- --loopback        # the netcode on real sockets (--secs, --udp, --ws)
 build/release/win/gametest.exe --netbench            # the netcode's measurements with 16 bots (docs/NETCODE.md)
@@ -53,6 +55,13 @@ node apps/gametest/tests/web.mjs build                         # WebAssembly in 
 | `src/net_loop.rs` | `--loopback`: the netcode on real sockets, UDP and WebSocket clients, a UDP client's fetch over its own WebSocket |
 | `src/net_event.rs` | part 2 of the netcode: the groups events (outbox and inbox against a model channel, sessions whose room talks to all, one and all but one), leave, smooth, threads (rooms side by side against one thread, bit for bit; room codes) and `--roomsbench` |
 | `src/probe.rs` | the window of the scripts: canvas keys, buttons, raw motion and the lock into an Input, ticks on the virtual clock |
+| `src/use_t.rs` | (game 2) using things: hand-placed things, a door behind a wall, its own collider, priorities and ties, reach in third person, a turned entity; the ray tests against geometry |
+| `src/cond_t.rs` | (game 2) conditions and effects as text: hand-computed values, errors with line and column, random conditions against a tree walker, random lines and prefixes |
+| `src/dialog_t.rs` | (game 2) dialogs: transcripts by hand, hidden answers, refused effects, a circle, a runner saved mid-choice, the validation, errors, mutated files |
+| `src/quest_t.rs` | (game 2) the groups money (wallet, the item file, the inventory against a model and its closed form) and quest (steps, journal, all or nothing, blocked rewards, nesting) |
+| `src/save_t.rs` | (game 2) saves: CRC-32 bit by bit, a file laid out by hand, every truncation and bit flip, damage behind a correct checksum, the same bytes, a migration, World components by SaveId |
+| `src/cutscene_t.rs` | (game 2) timelines: camera and eases, Catmull-Rom, bars, subtitles, a path tick by tick, effects exactly once played or skipped, the validation, errors, mutated files |
+| `src/story_t.rs` | (game 2) the story "Die Taschenuhr" end to end, saved and loaded at three places through mem://; `--storysum` |
 | `tests/check.uis` | `--check` |
 | `tests/input.uis` | the lock's click fires nothing, keys by place (a French keyboard), the motion's angle, Esc pauses, a click plays on |
 | `tests/tick.uis` | 60 ticks a second on the virtual clock, a key held over 30 ticks, a tap in one tick, no ticks while paused |
@@ -60,3 +69,9 @@ node apps/gametest/tests/web.mjs build                         # WebAssembly in 
 | `tests/web.mjs` | the WebAssembly builds in Node without a browser: `--netsum` unless other arguments follow `--` |
 | `PERMISSIONS` | `net.listen` and `net.connect` on localhost (`--loopback`); the tests compute, keep their settings in `mem://` and print |
 | `PACKAGE`, `TARGETS`, `GLIBC`, `STYLE` | name, version, app id; the targets; glibc on Linux; the probe's style |
+
+## The group cells (game 2, wave 3a)
+
+| File | What |
+| --- | --- |
+| `src/cells_t.rs` | lib/game's cells: the grid and the origin against integer arithmetic, cell files and packs read back and fuzzed (every truncation and flipped bit of a small file, forged counts), the streamer against a model of its rules, a figure walking 40 s across the cells of lib/geom's test landscape while they load and unload (the same bits as in one world of every cell), rigid bodies while far cells come and go ([docs/GAMECORE.md](../../docs/GAMECORE.md#zellen-und-nachladen-spiel-2-welle-3a)) |

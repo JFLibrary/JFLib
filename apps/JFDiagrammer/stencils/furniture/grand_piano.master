@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Flügel (SH-192, Großes Klavier): Gehäuse mit der Aussparung der Tastatur, rechts die eingezogene Wand
+# (Kreisbogen), hinten der halbrunde Schwanz; die Tastatur in der Aussparung, davor die Bank.
+master: Grand piano
+name.de: Flügel
+name.en: Grand piano
+name.es: Piano de cola
+name.it: Pianoforte a coda
+name.fr: Piano à queue
+prompt.de: Flügel mit Klavierbank in Draufsicht, maßstäblich (150 x 190 cm).
+prompt.en: Grand piano with its bench in top view, to scale (150 x 190 cm).
+prompt.es: Piano de cola con banqueta en planta, a escala (150 x 190 cm).
+prompt.it: Pianoforte a coda con panca in pianta, in scala (150 x 190 cm).
+prompt.fr: Piano à queue avec banquette vu de dessus, à l'échelle (150 x 190 cm).
+keywords.de: Großes Klavier, Flügel, Konzertflügel, Klavier, Musik, Möbel
+keywords.en: grand piano, piano, baby grand, music, instrument, furniture
+keywords.es: piano de cola, piano, música, instrumento, mueble
+keywords.it: pianoforte a coda, pianoforte, musica, strumento, mobile
+keywords.fr: piano à queue, piano, musique, instrument, mobilier
+scale: 1:50
+
+[Shape]
+Width = 1500 mm
+Width.us = 59.05512 in
+Height = 2475 mm
+Height.us = 97.44094 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Gehäuse
+[Geometry]
+MoveTo  X = 0; Y = Height*0.24242
+LineTo  X = Width*0.05; Y = Height*0.24242
+LineTo  X = Width*0.05; Y = Height*0.32323
+LineTo  X = Width*0.95; Y = Height*0.32323
+LineTo  X = Width*0.95; Y = Height*0.24242
+LineTo  X = Width; Y = Height*0.24242
+LineTo  X = Width; Y = Height*0.52525
+EllipticalArcTo  X = Width*0.5; Y = Height*0.84848; A = Width*0.68667; B = Height*0.65091; C = 0 deg; D = 1
+EllipticalArcTo  X = 0; Y = Height*0.84848; A = Width*0.25; B = Height; C = 0 deg; D = 1
+LineTo  X = 0; Y = Height*0.24242
+
+# Tastatur
+[Geometry]
+MoveTo  X = Width*0.05+User.J; Y = Height*0.24242
+LineTo  X = Width*0.95-User.J; Y = Height*0.24242
+LineTo  X = Width*0.95-User.J; Y = Height*0.32323-User.J
+LineTo  X = Width*0.05+User.J; Y = Height*0.32323-User.J
+LineTo  X = Width*0.05+User.J; Y = Height*0.24242
+
+# Bank
+[Geometry]
+MoveTo  X = Width*0.2; Y = 0
+LineTo  X = Width*0.8; Y = 0
+LineTo  X = Width*0.8; Y = Height*0.14141
+LineTo  X = Width*0.2; Y = Height*0.14141
+LineTo  X = Width*0.2; Y = 0

@@ -2202,6 +2202,10 @@ impl Ui {
                     u.tex = None;
                     u.store = Store::default();
                 }
+                // the veils' texture when no cell holds a veil
+                if w.sp.veil_of.iter().all(|&v| v == 0) && w.sp.veil_now.iter().all(|&v| v == 0) {
+                    w.sp.veil_tex = None;
+                }
                 self.m.gout.trim_at = now + TRIM_US; // (destroyed when the GPU has finished)
             }
         }
@@ -3744,6 +3748,10 @@ impl Ui {
                         lowest[k] = 0;
                     }
                 }
+            } else if veil_tex.is_some() {
+                // no veil any more: the texture lingers as an empty layer's does, then goes
+                // (it stayed until the GPU output ended: up to some 33 MB)
+                *linger_at = plat::time_us() + LINGER_US;
             }
         }
         for (u, l) in upper.iter_mut().zip(1..) {
@@ -4121,9 +4129,11 @@ impl Ui {
         let mut pw = s.script_pw[i];
         if pw < 0 {
             let off = 40 + 48 * i as i32;
+            // (on jfgui_TEST_MONITOR's monitor when the suite names one)
+            let (x, y) = plat::screen::test_place(off, off);
             // (Linux: one window without an owner, the first)
             let owner = if cfg!(windows) { plat::PW_NOOWNER } else { s.script_pw.iter().copied().find(|&p| p >= 0).unwrap_or(plat::PW_NOOWNER) };
-            pw = plat::win_create("gpu output test", 320, 240, plat::PWF_SYSFRAME | plat::PWF_RESIZABLE, owner, off, off);
+            pw = plat::win_create("gpu output test", 320, 240, plat::PWF_SYSFRAME | plat::PWF_RESIZABLE, owner, x, y);
             if pw < 0 {
                 return -1;
             }

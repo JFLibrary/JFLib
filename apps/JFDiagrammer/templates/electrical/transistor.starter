@@ -1,0 +1,85 @@
+# Startdiagramm „Beispiel: Transistorschalter“ der Grundlagen Elektrotechnik: eine
+# Gleichspannungsquelle, ein Basiswiderstand und ein NPN-Transistor, der eine Lampe schaltet; die
+# Leitungen (Master „Wire“) kleben mit beiden Enden an den Anschlüssen (BeginOn/EndOn), eine
+# Verbindungsstelle verzweigt die Versorgung.  Positionen für A4 bzw. Letter quer (US: 25 mm je Zoll,
+# so bleiben die Anschlüsse auf dem Raster).
+starter: transistor
+name.de: Beispiel: Transistorschalter
+name.en: Sample: Transistor switch
+name.es: Ejemplo: transistor como interruptor
+name.it: Esempio: transistor come interruttore
+name.fr: Exemple : transistor en commutation
+description.de: Ein Transistor schaltet eine Lampe; die Leitungen kleben an den Anschlüssen, zum Abwandeln.
+description.en: A transistor switches a lamp; the wires are glued to the terminals, to adapt.
+description.es: Un transistor conmuta una lámpara; los conductores están pegados a los terminales, para adaptar.
+description.it: Un transistor commuta una lampada; i conduttori sono incollati ai terminali, da adattare.
+description.fr: Un transistor commute une lampe ; les conducteurs sont collés aux bornes, à adapter.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 120 mm; PinY = 175 mm; Width = 160 mm; Height = 12 mm
+        PinX.us = 4.8 in; PinY.us = 7 in; Width.us = 6.4 in; Height.us = 0.48 in
+        Text.de = "Transistor als Schalter"; Text.en = "Transistor as a switch"; Text.es = "Transistor como interruptor"
+        Text.it = "Transistor come interruttore"; Text.fr = "Transistor en commutation"
+g1:     Stencil = "elec_basic"; Master = "DC source"
+        PinX = 60 mm; PinY = 100 mm; Angle = -90 deg
+        PinX.us = 2.4 in; PinY.us = 4 in
+        Text.de = "G1\n12 V"; Text.en = "G1\n12 V"; Text.es = "G1\n12 V"; Text.it = "G1\n12 V"; Text.fr = "G1\n12 V"
+e1:     Stencil = "elec_basic"; Master = "Ground"
+        PinX = 60 mm; PinY = 80 mm
+        PinX.us = 2.4 in; PinY.us = 3.2 in
+j1:     Stencil = "elec_basic"; Master = "Junction"
+        PinX = 110 mm; PinY = 140 mm
+        PinX.us = 4.4 in; PinY.us = 5.6 in
+r1:     Stencil = "elec_basic"; Master = "Resistor"
+        PinX = 130 mm; PinY = 100 mm
+        PinX.us = 5.2 in; PinY.us = 4 in
+        Text.de = "R1\n10 kΩ"; Text.en = "R1\n10 kΩ"; Text.es = "R1\n10 kΩ"; Text.it = "R1\n10 kΩ"; Text.fr = "R1\n10 kΩ"
+h1:     Stencil = "elec_basic"; Master = "Lamp"
+        PinX = 180 mm; PinY = 125 mm; Angle = 90 deg
+        PinX.us = 7.2 in; PinY.us = 5 in
+        Text.de = "H1\n12 V 2 W"; Text.en = "H1\n12 V 2 W"; Text.es = "H1\n12 V 2 W"; Text.it = "H1\n12 V 2 W"; Text.fr = "H1\n12 V 2 W"
+q1:     Stencil = "elec_semi"; Master = "Bipolar transistor"
+        PinX = 175 mm; PinY = 100 mm
+        PinX.us = 7 in; PinY.us = 4 in
+        Text.de = "Q1"; Text.en = "Q1"; Text.es = "Q1"; Text.it = "Q1"; Text.fr = "Q1"
+e2:     Stencil = "elec_basic"; Master = "Ground"
+        PinX = 180 mm; PinY = 75 mm
+        PinX.us = 7.2 in; PinY.us = 3 in
+# die Leitungen: Punkt 1 ist der erste Verbindungspunkt (links bzw. beim gedrehten G1 oben)
+w1:     Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 60 mm; BeginY = 90 mm; EndX = 60 mm; EndY = 85 mm
+        BeginX.us = 2.4 in; BeginY.us = 3.6 in; EndX.us = 2.4 in; EndY.us = 3.4 in
+        BeginOn = "g1"; BeginPoint = 2; EndOn = "e1"; EndPoint = 1
+w2:     Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 60 mm; BeginY = 110 mm; EndX = 110 mm; EndY = 140 mm
+        BeginX.us = 2.4 in; BeginY.us = 4.4 in; EndX.us = 4.4 in; EndY.us = 5.6 in
+        BeginOn = "g1"; BeginPoint = 1; EndOn = "j1"; EndPoint = 1
+w3:     Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 110 mm; BeginY = 140 mm; EndX = 180 mm; EndY = 135 mm
+        BeginX.us = 4.4 in; BeginY.us = 5.6 in; EndX.us = 7.2 in; EndY.us = 5.4 in
+        BeginOn = "j1"; BeginPoint = 1; EndOn = "h1"; EndPoint = 2
+w4:     Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 110 mm; BeginY = 140 mm; EndX = 120 mm; EndY = 100 mm
+        BeginX.us = 4.4 in; BeginY.us = 5.6 in; EndX.us = 4.8 in; EndY.us = 4 in
+        BeginOn = "j1"; BeginPoint = 1; EndOn = "r1"; EndPoint = 1
+w5:     Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 140 mm; BeginY = 100 mm; EndX = 165 mm; EndY = 100 mm
+        BeginX.us = 5.6 in; BeginY.us = 4 in; EndX.us = 6.6 in; EndY.us = 4 in
+        BeginOn = "r1"; BeginPoint = 2; EndOn = "q1"; EndPoint = 1
+w6:     Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 180 mm; BeginY = 115 mm; EndX = 180 mm; EndY = 110 mm
+        BeginX.us = 7.2 in; BeginY.us = 4.6 in; EndX.us = 7.2 in; EndY.us = 4.4 in
+        BeginOn = "h1"; BeginPoint = 1; EndOn = "q1"; EndPoint = 2
+w7:     Stencil = "elec_basic"; Master = "Wire"
+        BeginX = 180 mm; BeginY = 90 mm; EndX = 180 mm; EndY = 80 mm
+        BeginX.us = 7.2 in; BeginY.us = 3.6 in; EndX.us = 7.2 in; EndY.us = 3.2 in
+        BeginOn = "q1"; BeginPoint = 3; EndOn = "e2"; EndPoint = 1
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 245 mm; PinY = 55 mm; Width = 90 mm; Height = 34 mm
+        PinX.us = 9.3 in; PinY.us = 2.2 in; Width.us = 3.2 in; Height.us = 1.3 in
+        Text.de = "Tipp: Ziehen Sie Symbole aus den Schablonen links auf die Seite und verbinden Sie die Anschlüsse mit der Leitung. Varianten (einstellbar, PNP, Gehäuse …) finden Sie im Kontextmenü. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: Drag symbols from the stencils on the left onto the page and connect their terminals with the wire. Variants (variable, PNP, envelope …) are in the context menu. You can delete this note."
+        Text.es = "Consejo: arrastre símbolos desde las colecciones de formas de la izquierda a la página y conecte sus terminales con el conductor. Las variantes (variable, PNP, envolvente …) están en el menú contextual. Puede eliminar esta nota."
+        Text.it = "Suggerimento: trascinare i simboli dalle raccolte di forme a sinistra sulla pagina e collegarne i terminali con il conduttore. Le varianti (variabile, PNP, involucro …) sono nel menu contestuale. È possibile eliminare questa nota."
+        Text.fr = "Conseil : faites glisser des symboles depuis les gabarits de gauche sur la page et reliez leurs bornes avec le conducteur. Les variantes (variable, PNP, enveloppe …) se trouvent dans le menu contextuel. Vous pouvez supprimer cette note."

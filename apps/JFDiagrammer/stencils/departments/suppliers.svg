@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Suppliers: a delivery person with a cap carrying a parcel</title>
+  <path class="tint" d="M7 44V36C7 29 13.5 24.5 22 24.5C30.5 24.5 37 29 37 36V44Z" fill="#4F7396"/>
+  <circle class="body" cx="22" cy="13" r="7" fill="#F7F8FA"/>
+  <path class="tint" d="M15.2 11C15.5 6.6 18.3 4.2 22 4.2C25.7 4.2 28.5 6.6 28.8 11Z" fill="#4F7396"/>
+  <path class="ink" d="M15 11H33" stroke-width="2"/>
+  <rect class="body" x="29" y="25" width="28" height="19" fill="#F7F8FA"/>
+  <rect class="shade" x="40" y="25" width="6" height="8" fill="#DCDFE3" stroke-width="1"/>
+</svg>

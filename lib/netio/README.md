@@ -1,6 +1,6 @@
 # jflib-netio
 
-The network protocols of [JFLib](https://jflib.org): an HTTP/1.1 server and client, TLS 1.3 (and
+The network protocols of [JFLib](https://jflib.org): an HTTP/1.1, HTTP/2 and HTTP/3 server and client, QUIC, TLS 1.3 (and
 TLS 1.2 towards public servers), X.509 certificates, OCSP, certificates from ACME CAs such as
 Let's Encrypt, name lookups, an SSH client for running commands on another machine, and sending
 mail. It sits on the sockets of JFLib's platform layer
@@ -27,10 +27,47 @@ shuts the door on request smuggling. `Server::start_with` puts TLS (or any other
 the server, and the identity a client proved with its certificate reaches the handler as
 `Request::client_id`.
 
+HTTP/2 needs nothing of the handler: the server speaks it when TLS agrees on h2 (put "h2" first in
+the TLS configuration's ALPN list) and on a plain connection that begins with HTTP/2's preface
+(prior knowledge). netpkt's HTTP/2 core holds back what an HTTP/2 peer can try: frames past their
+size, data past a window, header blocks without end (the CONTINUATION flood), header lists that
+blow up (the HPACK bomb, answered 431), too many streams, and streams opened and reset for
+nothing (Rapid Reset, MadeYouReset); a connection that keeps the server busy without work ends
+with ENHANCE_YOUR_CALM. Handlers run one after another on the connection's worker, and the
+request bodies of a connection together stay within `max_body` (the windows open only as they are
+taken). A slow peer holds the worker no longer than over HTTP/1.1: frames and header blocks
+complete within `read_ms`, bodies at 1 KiB a second after it, an answer's data moving on within
+`write_ms`, nothing in progress for `idle_ms` (PINGs do not count). The server passes h2spec over
+TLS case for case.
+
 `Client` sends requests with a connect timeout, a timeout for every read and write and a limit on
 the answer's size. `get_to` hands a large body over piece by piece, `download` writes it into a
 file that is replaced only by a complete 2xx answer, with progress and cancellation, and
-`client::Session` keeps one connection alive for many requests.
+`client::Session` keeps one connection alive for many requests. Over a connector that offers h2
+(`trust::system_connector_h2`, or ALPN in one's own), the client speaks HTTP/2 wherever the server
+agrees: with a `Pool`, one connection carries all requests to an origin, from many threads at
+once, and a stream takes from the server only as much as the program reads. A request waits at
+most `timeout_ms` without a word from the server for its stream, and one request's blocked write
+never holds the others past their deadlines. `Client::h2c` sends http:// requests over HTTP/2 to
+servers known to speak it.
+
+## QUIC and HTTP/3
+
+`quic::Connection::connect` opens a QUIC connection (version 1) over a UDP socket of its own,
+driven by a thread; `quic::Server::bind` serves many on one socket. The TLS 1.3 handshake is the
+crate's own in QUIC's mode (ALPN required, no compatibility mode), with resumption and 0-RTT;
+packet protection with AES-GCM and ChaCha20-Poly1305 and key updates both ways; loss recovery and
+NewReno congestion control with pacing as RFC 9002 gives them; streams with flow control both
+ways, read and written in calls that wait. A server proves a client's address before it sends
+more than three times what came (or first with a Retry, `Options::retry`), follows a client that
+moved or whose NAT rebinding changed its address (with path validation, back to the old path when
+the new one fails), and answers what it does not know with Version Negotiation or a stateless
+reset. A client moves to a new local port with `migrate`.
+
+`h3::H3Server::start` serves HTTP/3 with the same `Handler` as `Server::start`; `Client::quic`
+(`trust::system_quic` for public servers) sends https:// over HTTP/3 when the server answers over
+QUIC and over TCP otherwise. QPACK's dynamic table works both ways. Checked against aioquic (its
+QUIC and HTTP/3, both ways), OpenSSL's QUIC client and pylsqpack (`tools/quic_check.py`).
 
 A body in gzip or br is asked for and decoded by default (zstd and deflate are decoded too, and
 `max_body` counts the decoded bytes, so a small bomb stays small). Everything else is switched on
@@ -184,6 +221,13 @@ Acceptor; an Acceptor may also take only listed `Origin`s. Anything malformed en
 with the close code RFC 6455 gives it. `ws::Decoder`, the frame parser, takes untrusted bytes
 without I/O and keeps its memory within one frame, one read and one message.
 
+Messages can go compressed (permessage-deflate, RFC 7692) when both sides turn it on:
+`ClientConfig::deflate` offers it, `Acceptor::deflate` accepts it, `ws::Deflate::on()` is the usual
+setting. Windows of 8 to 15 bits and context takeover are negotiated both ways; malformed or
+repeated parameters decline an offer or fail the handshake. `max_message` bounds the inflated
+message (inflating stops at the limit), and `bytes_per_s` counts what each frame grew by as soon
+as it is inflated, so the work for a peer stays within the byte rate, frame by frame.
+
 ```rust
 use alloc::sync::Arc;
 use jflib::netio::ws::{Acceptor, Limits, Message};
@@ -216,12 +260,46 @@ it reads the hosts file and then asks the name servers of `/etc/resolv.conf` its
 over TCP when an answer was truncated, and accepts an answer only from the server it asked, with
 the query's id and question (a "no such name" too) and only for the asked name or its CNAME chain,
 compared label by label. A name server on an IPv6 link-local address keeps its zone
-(`nameserver fe80::1%eth0`). That resolver has no DNSSEC, mDNS or cache.
+(`nameserver fe80::1%eth0`).
 
-`ssh::Client` runs commands on another machine: it connects with curve25519-sha256 and the strict
-key exchange that closes the Terrapin attack, checks the host key against a pinned fingerprint,
-logs in with a password or an Ed25519 key, and `exec` returns the exit status, stdout and stderr.
-RSA and ECDSA keys, port forwarding and terminals are not part of it.
+`dns::lookup(name, rtype)` and `dns::Resolver` ask for records of any type (MX, TXT, SRV, CAA,
+TLSA, HTTPS, DNSKEY ...) with the same checks, EDNS(0) and the search list; NXDOMAIN is `NotFound`,
+a name without records of the type comes back without records. A `Resolver` keeps the name
+servers' answers as long as their TTL says and negative ones as their SOA says (a name under
+`.local` asked by mDNS is not cached: each lookup asks the link again). `Config::secure` takes servers for DNS over
+TLS (`Server::tls(addr, name)`) and over HTTPS (`Server::https(url)`, HTTP/2 where the server
+takes it, else HTTP/1.1); with them no
+plain server is asked, and queries are padded.
+
+DNSSEC validation is there to switch on: `Config::dnssec` (`Dnssec::root()` for the root zone's
+keys) checks each answer up to a trust anchor -- the CNAME chain, wildcards, the NSEC and NSEC3
+proofs of NXDOMAIN and NODATA -- and says in `Lookup::security` whether it is `Secure` or
+`Insecure` (below an unsigned delegation); a bogus answer is refused (`dns::BOGUS`). RSA/SHA-1
+zones count as insecure unless `Dnssec::sha1` turns them on (RFC 9905); Ed448 is supported. The
+work one answer can cause is bounded (KeyTrap). `dane::trust` gives `tls::Trust::Dane` for a host
+whose TLSA records are secure (DANE-EE, DANE-TA, PKIX-TA, PKIX-EE; RFC 6698, 7671).
+
+`mdns` speaks Multicast DNS and DNS-SD on the local link (RFC 6762, 6763): `mdns::resolve` and
+`mdns::query` for names under `.local`, `mdns::browse("_ipp._tcp", 1500)` for the printers (or any
+service) of the network with their host, port, TXT and addresses, `mdns::Browser` to watch them
+come and go, and `mdns::Responder` to announce services of one's own -- probed, announced,
+defended, renamed to "Name (2)" when another holds the name, withdrawn with a goodbye. It shares
+port 5353 with the system's responder (Avahi, mDNSResponder), so both can run. On Linux,
+`dns::resolve` answers `.local` names this way. The manifest's `net.mdns query` / `net.mdns
+announce` allow it; without `net.mdns query` such names go to the name servers as before.
+
+`ssh::Client` works on another machine over SSH, on netpkt's SSH core: it connects with the
+post-quantum key exchange mlkem768x25519-sha256 (or curve25519-sha256) and the strict key
+exchange that closes the Terrapin attack, checks the host key against a pinned fingerprint or a
+known_hosts file (hashed names too), logs in with a password or a key of any type (Ed25519,
+ECDSA, RSA; OpenSSH's key files, encrypted with a passphrase or not), and `exec` returns the exit
+status, stdout and stderr. `session` gives an interactive shell or a streaming command with a
+terminal, `forward` a TCP connection through the server (as `ssh -L`) that is a `netio::Stream`,
+so HTTP or TLS can run through the tunnel. Keys change after 1 GiB, and after an hour when the
+connection is used. A channel holds at most its window from the server before the program reads
+(2 MiB at first); from then on the server may send only as much more as the program has read. A
+thread of the connection's own writes the socket, so a server that stops reading holds no call
+past its time limit. It is checked against OpenSSH 10.2 in both directions (tools/ssh_check.py).
 
 `smtp::send` delivers a message over STARTTLS, TLS or a plain connection (`Security::None`, to
 any server, such as a relay on port 25 inside a network), logs in with AUTH PLAIN or LOGIN only
@@ -242,14 +320,17 @@ of JFLib's crates share one version and are released together. Its connections a
 go through the platform layer, so the network rules of an app's `PERMISSIONS` file apply to them:
 a name the rules do not cover fails before any query is sent.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-The server ends a request body that comes slower than `MIN_BODY_RATE` (1 KiB a second) after a first
-`read_ms`, a TLS read ends after its timeout also when only empty records arrive, and X.509 checks
-wildcard certificates against excluded name constraints and the extended key usage of the CAs on the
-path. A response without a length ends only at an orderly end (`Stream::end_is_clean`), and SSH
-`exec` counts `exit-signal` names against `max_out`. New: `x509::CertBuilder::sign_ext` and
-`x509::extension`. Everything is in the
+**Breaking:** `tls::Identity::key` is an `x509::PrivateKey`, `tls::keysched` takes the hash,
+`roots::verify_system` takes extra CAs and an OCSP response and answers `Refused`;
+`tls::ClientConfig`, `tls::ServerConfig` and `dns::Config` have new fields.
+
+TLS resumes sessions, takes 0-RTT where the server allows it, staples OCSP responses, chooses
+certificates by name and knows AES-256 and ECDSA and RSA keys. New are a WebSocket (`ws`), ACME
+(`acme`), DNS records of any type with a cache, DNS over TLS and HTTPS, DNSSEC validation and DANE
+(`dane`), and the HTTP client decodes gzip, br and zstd. Many fixes come from x509-limbo, tlsfuzzer
+and TLS-Anvil. Everything is in the
 [changelog](https://docs.rs/crate/jflib-netio/latest/source/CHANGELOG.md).
 
 ## Documentation

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Besprechung (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (meeting.svg)
+master: Meeting
+name.de: Besprechung
+name.en: Meeting
+name.es: Reunión
+name.it: Riunione
+name.fr: Réunion
+prompt.de: Mehrere Personen besprechen sich.
+prompt.en: Several people meet and talk.
+prompt.es: Varias personas se reúnen.
+prompt.it: Più persone si riuniscono.
+prompt.fr: Plusieurs personnes se réunissent.
+keywords.de: Besprechung, Sitzung, Treffen, Termin, Tisch
+keywords.en: meeting, session, appointment, table
+keywords.es: reunión, sesión, cita, mesa
+keywords.it: riunione, incontro, appuntamento, tavolo
+keywords.fr: réunion, séance, rendez-vous, table
+text.de: Besprechung
+text.en: Meeting
+text.es: Reunión
+text.it: Riunione
+text.fr: Réunion
+line_style: Connector
+svg: meeting.svg
+include: ../workflow_common/icon.inc

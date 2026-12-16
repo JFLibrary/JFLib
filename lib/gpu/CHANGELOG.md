@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Fixed
 
 - Vulkan staging: an upload above half a staging chunk gets a buffer of its own rounded up to 64 KiB, no longer at least 512 KiB (a canvas tile of 256 KiB took 512), and once the GPU is done with them only one of the largest such buffers stays for the next second: a frame of 130 tiles kept all 130 (65 MiB of host memory, in the process's working set) until then.
@@ -18,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Metal: binding a Bindless table keeps what it holds retained while useResources reads it; the ids were taken under the table's lock and handed to Metal after it, so a set_* on another thread could free a texture first (a dangling pointer to Metal).
 - Metal: the swapchain's throttle counts per layer what was presented and what reached the screen, and per swapchain only what is taken and not presented; the layer's entry goes with its last surface. A new swapchain on a window's layer (after a lost one) did not see the old one's drawables on their way, so nextDrawable could block up to a second, and dropping a second surface reset the count, so the window drew about once a second.
 - Vulkan: a render pass that recorded no draw clears its clearing attachments once more at its end (vkCmdClearAttachments). On Intel's Windows driver (UHD 615, 31.0.101.2135) a pass that only cleared, after a global barrier earlier in the command buffer, was written after the copy behind it, so the copy read the image before (render3d's empty scene showed the frame before); the barriers are Vulkan's, with a draw in the pass it was right
+- Metal swapchains: present counts the frame off its own swapchain, and a present that fails no longer counts as on its way to the screen (nextDrawable waited up to a second a frame for it).
 
 ## [0.2.1] - 2026-11-16
 
@@ -78,7 +81,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

@@ -66,10 +66,11 @@ const W: i32 = 500;
 const EXCEL: i32 = 0;
 const TEXT: i32 = 1;
 
-// a sheet, named range or table of a workbook as the second page offers it (None: an own range)
-struct Choice {
-    label: String,
-    table: Option<ExcelTable>,
+// a sheet, named range or table of a workbook as the second page offers it (None: an own range);
+// (JD28) also the organization chart assistant's (orgchart_wizard.rs)
+pub(crate) struct Choice {
+    pub label: String,
+    pub table: Option<ExcelTable>,
 }
 
 // the file read on the second page
@@ -461,22 +462,7 @@ fn load(d: &mut ImportState) {
     }
     match data_source::workbook(&bytes) {
         Ok(wb) => {
-            let mut choices = Vec::new();
-            for s in wb.sheets().iter().filter(|s| s.kind == xlsx::SheetKind::Worksheet) {
-                choices.push(Choice { label: format!("{}$", s.name), table: Some(ExcelTable::Sheet(s.name.clone())) });
-            }
-            for n in wb.names().iter().filter(|n| !n.builtin() && !n.hidden) {
-                let Some(area) = n.area else { continue };
-                // a table (ListObject) as its range: the provider reads ranges, not tables
-                let table = if n.table {
-                    let Some(sheet) = area.sheet.and_then(|i| wb.sheets().get(i)) else { continue };
-                    ExcelTable::Range(sheet.name.clone(), area.a1())
-                } else {
-                    ExcelTable::Name(n.name.clone())
-                };
-                choices.push(Choice { label: n.name.clone(), table: Some(table) });
-            }
-            choices.push(Choice { label: String::from(t("Benutzerdefinierter Bereich")), table: None });
+            let choices = choices(&wb);
             d.choice = 0;
             d.src = Some(Src::Excel { wb, choices });
         }
@@ -484,8 +470,38 @@ fn load(d: &mut ImportState) {
     }
 }
 
-// what could not be read, as the page says it
-fn read_error(e: ReadError) -> String {
+/// (JD28: shared with orgchart_wizard.rs) what of a workbook can be read: its sheets
+/// ("Tabelle1$"), named ranges and tables, last an own range
+pub(crate) fn choices(wb: &xlsx::Workbook) -> Vec<Choice> {
+    let mut choices = Vec::new();
+    for s in wb.sheets().iter().filter(|s| s.kind == xlsx::SheetKind::Worksheet) {
+        choices.push(Choice { label: format!("{}$", s.name), table: Some(ExcelTable::Sheet(s.name.clone())) });
+    }
+    for n in wb.names().iter().filter(|n| !n.builtin() && !n.hidden) {
+        let Some(area) = n.area else { continue };
+        // a table (ListObject) as its range: the provider reads ranges, not tables
+        let table = if n.table {
+            let Some(sheet) = area.sheet.and_then(|i| wb.sheets().get(i)) else { continue };
+            ExcelTable::Range(sheet.name.clone(), area.a1())
+        } else {
+            ExcelTable::Name(n.name.clone())
+        };
+        choices.push(Choice { label: n.name.clone(), table: Some(table) });
+    }
+    choices.push(Choice { label: String::from(t("Benutzerdefinierter Bereich")), table: None });
+    choices
+}
+
+/// (JD28: shared with orgchart_wizard.rs) an own range typed ("Tabelle1!A1:C9") as a table of
+/// the workbook; None without a sheet
+pub(crate) fn own_range(wb: &xlsx::Workbook, range: &str) -> Option<ExcelTable> {
+    let a = wb.area(range.trim()).filter(|a| a.sheet.is_some())?;
+    let sheet = a.sheet.and_then(|i| wb.sheets().get(i)).map(|s| s.name.clone()).unwrap_or_default();
+    Some(ExcelTable::Range(sheet, a.a1()))
+}
+
+// what could not be read, as the page says it ((JD28) also the organization chart assistant's)
+pub(crate) fn read_error(e: ReadError) -> String {
     match e {
         ReadError::Denied => String::from(t("Diese Datei darf nicht gelesen werden: wählen Sie sie über „Durchsuchen...“ aus.")),
         ReadError::Missing => String::from(t("Die Datei ist nicht vorhanden.")),
@@ -501,12 +517,9 @@ fn read_table(d: &mut ImportState) -> bool {
             let Some(c) = choices.get(d.choice.max(0) as usize) else { return false };
             let table = match &c.table {
                 Some(t) => t.clone(),
-                None => match wb.area(d.range.trim()) {
-                    Some(a) if a.sheet.is_some() => {
-                        let sheet = a.sheet.and_then(|i| wb.sheets().get(i)).map(|s| s.name.clone()).unwrap_or_default();
-                        ExcelTable::Range(sheet, a.a1())
-                    }
-                    _ => {
+                None => match own_range(wb, &d.range) {
+                    Some(t) => t,
+                    None => {
                         d.error = Some(String::from(t("Tragen Sie einen Bereich mit Blatt ein, z. B. Tabelle1!A1:C9.")));
                         return false;
                     }
@@ -574,7 +587,9 @@ fn finish(app: &mut Diagrammer, ui: &mut Ui) -> bool {
     // the path as Windows writes it there (Visio refreshes through it)
     let path = if cfg!(windows) { d.src_path.replace('/', "\\") } else { d.src_path.clone() };
     let header = d.header != 0;
-    let (cs, cmd, name) = match (&d.excel, d.kind) {
+    // FileName: the workbook, as Visio's data selector writes it (for a text file Visio's own
+    // value is not known; left empty)
+    let (cs, cmd, name, file_name) = match (&d.excel, d.kind) {
         (Some(table), EXCEL) => {
             let (cs, cmd) = data::excel_connection(&path, table, header);
             let name = match table {
@@ -582,19 +597,19 @@ fn finish(app: &mut Diagrammer, ui: &mut Ui) -> bool {
                 ExcelTable::Range(..) => table.ole(),
                 ExcelTable::Name(n) => n.clone(),
             };
-            (cs, cmd, name)
+            (cs, cmd, name, path.clone())
         }
         _ => {
             let (cs, cmd) = data::text_connection(&path, header);
             let name = String::from(path.rsplit(['\\', '/']).next().unwrap_or(&path));
-            (cs, cmd, name)
+            (cs, cmd, name, String::new())
         }
     };
     let cmd = if ci.len() < l.headers.len() { data_source::command_with_columns(&cmd, &headers) } else { cmd };
     let mut rs = Recordset::from_table(&name, &headers, rows, &key);
     rs.command = Some(cmd.clone());
     rs.time_refreshed = Some(crate::data_cmds::now_text());
-    let conn = Connection { connection_string: Some(cs), command: Some(cmd), ..Connection::default() };
+    let conn = Connection { file_name, connection_string: Some(cs), command: Some(cmd), ..Connection::default() };
     let Some(o) = app.opened.as_mut() else { return false };
     match crate::edit_doc::edit(o, commands::label(DATA_CUSTOM_IMPORT), true, |tx, _| data::add_recordset(tx, Some(conn), rs)) {
         Ok(id) => {

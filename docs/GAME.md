@@ -271,6 +271,15 @@ anfassen:
   Windows, Linux, macOS, im Browser und im Android-Emulator, die alten Prüfsummen unverändert. 178 Schritte je ms
   auf dem M2 (32 Figuren, 50 000 Dreiecke). Offen: bewegte Plattformen, `World::set_shape` für eine duckende Figur,
   die Vorgaben von Hand (mit G7h).
+- **Stand 2026-12-05: bewegte Plattformen und `World::set_shape`** (mit G7h Teil 2, Welle 4, für Spiel 2;
+  [PHYSICS.md](PHYSICS.md#bewegte-plattformen)). `World::set_moving(id, von, nach)`: ein Körper, den das Spiel Takt für
+  Takt bewegt; der Controller trägt eine Figur, die auf ihm stand (auch gedreht, `StepEvents::turned`), und schiebt eine,
+  die er auf seinem Weg trifft (ein Cast, nichts geht durch eine Figur, auch nicht mit 300 m/s); wer abspringt, behält die
+  Geschwindigkeit der Plattform; eingeklemmt meldet `crushed`. Der Zustand bleibt Lage, Geschwindigkeit und Ducken, ohne
+  fahrende Körper rechnet `step` Bit für Bit wie vorher (Prüfsumme `13dd288c669c6eaa` unverändert). `World::set_shape`
+  ändert eine Form an Ort und Stelle; die Welt lehnt keine ab, eine Form, die in einen Körper wächst, überlappt ihn wie
+  jede Überlappung. `apps/physicstest`: Gruppen `platform`, `platfuzz`, `shape`, eine vierte Prüfsumme. Offen: die Welt
+  je Takt im Abgleich von `game::net` (für Plattformen in einem Spiel mit Netz), die Vorgaben von Hand.
 
 **G7d Transport** (`plat`, `netio`)
 
@@ -296,7 +305,8 @@ anfassen:
 - Vom Nutzer entschieden am 18.11.2026 (Fragen nach Teil 1): der Name `lib/netchan` bleibt; der eigene Server der
   Seite braucht im Browser keine `net.connect`-Regel (er hat die App ausgeliefert; umgesetzt); UDP bekommt später
   eine Verschlüsselung mit Authentisierung (AEAD, ChaCha20-Poly1305 aus `crypto`, in Teil 2 oder danach);
-  netchan stückelt nicht: Karten und Assets kommen über HTTP, der volle Stand beim Beitreten über WebSocket (am
+  Spiel 1 stückelt seine Nachrichten nicht (netchan stückelte damals nicht; seit U28a, 05.12.2026, nimmt `send` auch größere
+  unzuverlässige Nachrichten in Stücken, Spiel 1 braucht das nicht): Karten und Assets kommen über HTTP, der volle Stand beim Beitreten über WebSocket (am
   19.11.2026 geändert: über UDP nach Priorität aufgefüllt, der WebSocket als Option, siehe G7e), die
   laufenden Stände bleiben mit Delta-Kompression unter 1200 Bytes (neu zu entscheiden, wenn G7e zeigt, dass sie
   nicht passen); die Grenzen je Client (300 Pakete/s, 256 KiB/s, 64 Verbindungen, 16 je Adresse, 5 s) gelten als
@@ -380,8 +390,9 @@ anfassen:
   vorgesammelt in Arbeitsgruppen-Speicher (der war in drei Varianten langsamer): ohne Verdeckung 0,067 statt 0,145
   ms bei 10 % MASK, 0,067 statt 0,317 ms bei zwei Listen im Wechsel. `render3dtest --test all` bestanden auf der RTX,
   Quadro T500, Iris Xe und dem M2, im Browser; die alten Bilder Byte für Byte gleich. Nicht geprüft: die HD 610.
-  Offen: Teil 2 (Cartoon-Material, Partikel, Waffe vor der Kamera, FXAA/SMAA); dabei beachten, dass jede
-  durchsichtige Instanz mit den Ecken des größten durchsichtigen Meshes läuft.
+  Offen: Teil 2 (Cartoon-Material, Partikel, Waffe vor der Kamera, FXAA/SMAA). Dass jede durchsichtige Instanz mit
+  den Ecken des größten durchsichtigen Meshes lief, ist seit 2026-12-02 behoben (Blöcke,
+  [RENDER3D.md](RENDER3D.md#durchsichtiges-g7f)).
 - **Stand 2026-11-19: Teil 2 fertig** ([RENDER3D.md](RENDER3D.md)). Vom Nutzer am 18.11.2026 dazugenommen: eine
   Kamera ohne Perspektive (`Camera::ortho`; Sichtbarkeit, Verdeckung, Detailstufen, Sortieren und Schatten wie
   perspektivisch) und Umrisse aus dem Tiefenpuffer (Silhouetten und Falten, ein Durchgang über das Bild);
@@ -493,6 +504,26 @@ anfassen:
   Variante B, 0,7 der alten Größe, in jedem Fensterformat rechts unten; [GAME1.md](GAME1.md)); die Werft wird in Teil 2
   mit den Booleschen Operationen aus G7g gebaut (echte Öffnungen statt Kisten, die Prüfsumme der Karte ändert
   sich dabei gewollt).
+- Vom Nutzer entschieden am 03.12.2026 (vor Teil 2): erst von Hand anspielen, dann Karten; alle vier Waffen von Anfang
+  an, keine Gegenstände; Klang im Code erzeugt. Die Aufteilung in drei Wellen steht in [GAME1.md](GAME1.md#für-teil-2).
+- Der Nutzer hat Teil 1 am 03.12.2026 von Hand gegen Bots gespielt: sehr gut und sehr flüssig. Für Teil 2 gewünscht: Gegner
+  machen nur ein Zehntel des Schadens, in Teil 1 war man nach 1 bis 10 Sekunden raus.
+- Welle 1 von Teil 2 fertig am 03.12.2026: die vier Waffen (der Werfer mit fliegenden Geschossen), das Zehntel Schaden der
+  Bots am Spieler, Klang im Programm berechnet, Einstellungen für Tasten, Grafik und Ton, die drei kleinen Funde. `lib/`
+  unverändert bis auf eine Zeile im Browser-Host (`web/loader.js`): Mit gefangenem Zeiger kam kein Druck einer Maustaste
+  an. Niemand hat die Welle bisher von Hand gespielt.
+- Wellen 2 bis 4 von Teil 2 fertig am 03., 04. und 05.12.2026 ([GAME1.md](GAME1.md#für-teil-2), Aufteilung): drei Karten,
+  Teams und Runden; Figuren, die einander blockieren, Bots mit Wegen und drei Schwierigkeiten, Messungen auf Iris Xe,
+  HD 610, T500 und M2; Gamepads und Vollbild, „Automatisch“ für die Grafik nach der Klasse der GPU (`render3d::Quality`),
+  Klang auf macOS und iOS, das echte Netz mit Fedora als Server, bewegte Plattformen und `World::set_shape` in
+  `lib/physics`. Der Nutzer hat game1 am 05.12.2026 gespielt: technisch geht alles, die Waffen sind noch nicht perfekt.
+- Vom Nutzer entschieden am 05.12.2026: Welle 4 ist die letzte technische Welle von Spiel 1, keine tiefere Arbeit an
+  den Einzelheiten. Danach **Spiel 2** („Stil 1“): kein Shooter, eine deutsche Altstadt 1880–1930 im Cartoon- und
+  Bauklotz-Stil, aber deutlich detaillierter (Kirche, Fachwerk, Schlösser, Fahrzeuge der Zeit, Laternen), Gebäude
+  betreten, Dinge benutzen, mit NPCs reden, Autos fahren, eine Straßenbahn, Geld und ein Weg, es zu verdienen, zwei
+  bis drei kleine Zwischensequenzen; die Waffen bleiben ohne größere Bedeutung. **Spiel 3** wird das erste sehr
+  realistische. Gehen beide auf, bleiben ihre zwei Stile als Stile in Engine und Bibliothek. Der Inhalt von Spiel 2
+  wird vor dem Plan abgestimmt.
 
 ### Phase 2: Bewegung und große Welten
 
@@ -507,6 +538,10 @@ selbst. Komprimierte Texturen (BC7 auf dem Desktop, ASTC auf Apple und Telefonen
 `texture-compression-*`), ein Kodierer im Werkzeug, KTX2 lesen; Textur-Streaming nach Bedarf. Gelände (Höhenfeld,
 Clipmaps, gemischte Materialien), Vegetation als Instanzen mit Detailstufen und Impostoren, Netze vereinfachen für
 Detailstufen (`lib/geom`), Verdeckung für die Schatten-Kaskaden.
+
+**Spiel 2.** Der Plan steht in [GAME2.md](GAME2.md) (05.12.2026): eine Kleinstadt 1912 in einer großen Welt, Einzelspieler,
+dritte Person, erst der Desktop. G7i, G7j und G7n werden dort für Spiel 2 in fünf Wellen neu geschnitten, dazu das
+Cluster-Shading aus G7k und Spielsysteme (Benutzen, Dialoge, Aufträge, Speichern, Zwischensequenzen).
 
 ### Phase 3: Realismus (Stufe Voll)
 

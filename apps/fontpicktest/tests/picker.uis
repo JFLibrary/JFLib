@@ -27,6 +27,16 @@ key ctrl+a
 type "20\n"
 expect text:"Auswahl: jfgui Mini CFF 400 normal 20" exists
 shot build/fontpick_picker.png
+# a typed size keeps its decimal (RG_FREE), the arrows go by whole points
+key ctrl+a
+type "10,5\n"
+expect #223033062 text "10,5"
+expect text:"Auswahl: jfgui Mini CFF 400 normal 10.5" exists
+key up
+expect #223033062 text "11,5"
+key ctrl+a
+type "20\n"
+expect text:"Auswahl: jfgui Mini CFF 400 normal 20" exists
 # keyboard in the list: Up takes the family above
 click "jfgui Mini CFF"
 focus #169874962

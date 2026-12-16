@@ -1,0 +1,194 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Batterie mit Anzapfung (IEC 60617-6, Batterie; der Abgriff als Leitung zwischen den Zellen): zwei
+# Zellen, gestrichelt die weiteren, in der Mitte der Abgriff nach oben zum dritten Anschluss.  Im
+# Kontextmenü Polarität und „Abgriff einstellbar“ (Pfeil zum Zellenstrang wie der Schleifer des
+# Potentiometers).  Visios Name „Mehrzellenakku mit Abgriffen“.
+master: Multicell battery with tap
+name.de: Batterie mit Anzapfung
+name.en: Multicell battery with tap
+name.es: Batería con toma intermedia
+name.it: Batteria con presa intermedia
+name.fr: Batterie avec prise intermédiaire
+prompt.de: Batterie aus mehreren Zellen mit Anzapfung nach IEC 60617: der Abgriff zwischen den Zellen als Anschluss oben; auch einstellbar. Varianten im Kontextmenü.
+prompt.en: Multicell battery with a tap to IEC 60617: the tap between the cells as a terminal at the top; also adjustable. Variants in the context menu.
+prompt.es: Batería de varios elementos con toma según IEC 60617: la toma entre las células como terminal arriba; también ajustable. Variantes en el menú contextual.
+prompt.it: Batteria a più celle con presa secondo IEC 60617: la presa tra le celle come terminale in alto; anche regolabile. Varianti nel menu contestuale.
+prompt.fr: Batterie de plusieurs éléments avec prise selon la CEI 60617 : la prise entre les éléments comme borne en haut ; aussi réglable. Variantes dans le menu contextuel.
+keywords.de: Batterie, Anzapfung, Abgriff, Zwischenabgriff, mehrzellig, Zellenschalter, Mehrzellenakku mit Abgriffen, IEC 60617
+keywords.en: battery, tap, tapped battery, intermediate tap, multicell, cell switch, IEC 60617
+keywords.es: batería, toma, toma intermedia, varios elementos, conmutador de elementos, IEC 60617
+keywords.it: batteria, presa, presa intermedia, più celle, commutatore di celle, IEC 60617
+keywords.fr: batterie, prise, prise intermédiaire, plusieurs éléments, réducteur d'éléments, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Polarity:  Value = IF(Prop.Polarity,1,0)
+TapAdjustable:  Value = IF(Prop.TapAdjustable,1,0)
+
+[Property]
+Polarity:  Type = 3
+        Label.de = "Polarität"
+        Label.en = "Polarity"
+        Label.es = "Polaridad"
+        Label.it = "Polarità"
+        Label.fr = "Polarité"
+        Prompt.de = "Pluszeichen am positiven Pol"
+        Prompt.en = "Plus sign at the positive pole"
+        Prompt.es = "Signo más en el polo positivo"
+        Prompt.it = "Segno più sul polo positivo"
+        Prompt.fr = "Signe plus au pôle positif"
+        Value = TRUE
+TapAdjustable:  Type = 3
+        Label.de = "Einstellbarer Abgriff"
+        Label.en = "Adjustable tap"
+        Label.es = "Toma ajustable"
+        Label.it = "Presa regolabile"
+        Label.fr = "Prise réglable"
+        Prompt.de = "Der Abgriff als verschiebbarer Kontakt (Pfeil)"
+        Prompt.en = "The tap as a sliding contact (arrow)"
+        Prompt.es = "La toma como contacto deslizante (flecha)"
+        Prompt.it = "La presa come contatto strisciante (freccia)"
+        Prompt.fr = "La prise comme contact glissant (flèche)"
+        Value = FALSE
+
+[Actions]
+Polarity:  Action = SETF(GETREF(Prop.Polarity),NOT(Prop.Polarity))
+        Checked = User.Polarity=1
+        Menu.de = "Polarität anzeigen"
+        Menu.en = "Show polarity"
+        Menu.es = "Mostrar polaridad"
+        Menu.it = "Mostra polarità"
+        Menu.fr = "Afficher la polarité"
+TapAdjustable:  Action = SETF(GETREF(Prop.TapAdjustable),NOT(Prop.TapAdjustable))
+        Checked = User.TapAdjustable=1
+        Menu.de = "Abgriff einstellbar"
+        Menu.en = "Adjustable tap"
+        Menu.es = "Toma ajustable"
+        Menu.it = "Presa regolabile"
+        Menu.fr = "Prise réglable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = Height*0.5
+MoveTo  X = Width*0.15; Y = Height*0.1
+LineTo  X = Width*0.15; Y = Height*0.9
+MoveTo  X = Width*0.27; Y = Height*0.5
+LineTo  X = Width*0.33; Y = Height*0.5
+MoveTo  X = Width*0.37; Y = Height*0.5
+LineTo  X = Width*0.41; Y = Height*0.5
+MoveTo  X = Width*0.45; Y = Height*0.5
+LineTo  X = Width*0.55; Y = Height*0.5
+MoveTo  X = Width*0.59; Y = Height*0.5
+LineTo  X = Width*0.65; Y = Height*0.5
+MoveTo  X = Width*0.69; Y = Height*0.5
+LineTo  X = Width*0.73; Y = Height*0.5
+MoveTo  X = Width*0.73; Y = Height*0.1
+LineTo  X = Width*0.73; Y = Height*0.9
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.TapAdjustable=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.TapAdjustable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.68
+
+[Geometry]
+NoShow = NOT(User.Polarity=1)
+NoFill = TRUE
+MoveTo  X = Width*0.0175; Y = Height*0.8
+LineTo  X = Width*0.1075; Y = Height*0.8
+MoveTo  X = Width*0.0625; Y = Height*0.71
+LineTo  X = Width*0.0625; Y = Height*0.89
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.23; Y = Height*0.3
+LineTo  X = Width*0.27; Y = Height*0.3
+LineTo  X = Width*0.27; Y = Height*0.7
+LineTo  X = Width*0.23; Y = Height*0.7
+LineTo  X = Width*0.23; Y = Height*0.3
+
+[Geometry]
+MoveTo  X = Width*0.81; Y = Height*0.3
+LineTo  X = Width*0.85; Y = Height*0.3
+LineTo  X = Width*0.85; Y = Height*0.7
+LineTo  X = Width*0.81; Y = Height*0.7
+LineTo  X = Width*0.81; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.TapAdjustable=1)
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.535; Y = Height*0.7
+LineTo  X = Width*0.465; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height*0.5

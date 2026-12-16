@@ -48,11 +48,10 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::img_hevc`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-img-hevc/latest/source/CHANGELOG.md) says the
-same.
+Chroma QP offsets outside -12 to 12 are refused. Everything is in the
+[changelog](https://docs.rs/crate/jflib-img-hevc/latest/source/CHANGELOG.md).
 
 ## Documentation
 

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Niederlassung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (branch_office.svg)
+master: Branch office
+name.de: Niederlassung
+name.en: Branch office
+name.es: Sucursal
+name.it: Filiale
+name.fr: Succursale
+prompt.de: Eine Niederlassung des Unternehmens an einem anderen Ort.
+prompt.en: A branch of the company in another location.
+prompt.es: Una sucursal de la empresa en otra ubicación.
+prompt.it: Una filiale dell'azienda in un'altra sede.
+prompt.fr: Une succursale de l'entreprise sur un autre site.
+keywords.de: Niederlassung, Filiale, Zweigstelle, Standort, Außenstelle
+keywords.en: branch office, branch, location, site, field office
+keywords.es: sucursal, delegación, oficina, ubicación, sede
+keywords.it: filiale, succursale, sede distaccata, ufficio, località
+keywords.fr: succursale, agence, filiale, site, implantation
+text.de: Niederlassung
+text.en: Branch office
+text.es: Sucursal
+text.it: Filiale
+text.fr: Succursale
+line_style: Connector
+svg: branch_office.svg
+include: ../workflow_common/icon.inc

@@ -1,0 +1,125 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Biogefährdung (SH-274, ISO 3864-1): Warnschild mit dem Symbol für Biogefährdung (gemeinfrei, eigene
+# Zeichnung): drei Sicheln (Kreis Radius u um 0,7 u aus der Mitte, ausgespart ein Kreis Radius 0,75 u um 1,05 u,
+# nach außen offen), ein Ring (0,95 bis 1,13 u) und das gelbe Loch in der Mitte (0,22 u); die Sicheln überlappen
+# sich, darum je ein Teil (Visio füllt in einem Shape gerade-ungerade); feste Farben.
+master: Biohazard
+name.de: Biogefährdung
+name.en: Biohazard
+name.es: Riesgo biológico
+name.it: Rischio biologico
+name.fr: Danger biologique
+prompt.de: Warnzeichen nach ISO 3864-1 mit dem Symbol für Biogefährdung: gelbes Dreieck mit schwarzem Rand.
+prompt.en: Warning sign after ISO 3864-1 with the biohazard symbol: yellow triangle with a black border.
+prompt.es: Señal de advertencia según ISO 3864-1 con el símbolo de riesgo biológico: triángulo amarillo con borde negro.
+prompt.it: Segnale di avvertimento secondo ISO 3864-1 con il simbolo di rischio biologico: triangolo giallo con bordo nero.
+prompt.fr: Panneau d'avertissement selon ISO 3864-1 avec le symbole de danger biologique : triangle jaune à bord noir.
+keywords.de: Biogefährdung, Lebensgefahr, Biologische Gefahr, Infektion, Warnung, Gefahr
+keywords.en: biohazard, biological hazard, infection, warning, danger
+keywords.es: riesgo biológico, peligro biológico, infección, advertencia
+keywords.it: rischio biologico, pericolo biologico, infezione, avvertimento
+keywords.fr: danger biologique, risque biologique, infection, avertissement
+
+[Shape]
+Width = 22 mm
+Width.us = 0.88 in
+Height = 19.5 mm
+Height.us = 0.78 in
+FillForegnd = #1E1E1E
+LinePattern = 0
+FillPattern = 1
+SelectMode = 0
+DisplayMode = 1
+
+# schwarzer Rand (Loch innen)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.12; Y = Height*0.065
+LineTo  X = Width*0.88; Y = Height*0.065
+LineTo  X = Width*0.5; Y = Height*0.84
+LineTo  X = Width*0.12; Y = Height*0.065
+
+[Part Field]
+
+[Shape]
+FillForegnd = #F9A800
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.065
+LineTo  X = Width*0.88; Y = Height*0.065
+LineTo  X = Width*0.5; Y = Height*0.84
+LineTo  X = Width*0.12; Y = Height*0.065
+
+[Part Crescent1]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+# Sichel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-Width*0.072; Y = Height*0.318+Width*0.18
+EllipticalArcTo  X = Width*0.5+Width*0.072; Y = Height*0.318+Width*0.18; A = Width*0.5-Width*0; B = Height*0.318-Width*0.036; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5-Width*0.072; Y = Height*0.318+Width*0.18; A = Width*0.5+Width*0; B = Height*0.318+Width*0.036; C = 0 deg; D = 1
+
+[Part Crescent2]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+# Sichel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-Width*0.11988; Y = Height*0.318-Width*0.15235
+EllipticalArcTo  X = Width*0.5-Width*0.19188; Y = Height*0.318-Width*0.02765; A = Width*0.5+Width*0.03118; B = Height*0.318+Width*0.018; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5-Width*0.11988; Y = Height*0.318-Width*0.15235; A = Width*0.5-Width*0.03118; B = Height*0.318-Width*0.018; C = 0 deg; D = 1
+
+[Part Crescent3]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+# Sichel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5+Width*0.19188; Y = Height*0.318-Width*0.02765
+EllipticalArcTo  X = Width*0.5+Width*0.11988; Y = Height*0.318-Width*0.15235; A = Width*0.5-Width*0.03118; B = Height*0.318+Width*0.018; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Width*0.19188; Y = Height*0.318-Width*0.02765; A = Width*0.5+Width*0.03118; B = Height*0.318-Width*0.018; C = 0 deg; D = 1
+
+[Part Ring]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+# Ring
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.318; A = Width*0.5+Width*0.1356; B = Height*0.318; C = Width*0.5; D = Height*0.318+Width*0.1356
+Ellipse  X = Width*0.5; Y = Height*0.318; A = Width*0.5+Width*0.114; B = Height*0.318; C = Width*0.5; D = Height*0.318+Width*0.114
+
+[Part Hole]
+
+[Shape]
+FillForegnd = #F9A800
+FillPattern = 1
+LinePattern = 0
+
+# Loch in der Mitte
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.318; A = Width*0.5+Width*0.0264; B = Height*0.318; C = Width*0.5; D = Height*0.318+Width*0.0264

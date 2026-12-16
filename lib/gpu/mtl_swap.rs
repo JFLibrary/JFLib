@@ -90,6 +90,14 @@ fn note_presented(layer: usize) {
     }
 }
 
+// a present that failed: that drawable is not on its way (it counted as such for good, and nextDrawable waited up to a
+// second a frame for it)
+fn note_unpresented(layer: usize) {
+    if let Some(x) = LAYERS.lock().iter_mut().find(|x| x.0 == layer) {
+        x.1 = (x.1 - 1).max(x.2);
+    }
+}
+
 /// the global block of the presented handler (made once, kept for the process)
 fn presented_block() -> *const c_void {
     static BLK: SpinLock<usize> = SpinLock::new(0);
@@ -408,9 +416,10 @@ impl Swapchain {
     /// submit the frame's commands; the last command buffer presents its drawable
     pub fn present<'a, I: IntoIterator<Item = CommandBuffer<'a>>>(&self, mut frame: Frame, cmds: I) -> Result<SubmitId> {
         let Some(d) = frame.drawable.take() else { return Err(GpuError::Invalid("present: a frame presented twice")) };
-        // no longer taken: on its way (the layer's count)
-        self.taken.fetch_sub(1, Ordering::AcqRel);
-        note_presented(self.layer() as usize);
+        // no longer taken (by the swapchain it came from): on its way (the layer's count)
+        frame.taken.fetch_sub(1, Ordering::AcqRel);
+        let layer = self.layer() as usize;
+        note_presented(layer);
         // SAFETY: addPresentedHandler: (macOS 10.15.4, iOS 10.3) with a global block; the simulator's
         // drawables do not have it: there every present counts as shown at once (nextDrawable waits).
         unsafe {
@@ -421,7 +430,11 @@ impl Swapchain {
             }
         }
         let cbs: Vec<Obj> = cmds.into_iter().map(|c| c.into_obj()).collect();
-        self.dev.sh.submit_present(cbs, Some(d)).map(SubmitId)
+        let r = self.dev.sh.submit_present(cbs, Some(d)).map(SubmitId);
+        if r.is_err() {
+            note_unpresented(layer);
+        }
+        r
     }
 
     /// (Linux: the display has answered for the images; here nothing to wait for)

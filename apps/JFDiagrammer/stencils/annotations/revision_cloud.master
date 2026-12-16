@@ -1,0 +1,170 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Revisionswolke (SH-267): ein geschlossener Weg aus Kreisbögen (Pfeilhöhe 0,3 der Sehne, nach außen), je
+# Seite User.Nx bzw. User.Ny Bögen von etwa 6 mm auf dem Papier (2 bis 30, über User.S); die Zeilen über der
+# Zahl enden in der Ecke (Länge 0).  Reine Linie (Connector), ohne Füllung.
+master: Revision cloud
+name.de: Revisionswolke
+name.en: Revision cloud
+name.es: Nube de revisión
+name.it: Nuvola di revisione
+name.fr: Nuage de révision
+prompt.de: Wolke aus Bögen um eine geänderte Stelle; beim Ziehen der Größe kommen Bögen hinzu, sie bleiben etwa 6 mm groß.
+prompt.en: Cloud of arcs around a revised area; dragging the size adds arcs, they stay about 6 mm long.
+prompt.es: Nube de arcos alrededor de una zona revisada; al arrastrar el tamaño se añaden arcos, que miden unos 6 mm.
+prompt.it: Nuvola di archi attorno a una zona revisionata; trascinando le dimensioni si aggiungono archi di circa 6 mm.
+prompt.fr: Nuage d'arcs autour d'une zone révisée ; en tirant sur la taille, des arcs s'ajoutent, d'environ 6 mm.
+keywords.de: Revisionswolke, Überarbeitungswolke, Überarb. Wolke, Änderung, Revision, Wolke, Markierung
+keywords.en: revision cloud, cloud, change, revision, markup
+keywords.es: nube de revisión, nube, cambio, revisión, marca
+keywords.it: nuvola di revisione, nuvola, modifica, revisione, marcatura
+keywords.fr: nuage de révision, nuage, modification, révision, repère
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 60 mm
+Width.us = 2.4 in
+Height = 40 mm
+Height.us = 1.6 in
+FillPattern = 0
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Zeichnungs- zu Papiermaß
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Bögen je waagrechte Seite
+Nx: Value = INT(MAX(2,MIN(30,Width/(6 mm*User.S)+0.5)))
+    Value.us = INT(MAX(2,MIN(30,Width/(0.25 in*User.S)+0.5)))
+# Bögen je senkrechte Seite
+Ny: Value = INT(MAX(2,MIN(30,Height/(6 mm*User.S)+0.5)))
+    Value.us = INT(MAX(2,MIN(30,Height/(0.25 in*User.S)+0.5)))
+
+# die Bögen gegen den Uhrzeigersinn, Pfeilhöhe positiv: nach außen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width*MIN(1,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<1,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(2,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<2,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(3,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<3,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(4,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<4,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(5,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<5,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(6,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<6,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(7,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<7,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(8,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<8,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(9,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<9,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(10,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<10,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(11,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<11,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(12,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<12,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(13,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<13,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(14,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<14,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(15,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<15,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(16,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<16,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(17,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<17,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(18,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<18,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(19,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<19,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(20,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<20,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(21,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<21,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(22,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<22,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(23,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<23,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(24,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<24,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(25,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<25,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(26,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<26,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(27,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<27,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(28,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<28,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(29,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<29,0,Width/User.Nx*0.3)
+ArcTo  X = Width*MIN(30,User.Nx)/User.Nx; Y = 0; A = IF(User.Nx<30,0,Width/User.Nx*0.3)
+ArcTo  X = Width; Y = Height*MIN(1,User.Ny)/User.Ny; A = IF(User.Ny<1,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(2,User.Ny)/User.Ny; A = IF(User.Ny<2,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(3,User.Ny)/User.Ny; A = IF(User.Ny<3,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(4,User.Ny)/User.Ny; A = IF(User.Ny<4,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(5,User.Ny)/User.Ny; A = IF(User.Ny<5,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(6,User.Ny)/User.Ny; A = IF(User.Ny<6,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(7,User.Ny)/User.Ny; A = IF(User.Ny<7,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(8,User.Ny)/User.Ny; A = IF(User.Ny<8,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(9,User.Ny)/User.Ny; A = IF(User.Ny<9,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(10,User.Ny)/User.Ny; A = IF(User.Ny<10,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(11,User.Ny)/User.Ny; A = IF(User.Ny<11,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(12,User.Ny)/User.Ny; A = IF(User.Ny<12,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(13,User.Ny)/User.Ny; A = IF(User.Ny<13,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(14,User.Ny)/User.Ny; A = IF(User.Ny<14,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(15,User.Ny)/User.Ny; A = IF(User.Ny<15,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(16,User.Ny)/User.Ny; A = IF(User.Ny<16,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(17,User.Ny)/User.Ny; A = IF(User.Ny<17,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(18,User.Ny)/User.Ny; A = IF(User.Ny<18,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(19,User.Ny)/User.Ny; A = IF(User.Ny<19,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(20,User.Ny)/User.Ny; A = IF(User.Ny<20,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(21,User.Ny)/User.Ny; A = IF(User.Ny<21,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(22,User.Ny)/User.Ny; A = IF(User.Ny<22,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(23,User.Ny)/User.Ny; A = IF(User.Ny<23,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(24,User.Ny)/User.Ny; A = IF(User.Ny<24,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(25,User.Ny)/User.Ny; A = IF(User.Ny<25,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(26,User.Ny)/User.Ny; A = IF(User.Ny<26,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(27,User.Ny)/User.Ny; A = IF(User.Ny<27,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(28,User.Ny)/User.Ny; A = IF(User.Ny<28,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(29,User.Ny)/User.Ny; A = IF(User.Ny<29,0,Height/User.Ny*0.3)
+ArcTo  X = Width; Y = Height*MIN(30,User.Ny)/User.Ny; A = IF(User.Ny<30,0,Height/User.Ny*0.3)
+ArcTo  X = Width*(1-MIN(1,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<1,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(2,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<2,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(3,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<3,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(4,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<4,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(5,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<5,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(6,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<6,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(7,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<7,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(8,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<8,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(9,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<9,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(10,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<10,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(11,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<11,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(12,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<12,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(13,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<13,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(14,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<14,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(15,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<15,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(16,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<16,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(17,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<17,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(18,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<18,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(19,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<19,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(20,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<20,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(21,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<21,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(22,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<22,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(23,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<23,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(24,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<24,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(25,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<25,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(26,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<26,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(27,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<27,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(28,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<28,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(29,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<29,0,Width/User.Nx*0.3)
+ArcTo  X = Width*(1-MIN(30,User.Nx)/User.Nx); Y = Height; A = IF(User.Nx<30,0,Width/User.Nx*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(1,User.Ny)/User.Ny); A = IF(User.Ny<1,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(2,User.Ny)/User.Ny); A = IF(User.Ny<2,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(3,User.Ny)/User.Ny); A = IF(User.Ny<3,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(4,User.Ny)/User.Ny); A = IF(User.Ny<4,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(5,User.Ny)/User.Ny); A = IF(User.Ny<5,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(6,User.Ny)/User.Ny); A = IF(User.Ny<6,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(7,User.Ny)/User.Ny); A = IF(User.Ny<7,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(8,User.Ny)/User.Ny); A = IF(User.Ny<8,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(9,User.Ny)/User.Ny); A = IF(User.Ny<9,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(10,User.Ny)/User.Ny); A = IF(User.Ny<10,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(11,User.Ny)/User.Ny); A = IF(User.Ny<11,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(12,User.Ny)/User.Ny); A = IF(User.Ny<12,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(13,User.Ny)/User.Ny); A = IF(User.Ny<13,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(14,User.Ny)/User.Ny); A = IF(User.Ny<14,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(15,User.Ny)/User.Ny); A = IF(User.Ny<15,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(16,User.Ny)/User.Ny); A = IF(User.Ny<16,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(17,User.Ny)/User.Ny); A = IF(User.Ny<17,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(18,User.Ny)/User.Ny); A = IF(User.Ny<18,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(19,User.Ny)/User.Ny); A = IF(User.Ny<19,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(20,User.Ny)/User.Ny); A = IF(User.Ny<20,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(21,User.Ny)/User.Ny); A = IF(User.Ny<21,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(22,User.Ny)/User.Ny); A = IF(User.Ny<22,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(23,User.Ny)/User.Ny); A = IF(User.Ny<23,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(24,User.Ny)/User.Ny); A = IF(User.Ny<24,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(25,User.Ny)/User.Ny); A = IF(User.Ny<25,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(26,User.Ny)/User.Ny); A = IF(User.Ny<26,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(27,User.Ny)/User.Ny); A = IF(User.Ny<27,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(28,User.Ny)/User.Ny); A = IF(User.Ny<28,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(29,User.Ny)/User.Ny); A = IF(User.Ny<29,0,Height/User.Ny*0.3)
+ArcTo  X = 0; Y = Height*(1-MIN(30,User.Ny)/User.Ny); A = IF(User.Ny<30,0,Height/User.Ny*0.3)

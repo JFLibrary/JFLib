@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Rechtsabteilung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (legal.svg)
+master: Legal
+name.de: Rechtsabteilung
+name.en: Legal
+name.es: Departamento jurídico
+name.it: Ufficio legale
+name.fr: Service juridique
+prompt.de: Die Rechtsabteilung berät in Rechtsfragen und prüft Verträge.
+prompt.en: The legal department gives legal advice and reviews contracts.
+prompt.es: El departamento jurídico asesora en cuestiones legales y revisa los contratos.
+prompt.it: L'ufficio legale fornisce consulenza legale e controlla i contratti.
+prompt.fr: Le service juridique conseille sur les questions de droit et vérifie les contrats.
+keywords.de: Recht, Rechtsabteilung, Verträge, Juristen, Justiz, Waage
+keywords.en: legal, law, contracts, lawyers, justice, scales
+keywords.es: jurídico, legal, contratos, abogados, justicia, balanza
+keywords.it: legale, diritto, contratti, avvocati, giustizia, bilancia
+keywords.fr: juridique, droit, contrats, juristes, justice, balance
+text.de: Rechtsabteilung
+text.en: Legal
+text.es: Departamento jurídico
+text.it: Ufficio legale
+text.fr: Service juridique
+line_style: Connector
+svg: legal.svg
+include: ../workflow_common/icon.inc

@@ -243,7 +243,8 @@ fn units_codes_and_conversion() {
     assert!(close(Unit::Centimeters.from_internal(1.0), 2.54));
     assert!(close(Unit::Picas.from_internal(1.0), 6.0));
     assert!(close(Unit::Ciceros.to_internal(1.0), 12.0 * Unit::Didots.to_internal(1.0)));
-    assert!((Unit::Didots.to_internal(1.0) * 25.4 - 0.376065).abs() < 1e-6);
+    // (2026-12-03) Visio 16 stores 0.01476377952755906 for "1d"
+    assert!((Unit::Didots.to_internal(1.0) - 0.01476377952755906).abs() < 1e-15);
     assert!(close(Unit::Weeks.to_internal(1.0), 7.0));
     assert!(close(Unit::Hours.to_internal(36.0), 1.5));
     assert!(close(Unit::Percent.to_internal(50.0), 0.5));
@@ -1017,60 +1018,4 @@ fn delete_many_and_sheets_touched() {
     let mut ch = ch;
     assert!(ch.undo(&mut f.doc));
     assert_eq!(dump(&f.doc), before);
-}
-
-// (S6) Change::effects: what a run did, read after it -- cells written (a recalculated result left
-// out), shapes added and removed (with ID and name), text; the opposite after undo, again after redo
-#[test]
-fn change_effects() {
-    let mut f = fixture();
-    let owner = Owner::Page(f.page);
-    let inst = SheetRef::Shape(f.inst);
-    let pin_x = CellAddr::single(names::PIN_X);
-    let width = CellAddr::single(names::WIDTH);
-    let height = doc_addr(&mut f.doc, "Height");
-    let mut tx = f.doc.transaction("Bearbeiten");
-    tx.set_length(inst, &pin_x, 50.8, Unit::Millimeters).unwrap();
-    // a result the engine would write: same formula, other value
-    tx.set_formula(SheetRef::Shape(f.plain), &height, "Width*2").unwrap();
-    let new = tx.add_shape(owner, None, ShapeKind::Shape).unwrap();
-    tx.set_text(f.plain, Some(Text::plain("x"))).unwrap();
-    let mut ch = tx.commit().unwrap();
-    let mut tx = f.doc.transaction("Ergebnis");
-    let h = tx.doc().resolve(SheetRef::Shape(f.plain), &height).formula();
-    tx.set_result(SheetRef::Shape(f.plain), &height, Value::Num(7.0), None).unwrap();
-    let res = tx.commit().unwrap();
-    assert!(matches!(h, Formula::Expr(_)));
-    assert!(res.effects(&f.doc).cells.is_empty(), "{:?}", res.effects(&f.doc));
-    let e = ch.effects(&f.doc);
-    assert_eq!(e.cells, vec![(inst, pin_x), (SheetRef::Shape(f.plain), height)]);
-    assert_eq!(e.added, vec![new]);
-    assert!(e.removed.is_empty());
-    assert_eq!(e.texts, vec![f.plain]);
-    // deleting: ID and the derived name of a shape without a name of its own
-    let id = f.doc.shape(new).unwrap().id();
-    let name = f.doc.shape(new).unwrap().name();
-    let mut tx = f.doc.transaction("Löschen");
-    tx.delete_shape(new).unwrap();
-    tx.set_constant(SheetRef::Shape(f.plain), &width, Value::Num(3.0), None).unwrap();
-    let mut del = tx.commit().unwrap();
-    let e = del.effects(&f.doc);
-    assert_eq!(e.removed, vec![(owner, id, name.clone())]);
-    assert!(e.added.is_empty() && e.cells == vec![(SheetRef::Shape(f.plain), width)]);
-    // undone: the shape is back, the cell written back
-    assert!(del.undo(&mut f.doc));
-    let e = del.effects(&f.doc);
-    assert_eq!(e.added, vec![new]);
-    assert!(e.removed.is_empty() && e.cells == vec![(SheetRef::Shape(f.plain), width)]);
-    // the first change undone: its shape goes, its cells and text again
-    assert!(del.redo(&mut f.doc) && del.undo(&mut f.doc));
-    assert!(ch.undo(&mut f.doc));
-    let e = ch.effects(&f.doc);
-    assert_eq!(e.removed, vec![(owner, id, name)]);
-    assert_eq!(e.texts, vec![f.plain]);
-    assert!(e.cells.contains(&(inst, pin_x)));
-}
-
-fn doc_addr(doc: &mut Document, cell: &str) -> CellAddr {
-    CellAddr::single(doc.intern(cell))
 }

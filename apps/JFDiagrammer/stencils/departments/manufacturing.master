@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Produktion (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (manufacturing.svg)
+master: Manufacturing
+name.de: Produktion
+name.en: Manufacturing
+name.es: Producción
+name.it: Produzione
+name.fr: Production
+prompt.de: Die Produktion stellt die Erzeugnisse des Unternehmens her.
+prompt.en: Manufacturing makes the company's products.
+prompt.es: El área de producción fabrica los productos de la empresa.
+prompt.it: La produzione realizza i prodotti dell'azienda.
+prompt.fr: La production fabrique les produits de l'entreprise.
+keywords.de: Produktion, Fertigung, Fabrik, Werk, Herstellung
+keywords.en: manufacturing, production, factory, plant, assembly
+keywords.es: producción, fabricación, fábrica, planta, montaje
+keywords.it: produzione, fabbricazione, fabbrica, stabilimento, montaggio
+keywords.fr: production, fabrication, usine, atelier, assemblage
+text.de: Produktion
+text.en: Manufacturing
+text.es: Producción
+text.it: Produzione
+text.fr: Production
+line_style: Connector
+svg: manufacturing.svg
+include: ../workflow_common/icon.inc

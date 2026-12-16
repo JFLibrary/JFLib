@@ -1,0 +1,125 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Sequenzfluss (BPMN 2.0, SH-015): ein dynamischer Verbinder mit gefüllter Spitze.  Die
+# Flussart steht in den Shape-Daten und im Kontextmenü: bedingt (hohle Raute am Anfang) oder
+# Standard (Schrägstrich am Anfang).  Spitzen und Linie sind fest, weil sie die Norm ausmachen
+# (Kontur hätte sonst offene Spitzen wie der Nachrichtenfluss).  Nummern der Linienenden wie in
+# Visio 16 (gemessen 2026-11-28): 13 schmale gefüllte Spitze, 22 hohle Raute, 9 Schrägstrich.
+master: Sequence flow
+name.de: Sequenzfluss
+name.en: Sequence flow
+name.es: Flujo de secuencia
+name.it: Flusso di sequenza
+name.fr: Flux de séquence
+prompt.de: Die Reihenfolge zweier Aktivitäten, Ereignisse oder Gateways. Bedingt oder Standard wählen Sie im Kontextmenü.
+prompt.en: The order of two activities, events or gateways. Choose conditional or default in the context menu.
+prompt.es: El orden de dos actividades, eventos o compuertas. Elija condicional o predeterminado en el menú contextual.
+prompt.it: L'ordine di due attività, eventi o gateway. Scegli condizionale o predefinito nel menu contestuale.
+prompt.fr: L'ordre de deux activités, événements ou passerelles. Choisissez conditionnel ou par défaut dans le menu contextuel.
+keywords.de: Sequenzfluss, Fluss, Reihenfolge, Pfeil, Verbinder, bedingt, BPMN
+keywords.en: sequence flow, flow, order, arrow, connector, conditional, BPMN
+keywords.es: flujo de secuencia, flujo, orden, flecha, conector, condicional, BPMN
+keywords.it: flusso di sequenza, flusso, ordine, freccia, connettore, condizionale, BPMN
+keywords.fr: flux de séquence, flux, ordre, flèche, connecteur, conditionnel, BPMN
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.5 in
+EndY = 20 mm
+EndY.us = 0.75 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+ShapeSplittable = 1
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleType = 3
+LinePattern = 1
+EndArrow = 13
+BeginArrow = IF(User.F=1,22,IF(User.F=2,9,0))
+BeginArrowSize = 2
+EndArrowSize = 2
+
+[User]
+msvShapeCategories:  Value = "BPMN;Flow;SequenceFlow"
+F:  Value = MAX(0,LOOKUP(Prop.FlowType,Prop.FlowType.Format))
+
+[Property]
+FlowType:  Type = 1
+        Label.de = "Flussart"
+        Label.en = "Flow type"
+        Label.es = "Tipo de flujo"
+        Label.it = "Tipo di flusso"
+        Label.fr = "Type de flux"
+        Prompt.de = "Normal, bedingt oder Standardfluss eines Gateways"
+        Prompt.en = "Normal, conditional or the default flow of a gateway"
+        Prompt.es = "Normal, condicional o el flujo predeterminado de una compuerta"
+        Prompt.it = "Normale, condizionale o il flusso predefinito di un gateway"
+        Prompt.fr = "Normal, conditionnel ou le flux par défaut d'une passerelle"
+        Format.de = "Normal;Bedingt;Standard"
+        Format.en = "Normal;Conditional;Default"
+        Format.es = "Normal;Condicional;Predeterminado"
+        Format.it = "Normale;Condizionale;Predefinito"
+        Format.fr = "Normal;Conditionnel;Par défaut"
+        Value = INDEX(0,Prop.FlowType.Format)
+
+[Actions]
+Flow:  Action = 0
+        Menu.de = "Flussart"
+        Menu.en = "Flow type"
+        Menu.es = "Tipo de flujo"
+        Menu.it = "Tipo di flusso"
+        Menu.fr = "Type de flux"
+Flow0:  Action = SETF(GETREF(Prop.FlowType),"INDEX(0,Prop.FlowType.Format)")
+        Checked = User.F=0; FlyoutChild = TRUE
+        Menu.de = "Normal"
+        Menu.en = "Normal"
+        Menu.es = "Normal"
+        Menu.it = "Normale"
+        Menu.fr = "Normal"
+Flow1:  Action = SETF(GETREF(Prop.FlowType),"INDEX(1,Prop.FlowType.Format)")
+        Checked = User.F=1; FlyoutChild = TRUE
+        Menu.de = "Bedingt"
+        Menu.en = "Conditional"
+        Menu.es = "Condicional"
+        Menu.it = "Condizionale"
+        Menu.fr = "Conditionnel"
+Flow2:  Action = SETF(GETREF(Prop.FlowType),"INDEX(2,Prop.FlowType.Format)")
+        Checked = User.F=2; FlyoutChild = TRUE
+        Menu.de = "Standard"
+        Menu.en = "Default"
+        Menu.es = "Predeterminado"
+        Menu.it = "Predefinito"
+        Menu.fr = "Par défaut"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

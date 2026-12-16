@@ -1386,6 +1386,26 @@ fn particles_ring_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
         }
     }
     t.ok(x1 > x0 && (x1 - x0) > 3 * (y1 - y0 + 1), &format!("{level}: a streak flying sideways: {} x {} pixels", x1.saturating_sub(x0) + 1, y1.saturating_sub(y0) + 1));
+    // (third review) records the ring never overwrites do not wake when their age in 32-bit microseconds wraps (4295 s):
+    // a lasting emitter keeps the clock's epoch, so records older than the longest life (4000 s) are zeroed before then.
+    // Five of 10 s and one of 4000 s at t0, one of 4000 s every 1000 s after: at t0 + 4298 the four younger live
+    t.res(b.s.set_particles(64), "set_particles")?;
+    let short = t.res(b.s.add_emitter(&emitter(11, false, false, [10.0, 10.0], [0.5, 1.0], 1.0, [0.3, 0.3], [[0.8; 4]; 2], 0.0, 0.0)), "add_emitter")?;
+    let long = t.res(b.s.add_emitter(&emitter(12, false, false, [4000.0, 4000.0], [0.0, 0.0], 0.0, [0.3, 0.3], [[0.8; 4]; 2], 0.0, 0.0)), "add_emitter")?;
+    let t0 = b.s.time() + 1.0;
+    b.s.set_time(t0);
+    t.res(b.s.emit(short, [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], 5), "emit")?;
+    for k in 0..5 {
+        if k > 0 {
+            b.s.set_time(t0 + k as f64 * 1000.0);
+        }
+        t.res(b.s.emit(long, [0.5, 1.0, 0.0], [0.0, 1.0, 0.0], 1), "emit")?;
+        shot(t, dev, &mut off, &mut b.r, &mut b.s, "a lasting emitter")?;
+    }
+    b.s.set_time(t0 + 4298.0);
+    shot(t, dev, &mut off, &mut b.r, &mut b.s, "past the wrap")?;
+    let (_, alive, _) = read_particles(t, dev, &b.s)?;
+    t.ok(alive == 4, &format!("{level}: 71.6 min on: {alive} alive (want 4: the records older than 4000 s zeroed before their age wraps; 10 with the ghosts)"));
     Some(())
 }
 

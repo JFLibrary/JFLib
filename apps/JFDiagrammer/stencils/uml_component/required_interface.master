@@ -1,0 +1,70 @@
+# Erforderliche Schnittstelle: Stiel mit Halbkreis (Socket, UML 2.5).
+# Ein 1D-Shape: der Stiel vom Anfang (klebt an der Komponente) zum Symbol am Ende, Durchmesser 5 mm
+# (die Dicke des Shapes); der Name steht über dem Symbol.  Linien und Flächen in einem Shape (Stilregeln, JD26): Linie aus der Verbinder-Liste, damit sie auch
+# in Designs ohne Shape-Linien (Kontrast) sichtbar bleibt.
+master: Required Interface
+name.de: Erforderliche Schnittstelle
+name.en: Required interface
+name.es: Interfaz requerida
+name.it: Interfaccia richiesta
+name.fr: Interface requise
+prompt.de: Schnittstelle, die die Komponente braucht (Halbkreis). Kleben Sie den Anfang an die Komponente.
+prompt.en: Interface the component needs (socket). Glue the start to the component.
+prompt.es: Interfaz que necesita el componente (enchufe). Pegue el inicio al componente.
+prompt.it: Interfaccia di cui il componente ha bisogno (presa). Incolla l'inizio al componente.
+prompt.fr: Interface dont le composant a besoin (prise). Collez le début au composant.
+keywords.de: erforderliche Schnittstelle, Halbkreis, Socket, Schnittstelle, Komponente, UML
+keywords.en: required interface, socket, half circle, interface, component, UML
+keywords.es: interfaz requerida, enchufe, semicírculo, interfaz, componente, UML
+keywords.it: interfaccia richiesta, presa, semicerchio, interfaccia, componente, UML
+keywords.fr: interface requise, prise, demi-cercle, interface, composant, UML
+text.de: Schnittstelle
+text.en: Interface
+text.es: Interfaz
+text.it: Interfaccia
+text.fr: Interface
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginY = 2.5 mm
+EndX = 20 mm
+EndY = 2.5 mm
+BeginY.us = 0.1 in
+EndX.us = 0.75 in
+EndY.us = 0.1 in
+Height = 5 mm
+Height.us = 0.2 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = Width-Height*0.5
+TxtPinY = Height+TxtHeight*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = -Angle
+
+[User]
+msvShapeCategories:  Value = "UML;Interface"
+
+# der Stiel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width-Height*0.5; Y = Height*0.5
+
+# der Halbkreis, offen nach außen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width; Y = Height
+ArcTo   X = Width; Y = 0; A = Height*0.5

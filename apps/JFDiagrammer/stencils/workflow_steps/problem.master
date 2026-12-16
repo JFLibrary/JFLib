@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Problem (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (problem.svg)
+master: Problem
+name.de: Problem
+name.en: Problem
+name.es: Problema
+name.it: Problema
+name.fr: Problème
+prompt.de: Ein Problem tritt auf und muss gelöst werden.
+prompt.en: A problem comes up and needs to be solved.
+prompt.es: Surge un problema que hay que resolver.
+prompt.it: Si presenta un problema da risolvere.
+prompt.fr: Un problème survient et doit être résolu.
+keywords.de: Problem, Fehler, Störung, Warnung, Ausrufezeichen, Klemmbrett
+keywords.en: problem, issue, error, warning, exclamation mark, clipboard
+keywords.es: problema, incidencia, error, aviso, signo de exclamación
+keywords.it: problema, errore, guasto, avviso, punto esclamativo
+keywords.fr: problème, incident, erreur, alerte, point d'exclamation
+text.de: Problem
+text.en: Problem
+text.es: Problema
+text.it: Problema
+text.fr: Problème
+line_style: Connector
+svg: problem.svg
+include: ../workflow_common/icon.inc

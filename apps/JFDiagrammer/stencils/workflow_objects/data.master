@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Daten (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (data.svg)
+master: Data
+name.de: Daten
+name.en: Data
+name.es: Datos
+name.it: Dati
+name.fr: Données
+prompt.de: Gespeicherte Daten, die im Ablauf gelesen oder geschrieben werden.
+prompt.en: Stored data that is read or written in the workflow.
+prompt.es: Datos almacenados que se leen o se escriben en el flujo de trabajo.
+prompt.it: Dati archiviati che vengono letti o scritti nel flusso di lavoro.
+prompt.fr: Des données enregistrées, lues ou écrites dans le flux de travail.
+keywords.de: Daten, Datenträger, Speicher, Datenbank, Ablage
+keywords.en: data, storage, database, record, repository
+keywords.es: datos, almacenamiento, base de datos, registro, archivo
+keywords.it: dati, archiviazione, database, registro, memoria
+keywords.fr: données, stockage, base de données, enregistrement, archive
+text.de: Daten
+text.en: Data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+line_style: Connector
+svg: data.svg
+include: ../workflow_common/icon.inc

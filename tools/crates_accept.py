@@ -6,7 +6,8 @@
                                                  only the docs as docs.rs builds them (below)
     python tools/crates_accept.py --template     write the files of lib/jflib/template that
                                                  come from apps/template and the copies of
-                                                 docs/GUIDE.md and docs/API.md in lib/jflib/docs
+                                                 docs/GUIDE.md and docs/API.md in lib/jflib/docs,
+                                                 their relative links rebased for that folder
                                                  (build_rs.py check compares them)
 
 The acceptance test of docs/CRATES.md (CR2), run by the full suite (`build_rs.py test` without
@@ -66,6 +67,8 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
+import re
 import shutil
 import subprocess
 import sys
@@ -113,9 +116,9 @@ def template_problems():
         if not p.is_file() or p.read_bytes().decode("utf-8").replace("\r\n", "\n") != text:
             bad.append(f"lib/jflib/template/{rel}: differs from apps/template: python tools/crates_accept.py --template")
     for name in FACADE_DOC_NAMES:
-        copy, source = FACADE_DOCS / name, ROOT / "docs" / name
-        if not copy.is_file() or copy.read_bytes().replace(b"\r\n", b"\n") != source.read_bytes().replace(b"\r\n", b"\n"):
-            bad.append(f"lib/jflib/docs/{name}: differs from docs/{name}: python tools/crates_accept.py --template")
+        copy = FACADE_DOCS / name
+        if not copy.is_file() or copy.read_bytes().decode("utf-8").replace("\r\n", "\n") != facade_doc(name).replace("\r\n", "\n"):
+            bad.append(f"lib/jflib/docs/{name}: not the rebased copy of docs/{name}: python tools/crates_accept.py --template")
     return bad
 
 
@@ -135,7 +138,83 @@ def facade_docs():
     include names it), where an agent finds them below ~/.cargo/registry/src"""
     FACADE_DOCS.mkdir(exist_ok=True)
     for name in FACADE_DOC_NAMES:
-        shutil.copyfile(ROOT / "docs" / name, FACADE_DOCS / name)
+        (FACADE_DOCS / name).write_bytes(facade_doc(name).encode("utf-8"))
+
+
+def facade_doc(name, text=None):
+    """lib/jflib/docs/NAME: docs/NAME (or `text`, its new content) with its relative links rebased"""
+    if text is None:
+        text = (ROOT / "docs" / name).read_bytes().decode("utf-8")
+    return rebase_links(text, "docs", FACADE_DOCS.relative_to(ROOT).as_posix(), FACADE_DOC_NAMES)
+
+
+# Markdown as rebase_links and lib/jflib/build.rs (absolute_links) read it, line by line: a fence opens a
+# code block at any indent (GUIDE.md has them at four blanks in nested lists), a backtick fence only
+# when no backtick follows it on its line (```text``` is a span); outside code a backslash before an
+# ASCII punctuation character makes both text (\` opens no span, \]( is no link); a code span is a run
+# of backticks up to the next run of the same length (a backslash in it is text, it can stand before
+# the closing run); a link `](path)` may have blanks after its parenthesis and a title
+# after its path; a definition `[name]: path` starts a line after a blank line, a heading, a fence or
+# another definition, and nothing but a title may follow its path.  Not read as links: a path with
+# parentheses, a link across lines, a definition whose path is on the next line.  tools/tests/
+# test_devkit.py (FacadeDocsTest) checks that build.rs takes the same text for a link
+FENCE = re.compile(r"[ \t]*(`{3,}(?=[^`]*$)|~{3,})")
+FENCE_END = re.compile(r"[ \t]*(`{3,}|~{3,})[ \t]*")
+HEADING = re.compile(r" {0,3}#{1,6}(?:[ \t]|$)")
+TITLE = r"""(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?[ \t]*"""
+DEFINITION = re.compile(r" {0,3}\[[^\]]+\]:[ \t]*" + r"(?:<([^<>]*)>|([^< \t\r][^ \t\r]*))(" + TITLE + r")")
+# an escape | a code span, or a run of backticks that opens none | a link (groups 2-5)
+CODE_OR_LINK = re.compile(r"\\[!-/:-@\[-`{-~]"
+                          r"|(`+)(?!`)(?:.+?(?<!`)\1(?!`))?"
+                          r"|\]\(([ \t]*)(?:<([^<>]*)>|([^()<> \t\r]+))(" + TITLE + r")\)")
+
+
+def rebase_links(text, src, dst, beside=()):
+    """Markdown `text` of a file in the folder `src` (relative to the repository) for a file in `dst`:
+    every relative link rebased through the repository's root, so `../lib/x.rs` from docs/ becomes
+    `../../../lib/x.rs` from lib/jflib/docs.  Links are `](path)`, `](<path>)`, `](path "title")` and
+    definitions `[name]: path`, outside code (fenced blocks, `spans`).  A link to a file of `beside` in
+    `src` (copied into `dst` as well) stays; anchors, URLs and absolute paths stay as they are."""
+    up = "../" * len(dst.split("/"))
+
+    def target(t):
+        path, hash_, frag = t.partition("#")
+        if not path or path.startswith("/") or re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", path):
+            return t
+        full = posixpath.normpath(posixpath.join(src, path))
+        if posixpath.dirname(full) == src and posixpath.basename(full) in beside:
+            new = posixpath.basename(full)
+        elif full == ".":
+            new = up
+        else:
+            new = up + full + ("/" if path.endswith("/") else "")
+        return new + hash_ + frag
+
+    def dest(angle, plain):
+        return f"<{target(angle)}>" if angle is not None else target(plain)
+
+    def link(m):
+        return m.group(0) if m.group(2) is None else f"]({m.group(2)}{dest(m.group(3), m.group(4))}{m.group(5)})"
+
+    parts = text.split("\n")
+    out, fence, may_define = [], None, True
+    for i, part in enumerate(parts):
+        body = part.rstrip("\r")
+        cr = part[len(body):]
+        if fence is not None:
+            f = FENCE_END.fullmatch(body)
+            if f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence):
+                fence, may_define = None, True
+        elif f := FENCE.match(body):
+            fence = f.group(1)
+        elif may_define and (d := DEFINITION.fullmatch(body)):
+            start = d.start(1) - 1 if d.group(1) is not None else d.start(2)
+            body = body[:start] + dest(d.group(1), d.group(2)) + d.group(3)
+        else:
+            body = CODE_OR_LINK.sub(link, body)
+            may_define = not body.strip(" \t") or bool(HEADING.match(body))
+        out.append(body + cr + ("\n" if i < len(parts) - 1 else ""))
+    return "".join(out)
 
 
 class Run:
@@ -185,14 +264,15 @@ def forget_changed(out, crates, target_dirs):
     new = {c.stem: hashlib.sha256(c.read_bytes()).hexdigest() for c in crates}
     changed = sorted(stem.rsplit("-", 1)[0] for stem, h in new.items() if old.get(stem) != h)
     for d in target_dirs:
-        # <profile>/.fingerprint, <triple>/<profile>/.fingerprint and one level more for derived sysroots;
-        # a fingerprint is PACKAGE-HASH
-        for fp in (f for pat in ("*/.fingerprint", "*/*/.fingerprint", "*/*/*/.fingerprint") for f in d.glob(pat)):
+        # <profile>/.fingerprint, <triple>/<profile>/.fingerprint, one level more for derived sysroots and
+        # one more for cargo jflib web (jflib-web/cargo-<mode>/<triple>/<profile>); a fingerprint is PACKAGE-HASH
+        levels = ("*/", "*/*/", "*/*/*/", "*/*/*/*/")
+        for fp in (f for pat in (lv + ".fingerprint" for lv in levels) for f in d.glob(pat)):
             for f in fp.iterdir():
                 if f.name.rsplit("-", 1)[0] in changed:
                     shutil.rmtree(f, ignore_errors=True)
         # newer Cargo keeps every unit's fingerprint and output in <profile>/build/PACKAGE/HASH
-        for b in (f for pat in ("*/build", "*/*/build", "*/*/*/build") for f in d.glob(pat)):
+        for b in (f for pat in (lv + "build" for lv in levels) for f in d.glob(pat)):
             for f in b.iterdir():
                 if f.is_dir() and f.name in changed:
                     shutil.rmtree(f, ignore_errors=True)

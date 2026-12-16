@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Benutzer (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (user.svg)
+master: User
+name.de: Benutzer
+name.en: User
+name.es: Usuario
+name.it: Utente
+name.fr: Utilisateur
+prompt.de: Eine Person, die am Rechner mit einem System arbeitet.
+prompt.en: A person working with a system at a computer.
+prompt.es: Una persona que trabaja con un sistema en el ordenador.
+prompt.it: Una persona che lavora con un sistema al computer.
+prompt.fr: Une personne qui travaille avec un système sur ordinateur.
+keywords.de: Benutzer, Anwender, Rechner, Computer, Arbeitsplatz
+keywords.en: user, end user, computer, workstation, operator
+keywords.es: usuario, ordenador, computadora, puesto de trabajo, operador
+keywords.it: utente, computer, postazione, operatore, utilizzatore
+keywords.fr: utilisateur, ordinateur, poste de travail, opérateur
+text.de: Benutzer
+text.en: User
+text.es: Usuario
+text.it: Utente
+text.fr: Utilisateur
+line_style: Connector
+svg: user.svg
+include: ../workflow_common/icon.inc

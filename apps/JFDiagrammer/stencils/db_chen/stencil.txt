@@ -1,0 +1,13 @@
+# Chen-Datenbanknotation (SH-222, JD29): Entitäten (Rechtecke), Attribute (Ellipsen), Beziehungen
+# (Rauten), Verbindungslinien mit Kardinalität.  Doppelränder und der gestrichelte Rand sind Teile mit
+# der Linie der Verbinder-Liste, damit sie in Designs ohne Shape-Linien (Kontrast) bleiben.
+stencil: Chen Database
+file: db_chen
+name.de: Chen-Datenbanknotation
+name.en: Chen database notation
+name.es: Notación de base de datos de Chen
+name.it: Notazione database di Chen
+name.fr: Notation de base de données de Chen
+category: software
+masters: entity, weak_entity, associative_entity, attribute, primary_key_attribute, multivalued_attribute, derived_attribute, relationship, identifying_relationship, relationship_connector
+quick: 4

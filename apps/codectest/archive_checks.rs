@@ -21,6 +21,9 @@
 //   opc          packages: round trip, unknown parts kept byte for byte, name equivalence and
 //                percent-escapes, the exact profile, edits, hostile relationships and content
 //                types, macros, XML limits, 20000 parts
+//   fuzz         (U25, archive_fuzz.rs) fixed-seed mutation fuzzing of the ZIP, compound file and
+//                OPC readers: bytes, header fields and records changed before they are built;
+//                no panic, every call in time, what reads writes and reads back
 //
 // --only NAME runs the groups whose names start with NAME.  (build_rs.py test codectest runs it
 // through tests/archive.uis; --script is ignored)
@@ -34,6 +37,9 @@ use archive::opc::{self, Package, Relationship, Rules};
 use archive::{Entry, Error, Limits, Method};
 use img_core::checksum::crc32;
 use img_core::deflate::deflate_raw;
+
+#[path = "archive_fuzz.rs"]
+mod fuzz;
 
 /// a refusal must come within this many microseconds
 const QUICK_US: u64 = 1_000_000;
@@ -635,6 +641,11 @@ fn zip64(t: &mut H) {
     let mut b = end.z.clone();
     set64(&mut b, end.end - 20 + 8, 3);
     t.check("zip64/locator_wrong", read_err(&b, Limits::default()) == Err(Error::Unsupported), String::from("a locator that leads nowhere: the classic record's marks, Unsupported as before ZIP64"));
+    // (U25, found by fuzzing) a locator naming the record at the end of u64: its size field's
+    // offset overflowed (a panic where overflow checks are on, as in a debug build)
+    let mut b = end.z.clone();
+    set64(&mut b, end.end - 20 + 8, u64::MAX - 3);
+    t.check("zip64/locator_u64_end", read_err(&b, Limits::default()) == Err(Error::Unsupported), String::from("a locator at the end of u64: no ZIP64 record, Unsupported"));
     let real = build(&recs, End::Z64Real, 0, b"");
     let mut b = real.z.clone();
     set16(&mut b, real.end + 10, 1);
@@ -879,6 +890,9 @@ pub fn run(only: Option<&str>) -> i32 {
     }
     if t.on("opc") {
         opc_checks(&mut t);
+    }
+    if t.on("fuzz") {
+        fuzz::run(&mut t);
     }
     plat::write_stdout(format!("archive: {} ok, {} failed\n", t.ok, t.failed).as_bytes());
     if t.failed == 0 { 0 } else { 1 }

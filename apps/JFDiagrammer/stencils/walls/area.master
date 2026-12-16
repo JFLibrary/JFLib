@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_walls.py (JD31) -- nicht von Hand ändern.
+# Fläche (SH-213): Rechteck mit Schraffur (Muster 22, in Schrift- und Hintergrundfarbe der Seite),
+# Feld 0 zeigt Width x Height in m² (US: ft²).
+master: Area
+name.de: Fläche
+name.en: Area
+name.es: Superficie
+name.it: Superficie
+name.fr: Surface
+prompt.de: Schraffierte Fläche, deren Text ihre Größe in Quadratmetern zeigt.
+prompt.en: Hatched area whose text shows its size in square metres.
+prompt.es: Superficie rayada cuyo texto muestra su tamaño en metros cuadrados.
+prompt.it: Superficie tratteggiata il cui testo mostra la sua dimensione in metri quadrati.
+prompt.fr: Surface hachurée dont le texte indique la taille en mètres carrés.
+keywords.de: Fläche, Schraffur, Quadratmeter, Grundfläche, Raumfläche
+keywords.en: area, hatch, square metres, floor area, surface
+keywords.es: superficie, área, rayado, metros cuadrados
+keywords.it: superficie, area, tratteggio, metri quadrati
+keywords.fr: surface, aire, hachure, mètres carrés
+text.de: Fläche\n{fld 0}
+text.en: Area\n{fld 0}
+text.es: Superficie\n{fld 0}
+text.it: Superficie\n{fld 0}
+text.fr: Surface\n{fld 0}
+scale: 1:50
+
+[Shape]
+Width = 3000 mm
+Width.us = 120 in
+Height = 2000 mm
+Height.us = 80 in
+FillForegnd = THEMEGUARD(THEMEVAL("LineColor"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 22
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[Field]
+Row  Value = Width/(1000 mm)*(Height/(1000 mm)); Format = "0.00 ""m²"""; Type = 2
+     Value.us = Width/(12 in)*(Height/(12 in))
+     Format.us = "0.0 ""ft²"""
+
+[Connection]
+Row  X = 0; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

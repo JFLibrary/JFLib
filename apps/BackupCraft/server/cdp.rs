@@ -34,6 +34,11 @@ struct Worker {
 
 static WORKERS: Mutex<BTreeMap<String, Worker>> = Mutex::new(BTreeMap::new());
 
+#[path = "cdp_pending.rs"]
+mod pending;
+pub(crate) use pending::hint_sets;
+use pending::remember;
+
 fn sig(j: &Job) -> String {
     format!("{}|{}|{}|{}", j.host_id, j.sources.join("\u{1}"), j.excludes.join("\u{1}"), j.cdp_rpo)
 }
@@ -151,6 +156,7 @@ fn worker(ctx: &Arc<Ctx>, id: &str, stop: &AtomicBool, st: &Mutex<CdpStatus>) {
         s.message.clear();
     });
     let mut pending: BTreeSet<String> = BTreeSet::new();
+    let mut pending_bytes = 0;
     // what changed before the watching started is unknown: the first run walks everything
     // (and makes no point when nothing changed)
     let mut overflow = true;
@@ -181,15 +187,19 @@ fn worker(ctx: &Arc<Ctx>, id: &str, stop: &AtomicBool, st: &Mutex<CdpStatus>) {
         };
         let t = now();
         let mut seen = lost;
+        if lost {
+            pending.clear();
+            pending_bytes = 0;
+            overflow = true;
+        }
         for p in paths {
             let name = p.rsplit(['/', '\\']).next().unwrap_or(&p);
             if crate::engine::excluded(&job.excludes, name, &p) || name.contains(".bcrestore-") {
                 continue;
             }
-            pending.insert(p);
+            remember(&mut pending, &mut pending_bytes, &mut overflow, p);
             seen = true;
         }
-        overflow |= lost;
         if seen {
             set(st, |s| s.last_change = t);
         }
@@ -208,6 +218,7 @@ fn worker(ctx: &Arc<Ctx>, id: &str, stop: &AtomicBool, st: &Mutex<CdpStatus>) {
             match crate::engine::start_backup_hint(ctx, &current, false, "CDP", hint) {
                 Ok(_) => {
                     pending.clear();
+                    pending_bytes = 0;
                     overflow = false;
                     last_run = t;
                     set(st, |s| {

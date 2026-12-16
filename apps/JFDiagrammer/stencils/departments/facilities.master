@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Gebäudemanagement (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (facilities.svg)
+master: Facilities
+name.de: Gebäudemanagement
+name.en: Facilities
+name.es: Servicios generales
+name.it: Servizi generali
+name.fr: Services généraux
+prompt.de: Das Gebäudemanagement betreut Gebäude, Räume und Haustechnik.
+prompt.en: Facilities look after buildings, rooms and building services.
+prompt.es: Los servicios generales se ocupan de los edificios, los espacios y las instalaciones.
+prompt.it: I servizi generali curano edifici, spazi e impianti.
+prompt.fr: Les services généraux gèrent les bâtiments, les locaux et les équipements.
+keywords.de: Gebäudemanagement, Gebäudeverwaltung, Haustechnik, Instandhaltung, Hausmeister, Anlagen
+keywords.en: facilities, facility management, buildings, maintenance, caretaker, equipment
+keywords.es: servicios generales, mantenimiento, edificios, instalaciones, conserjería
+keywords.it: servizi generali, facility management, manutenzione, edifici, impianti
+keywords.fr: services généraux, gestion des bâtiments, maintenance, locaux, équipements
+text.de: Gebäudemanagement
+text.en: Facilities
+text.es: Servicios generales
+text.it: Servizi generali
+text.fr: Services généraux
+line_style: Connector
+svg: facilities.svg
+include: ../workflow_common/icon.inc

@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 First release on crates.io.
 
 ### Added
@@ -20,4 +22,5 @@ First release on crates.io.
 - csv::to_table takes a count of values (rows times the width, the padding included) and gives Limit("cells") past it: one record of 16384 fields over 100000 short ones passed every CsvLimits and padded them to 1.6 billion values (52 GB); the columns past the header that hold nothing are found once per record, not once per column and record.
 - xlsx::Limits::sheets and ::names bound the sheets and the defined names with the tables of a workbook (10000 and 100000 by default); each name finds its sheet in a map, not by lowering every sheet name (10000 sheets with 100000 names: 10^9 strings), and a worksheet or table part several sheets share is read once (10000 sheets on one worksheet naming one table 29000 times: 290 million names, past 50 GB).
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2

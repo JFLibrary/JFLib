@@ -1,0 +1,64 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Dimmer (SH-E03): der Ausschalter und ein Pfeil der Einstellbarkeit quer durch den Kreis (von rechts unten
+# nach links oben).
+master: Dimmer
+name.de: Dimmer
+name.en: Dimmer
+name.es: Regulador de luz
+name.it: Variatore di luce
+name.fr: Variateur
+prompt.de: Dimmer (Schalter mit Helligkeitssteller) nach DIN EN 60617-11.
+prompt.en: Dimmer (switch with brightness control) after DIN EN 60617-11.
+prompt.es: Regulador de luz (interruptor con regulación) según DIN EN 60617-11.
+prompt.it: Variatore di luce (interruttore con regolazione) secondo DIN EN 60617-11.
+prompt.fr: Variateur (interrupteur avec réglage de la luminosité) selon DIN EN 60617-11.
+keywords.de: Dimmer, Helligkeit, Dimmschalter, regelbar, Schalter, Lichtschalter, Elektro, Installation
+keywords.en: dimmer, brightness, dimmer switch, switch, light switch, electrical, installation
+keywords.es: regulador, dimmer, interruptor, eléctrico, instalación
+keywords.it: variatore, dimmer, interruttore, elettrico, impianto
+keywords.fr: variateur, gradateur, interrupteur, électrique, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kreis (gefüllt)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.12; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.12
+
+# Hebel mit Querstrich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5799; Y = Height*0.5799
+LineTo  X = Width*0.87972; Y = Height*0.87972
+LineTo  X = Width*0.97942; Y = Height*0.78001
+
+# Pfeil der Einstellbarkeit
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.85; Y = Height*0.15
+LineTo  X = Width*0.22778; Y = Height*0.77222
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.85
+LineTo  X = Width*0.24192; Y = Height*0.65908
+LineTo  X = Width*0.34092; Y = Height*0.75808
+LineTo  X = Width*0.15; Y = Height*0.85

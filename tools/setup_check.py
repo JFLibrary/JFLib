@@ -51,7 +51,22 @@ LANGS = ["de", "en", "fr", "es", "it", "nl", "pl", "ar", "he"]
 PK_MANIFEST, PK_STYLE, PK_PREVIEW, PK_FILE = 1, 2, 3, 5
 PF_ZLIB = 1
 APP, DISPLAY = "checkapp", "Check App"
-WINUI, CLASSIC = b"MZ stand-in winui " * 64, b"MZ stand-in classic " * 64
+
+
+def stand_in(tag):
+    """a program of a style: a small PE64 (one section, `xor eax, eax; ret`), then tag.
+    A valid one: Windows 11 (26200) saves no shortcut to an .exe that begins with MZ and has no PE
+    header (IPersistFile::Save: E_FAIL)"""
+    opt = struct.pack("<HBBIIIII", 0x20B, 14, 0, 0x200, 0, 0, 0x1000, 0x1000)
+    opt += struct.pack("<QIIHHHHHHIIIIHHQQQQII", 0x140000000, 0x1000, 0x200, 6, 0, 0, 0, 6, 0, 0, 0x2000, 0x200, 0, 2, 0x8160,
+                       0x100000, 0x1000, 0x100000, 0x1000, 0, 16) + bytes(16 * 8)
+    coff = struct.pack("<HHIIIHH", 0x8664, 1, 0, 0, 0, len(opt), 0x22)
+    text = b".text\0\0\0" + struct.pack("<IIIIIIHHI", 3, 0x1000, 0x200, 0x200, 0, 0, 0, 0, 0x60000020)
+    head = b"MZ" + bytes(58) + struct.pack("<I", 64) + b"PE\0\0" + coff + opt + text
+    return head.ljust(0x200, b"\0") + b"\x31\xc0\xc3".ljust(0x200, b"\0") + tag
+
+
+WINUI, CLASSIC = stand_in(b"stand-in winui " * 64), stand_in(b"stand-in classic " * 64)
 EXTRA = ("sub/dir/notes.txt", b"extra file\n")
 
 

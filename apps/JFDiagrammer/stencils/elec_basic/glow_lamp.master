@@ -1,0 +1,105 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Glimmlampe (Visios „Lampe 2“; die allgemeine Lampe mit Kreuz ist „Lamp“): Kreis 8 mm (Kolben), zwei
+# Elektroden als Striche 3,5 mm im Abstand 2,5 mm, an die die Anschlüsse führen, links unten der Punkt der
+# Gasfüllung (IEC 60617, Elektronenröhren).  Unsicherheit: als eigener Eintrag „Glimmlampe“ nicht
+# nachgeprüft; die Form ist die verbreitete DIN-EN-Darstellung.  Visios Umschalter Signallampe /
+# Standardlampe entfällt (beides ist „Lamp“).
+master: Glow lamp
+name.de: Glimmlampe
+name.en: Glow lamp
+name.es: Lámpara de efluvio
+name.it: Lampada a scarica luminescente
+name.fr: Lampe à lueur
+prompt.de: Glimmlampe nach IEC 60617: ein Kreis mit zwei Elektroden und einem Punkt für die Gasfüllung.
+prompt.en: Glow lamp (neon lamp) to IEC 60617: a circle with two electrodes and a dot for the gas filling.
+prompt.es: Lámpara de efluvio (de neón) según IEC 60617: un círculo con dos electrodos y un punto para el relleno de gas.
+prompt.it: Lampada a scarica luminescente (al neon) secondo IEC 60617: un cerchio con due elettrodi e un punto per il riempimento di gas.
+prompt.fr: Lampe à lueur (au néon) selon la CEI 60617 : un cercle avec deux électrodes et un point pour le remplissage de gaz.
+keywords.de: Glimmlampe, Lampe 2, Neonlampe, Glimmentladung, Gasentladung, Kontrolllampe, Signallampe, IEC 60617
+keywords.en: glow lamp, neon lamp, lamp 2, glow discharge, gas discharge, indicator lamp, IEC 60617
+keywords.es: lámpara de efluvio, lámpara de neón, lámpara 2, descarga luminiscente, piloto, IEC 60617
+keywords.it: lampada a scarica, lampada al neon, lampada 2, scarica luminescente, spia, IEC 60617
+keywords.fr: lampe à lueur, lampe au néon, lampe 2, décharge luminescente, voyant, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.7; B = Height*0.5; C = Width*0.5; D = Height*0.9
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.4375; Y = Height*0.5
+MoveTo  X = Width*0.5625; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.4375; Y = Height*0.325
+LineTo  X = Width*0.4375; Y = Height*0.675
+MoveTo  X = Width*0.5625; Y = Height*0.325
+LineTo  X = Width*0.5625; Y = Height*0.675
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.3825; Y = Height*0.31; A = Width*0.4075; B = Height*0.31; C = Width*0.3825; D = Height*0.36

@@ -1,0 +1,25 @@
+# Assoziation: durchgezogen, ohne Enden.  Kopie aus uml_class (gleicher NameU), mit dem
+# Kontextmenü der UML-Klassenbeziehungen (uml_common/class_actions.inc).
+master: Association
+name.de: Assoziation
+name.en: Association
+name.es: Asociación
+name.it: Associazione
+name.fr: Association
+prompt.de: Assoziation zwischen zwei Klassen, ohne Richtung. Der Text ist der Name der Beziehung.
+prompt.en: Association between two classes, without direction. The text is the name of the relationship.
+prompt.es: Asociación entre dos clases, sin dirección. El texto es el nombre de la relación.
+prompt.it: Associazione tra due classi, senza direzione. Il testo è il nome della relazione.
+prompt.fr: Association entre deux classes, sans direction. Le texte est le nom de la relation.
+keywords.de: Assoziation, Beziehung, Verbindung, Linie, UML
+keywords.en: association, relationship, link, line, UML
+keywords.es: asociación, relación, enlace, línea, UML
+keywords.it: associazione, relazione, collegamento, linea, UML
+keywords.fr: association, relation, lien, ligne, UML
+style: Connector
+include: ../uml_common/link.inc, ../uml_common/class_actions.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1

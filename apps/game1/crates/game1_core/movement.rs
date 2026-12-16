@@ -1,27 +1,38 @@
 // movement -- a figure of game 1 behind game::net's Movement: lib/physics' CharacterController for the body and
-// the weapon's timing (magazine, cooldown, reload, the shot), both on integers after every tick, so a client
-// predicts its own figure and its shots bit for bit what the server computes (docs/NETCODE.md, "Bitgleich")
+// the four weapons (guns.rs: rounds, cooldowns, reload, switch, the shot), both on integers after every tick, so a
+// client predicts its own figure and its shots bit for bit what the server computes (docs/NETCODE.md, "Bitgleich")
 //
 //   MoveState   feet and velocity on the grid of game::net::quant (1/1024 m, 1/1024 m/s), flags (crouched, on
-//               the ground, dead, fired in this tick, jumped, landed; the buttons of the tick for the edge of a
-//               reload press), the weapon (rounds, cooldown, reload, a counter of shots): FIELDS = 8 integers
+//               the ground, dead, fired in this tick, jumped, landed; the counter of shots; the buttons of the tick for
+//               the edge of a reload press), the weapons (gun, mags: guns::Guns): FIELDS = 9 integers
 //   Mover       the controller's parameters (CharacterParams::default(), the start values) and Movement::step
 //
 // A step: a dead figure stands still.  Otherwise the controller moves it (wish from the yaw and the two axes,
-// running unless BTN_WALK, BTN_JUMP held jumps on every landing, BTN_CROUCH held crouches); then the weapon: the
-// cooldown counts down, a reload counts down and fills the magazine, a reload press or an empty magazine starts
-// one, BTN_FIRE with the cooldown over fires (F_FIRED, a round less, the counter up).  The server reads F_FIRED
-// and casts the shot with lag compensation (sim.rs); the client shows its muzzle flash at once.  The state is
+// running unless BTN_WALK, BTN_JUMP held jumps on every landing, BTN_CROUCH held crouches); then the weapons
+// (Guns::step), F_FIRED when the one in hand fired.  The server reads F_FIRED and casts the shot with lag compensation
+// or sends off a shell (sim.rs); the client shows its muzzle flash at once.  The state is
 // rounded onto the grid at the end: the controller reads only position, velocity and crouched, and a rounding of
 // under a millimetre never puts the capsule into anything (its skin is 5 mm).
+//
+// Among the other figures (step_among, crowd.rs): the world holds their capsules besides the map, and the controller
+// stops at them and slides along them like along a wall.  A figure that stands on another one's head (a figure's capsule
+// right under its feet, no ground of the map as near) slides off it: its wish gets the direction away from that
+// figure's axis (its own steering keeps only what does not lead towards the axis), and it cannot jump.  So nobody
+// stands on a head and nobody climbs higher on others than a jump reaches (the maps' walls are built for that).
+// Movement::step is step_among without an own body: on the server the room's world holds every figure and the step
+// leaves out the figure's own capsule, on a client the world holds only the others.
 
-use physics::{CharacterController, CharacterInput, CharacterParams, CharacterState, Filter, Shape, Vec3};
+use alloc::vec::Vec;
+
+use physics::{BodyId, CharacterController, CharacterInput, CharacterParams, CharacterState, Contact, Filter, Shape, Vec3, World};
 
 use game::net::input::NetInput;
 use game::net::predict::Movement;
 use game::net::quant::{angle_f, axis_f, pos_q, vec_f};
 
-use crate::rules::{BTN_CROUCH, BTN_FIRE, BTN_JUMP, BTN_RELOAD, BTN_WALK, EYE_BELOW_TOP, FIRE_TICKS, MAGAZINE, RELOAD_TICKS};
+use crate::crowd::{LAYER_FIG, LAYER_MAP};
+use crate::guns::Guns;
+use crate::rules::{BTN_CROUCH, BTN_JUMP, BTN_WALK, EYE_BELOW_TOP, W_SPARK};
 
 /// a flag of MoveState: crouched
 pub const F_CROUCH: u32 = 1;
@@ -43,16 +54,25 @@ pub struct MoveState {
     pub pos: [i32; 3],
     /// the velocity in 1/1024 m/s
     pub vel: [i32; 3],
-    /// F_* in bits 0-15, the buttons of the tick in bits 16-31
+    /// F_* in bits 0-6, the counter of shots in bits 8-15 (guns.rs), the buttons of the tick in bits 16-31
     pub flags: u32,
-    /// rounds (bits 0-7), cooldown ticks (8-15), reload ticks left (16-23), shots fired (24-31, a counter)
+    /// the weapon in hand and the cooldowns (guns::Guns)
     pub gun: u32,
+    /// the rounds and what the weapon is busy with (guns::Guns)
+    pub mags: u32,
 }
 
 impl MoveState {
-    /// standing at feet position p with a full magazine (alive)
+    /// standing at feet position p with full magazines, the Funkenwerfer in hand (alive)
     pub fn at(p: Vec3) -> MoveState {
-        MoveState { pos: [pos_q(p.x), pos_q(p.y), pos_q(p.z)], vel: [0; 3], flags: 0, gun: gun(MAGAZINE, 0, 0, 0) }
+        MoveState::with(p, W_SPARK)
+    }
+
+    /// standing at feet position p with full magazines and this weapon in hand (alive)
+    pub fn with(p: Vec3, held: u8) -> MoveState {
+        let mut s = MoveState { pos: [pos_q(p.x), pos_q(p.y), pos_q(p.z)], ..MoveState::default() };
+        Guns::full(held).put(&mut s);
+        s
     }
 
     /// the feet in metres
@@ -81,31 +101,39 @@ impl MoveState {
         self.flags & F_GROUND != 0
     }
 
-    /// rounds in the magazine
-    pub fn ammo(&self) -> u32 {
-        self.gun & 0xff
+    /// the weapons
+    pub fn guns(&self) -> Guns {
+        Guns::of(self)
     }
 
-    /// reload ticks left (0: not reloading)
+    /// the weapon in hand
+    pub fn held(&self) -> u8 {
+        self.guns().held
+    }
+
+    /// the rounds of the weapon in hand
+    pub fn ammo(&self) -> u32 {
+        self.guns().ammo()
+    }
+
+    /// reload ticks left (0: not reloading; a switch is none)
     pub fn reload(&self) -> u32 {
-        (self.gun >> 16) & 0xff
+        self.guns().reload()
     }
 
     /// shots fired (a counter that wraps at 256)
     pub fn shots(&self) -> u8 {
-        (self.gun >> 24) as u8
+        self.guns().shots
     }
 
     /// the state killed: dead, still, the weapon as it was
     pub fn killed(&self) -> MoveState {
-        MoveState { vel: [0; 3], flags: F_DEAD | (self.flags & F_CROUCH), ..*self }
+        MoveState { vel: [0; 3], flags: F_DEAD | (self.flags & KEPT), ..*self }
     }
 }
 
-/// the weapon field of its parts
-pub fn gun(ammo: u32, cool: u32, reload: u32, shots: u32) -> u32 {
-    (ammo & 0xff) | (cool & 0xff) << 8 | (reload & 0xff) << 16 | (shots & 0xff) << 24
-}
+/// what a dead figure keeps of its flags: crouched, and the weapons' (guns::F_DRAW, the counter of shots)
+const KEPT: u32 = F_CROUCH | crate::guns::F_DRAW | 0xff00;
 
 /// a figure's movement (see the module header)
 #[derive(Clone, Debug)]
@@ -156,39 +184,43 @@ impl Mover {
         let r = self.ctrl.params().radius;
         point.y >= centre.y + 0.5 * self.height(crouched) - r
     }
-}
 
-impl Movement for Mover {
-    type State = MoveState;
-    const FIELDS: usize = 8;
+    /// whether a figure in state `cs` stands on another one's head in `world` (a figure's capsule within the controller's
+    /// ground probe under its feet, no ground of the map as near; `own`: its own capsule there, left out) -> the
+    /// horizontal unit direction off it: away from that figure's axis (right on the axis: `ahead`)
+    pub fn on_head(&self, world: &World, own: Option<BodyId>, cs: &CharacterState, ahead: Vec3) -> Option<Vec3> {
+        // (the controller's own probe for ground: three skins)
+        let down = Vec3::new(0.0, -3.0 * self.ctrl.params().skin, 0.0);
+        let shape = self.ctrl.capsule(cs.crouched);
+        let at = self.ctrl.capsule_iso(cs);
+        let (body, hit) = world.cast(&shape, &at, down, &Filter { mask: LAYER_FIG, exclude: own })?;
+        if world.cast(&shape, &at, down, &Filter::mask(LAYER_MAP)).is_some_and(|(_, g)| g.fraction <= hit.fraction) {
+            return None;
+        }
+        let axis = world.body(body)?.iso.pos;
+        Some(Vec3::new(cs.position.x - axis.x, 0.0, cs.position.z - axis.z).try_normalize().unwrap_or(ahead))
+    }
 
-    fn step(&self, map: &physics::World, s: &MoveState, input: &NetInput, dt: f64) -> MoveState {
+    /// one tick among the other figures: `world` holds the map and their capsules (crowd::Crowd), `own` the figure's own
+    /// capsule in it, which the step leaves out (None: it is not there, as in a client's world); see the module header
+    pub fn step_among(&self, world: &World, own: Option<BodyId>, s: &MoveState, input: &NetInput, dt: f64) -> MoveState {
         let buttons = input.buttons as u32;
-        let prev = s.flags >> 16;
         if s.dead() {
-            return MoveState { pos: s.pos, vel: [0; 3], flags: F_DEAD | (s.flags & F_CROUCH) | buttons << 16, gun: s.gun };
+            return MoveState { vel: [0; 3], flags: F_DEAD | (s.flags & KEPT) | buttons << 16, ..*s };
         }
         let cs = CharacterState { velocity: s.velocity(), crouched: s.crouched(), ..CharacterState::new(s.feet()) };
-        let wish = game::camera::walk_dir(angle_f(input.yaw), axis_f(input.move_z), axis_f(input.move_x));
-        let ci = CharacterInput { wish, run: buttons & BTN_WALK as u32 == 0, jump: buttons & BTN_JUMP as u32 != 0, crouch: buttons & BTN_CROUCH as u32 != 0 };
-        let (n, ev) = self.ctrl.step(&cs, map, &Filter::ALL, &ci, dt);
-        // the weapon
-        let (mut ammo, mut cool, mut reload, mut shots) = (s.gun & 0xff, (s.gun >> 8) & 0xff, (s.gun >> 16) & 0xff, s.gun >> 24);
-        cool = cool.saturating_sub(1);
-        let mut fired = false;
-        if reload > 0 {
-            reload -= 1;
-            if reload == 0 {
-                ammo = MAGAZINE;
-            }
-        } else if (buttons & BTN_RELOAD as u32 != 0 && prev & BTN_RELOAD as u32 == 0 && ammo < MAGAZINE) || ammo == 0 {
-            reload = RELOAD_TICKS;
-        } else if buttons & BTN_FIRE as u32 != 0 && cool == 0 {
-            fired = true;
-            ammo -= 1;
-            cool = FIRE_TICKS;
-            shots = shots.wrapping_add(1);
+        let yaw = angle_f(input.yaw);
+        let wish = game::camera::walk_dir(yaw, axis_f(input.move_z), axis_f(input.move_x));
+        let mut ci = CharacterInput { wish, run: buttons & BTN_WALK as u32 == 0, jump: buttons & BTN_JUMP as u32 != 0, crouch: buttons & BTN_CROUCH as u32 != 0 };
+        if let Some(off) = self.on_head(world, own, &cs, game::camera::walk_dir(yaw, 1.0, 0.0)) {
+            // (off the head at full speed: the own steering without its part towards the axis, no jump)
+            let inward = wish.dot(off).min(0.0);
+            ci = CharacterInput { wish: off + wish - off * inward, run: true, jump: false, ..ci };
         }
+        let (n, ev) = self.ctrl.step(&cs, world, &Filter { mask: u32::MAX, exclude: own }, &ci, dt);
+        // the weapons
+        let mut guns = s.guns();
+        let fired = guns.step(input.buttons, (s.flags >> 16) as u16);
         let mut flags = buttons << 16;
         if n.crouched {
             flags |= F_CROUCH;
@@ -207,7 +239,53 @@ impl Movement for Mover {
         }
         let p = n.position;
         let v = n.velocity;
-        MoveState { pos: [pos_q(p.x), pos_q(p.y), pos_q(p.z)], vel: [pos_q(v.x), pos_q(v.y), pos_q(v.z)], flags, gun: gun(ammo, cool, reload, shots) }
+        let mut n = MoveState { pos: [pos_q(p.x), pos_q(p.y), pos_q(p.z)], vel: [pos_q(v.x), pos_q(v.y), pos_q(v.z)], flags, gun: 0, mags: 0 };
+        guns.put(&mut n);
+        self.out_of_others(world, own, n)
+    }
+
+    /// the state moved out of the other figures' capsules it is inside of, by the depth and FIG_CLEAR (not into the map):
+    /// the controller stops `skin` before a contact along its motion, which along a capsule it slides past can be a
+    /// fraction of a millimetre across it, and the rounding onto the grid (up to 0.85 mm) may then leave the figure inside;
+    /// the other figure would push itself out at its next step, a standing one too, which its client had not predicted.
+    /// A figure that is not inside another one stays as it is (two that stand touching never creep)
+    fn out_of_others(&self, world: &World, own: Option<BodyId>, s: MoveState) -> MoveState {
+        let figs = Filter { mask: LAYER_FIG, exclude: own };
+        let shape = self.ctrl.capsule(s.crouched());
+        let skin = self.ctrl.params().skin;
+        let mut s = s;
+        let mut cs: Vec<(BodyId, Contact)> = Vec::new();
+        for _ in 0..2 {
+            let at = self.ctrl.capsule_iso(&CharacterState { crouched: s.crouched(), ..CharacterState::new(s.feet()) });
+            cs.clear();
+            world.contacts(&shape, &at, 0.0, &figs, &mut cs);
+            let Some(c) = cs.iter().map(|x| x.1).filter(|c| c.depth > 0.0).reduce(|a, b| if b.depth > a.depth { b } else { a }) else { break };
+            let push = c.normal * (c.depth + FIG_CLEAR);
+            let len = push.length();
+            let go = match world.cast(&shape, &at, push, &Filter::mask(LAYER_MAP)) {
+                None => 1.0,
+                Some((_, h)) => (h.fraction - skin / len).max(0.0),
+            };
+            if !(go > 0.0) {
+                break;
+            }
+            let p = s.feet() + push * go;
+            s.pos = [pos_q(p.x), pos_q(p.y), pos_q(p.z)];
+        }
+        s
+    }
+}
+
+/// the gap a figure keeps from another one it would end a tick inside of (m: more than the grid's rounding, 0.85 mm)
+const FIG_CLEAR: f64 = 0.001;
+
+impl Movement for Mover {
+    type State = MoveState;
+    const FIELDS: usize = 9;
+
+    /// step_among without an own body: `map` is a client's world (the map and the others, crowd.rs) or the map alone
+    fn step(&self, map: &physics::World, s: &MoveState, input: &NetInput, dt: f64) -> MoveState {
+        self.step_among(map, None, s, input, dt)
     }
 
     fn to_fields(s: &MoveState, out: &mut [i32]) {
@@ -219,11 +297,12 @@ impl Movement for Mover {
         out[5] = s.vel[2];
         out[6] = s.flags as i32;
         out[7] = s.gun as i32;
+        out[8] = s.mags as i32;
     }
 
     fn from_fields(f: &[i32]) -> MoveState {
         let g = |i: usize| f.get(i).copied().unwrap_or(0);
-        MoveState { pos: [g(0), g(1), g(2)], vel: [g(3), g(4), g(5)], flags: g(6) as u32, gun: g(7) as u32 }
+        MoveState { pos: [g(0), g(1), g(2)], vel: [g(3), g(4), g(5)], flags: g(6) as u32, gun: g(7) as u32, mags: g(8) as u32 }
     }
 
     fn position(s: &MoveState) -> Vec3 {

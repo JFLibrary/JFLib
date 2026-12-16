@@ -1,0 +1,584 @@
+// Der Fahrer am Steuer (Spiel 2, S18, vor Welle 5): die Figur der Stilprobe im Tourenwagen der Stilprobe, den Rücken an der
+// Lehne, die Fersen auf dem Boden und die Ballen auf den Pedalen, die Hände am Kranz bei 9 und 3 Uhr.  Wagen und Figur kommen
+// aus ../stilprobe (der Platz des Fahrers ist dort mit dieser Figur gebaut: auto_bau.jfs, fahrerplatz()); dieses Skript
+// rechnet die Pose aus den Maßen des Wagens (die Beine mit dem Kosinussatz von der Hüfte zum Knöchel über der Ferse, die Arme
+// als Scharnier wie figur_bau.jfs, die Hände um das Rohr des Kranzes) und vergleicht sie mit fahrer.jfs: das sind nur Daten
+// (das Spiel liest sie ohne Interpreter, game2_core fahrer.rs), Euler-Winkel je Knochen wie gang.jfs.  Passt fahrer.jfs
+// nicht mehr zum Wagen (auf 0,01 Grad und 0,1 mm), bricht der Bau mit den Zeilen ab, die dorthin gehören.  Gezeigt und
+// geprüft wird die Pose aus fahrer.jfs, wie das Spiel sie spielt.
+//
+// Die Hände folgen dem Lenkrad: fahrer.jfs hat eine Pose je Stellung des Rads (lenkung, Grad, positiv: nach links gedreht,
+// gegen den Uhrzeiger vom Fahrer aus); das Spiel überblendet zwischen den beiden nächsten.  Gebaut werden alle Stellungen
+// nebeneinander, je ein Wagen mit gedrehtem Rad und eine Figur in ihrer Pose (3 m Abstand), damit Passung und Bewegung jede
+// prüfen; --param stellung=N baut nur die N-te (die Bilder).
+//
+//   modeltool fahrer_probe.jfs --pruefen --no-images            Passung (model.expect_fit) und Bewegung (model.expect_motion)
+//   modeltool fahrer_probe.jfs --param stellung=2 --cameras     die Mitte (gerade), Bilder aus den Kameras unten
+//   modeltool fahrer_probe.jfs --bewegung --no-images           die Prüfung der Bewegung mit ihrem Bogen
+//
+// Ergebnis am 09.12.2026 mit dem alten Wagen (docs/GAME2.md, „Nach Welle 4: Spiel"): Die Knie standen im Kranz, die Hände
+// erreichten ihn nicht, Hüfte und Knie beugten sich über 90 Grad.  Mit dem neu gebauten Platz (S18, docs/GAME2.md „Vor
+// Welle 5: Spiel"): Hüfte 83 Grad, Knie 82, Ellbogen 36 bis 63, die Fersen 1 mm über dem Boden; in allen fünf Stellungen
+// 0 Befunde der Passung und der Bewegung.  (vor Welle 5, S28) Die Daumen standen bis dahin 17 mm über dem Kranz (daumen_auf
+// fand keine Berührung und blieb am Ende seines Bereichs stehen); jetzt liegt jeder mit dem Ballen des Endglieds auf dem
+// Kranz: gespreizt -9,5 Grad, Grundgelenk 7 Grad zum Kranz, Endgelenk 16 Grad zurück, das Endgelenk 4 mm, die Spitze 1,3
+// mm über ihm; wieder 0 Befunde.
+let mat = import("../stilprobe/material.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let fig = import("../stilprobe/figur_bau.jfs")
+let auto = import("../stilprobe/auto_bau.jfs")
+let D = import("fahrer.jfs")
+model.name("Der Fahrer am Steuer des Wagens")
+mat.all()
+
+// ---- die Haltung (Meter, Grad); alles Übrige rechnet das Skript aus den Maßen des Wagens
+let LEHNE = 12          // der Rumpf so weit nach hinten wie die Lehne (die ganze Figur um ihre Wurzel gedreht: Becken und
+                        // Rumpf bleiben gerade, die Hüfte beugt sich um so viel weniger)
+let RUECKEN = 0.112     // von der Achse der Wirbel bis zum Rücken (die Weste): 3 mm weniger als gemessen, die Pfeifen geben nach
+let SITZT = 0.075       // die Hüftgelenke über der Oberseite des Polsters (die Hose sinkt 2 bis 3 cm ins Leder)
+let GRIFF = 0.08        // vom Handgelenk entlang der Hand bis zur Mitte des Rohrs (quer über den Grundgliedern)
+let HANDDICK = 0.022    // von der Achse der Hand bis zur Handfläche
+let SCHRAEG = 22        // das Rohr liegt so schräg über der Hand (zum kleinen Finger hin), wie beim Griff um einen Stab
+let STELLUNGEN = [-40, -20, 0, 20, 40]   // die Stellungen des Rads (Grad), für die fahrer.jfs eine Pose hat
+// der Daumen (daumen_auf): [die Spreizung vom Zeigefinger weg im Sattelgelenk, bei der er frei über dem Kranz steht; die
+// Beugung von Grund- und Endgelenk] in Grad; dann zum Zeigefinger hin gelegt, bis er oben auf dem Kranz entlang liegt.  Die
+// Finger legen sich um das Rohr (finger_um).  DAUMEN_LUFT: so weit bleibt er über den Ecken des Kranzes (das Rohr ist ein
+// Achteck: über seinen Flächen 1,4 mm mehr)
+let DAUMEN = [-25, 20, 10]
+let DAUMEN_LUFT = 0.0
+// das Endgelenk so weit über dem Kranz (die Achse; der Ballen des Endglieds liegt dann 60 % seiner Länge vor dem Gelenk auf)
+let DAUMEN_GELENK = 0.004
+
+let wagen0 = auto.bauen()
+let platz = auto.fahrerplatz()
+let RAD = platz.rad
+
+// ---- Lagen in einer Pose (wie figur_bau.jfs, dort privat): Drehungen als 3 x 3-Matrizen (Zeilen)
+let _I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+fn mm(a, b) { return [[a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j] for j in 0..3] for i in 0..3] }
+fn mt(m) { return [[m[j][i] for j in 0..3] for i in 0..3] }
+fn mv(m, v) { return vec(m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z, m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z, m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z) }
+fn rot(a, grad) {
+  let n = a.normalized()
+  let c = math.cos_deg(grad)
+  let s = math.sin_deg(grad)
+  let t = 1 - c
+  return [[t * n.x * n.x + c, t * n.x * n.y - s * n.z, t * n.x * n.z + s * n.y],
+          [t * n.x * n.y + s * n.z, t * n.y * n.y + c, t * n.y * n.z - s * n.x],
+          [t * n.x * n.z - s * n.y, t * n.y * n.z + s * n.x, t * n.z * n.z + c]]
+}
+fn euler(e) { return mm(rot(vec(0, 0, 1), e[2]), mm(rot(vec(0, 1, 0), e[1]), rot(vec(1, 0, 0), e[0]))) }
+fn euler_von(R) {
+  let b = math.asin(math.clamp(-R[2][0], -1, 1))
+  let a = math.atan2(R[2][1], R[2][2])
+  let c = math.atan2(R[1][0], R[0][0])
+  return [a * 180 / math.pi, b * 180 / math.pi, c * 180 / math.pi]
+}
+fn bogen(a, b) {
+  let ax = a.cross(b)
+  let l = ax.length()
+  if l < 1e-12 { return _I }
+  return rot(ax / l, math.atan2(l, a.dot(b)) * 180 / math.pi)
+}
+fn drall(ruhe, seite, ziel, soll) {
+  let a = vec(ziel).normalized()
+  let p1 = mv(bogen(vec(ruhe).normalized(), a), vec(seite))
+  p1 = (p1 - a * p1.dot(a)).normalized()
+  let q = vec(soll)
+  q = (q - a * q.dot(a)).normalized()
+  return math.atan2(p1.cross(q).dot(a), p1.dot(q)) * 180 / math.pi
+}
+// der Elternknochen nach dem Namen (figur_bau.jfs, _knochen: Rumpf, Kopf, je Seite Schlüsselbein, Arm, Hand mit Fingern,
+// Bein mit Fuß und Zehen)
+fn eltern(n) {
+  let fest = {root: nil, pelvis: "root", spine_01: "pelvis", spine_02: "spine_01", spine_03: "spine_02", neck: "spine_03", head: "neck", jaw: "head"}
+  if fest.has(n) { return fest[n] }
+  let sd = n.ends_with("_l") ? "_l" : "_r"
+  let stamm = n.slice(0, len(n) - 2)
+  let kette = {eye: "head", clavicle: "spine_03", upperarm: "clavicle", forearm: "upperarm", hand: "forearm", thigh: "pelvis", calf: "thigh", foot: "calf", toe: "foot"}
+  if kette.has(stamm) {
+    let p = kette[stamm]
+    return p == "head" || p == "spine_03" || p == "pelvis" ? p : "${p}${sd}"
+  }
+  // die Finger: X_01 an der Hand, X_02 an X_01, X_03 an X_02
+  let glied = stamm.slice(len(stamm) - 2, len(stamm))
+  let finger = stamm.slice(0, len(stamm) - 3)
+  if glied == "01" { return "hand${sd}" }
+  return glied == "02" ? "${finger}_01${sd}" : "${finger}_02${sd}"
+}
+// alle Knochen der Figur: Name, Eltern, Kopf und Ende in der Ruhe, Eltern vor Kindern (die Reihenfolge des Skeletts)
+fn knochen(sk) {
+  return [{name: n, parent: eltern(n), head: sk.head(n), tail: sk.tail(n)} for n in sk.names()]
+}
+fn lage(kn, pose) {
+  let welt = {}
+  for b in kn {
+    let par = b.parent
+    let pr = par == nil ? _I : welt[par].rot
+    let e = pose.get(b.name, nil)
+    let r = pr
+    if e != nil {
+      if type(e) == "list" {
+        r = mm(pr, euler(e))
+      } else {
+        let to = vec(e.aim).normalized()
+        r = mm(rot(to, e.get("twist", 0)), bogen((vec(b.tail) - vec(b.head)).normalized(), to))
+      }
+    }
+    let kopf = par == nil ? vec(b.head) : welt[par].kopf + mv(welt[par].rot, vec(b.head) - welt[par].ruhe)
+    welt[b.name] = {rot: r, kopf: kopf, ruhe: vec(b.head)}
+  }
+  return welt
+}
+// eine Drehung (3 x 3) als Quaternion [w, x, y, z]
+fn quat_von(R) {
+  let t = R[0][0] + R[1][1] + R[2][2]
+  if t > 0 {
+    let s = math.sqrt(t + 1) * 2
+    return [s / 4, (R[2][1] - R[1][2]) / s, (R[0][2] - R[2][0]) / s, (R[1][0] - R[0][1]) / s]
+  }
+  if R[0][0] > R[1][1] && R[0][0] > R[2][2] {
+    let s = math.sqrt(1 + R[0][0] - R[1][1] - R[2][2]) * 2
+    return [(R[2][1] - R[1][2]) / s, s / 4, (R[0][1] + R[1][0]) / s, (R[0][2] + R[2][0]) / s]
+  }
+  if R[1][1] > R[2][2] {
+    let s = math.sqrt(1 + R[1][1] - R[0][0] - R[2][2]) * 2
+    return [(R[0][2] - R[2][0]) / s, (R[0][1] + R[1][0]) / s, s / 4, (R[1][2] + R[2][1]) / s]
+  }
+  let s = math.sqrt(1 + R[2][2] - R[0][0] - R[1][1]) * 2
+  return [(R[1][0] - R[0][1]) / s, (R[0][2] + R[2][0]) / s, (R[1][2] + R[2][1]) / s, s / 4]
+}
+// der Drall (Grad) einer Drehung um die Achse u (die Zerlegung in Schwung und Drall, wie die Prüfung der Bewegung misst)
+fn drall_um(R, u) {
+  let q = quat_von(R)
+  let a = 2 * math.atan2(q[1] * u.x + q[2] * u.y + q[3] * u.z, q[0]) * 180 / math.pi
+  if a > 180 { a -= 360 }
+  if a < -180 { a += 360 }
+  return a
+}
+// die Handfläche der Seite s in Ruhe, wie die Prüfung der Bewegung sie nimmt (motion.rs, palm: quer zur Hand, vom Daumen
+// weg gekippt; figur_bau.jfs beugt die Finger zum Handteller des Käfigs, 19 Grad daneben, und die Prüfung sah Mittel- und
+// Endglieder dann 13 bis 18 Grad zur Seite gebogen)
+fn handflaeche(sk, s) {
+  let n = s > 0 ? "_l" : "_r"
+  let hu = (sk.tail("hand${n}") - sk.head("hand${n}")).normalized()
+  let tp = sk.head("thumb_01${n}") - sk.head("hand${n}")
+  tp = tp - hu * tp.dot(hu)
+  return hu.cross(tp).normalized() * s
+}
+// der kleinste Abstand der Strecke a-b vom Punkt c (2D: [x, y])
+fn abstand2(a, b, c) {
+  let dx = b[0] - a[0]
+  let dy = b[1] - a[1]
+  let t = math.clamp(((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / (dx * dx + dy * dy), 0, 1)
+  let px = a[0] + dx * t - c[0]
+  let py = a[1] + dy * t - c[1]
+  return math.sqrt(px * px + py * py)
+}
+// die Finger der Seite s um das Rohr (Mitte G, Richtung T, Halbmesser r; die Hand schon in der Pose, W die Wurzel im Wagen):
+// je Finger in seiner
+// Ebene (der Richtung des Grundglieds und der Handfläche, wie die Prüfung der Bewegung beugt) jedes Glied so weit gebeugt,
+// bis es das Rohr berührt (Halbierung; der Finger halb so dick wie am Grund, 2 mm Luft); erreicht ein Glied es nicht,
+// beugt es so weit wie das vorige (Endglied 0,7 davon), höchstens bis an seinen Bereich (100, 110, 90 Grad)
+fn finger_um(sk, kn, pose, W, s, G, T, r) {
+  let n = s > 0 ? "_l" : "_r"
+  let welt = lage(kn, pose)
+  let Rh = welt["hand${n}"].rot
+  let front0 = handflaeche(sk, s)
+  let out = []
+  for k in 0..4 {
+    let f = fig.FINGER[k]
+    let b1 = "${f.n}_01${n}"
+    let b2 = "${f.n}_02${n}"
+    let b3 = "${f.n}_03${n}"
+    let d0 = (sk.tail(b1) - sk.head(b1)).normalized()
+    let fp0 = (front0 - d0 * front0.dot(d0)).normalized()
+    // die Lage des Grundgelenks und die Ebene in der Pose
+    let P0 = welt[b1].kopf + W
+    let d = mv(Rh, d0)
+    let fp = mv(Rh, fp0)
+    let m = d.cross(fp)
+    let t = (P0 - G).dot(m) / T.dot(m)
+    let C = G + T * t
+    let c2 = [(C - P0).dot(d), (C - P0).dot(fp)]
+    let R = r + f.di / 2 + 0.002
+    let L = [(sk.head(b2) - sk.head(b1)).length(), (sk.head(b3) - sk.head(b2)).length(), (sk.tail(b3) - sk.head(b3)).length()]
+    let grenze = [100, 110, 90]
+    let w = [0, 0, 0]
+    let a = [0, 0]
+    let summe = 0
+    for g in 0..3 {
+      let lo = 0.0
+      let hi = grenze[g] * 1.0
+      let trifft = fn(x) {
+        let phi = summe + x
+        let e = [a[0] + L[g] * math.cos_deg(phi), a[1] + L[g] * math.sin_deg(phi)]
+        return abstand2(a, e, c2) < R
+      }
+      if !trifft(hi) {
+        w[g] = g == 0 ? grenze[0] : math.min(grenze[g], g == 1 ? w[0] : w[1] * 0.7)
+      } else if trifft(0) {
+        w[g] = 0
+      } else {
+        for it in 0..30 {
+          let mid = (lo + hi) / 2
+          if trifft(mid) { hi = mid } else { lo = mid }
+        }
+        w[g] = lo
+      }
+      summe += w[g]
+      a = [a[0] + L[g] * math.cos_deg(summe), a[1] + L[g] * math.sin_deg(summe)]
+    }
+    out.push(w)
+    for g in 0..3 {
+      let bn = "${f.n}_0${g + 1}${n}"
+      let db = (sk.tail(bn) - sk.head(bn)).normalized()
+      let fb = (front0 - db * front0.dot(db)).normalized()
+      pose[bn] = euler_von(rot(db.cross(fb), w[g]))
+    }
+  }
+  return out
+}
+// der Daumen der Seite s auf dem Rohr (Mitte G, Richtung T, Halbmesser r), oben auf dem Kranz entlang zu 12 Uhr (vor Welle
+// 5, S28: bis dahin wurde er bei 25 Grad Spreizung zur Handfläche gedreht und blieb überall 17 mm über dem Kranz stehen):
+//   1. Grund- und Endgelenk leicht gebeugt (beuge), im Sattelgelenk vom Zeigefinger weg gespreizt (frei: dort steht er frei
+//      über dem Kranz) und zum Zeigefinger hin gelegt, bis seine Kuppe auf dem Rohr liegt (Halbierung über die Spreizung
+//      zwischen frei und 0; bei 0 läge er im Rohr);
+//   2. das Grundglied im Grundgelenk zum Rohr gebeugt, bis das Endgelenk DAUMEN_GELENK über ihm steht (Halbierung, die Achse
+//      quer zum Grundglied und zur Richtung zum Rohr: die Beugung zur Handfläche);
+//   3. das Endglied im Endgelenk so weit zurück, dass es mit seinem Ballen auf dem Rohr liegt und nicht in ihm (das
+//      Endgelenk dabei leicht überstreckt, wie wenn der Daumen auf etwas drückt).
+// „Auf dem Rohr“: die Achse des Daumens 1,1 cm (seine halbe Dicke) und DAUMEN_LUFT über den Ecken des Kranzes.
+// -> {an, grund, end (Grad), abstand: die Haut über dem Kranz in mm vom halben Grundglied bis zur Spitze}
+fn daumen_auf(sk, kn, pose, W, s, G, T, r, frei, beuge) {
+  let n = s > 0 ? "_l" : "_r"
+  let b2 = "thumb_02${n}"
+  let b3 = "thumb_03${n}"
+  let R = r + 0.011 + DAUMEN_LUFT
+  let ab = fn(p) {
+    let q = p + W - G
+    return (q - T * q.dot(T)).length()
+  }
+  // die Punkte vom halben Grundglied bis zur Spitze: [Grundglied 9, Endglied 9]
+  let punkte = fn() {
+    let w = lage(kn, pose)
+    let pts = [w[b2].kopf, w[b3].kopf, punkt(w, b3, sk.tail(b3))]
+    let out = []
+    for i in 0..2 {
+      for k in 0..9 { out.push(pts[i] + (pts[i + 1] - pts[i]) * (i == 0 ? 0.5 + k / 16.0 : k / 8.0)) }
+    }
+    return out
+  }
+  let tiefst = fn(von, bis) {
+    let ps = punkte()
+    let best = 9.0
+    for i in von..bis { best = math.min(best, ab(ps[i])) }
+    return best
+  }
+  // eine Halbierung über x zwischen lo (frei: der Abstand mindestens grenze) und hi (darunter): setze(x) stellt die Pose
+  let halbiere = fn(lo0, hi0, setze, abstand, grenze) {
+    let lo = lo0 * 1.0
+    let hi = hi0 * 1.0
+    setze(lo)
+    assert(abstand() >= grenze, "fahrer: der Daumen ${n} liegt schon zu Beginn im Rohr")
+    setze(hi)
+    assert(abstand() < grenze, "fahrer: der Daumen ${n} erreicht das Rohr nicht")
+    for it in 0..30 {
+      let mid = (lo + hi) / 2
+      setze(mid)
+      if abstand() >= grenze { lo = mid } else { hi = mid }
+    }
+    setze(lo)
+    return lo
+  }
+  // ein Knochen um seinen Kopf gedreht, um die Achse a in der Welt (Grad), auf seine Drehung L relativ zum Elternknochen
+  let dreh = fn(b, L, a, grad) {
+    let P = lage(kn, pose)[eltern(b)].rot
+    pose[b] = euler_von(mm(rot(mv(mt(P), a), grad), L))
+  }
+  // die Richtung zum Rohr von einem Punkt aus (quer zu T) und die Achse, um die ein Knochen von kopf nach p dorthin beugt
+  let zum_rohr = fn(kopf, p) {
+    let q = p + W - G
+    let radial = (q - T * q.dot(T)).normalized() * -1
+    return (p - kopf).normalized().cross(radial).normalized()
+  }
+  // 1. die Spreizung
+  let an = halbiere(frei, 0, fn(x) { fig.beuge_daumen(pose, s, x, 0, beuge) }, fn() { return tiefst(0, 18) }, R)
+  // 2. das Grundglied, bis das Endgelenk DAUMEN_GELENK über dem Rohr steht
+  let w = lage(kn, pose)
+  let a2 = zum_rohr(w[b2].kopf, w[b3].kopf)
+  let L2 = euler(pose[b2])
+  let grund = halbiere(0, 45, fn(x) { dreh(b2, L2, a2, x) }, fn() { return ab(lage(kn, pose)[b3].kopf) }, R + DAUMEN_GELENK)
+  // 3. das Endglied zurück, bis es nicht mehr im Rohr liegt
+  w = lage(kn, pose)
+  let a3 = zum_rohr(w[b3].kopf, punkt(w, b3, sk.tail(b3)))
+  let L3 = euler(pose[b3])
+  let end = halbiere(-45, 0, fn(x) { dreh(b3, L3, a3, x) }, fn() { return tiefst(9, 18) }, R)
+  let ps = punkte()
+  return {an: an, grund: grund, end: end, abstand: [math.round((ab(p) - r - 0.011) * 10000) / 10 for p in ps]}
+}
+fn punkt(welt, k, p) {
+  let w = welt[k]
+  return w.kopf + mv(w.rot, vec(p) - w.ruhe)
+}
+// die Pose als Euler-Winkel relativ zum Elternknochen (wie gang.jfs, das Spiel liest nur sie)
+fn als_euler(kn, pose) {
+  let welt = lage(kn, pose)
+  let out = {}
+  for b in kn {
+    if pose.get(b.name, nil) != nil {
+      let pr = b.parent == nil ? _I : welt[b.parent].rot
+      out[b.name] = euler_von(mm(mt(pr), welt[b.name].rot))
+    }
+  }
+  return out
+}
+fn scharnier(sk, pose, s, S, E, W) {
+  let n = s > 0 ? "_l" : "_r"
+  let du0 = (sk.head("forearm${n}") - sk.head("upperarm${n}")).normalized()
+  let df0 = (sk.head("hand${n}") - sk.head("forearm${n}")).normalized()
+  let h0 = df0.cross(vec(0, 0, 1)).normalized()
+  let dU = (E - S).normalized()
+  let dF = (W - E).normalized()
+  let h = dU.cross(dF)
+  if h.length() < 1e-6 { h = mv(bogen(du0, dU), h0) }
+  h = h.normalized()
+  let hu = (h0 - du0 * h0.dot(du0)).normalized()
+  let hf = (h0 - df0 * h0.dot(df0)).normalized()
+  pose["upperarm${n}"] = {aim: dU, twist: drall(du0, hu, dU, h)}
+  pose["forearm${n}"] = {aim: dF, twist: drall(df0, hf, dF, h)}
+}
+
+let sk = fig.skelett()
+let kn = knochen(sk)
+let LO = (sk.head("calf_l") - sk.head("thigh_l")).length()
+let LU = (sk.head("foot_l") - sk.head("calf_l")).length()
+
+/// die Pose am Steuer für eine Stellung des Rads (Grad): {pose, wurzel, werte}
+fn fahrpose(grad) {
+  let pose = {root: [-LEHNE, 0, 0]}
+  // der Kopf schaut geradeaus über das Rad (Hals und Kopf heben ihn aus der Neigung)
+  pose["neck"] = [LEHNE * 0.45, 0, 0]
+  pose["head"] = [LEHNE * 0.45, 0, 0]
+  // die Wurzel: die Hüften SITZT über dem Polster, der Rücken RUECKEN vor den Pfeifen der Lehne
+  let w0 = lage(kn, pose)
+  let H = (w0["thigh_l"].kopf + w0["thigh_r"].kopf) / 2
+  let le = platz.lehne
+  let nl = vec(0, math.sin_deg(le.neigung), math.cos_deg(le.neigung))
+  let P = vec(0, le.y + le.vorn * math.sin_deg(le.neigung), le.z + le.vorn * math.cos_deg(le.neigung))
+  let hy = platz.sitz + SITZT
+  let hz = P.z + (RUECKEN - (hy - P.y) * nl.y) / nl.z
+  let W = vec(RAD.mitte.x, hy - H.y, hz - H.z)
+  // die Beine: die Ferse auf dem Boden, der Ballen auf dem Pedal (die Sohle so geneigt wie die Platte), der Knöchel
+  // darüber; das Knie aus dem Kosinussatz, nach oben
+  let pd = platz.pedale
+  let werte = {}
+  for s in [1, -1] {
+    let n = s > 0 ? "_l" : "_r"
+    let Hs = w0["thigh${n}"].kopf + W
+    // die Sohle in Ruhe: Ferse und Ballen (gang.jfs: sohle), der Knöchel (figur_bau.jfs: FUSS)
+    let A0 = sk.head("foot${n}")
+    let ferse0 = vec(s * 0.105, 0, -0.085)
+    let ballen0 = vec(s * 0.105, 0, 0.115)
+    // der Fuß um x gedreht (Zehen hoch um die Neigung der Platte), der Ballen auf ihrer Oberseite in ihrer Mitte
+    let R = rot(vec(1, 0, 0), -pd.neigung)
+    let ballen = vec(pd.x[s > 0 ? 2 : 0], pd.oben, pd.z)
+    let A = ballen + mv(R, A0 - ballen0)
+    let ferse = ballen + mv(R, ferse0 - ballen0)
+    werte["ferse${n}"] = ferse.y - platz.boden
+    let d = (A - Hs).length()
+    assert(d < LO + LU - 0.005, "fahrer: das Bein ${n} reicht nicht zum Pedal (${d} m)")
+    let al = (LO * LO - LU * LU + d * d) / (2 * d)
+    let h = math.sqrt(LO * LO - al * al)
+    let e = (A - Hs).normalized()
+    let up = vec(0, 1, 0)
+    let perp = (up - e * up.dot(e)).normalized()
+    let K = Hs + e * al + perp * h
+    pose["thigh${n}"] = {aim: K - Hs}
+    pose["calf${n}"] = {aim: A - K}
+    // der Fuß: vom Knöchel zum Ende seines Knochens, wie in Ruhe, um die Neigung gedreht
+    pose["foot${n}"] = {aim: mv(R, sk.tail("foot${n}") - A0)}
+    werte["knie${n}"] = 180 - math.acos((LO * LO + LU * LU - d * d) / (2 * LO * LU)) * 180 / math.pi
+    // die Beugung der Hüfte gegen das Becken (die Figur ist um LEHNE nach hinten gedreht)
+    let becken = mv(lage(kn, pose)["pelvis"].rot, vec(0, -1, 0))
+    werte["huefte${n}"] = math.acos(becken.dot((K - Hs).normalized())) * 180 / math.pi
+    werte["knie_ort${n}"] = K
+  }
+  // die Arme: die Hand um das Rohr des Kranzes bei 9 (links) und 3 Uhr (rechts), mit dem Rad gedreht; das Rohr liegt quer
+  // über den Grundgliedern, SCHRAEG zum kleinen Finger hin; die Hand in der Richtung des Unterarms, so weit das Rohr es
+  // zulässt; vier Runden (die Lage des Unterarms ändert die der Hand)
+  let A = RAD.achse
+  let Dr = rot(A, grad)
+  let xr = vec(1, 0, 0)
+  for s in [1, -1] {
+    let n = s > 0 ? "_l" : "_r"
+    // der Bezug der Hand in Ruhe (figur_bau.jfs, _rahmen): u entlang des Unterarms, n zum Handrücken
+    let ru = (sk.head("hand${n}") - sk.head("forearm${n}")).normalized()
+    let rn = vec(0, 0, 1).cross(ru).normalized() * s
+    // der Punkt auf der Mitte des Rohrs und seine Richtung (zu 12 Uhr hin, wenn das Rad gerade steht), gedreht
+    let G = RAD.mitte + mv(Dr, xr * (s * RAD.r))
+    let T = mv(Dr, RAD.oben)
+    let S = lage(kn, pose)["upperarm${n}"].kopf + W
+    let a = (sk.head("forearm${n}") - sk.head("upperarm${n}")).length()
+    let b = (sk.head("hand${n}") - sk.head("forearm${n}")).length()
+    // der Unterarm zuerst: von der Schulter zum Griff
+    let F = (G - S).normalized()
+    let Wr = G
+    for runde in 0..4 {
+      // die Hand: u entlang (so nah am Unterarm wie möglich, aber SCHRAEG zum Rohr quer), w zum Daumen, n zum Handrücken
+      let fq = (F - T * F.dot(T)).normalized()
+      // (am Daumen liegt das Rohr weiter vorn an der Hand, am kleinen Finger näher am Handgelenk: die Hand um SCHRAEG zu
+      // 12 Uhr hin gekippt)
+      let u = (fq * math.cos_deg(SCHRAEG) + T * math.sin_deg(SCHRAEG)).normalized()
+      // das Rohr liegt in der Ebene der Handfläche: n quer zu u und T, der Daumen (w = u x n, rechts gespiegelt) zu 12 Uhr
+      let nn = T.cross(u).normalized() * s
+      // das Handgelenk: vom Rohr zurück entlang der Hand und hinaus zum Handrücken
+      Wr = G - u * GRIFF + nn * (HANDDICK + RAD.rohr)
+      let dv = Wr - S
+      let d = dv.length()
+      assert(d < a + b - 0.01, "fahrer: der Arm ${n} reicht nicht ans Rad (${d} m, Arm ${a + b})")
+      let along = (a * a - b * b + d * d) / (2 * d)
+      let hh = math.sqrt(math.max(0, a * a - along * along))
+      let dir = dv / d
+      // der Ellbogen nach unten und ein wenig hinaus
+      let pol = vec(s * 0.35, -1, -0.1)
+      let pp = (pol - dir * pol.dot(dir)).normalized()
+      let E = S + dir * along + pp * hh
+      scharnier(sk, pose, s, S - W, E - W, Wr - W)
+      F = (Wr - E).normalized()
+      pose["hand${n}"] = {aim: u, twist: drall(ru, rn, u, nn)}
+      // der Drall der Hand gegen den Unterarm: 60 % nimmt der Unterarm (wie die Drehung des Unterarms in Elle und Speiche;
+      // das Scharnier am Ellbogen allein ließe alles dem Handgelenk, das höchstens 30 Grad hält)
+      let wl = lage(kn, pose)
+      let tau = drall_um(mm(mt(wl["forearm${n}"].rot), wl["hand${n}"].rot), ru)
+      let fa = pose["forearm${n}"]
+      pose["forearm${n}"] = {aim: fa.aim, twist: fa.twist + tau * 0.6}
+      werte["ellbogen${n}"] = 180 - math.acos((a * a + b * b - d * d) / (2 * a * b)) * 180 / math.pi
+      werte["handgelenk${n}"] = math.acos(math.clamp(u.dot(F), -1, 1)) * 180 / math.pi
+      werte["drall${n}"] = tau
+    }
+    werte["finger${n}"] = finger_um(sk, kn, pose, W, s, G, T, RAD.rohr)
+    werte["daumen${n}"] = daumen_auf(sk, kn, pose, W, s, G, T, RAD.rohr, DAUMEN[0], [DAUMEN[1], DAUMEN[2]])
+  }
+  return {pose: pose, wurzel: W, werte: werte}
+}
+
+// ---- die Posen gegen fahrer.jfs
+fn r4(x) { return math.round(x * 10000) / 10000 }
+fn r6(x) { return math.round(x * 1000000) / 1000000 }
+let posen = []
+let fehler = []
+let zeilen = []
+let k = 0
+for grad in STELLUNGEN {
+  let p = fahrpose(grad)
+  let e = als_euler(kn, p.pose)
+  posen.push({grad: grad, pose: e, wurzel: p.wurzel})
+  let wv = p.werte
+  print("Stellung ${grad} Grad: Finger links ${wv.finger_l}, rechts ${wv.finger_r}, Daumen ${wv.daumen_l} / ${wv.daumen_r}")
+  print("Stellung ${grad} Grad: Hüfte ${r4(wv.huefte_l)} / ${r4(wv.huefte_r)}, Knie ${r4(wv.knie_l)} / ${r4(wv.knie_r)}, Ellbogen ${r4(wv.ellbogen_l)} / ${r4(wv.ellbogen_r)}, Hand gegen Unterarm ${r4(wv.handgelenk_l)} / ${r4(wv.handgelenk_r)}, Fersen ${r4(wv.ferse_l)} / ${r4(wv.ferse_r)} über dem Boden, Knie bei ${wv.knie_ort_l} / ${wv.knie_ort_r}")
+  assert(wv.huefte_l <= 90 && wv.huefte_r <= 90 && wv.knie_l <= 90 && wv.knie_r <= 90, "fahrer: Hüfte oder Knie über 90 Grad gebeugt")
+  let teile = []
+  for b in kn {
+    let v = e.get(b.name, nil)
+    if v != nil { teile.push("${b.name}: [${r4(v[0])}, ${r4(v[1])}, ${r4(v[2])}]") }
+  }
+  zeilen.push("    {lenkung: ${grad}, pose: {${teile.join(", ")}}},")
+  // gegen die Datei
+  let dk = k < len(D.sitz.keys) ? D.sitz.keys[k] : nil
+  if dk == nil || dk.lenkung != grad {
+    fehler.push("Stellung ${grad}: fehlt")
+  } else {
+    for b in kn {
+      let v = e.get(b.name, nil)
+      let dv = dk.pose.get(b.name, nil)
+      if (v == nil) != (dv == nil) {
+        fehler.push("Stellung ${grad}: ${b.name}")
+      } else if v != nil {
+        let x = math.max(math.abs(v[0] - dv[0]), math.max(math.abs(v[1] - dv[1]), math.abs(v[2] - dv[2])))
+        if x > 0.01 { fehler.push("Stellung ${grad}: ${b.name} um ${x} Grad") }
+      }
+    }
+  }
+  k += 1
+}
+let W0 = posen[2].wurzel
+let dw = (vec(D.sitz.wurzel) - W0).length()
+if dw > 0.0001 { fehler.push("wurzel um ${dw} m") }
+let dm = (vec(D.sitz.lenkrad.mitte) - RAD.mitte).length() + (vec(D.sitz.lenkrad.achse) - RAD.achse).length()
+if dm > 0.0001 { fehler.push("lenkrad um ${dm}") }
+if len(fehler) > 0 {
+  for f in fehler { print("fahrer.jfs: ${f}") }
+  print("---- fahrer.jfs, sitz:")
+  print("  wurzel: [${r6(W0.x)}, ${r6(W0.y)}, ${r6(W0.z)}],")
+  print("  lenkrad: {mitte: [${r6(RAD.mitte.x)}, ${r6(RAD.mitte.y)}, ${r6(RAD.mitte.z)}], achse: [${r6(RAD.achse.x)}, ${r6(RAD.achse.y)}, ${r6(RAD.achse.z)}]},")
+  print("  keys: [")
+  for z in zeilen { print(z) }
+  print("  ],")
+}
+assert(len(fehler) == 0, "fahrer.jfs passt nicht zum Wagen (die Zeilen oben)")
+
+// ---- bauen: je Stellung ein Wagen mit gedrehtem Rad und die Figur in der Pose aus fahrer.jfs, 3 m nebeneinander
+let nur = params.get("stellung", -1)
+let reihe = 0
+for k2 in 0..len(D.sitz.keys) {
+  if nur < 0 || nur == k2 {
+    let dk = D.sitz.keys[k2]
+    let dx = reihe * 3.0
+    let name = nur < 0 ? "figur ${k2}" : "figur"
+    // der Wagen: das Lenkrad um seine Achse gedreht (die Mitte bleibt)
+    let M = RAD.mitte
+    let teile = []
+    for p in wagen0 {
+      let m = p.m
+      if p.name == "lenkrad" {
+        m = m.move(-M.x, -M.y, -M.z).rotate(dk.lenkung, [RAD.achse.x, RAD.achse.y, RAD.achse.z]).move(M.x, M.y, M.z)
+      }
+      teile.push(ht.teil(m.move(dx, 0, 0), p.mat, p.name))
+    }
+    ht.add(teile, fn(m) { return m })
+    let f = fig.bauen(name)
+    ht.add(f.teile, fn(m) { return m.move(dx, 0, 0) })
+    let skf = f.skelett.move(dx, 0, 0)
+    fig.skin(skf, name)
+    model.surface(["${name} haut", "${name} hemd", "${name} weste", "${name} hose", "${name} nagel"])
+    model.pose(skf, dk.pose, D.sitz.wurzel)
+    model.motion_pose("fahren_${k2}", skf, dk.pose, D.sitz.wurzel)
+    // was gewollt ineinander steckt: die Hose 2 bis 3 cm im Leder des Polsters, der Rücken in den Pfeifen der Lehne, die
+    // Sohlen auf Boden und Pedal, die Hand am Kranz
+    model.allow("${name} hose", ["vorn sitz", "vorn pfeifen", "vorn lehne"], 0.03)
+    model.allow(["${name} weste", "${name} hemd"], ["vorn pfeifen", "vorn lehne"], 0.012)
+    model.allow(["${name} sohle *", "${name} stiefel *"], ["pedale", "karosserie"], 0.004)
+    model.allow(["${name} haut", "${name} nagel"], "lenkrad", 0.004)
+    reihe += 1
+  }
+}
+// (die Bewegung) Die ganze Figur ist um ihre Wurzel nach hinten gedreht (LEHNE): jeder Bereich bewegt sich, und was an
+// Schulterblatt und Seite der Brust mit dem Arm geht (in arm_vor_* der Figur als „verrutscht“ erlaubt: figur_bau.jfs,
+// beweglichkeit), misst die Prüfung hier als „folgt nicht“; dieselben Beträge
+model.motion_allow(["spine_02", "spine_03"], "lag", 0.016)
+model.motion_allow(["clavicle_*", "upperarm_*"], "lag", 0.021)
+model.expect_fit()
+model.expect_motion()
+model.camera("fahrerseite", [-1.45, 1.55, 0.1], [-0.32, 1.25, 0.12], 42, 1600, 1100)
+model.camera("beifahrerseite", [1.3, 1.7, 0.2], [-0.32, 1.25, 0.1], 42, 1600, 1100)
+model.camera("vorn", [-0.25, 1.95, 2.0], [-0.32, 1.35, 0.0], 38, 1600, 1100)
+model.camera("hinten_oben", [-0.05, 2.45, -1.4], [-0.32, 1.3, 0.25], 40, 1600, 1100)
+model.camera("beine", [-1.0, 1.55, 0.9], [-0.32, 1.1, 0.3], 40, 1600, 1100)
+// die Hände nah (3 cm über 100 Pixel), je aus drei Richtungen: von außen, von oben, von vorn; (vor Welle 5, S28) dazu entlang
+// des Kranzes von 12 Uhr her (der Daumen liegt oben auf dem Kranz zu 12 Uhr hin: von dort sieht man, ob er aufliegt).
+// Mit --param stellung=N mit dem Rad gedreht, so dass jede Kamera die Hand wie in der Mitte sieht
+let gedreht = nur >= 0 ? D.sitz.keys[nur].lenkung : 0
+let Dk = rot(RAD.achse, gedreht)
+let am_rad = fn(p) { return RAD.mitte + mv(Dk, vec(p) - RAD.mitte) }
+for s in [1, -1] {
+  let lr = s > 0 ? "links" : "rechts"
+  let gx = RAD.mitte.x + s * RAD.r
+  let ziel = am_rad([gx, RAD.mitte.y + 0.01, RAD.mitte.z])
+  model.camera("hand_${lr}_aussen", am_rad([gx + s * 0.43, RAD.mitte.y + 0.11, RAD.mitte.z + 0.08]), ziel, 32, 1200, 900)
+  model.camera("hand_${lr}_oben", am_rad([gx + s * 0.03, RAD.mitte.y + 0.41, RAD.mitte.z - 0.17]), ziel, 32, 1200, 900)
+  model.camera("hand_${lr}_vorn", am_rad([gx - s * 0.08, RAD.mitte.y + 0.16, RAD.mitte.z + 0.53]), ziel, 32, 1200, 900)
+  let G = am_rad([gx, RAD.mitte.y, RAD.mitte.z])
+  let Tk = mv(Dk, RAD.oben)
+  model.camera("hand_${lr}_kranz", G + Tk * 0.26 + RAD.achse * 0.05, G + RAD.achse * 0.012 + Tk * 0.04, 34, 1200, 900)
+}

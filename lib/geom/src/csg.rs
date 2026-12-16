@@ -30,6 +30,14 @@ pub const WELD_RATIO: f64 = 1e-9;
 /// the most cells a solid may have (a limit against runaway splitting)
 pub const MAX_CELLS: usize = 20_000;
 
+/// the most planes of one cell: a cell costs the square of its planes (a bevel of 64 segments made some 33 000,
+/// a sphere of 256 x 128 faces as many: minutes; a sphere of 64 x 32 has about 2000)
+pub const MAX_PLANES: usize = 4096;
+
+fn too_many_planes() -> Error {
+    Error::TooBig(alloc::format!("Boolesche Operation: mehr als {} Ebenen in einem konvexen Teil", MAX_PLANES))
+}
+
 /// A plane n . x + w = 0, n a unit vector pointing out of the solid: inside is n . x + w < 0.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plane {
@@ -299,6 +307,9 @@ impl Ctx {
         let mut planes: Vec<PRef> = cell.to_vec();
         planes.sort_unstable();
         planes.dedup();
+        if planes.len() > MAX_PLANES {
+            return Err(too_many_planes());
+        }
         if planes.windows(2).any(|w| w[0] >> 1 == w[1] >> 1) {
             return Ok(None); // a plane from both sides: flat
         }
@@ -326,7 +337,8 @@ impl Ctx {
     /// The cell split by plane p: (the part inside p, the part outside: None unless `outside`), each None when
     /// empty.  The faces are cut, the new face on p is a polygon on p cut by the planes of the faces that meet p.
     fn split(&mut self, poly: Poly, p: PRef, outside: bool) -> Result<(Option<Poly>, Option<Poly>), Error> {
-        let mut signs: Vec<Vec<i32>> = Vec::with_capacity(poly.faces.len());
+        // (every face's corners one after the other)
+        let mut signs: Vec<i32> = Vec::with_capacity(6 * poly.faces.len());
         self.epoch = self.epoch.wrapping_add(1);
         if self.epoch == 0 {
             self.stamp.iter_mut().for_each(|x| *x = 0);
@@ -334,7 +346,6 @@ impl Ctx {
         }
         let (mut neg, mut pos) = (false, false);
         for f in &poly.faces {
-            let mut s = Vec::with_capacity(f.v.len());
             for &v in &f.v {
                 let x = if self.stamp[v as usize] == self.epoch {
                     self.memo[v as usize]
@@ -346,9 +357,8 @@ impl Ctx {
                 };
                 neg |= x < 0;
                 pos |= x > 0;
-                s.push(x);
+                signs.push(x);
             }
-            signs.push(s);
         }
         if !neg {
             return Ok((None, if outside { Some(poly) } else { None }));
@@ -357,18 +367,34 @@ impl Ctx {
             return Ok((Some(poly), None));
         }
         let (mut fin, mut fout, mut touch) = (Vec::new(), Vec::new(), Vec::new());
-        for (f, s) in poly.faces.iter().zip(&signs) {
+        let mut at = 0;
+        for f in poly.faces {
+            let s = &signs[at..at + f.v.len()];
+            at += f.v.len();
             let (lo, hi) = (s.iter().any(|&x| x < 0), s.iter().any(|&x| x > 0));
             if s.iter().any(|&x| x == 0) || (lo && hi) {
                 touch.push(f.s);
             }
-            if let Some(g) = self.clip_signs(f, p, s)? {
-                fin.push(g);
-            }
-            if outside {
-                let ns: Vec<i32> = s.iter().map(|&x| -x).collect();
-                if let Some(g) = self.clip_signs(f, flip(p), &ns)? {
-                    fout.push(g);
+            // ((GAME2 before wave 5, S33) a face on one side goes there as it is, without a copy: most of them, a rounded bevel
+            // cuts off one edge or corner at a time)
+            match (lo, hi) {
+                (true, false) => fin.push(f),
+                (false, true) => {
+                    if outside {
+                        fout.push(f);
+                    }
+                }
+                (false, false) => {}
+                (true, true) => {
+                    if let Some(g) = self.clip_signs(&f, p, s)? {
+                        fin.push(g);
+                    }
+                    if outside {
+                        let ns: Vec<i32> = s.iter().map(|&x| -x).collect();
+                        if let Some(g) = self.clip_signs(&f, flip(p), &ns)? {
+                            fout.push(g);
+                        }
+                    }
                 }
             }
         }
@@ -491,6 +517,10 @@ impl Solid {
                     }
                 }
                 None => {
+                    // (before the search per triangle through them all grows too)
+                    if planes.len() >= MAX_PLANES {
+                        return Err(too_many_planes());
+                    }
                     planes.push(p);
                     areas.push(area2);
                 }

@@ -1,0 +1,43 @@
+#!args --no-system-fonts
+# JFDiagrammer (third review, group 7): Esc while a guide comes out of the ruler ends the guide
+# and keeps the selection (the drawing took the Esc too); Enter on a selected shape edits its text
+# (behave took it as a click); a key tip typed over a selected shape chooses its register and
+# types nothing into the shape (the letter opened the shape's text); a zoom rectangle drawn with
+# Ctrl+Shift zooms in past 100 % (fit stopped there)
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+# Esc while a guide comes out of the top ruler: no guide, the selection stays
+expect listitem:"Sheet.4" selected
+down #23296
+move 700,614
+key esc
+up 700,614
+expect pixel 700 614 #FFFFFF
+expect listitem:"Sheet.4" selected
+# Enter: the text of the selection
+key enter
+expect tab:"Text" exists
+type "Eingabe"
+click 900,650
+expect tab:"Text" missing
+expect listitem:"Eingabe" exists
+# a key tip over the selected shape: Start, nothing typed (its character comes a pass later,
+# as it may from the system)
+click 570,375
+expect listitem:"Eingabe" selected
+key f10
+keydown s
+type "s"
+keyup s
+expect tab:"Start" selected
+expect tab:"Text" missing
+key esc
+key esc
+expect listitem:"Eingabe" exists
+expect listitem:"Eingabe" selected
+# the zoom rectangle on the background (60 x 40 pixels at 67 %): as far in as it goes
+key esc
+drag 700,560 760,600 ctrl shift
+expect button:"800 %" exists
+shot build/JFDiagrammer-ui-review3.png

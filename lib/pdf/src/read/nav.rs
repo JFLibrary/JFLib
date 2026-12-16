@@ -1,7 +1,7 @@
 // What a document holds besides its pages' content (ISO 32000-1, 12): the outline
 // (bookmarks), destinations (explicit and named, through the /Dests dictionary or the name
 // tree), actions, annotations with links, the fields of an interactive form with their values
-// and signatures (read, not verified), embedded files and page labels.  Trees and lists are
+// and signatures (read here; pdf::sign::verify checks them), embedded files and page labels.  Trees and lists are
 // walked with a set of the objects seen and a budget, so a loop or a huge tree ends.
 
 use super::object::{text_string, Dict, Object, Ref, Stream};
@@ -116,7 +116,8 @@ pub struct Field {
     /// the full name: the partial names of its parents and its own, with dots
     pub name: String,
     pub kind: FieldKind,
-    /// the value: text, the chosen option(s), a button's state ("Off" when not checked)
+    /// the value: text, the chosen option(s), a button's state ("Off" when not checked; the
+    /// export value of /Opt when the state is a place in it)
     pub value: Vec<String>,
     /// /Ff
     pub flags: u32,
@@ -500,6 +501,14 @@ impl Document {
                     .collect(),
                 _ => Vec::new(),
             };
+            // a button's state that is a place in /Opt stands for that export value (12.7.4.2.4)
+            if matches!(kind, FieldKind::CheckBox | FieldKind::Radio) && !options.is_empty() {
+                for v in value.iter_mut() {
+                    if let Some(o) = v.parse::<usize>().ok().and_then(|i| options.get(i)) {
+                        *v = o.clone();
+                    }
+                }
+            }
             let mut widgets = Vec::new();
             let wlist: Vec<Object> = if kids.is_empty() { alloc::vec![o.clone()] } else { kids };
             for w in &wlist {
@@ -536,7 +545,7 @@ impl Document {
         m
     }
 
-    fn signature(&self, d: &Dict) -> Signature {
+    pub(crate) fn signature(&self, d: &Dict) -> Signature {
         let name = |k: &str| d.name(k).map(|n| String::from_utf8_lossy(n).into_owned()).unwrap_or_default();
         let br: Vec<i64> = match self.key(d, "ByteRange") {
             Object::Array(a) => a.iter().filter_map(Object::as_int).collect(),

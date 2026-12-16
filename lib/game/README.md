@@ -76,6 +76,14 @@ camera.look(input.motion_of(look_x), 0.0);
 - **Spatial audio** (`game::audio`): a listener (the camera), sounds on entities and at points, the
   volume by distance (near, far, a rolloff) and the pan by direction, over the shared mixer of
   JFLib's sound output.
+- **Large worlds in cells** (`game::cells`, `game::cellfile`): square cells (128 m unless set) loaded
+  around one or more focus points and dropped behind them, with a larger radius for dropping than for
+  loading, the nearest first and a budget per frame; decoded in the background on the assets, the
+  collision trees built there too; a shown cell's static colliders go into a physics world or
+  simulation and leave it again without changing anything else. A drawing origin follows the camera
+  in whole steps: positions stay `f64`, what the GPU gets is relative to it. The cell files and the
+  world's pack (materials, textures, the list of cells) are versioned, checked and hashed; a broken
+  file is refused, never a panic.
 
 The bridge that draws entities through JFLib's 3D renderer is the crate
 [jflib-game-render3d](https://crates.io/crates/jflib-game-render3d): a server never links a renderer.
@@ -86,10 +94,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::game`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-This crate is new and not part of 0.2.1: it comes with a later release. The
-[changelog](https://docs.rs/crate/jflib-game/latest/source/CHANGELOG.md) will say so.
+The crate is new: the core of the game engine, with a `World` of entities and components, input
+actions with game pads, assets that load in the background, and netcode with rooms, prediction and
+reliable events. The engine is still being built, so later 0.x releases may change its API.
+Everything is in the [changelog](https://docs.rs/crate/jflib-game/latest/source/CHANGELOG.md).
 
 ## Documentation
 

@@ -403,6 +403,9 @@ impl Ui {
         let changed = self.theme[..T_COUNT] != t || before != self.theme_dark;
         self.theme[..T_COUNT].copy_from_slice(&t);
         if changed { self.theme_invalidate(); }
+        // the OS windows' frames (Windows' DWM border and caption) as dark as the theme; the
+        // runtime sets it before the main window is made (window_main)
+        if self.uiw_os() { plat::set_frame_dark(self.theme_dark); }
     }
 
     // agent_core: style icon colours may change without changing Cmd::Icon's

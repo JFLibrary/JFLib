@@ -1,0 +1,61 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Abschaltbare Steckdose (SH-E03): Schutzkontaktsteckdose (wie dort, Kasten 6 x 7 mm) und ein Schalthebel mit
+# Querstrich, der unter 60° vom Halbkreis abgeht.
+master: Switched socket outlet
+name.de: Abschaltbare Steckdose
+name.en: Switched socket outlet
+name.es: Toma con interruptor
+name.it: Presa con interruttore
+name.fr: Prise commandée
+prompt.de: Schutzkontaktsteckdose mit Schalter nach DIN EN 60617-11; die flache Seite zur Wand.
+prompt.en: Socket outlet with protective contact and switch after DIN EN 60617-11; the flat side towards the wall.
+prompt.es: Toma con contacto de protección e interruptor según DIN EN 60617-11; el lado plano hacia la pared.
+prompt.it: Presa con contatto di terra e interruttore secondo DIN EN 60617-11; il lato piatto verso la parete.
+prompt.fr: Prise avec contact de terre et interrupteur selon DIN EN 60617-11 ; le côté plat vers le mur.
+keywords.de: abschaltbare Steckdose, Schaltersteckdose, Schalter, Steckdose, Elektro, Installation, Installationsplan, DIN EN 60617-11
+keywords.en: switched socket, socket with switch, socket outlet, electrical, installation, installation plan
+keywords.es: toma con interruptor, toma de corriente, eléctrico, instalación, plano de instalación
+keywords.it: presa interrotta, presa con interruttore, presa, elettrico, impianto, schema di installazione
+keywords.fr: prise commandée, prise avec interrupteur, prise de courant, électrique, installation, plan d'installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 7 mm
+Height.us = 0.28 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Halbkreis und Schutzkontakt (Maße wie die Steckdose)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Width*0.3
+EllipticalArcTo  X = Width*0.9; Y = Width*0.3; A = Width*0.5; B = Width*0.3+Width*0.4; C = 0 deg; D = 1
+MoveTo  X = Width*0.1; Y = Width*0.3
+LineTo  X = Width*0.9; Y = Width*0.3
+
+# Anschluss zur Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Width*0.3
+
+# Schalthebel mit Querstrich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.7; Y = Width*0.64641
+LineTo  X = Width*0.925; Y = Width*1.03612
+LineTo  X = Width*0.7951; Y = Width*1.11112

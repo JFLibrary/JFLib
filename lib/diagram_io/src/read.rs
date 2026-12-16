@@ -416,12 +416,16 @@ impl<'a, 'l, 'p> Cx<'a, 'l, 'p> {
             match self.next()? {
                 Event::Start(c) if c.is("Cell") => {
                     let pos = sec.cells.len() as u32;
-                    let cell = self.cell(&c, pos, &mut sec.extras)?;
+                    let mut cell = self.cell(&c, pos, &mut sec.extras)?;
+                    self.heal(Some(&name), &mut cell);
                     sec.cells.push(cell);
                     known += 1;
                 }
                 Event::Start(c) if c.is("Row") => {
-                    let row = self.row(&c, sec.rows.len() as u32)?;
+                    let mut row = self.row(&c, sec.rows.len() as u32)?;
+                    for cell in &mut row.cells {
+                        self.heal(Some(&name), cell);
+                    }
                     sec.rows.push(row);
                     known += 1;
                 }
@@ -440,11 +444,18 @@ impl<'a, 'l, 'p> Cx<'a, 'l, 'p> {
         }
     }
 
+    // a result an older version stored as its text (LineWeight V='1pt') -> its number
+    fn heal(&self, section: Option<&str>, cell: &mut Cell) {
+        let doc = &self.ld.doc;
+        diagram_core::formula::heal(section, doc.str(cell.name), cell, doc.strings());
+    }
+
     // a Cell, Section or Trigger of a sheet element -> true when it was one of them
     fn sheet_child(&mut self, s: &Start<'a>, sheet: &mut Sheet, extras: &mut Extras, geometry: &mut u32, known: &mut u32) -> R<bool> {
         if s.is("Cell") {
             let pos = sheet.cells.len() as u32;
-            let cell = self.cell(s, pos, extras)?;
+            let mut cell = self.cell(s, pos, extras)?;
+            self.heal(None, &mut cell);
             sheet.cells.push(cell);
         } else if s.is("Section") {
             let sec = self.section(s, geometry)?;

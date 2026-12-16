@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Titel (SH-276): Einzelfeld 100 x 12 mm, TITLE().
+master: Title
+name.de: Titel
+name.en: Title
+name.es: Título
+name.it: Titolo
+name.fr: Titre
+prompt.de: Einzelfeld mit dem Titel aus den Dokumenteigenschaften.
+prompt.en: Single field with the title from the document properties.
+prompt.es: Campo con el título de las propiedades del documento.
+prompt.it: Campo con il titolo dalle proprietà del documento.
+prompt.fr: Champ avec le titre des propriétés du document.
+keywords.de: Titel, Benennung, Zeichnungstitel, Feld, Schriftfeld, Titelblock
+keywords.en: title, drawing title, name, field, title block
+keywords.es: título, título del dibujo, campo, cajetín
+keywords.it: titolo, titolo del disegno, campo, cartiglio
+keywords.fr: titre, titre du dessin, champ, cartouche
+
+[Shape]
+Width = 100 mm
+Width.us = 3.93701 in
+Height = 12 mm
+Height.us = 0.47244 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = 0.7 mm
+SelectMode = 1
+DisplayMode = 1
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleType = 3
+
+# Rahmen des Schriftfelds (0,7 mm, ISO 7200)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Teilungslinien
+[Geometry]
+NoFill = TRUE
+
+[Part Title]
+text.de: Titel\n{cp 1}{fld 0}
+text.en: Title\n{cp 1}{fld 0}
+text.es: Título\n{cp 1}{fld 0}
+text.it: Titolo\n{cp 1}{fld 0}
+text.fr: Titre\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*1)
+Height = GUARD(Sheet.1!Height*1)
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 12 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = TITLE(); Format = "@"; Type = 0

@@ -53,7 +53,7 @@ pub(crate) mod linux_settings;
 // (G7a part 2) game pads: evdev (pad.rs is the shared part)
 #[path = "linux_pad.rs"]
 pub(crate) mod pad_os;
-pub use pad_os::{EvdevTestNode, evdev_test_attach};
+pub use pad_os::{EvdevTestNode, evdev_test_attach, evdev_test_rescan_due};
 pub(crate) use linux_settings::sys_settings_os;
 pub use linux_life::{life_poll, life_start};
 pub use linux_ibus::{IBUS_RELEASE, ibus_available, ibus_focus, ibus_key, ibus_ready};
@@ -111,6 +111,15 @@ pub fn time_us() -> u64 {
     let mut ts = [0i64; 2];
     // SAFETY: CLOCK_MONOTONIC into a timespec.
     unsafe { syscall3(SYS_CLOCK_GETTIME, 1, ts.as_mut_ptr() as usize, 0) };
+    ts[0] as u64 * 1_000_000 + ts[1] as u64 / 1000
+}
+
+/// microseconds since boot, the time the machine slept included (CLOCK_BOOTTIME; time_us's
+/// CLOCK_MONOTONIC stands still while it sleeps)
+pub fn boot_time_us() -> u64 {
+    let mut ts = [0i64; 2];
+    // SAFETY: CLOCK_BOOTTIME (7) into a timespec.
+    unsafe { syscall3(SYS_CLOCK_GETTIME, 7, ts.as_mut_ptr() as usize, 0) };
     ts[0] as u64 * 1_000_000 + ts[1] as u64 / 1000
 }
 

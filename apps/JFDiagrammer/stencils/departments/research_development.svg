@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Research and development: an Erlenmeyer flask with liquid and bubbles</title>
+  <path class="screen" d="M26.5 5V18L13 40C12 42 13 44 15.5 44H48.5C51 44 52 42 51 40L37.5 18V5Z" fill="#CAD4DF"/>
+  <path class="tint" d="M19.14 30H44.86L51 40C52 42 51 44 48.5 44H15.5C13 44 12 42 13 40Z" fill="#4F7396" stroke="none"/>
+  <g class="body" fill="#F7F8FA" stroke="none"><circle cx="27" cy="37" r="2"/><circle cx="36" cy="34" r="1.5"/><circle cx="34" cy="40" r="1.25"/></g>
+  <path class="ink" d="M19.14 30H44.86" stroke-width="1.25"/>
+  <path class="ink" d="M26.5 5V18L13 40C12 42 13 44 15.5 44H48.5C51 44 52 42 51 40L37.5 18V5"/>
+  <rect class="body" x="24" y="3" width="16" height="3.5" rx="1.5" fill="#F7F8FA"/>
+</svg>

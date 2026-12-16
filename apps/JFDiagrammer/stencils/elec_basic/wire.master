@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Leitung (eigene Ergänzung): ein dynamischer Verbinder wie der aus Verbinder, aber ohne
+# Linienenden und in der Linie der Symbole (Verbinder-Liste, Stil 2, Variantenfarbe).
+master: Wire
+name.de: Leitung
+name.en: Wire
+name.es: Conductor
+name.it: Conduttore
+name.fr: Conducteur
+prompt.de: Leitung: ein Verbinder ohne Pfeilspitzen; kleben Sie die Enden an die Anschlüsse der Symbole.
+prompt.en: Wire: a connector without arrowheads; glue its ends to the symbols' terminals.
+prompt.es: Conductor: un conector sin puntas de flecha; pegue sus extremos a los terminales de los símbolos.
+prompt.it: Conduttore: un connettore senza punte di freccia; incollane le estremità ai terminali dei simboli.
+prompt.fr: Conducteur : un connecteur sans pointes de flèche ; collez ses extrémités aux bornes des symboles.
+keywords.de: Leitung, Draht, Verbindung, Verbinder, Kabel, Schaltplan
+keywords.en: wire, conductor, connection, connector, cable, schematic
+keywords.es: conductor, hilo, conexión, conector, cable, esquema
+keywords.it: conduttore, filo, collegamento, connettore, cavo, schema
+keywords.fr: conducteur, fil, liaison, connecteur, câble, schéma
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 10 mm
+EndY.us = 0.4 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+# wie die Symbole: Linie 2 der Verbinder-Liste in der Variantenfarbe, keine Linienenden
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 20 mm
+TxtWidth.us = 0.8 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.24 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

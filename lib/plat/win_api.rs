@@ -8,7 +8,8 @@
 //        a window owned by window `owner`: WS_POPUP | WS_CAPTION | WS_SYSMENU (+ WS_THICKFRAME
 //        with PWF_RESIZABLE), WS_EX_TOOLWINDOW for PWF_TOOL (no taskbar button, not in
 //        Alt+Tab), WS_EX_NOACTIVATE for PWF_NOACTIVATE.  Created hidden; x, y = client origin
-//        (PW_DEFAULT: system default / owner client origin + 32 px).  Without PWF_SYSFRAME the
+//        (PW_DEFAULT: system default / owner client origin + 32 px; with jfgui_TEST_MONITOR a
+//        top-level window opens on that monitor, screen.rs test_monitor).  Without PWF_SYSFRAME the
 //        caption is removed (the library draws the frame; DWM keeps shadow and corners).
 //   win_destroy(w)                    win_show(w, PWS_HIDE / SHOW / SHOWNA)
 //   win_activate(w)                   win_enable(w, on)
@@ -16,6 +17,11 @@
 //   win_get_rect(w) -> [x, y, w, h]   client origin + client size (None: no window)
 //   win_work_area(w) -> [x, y, w, h]  work area of the window's monitor
 //   win_set_title(w, utf8)            win_state(w) -> WST_* (WST_ACTIVE: the app is active)
+//   set_frame_dark(dark)              asks DWM for dark or light frames around every window (a
+//                                     system caption, Windows 11's border): now and for the
+//                                     windows made later, before they are shown
+//                                     (DWMWA_USE_IMMERSIVE_DARK_MODE; the border's colour stays the
+//                                     system's; nothing where DWM refuses it)
 //   win_cmd(w, WCMD_*)                win_begin_move(w)  win_begin_resize(w, edges)
 //                                     (L7) WCMD_FULLSCREEN: without caption and border over the
 //                                     window's monitor (WS_POPUP; the placement and the styles
@@ -345,6 +351,8 @@ const WM_QUIT: u32 = 0x0012;
 const WM_ERASEBKGND: u32 = 0x0014;
 const WM_SHOWWINDOW: u32 = 0x0018;
 const DWMWA_CLOAK: u32 = 13;
+const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20; // Windows 10 20H1, Windows 11
+const DWMWA_DARK_MODE_OLD: u32 = 19; // the same before Windows 10 20H1
 const WM_GETOBJECT: u32 = 0x003D;
 const WM_ACTIVATEAPP: u32 = 0x001C;
 const WM_SETCURSOR: u32 = 0x0020;
@@ -643,6 +651,8 @@ struct St {
     /// (E3) the drawn cursors made so far: (shape << 16 | size px, HCURSOR); DRAWN_SIZES sizes
     /// per shape (the windows' dpis), kept for the process
     drawn: [Cell<(u32, isize)>; DRAWN_SLOTS],
+    /// set_frame_dark: the windows ask DWM for dark frames
+    frame_dark: Cell<bool>,
 }
 
 const DRAWN_SIZES: usize = 4;
@@ -673,6 +683,7 @@ static S: UiOnly<St> = UiOnly::new(St {
     uni_ok: Cell::new(false),
     hinst: Cell::new(0),
     drawn: [const { Cell::new((0, 0)) }; DRAWN_SLOTS],
+    frame_dark: Cell::new(false),
 });
 
 fn st() -> &'static St {
@@ -933,12 +944,19 @@ pub fn win_create(title: &str, w_dip: i32, h_dip: i32, flags: u32, owner: i32, x
         (ex | WS_EX_ACCEPTFILES, st_)
     };
     let wt = wide_cap(title, TITLE_MAX);
-    let xy0 = if top { CW_USEDEFAULT } else { 0 };
+    // (tests) jfgui_TEST_MONITOR: a top-level window without a place of its own opens on that
+    // monitor (made there, so it has that monitor's dpi from the start), not on the primary one
+    let test_at = if top && x == PW_DEFAULT { crate::screen::test_monitor().map(|m| (m.work[0], m.work[1])) } else { None };
+    let (x0, y0) = match test_at {
+        Some(p) => p,
+        None if top => (CW_USEDEFAULT, CW_USEDEFAULT),
+        None => (0, 0),
+    };
     s.creating.set(idx as i32 + 1);
     // SAFETY: a registered class, NUL-terminated strings that outlive the call; lpParam =
     // index + 1 (WM_NCCREATE stores it in GWLP_USERDATA).
     let hwnd = unsafe {
-        CreateWindowExW(ex, W_CLASS.as_ptr(), wt.as_ptr(), style, xy0, xy0, 640, 480, parent, 0, hinst(), idx + 1)
+        CreateWindowExW(ex, W_CLASS.as_ptr(), wt.as_ptr(), style, x0, y0, 640, 480, parent, 0, hinst(), idx + 1)
     };
     s.creating.set(0);
     if hwnd == 0 {
@@ -948,6 +966,9 @@ pub fn win_create(title: &str, w_dip: i32, h_dip: i32, flags: u32, owner: i32, x
     }
     r.hwnd.set(hwnd);
     r.dpi.set(win_query_dpi(hwnd));
+    if s.frame_dark.get() {
+        frame_dark_apply(hwnd, true); // hidden still: the first frame DWM draws is dark
+    }
     touch::feedback_off(hwnd);
     if idx == 0 {
         super::thread::wake_window(hwnd); // plat::wake posts to the main window (g_hwnd)
@@ -963,7 +984,11 @@ pub fn win_create(title: &str, w_dip: i32, h_dip: i32, flags: u32, owner: i32, x
     let (cw, ch) = (dip(w_dip, dpi), dip(h_dip, dpi));
     // position
     let (mut px, mut py) = (x, y);
-    if x == PW_DEFAULT && !top {
+    if let Some((tx, ty)) = test_at {
+        // the client 48 dip inside the work area: the caption stays on that monitor
+        px = tx + dip(48, dpi);
+        py = ty + dip(48, dpi);
+    } else if x == PW_DEFAULT && !top {
         // owned: owner client origin + 32 px
         let mut p = Point::default();
         // SAFETY: the owner's window and a valid POINT.
@@ -1924,7 +1949,11 @@ pub(crate) fn win_key_label(sc: u32) -> Option<String> {
     // SAFETY: no memory arguments.
     let vk = unsafe { MapVirtualKeyExW(sc, 3, hkl) };
     let numpad = matches!(crate::key_code_set1(sc), 0x54..=0x63 | crate::KC_NUMPAD_EQUAL | crate::KC_NUMPAD_COMMA);
-    if vk != 0 && !numpad {
+    // (ToUnicodeEx leaves the keyboard state alone only from Windows 10 1607 on (wFlags 4, as layout_char):
+    // before, a dead key's label went into the state and changed the next letter typed ("ê"); there the
+    // key's name below)
+    win_dyn_init();
+    if vk != 0 && !numpad && st().uni_ok.get() {
         let ks = [0u8; 256];
         let (c, _) = to_unicode(vk, sc & 0xFF, hkl, &ks);
         if let Some(s) = crate::keycode::label_of(c) {
@@ -2067,6 +2096,23 @@ fn wait_os(deadline_us: u64) -> u32 {
             }
             ((deadline_us - now + 999) / 1000).min(INFINITE as u64 - 1) as u32
         };
+        // (frameclock.rs) precise_wait: a timer of high resolution ends the wait instead of the system's clock
+        let timer = if deadline_us != u64::MAX && ms < 1000 && crate::frameclock::precise_wait_on() {
+            crate::frameclock::timer_until(deadline_us.saturating_sub(crate::time_us()))
+        } else {
+            0
+        };
+        if timer != 0 {
+            let h = [if ev != 0 { ev } else { timer }, timer];
+            let n = 1 + (ev != 0) as u32;
+            // SAFETY: n valid handles.
+            let r = unsafe { MsgWaitForMultipleObjectsEx(n, h.as_ptr() as usize, ms + 1, QS_ALLINPUT, MWMO_INPUTAVAILABLE) };
+            if r == 0 && ev != 0 {
+                evq_push(super::thread::wake_consume());
+            }
+            // (the timer, a message, or late: the loop looks again and at the clock)
+            continue;
+        }
         // handles: the plat::wake event, if any
         // SAFETY: ev is a valid handle when n = 1.
         let r = unsafe { MsgWaitForMultipleObjectsEx((ev != 0) as u32, &ev as *const isize as usize, ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE) };
@@ -2386,6 +2432,40 @@ pub fn win_set_title(w: i32, title: &str) {
         let wt = wide_cap(title, TITLE_MAX);
         // SAFETY: our window, a NUL-terminated title.
         unsafe { SetWindowTextW(r.hwnd.get(), wt.as_ptr()) };
+    }
+}
+
+/// asks DWM to draw the frames around the app's windows (the caption of a window with the system
+/// frame, Windows 11's border) in a dark theme's colours (true) or a light one's
+/// (DWMWA_USE_IMMERSIVE_DARK_MODE, 19 before Windows 10 20H1).  It applies to every window now and
+/// to the windows made later before they are shown, so where DWM takes it a window made in a dark
+/// theme is shown with a dark frame from the start.  How the frame looks stays DWM's: the border's
+/// colour is the system's (an accent colour the user chose for title bars and borders wins), and
+/// Windows 10 repaints a visible system caption only at the next activation change.  Where DWM
+/// refuses both attributes (before Windows 10 1809) the frames stay as they are.  The other
+/// systems: nothing (pwin0.rs).
+pub fn set_frame_dark(dark: bool) {
+    let s = st();
+    if s.frame_dark.replace(dark) == dark {
+        return;
+    }
+    for r in &s.ww {
+        let h = r.hwnd.get();
+        if h != 0 {
+            frame_dark_apply(h, dark);
+        }
+    }
+}
+
+/// DWMWA_USE_IMMERSIVE_DARK_MODE of a window (Windows 10 before 20H1: attribute 19); an older
+/// Windows refuses both, which leaves the frame as it was
+fn frame_dark_apply(h: isize, dark: bool) {
+    let v = dark as u32;
+    // SAFETY: our window; a BOOL that lives through the calls.
+    unsafe {
+        if DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &v, 4) != 0 {
+            DwmSetWindowAttribute(h, DWMWA_DARK_MODE_OLD, &v, 4);
+        }
     }
 }
 

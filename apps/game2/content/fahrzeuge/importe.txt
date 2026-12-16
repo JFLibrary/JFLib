@@ -1,0 +1,5 @@
+# Die Fahrzeuge bauen auf der Stilprobe auf: die Bauteile, Materialien, der Wagen und die Figur (haus_teile.jfs, material.jfs,
+# auto_bau.jfs, figur_bau.jfs), unverändert importiert (modeltool, run.rs: SHARED_FILE).
+../stilprobe
+# Der Fahrer am Steuer nimmt seine Pose aus ../spiel/fahrer.jfs (dieselbe wie die Figur im Wagen des Onkels).
+../spiel

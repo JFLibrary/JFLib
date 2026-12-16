@@ -1,0 +1,118 @@
+# number_box_f and slider_f with a minimum that is no multiple of the step (tool window "Raster",
+# test hook 9107): the values are the minimum and the multiples of the step, so a typed 120 stays
+# 120 (it was 121 with a minimum of 1 and steps of 10, 10 was 10,01 with a minimum of 0,01)
+size 1000 900
+theme light
+cmd 9107
+expect window 7790 open
+window 7790
+# ---- property row, 1 .. 604 by 10: slider #7791 and number box share the value
+expect #7791 value 100
+expect #0x6001E6F1 text "100"
+click #0x6001E6F1
+key ctrl+a
+type "120"
+expect #7791 value 120
+key tab
+expect #0x6001E6F1 text "120"
+expect #7791 value 120
+click #0x6001E6F1
+key ctrl+a
+type "124\n"
+expect #0x6001E6F1 text "120"
+key ctrl+a
+type "125\n"
+expect #0x6001E6F1 text "130"
+# the minimum is a value of its own, the first step from it is 10
+key ctrl+a
+type "0\n"
+expect #0x6001E6F1 text "1"
+key ctrl+a
+type "3\n"
+expect #0x6001E6F1 text "1"
+key ctrl+a
+type "6\n"
+expect #0x6001E6F1 text "10"
+key down
+expect #0x6001E6F1 text "1"
+key up
+expect #0x6001E6F1 text "10"
+key up
+expect #0x6001E6F1 text "20"
+key ctrl+a
+type "1\n"
+key pgup
+expect #0x6001E6F1 text "100"
+key ctrl+a
+type "9999\n"
+expect #0x6001E6F1 text "600"
+# ---- the slider's keys and its ends
+click #7791
+key home
+expect #7791 value 1
+key right
+expect #7791 value 10
+key pgup
+expect #7791 value 110
+key left
+expect #7791 value 100
+key end
+expect #7791 value 600
+# ---- number box alone, 0,01 .. 100 by 0,1: Enter, Tab and the arrows
+expect #7792 text "5,00"
+click #7792
+key ctrl+a
+type "10\n"
+expect #7792 text "10,00"
+key ctrl+a
+type "2,5"
+key tab
+expect #7792 text "2,50"
+click #7792
+key up
+expect #7792 text "2,60"
+key ctrl+a
+type "0\n"
+expect #7792 text "0,01"
+key up
+expect #7792 text "0,10"
+key down
+expect #7792 text "0,01"
+# ---- RG_FREE, 1 .. 600 by 10 with one decimal: a typed number is not snapped, not by the slider
+# either; the keys and dragging the slider use the step
+expect #0x6001E711 text "100,0"
+click #0x6001E711
+key ctrl+a
+type "82"
+expect #7793 value 820
+key tab
+expect #0x6001E711 text "82,0"
+expect #7793 value 820
+click #0x6001E711
+key ctrl+a
+type "82,5\n"
+expect #0x6001E711 text "82,5"
+key up
+expect #0x6001E711 text "92,5"
+key ctrl+a
+type "95,26\n"
+expect #0x6001E711 text "95,3"
+key pgdn
+expect #0x6001E711 text "1,0"
+key up
+expect #0x6001E711 text "10,0"
+key ctrl+a
+type "0\n"
+expect #0x6001E711 text "1,0"
+key ctrl+a
+type "9999\n"
+expect #0x6001E711 text "600,0"
+click #7793
+expect #7793 value 3000
+key right
+expect #7793 value 3100
+key home
+expect #7793 value 10
+key right
+expect #7793 value 100
+expect_nowarn

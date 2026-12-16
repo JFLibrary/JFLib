@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_pages.py (JD22) -- nicht von Hand ändern.
+# Hintergründe und Rahmen (JD22, PG-09, PG-10): die Motive der Galerien Entwurf › Hintergründe und
+# Entwurf › Rahmen und Titel.  Alle Master sind verborgen: die App (src/backgrounds.rs) legt sie auf
+# die Hintergrundseite der Seite; die Seitenleiste und „Weitere Shapes“ zeigen die Schablone nicht.
+# Eigene Motive im NetLab-Stil (make_pages.py), keine Kopien oder Nachahmungen von Visios Motiven.
+stencil: Backgrounds and Borders
+file: backgrounds
+name.de: Hintergründe und Rahmen
+name.en: Backgrounds and borders
+name.es: Fondos y bordes
+name.it: Sfondi e bordi
+name.fr: Arrière-plans et bordures
+category: extras
+masters: bg_tint, bg_header, bg_sidebar, bg_footer, bg_wedge, bg_grid, bg_panel, border_simple, border_bar, border_block, border_corners, border_rules, border_tab, border_footer

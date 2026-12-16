@@ -104,6 +104,8 @@ def capabilities(perms):
         caps.append("internetClient")
     if "net.listen" in keys:
         caps += ["internetClientServer", "privateNetworkClientServer"]
+    if "net.mdns" in keys and "privateNetworkClientServer" not in caps:
+        caps.append("privateNetworkClientServer")         # multicast on the home or work network
     if "audio.output" in keys:
         notes.append("audio.output: keine Fähigkeit nötig (Wiedergabe)")
     if "location" in keys:

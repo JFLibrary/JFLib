@@ -1,0 +1,123 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Thermosäule: drei Thermoelemente (IEC 60617-8, Form mit dickem Minusschenkel) in Reihe, je 3 mm breit
+# und 3,5 mm tief, dazwischen 1 mm Leitung.  Unsicherheit: ein eigenes Symbol der Thermosäule in IEC 60617 nicht gefunden; die
+# Darstellung ist aus dem Thermoelement zusammengesetzt.
+master: Thermopile
+name.de: Thermosäule
+name.en: Thermopile
+name.es: Termopila
+name.it: Termopila
+name.fr: Thermopile
+prompt.de: Thermosäule: mehrere Thermoelemente nach IEC 60617 in Reihe, die Minusschenkel dick.
+prompt.en: Thermopile: several thermocouples to IEC 60617 in series, the negative legs thick.
+prompt.es: Termopila: varios termopares según IEC 60617 en serie, las ramas negativas gruesas.
+prompt.it: Termopila: più termocoppie secondo IEC 60617 in serie, i rami negativi spessi.
+prompt.fr: Thermopile : plusieurs thermocouples selon la CEI 60617 en série, les branches négatives épaisses.
+keywords.de: Thermosäule, Thermokette, Thermoelement, Thermopaar, Strahlungssensor, IEC 60617
+keywords.en: thermopile, thermocouple, series thermocouples, radiation sensor, IEC 60617
+keywords.es: termopila, termopar, termopares en serie, sensor de radiación, IEC 60617
+keywords.it: termopila, termocoppia, termocoppie in serie, sensore di radiazione, IEC 60617
+keywords.fr: thermopile, thermocouple, thermocouples en série, capteur de rayonnement, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.225; Y = Height*0.5
+MoveTo  X = Width*0.775; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.225; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.15
+LineTo  X = Width*0.375; Y = Height*0.5
+LineTo  X = Width*0.425; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.575; Y = Height*0.5
+LineTo  X = Width*0.625; Y = Height*0.5
+LineTo  X = Width*0.7; Y = Height*0.15
+LineTo  X = Width*0.775; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.2839; Y = Height*0.1638
+LineTo  X = Width*0.3589; Y = Height*0.5138
+LineTo  X = Width*0.3911; Y = Height*0.4862
+LineTo  X = Width*0.3161; Y = Height*0.1362
+LineTo  X = Width*0.2839; Y = Height*0.1638
+
+[Geometry]
+MoveTo  X = Width*0.4839; Y = Height*0.1638
+LineTo  X = Width*0.5589; Y = Height*0.5138
+LineTo  X = Width*0.5911; Y = Height*0.4862
+LineTo  X = Width*0.5161; Y = Height*0.1362
+LineTo  X = Width*0.4839; Y = Height*0.1638
+
+[Geometry]
+MoveTo  X = Width*0.6839; Y = Height*0.1638
+LineTo  X = Width*0.7589; Y = Height*0.5138
+LineTo  X = Width*0.7911; Y = Height*0.4862
+LineTo  X = Width*0.7161; Y = Height*0.1362
+LineTo  X = Width*0.6839; Y = Height*0.1638

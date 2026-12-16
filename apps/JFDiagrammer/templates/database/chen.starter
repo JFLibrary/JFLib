@@ -1,0 +1,66 @@
+# Startdiagramm „Beispiel: Chen“: Entitäten, Beziehung und Attribute, verbunden mit Beziehungslinien
+# (Text = Kardinalität).
+starter: chen
+name.de: Beispiel: Chen
+name.en: Sample: Chen
+name.es: Ejemplo: Chen
+name.it: Esempio: Chen
+name.fr: Exemple : Chen
+description.de: Zwei Entitäten mit Beziehung, Kardinalitäten und Attributen in Chen-Notation, zum Abwandeln.
+description.en: Two entities with a relationship, cardinalities and attributes in Chen notation, to adapt.
+description.es: Dos entidades con relación, cardinalidades y atributos en notación de Chen, para adaptar.
+description.it: Due entità con relazione, cardinalità e attributi in notazione di Chen, da adattare.
+description.fr: Deux entités avec relation, cardinalités et attributs en notation de Chen, à adapter.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 148 mm; PinY = 195 mm; PinX.us = 5.5 in; PinY.us = 7.7 in
+        Width = 200 mm; Height = 12 mm; Width.us = 7.4 in; Height.us = 0.45 in
+        Text.de = "Chen-Modell: Bestellungen"; Text.en = "Chen model: orders"; Text.es = "Modelo de Chen: pedidos"
+        Text.it = "Modello di Chen: ordini"; Text.fr = "Modèle de Chen : commandes"
+kun:    Stencil = "db_chen"; Master = "Entity"
+        PinX = 70 mm; PinY = 120 mm; PinX.us = 2.6 in; PinY.us = 4.7 in
+        Text.de = "Kunde"; Text.en = "Customer"; Text.es = "Cliente"
+        Text.it = "Cliente"; Text.fr = "Client"
+rel:    Stencil = "db_chen"; Master = "Relationship"
+        PinX = 150 mm; PinY = 120 mm; PinX.us = 5.55 in; PinY.us = 4.7 in
+        Text.de = "bestellt"; Text.en = "orders"; Text.es = "pide"
+        Text.it = "ordina"; Text.fr = "commande"
+art:    Stencil = "db_chen"; Master = "Entity"
+        PinX = 230 mm; PinY = 120 mm; PinX.us = 8.5 in; PinY.us = 4.7 in
+        Text.de = "Artikel"; Text.en = "Item"; Text.es = "Artículo"
+        Text.it = "Articolo"; Text.fr = "Article"
+k1:     Stencil = "db_chen"; Master = "Primary Key Attribute"
+        PinX = 45 mm; PinY = 75 mm; PinX.us = 1.65 in; PinY.us = 2.95 in
+        Text.de = "Kd-Nr"; Text.en = "CustNo"; Text.es = "NumCli"
+        Text.it = "NumCli"; Text.fr = "NumCli"
+k2:     Stencil = "db_chen"; Master = "Attribute"
+        PinX = 95 mm; PinY = 75 mm; PinX.us = 3.5 in; PinY.us = 2.95 in
+        Text.de = "Name"; Text.en = "Name"; Text.es = "Nombre"
+        Text.it = "Nome"; Text.fr = "Nom"
+a1:     Stencil = "db_chen"; Master = "Primary Key Attribute"
+        PinX = 205 mm; PinY = 75 mm; PinX.us = 7.6 in; PinY.us = 2.95 in
+        Text.de = "Art-Nr"; Text.en = "ItemNo"; Text.es = "NumArt"
+        Text.it = "NumArt"; Text.fr = "NumArt"
+a2:     Stencil = "db_chen"; Master = "Attribute"
+        PinX = 255 mm; PinY = 75 mm; PinX.us = 9.45 in; PinY.us = 2.95 in
+        Text.de = "Preis"; Text.en = "Price"; Text.es = "Precio"
+        Text.it = "Prezzo"; Text.fr = "Prix"
+c1:     Stencil = "db_chen"; Master = "Relationship connector"; From = "kun"; To = "rel"
+        Text.de = "M"; Text.en = "M"; Text.es = "M"
+        Text.it = "M"; Text.fr = "M"
+c2:     Stencil = "db_chen"; Master = "Relationship connector"; From = "rel"; To = "art"
+        Text.de = "N"; Text.en = "N"; Text.es = "N"
+        Text.it = "N"; Text.fr = "N"
+c3:     Stencil = "db_chen"; Master = "Relationship connector"; From = "kun"; To = "k1"
+c4:     Stencil = "db_chen"; Master = "Relationship connector"; From = "kun"; To = "k2"
+c5:     Stencil = "db_chen"; Master = "Relationship connector"; From = "art"; To = "a1"
+c6:     Stencil = "db_chen"; Master = "Relationship connector"; From = "art"; To = "a2"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 245 mm; PinY = 30 mm; Width = 90 mm; Height = 32 mm
+        PinX.us = 9.05 in; PinY.us = 1.2 in; Width.us = 3.4 in; Height.us = 1.3 in
+        Text.de = "Tipp: Ziehen Sie Entitäten, Beziehungen und Attribute aus der Schablone auf die Seite und verbinden Sie sie mit Beziehungslinien. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: Drag entities, relationships and attributes from the stencil onto the page and link them with relationship connectors. You can delete this note."
+        Text.es = "Consejo: arrastre entidades, relaciones y atributos de la colección a la página y únalos con conectores de relación. Puede eliminar esta nota."
+        Text.it = "Suggerimento: trascinare entità, relazioni e attributi dalla raccolta sulla pagina e collegarli con connettori di relazione. È possibile eliminare questa nota."
+        Text.fr = "Conseil : faites glisser des entités, relations et attributs du gabarit sur la page et reliez-les avec des connecteurs de relation. Vous pouvez supprimer cette note."

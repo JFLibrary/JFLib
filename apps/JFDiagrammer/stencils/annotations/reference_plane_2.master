@@ -1,0 +1,88 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Referenzebene 2 (SH-267, DIN 1356-1): Rohbaumaß, gefülltes Dreieck, Spitze oben unter der Bezugslinie (Unterkante);
+# Feld 0 = Prop.Level wie bei der Höhenkote.
+master: Reference plane 2
+name.de: Referenzebene 2
+name.en: Reference plane 2
+name.es: Plano de referencia 2
+name.it: Piano di riferimento 2
+name.fr: Plan de référence 2
+prompt.de: Höhenangabe Rohbau (Unterkante) nach DIN 1356: gefülltes Dreieck unter der Bezugslinie, die Höhe aus den Shape-Daten.
+prompt.en: Structural level (bottom edge) after DIN 1356: filled triangle under the reference line, the height from the shape data.
+prompt.es: Cota de obra bruta (canto inferior) según DIN 1356: triángulo relleno bajo la línea de referencia, la altura de los datos de la forma.
+prompt.it: Quota al rustico (bordo inferiore) secondo DIN 1356: triangolo pieno sotto la linea di riferimento, l'altezza dai dati della forma.
+prompt.fr: Cote de gros œuvre (arête inférieure) selon DIN 1356 : triangle plein sous la ligne de référence, la hauteur depuis les données de la forme.
+keywords.de: Referenzebene, Referenzebene 2, Rohbau, Unterkante, Höhenbezug, Kote, Höhe, DIN 1356
+keywords.en: reference plane, structural, bottom edge, level, elevation, height
+keywords.es: plano de referencia, obra bruta, canto inferior, cota, nivel, altura
+keywords.it: piano di riferimento, rustico, bordo inferiore, quota, livello, altezza
+keywords.fr: plan de référence, gros œuvre, arête inférieure, cote, niveau, hauteur
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 24 mm
+Width.us = 0.96 in
+Height = 9 mm
+Height.us = 0.36 in
+FillForegnd = LineColor
+QuickStyleFillMatrix = 100
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+TxtPinX = Height*0.64
+TxtWidth = MAX(Width-Height*0.64,TEXTWIDTH(TheText)+2 mm)
+TxtHeight = Height*0.5
+TxtLocPinX = 0 mm
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+TxtPinY = Height*0.45
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Property]
+Level: Type = 2
+       Label.de = "Höhe"
+       Label.en = "Height"
+       Label.es = "Altura"
+       Label.it = "Altezza"
+       Label.fr = "Hauteur"
+       Prompt.de = "Höhe über der Bezugshöhe in m"
+       Prompt.en = "Height above the datum in m"
+       Prompt.es = "Altura sobre la referencia en m"
+       Prompt.it = "Altezza sopra il riferimento in m"
+       Prompt.fr = "Hauteur au-dessus de la référence en m"
+       Format = "0.00"
+       Value = 0
+
+[Field]
+Row  Value = Prop.Level; Format = """+""0.00;""-""0.00;""±""0.00"; Type = 2
+
+# Bezugslinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+
+# Dreieck, gefüllt (Rohbau)
+[Geometry]
+MoveTo  X = Height*0.32; Y = Height
+LineTo  X = Height*0.32-Height*0.32; Y = Height-Height*0.5
+LineTo  X = Height*0.32+Height*0.32; Y = Height-Height*0.5
+LineTo  X = Height*0.32; Y = Height

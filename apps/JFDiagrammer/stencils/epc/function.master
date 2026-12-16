@@ -1,0 +1,63 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Funktion der EPK (SH-036): ein Rechteck mit runden Ecken (Radius 3 mm, Teil der Notation), 36 x
+# 20 mm, in Petrol (Variantenfarbe 2).
+master: Function
+name.de: Funktion
+name.en: Function
+name.es: Función
+name.it: Funzione
+name.fr: Fonction
+prompt.de: Eine Tätigkeit, die Ereignisse verbindet.
+prompt.en: An activity between events.
+prompt.es: Una actividad entre eventos.
+prompt.it: Un'attività tra eventi.
+prompt.fr: Une activité entre des événements.
+keywords.de: Funktion, Tätigkeit, Aufgabe, EPK, Prozesskette
+keywords.en: function, activity, task, EPC, process chain
+keywords.es: función, actividad, tarea, EPC, cadena de procesos
+keywords.it: funzione, attività, compito, EPC, catena di processo
+keywords.fr: fonction, activité, tâche, CPE, chaîne de processus
+text.de: Funktion
+text.en: Function
+text.es: Función
+text.it: Funzione
+text.fr: Fonction
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.8 in
+TxtWidth = Width*0.86
+TxtHeight = Height*0.86
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+ObjType = 1
+ShapeSplit = 1
+
+[User]
+msvShapeCategories:  Value = "EPC;Function"
+U:  Value = 1 mm
+    Value.us = 0.04 in
+
+# das Rechteck mit runden Ecken
+[Geometry]
+MoveTo  X = User.U*3; Y = 0
+LineTo  X = Width-User.U*3; Y = 0
+ArcTo   X = Width; Y = User.U*3; A = User.U*0.8787
+LineTo  X = Width; Y = Height-User.U*3
+ArcTo   X = Width-User.U*3; Y = Height; A = User.U*0.8787
+LineTo  X = User.U*3; Y = Height
+ArcTo   X = 0; Y = Height-User.U*3; A = User.U*0.8787
+LineTo  X = 0; Y = User.U*3
+ArcTo   X = User.U*3; Y = 0; A = User.U*0.8787
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

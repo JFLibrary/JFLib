@@ -1,0 +1,71 @@
+# Abgeleitetes Attribut (Chen): eine gestrichelte Ellipse (LinePattern 2, die Bedeutung: der Wert wird
+# aus anderen berechnet).  Eine Gruppe (JD26-Teile): die Ellipse mit Fläche und Text ist das
+# Master-Shape (ohne eigene Linie), der gestrichelte Rand das Teil „Outline“ mit der Linie der
+# Verbinder-Liste (in Kontrast weiß wie die Trennlinien der Listen); als Linie der Ellipse selbst
+# verschwände er in Designs ohne Shape-Linien, und das Attribut sähe aus wie ein gewöhnliches.
+# 35 x 15 mm wie das Attribut.
+master: Derived Attribute
+name.de: Abgeleitetes Attribut
+name.en: Derived attribute
+name.es: Atributo derivado
+name.it: Attributo derivato
+name.fr: Attribut dérivé
+prompt.de: Abgeleitetes Attribut: eine gestrichelte Ellipse; der Wert wird aus anderen Attributen berechnet.
+prompt.en: Derived attribute: a dashed ellipse; the value is calculated from other attributes.
+prompt.es: Atributo derivado: una elipse discontinua; el valor se calcula a partir de otros atributos.
+prompt.it: Attributo derivato: un'ellisse tratteggiata; il valore è calcolato da altri attributi.
+prompt.fr: Attribut dérivé : une ellipse en tirets ; la valeur est calculée à partir d'autres attributs.
+keywords.de: abgeleitetes Attribut, berechnet, gestrichelt, Ellipse, Chen, Datenbank
+keywords.en: derived attribute, calculated, dashed, ellipse, Chen, database
+keywords.es: atributo derivado, calculado, discontinua, elipse, Chen, base de datos
+keywords.it: attributo derivato, calcolato, tratteggiata, ellisse, Chen, database
+keywords.fr: attribut dérivé, calculé, tirets, ellipse, Chen, base de données
+text.de: Abgeleitetes Attribut
+text.en: Derived attribute
+text.es: Atributo derivado
+text.it: Attributo derivato
+text.fr: Attribut dérivé
+
+[Shape]
+Width = 35 mm
+Height = 15 mm
+Width.us = 1.5 in
+Height.us = 0.625 in
+ObjType = 1
+# die eigene Fläche hinter den Teilen (Visios Vorgabe 2 legt sie davor und verdeckte die Linie)
+DisplayMode = 1
+
+[User]
+msvShapeCategories:  Value = "Database;Chen"
+
+# die Fläche (der Rand ist das Teil Outline)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Outline]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+LinePattern = 2
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+# der gestrichelte Rand
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height

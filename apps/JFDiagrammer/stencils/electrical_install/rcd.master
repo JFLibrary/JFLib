@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Fehlerstromschutzschalter (SH-E03): wie der Leitungsschutzschalter, dazu der Summenstromwandler (Ellipse um
+# den unteren Leiter) und die gestrichelte Wirkverbindung zum Schaltstück.
+master: Residual current device
+name.de: Fehlerstromschutzschalter
+name.en: Residual current device
+name.es: Interruptor diferencial
+name.it: Interruttore differenziale
+name.fr: Interrupteur différentiel
+prompt.de: Fehlerstromschutzschalter (FI, RCD) als einpoliges Schaltzeichen: Schalter mit Summenstromwandler.
+prompt.en: Residual current device (RCD) as a single-line symbol: a switch with a summation current transformer.
+prompt.es: Interruptor diferencial como símbolo unifilar: interruptor con transformador toroidal.
+prompt.it: Interruttore differenziale come simbolo unifilare: interruttore con trasformatore toroidale.
+prompt.fr: Interrupteur différentiel en symbole unifilaire : interrupteur avec tore de détection.
+keywords.de: Fehlerstromschutzschalter, FI-Schalter, RCD, FI, Personenschutz, Elektro, Verteilung, Installation
+keywords.en: residual current device, RCD, RCCB, earth leakage, electrical, distribution, installation
+keywords.es: diferencial, interruptor diferencial, eléctrico, distribución, instalación
+keywords.it: differenziale, salvavita, elettrico, distribuzione, impianto
+keywords.fr: différentiel, interrupteur différentiel, DDR, électrique, distribution, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+# Leiter unten und oben
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height
+
+# Schaltstück (offen)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.85; Y = Height*0.68
+
+# Kreuz am festen Kontakt: Leistungsschalter
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.38; Y = Height*0.64
+LineTo  X = Width*0.62; Y = Height*0.76
+MoveTo  X = Width*0.38; Y = Height*0.76
+LineTo  X = Width*0.62; Y = Height*0.64
+
+# Summenstromwandler
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.15; A = Width*0.5+Width*0.25; B = Height*0.15; C = Width*0.5; D = Height*0.15+Height*0.05
+
+# Wirkverbindung (gestrichelt)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = Height*0.2
+LineTo  X = Width*0.75; Y = Height*0.28
+MoveTo  X = Width*0.75; Y = Height*0.34
+LineTo  X = Width*0.75; Y = Height*0.42
+MoveTo  X = Width*0.75; Y = Height*0.48
+LineTo  X = Width*0.75; Y = Height*0.56

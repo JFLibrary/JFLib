@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Aufgabe (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (task.svg)
+master: Task
+name.de: Aufgabe
+name.en: Task
+name.es: Tarea
+name.it: Attività
+name.fr: Tâche
+prompt.de: Eine Aufgabe, die zu erledigen ist.
+prompt.en: A task that has to be done.
+prompt.es: Una tarea que hay que hacer.
+prompt.it: Un'attività da svolgere.
+prompt.fr: Une tâche à accomplir.
+keywords.de: Aufgabe, Checkliste, erledigen, To-do, abhaken
+keywords.en: task, checklist, to-do, done, tick
+keywords.es: tarea, lista de control, pendiente, hacer, marcar
+keywords.it: attività, compito, lista di controllo, da fare, spuntare
+keywords.fr: tâche, liste de contrôle, à faire, cocher
+text.de: Aufgabe
+text.en: Task
+text.es: Tarea
+text.it: Attività
+text.fr: Tâche
+line_style: Connector
+svg: task.svg
+include: ../workflow_common/icon.inc

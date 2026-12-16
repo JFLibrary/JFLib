@@ -1,0 +1,837 @@
+// cellbake -- (GAME2 wave 3a, docs/GAME2.md "Welle 3a") a built scene cut into the cells of a streamed world: the files
+// lib/game's Streamer loads and game_render3d's CellScene draws (docs/GAMECORE.md "Zellen und Nachladen")
+//
+//   modeltool SCENE.jfs --zellen OUT [--param N=W ...] [--zelle M] [--tex N] [--bc7 schnell|normal|gruendlich|aus]
+//        run the scene script, write its glTF in memory (export_rich.rs: the generated textures at N texels, 1024 unless
+//        set), cut it into cells of M metres (128 unless set) and write OUT/world.pack, OUT/cells/X_Z.cell and
+//        OUT/tex/NAME.ktx2; the textures BC7 (img_dds at the level given, normal unless set) or RGBA8 (aus)
+//   modeltool --zellen OUT --gelaende [--region X0,Z0,X1,Z1] [--zelle M]
+//        the test landscape of wave 1c (lib/geom, seed 3, 3 x 3 km at 1 m): the collision of each cell of the region (cell
+//        ids, both ends included; 4 x 4 cells around the town unless set); its picture is render3d's clipmap, not cells
+//   modeltool --zellen OUT --zeigen DIR [...]   a baked world streamed into render3d: pictures, measurements (cellshow.rs)
+//   modeltool --zellen OUT --stufen-messen [...]   a baked world's levels of detail against their meshes (stufenmass.rs)
+//   (GAME2 round after wave 4) the cells in version 2 of the format (cellfile's compact cells: quantized meshes, compressed
+//   sections, the colliders' trees) unless --zellformat 1; --normalen 8 (16 unless set), --lz4 or --zstd N (Zstandard 3 unless
+//   set).  --anhaengen: into the world already in OUT (its pack read, the new cells added or put in place of the same ids,
+//   the materials and textures that are already there by their content taken, the others added; the files already there
+//   stay): several runs of a scene in parts (the town, block by block) make one world.  --nur-zellen X0,Z0,X1,Z1: only these
+//   cells are written (a block of the town also builds the ground of its neighbours' first metres, which those cells' own
+//   runs build whole).  The script's printed lines go to the console (the "Anker ..." lines of the town).
+//   (GAME2 before wave 5, S22: the whole town as one world) --eine-zelle X,Z: every primitive of the run goes into that cell,
+//   wherever its centre lies (a cell's run builds what the cell owns: a house by the middle of its front, its courtyard up
+//   to 25 m behind it reaches into the next cell; cut by centres, those parts were lost, as no other run builds them).
+//   --umgebung DATEI.jfs: a second script with the same parameters whose triangles count for the collision's active edges
+//   only and are not written (the neighbours' ground and rails: an edge on a cell's border stays flat, as in one mesh).
+//   Appending, the world's textures are found by their source too (quellen.txt beside the pack: per texture the hash of its
+//   levels and options and of its file): a texture whose source the world has is not encoded again.
+//
+// What goes where: every primitive of the scene's glTF except the skinned ones (figures are entities of the game, not
+// the world's) is an instance in the cell of its bounding box's centre, never cut (a house stays whole in one cell).  A
+// mesh only one instance uses is written in its cell's frame (positions relative to the cell's corner, f32: the same
+// precision everywhere in the world), a mesh several use once per cell in its own frame with each instance's placement.
+// The collision of a cell is one triangle mesh of its instances' triangles, welded, with the active edges computed over
+// the whole scene at once (physics::active_edge_flags in the scene's frame: an edge two cells share stays flat, as in one
+// mesh).  Materials are the glTF's as render3d::gltf::upload makes them; textures per image and colour space (base colour
+// and emissive sRGB, the others linear), resampled and mip-mapped as render3d::mip_chain does (the levels add_texture
+// would upload), then BC7 or RGBA8 in a KTX2 file.  Everything is in a fixed order: the same scene gives the same bytes.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use game::cellfile::{CellCollider, CellData, CellMesh, ColliderShape, CompactOptions, Pack, PackCell, name_ok, texture_path};
+use game::cells::{CellId, Grid};
+use render3d::ktx2::Ktx2;
+use render3d::{TexelFormat, TextureData};
+
+use crate::out;
+// ((S33) the bake itself, without the renderer and the encoder of the textures)
+pub use crate::zellkern::{BakeOptions, BakeReport, Baked, Base, LEVEL_FY, MERGE_VERTICES, Merge, SOURCES_FILE, Sources, bake_doc_from, cell_lods, near_threshold};
+pub use crate::texkern::DocTextures;
+use crate::zellkern::{apply, flatten_t_junctions, in_grid_plane, options, summary};
+
+const _: () = assert!(crate::zellkern::BC7_NORMAL == img_dds::BCQ_NORMAL);
+
+/// (GAME2 before wave 5) bake_doc_into with a context: triangles (positions in the scene's frame, indices) that count for the
+/// collision's active edges and are not written (the neighbours' ground of a cell baked on its own: modeltool --umgebung)
+pub fn bake_doc_with(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)], o: &BakeOptions, base: Option<Base>) -> Result<Baked, String> {
+    bake_doc_from(doc, context, o, base, &mut DocTextures::new(o.bc7))
+}
+
+/// a glTF document's scene as a baked world (see the module header)
+pub fn bake_doc(doc: &gltf::Document, o: &BakeOptions) -> Result<Baked, String> {
+    bake_doc_into(doc, o, None)
+}
+
+/// a glTF document's scene as a baked world, or (GAME2 round after wave 4) its cells added to the world `base`
+pub fn bake_doc_into(doc: &gltf::Document, o: &BakeOptions, base: Option<Base>) -> Result<Baked, String> {
+    bake_doc_with(doc, &[], o, base)
+}
+
+/// the test landscape of wave 1c (seed 3, 3 x 3 km at 1 m)
+pub fn test_landscape() -> Result<geom::height::Heightfield, String> {
+    geom::height::Landscape::new(3).generate().map_err(|e| format!("die Landschaft: {}", e.message()))
+}
+
+/// a heightfield's collision in cells (see the module header): region = cell ids x0, z0, x1, z1 (both included)
+pub fn bake_terrain(hf: &geom::height::Heightfield, region: [i32; 4], cell: f64) -> Result<Baked, String> {
+    bake_terrain_as(hf, region, cell, None)
+}
+
+/// (GAME2 round after wave 4) bake_terrain in a version: None 1, else 2 with these options
+pub fn bake_terrain_as(hf: &geom::height::Heightfield, region: [i32; 4], cell: f64, compact: Option<CompactOptions>) -> Result<Baked, String> {
+    let t0 = plat::time_us();
+    let grid = Grid::new(cell).ok_or("die Größe der Zellen")?;
+    let sp = hf.spacing();
+    let per = (cell / sp) as usize;
+    if per == 0 || (per as f64) * sp != cell {
+        return Err(String::from("die Größe der Zellen ist kein Vielfaches des Abstands der Höhen"));
+    }
+    // the region's samples in one surface (its flags), then each cell's rows and columns of it
+    let [x0, z0, x1, z1] = region;
+    let (ox, oz) = (hf.origin()[0], hf.origin()[1]);
+    let to_i = |c: i32, o: f64| -> Option<usize> {
+        let v = (c as f64 * cell - o) / sp;
+        (v >= 0.0 && v == (v as usize) as f64).then_some(v as usize)
+    };
+    let (Some(i0), Some(j0)) = (to_i(x0, ox), to_i(z0, oz)) else { return Err(String::from("die Region liegt nicht in der Landschaft")) };
+    let (w, h) = (((x1 - x0 + 1) as usize) * per, ((z1 - z0 + 1) as usize) * per);
+    let whole = hf.mesh(i0, j0, i0 + w, j0 + h).map_err(|e| format!("die Region: {}", e.message()))?;
+    let wp: Vec<[f32; 3]> = whole.positions.iter().map(|p| [p.x as f32, p.y as f32, p.z as f32]).collect();
+    let flags = physics::active_edge_flags(&wp, &whole.indices, physics::ACTIVE_EDGE_COS).map_err(|e| format!("{e:?}"))?;
+    let mut pack = Pack::new(cell);
+    let mut cells = Vec::new();
+    let mut report = BakeReport::default();
+    for cx in x0..=x1 {
+        for cz in z0..=z1 {
+            let id = CellId::new(cx, cz);
+            let o3 = grid.origin(id).to_array();
+            let (ci, cj) = (((cx - x0) as usize) * per, ((cz - z0) as usize) * per);
+            let m = hf.mesh(i0 + ci, j0 + cj, i0 + ci + per, j0 + cj + per).map_err(|e| String::from(e.message()))?;
+            let positions: Vec<[f32; 3]> = m.positions.iter().map(|p| [(p.x - o3[0]) as f32, p.y as f32, (p.z - o3[2]) as f32]).collect();
+            let mut f = Vec::with_capacity(per * per * 2);
+            for j in 0..per {
+                for i in 0..per {
+                    let t = 2 * ((cj + j) * w + ci + i);
+                    f.push(flags[t]);
+                    f.push(flags[t + 1]);
+                }
+            }
+            let mut data = CellData::new(id, cell);
+            report.collision_triangles += (m.indices.len() / 3) as u64;
+            data.colliders.push(CellCollider { pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], layers: 1, shape: ColliderShape::Mesh { positions, indices: m.indices, flags: f } });
+            let bytes = match &compact {
+                Some(c) => data.encode_compact(c),
+                None => data.encode(),
+            };
+            pack.cells.push(PackCell { id, bytes: bytes.len() as u64, counts: data.counts(), bounds: data.bounds() });
+            cells.push((id, bytes));
+        }
+    }
+    pack.cells.sort_by_key(|c| c.id);
+    cells.sort_by_key(|c| c.0);
+    report.total_us = plat::time_us() - t0;
+    Ok(Baked { pack, cells, lods: Vec::new(), textures: Vec::new(), report, appended: None, sources: Sources::default() })
+}
+
+/// the style sample's scene (built in) as a glTF document, with textures of `tex` texels
+pub fn stilprobe_doc(tex: usize) -> Result<gltf::Document, String> {
+    let Some(&(name, src)) = crate::stilprobe::ASSETS.iter().find(|a| a.0 == "strassenecke.jfs") else { return Err(String::from("keine Stilprobe")) };
+    let mut loader = crate::stilprobe::loader;
+    script_doc(name, src, &[], &mut loader, tex)
+}
+
+/// a scene script run and written as a glTF document (export_rich: its textures at `tex` texels)
+pub fn script_doc(file: &str, src: &str, params: &[(String, String)], loader: &mut dyn FnMut(&str) -> Result<String, String>, tex: usize) -> Result<gltf::Document, String> {
+    script_doc_out(file, src, params, loader, tex).map(|x| x.0)
+}
+
+/// (GAME2 round after wave 4) script_doc and what the script printed
+pub fn script_doc_out(file: &str, src: &str, params: &[(String, String)], loader: &mut dyn FnMut(&str) -> Result<String, String>, tex: usize) -> Result<(gltf::Document, String), String> {
+    let run = crate::run::run_script(file, src, params, loader);
+    if !run.ok() {
+        let p = run.problems.first().map(|p| format!("{}:{}: {}", p.file, p.line, p.message)).unwrap_or_default();
+        return Err(format!("das Skript: {p}"));
+    }
+    let mut cache = crate::texgen::TexCache::new();
+    let glb = if crate::export_rich::needed(&run.model) { crate::export_rich::glb(&run.model, &mut cache, tex)? } else { crate::export::glb(&run.model)? };
+    let doc = gltf::load(&glb, &mut |_| None, &gltf::Limits::DEFAULT).map_err(|e| format!("das glTF: {e:?}"))?;
+    Ok((doc, run.output))
+}
+
+/// (--bc7-messen) the three levels of img_dds's BC7 encoder on every `step`-th texture of the scene: the time to encode its
+/// levels and the error of level 0 against its RGBA8 texels (root mean square and the largest, in code values)
+fn measure_bc7(doc: &gltf::Document, step: usize) -> String {
+    let mut images: Vec<(usize, bool)> = Vec::new();
+    for m in &doc.materials {
+        for (t, srgb) in [(&m.base_color_texture, true), (&m.metallic_roughness_texture, false), (&m.normal_texture, false)] {
+            if let Some(i) = t.as_ref().and_then(|t| doc.textures.get(t.texture)).and_then(|t| t.image) {
+                if doc.images.get(i).is_some_and(|im| im.width > 0) && !images.contains(&(i, srgb)) {
+                    images.push((i, srgb));
+                }
+            }
+        }
+    }
+    let picked: Vec<(usize, bool)> = images.iter().copied().step_by(step.max(1)).collect();
+    let mut t = format!("BC7 auf {} von {} Texturen (jede {}.):\n", picked.len(), images.len(), step.max(1));
+    for (name, q) in [("schnell", img_dds::BCQ_FAST), ("normal", img_dds::BCQ_NORMAL), ("gruendlich", img_dds::BCQ_SLOW)] {
+        let (mut us, mut rms_sum, mut rms_worst, mut most) = (0u64, 0.0f64, 0.0f64, 0u8);
+        for &(i, srgb) in &picked {
+            let im = &doc.images[i];
+            let levels = render3d::mip_chain(&TextureData { width: im.width, height: im.height, rgba: &im.rgba, srgb, nearest: false });
+            let size = 1u32 << (levels.len() as u32 - 1);
+            let t0 = plat::time_us();
+            let blocks: Vec<Vec<u8>> = levels.iter().enumerate().filter_map(|(k, l)| render3d::rgba_to_bc7(l, (size >> k).max(1), q)).collect();
+            us += plat::time_us() - t0;
+            let dec = blocks.first().and_then(|b| render3d::bc7_to_rgba(b, size)).unwrap_or_default();
+            let (mut se, mut n) = (0.0f64, 0.0f64);
+            for (a, b) in dec.iter().zip(&levels[0]) {
+                let d = a.abs_diff(*b);
+                most = most.max(d);
+                se += (d as f64) * (d as f64);
+                n += 1.0;
+            }
+            let rms = if n > 0.0 { geom::math::sqrt(se / n) } else { 0.0 };
+            rms_sum += rms;
+            rms_worst = rms_worst.max(rms);
+        }
+        let k = picked.len().max(1) as f64;
+        t.push_str(&format!(
+            "  {name:<10} {:>7.3} s je Textur mit Stufen, für alle {} {:>6.1} s; Fehler (RMS) im Mittel {:.2}, die schlechteste {:.2}, größter {most}\n",
+            us as f64 / 1e6 / k,
+            images.len(),
+            us as f64 / 1e6 / k * images.len() as f64,
+            rms_sum / k,
+            rms_worst
+        ));
+    }
+    t
+}
+
+fn arg<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
+    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).map(|s| s.as_str())
+}
+
+/// modeltool ... --zellen OUT ...: 0 written, 1 the script failed, 2 usage or a file not written
+pub fn run(dir: &str, args: &[String]) -> i32 {
+    if let Some(show) = arg(args, "--zeigen") {
+        return crate::cellshow::run(dir, show, args);
+    }
+    // ((GAME2 before wave 5, S33) a world put together from cells baked apart)
+    if args.iter().any(|a| a == "--fuegen") {
+        return crate::weltbau::command(dir, args);
+    }
+    // ((GAME2 before wave 5, S32) a baked world's levels measured against their meshes)
+    if args.iter().any(|a| a == "--stufen-messen") {
+        return crate::stufenmass::run(dir, args);
+    }
+    if let Some(ziel) = arg(args, "--stufen-neu") {
+        return crate::stufenmass::neu(dir, ziel, args);
+    }
+    let mut o = match options(args) {
+        Ok(o) => o,
+        Err(e) => {
+            out(&format!("modeltool: {e}\n"));
+            return 2;
+        }
+    };
+    let (cell, compact) = (o.cell, o.compact);
+    let append = args.iter().any(|a| a == "--anhaengen");
+    let dir_t = String::from(dir.trim_end_matches(['/', '\\']));
+    let mut read_tex = |n: &str| plat::read_file(&format!("{dir_t}/{}", texture_path(n)));
+    let sources = plat::read_file(&format!("{dir_t}/{SOURCES_FILE}")).map(|b| Sources::decode(&b)).unwrap_or_default();
+    let base = if append {
+        match plat::read_file(&format!("{dir_t}/world.pack")).map(|b| Pack::decode(&b)) {
+            Some(Ok(p)) => Some(Base { pack: p, texture: &mut read_tex, sources }),
+            Some(Err(e)) => {
+                out(&format!("modeltool: {dir_t}/world.pack: {e}\n"));
+                return 2;
+            }
+            None => None,
+        }
+    } else {
+        None
+    };
+    let baked = if args.iter().any(|a| a == "--gelaende") {
+        let region = match arg(args, "--region") {
+            Some(r) => {
+                let v: Vec<i32> = r.split(',').filter_map(|x| x.trim().parse::<i32>().ok()).collect();
+                if v.len() != 4 || v[0] > v[2] || v[1] > v[3] {
+                    out("modeltool: --region X0,Z0,X1,Z1 (Zellen, beide Enden eingeschlossen)\n");
+                    return 2;
+                }
+                [v[0], v[1], v[2], v[3]]
+            }
+            None => {
+                // 4 x 4 cells around the town of the test landscape (seed 3)
+                let (t, _) = geom::height::Landscape::new(3).town();
+                let (cx, cz) = ((t[0] / cell) as i32, (t[1] / cell) as i32);
+                [cx - 2, cz - 2, cx + 1, cz + 1]
+            }
+        };
+        let t0 = plat::time_us();
+        match test_landscape() {
+            Ok(hf) => {
+                out(&format!("die Testlandschaft in {:.1} s\n", (plat::time_us() - t0) as f64 / 1e6));
+                bake_terrain_as(&hf, region, cell, compact)
+            }
+            Err(e) => Err(e),
+        }
+    } else {
+        // the scene script: the first argument that is not an option or an option's value
+        let mut file = None;
+        let mut params: Vec<(String, String)> = Vec::new();
+        let mut i = 0;
+        while i < args.len() {
+            let a = &args[i];
+            if a == "--param" || a == "-p" {
+                if let Some((k, v)) = args.get(i + 1).and_then(|kv| kv.split_once('=')) {
+                    params.retain(|(n, _)| n != k);
+                    params.push((String::from(k), String::from(v)));
+                }
+                i += 2;
+                continue;
+            }
+            if matches!(a.as_str(), "--zellen" | "--zelle" | "--tex" | "--bc7" | "--region" | "--bc7-messen" | "--zellformat" | "--normalen" | "--zstd" | "--nur-zellen" | "--eine-zelle" | "--umgebung" | "--zusammen" | "--einzeln") {
+                i += 2;
+                continue;
+            }
+            if !a.starts_with("--") && file.is_none() {
+                file = Some(a.replace('\\', "/"));
+            }
+            i += 1;
+        }
+        let Some(file) = file else {
+            out("Aufruf: modeltool SZENE.jfs --zellen ORDNER [--zelle M] [--tex N] [--bc7 schnell|normal|gruendlich|aus] | modeltool --zellen ORDNER --gelaende [--region X0,Z0,X1,Z1]\n");
+            return 2;
+        };
+        let tex = arg(args, "--tex").and_then(|v| v.parse::<usize>().ok()).unwrap_or(1024).clamp(16, 2048).next_power_of_two();
+        o.bc7 = match crate::texkern::bc7_level(arg(args, "--bc7").unwrap_or("normal")) {
+            Some(q) => q,
+            None => {
+                out(&format!("modeltool: --bc7 {}: schnell, normal, gruendlich oder aus\n", arg(args, "--bc7").unwrap_or("")));
+                return 2;
+            }
+        };
+        let Some(bytes) = plat::read_file(&file) else {
+            out(&format!("modeltool: kann {file} nicht lesen\n"));
+            return 2;
+        };
+        let Ok(src) = String::from_utf8(bytes) else {
+            out(&format!("modeltool: {file} ist kein UTF-8\n"));
+            return 2;
+        };
+        let sdir = crate::run::script_dir(&file);
+        let mut loader = |p: &str| crate::run::file_loader(&sdir, p);
+        let t0 = plat::time_us();
+        let doc = match script_doc_out(&file, &src, &params, &mut loader, tex) {
+            Ok((d, printed)) => {
+                // (the script's own lines: the town's "Anker ..." and what else it prints)
+                out(&printed);
+                if !printed.is_empty() && !printed.ends_with('\n') {
+                    out("\n");
+                }
+                d
+            }
+            Err(e) => {
+                out(&format!("modeltool: {file}: {e}\n"));
+                return 1;
+            }
+        };
+        out(&format!("{file}: gebaut und als glTF in {:.1} s\n", (plat::time_us() - t0) as f64 / 1e6));
+        if let Some(step) = arg(args, "--bc7-messen") {
+            out(&measure_bc7(&doc, step.parse::<usize>().unwrap_or(1)));
+            return 0;
+        }
+        // ((GAME2 before wave 5) --umgebung DATEI.jfs: its triangles with the same parameters, for the edges only)
+        let mut context: Vec<(Vec<[f32; 3]>, Vec<u32>)> = Vec::new();
+        if let Some(u) = arg(args, "--umgebung") {
+            let u = u.replace('\\', "/");
+            let Some(src) = plat::read_file(&u).and_then(|b| String::from_utf8(b).ok()) else {
+                out(&format!("modeltool: kann {u} nicht lesen\n"));
+                return 2;
+            };
+            let udir = crate::run::script_dir(&u);
+            let mut uloader = |p: &str| crate::run::file_loader(&udir, p);
+            let tu = plat::time_us();
+            let run = crate::run::run_script(&u, &src, &params, &mut uloader);
+            if !run.ok() {
+                let p = run.problems.first().map(|p| format!("{}:{}: {}", p.file, p.line, p.message)).unwrap_or_default();
+                out(&format!("modeltool: {u}: {p}\n"));
+                return 1;
+            }
+            for p in &run.model.parts {
+                context.push((p.mesh.positions_f32(), p.mesh.indices.clone()));
+            }
+            out(&format!("{u}: die Umgebung ({} Teile) in {:.1} s\n", context.len(), (plat::time_us() - tu) as f64 / 1e6));
+        }
+        bake_doc_with(&doc, &context, &o, base)
+    };
+    let baked = match baked {
+        Ok(b) => b,
+        Err(e) => {
+            out(&format!("modeltool: {e}\n"));
+            return 2;
+        }
+    };
+    if let Err(e) = baked.write(dir) {
+        out(&format!("modeltool: {e}\n"));
+        return 2;
+    }
+    out(&summary(&baked, dir));
+    // ((S31) --grenzkanten: the active edges on the borders, what keeps them active)
+    if args.iter().any(|a| a == "--grenzkanten") {
+        for (a, b, n) in &baked.report.border_samples {
+            out(&format!("  Grenzkante {:.3} {:.3} {:.3} - {:.3} {:.3} {:.3}, Normale {:.2} {:.2} {:.2}\n", a[0], a[1], a[2], b[0], b[1], b[2], n[0], n[1], n[2]));
+        }
+    }
+    0
+}
+
+/// (modeltool --test zellen) the baker: the style sample baked twice gives the same bytes; its cells read back hold every
+/// instance and triangle of the scene but the figure's; the collision's edges are the scene's; RGBA8 textures are
+/// render3d's levels exactly, BC7 ones decode close to them; the test landscape's cells meet at flat edges
+pub fn tests(c: &mut crate::selftest::Ctx) {
+    let tex = if c.quick { 16 } else { 128 };
+    let doc = match stilprobe_doc(tex) {
+        Ok(d) => d,
+        Err(e) => {
+            c.check(false, || format!("die Stilprobe: {e}"));
+            return;
+        }
+    };
+    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: None, only: None, one_cell: None, merge: None, open_borders: false, piece: None, no_collision: false };
+    let (a, b) = match (bake_doc(&doc, &o), bake_doc(&doc, &o)) {
+        (Ok(a), Ok(b)) => (a, b),
+        (Err(e), _) | (_, Err(e)) => {
+            c.check(false, || format!("bake: {e}"));
+            return;
+        }
+    };
+    let (fa, fb) = (a.files(), b.files());
+    c.check(fa == fb, || format!("two bakes differ ({} and {} files)", fa.len(), fb.len()));
+    c.check(a.checksum() == b.checksum(), || String::from("checksums of two bakes differ"));
+    // the cells read back: every non-skinned primitive once, every triangle
+    let insts = doc.instances(None);
+    let skinned = insts.iter().filter(|i| doc.skin_of(i.node).is_some()).count();
+    let want_tris: u64 = insts
+        .iter()
+        .filter(|i| doc.skin_of(i.node).is_none())
+        .map(|i| (doc.meshes[i.mesh].primitives[i.primitive].indices.len() / 3) as u64)
+        .sum();
+    let mut got_inst = 0usize;
+    let mut got_tris = 0u64;
+    let mut coll_tris = 0u64;
+    let grid = Grid::new(o.cell).unwrap();
+    let pack = Pack::decode(&fa[0].1);
+    c.check(pack.as_ref().is_ok_and(|p| *p == a.pack), || String::from("the pack does not read back"));
+    for (id, bytes) in &a.cells {
+        match CellData::decode(bytes) {
+            Ok(cd) => {
+                got_inst += cd.instances.len();
+                got_tris += cd.counts().instance_triangles;
+                coll_tris += cd.counts().collision_triangles;
+                // every instance's mesh lies in its cell (its centre: within the cell, give or take the f32 of the corner)
+                for i in &cd.instances {
+                    let m = &cd.meshes[i.mesh as usize];
+                    let (lo, hi) = m.bounds();
+                    let cx = 0.5 * (lo[0] + hi[0]) as f64 + i.pos[0];
+                    let cz = 0.5 * (lo[2] + hi[2]) as f64 + i.pos[2];
+                    let ok = cx >= -1e-3 && cx <= o.cell + 1e-3 && cz >= -1e-3 && cz <= o.cell + 1e-3;
+                    c.check(ok, || format!("cell {id:?}: an instance's centre at {cx}, {cz}"));
+                    c.check((i.material as usize) < a.pack.materials.len(), || String::from("an instance's material beyond the pack"));
+                }
+                let built = game::cells::Cell::build(cd, bytes.len());
+                c.check(built.is_ok(), || format!("cell {id:?}: its collision does not build"));
+                let _ = grid;
+            }
+            Err(e) => {
+                c.check(false, || format!("cell {id:?}: {e}"));
+            }
+        }
+    }
+    c.check(got_inst == insts.len() - skinned && skinned > 0, || format!("{got_inst} instances in the cells, the scene has {} ({skinned} skinned)", insts.len()));
+    c.check(got_tris == want_tris && coll_tris == want_tris, || format!("triangles: cells {got_tris}, collision {coll_tris}, the scene {want_tris}"));
+    c.check(a.cells.len() >= 4, || format!("only {} cells of 16 m", a.cells.len()));
+    // textures: BC7 decodes close to render3d's levels; RGBA8 is them exactly
+    let o8 = BakeOptions { bc7: None, ..o };
+    match bake_doc(&doc, &o8) {
+        Ok(r) => {
+            c.check(r.cells.iter().map(|x| &x.1).eq(a.cells.iter().map(|x| &x.1)), || String::from("the cells depend on the textures' format"));
+            let (mut worst, mut worst_name) = (0.0f64, String::new());
+            for ((n8, b8), (nb, bb)) in r.textures.iter().zip(&a.textures) {
+                let (Ok(k8), Ok(kb)) = (Ktx2::read(b8), Ktx2::read(bb)) else {
+                    c.check(false, || format!("texture {n8}: KTX2 does not read back"));
+                    continue;
+                };
+                c.check(n8 == nb && k8.format == TexelFormat::Rgba8 && kb.format == TexelFormat::Bc7 && k8.srgb == kb.srgb, || format!("texture {n8}: formats"));
+                let dec = render3d::bc7_to_rgba(&kb.levels[0], kb.size).unwrap_or_default();
+                let (mut se, mut n) = (0.0f64, 0.0f64);
+                for (p, q) in dec.iter().zip(&k8.levels[0]) {
+                    let d = *p as f64 - *q as f64;
+                    se += d * d;
+                    n += 1.0;
+                }
+                // the root mean square error in code values (30 dB of PSNR: 8.1)
+                let rms = if n > 0.0 { geom::math::sqrt(se / n) } else { 0.0 };
+                if rms > worst {
+                    worst = rms;
+                    worst_name = n8.clone();
+                }
+            }
+            c.check(worst < 6.0, || format!("BC7 against RGBA8: the worst texture {worst_name} {worst:.2} code values (rms)"));
+            // RGBA8: the levels render3d would upload (mip_chain)
+            if let Some((name, b8)) = r.textures.first() {
+                if let Ok(k) = Ktx2::read(b8) {
+                    let image = doc.images.iter().find(|im| im.width > 0);
+                    if let Some(im) = image {
+                        let levels = render3d::mip_chain(&TextureData { width: im.width, height: im.height, rgba: &im.rgba, srgb: k.srgb, nearest: false });
+                        c.check(levels == k.levels, || format!("texture {name}: the RGBA8 levels are not render3d's"));
+                    }
+                }
+            }
+        }
+        Err(e) => {
+            c.check(false, || format!("bake RGBA8: {e}"));
+        }
+    }
+    // the landscape: two bakes alike; an edge is open (active from both sides) only on the region's outer border, never
+    // between two of its cells (a cell meshed alone has all four sides open)
+    let reg = [8, 11, 9, 12];
+    let hf = match test_landscape() {
+        Ok(h) => h,
+        Err(e) => {
+            c.check(false, || e.clone());
+            return;
+        }
+    };
+    match (bake_terrain(&hf, reg, 128.0), bake_terrain(&hf, reg, 128.0)) {
+        (Ok(x), Ok(y)) => {
+            c.check(x.checksum() == y.checksum() && x.cells.len() == 4, || String::from("the landscape's bake"));
+            for (id, bytes) in &x.cells {
+                let Ok(cd) = CellData::decode(bytes) else {
+                    c.check(false, || format!("landscape cell {id:?} does not read back"));
+                    continue;
+                };
+                let Some(ColliderShape::Mesh { flags, .. }) = cd.colliders.first().map(|c| &c.shape) else { continue };
+                let open: usize = flags.iter().map(|&f| (0..3).filter(|e| f >> e & 1 == 1 && f >> (3 + e) & 1 == 1).count()).sum();
+                // a 2 x 2 region: each cell has two outer sides of 128 edges
+                c.check(open == 2 * 128, || format!("landscape cell {id:?}: {open} open edges, want 256"));
+            }
+        }
+        (Err(e), _) | (_, Err(e)) => {
+            c.check(false, || format!("landscape: {e}"));
+        }
+    }
+    tests_v2(c, &doc, &a);
+    tests_merge(c, &doc, &a);
+}
+
+/// (GAME2 before wave 5, S31) a cell's triangles as its instances draw them: (material, the three corners' bits relative to the
+/// cell), sorted
+fn drawn_triangles(d: &CellData) -> Vec<(u32, [[u32; 3]; 3])> {
+    let mut v = Vec::new();
+    for i in &d.instances {
+        let Some(m) = d.meshes.get(i.mesh as usize) else { continue };
+        let q = physics::Quat::from_f32(i.rot);
+        let at = |k: u32| -> [u32; 3] {
+            let p = m.positions[k as usize];
+            if i.pos == [0.0; 3] && i.rot == [0.0, 0.0, 0.0, 1.0] && i.scale == [1.0; 3] {
+                return [p[0].to_bits(), p[1].to_bits(), p[2].to_bits()];
+            }
+            let w = q.rotate(physics::Vec3::new(p[0] as f64 * i.scale[0] as f64, p[1] as f64 * i.scale[1] as f64, p[2] as f64 * i.scale[2] as f64));
+            [((w.x + i.pos[0]) as f32).to_bits(), ((w.y + i.pos[1]) as f32).to_bits(), ((w.z + i.pos[2]) as f32).to_bits()]
+        };
+        for t in m.indices.chunks_exact(3) {
+            v.push((i.material, [at(t[0]), at(t[1]), at(t[2])]));
+        }
+    }
+    v.sort_unstable();
+    v
+}
+
+/// (GAME2 before wave 5, S31) the merge: the style sample in cells of 16 m, merged in squares of 8 m with a box around the shop
+/// door's leaves kept, against the same bake unmerged (version 1, so the meshes are compared exactly): every triangle drawn
+/// with the same material at the same place, the collision the same, fewer instances, the kept parts as they were, no merged
+/// mesh over MERGE_VERTICES vertices but a part that has more alone, the same bytes twice; the levels' thresholds for the
+/// nearest point
+fn tests_merge(c: &mut crate::selftest::Ctx, doc: &gltf::Document, unmerged: &Baked) {
+    // a door leaf of the style sample (a part named "tuerblatt"), its box grown by 1 mm
+    let insts = doc.instances(None);
+    let mut keep = [f64::INFINITY, f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+    let mut named = 0;
+    for i in &insts {
+        if !doc.nodes[i.node].name.contains("tuerblatt") || doc.skin_of(i.node).is_some() {
+            continue;
+        }
+        let Some(p) = doc.meshes.get(i.mesh).and_then(|m| m.primitives.get(i.primitive)) else { continue };
+        for v in &p.positions {
+            let w = apply(&i.world, [v[0] as f64, v[1] as f64, v[2] as f64]);
+            for k in 0..3 {
+                keep[k] = keep[k].min(w[k] - 0.001);
+                keep[k + 3] = keep[k + 3].max(w[k] + 0.001);
+            }
+        }
+        named += 1;
+        // (one door's leaves: the first leaf's box)
+        break;
+    }
+    c.check(named > 0, || String::from("merge: no part named tuerblatt in the style sample"));
+    let mut m = Merge::new(8.0);
+    m.keep_box(keep);
+    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: None, only: None, one_cell: None, merge: Some(m), open_borders: false, piece: None, no_collision: false };
+    let (a, b) = match (bake_doc(doc, &o), bake_doc(doc, &o)) {
+        (Ok(a), Ok(b)) => (a, b),
+        (Err(e), _) | (_, Err(e)) => {
+            c.check(false, || format!("merge: {e}"));
+            return;
+        }
+    };
+    c.check(a.files() == b.files(), || String::from("merge: two bakes differ"));
+    c.check(a.report.merged_parts > 0 && a.report.instances_written < unmerged.report.instances_written.max(unmerged.report.instances), || format!("merge: {} parts merged, {} instances (unmerged {})", a.report.merged_parts, a.report.instances_written, unmerged.report.instances));
+    c.check(a.cells.len() == unmerged.cells.len(), || format!("merge: {} cells, unmerged {}", a.cells.len(), unmerged.cells.len()));
+    let (mut kept_found, mut total_inst, mut total_unmerged) = (0usize, 0usize, 0usize);
+    for ((id, x), (id2, y)) in a.cells.iter().zip(&unmerged.cells) {
+        let (Ok(dm), Ok(du)) = (CellData::decode(x), CellData::decode(y)) else {
+            c.check(false, || format!("merge: cell {id:?} does not read back"));
+            continue;
+        };
+        c.check(id == id2, || format!("merge: cells {id:?} and {id2:?}"));
+        total_inst += dm.instances.len();
+        total_unmerged += du.instances.len();
+        c.check(drawn_triangles(&dm) == drawn_triangles(&du), || format!("merge: cell {id:?} draws other triangles"));
+        c.check(dm.colliders == du.colliders, || format!("merge: cell {id:?}: another collision"));
+        c.check(dm.counts().instance_triangles == du.counts().instance_triangles, || format!("merge: cell {id:?}: triangles"));
+        for i in &dm.instances {
+            let mm = &dm.meshes[i.mesh as usize];
+            c.check(mm.positions.len() <= MERGE_VERTICES || du.meshes.iter().any(|q| q == mm), || format!("merge: cell {id:?}: a merged mesh of {} vertices", mm.positions.len()));
+        }
+        // the kept parts: a mesh of the merged cell equal to an unmerged one whose every vertex lies in the box
+        let o3 = Grid::new(16.0).unwrap().origin(*id).to_array();
+        let inside = |q: &CellMesh| !q.positions.is_empty() && q.positions.iter().all(|p| {
+            let w = [p[0] as f64 + o3[0], p[1] as f64 + o3[1], p[2] as f64 + o3[2]];
+            w[0] >= keep[0] && w[1] >= keep[1] && w[2] >= keep[2] && w[0] <= keep[3] && w[1] <= keep[4] && w[2] <= keep[5]
+        });
+        for q in du.meshes.iter().filter(|q| inside(q)) {
+            let same = dm.meshes.iter().any(|r| r == q);
+            c.check(same, || format!("merge: cell {id:?}: a part in the kept box was merged"));
+            kept_found += same as usize;
+        }
+    }
+    c.check(kept_found > 0, || String::from("merge: no kept part found"));
+    c.check(total_inst * 3 < total_unmerged, || format!("merge: {total_inst} instances against {total_unmerged}"));
+    crate::out(&format!("  zellen: die Stilprobe in Zellen zu 16 m zusammengefasst in Quadraten von 8 m: {total_inst} statt {total_unmerged} Instanzen, {kept_found} Teile in der Box behalten\n"));
+    // merged and with levels: every cell's levels read back (thresholds finite and falling, as set_lods takes them), each level
+    // a mesh of the cell, fewer triangles at the coarsest level
+    let ol = BakeOptions { lods: true, ..o };
+    match bake_doc(doc, &ol) {
+        Ok(r) => {
+            let mut with = 0usize;
+            for ((id, file, per), (_, bytes)) in r.lods.iter().zip(&r.cells) {
+                let meshes = CellData::decode(bytes).map(|d| d.meshes.len()).unwrap_or(0);
+                match game_render3d::cells::CellLods::decode(file) {
+                    Ok(l) => {
+                        with += l.meshes.len();
+                        let ok = l.meshes.iter().all(|(m, lv)| (*m as usize) < meshes && lv.iter().all(|x| x.0.is_none_or(|k| (k as usize) < meshes)));
+                        c.check(ok, || format!("merge with levels: cell {id:?}: a level names a mesh the cell does not have"));
+                    }
+                    Err(e) => {
+                        c.check(false, || format!("merge with levels: cell {id:?}: {e}"));
+                    }
+                }
+                c.check(per.len() < 2 || per.last() < per.first(), || format!("merge with levels: cell {id:?}: triangles per level {per:?}"));
+            }
+            c.check(with > 0, || String::from("merge with levels: no mesh has levels"));
+        }
+        Err(e) => {
+            c.check(false, || format!("merge with levels: {e}"));
+        }
+    }
+    // the levels' thresholds: a level of error e switches where e is a pixel at the nearest point, r + e H fy / 2 from the centre
+    let (r, e, fy) = (13.0, 0.025, LEVEL_FY);
+    let below = 2.0 * r / (e * 1080.0);
+    let d = r * fy / near_threshold(below, fy);
+    c.check((d - (r + e * 1080.0 * fy / 2.0)).abs() < 1e-9, || format!("near_threshold: the switch at {d} m"));
+    // --grenzen-offen: a triangle wholly in a plane of the grid (a side face of the ground where cells meet), not one that only
+    // touches it, not one in a plane between the grid's lines
+    let cases = [([[128.0, 0.0, 3.0], [128.0, -0.15, 3.0], [128.0, 0.0, 9.0]], true), ([[1.0, 0.0, -256.0], [5.0, 0.0, -256.0], [3.0, -0.2, -256.0]], true),
+                 ([[128.0, 0.0, 3.0], [128.0, 0.0, 9.0], [127.0, 0.0, 3.0]], false), ([[64.0, 0.0, 3.0], [64.0, -0.15, 3.0], [64.0, 0.0, 9.0]], false),
+                 ([[128.0, 0.0, 0.0], [130.0, 0.0, 0.0], [129.0, 0.0, 1.0]], false)];
+    for (t, want) in cases {
+        c.check(in_grid_plane(t, 128.0) == want, || format!("in_grid_plane {t:?}: want {want}"));
+    }
+    // the T-junctions on a border: left of x = 128 a floor at y 0 whose edge on the line runs from z 0 to 10 in one; right of
+    // it the same floor split at z 4 (a T-junction: four edges, each with one triangle, active), and further on (z 10 to 20)
+    // the left floor at y 0 against a right one at y -0.15 (a step: stays active).  flatten_t_junctions makes the left
+    // edge 0..10 and the right edges 0..4 and 4..10 flat, and leaves the step's edges and the edges off the line
+    let pos: Vec<[f32; 3]> = alloc::vec![
+        [120.0, 0.0, 0.0], [128.0, 0.0, 0.0], [128.0, 0.0, 10.0], [120.0, 0.0, 10.0],
+        [128.0, 0.0, 0.0], [136.0, 0.0, 0.0], [128.0, 0.0, 4.0], [136.0, 0.0, 4.0], [128.0, 0.0, 10.0], [136.0, 0.0, 10.0],
+        [120.0, 0.0, 10.0], [128.0, 0.0, 10.0], [128.0, 0.0, 20.0], [120.0, 0.0, 20.0],
+        [128.0, -0.15, 10.0], [136.0, -0.15, 10.0], [128.0, -0.15, 20.0], [136.0, -0.15, 20.0],
+    ];
+    // (counter-clockwise from above: normals up)
+    let idx: Vec<u32> = alloc::vec![0, 2, 1, 0, 3, 2, 4, 6, 5, 6, 7, 5, 6, 8, 7, 8, 9, 7, 10, 12, 11, 10, 13, 12, 14, 16, 15, 16, 17, 15];
+    match physics::active_edge_flags(&pos, &idx, physics::ACTIVE_EDGE_COS) {
+        Ok(mut flags) => {
+            let active_on_line = |flags: &[u8], idx: &[u32]| -> (u32, u32) {
+                let (mut flat_y0, mut step) = (0u32, 0u32);
+                for (t, tri) in idx.chunks_exact(3).enumerate() {
+                    for e in 0..3 {
+                        let (a, b) = (pos[tri[e] as usize], pos[tri[(e + 1) % 3] as usize]);
+                        if a[0] == 128.0 && b[0] == 128.0 && flags[t] & ((1u8 << e) | (8u8 << e)) != 0 {
+                            if a[2].max(b[2]) <= 10.0 && a[1] == 0.0 { flat_y0 += 1 } else { step += 1 }
+                        }
+                    }
+                }
+                (flat_y0, step)
+            };
+            let before = active_on_line(&flags, &idx);
+            let n = flatten_t_junctions(&pos, &idx, &mut flags, 128.0);
+            let after = active_on_line(&flags, &idx);
+            c.check(before.0 == 3 && n == 3 && after == (0, before.1) && before.1 == 2,
+                    || format!("flatten_t_junctions: the T-junction's edges active {} -> {}, {n} made flat, the step's {} -> {}", before.0, after.0, before.1, after.1));
+        }
+        Err(e) => {
+            c.check(false, || format!("active_edge_flags: {e:?}"));
+        }
+    }
+}
+
+/// (GAME2 round after wave 4) the bake in version 2: the same bytes twice; the cells read back as version 1's within the
+/// grid, their colliders exact and their trees the built meshes; the same pack but for the cells' bytes.  Appending: the
+/// same scene again into its world changes nothing but the cells' files (every texture and material found by its content);
+/// the scene with textures of another size beside it adds every texture under a name of its own and every material
+fn tests_v2(c: &mut crate::selftest::Ctx, doc: &gltf::Document, v1: &Baked) {
+    let o = BakeOptions { cell: 16.0, bc7: Some(img_dds::BCQ_NORMAL), lods: false, compact: Some(CompactOptions::default()), only: None, one_cell: None, merge: None, open_borders: false, piece: None, no_collision: false };
+    let (a, b) = match (bake_doc(doc, &o), bake_doc(doc, &o)) {
+        (Ok(a), Ok(b)) => (a, b),
+        (Err(e), _) | (_, Err(e)) => {
+            c.check(false, || format!("bake v2: {e}"));
+            return;
+        }
+    };
+    c.check(a.files() == b.files(), || String::from("two bakes in version 2 differ"));
+    c.check(a.pack.materials == v1.pack.materials && a.pack.textures == v1.pack.textures && a.textures == v1.textures, || String::from("v2: materials or textures differ from v1"));
+    let (mut s1, mut s2) = (0usize, 0usize);
+    for ((id, x1), (id2, x2)) in v1.cells.iter().zip(&a.cells) {
+        s1 += x1.len();
+        s2 += x2.len();
+        c.check(id == id2, || format!("cells {id:?} and {id2:?}"));
+        let (Ok(d1), Ok((d2, trees))) = (CellData::decode(x1), CellData::decode_with_trees(x2)) else {
+            c.check(false, || format!("cell {id:?}: v1 or v2 does not read back"));
+            continue;
+        };
+        c.check(d1.instances == d2.instances && d1.colliders == d2.colliders && d1.counts() == d2.counts(), || format!("cell {id:?}: v2 instances, colliders or counts"));
+        // every position within half a step of its mesh's grid
+        let mut worst = 0.0f64;
+        for (m1, m2) in d1.meshes.iter().zip(&d2.meshes) {
+            let lo = [0, 1, 2].map(|ax| m1.positions.iter().fold(f64::INFINITY, |x, p| x.min(p[ax] as f64)));
+            let hi = [0, 1, 2].map(|ax| m1.positions.iter().fold(f64::NEG_INFINITY, |x, p| x.max(p[ax] as f64)));
+            let k = game::cellfile::position_grid(lo, hi).0;
+            let step = f64::from_bits(((k + 1023) as u64) << 52);
+            for (p, q) in m1.positions.iter().zip(&m2.positions) {
+                for ax in 0..3 {
+                    worst = worst.max((p[ax] as f64 - q[ax] as f64).abs() / step);
+                }
+            }
+        }
+        c.check(worst <= 0.5, || format!("cell {id:?}: a position {worst} steps off"));
+        let built = game::cells::Cell::build(d1, x1.len());
+        let from_trees = game::cells::Cell::build_with_trees(d2, trees, x2.len());
+        match (built, from_trees) {
+            (Ok(p), Ok(q)) => {
+                let same = p.bodies.len() == q.bodies.len()
+                    && p.bodies.iter().zip(&q.bodies).all(|(x, y)| match (&x.shape, &y.shape) {
+                        (physics::Shape::Mesh(m), physics::Shape::Mesh(n)) => m == n,
+                        _ => true,
+                    });
+                c.check(same, || format!("cell {id:?}: the colliders from their trees are not the built ones"));
+            }
+            _ => {
+                c.check(false, || format!("cell {id:?}: the colliders do not build"));
+            }
+        }
+    }
+    c.check(s2 * 2 < s1, || format!("version 2 {s2} bytes, version 1 {s1}"));
+    crate::out(&format!("  zellen: die Stilprobe in Zellen zu 16 m: Version 1 {:.2} MB, Version 2 {:.2} MB\n", s1 as f64 / 1e6, s2 as f64 / 1e6));
+    // appending: the same scene into its own world
+    let texs: Vec<(String, Vec<u8>)> = a.textures.clone();
+    let mut read = |n: &str| texs.iter().find(|t| t.0 == n).map(|t| t.1.clone());
+    match bake_doc_into(doc, &o, Some(Base { pack: a.pack.clone(), texture: &mut read, sources: Sources::default() })) {
+        Ok(r) => {
+            let ap = r.appended.clone().unwrap_or_default();
+            c.check(ap.new_cells == 0 && ap.replaced == a.cells.len() && ap.textures_new == 0 && ap.materials_new == 0 && r.textures.is_empty(),
+                    || format!("the scene into its own world: {ap:?}"));
+            c.check(r.pack == a.pack && r.cells == a.cells, || String::from("the scene into its own world: another pack or other cells"));
+        }
+        Err(e) => {
+            c.check(false, || format!("append: {e}"));
+        }
+    }
+    // (GAME2 before wave 5) the textures' sources: written and read back; the same scene into its world with them encodes
+    // nothing and gives the same world
+    c.check(Sources::decode(&a.sources.encode()) == a.sources && a.sources.by_name.len() == a.pack.textures.len() && a.sources.by_name.values().all(|v| v.1.is_some()),
+            || format!("the sources of a bake: {} of {} textures", a.sources.by_name.len(), a.pack.textures.len()));
+    let mut read = |n: &str| texs.iter().find(|t| t.0 == n).map(|t| t.1.clone());
+    match bake_doc_into(doc, &o, Some(Base { pack: a.pack.clone(), texture: &mut read, sources: a.sources.clone() })) {
+        Ok(r) => {
+            c.check(r.report.textures_known == a.pack.textures.len() && r.pack == a.pack && r.cells == a.cells && r.textures.is_empty() && r.sources == a.sources,
+                    || format!("the scene into its world by the textures' sources: {} known of {}", r.report.textures_known, a.pack.textures.len()));
+        }
+        Err(e) => {
+            c.check(false, || format!("append with sources: {e}"));
+        }
+    }
+    // (GAME2 before wave 5) --eine-zelle: every primitive in that cell; a context far away changes no edge
+    let one = BakeOptions { one_cell: Some(CellId::new(0, 0)), ..o };
+    let far = [(vec![[1.0e4f32, 0.0, 1.0e4], [1.0e4 + 1.0, 0.0, 1.0e4], [1.0e4, 0.0, 1.0e4 + 1.0]], vec![0u32, 2, 1])];
+    match (bake_doc(doc, &one), bake_doc_with(doc, &far, &one, None)) {
+        (Ok(r), Ok(rc)) => {
+            let counts = r.pack.cells.first().map(|p| p.counts);
+            c.check(r.cells.len() == 1 && r.cells[0].0 == CellId::new(0, 0) && r.report.instances == a.report.instances && r.report.triangles == a.report.triangles
+                        && counts.is_some_and(|k| k.instances as usize == a.report.instances),
+                    || format!("one cell: {} cells, {} of {} instances", r.cells.len(), r.report.instances, a.report.instances));
+            c.check(rc.cells == r.cells && rc.report.context_triangles == 1, || String::from("a context far away changed the cell"));
+        }
+        (Err(e), _) | (_, Err(e)) => {
+            c.check(false, || format!("one cell: {e}"));
+        }
+    }
+    // the scene with textures of 32 texels beside it (another run, other texels under the same names)
+    let doc32 = match stilprobe_doc(32) {
+        Ok(d) => d,
+        Err(e) => {
+            c.check(false, || format!("die Stilprobe zu 32: {e}"));
+            return;
+        }
+    };
+    let mut read = |n: &str| texs.iter().find(|t| t.0 == n).map(|t| t.1.clone());
+    match bake_doc_into(&doc32, &o, Some(Base { pack: a.pack.clone(), texture: &mut read, sources: Sources::default() })) {
+        Ok(r) => {
+            let ap = r.appended.clone().unwrap_or_default();
+            let nt = a.pack.textures.len();
+            c.check(ap.textures_new == nt && r.pack.textures.len() == 2 * nt && ap.materials_new > 0 && ap.replaced == a.cells.len(),
+                    || format!("another run beside it: {ap:?}, {} textures", r.pack.textures.len()));
+            let mut names: Vec<&str> = r.pack.textures.iter().map(|t| t.name.as_str()).collect();
+            names.sort_unstable();
+            names.dedup();
+            c.check(names.len() == r.pack.textures.len() && r.pack.textures.iter().all(|t| name_ok(&t.name)), || String::from("the merged textures' names"));
+            // every instance of the new cells names a material whose textures are the new ones
+            let mut ok = true;
+            for (_, bytes) in &r.cells {
+                if let Ok(d) = CellData::decode(bytes) {
+                    for i in &d.instances {
+                        let m = &r.pack.materials[i.material as usize];
+                        ok &= m.slots().iter().all(|s| s.texture == game::cellfile::NONE || s.texture as usize >= nt);
+                    }
+                }
+            }
+            c.check(ok, || String::from("a new cell names an old texture"));
+        }
+        Err(e) => {
+            c.check(false, || format!("append 32: {e}"));
+        }
+    }
+}

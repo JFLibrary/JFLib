@@ -1,0 +1,6 @@
+#!args --test cells
+#!timeout 1200
+# (GAME2 wave 3a) a world of 5 x 5 cells of 16 m written as lib/game's cell files, streamed around a flying camera
+# (lib/game's Streamer, game_render3d's CellScene, the origin in steps of 16 m) against the same boxes added to one scene:
+# the same pixels in every frame; the origin moved by whole steps: at most a code value on 1 % of the pixels; the terrain of
+# wave 1c at three origins: the same pixels; hiding every cell leaves no mesh, texture, material or instance; Voll and Basis

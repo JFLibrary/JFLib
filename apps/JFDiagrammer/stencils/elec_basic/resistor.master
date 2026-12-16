@@ -1,0 +1,192 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Widerstand (IEC 60617 04-01-01): Rechteck 10 x 4 mm mit Anschlüssen links und rechts.  Art im
+# Kontextmenü: einstellbar (Pfeil schräg durch, 04-01-03), Potentiometer (Schleifer von oben, 04-01-07;
+# sein dritter Verbindungspunkt oben, sonst auf dem linken Anschluss), Trimmer (schräg mit Querstrich,
+# 04-01-04).
+master: Resistor
+name.de: Widerstand
+name.en: Resistor
+name.es: Resistencia
+name.it: Resistore
+name.fr: Résistance
+prompt.de: Widerstand nach IEC 60617: ein Rechteck zwischen zwei Anschlüssen; auch einstellbar, als Potentiometer oder Trimmer. Varianten im Kontextmenü.
+prompt.en: Resistor to IEC 60617: a rectangle between two terminals; also variable, as a potentiometer or a preset. Variants in the context menu.
+prompt.es: Resistencia según IEC 60617: un rectángulo entre dos terminales; también variable, potenciómetro o ajustable. Variantes en el menú contextual.
+prompt.it: Resistore secondo IEC 60617: un rettangolo tra due terminali; anche variabile, potenziometro o trimmer. Varianti nel menu contestuale.
+prompt.fr: Résistance selon la CEI 60617 : un rectangle entre deux bornes ; aussi variable, potentiomètre ou ajustable. Variantes dans le menu contextuel.
+keywords.de: Widerstand, Festwiderstand, Potentiometer, Trimmer, einstellbar, Ohm, IEC 60617
+keywords.en: resistor, fixed resistor, potentiometer, preset, trimmer, variable, ohm, IEC 60617
+keywords.es: resistencia, resistor, potenciómetro, ajustable, trimmer, variable, ohmio, IEC 60617
+keywords.it: resistore, resistenza, potenziometro, trimmer, variabile, ohm, IEC 60617
+keywords.fr: résistance, résistor, potentiomètre, ajustable, variable, ohm, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Fest, einstellbar, Potentiometer (mit Schleifer) oder Trimmer"
+        Prompt.en = "Fixed, variable, potentiometer (with a wiper) or preset"
+        Prompt.es = "Fija, variable, potenciómetro (con cursor) o ajustable"
+        Prompt.it = "Fissa, variabile, potenziometro (con cursore) o trimmer"
+        Prompt.fr = "Fixe, variable, potentiomètre (avec curseur) ou ajustable"
+        Format.de = "Festwiderstand;Einstellbar;Potentiometer;Trimmer"
+        Format.en = "Fixed;Variable;Potentiometer;Preset"
+        Format.es = "Fija;Variable;Potenciómetro;Ajustable"
+        Format.it = "Fissa;Variabile;Potenziometro;Trimmer"
+        Format.fr = "Fixe;Variable;Potentiomètre;Ajustable"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Festwiderstand"
+        Menu.en = "Fixed"
+        Menu.es = "Fija"
+        Menu.it = "Fissa"
+        Menu.fr = "Fixe"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Einstellbar"
+        Menu.en = "Variable"
+        Menu.es = "Variable"
+        Menu.it = "Variabile"
+        Menu.fr = "Variable"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "Potentiometer"
+        Menu.en = "Potentiometer"
+        Menu.es = "Potenciómetro"
+        Menu.it = "Potenziometro"
+        Menu.fr = "Potentiomètre"
+Type3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.Type=3; FlyoutChild = TRUE
+        Menu.de = "Trimmer"
+        Menu.en = "Preset"
+        Menu.es = "Ajustable"
+        Menu.it = "Trimmer"
+        Menu.fr = "Ajustable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = IF(User.Type=2,Width*0.5,0); Y = IF(User.Type=2,Height,Height*0.5); DirX = IF(User.Type=2,0,1); DirY = IF(User.Type=2,-1,0)
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.7
+LineTo  X = Width*0.25; Y = Height*0.7
+LineTo  X = Width*0.25; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = Width*0.275; Y = Height*0.05
+LineTo  X = Width*0.6614; Y = Height*0.8227
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.88
+
+[Geometry]
+NoShow = NOT(User.Type=3)
+NoFill = TRUE
+MoveTo  X = Width*0.325; Y = Height*0.15
+LineTo  X = Width*0.675; Y = Height*0.85
+MoveTo  X = Width*0.6325; Y = Height*0.935
+LineTo  X = Width*0.7175; Y = Height*0.765
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.725; Y = Height*0.95
+LineTo  X = Width*0.6295; Y = Height*0.8581
+LineTo  X = Width*0.679; Y = Height*0.7591
+LineTo  X = Width*0.725; Y = Height*0.95
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=2)
+MoveTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.535; Y = Height*0.9
+LineTo  X = Width*0.465; Y = Height*0.9
+LineTo  X = Width*0.5; Y = Height*0.7

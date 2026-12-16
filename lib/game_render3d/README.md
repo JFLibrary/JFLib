@@ -29,10 +29,19 @@ between two ticks: a pose that moved in the latest tick is written every frame, 
 `retire_mesh` and `collect` remove meshes and materials from the renderer once no instance uses them
 (when a map is left). `reset` starts over on a new scene after the GPU device was lost.
 
+Skinned figures follow a skeleton of `jflib-anim`: `SkinnedFigure` makes a posed mesh and an
+instance per part of a skinned mesh and, each frame, turns the bones' model placements and the
+skin's inverse bind matrices into the joints render3d skins with on the GPU (`joint_palette`).
+
 glTF models and images are assets of the game core (`Model`, `Image`, loaded in the background through
 `game::assets`): `Models` puts a model on the renderer once it is ready and takes it off when it is
 unloaded, and an entity with a `ModelRef` gets an instance per part of the model as soon as it is up
 (`Bridge::sync_models`).
+
+The cells of a large world (`game::cells`) come into a scene through `CellScene`: a cell's KTX2
+textures load in the background (block-compressed where the GPU takes it, else decoded on the loader's
+thread), then its meshes and instances go in at its corner; when the cell is dropped they go, and so do
+the materials and textures no other cell uses. `follow` moves the scene's origin with the game's.
 
 ## Why a crate of its own
 
@@ -47,10 +56,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::game_render3d`. All of JFLib's crates share
 one version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-This crate is new and not part of 0.2.1: it comes with a later release. The
-[changelog](https://docs.rs/crate/jflib-game-render3d/latest/source/CHANGELOG.md) will say so.
+The crate is new: the bridge from `jflib-game` to `jflib-render3d`. It keeps the renderer's
+instances in step with the world's entities and puts glTF models and images up as assets. The engine
+is still being built, so later 0.x releases may change its API. Everything is in the
+[changelog](https://docs.rs/crate/jflib-game-render3d/latest/source/CHANGELOG.md).
 
 ## Documentation
 

@@ -16,6 +16,8 @@
 //   gamepad_granted() -> bool              game pads are allowed now, the same way (ui.gamepads
 //                                          starts watching once an ask line was answered yes)
 //   net_connect_allowed(addr) / net_listen_allowed(addr) / net_name_allowed(host) -> bool
+//   net_mdns_allowed(MDNS_QUERY) / net_mdns_allowed(MDNS_ANNOUNCE) -> bool   net.mdns (plat::net's
+//                     UdpSocket asks it; both bits at once ask for announce, which grants query)
 //   net_listen_granted(addr) -> bool       net.listen without asking or recording (a UDP socket on
 //                                          port 0: may it answer its peers)
 //   net_host_allowed(host, port) -> bool   (G7d) a connection to a host as written, name or
@@ -93,6 +95,12 @@
 //                         (a number, a range 8000-8099 or *); names are checked when they are
 //                         resolved, their addresses then count for the name; with any name
 //                         rule, port 53 (DNS) is open too
+//   net.mdns query|announce..   mDNS (RFC 6762) on the local link: `query` sends queries to the
+//                         mDNS groups (224.0.0.251, ff02::fb, port 5353) and may share port
+//                         5353 to hear the answers and announcements (netio::mdns, DNS-SD
+//                         browsing, .local names); `announce` answers for this host's names and
+//                         services as well (a responder: register a service), query included.
+//                         Neither needs net.connect or net.listen for that traffic
 //   net.listen ADDR:PORT..    TCP listeners and UDP sockets with a fixed port on ADDR (an
 //                         address, a block, localhost or *; 0.0.0.0 / [::] = every interface)
 //                         and PORT (port 0 = any free one: the rule needs 0 or *).  A UDP socket
@@ -151,11 +159,12 @@ pub const STORE: &str = "config://permission-decisions.txt";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Denial {
     /// "fs.read", "fs.write", "process", "url", "plugins", "print", "secrets", "autostart",
-    /// "audio.output", "net.connect", "net.listen", "agent", "input.global", "screen.capture",
-    /// "location", "sensors" or "gamepad"
+    /// "audio.output", "net.connect", "net.listen", "net.mdns", "agent", "input.global",
+    /// "screen.capture", "location", "sensors" or "gamepad"
     pub kind: &'static str,
     /// the path, program, URL, address, the service of a secret, the agent's action, the
-    /// chord of a shortcut or "" (print, autostart, audio.output, screen.capture, location, sensors, gamepad)
+    /// chord of a shortcut, "query" / "announce" (net.mdns) or "" (print, autostart, audio.output,
+    /// screen.capture, location, sensors, gamepad)
     pub target: String,
     /// the plugin the call was made for ("" = the app itself)
     pub plugin: String,
@@ -252,9 +261,9 @@ pub enum AgentRule {
 }
 
 // the kinds of access (Denial::kind, Question::kind)
-const KINDS: [&str; 17] = [
+const KINDS: [&str; 18] = [
     "fs.read", "fs.write", "process", "url", "plugins", "print", "secrets", "autostart", "audio.output", "net.connect",
-    "net.listen", "agent", "input.global", "screen.capture", "location", "sensors", "gamepad",
+    "net.listen", "agent", "input.global", "screen.capture", "location", "sensors", "gamepad", "net.mdns",
 ];
 
 fn kind_of(rule: &str) -> &'static str {
@@ -303,6 +312,9 @@ struct Policy {
     location: Option<u16>,
     sensors: Option<u16>,
     gamepad: Option<u16>,
+    /// net.mdns query / announce (announce sets both: a responder probes with queries)
+    mdns_query: Option<u16>,
+    mdns_announce: Option<u16>,
     connect: Vec<NetRule>,
     listen: Vec<NetRule>,
     resolved: Vec<Resolved>,
@@ -507,16 +519,16 @@ fn granted(req: &Req) -> bool {
     if !active() {
         return true;
     }
-    let rule = {
+    let (rule, also) = {
         let g = POLICY.lock();
         let Some(p) = g.as_ref() else { return true };
         match p.grant(req, &p.granted, &p.resolved, true) {
             Grant::Allow => return true,
             Grant::No => return false,
-            Grant::Ask(k) => p.asks.get(k as usize - 1).map(|a| a.0.clone()),
+            Grant::Ask(k) => (p.asks.get(k as usize - 1).map(|a| a.0.clone()), p.also_rule(req)),
         }
     };
-    rule.is_some_and(|r| decided(&r) == Some(true))
+    rule.is_some_and(|r| decided(&r) == Some(true)) || also.is_some_and(|r| decided(&r) == Some(true))
 }
 
 /// whether plat::hotkey_register may register global shortcuts (`input.global`)
@@ -548,6 +560,19 @@ pub fn gamepad_allowed() -> bool {
 /// line or an ask line already answered with yes (ui.gamepads tries pad_watch again once it is)
 pub fn gamepad_granted() -> bool {
     granted(&Req::Gamepad)
+}
+
+/// net.mdns: sending mDNS queries (and hearing the answers, the group's traffic on port 5353)
+pub const MDNS_QUERY: u32 = 1;
+/// net.mdns: answering for this host's names and services (a responder, RFC 6762)
+pub const MDNS_ANNOUNCE: u32 = 2;
+
+/// whether mDNS (RFC 6762) may be used this way (`net.mdns query`, `net.mdns announce`; announce allows query
+/// too, so a value with the MDNS_ANNOUNCE bit asks for announce): plat::net's UdpSocket checks it for
+/// datagrams to the mDNS groups and for sockets on port 5353
+pub fn net_mdns_allowed(what: u32) -> bool {
+    let target = if what & MDNS_ANNOUNCE != 0 { "announce" } else { "query" };
+    decide("net.mdns", target, &Req::Mdns(what), false) == Verdict::Allow
 }
 
 /// the last refusals, oldest first
@@ -874,6 +899,8 @@ enum Req<'a> {
     Location,
     Sensors,
     Gamepad,
+    /// net.mdns: MDNS_QUERY or MDNS_ANNOUNCE
+    Mdns(u32),
     #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
     Connect([u8; 16], u16),
     #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
@@ -920,6 +947,18 @@ fn fs_match(r: &Rule, segs: &[String], mode: u32) -> bool {
 }
 
 impl Policy {
+    // another ask line whose yes allows req too, besides the one grant asks: the announce line
+    // for an mDNS query (announce grants query) when a query line comes first
+    fn also_rule(&self, req: &Req) -> Option<String> {
+        match req {
+            Req::Mdns(w) if *w & MDNS_ANNOUNCE == 0 => match (self.mdns_announce, self.mdns_query) {
+                (Some(a), Some(q)) if a != 0 && a != q => self.asks.get(a as usize - 1).map(|x| x.0.clone()),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     // granted: the user's files this policy may use; resolved: the app's resolved names
     // (own: their rules' ports; a plugin's: checked against its own name rules)
     #[cfg_attr(not(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android")), allow(unused_variables))]
@@ -943,6 +982,7 @@ impl Policy {
             Req::Location => flag(self.location),
             Req::Sensors => flag(self.sensors),
             Req::Gamepad => flag(self.gamepad),
+            Req::Mdns(w) => flag(if *w & MDNS_ANNOUNCE != 0 { self.mdns_announce } else { self.mdns_query }),
             #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
             Req::Connect(ip, port) => {
                 let dns = *port == 53 && self.connect.iter().any(|r| matches!(r.host, Host::Any | Host::Name(_)));
@@ -1002,15 +1042,20 @@ fn decide(kind: &'static str, target: &str, req: &Req, fs: bool) -> Verdict {
     if !active() {
         return Verdict::Allow;
     }
-    let ask = {
+    let (ask, also) = {
         let g = POLICY.lock();
         let Some(p) = g.as_ref() else { return Verdict::Allow };
         match p.grant(req, &p.granted, &p.resolved, true) {
             Grant::Allow => return Verdict::Allow,
-            Grant::No => None,
-            Grant::Ask(k) => p.asks.get(k as usize - 1).cloned(),
+            Grant::No => (None, None),
+            Grant::Ask(k) => (p.asks.get(k as usize - 1).cloned(), p.also_rule(req)),
         }
     };
+    // announce grants query: an `ask net.mdns announce` line answered with yes allows a query,
+    // also when an `ask net.mdns query` line comes first (and was refused)
+    if also.is_some_and(|r| decided(&r) == Some(true)) {
+        return Verdict::Allow;
+    }
     match ask {
         Some((rule, reason)) => ask_user(kind, target, &rule, &reason, &plugin),
         None => {
@@ -1620,9 +1665,9 @@ fn scope_name() -> String {
 // ---------------------------------------------------------------- the manifest
 
 // the keys an ask line may carry
-const ASK_KEYS: [&str; 16] = [
+const ASK_KEYS: [&str; 17] = [
     "fs.read", "fs.write", "process", "url", "plugins", "print", "secrets", "autostart", "audio.output", "net.connect",
-    "net.listen", "input.global", "screen.capture", "location", "sensors", "gamepad",
+    "net.listen", "input.global", "screen.capture", "location", "sensors", "gamepad", "net.mdns",
 ];
 
 // a line -> (rule text, reason): the reason is a "quoted text" at the end; '#' outside it
@@ -1775,6 +1820,22 @@ fn parse(text: &str, src: &str, plugin: Option<&str>) -> Result<Policy, String> 
                     }
                 }
             }
+            "net.mdns" => {
+                if args.is_empty() {
+                    return Err(at("expected query and/or announce"));
+                }
+                let set = |f: &mut Option<u16>| *f = Some(f.map_or(ask, |o| o.min(ask)));
+                for a in &args {
+                    match *a {
+                        "query" => set(&mut p.mdns_query),
+                        "announce" => {
+                            set(&mut p.mdns_announce);
+                            set(&mut p.mdns_query);
+                        }
+                        _ => return Err(at("net.mdns takes query and/or announce")),
+                    }
+                }
+            }
             "net.connect" | "net.listen" => {
                 if args.is_empty() {
                     return Err(at("expected at least one HOST:PORT"));
@@ -1840,7 +1901,7 @@ fn parse(text: &str, src: &str, plugin: Option<&str>) -> Result<Policy, String> 
             }
             _ => {
                 return Err(at(
-                    "unknown permission (fs.read, fs.write, fs.user, process, url, plugins, print, secrets, autostart, audio.output, net.connect, net.listen, input.global, screen.capture, location, sensors, gamepad, sandbox, ask, agent.confirm, agent.deny)",
+                    "unknown permission (fs.read, fs.write, fs.user, process, url, plugins, print, secrets, autostart, audio.output, net.connect, net.listen, net.mdns, input.global, screen.capture, location, sensors, gamepad, sandbox, ask, agent.confirm, agent.deny)",
                 ))
             }
         }

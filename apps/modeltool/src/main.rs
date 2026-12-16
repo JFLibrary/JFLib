@@ -12,9 +12,35 @@
 //                                                (tests/*.uis); groups: prims ops normals checks poly gltf script examples
 //   modeltool --checksum                         FNV-1a over the bits of every example's meshes and a fixed set of
 //                                                operations: the same on every target
+//   modeltool --checksum-parts                   the style sample's checksum line step by step (the hash after each
+//                                                part): finds the step that differs between two targets
 //   modeltool --examples DIR [--size PX]         the built-in examples with pictures into DIR/NAME/
+//   modeltool --stilprobe DIR [--views V,..] [--light morgen,abend] [--res WxH] [--tex N] [--no-alt] [--bench]
+//                                                (GAME2 wave 2) the built-in style sample in game 2's picture: through
+//                                                its .glb into render3d, the figure skinned on the GPU, every part of
+//                                                render3d's look on, morning and evening; NAME_alt.png the old path
+//                                                (sample_look.rs); --bench the GPU's time per frame
+//   modeltool FILE.jfs --pruefen [--regeln R.jfs] (GAME2 quality round) the fit check in the build (fit.rs, fitrun.rs):
+//                                                floating, penetrating, hidden pieces, free ends, empty openings; the
+//                                                list pruefung.txt and the inspection sheet pruefbogen_N.png; exit 3 on
+//                                                a finding (also --report; --stilprobe DIR --pruefen: the style sample)
+//   modeltool FILE.jfs --bewegung [--posen P,..] [--regeln R.jfs]  (GAME2 quality round 2) the motion check of the
+//                                                skinned figures (motion.rs, motionrun.rs): test poses, drift, weights,
+//                                                joints, stretch, the surface crossing itself, the fit in each pose; the
+//                                                list bewegung.txt and the sheet bewegungsbogen_N.png; exit 3 on a
+//                                                finding (also --report; --stilprobe DIR --bewegung: the style sample)
 //   modeltool --watch FILE.jfs [--param ...]     the observation mode: a window with the model, built again when
 //                                                the script or a module is saved (watch.rs, watch_ui.rs)
+//   modeltool --szene FILE.jfs --out DIR [--views V,..] [--light morgen,abend] [--res WxH] [--tex N] [--eye X,Y,Z
+//             --target X,Y,Z [--fov] [--name]] [--schatten M] [--alt] [--bench]   (GAME2 wave 3b) a scene script in game 2's
+//                                                picture, as --stilprobe draws the style sample (szene.rs); the script's
+//                                                cameras or a view of one's own; --bench the GPU's time per frame
+//   modeltool --bench FILE.jfs [--runs N] [--param ...]   JFScript's speed target (G6, S5): the run split into
+//                                                compiling, VM, host functions, checks; small loops (bench.rs)
+//   modeltool FILE.jfs --waende [--out DIR] [--param ...] [--waende-bereich X0,Z0,X1,Z1] [--waende-regeln R.txt]
+//                                                (game 2 after wave 4, S16) the build's checks, the fit check, then the
+//                                                bare walls seen from public space (walls.rs); DIR/waende.txt; exit 3 on
+//                                                a finding
 //   modeltool --version | --help
 #![no_std]
 #![no_main]
@@ -22,22 +48,138 @@
 
 extern crate alloc;
 
+// (GAME2 before wave 5, S33) the same bevel or Boolean operation again: a copy
+mod again;
+mod bench;
+#[cfg(not(target_arch = "wasm32"))]
+mod beauty;
+#[cfg(not(target_arch = "wasm32"))]
+mod bild;
+// (GAME2 wave 3a) a scene cut into the cells of a streamed world (--zellen OUT), a baked world drawn and measured
+#[cfg(not(target_arch = "wasm32"))]
+mod cellbake;
+#[cfg(not(target_arch = "wasm32"))]
+mod cellshow;
 mod checksum;
 mod examples;
 mod export;
+#[cfg(not(target_arch = "wasm32"))]
+mod export_rich;
+// (GAME2 quality round) how the pieces of a model fit together (--pruefen, model.expect_fit)
+mod farbe;
+mod fit;
+mod fitgeom;
+mod fitrun;
+#[cfg(not(target_arch = "wasm32"))]
+mod fitsheet;
+// (GAME2 wave 4b) a scene's parts merged by material and place, with levels of detail (--szene)
+#[cfg(not(target_arch = "wasm32"))]
+mod gruppen;
+// (GAME2 before wave 5, S33) the stages of a bake and the files between them (README, "Der Vorrat"): a run of a script, its
+// textures, the bake of a cell, the world put together
+#[cfg(not(target_arch = "wasm32"))]
+mod geo;
+#[cfg(not(target_arch = "wasm32"))]
+mod geodatei;
+#[cfg(not(target_arch = "wasm32"))]
+mod geotex;
+#[cfg(not(target_arch = "wasm32"))]
+mod texkern;
+#[cfg(not(target_arch = "wasm32"))]
+mod texquelle;
+#[cfg(not(target_arch = "wasm32"))]
+mod weltbau;
+#[cfg(not(target_arch = "wasm32"))]
+mod zellstufe;
+// (GAME2 foundation round, S35) the far stand-in of a block of the town and its collision, both from its shell, with rays
+#[cfg(not(target_arch = "wasm32"))]
+mod fern;
+#[cfg(not(target_arch = "wasm32"))]
+mod glbbilder;
+#[cfg(not(target_arch = "wasm32"))]
+mod huelle;
+#[cfg(not(target_arch = "wasm32"))]
+mod kollision;
+#[cfg(not(target_arch = "wasm32"))]
+mod strahl;
+#[cfg(not(target_arch = "wasm32"))]
+mod verborgen;
 mod host;
 mod json;
+#[cfg(not(target_arch = "wasm32"))]
+mod kennung;
+// (GAME2 quality round 2) the motion check of skinned figures (--bewegung, model.expect_motion)
+mod motion;
+mod motiongeom;
+mod motionmeasure;
+mod motionreport;
+mod motionrun;
+#[cfg(not(target_arch = "wasm32"))]
+mod motionsheet;
+// (GAME2 wave 4b) the plants in an avenue and a park (--park)
+#[cfg(not(target_arch = "wasm32"))]
+mod park;
 mod refs;
 #[cfg(not(target_arch = "wasm32"))]
 mod render;
 mod run;
+// (GAME2 wave 2) the style sample in game 2's picture (--stilprobe)
+#[cfg(not(target_arch = "wasm32"))]
+mod sample_look;
+// (GAME2 wave 3b) any scene script in game 2's picture (--szene)
+#[cfg(not(target_arch = "wasm32"))]
+mod szene;
 mod selftest;
 mod selftest_csg;
+mod selftest_fit;
+mod selftest_motion;
+// (GAME2 wave 3b) the town built in (stadt.rs) and its checks (group stadt)
+mod selftest_stadt;
+mod stadt;
+// (GAME2 wave 4b) the plants built in (pflanzen.rs) and their checks (group pflanzen)
+mod pflanzen;
+mod selftest_pflanzen;
+// (follow-up of wave 4b) the levels of detail of grouped scenes and cells (group stufen)
+#[cfg(not(target_arch = "wasm32"))]
+mod selftest_stufen;
+// (GAME2 lettering) text from font outlines and the sign kinds (group schrift)
+mod selftest_schrift;
+mod selftest_pflaster;
+#[cfg(not(target_arch = "wasm32"))]
+mod selftest_ferne;
+#[cfg(not(target_arch = "wasm32"))]
+mod selftest_vorrat;
+mod selftest_subdiv;
+mod skinning;
+mod stilprobe;
+// (GAME2 before wave 5, S33) the levels of one mesh, without a renderer
+#[cfg(not(target_arch = "wasm32"))]
+mod stufenkern;
+// (GAME2 before wave 5, S32) the levels of a baked world measured both ways (--zellen WELT --stufen-messen)
+#[cfg(not(target_arch = "wasm32"))]
+mod stufenmass;
+// (GAME2 before wave 5, S32) what stands around a mesh of a cell: surfaces in one plane, levels that change who is in front
+#[cfg(not(target_arch = "wasm32"))]
+mod umgebung;
+mod texgen;
+// (GAME2 wave 4b) the plants' texture kinds: bark, leaves, foliage, grass
+mod texgen_pflanzen;
+/// (GAME2 wave 5) ground paved along its ways, and the stones for it
+mod pflaster;
+mod texgen_pflaster;
+// (game 2 after wave 4, S16) bare walls seen from public space (--waende)
+mod walls;
+// (GAME2 wave 4b) several ways to draw a scene measured in turns (--szene --bench --vergleich)
+#[cfg(not(target_arch = "wasm32"))]
+mod vergleich;
 // the observation mode (no files and no window in the browser)
 #[cfg(not(target_arch = "wasm32"))]
 mod watch;
 #[cfg(not(target_arch = "wasm32"))]
 mod watch_ui;
+// (GAME2 before wave 5, S33) the bake of a scene into cells, without scripts, renderer and encoder
+#[cfg(not(target_arch = "wasm32"))]
+mod zellkern;
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -61,12 +203,30 @@ pub struct Options {
     pub no_grid: bool,
     pub no_images: bool,
     pub force: bool,
+    /// (GAME2 wave 2c) --beauty: the pictures for people (beauty.rs); --cameras: only the script's cameras; --tex N:
+    /// texels a side of the generated textures (written to DIR/tex/)
+    pub beauty: bool,
+    pub cameras_only: bool,
+    pub tex: usize,
+    /// (GAME2 quality round) --pruefen: the fit check (fit.rs) with the rules of the script and of --regeln
+    pub fit: bool,
+    pub rules: fit::Rules,
+    /// (GAME2 quality round 2) --bewegung: the motion check (motion.rs) with the rules of the script and of --regeln,
+    /// the poses of --posen
+    pub motion: bool,
+    pub motion_rules: motion::Rules,
+    pub poses: Vec<String>,
 }
 
 fn usage() -> i32 {
     out("Aufruf: modeltool DATEI.jfs [--out ORDNER] [--param NAME=WERT ...] [--size PX] [--no-grid] [--no-images] [--force]\n");
-    out("        modeltool --report DATEI.jfs [--param ...] | --api | --check [--quick] | --test NAME | --checksum\n");
+    out("        modeltool --report DATEI.jfs [--param ...] | --api | --check [--quick] | --test NAME | --checksum | --checksum-parts\n");
     out("        modeltool --examples ORDNER [--size PX] | --watch DATEI.jfs [--param ...] | --version | --help\n");
+    out("        modeltool --bench DATEI.jfs [--runs N] [--param ...]   (die Messung nach G6 von JFScript)\n");
+    out("        modeltool --stilprobe ORDNER [--views markt,ecke,erker,figur,auto] [--light morgen,abend] [--res BxH] [--tex N] [--no-alt] [--bench]\n");
+    out("        modeltool DATEI.jfs --pruefen [--regeln REGELN.jfs] | --stilprobe ORDNER --pruefen [--regeln REGELN.jfs] [--no-images]   (die Passung)\n");
+    out("        modeltool DATEI.jfs --bewegung [--posen P,..] [--regeln REGELN.jfs] | --stilprobe ORDNER --bewegung [--posen P,..] [--no-images]   (die Bewegung)\n");
+    out("        modeltool --szene DATEI.jfs --out ORDNER [--views A,B] [--light morgen,abend] [--res BxH] [--tex N] [--eye X,Y,Z --target X,Y,Z [--fov G]] [--bench]   (eine Szene im Bild von Spiel 2)\n");
     out("Schreibt ORDNER/report.json, model.glb, front.png, side.png, top.png, iso.png und sheet.png (vorn | rechts über oben | schräg).\n");
     out("Exit-Code 0: gebaut und alle Prüfungen bestanden; 1: Fehler im Skript; 3: gebaut, aber eine Prüfung fehlgeschlagen; 2: Aufruf.\n");
     0
@@ -148,6 +308,8 @@ fn timing(r: &run::Run, a: Option<&run::Analysis>, render_us: u64, export_us: u6
         // (the meshes the script made, and the most it held at once: the others were freed during the run)
         ("meshes", J::Int(r.meshes as i64)),
         ("meshes_peak", J::Int(r.meshes_peak as i64)),
+        // (GAME2 before wave 5) the triangles of all meshes made, intermediate ones included (the limit of a run)
+        ("arena_triangles", J::Int(r.arena as i64)),
     ])
 }
 
@@ -221,8 +383,13 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
         return 1;
     }
     let a = run::analyse(&r.model);
+    // (GAME2 quality round) the fit check, asked for on the command line or by the script (model.expect_fit)
+    let fit = (o.fit || r.model.fit.expect.is_some()).then(|| fitrun::check(&r.model, &o.rules));
+    // (GAME2 quality round 2) the motion check, asked for on the command line or by the script (model.expect_motion)
+    let motion = (o.motion || r.model.motion.expect.is_some()).then(|| motionrun::check(&r.model, &o.rules, &o.motion_rules, &o.poses));
     let te = plat::time_us();
-    let glb = export::glb(&r.model);
+    let mut cache = texgen::TexCache::new();
+    let glb = glb_of(&r.model, &mut cache, o.tex);
     let export_us = plat::time_us().saturating_sub(te);
     match &glb {
         Ok(b) => {
@@ -233,7 +400,7 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
         Err(e) => err(&format!("modeltool: {}\n", e)),
     }
     let tr = plat::time_us();
-    let (pics, render_error) = if o.no_images { (None, None) } else { pictures(&r.model, o) };
+    let (pics, render_error) = if o.no_images { (None, None) } else { pictures(&r.model, o, &mut cache) };
     let render_us = plat::time_us().saturating_sub(tr);
     let mut files: Vec<(&str, J)> = alloc::vec![("report", J::str("report.json")), ("glb", J::str("model.glb"))];
     let mut views: Vec<(&str, J)> = alloc::vec![("images", J::Bool(pics.is_some())), ("size", J::Int(if o.no_images { 0 } else { o.size as i64 })), ("grid_on", J::Bool(!o.no_grid && !o.no_images))];
@@ -255,19 +422,102 @@ fn build(file: &str, src: &str, dir: &str, params: &[(String, String)], o: &Opti
         views.push(("error", J::str(e)));
     }
     let outputs = run::Outputs { files: J::obj(files), views: J::obj(views) };
-    let rep = run::report(&r, Some(&a), Some(&outputs), Some(timing(&r, Some(&a), render_us, export_us, plat::time_us().saturating_sub(t0))));
+    let mut tj = timing(&r, Some(&a), render_us, export_us, plat::time_us().saturating_sub(t0));
+    if let (Some(f), J::Compact(b)) = (&fit, &mut tj) {
+        if let J::Obj(fields) = b.as_mut() {
+            fields.push((String::from("fit_ms"), J::Num(f.us as f64 / 1000.0)));
+        }
+    }
+    if let (Some(m), J::Compact(b)) = (&motion, &mut tj) {
+        if let J::Obj(fields) = b.as_mut() {
+            fields.push((String::from("motion_ms"), J::Num(m.us as f64 / 1000.0)));
+        }
+    }
+    let mut rep = run::report(&r, Some(&a), Some(&outputs), Some(tj));
+    if let Some(f) = &fit {
+        rep = fitrun::into_report(rep, &r.model, f);
+    }
+    if let Some(m) = &motion {
+        rep = motionrun::into_report(rep, &r.model, m);
+    }
     if !plat::write_file(&format!("{dir}report.json"), json::write(&rep).as_bytes()) {
         err(&format!("modeltool: kann {}report.json nicht schreiben\n", dir));
         return 2;
     }
     out(&summary(&r, &a, Some(dir), grid, render_error.as_deref()));
-    if a.ok() { 0 } else { 3 }
+    if let Some(f) = &fit {
+        out(&fitrun::console(&r.model, f, 40));
+        if o.fit {
+            match fitrun::write(dir, &r.model, f) {
+                Ok(files) => out(&format!("  Prüfbogen: {}; Liste: {}pruefung.txt\n", files.iter().map(|n| format!("{dir}{n}")).collect::<Vec<_>>().join(", "), dir)),
+                Err(e) => out(&format!("  kein Prüfbogen: {}; Liste: {}pruefung.txt\n", e, dir)),
+            }
+        }
+    }
+    if let Some(m) = &motion {
+        out(&format!("  Bewegungsprüfung ({})\n", motionrun::timing(m)));
+        out(&motionrun::console(&r.model, m, 40));
+        if o.motion {
+            match motionrun::write(dir, &r.model, m) {
+                Ok(files) => out(&format!("  Prüfbogen: {}; Liste: {}bewegung.txt\n", files.iter().map(|n| format!("{dir}{n}")).collect::<Vec<_>>().join(", "), dir)),
+                Err(e) => out(&format!("  kein Prüfbogen: {}; Liste: {}bewegung.txt\n", e, dir)),
+            }
+        }
+    }
+    extras(&r.model, dir, o, &mut cache);
+    if a.ok() && fit.as_ref().is_none_or(|f| f.findings.is_empty()) && motion.as_ref().is_none_or(|m| m.findings.is_empty()) { 0 } else { 3 }
+}
+
+/// (GAME2 wave 2c) the generated textures into DIR/tex/ (MATERIAL_albedo.png, _normal.png, _orm.png) and, with
+/// --beauty, the pictures for people
+#[cfg(not(target_arch = "wasm32"))]
+fn extras(model: &host::Model, dir: &str, o: &Options, cache: &mut texgen::TexCache) {
+    if model.materials.iter().any(|m| m.texture.is_some()) {
+        let tdir = format!("{dir}tex");
+        let _ = plat::mkdir(&tdir);
+        for m in &model.materials {
+            if let Some(t) = &m.texture {
+                let maps = texgen::maps(cache, t, o.tex);
+                let n = maps.size as u32;
+                for (k, px) in [("albedo", &maps.albedo), ("normal", &maps.normal), ("orm", &maps.orm)] {
+                    let _ = plat::write_file(&format!("{tdir}/{}_{}.png", m.name, k), &bild::png(px, n, n));
+                }
+            }
+        }
+        out(&format!("  Texturen ({} Texel): {}tex/\n", o.tex, dir));
+    }
+    if o.beauty {
+        match beauty::beauty(model, o.size, o.tex, o.cameras_only, cache) {
+            Ok(b) => {
+                for (n, png) in &b.files {
+                    let _ = plat::write_file(&format!("{dir}{n}"), png);
+                }
+                let names: Vec<&str> = b.files.iter().map(|f| f.0.as_str()).collect();
+                out(&format!("  Schaubilder ({}): {}\n", b.adapter, names.join(", ")));
+            }
+            Err(e) => out(&format!("  keine Schaubilder: {}\n", e)),
+        }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn extras(_: &host::Model, _: &str, _: &Options, _: &mut texgen::TexCache) {}
+
+/// the model's glTF: with textures, skins and the pose (export_rich.rs) when it has any, else lib/gltf's writer
+#[cfg(not(target_arch = "wasm32"))]
+fn glb_of(model: &host::Model, cache: &mut texgen::TexCache, tex: usize) -> Result<Vec<u8>, String> {
+    if export_rich::needed(model) { export_rich::glb(model, cache, tex) } else { export::glb(model) }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn glb_of(model: &host::Model, _: &mut texgen::TexCache, _: usize) -> Result<Vec<u8>, String> {
+    export::glb(model)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::type_complexity)]
-fn pictures(model: &host::Model, o: &Options) -> (Option<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64, String)>, Option<String>) {
-    match render::pictures(model, o.size, o.no_grid) {
+fn pictures(model: &host::Model, o: &Options, cache: &mut texgen::TexCache) -> (Option<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64, String)>, Option<String>) {
+    match render::pictures(model, o.size, o.no_grid, cache, o.tex) {
         Ok(p) => (Some((p.views, p.sheet, p.grid, p.adapter)), None),
         Err(e) => (None, Some(e)),
     }
@@ -275,7 +525,7 @@ fn pictures(model: &host::Model, o: &Options) -> (Option<(Vec<(&'static str, Vec
 
 #[cfg(target_arch = "wasm32")]
 #[allow(clippy::type_complexity)]
-fn pictures(_: &host::Model, _: &Options) -> (Option<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64, String)>, Option<String>) {
+fn pictures(_: &host::Model, _: &Options, _: &mut texgen::TexCache) -> (Option<(Vec<(&'static str, Vec<u8>)>, Vec<u8>, f64, String)>, Option<String>) {
     (None, Some(String::from("im Browser zeichnet modeltool nicht")))
 }
 
@@ -290,13 +540,32 @@ fn run_main() -> i32 {
         out(&format!("modeltool {} (JFLib {})\n", APP_VERSION, plat::VERSION));
         return 0;
     }
+    // (GAME2 before wave 5, S33) the marks of the stages of a bake, for its cache
+    #[cfg(not(target_arch = "wasm32"))]
+    if has("--stufen-kennung") {
+        return kennung::command(has("--mit-quellen"));
+    }
     if has("--api") {
         out(&host::api_text());
+        return 0;
+    }
+    if has("--checksum-parts") {
+        let (sum, _) = checksum::stilprobe_parts(&mut |n, h| out(&format!("{:<28} {:016x}\n", n, h)));
+        out(&format!("modeltool stilprobe checksum={:016x}\n", sum));
         return 0;
     }
     if has("--checksum") {
         let (sum, n) = checksum::run();
         out(&format!("modeltool checksum={:016x} results={}\n", sum, n));
+        // (GAME2 wave 2c) the style sample, subdivision, skins and textures: a line of its own, the first unchanged
+        let (sum, n) = checksum::stilprobe();
+        out(&format!("modeltool stilprobe checksum={:016x} results={}\n", sum, n));
+        // (GAME2 wave 3b) the market quarter of the town: a line of its own, the first two unchanged
+        let (sum, n) = checksum::stadt();
+        out(&format!("modeltool stadt checksum={:016x} results={}\n", sum, n));
+        // (GAME2 wave 4b) the plants: a line of its own, the first three unchanged
+        let (sum, n) = checksum::pflanzen();
+        out(&format!("modeltool pflanzen checksum={:016x} results={}\n", sum, n));
         return 0;
     }
     let quick = has("--quick");
@@ -307,8 +576,88 @@ fn run_main() -> i32 {
     if has("--check") || args.is_empty() || args.iter().all(|a| a == "--quick" || a == "--script" || a.ends_with(".uis")) {
         return selftest::run(selftest::ALL, quick);
     }
+    // (GAME2 wave 3a) a scene script cut into cells, the test landscape's collision, a baked world drawn (cellbake.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--zellen") {
+        return cellbake::run(&dir, &args);
+    }
+    // (GAME2 before wave 5, S33) the stages of a bake: a script run on its own, the textures, the cells of what it built
+    #[cfg(not(target_arch = "wasm32"))]
+    if has("--lauf") {
+        return geo::command(&args);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if has("--texturen") {
+        return geotex::command(&args);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--zellteil") {
+        return zellstufe::command(&dir, &args);
+    }
+    // (GAME2 foundation round, S35) the same block far away, and what one bumps into
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--fernteil") {
+        return fern::command(&dir, &args);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--kollteil") {
+        return kollision::command(&dir, &args);
+    }
+    // (S35) a model's pictures as textures for the GPU
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--glb-bilder") {
+        return glbbilder::command(&dir, &args);
+    }
+    // (game 2 after wave 4, S16) a build with the check for bare walls (walls.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if has("--waende") {
+        return walls::run(&args);
+    }
+    // (GAME2 wave 2) the style sample in game 2's picture
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--stilprobe") {
+        // (GAME2 quality round) --pruefen: the style sample's fit instead of its pictures
+        if has("--pruefen") {
+            return fitrun::stilprobe(&dir, &args);
+        }
+        // (GAME2 quality round 2) --bewegung: the style sample's figure through the test poses
+        if has("--bewegung") {
+            return motionrun::stilprobe(&dir, &args);
+        }
+        return sample_look::run(&dir, &args);
+    }
+    // (GAME2 wave 3b) a scene script in game 2's picture
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(file) = value("--szene") {
+        return szene::run(&file, &args);
+    }
+    // (GAME2 wave 4b) the plants in an avenue and a park: levels of detail, impostors (park.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--park") {
+        return park::run(&dir, &args);
+    }
     let size = value("--size").and_then(|v| v.parse::<u32>().ok()).unwrap_or(512).clamp(64, 4096);
-    let o = Options { size, no_grid: has("--no-grid"), no_images: has("--no-images"), force: has("--force") };
+    let tex = value("--tex").and_then(|v| v.parse::<usize>().ok()).unwrap_or(512).clamp(16, 2048).next_power_of_two();
+    let beauty = has("--beauty") || has("--cameras");
+    // (GAME2 quality round) --pruefen [--regeln FILE.jfs]: the fit check (fitrun.rs)
+    let fit_on = has("--pruefen");
+    let rules = match fitrun::extra_rules(&args) {
+        Ok(r) => r,
+        Err(e) => {
+            err(&e);
+            return 2;
+        }
+    };
+    // (GAME2 quality round 2) --bewegung [--posen P,..]: the motion check (motionrun.rs)
+    let motion_on = has("--bewegung");
+    let motion_rules = match motionrun::extra_rules(&args) {
+        Ok(r) => r,
+        Err(e) => {
+            err(&e);
+            return 2;
+        }
+    };
+    let o = Options { size, no_grid: has("--no-grid"), no_images: has("--no-images"), force: has("--force") || beauty || fit_on || motion_on, beauty, cameras_only: has("--cameras"), tex, fit: fit_on, rules, motion: motion_on, motion_rules, poses: motionrun::filter(&args) };
     if let Some(dir) = value("--examples") {
         let dir = format!("{}/", dir.trim_end_matches(['/', '\\']));
         let mut worst = 0;
@@ -339,11 +688,11 @@ fn run_main() -> i32 {
             i += 2;
             continue;
         }
-        if a == "--out" || a == "--size" || a == "--script" {
+        if a == "--out" || a == "--size" || a == "--script" || a == "--runs" || a == "--tex" || a == "--regeln" || a == "--posen" || a == "--gelesen" {
             i += 2;
             continue;
         }
-        if a == "--watch" {
+        if a == "--watch" || a == "--bench" {
             match args.get(i + 1) {
                 Some(f) if file.is_none() => file = Some(f.clone()),
                 Some(f) => {
@@ -351,7 +700,7 @@ fn run_main() -> i32 {
                     return 2;
                 }
                 None => {
-                    err("modeltool: --watch braucht eine Datei\n");
+                    err(&format!("modeltool: {} braucht eine Datei\n", a));
                     return 2;
                 }
             }
@@ -359,7 +708,7 @@ fn run_main() -> i32 {
             continue;
         }
         if a.starts_with("--") {
-            if !matches!(a.as_str(), "--no-grid" | "--no-images" | "--force" | "--report" | "--verify-dirty") {
+            if !matches!(a.as_str(), "--no-grid" | "--no-images" | "--force" | "--report" | "--verify-dirty" | "--beauty" | "--cameras" | "--pruefen" | "--bewegung") {
                 err(&format!("modeltool: unbekannte Option {}\n", a));
                 return 2;
             }
@@ -393,7 +742,20 @@ fn run_main() -> i32 {
         return 2;
     };
     let dir = run::script_dir(&file);
-    let mut loader = |p: &str| run::file_loader(&dir, p);
+    // ((GAME2 before wave 5, S33) --gelesen DATEI: every file the run read, for the bake's cache)
+    let mut read: Vec<(String, String)> = Vec::new();
+    let keep = has("--gelesen");
+    let mut loader = |p: &str| {
+        let t = run::file_loader(&dir, p)?;
+        if keep {
+            read.push((String::from(p), t.clone()));
+        }
+        Ok(t)
+    };
+    if has("--bench") {
+        let runs = value("--runs").and_then(|v| v.parse::<usize>().ok()).unwrap_or(5).clamp(1, 1000);
+        return bench::run(&file, &src, &params, runs, &mut loader);
+    }
     if has("--report") {
         let r = run::run_script(&file, &src, &params, &mut loader);
         let sources = sources_of(&r, &src);
@@ -408,8 +770,20 @@ fn run_main() -> i32 {
             return 1;
         }
         let a = run::analyse(&r.model);
-        out(&json::write(&run::report(&r, Some(&a), None, None)));
-        return if a.ok() { 0 } else { 3 };
+        let mut rep = run::report(&r, Some(&a), None, None);
+        let mut ok = a.ok();
+        if has("--pruefen") || r.model.fit.expect.is_some() {
+            let f = fitrun::check(&r.model, &o.rules);
+            ok = ok && f.findings.is_empty();
+            rep = fitrun::into_report(rep, &r.model, &f);
+        }
+        if has("--bewegung") || r.model.motion.expect.is_some() {
+            let m = motionrun::check(&r.model, &o.rules, &o.motion_rules, &o.poses);
+            ok = ok && m.findings.is_empty();
+            rep = motionrun::into_report(rep, &r.model, &m);
+        }
+        out(&json::write(&rep));
+        return if ok { 0 } else { 3 };
     }
     let dir = match value("--out") {
         Some(d) => format!("{}/", d.trim_end_matches(['/', '\\'])),
@@ -428,7 +802,15 @@ fn run_main() -> i32 {
             return if ok { 0 } else { 3 };
         }
     }
-    build(&file, &src, &dir, &params, &o, &mut loader)
+    let code = build(&file, &src, &dir, &params, &o, &mut loader);
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(f) = value("--gelesen").filter(|_| code == 0) {
+        if let Err(e) = geodatei::write_whole(&f, geo::gelesen(&file, &src, &read, &[]).as_bytes()) {
+            err(&format!("modeltool: {e}\n"));
+            return 2;
+        }
+    }
+    code
 }
 
 // a window for --watch: ui's start (its languages, the app's identity) everywhere but in the browser

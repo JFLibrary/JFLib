@@ -1,0 +1,6 @@
+Name;Zahl;Datum;Wahr;Formel
+Müller & Söhne;1,5;23.11.2026;WAHR;=B2*2
+„Text“;-1e10;2026-11-23 14:05;FALSCH;=SUMME(B2:B3)
+;0,000001;;;=B9/0
+"mehr; zeilig
+Text";42;01.01.1900;;

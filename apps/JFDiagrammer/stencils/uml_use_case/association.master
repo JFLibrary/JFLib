@@ -1,0 +1,27 @@
+# Assoziation: durchgezogen, ohne Enden.
+master: Association
+name.de: Assoziation
+name.en: Association
+name.es: Asociación
+name.it: Associazione
+name.fr: Association
+prompt.de: Assoziation zwischen Akteur und Anwendungsfall.
+prompt.en: Association between an actor and a use case.
+prompt.es: Asociación entre un actor y un caso de uso.
+prompt.it: Associazione tra un attore e un caso d'uso.
+prompt.fr: Association entre un acteur et un cas d'utilisation.
+keywords.de: Assoziation, Verbindung, Akteur, Anwendungsfall, Linie, UML
+keywords.en: association, link, actor, use case, line, UML
+keywords.es: asociación, enlace, actor, caso de uso, línea, UML
+keywords.it: associazione, collegamento, attore, caso d'uso, linea, UML
+keywords.fr: association, lien, acteur, cas d'utilisation, ligne, UML
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "UML;Relationship"

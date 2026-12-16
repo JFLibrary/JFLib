@@ -36,11 +36,11 @@ longer than 65,536 bytes is refused.
 Through the one dependency [`jflib`](https://crates.io/crates/jflib), which brings it along. All
 of JFLib's crates share one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-text-shape/latest/source/CHANGELOG.md) says
-the same.
+`visual_runs` gives the directional runs of a line in visual order, for a caller that draws
+right-to-left text without shaping. Everything is in the
+[changelog](https://docs.rs/crate/jflib-text-shape/latest/source/CHANGELOG.md).
 
 ## Documentation
 

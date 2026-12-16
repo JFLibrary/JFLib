@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Expense: a wallet with a banknote, an arrow pointing away from it</title>
+  <rect class="tint" x="7" y="4" width="24" height="16" rx="1" fill="#3E8A86"/>
+  <ellipse class="body" cx="19" cy="9.5" rx="3.5" ry="2.75" fill="#F7F8FA" stroke-width="1"/>
+  <rect class="body" x="4" y="15" width="30" height="29" rx="3" fill="#F7F8FA"/>
+  <rect class="shade" x="22" y="23" width="14" height="12" rx="2" fill="#DCDFE3"/>
+  <circle class="port" cx="29" cy="29" r="1.75" fill="#4F555D" stroke="none"/>
+  <path class="tint" d="M39 25H49V19L60 29L49 39V33H39Z" fill="#3E8A86"/>
+</svg>

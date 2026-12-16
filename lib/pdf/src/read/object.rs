@@ -100,6 +100,10 @@ impl Dict {
     pub fn insert(&mut self, key: &str, value: Object) {
         self.map_mut().insert(Name(key.as_bytes().to_vec()), value);
     }
+    /// the value of a key, taken out
+    pub fn remove(&mut self, key: &str) -> Option<Object> {
+        self.map_mut().remove(key.as_bytes())
+    }
     pub fn len(&self) -> usize {
         self.0.len()
     }

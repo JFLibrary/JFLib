@@ -1,0 +1,21 @@
+# Grundlagen Elektrotechnik (VL-40, JD30): Stromlaufpläne nach IEC 60617 in der DIN-EN-Fassung (F14)
+# mit den Schablonen Grundlegende Elemente (Elektro) und Halbleiter, A4 bzw. Letter quer.  Ein
+# Startdiagramm: ein Transistor schaltet eine Lampe, die Leitungen an den Anschlüssen geklebt.  Visios
+# übrige Fassungen von VL-40 (Schaltkreise und Logik, Industriesteuerungen, Elektrische Systeme)
+# brauchen weitere Elektro-Schablonen (P3) und kommen mit deren Plan.  Quellformat: ../README.md
+template: Basic Electrical
+file: electrical
+name.de: Grundlagen Elektrotechnik
+name.en: Basic Electrical
+name.es: Electricidad básica
+name.it: Elettrotecnica di base
+name.fr: Électrotechnique de base
+description.de: Stromlaufpläne mit Widerständen, Kondensatoren, Spulen, Quellen, Dioden und Transistoren nach IEC 60617.
+description.en: Circuit diagrams with resistors, capacitors, inductors, sources, diodes and transistors to IEC 60617.
+description.es: Esquemas eléctricos con resistencias, condensadores, bobinas, fuentes, diodos y transistores según IEC 60617.
+description.it: Schemi elettrici con resistori, condensatori, induttori, sorgenti, diodi e transistor secondo IEC 60617.
+description.fr: Schémas électriques avec résistances, condensateurs, bobines, sources, diodes et transistors selon la CEI 60617.
+category: engineering
+order: 100
+stencils: elec_basic, elec_semi
+starters: transistor

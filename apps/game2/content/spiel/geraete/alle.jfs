@@ -1,0 +1,24 @@
+// Alles, was auf der Werkbank liegt, in einem Modell (Spiel 2, Welle 5): die fünf Geräte nebeneinander auf ihren Plätzen
+// (geraete.jfs: platz), jedes mit seinen heilen und kaputten Teilen und dem Schmutz (das Spiel zeigt, was gerade gilt), dazu in
+// Metern der Werkbank: die Unterlage aus Filz mit der Schale für die Teile, vier Felder aus Papier für die Ersatzteile, die
+// Werkzeuge (die Spitze im Ursprung, der Griff nach oben) und der Zettel eines Kunden.  Gebacken als modelle/geraete
+// (../../modelle.txt).  Geprüft werden die Geräte einzeln in geraet_probe.jfs, die Sachen hier in werkzeug_probe.jfs.
+
+let D = import("geraete.jfs")
+let stoffe = import("stoffe.jfs")
+let S = import("sachen.jfs")
+let bau = {
+  taschenuhr: import("taschenuhr_bau.jfs"),
+  kaminuhr: import("kaminuhr_bau.jfs"),
+  kuckucksuhr: import("kuckucksuhr_bau.jfs"),
+  spieluhr: import("spieluhr_bau.jfs"),
+  karussell: import("karussell_bau.jfs"),
+}
+
+model.name("Die Geräte der Werkbank")
+stoffe.alle()
+for g in D.geraete {
+  for t in bau[g.id].bauen(g) { model.add(t.m.move(g.platz[0], 0, g.platz[1]), t.mat, t.name) }
+}
+for t in S.bauen() { model.add(t.m.move(-2.0 + t.x, 0, 0), t.mat, t.name) }
+model.budget(300000)

@@ -15,10 +15,24 @@
 //             (netd keeps them, names go through getaddrinfo)
 //   TcpListener::bind(&addr) / accept() / accept_timeout(ms) / local_addr()
 //   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
-//             set_read_timeout / set_write_timeout (ms, None = block), set_nodelay,
-//             shutdown_write, peer_addr / local_addr, wait_readable(ms)
+//             set_read_timeout / set_write_timeout (ms, None = block), set_write_deadline (the end
+//             of all writes), set_nodelay,
+//             shutdown_write, peer_addr / local_addr, wait_readable(ms), write_now(buf)
+//             (what the send buffer takes at once, perhaps nothing)
 //   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
-//             (the answers a socket net.listen allows may send without net.connect, AnswerSet)
+//             (the answers a socket net.listen allows may send without net.connect, AnswerSet);
+//             bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
+//             well-known port that other programs hold as well), join_multicast /
+//             leave_multicast(group, &Interface), set_multicast_interface(&Interface),
+//             set_multicast_hops(n), set_multicast_loop(on); set_recv_interface(on) and
+//             recv_from_on(buf, timeout_ms) -> (n, from, Some(the index of the interface it came
+//             in by)): IP_PKTINFO / IPV6_RECVPKTINFO with recvmsg (Linux, Android, Apple),
+//             WSARecvMsg (Windows)
+//   interfaces() -> [Interface { index, name, up, loopback, multicast, addrs: [(ip, prefix)] }]
+//             Windows GetAdaptersAddresses (FriendlyName, OnLinkPrefixLength); Linux and
+//             Android SIOCGIFCONF / SIOCGIFNETMASK / SIOCGIFFLAGS, /proc/net/if_inet6; Apple
+//             getifaddrs.  Interface::on_link(ip, scope), ipv4(); in_prefix(ip, net, len)
+//   MDNS_PORT, MDNS_V4, MDNS_V6, is_mdns_group(addr): mDNS's port and groups
 //   UnixListener::bind(path) / accept() / accept_timeout(ms); connect_unix(path, timeout_ms)
 //             (bind removes only a socket file nobody listens on; the drop only its own)
 //             -> UnixStream (the stream calls of TcpStream; addresses and nodelay do not apply)
@@ -43,6 +57,9 @@
 //
 // The app's permissions (policy.rs, net.connect / net.listen) are checked before connect,
 // bind, send_to and a name lookup; Unix sockets follow the file rules (fs.write on the path).
+// mDNS is net.mdns's: a datagram to an mDNS group (or a response from port 5353 to an address
+// the socket heard from) needs `query` when its QR bit is clear, `announce` when set; a shared
+// socket on port 5353 needs `query` (or net.listen).
 // A refusal is NetErrorKind::Denied.  A UDP socket whose address net.listen allows may answer
 // without net.connect: send_to an address it received a datagram from in the last 60 s
 // (AnswerSet, at most 1024 addresses per socket: forged sources cannot grow it).
@@ -57,7 +74,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 // ------------------------------------------------------------------ addresses
 
@@ -308,6 +325,86 @@ pub fn dns_servers() -> Vec<SocketAddr> {
     out
 }
 
+/// a network interface (interfaces()): its index (an IPv6 address's scope, what a multicast
+/// datagram leaves by), its name, whether it is up (and running), a loopback, able to multicast,
+/// and its addresses with their prefix lengths
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Interface {
+    pub index: u32,
+    pub name: String,
+    pub up: bool,
+    pub loopback: bool,
+    pub multicast: bool,
+    pub addrs: Vec<(IpAddr, u8)>,
+}
+
+impl Interface {
+    /// its first IPv4 address (IPv4 multicast names an interface by one of its addresses)
+    pub fn ipv4(&self) -> Option<[u8; 4]> {
+        self.addrs.iter().find_map(|(a, _)| match a {
+            IpAddr::V4(b) => Some(*b),
+            _ => None,
+        })
+    }
+
+    /// whether ip (received with this IPv6 scope, 0 none) is on this interface's link: inside
+    /// the prefix of one of its addresses, or an IPv6 link-local address of its scope
+    pub fn on_link(&self, ip: &IpAddr, scope: u32) -> bool {
+        if let IpAddr::V6(b) = ip {
+            if b[0] == 0xfe && b[1] & 0xc0 == 0x80 {
+                return scope == self.index && self.index != 0;
+            }
+        }
+        let ip = ip.mapped_v4().unwrap_or(*ip);
+        self.addrs.iter().any(|(net, len)| in_prefix(&ip, net, *len))
+    }
+
+    // the entry of a name in a list being built (a new one at its end)
+    #[allow(dead_code)]
+    fn entry<'a>(list: &'a mut Vec<Interface>, name: &str) -> &'a mut Interface {
+        let i = match list.iter().position(|x| x.name == name) {
+            Some(i) => i,
+            None => {
+                list.push(Interface { name: String::from(name), ..Interface::default() });
+                list.len() - 1
+            }
+        };
+        &mut list[i]
+    }
+}
+
+/// whether a is inside the prefix net/len (the same family; len over the address's bits: the
+/// whole address)
+pub fn in_prefix(a: &IpAddr, net: &IpAddr, len: u8) -> bool {
+    let (x, y): (&[u8], &[u8]) = match (a, net) {
+        (IpAddr::V4(x), IpAddr::V4(y)) => (x, y),
+        (IpAddr::V6(x), IpAddr::V6(y)) => (x, y),
+        _ => return false,
+    };
+    let bits = (len as usize).min(x.len() * 8);
+    let (whole, rest) = (bits / 8, bits % 8);
+    x[..whole] == y[..whole] && (rest == 0 || (x[whole] ^ y[whole]) >> (8 - rest) == 0)
+}
+
+/// this computer's network interfaces (see the top of this file)
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+pub fn interfaces() -> Vec<Interface> {
+    sys::interfaces()
+}
+
+/// mDNS (RFC 6762): its port and its groups, 224.0.0.251 and ff02::fb
+pub const MDNS_PORT: u16 = 5353;
+pub const MDNS_V4: IpAddr = IpAddr::V4([224, 0, 0, 251]);
+pub const MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xfb]);
+
+/// whether a is an mDNS group on the mDNS port (224.0.0.251 as an IPv4-mapped IPv6 address
+/// too: a dual-stack socket sends it to the IPv4 group)
+pub fn is_mdns_group(a: &SocketAddr) -> bool {
+    let ip = a.ip.mapped_v4().unwrap_or(a.ip);
+    a.port == MDNS_PORT && (ip == MDNS_V4 || ip == MDNS_V6)
+}
+
 // ------------------------------------------------------------------ errors
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -454,6 +551,7 @@ mod sys {
         fn getpeername(s: Raw, addr: *mut u8, len: *mut i32) -> i32;
         fn shutdown(s: Raw, how: i32) -> i32;
         fn ioctlsocket(s: Raw, cmd: i32, arg: *mut u32) -> i32;
+        fn WSAIoctl(s: Raw, code: u32, inb: *const u8, inlen: u32, outb: *mut u8, outlen: u32, ret: *mut u32, ov: usize, done: usize) -> i32;
         fn WSAPoll(fds: *mut PollFd, n: u32, timeout: i32) -> i32;
         fn GetAddrInfoW(node: *const u16, service: *const u16, hints: *const AddrInfoW, res: *mut *mut AddrInfoW) -> i32;
         fn FreeAddrInfoW(ai: *mut AddrInfoW);
@@ -554,6 +652,147 @@ mod sys {
         out
     }
 
+    pub const IPPROTO_IP: i32 = 0;
+    pub const IP_MULTICAST_IF: i32 = 9;
+    pub const IP_MULTICAST_TTL: i32 = 10;
+    pub const IP_MULTICAST_LOOP: i32 = 11;
+    pub const IP_ADD_MEMBERSHIP: i32 = 12;
+    pub const IP_DROP_MEMBERSHIP: i32 = 13;
+    pub const IPV6_MULTICAST_IF: i32 = 9;
+    pub const IPV6_MULTICAST_HOPS: i32 = 10;
+    pub const IPV6_MULTICAST_LOOP: i32 = 11;
+    pub const IPV6_JOIN_GROUP: i32 = 12;
+    pub const IPV6_LEAVE_GROUP: i32 = 13;
+    /// what lets sockets share a port: the real SO_REUSEADDR (SO_REUSEADDR above is
+    /// SO_EXCLUSIVEADDRUSE, for sockets that must not be shared)
+    pub const SHARE: &[i32] = &[4];
+    /// what makes a datagram carry the interface it came in by (recv_msg): IP_PKTINFO,
+    /// IPV6_PKTINFO
+    pub const IP_PKTINFO: i32 = 19;
+    pub const IPV6_RECVPKTINFO: i32 = 19;
+    /// the control messages with that interface: IPv4 (type, where IN_PKTINFO has ipi_ifindex:
+    /// after the address), IPv6 the types of IN6_PKTINFO (ipi6_ifindex after the address)
+    pub const PKTINFO_V4: (i32, usize) = (19, 4);
+    pub const PKTINFO_V6: &[i32] = &[19];
+    /// WSACMSGHDR: cmsg_len a SIZE_T, the messages aligned to it (WSA_CMSGHDR_ALIGN,
+    /// WSA_CMSGDATA_ALIGN)
+    pub const CMSG_LEN: usize = core::mem::size_of::<usize>();
+    pub const CMSG_ALIGN: usize = core::mem::size_of::<usize>();
+
+    /// WSARecvMsg, an extension function: its address from WSAIoctl (null: not fetched yet)
+    static RECVMSG: core::sync::atomic::AtomicPtr<core::ffi::c_void> = core::sync::atomic::AtomicPtr::new(core::ptr::null_mut());
+    type RecvMsgFn = unsafe extern "system" fn(s: Raw, msg: *mut WsaMsg, got: *mut u32, ov: usize, done: usize) -> i32;
+
+    #[repr(C)]
+    struct WsaBuf {
+        len: u32,
+        buf: *mut u8,
+    }
+    #[repr(C)]
+    struct WsaMsg {
+        name: *mut u8,
+        namelen: i32,
+        bufs: *mut WsaBuf,
+        count: u32,
+        control: WsaBuf,
+        flags: u32,
+    }
+
+    /// WSARecvMsg's address: SIO_GET_EXTENSION_FUNCTION_POINTER with WSAID_WSARECVMSG (the
+    /// same for every socket of the TCP/IP provider: fetched once)
+    fn recvmsg_fn(s: Raw) -> NetResult<RecvMsgFn> {
+        let mut f = RECVMSG.load(Ordering::Acquire);
+        if f.is_null() {
+            // {f689d7c8-6f1f-436b-8a53-e54fe351c322} as a GUID's bytes in memory
+            const WSAID_WSARECVMSG: [u8; 16] = [0xc8, 0xd7, 0x89, 0xf6, 0x1f, 0x6f, 0x6b, 0x43, 0x8a, 0x53, 0xe5, 0x4f, 0xe3, 0x51, 0xc3, 0x22];
+            let mut got = 0u32;
+            // SAFETY: the GUID in, room for a function pointer out, no overlapped I/O.
+            st(unsafe { WSAIoctl(s, 0xc800_0006, WSAID_WSARECVMSG.as_ptr(), 16, (&mut f as *mut *mut core::ffi::c_void).cast(), core::mem::size_of::<usize>() as u32, &mut got, 0, 0) })?;
+            if f.is_null() {
+                return Err(NetError::new(NetErrorKind::Other, 0));
+            }
+            RECVMSG.store(f, Ordering::Release);
+        }
+        // SAFETY: f is the address WSAIoctl gave for WSARecvMsg, of this signature.
+        Ok(unsafe { core::mem::transmute::<*mut core::ffi::c_void, RecvMsgFn>(f) })
+    }
+
+    pub fn set_opt_bytes(s: Raw, level: i32, name: i32, v: &[u8]) -> NetResult<()> {
+        // SAFETY: an option value of its length.
+        st(unsafe { setsockopt(s, level, name, v.as_ptr(), v.len() as i32) })
+    }
+
+    /// the adapters that are up: IfIndex (Ipv6IfIndex when it has none, IPv4 being off),
+    /// FriendlyName, IfType 24 (software loopback), Flags 0x10 (IP_ADAPTER_NO_MULTICAST), the
+    /// unicast addresses with OnLinkPrefixLength.  The stack of Vista and later gives an interface
+    /// one index for both families (its NET_IFINDEX; Get-NetIPInterface lists IPv4 and IPv6 under
+    /// one ifIndex), so where both are set they are the same, and the index IPV6_PKTINFO,
+    /// sin6_scope_id and IPV6_JOIN_GROUP use is this one
+    pub fn interfaces() -> alloc::vec::Vec<super::Interface> {
+        const P: usize = core::mem::size_of::<usize>();
+        let mut out = alloc::vec::Vec::new();
+        // GAA_FLAG_SKIP_ANYCAST | SKIP_MULTICAST | SKIP_DNS_SERVER (the friendly name kept)
+        adapters(0x2 | 0x4 | 0x8, &mut |a| {
+            // SAFETY: the fixed fields of an IP_ADAPTER_ADDRESSES record (see adapters).
+            let (idx, idx6, flags, iftype, fname, mut e) = unsafe {
+                (
+                    (a.add(4) as *const u32).read_unaligned(),
+                    (a.add(36 + 9 * P) as *const u32).read_unaligned(),
+                    (a.add(20 + 9 * P) as *const u32).read_unaligned(),
+                    (a.add(28 + 9 * P) as *const u32).read_unaligned(),
+                    (a.add(8 + 8 * P) as *const *const u16).read_unaligned(),
+                    (a.add(8 + 2 * P) as *const *const u8).read_unaligned(),
+                )
+            };
+            let mut name = alloc::vec::Vec::new();
+            if !fname.is_null() {
+                for k in 0..256 {
+                    // SAFETY: a NUL-terminated wide string of the record.
+                    let c = unsafe { fname.add(k).read_unaligned() };
+                    if c == 0 {
+                        break;
+                    }
+                    name.push(c);
+                }
+            }
+            // IP_ADAPTER_UNICAST_ADDRESS_LH: head, Next, SOCKET_ADDRESS, then six ULONGs (the
+            // origins, DadState, the lifetimes) and OnLinkPrefixLength
+            let prefix_at = 8 + P + (P + 4).next_multiple_of(P) + 24;
+            let mut addrs = alloc::vec::Vec::new();
+            for _ in 0..64 {
+                if e.is_null() {
+                    break;
+                }
+                // SAFETY: a record of the unicast list GetAdaptersAddresses filled.
+                let (sa, len, prefix, next) = unsafe {
+                    (
+                        (e.add(8 + P) as *const *const u8).read_unaligned(),
+                        (e.add(8 + 2 * P) as *const i32).read_unaligned(),
+                        e.add(prefix_at).read(),
+                        (e.add(8) as *const *const u8).read_unaligned(),
+                    )
+                };
+                if !sa.is_null() && (8..=128).contains(&len) {
+                    // SAFETY: lpSockaddr points to iSockaddrLength bytes.
+                    let raw = unsafe { core::slice::from_raw_parts(sa, len as usize) };
+                    if let Some(x) = super::decode_sockaddr(raw) {
+                        addrs.push((x.ip, prefix.min(if matches!(x.ip, super::IpAddr::V4(_)) { 32 } else { 128 })));
+                    }
+                }
+                e = next;
+            }
+            out.push(super::Interface {
+                index: if idx != 0 { idx } else { idx6 },
+                name: alloc::string::String::from_utf16_lossy(&name),
+                up: true,
+                loopback: iftype == 24,
+                multicast: flags & 0x10 == 0,
+                addrs,
+            });
+        });
+        out
+    }
+
     fn startup() {
         if STARTED.load(Ordering::Acquire) == 1 {
             return;
@@ -641,6 +880,32 @@ mod sys {
         // SAFETY: b is readable for the given length.
         cnt(unsafe { send(s, b.as_ptr(), b.len().min(i32::MAX as usize) as i32, 0) })
     }
+    /// the most send_now hands to Winsock at once.  A non-blocking send there takes all of b
+    /// whenever the socket has room, however much: a write of 24 MiB went into the kernel in
+    /// one call (a copy of all of it), the next write then waited until the peer had read nearly
+    /// all of that -- past its timeout, although the peer kept reading.  In parts the socket holds
+    /// its own buffer and a part more, so a wait for room lasts as long as the peer needs for
+    /// about a part (on loopback with a reader of 50 MB/s some 20 ms, whole sends 200 ms and more
+    /// already at 16 MiB).  How much is in flight is still the socket's choice (its send buffer,
+    /// tuned to the connection), so a part only costs a call more per 256 KiB
+    const SEND_PART: usize = 256 << 10;
+    /// a send that takes only what the socket takes now (WSAEWOULDBLOCK: nothing).  Winsock has no
+    /// MSG_DONTWAIT, so the socket is non-blocking (FIONBIO) for the call's time; the caller holds
+    /// the stream's SendGate, so no other send sees that mode or ends it.  A recv already
+    /// waiting in another thread keeps waiting (the mode counts when a call begins); one that
+    /// begins meanwhile may find nothing and say WSAEWOULDBLOCK, which TcpStream::read waits out.
+    /// Not SO_SNDTIMEO: a send it ends leaves the socket in an undefined state, says nothing of
+    /// the part sent and limits the whole send, not each wait for room.  Not an overlapped send
+    /// cancelled at the timeout either: how much of it went is unknown then as well.  At most
+    /// SEND_PART of b: see there
+    pub fn send_now(s: Raw, b: &[u8]) -> NetResult<usize> {
+        set_nonblocking(s, true)?;
+        let r = send_from(s, &b[..b.len().min(SEND_PART)]);
+        // (cannot fail for a socket without WSAEventSelect; if it did, reads and the writes with a
+        // timeout would still wait as they should, only one without would say WSAEWOULDBLOCK)
+        let _ = set_nonblocking(s, false);
+        r
+    }
     pub fn recv_from(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32) -> NetResult<usize> {
         // SAFETY: valid buffers.
         cnt(unsafe { recvfrom(s, b.as_mut_ptr(), b.len().min(i32::MAX as usize) as i32, 0, from.as_mut_ptr(), len) })
@@ -648,6 +913,19 @@ mod sys {
     pub fn send_to(s: Raw, b: &[u8], to: &[u8]) -> NetResult<usize> {
         // SAFETY: valid buffers.
         cnt(unsafe { sendto(s, b.as_ptr(), b.len().min(i32::MAX as usize) as i32, 0, to.as_ptr(), to.len() as i32) })
+    }
+    /// recvfrom with the control messages (WSARecvMsg) -> (bytes, control bytes written)
+    pub fn recv_msg(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32, ctl: &mut [u8]) -> NetResult<(usize, usize)> {
+        let f = recvmsg_fn(s)?;
+        let mut data = WsaBuf { len: b.len().min(u32::MAX as usize) as u32, buf: b.as_mut_ptr() };
+        let control = WsaBuf { len: ctl.len().min(u32::MAX as usize) as u32, buf: ctl.as_mut_ptr() };
+        let mut m = WsaMsg { name: from.as_mut_ptr(), namelen: *len, bufs: &mut data, count: 1, control, flags: 0 };
+        let mut got = 0u32;
+        // SAFETY: the WSAMSG names buffers (the datagram, the address, the control messages) live
+        // for the call, each with its length; no overlapped I/O.
+        st(unsafe { f(s, &mut m, &mut got, 0, 0) })?;
+        *len = m.namelen;
+        Ok((got as usize, (m.control.len as usize).min(ctl.len())))
     }
     pub fn set_opt(s: Raw, level: i32, name: i32, v: i32) -> NetResult<()> {
         let b = v.to_ne_bytes();
@@ -672,9 +950,10 @@ mod sys {
         // SAFETY: plain call.
         st(unsafe { shutdown(s, how) })
     }
-    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<usize> {
+    /// -> the sockets ready (Some: no signal interrupts it here)
+    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<Option<usize>> {
         // SAFETY: fds is a valid array.
-        cnt(unsafe { WSAPoll(fds.as_mut_ptr(), fds.len() as u32, ms) })
+        cnt(unsafe { WSAPoll(fds.as_mut_ptr(), fds.len() as u32, ms) }).map(Some)
     }
 
     /// the system resolver: the addresses of a host name (port 0; a link-local IPv6 address with
@@ -717,7 +996,7 @@ mod sys {
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod sys {
     use super::{NetError, NetErrorKind, NetResult};
-    use rt::os::{syscall3, syscall6, O_NONBLOCK, SYS_ACCEPT4, SYS_BIND, SYS_CLOSE, SYS_CONNECT, SYS_FCNTL, SYS_GETPEERNAME, SYS_GETSOCKNAME, SYS_GETSOCKOPT, SYS_IOCTL, SYS_LISTEN, SYS_RECVFROM, SYS_SENDTO, SYS_SETSOCKOPT, SYS_SHUTDOWN, SYS_SOCKET};
+    use rt::os::{syscall3, syscall6, O_NONBLOCK, SYS_ACCEPT4, SYS_BIND, SYS_CLOSE, SYS_CONNECT, SYS_FCNTL, SYS_GETPEERNAME, SYS_GETSOCKNAME, SYS_GETSOCKOPT, SYS_IOCTL, SYS_LISTEN, SYS_RECVFROM, SYS_RECVMSG, SYS_SENDTO, SYS_SETSOCKOPT, SYS_SHUTDOWN, SYS_SOCKET};
 
     pub type Raw = usize;
     pub const AF_INET: i32 = 2;
@@ -733,6 +1012,7 @@ mod sys {
     pub const SHUT_WR: i32 = 1;
     const SOCK_CLOEXEC: usize = 0x80000;
     const MSG_NOSIGNAL: usize = 0x4000;
+    const MSG_DONTWAIT: usize = 0x40;
 
     const SIOCGIFCONF: usize = 0x8912;
     const SIOCGIFINDEX: usize = 0x8933;
@@ -813,6 +1093,108 @@ mod sys {
     /// keeps them to itself)
     pub fn dns_servers() -> alloc::vec::Vec<super::SocketAddr> {
         alloc::vec::Vec::new()
+    }
+
+    pub const IPPROTO_IP: i32 = 0;
+    pub const IP_MULTICAST_IF: i32 = 32;
+    pub const IP_MULTICAST_TTL: i32 = 33;
+    pub const IP_MULTICAST_LOOP: i32 = 34;
+    pub const IP_ADD_MEMBERSHIP: i32 = 35;
+    pub const IP_DROP_MEMBERSHIP: i32 = 36;
+    pub const IPV6_MULTICAST_IF: i32 = 17;
+    pub const IPV6_MULTICAST_HOPS: i32 = 18;
+    pub const IPV6_MULTICAST_LOOP: i32 = 19;
+    pub const IPV6_JOIN_GROUP: i32 = 20;
+    pub const IPV6_LEAVE_GROUP: i32 = 21;
+    /// what lets sockets share a port: SO_REUSEADDR (as Avahi binds 5353); not SO_REUSEPORT,
+    /// which would spread the unicast datagrams over the sockets
+    pub const SHARE: &[i32] = &[2];
+    /// what makes a datagram carry the interface it came in by (recv_msg): IP_PKTINFO,
+    /// IPV6_RECVPKTINFO
+    pub const IP_PKTINFO: i32 = 8;
+    pub const IPV6_RECVPKTINFO: i32 = 49;
+    /// the control messages with that interface: IPv4 (type, where struct in_pktinfo has
+    /// ipi_ifindex), IPv6 the types of struct in6_pktinfo (ipi6_ifindex after the address)
+    pub const PKTINFO_V4: (i32, usize) = (8, 0);
+    pub const PKTINFO_V6: &[i32] = &[50];
+    /// struct cmsghdr: cmsg_len a size_t, the messages aligned to a size_t
+    pub const CMSG_LEN: usize = core::mem::size_of::<usize>();
+    pub const CMSG_ALIGN: usize = core::mem::size_of::<usize>();
+    const SIOCGIFFLAGS: usize = 0x8913;
+    const SIOCGIFNETMASK: usize = 0x891b;
+
+    pub fn set_opt_bytes(s: Raw, level: i32, name: i32, v: &[u8]) -> NetResult<()> {
+        // SAFETY: an option value of its length.
+        call(|| unsafe { syscall6(SYS_SETSOCKOPT, s, level as usize, name as usize, v.as_ptr() as usize, v.len(), 0) }).map(|_| ())
+    }
+
+    /// an ioctl on the ifreq of an interface name -> the 24 bytes after the name
+    fn if_ioctl(s: Raw, req: usize, name: &[u8]) -> Option<[u8; 24]> {
+        if name.is_empty() || name.len() >= 16 {
+            return None;
+        }
+        let mut r = [0u8; 40];
+        r[..name.len()].copy_from_slice(name);
+        // SAFETY: an ifreq of 40 bytes with the NUL-terminated name.
+        let rc = unsafe { syscall3(SYS_IOCTL, s, req, r.as_mut_ptr() as usize) };
+        (rc == 0).then(|| {
+            let mut o = [0u8; 24];
+            o.copy_from_slice(&r[16..40]);
+            o
+        })
+    }
+
+    /// the interfaces: IPv4 addresses of SIOCGIFCONF with SIOCGIFNETMASK, IPv6 ones of
+    /// /proc/net/if_inet6 with their prefix, SIOCGIFFLAGS and the index of each
+    pub fn interfaces() -> alloc::vec::Vec<super::Interface> {
+        let mut out: alloc::vec::Vec<super::Interface> = alloc::vec::Vec::new();
+        let Ok(s) = socket(AF_INET, 2, 0) else { return out };
+        let mut buf = alloc::vec![0u8; 40 * 64];
+        let mut conf = [0u64; 2];
+        conf[0] = buf.len() as u64;
+        conf[1] = buf.as_mut_ptr() as u64;
+        // SAFETY: an ifconf naming a buffer of its length.
+        if unsafe { syscall3(SYS_IOCTL, s, SIOCGIFCONF, conf.as_mut_ptr() as usize) } == 0 {
+            let n = (conf[0] as u32 as usize).min(buf.len());
+            for req in buf[..n].chunks_exact(40) {
+                if u16::from_ne_bytes([req[16], req[17]]) != AF_INET as u16 {
+                    continue;
+                }
+                let label = &req[..req[..16].iter().position(|&c| c == 0).unwrap_or(16)];
+                let mask = if_ioctl(s, SIOCGIFNETMASK, label).map_or(32, |o| u32::from_be_bytes([o[4], o[5], o[6], o[7]]).count_ones() as u8);
+                // an alias ("eth0:1") is an address of its interface
+                let name = core::str::from_utf8(label).unwrap_or("").split(':').next().unwrap_or("");
+                super::Interface::entry(&mut out, name).addrs.push((super::IpAddr::V4([req[20], req[21], req[22], req[23]]), mask));
+            }
+        }
+        let text = sys_file("/proc/net/if_inet6").unwrap_or_default();
+        for line in core::str::from_utf8(&text).unwrap_or("").lines() {
+            let f: alloc::vec::Vec<&str> = line.split_whitespace().collect();
+            if f.len() < 6 || f[0].len() != 32 {
+                continue;
+            }
+            let mut a = [0u8; 16];
+            if (0..16).any(|i| u8::from_str_radix(&f[0][2 * i..2 * i + 2], 16).map(|v| a[i] = v).is_err()) {
+                continue;
+            }
+            let e = super::Interface::entry(&mut out, f[5]);
+            e.index = u32::from_str_radix(f[1], 16).unwrap_or(0);
+            e.addrs.push((super::IpAddr::V6(a), u8::from_str_radix(f[2], 16).unwrap_or(128).min(128)));
+        }
+        for i in out.iter_mut() {
+            if let Some(o) = if_ioctl(s, SIOCGIFFLAGS, i.name.as_bytes()) {
+                let f = u16::from_ne_bytes([o[0], o[1]]);
+                // IFF_UP, IFF_RUNNING, IFF_LOOPBACK, IFF_MULTICAST
+                i.up = f & 0x1 != 0 && f & 0x40 != 0;
+                i.loopback = f & 0x8 != 0;
+                i.multicast = f & 0x1000 != 0;
+            }
+            if i.index == 0 {
+                i.index = if_index(&i.name).unwrap_or(0);
+            }
+        }
+        close(s);
+        out
     }
 
     #[repr(C)]
@@ -924,6 +1306,11 @@ mod sys {
         // SAFETY: b is readable; MSG_NOSIGNAL: an error instead of SIGPIPE.
         call(|| unsafe { syscall6(SYS_SENDTO, s, b.as_ptr() as usize, b.len(), MSG_NOSIGNAL, 0, 0) })
     }
+    /// a send that takes only what the socket takes now (EAGAIN: nothing); the socket stays blocking
+    pub fn send_now(s: Raw, b: &[u8]) -> NetResult<usize> {
+        // SAFETY: b is readable; MSG_DONTWAIT: this call alone does not wait for room.
+        call(|| unsafe { syscall6(SYS_SENDTO, s, b.as_ptr() as usize, b.len(), MSG_NOSIGNAL | MSG_DONTWAIT, 0, 0) })
+    }
     pub fn recv_from(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32) -> NetResult<usize> {
         let (p, n, f, l) = (b.as_mut_ptr() as usize, b.len(), from.as_mut_ptr() as usize, len as *mut i32 as usize);
         // SAFETY: valid buffers.
@@ -932,6 +1319,27 @@ mod sys {
     pub fn send_to(s: Raw, b: &[u8], to: &[u8]) -> NetResult<usize> {
         // SAFETY: valid buffers.
         call(|| unsafe { syscall6(SYS_SENDTO, s, b.as_ptr() as usize, b.len(), MSG_NOSIGNAL, to.as_ptr() as usize, to.len()) })
+    }
+    /// recvfrom with the control messages (recvmsg) -> (bytes, control bytes written)
+    pub fn recv_msg(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32, ctl: &mut [u8]) -> NetResult<(usize, usize)> {
+        #[repr(C)]
+        struct MsgHdr {
+            name: *mut u8,
+            namelen: u32,
+            iov: *mut [usize; 2],
+            iovlen: usize,
+            control: *mut u8,
+            controllen: usize,
+            flags: i32,
+        }
+        let mut iov = [b.as_mut_ptr() as usize, b.len()];
+        let mut m = MsgHdr { name: from.as_mut_ptr(), namelen: *len as u32, iov: &mut iov, iovlen: 1, control: ctl.as_mut_ptr(), controllen: ctl.len(), flags: 0 };
+        let mp = &mut m as *mut MsgHdr as usize;
+        // SAFETY: the msghdr names buffers (the datagram, the address, the control messages) live
+        // for the call, each with its length.
+        let n = call(|| unsafe { syscall3(SYS_RECVMSG, s, mp, 0) })?;
+        *len = m.namelen as i32;
+        Ok((n, m.controllen.min(ctl.len())))
     }
     pub fn set_opt(s: Raw, level: i32, name: i32, v: i32) -> NetResult<()> {
         let b = v.to_ne_bytes();
@@ -962,10 +1370,15 @@ mod sys {
         // SAFETY: plain call.
         call(|| unsafe { syscall3(SYS_SHUTDOWN, s, how as usize, 0) }).map(|_| ())
     }
-    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<usize> {
+    /// -> the sockets ready; None: a signal interrupted it (not repeated here: the caller knows how
+    /// much of its time is left)
+    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<Option<usize>> {
         let (p, n) = (fds.as_mut_ptr() as usize, fds.len());
         // SAFETY: fds is a valid array.
-        call(|| unsafe { rt::os::poll(p, n, ms) })
+        match unsafe { rt::os::poll(p, n, ms) } {
+            v if v == -EINTR => Ok(None),
+            v => call(|| v).map(Some),
+        }
     }
 
     // Bionic's struct addrinfo: the BSD order (the canonical name before the address)
@@ -1103,6 +1516,7 @@ mod sys {
         fn send(fd: c_int, b: *const c_void, n: usize, flags: c_int) -> isize;
         fn recvfrom(fd: c_int, b: *mut c_void, n: usize, flags: c_int, from: *mut u8, len: *mut u32) -> isize;
         fn sendto(fd: c_int, b: *const c_void, n: usize, flags: c_int, to: *const u8, len: u32) -> isize;
+        fn recvmsg(fd: c_int, msg: *mut MsgHdr, flags: c_int) -> isize;
         fn setsockopt(fd: c_int, level: c_int, name: c_int, v: *const c_void, len: u32) -> c_int;
         fn getsockopt(fd: c_int, level: c_int, name: c_int, v: *mut c_void, len: *mut u32) -> c_int;
         fn getpeereid(fd: c_int, uid: *mut u32, gid: *mut u32) -> c_int;
@@ -1162,6 +1576,108 @@ mod sys {
     /// (Windows only: Apple resolves names through getaddrinfo, resolve_system)
     pub fn dns_servers() -> alloc::vec::Vec<super::SocketAddr> {
         alloc::vec::Vec::new()
+    }
+
+    pub const IPPROTO_IP: i32 = 0;
+    pub const IP_MULTICAST_IF: i32 = 9;
+    pub const IP_MULTICAST_TTL: i32 = 10;
+    pub const IP_MULTICAST_LOOP: i32 = 11;
+    pub const IP_ADD_MEMBERSHIP: i32 = 12;
+    pub const IP_DROP_MEMBERSHIP: i32 = 13;
+    pub const IPV6_MULTICAST_IF: i32 = 9;
+    pub const IPV6_MULTICAST_HOPS: i32 = 10;
+    pub const IPV6_MULTICAST_LOOP: i32 = 11;
+    pub const IPV6_JOIN_GROUP: i32 = 12;
+    pub const IPV6_LEAVE_GROUP: i32 = 13;
+    /// what lets sockets share a port: SO_REUSEADDR and SO_REUSEPORT (mDNSResponder holds
+    /// 5353 with SO_REUSEPORT, which a second socket must set as well)
+    pub const SHARE: &[i32] = &[0x0004, 0x0200];
+    /// what makes a datagram carry the interface it came in by (recv_msg): IP_PKTINFO (also
+    /// called IP_RECVPKTINFO), IPV6_RECVPKTINFO (RFC 3542's)
+    pub const IP_PKTINFO: i32 = 26;
+    pub const IPV6_RECVPKTINFO: i32 = 61;
+    /// the control messages with that interface: IPv4 (type, where struct in_pktinfo has
+    /// ipi_ifindex), IPv6 the types of struct in6_pktinfo: IPV6_PKTINFO, and RFC 2292's
+    pub const PKTINFO_V4: (i32, usize) = (26, 0);
+    pub const PKTINFO_V6: &[i32] = &[46, 19];
+    /// struct cmsghdr: cmsg_len a socklen_t, the messages aligned to 4 bytes (__DARWIN_ALIGN32)
+    pub const CMSG_LEN: usize = 4;
+    pub const CMSG_ALIGN: usize = 4;
+
+    #[repr(C)]
+    struct MsgHdr {
+        name: *mut u8,
+        namelen: u32,
+        iov: *mut IoVec,
+        iovlen: c_int,
+        control: *mut u8,
+        controllen: u32,
+        flags: c_int,
+    }
+    #[repr(C)]
+    struct IoVec {
+        base: *mut c_void,
+        len: usize,
+    }
+
+    pub fn set_opt_bytes(s: Raw, level: i32, name: i32, v: &[u8]) -> NetResult<()> {
+        // SAFETY: an option value of its length.
+        call(|| unsafe { setsockopt(s, level, name, v.as_ptr().cast(), v.len() as u32) } as isize).map(|_| ())
+    }
+
+    /// getifaddrs: each interface's name, flags (IFF_UP, IFF_RUNNING, IFF_LOOPBACK,
+    /// IFF_MULTICAST 0x8000), addresses and netmasks (a netmask's sockaddr may be cut short:
+    /// sa_len covers only the bytes up to its last one), if_nametoindex
+    pub fn interfaces() -> alloc::vec::Vec<super::Interface> {
+        let mut out: alloc::vec::Vec<super::Interface> = alloc::vec::Vec::new();
+        let mut list: *mut IfAddrs = core::ptr::null_mut();
+        // SAFETY: getifaddrs fills list, freed below.
+        if unsafe { getifaddrs(&mut list) } != 0 {
+            return out;
+        }
+        let mut p = list;
+        while !p.is_null() {
+            // SAFETY: p walks the list getifaddrs returned.
+            let (name, flags, addr, mask, next) = unsafe { ((*p).name, (*p).flags, (*p).addr, (*p).netmask, (*p).next) };
+            let mut nb = alloc::vec::Vec::new();
+            if !name.is_null() {
+                for k in 0..64 {
+                    // SAFETY: a NUL-terminated interface name.
+                    let c = unsafe { *name.add(k) } as u8;
+                    if c == 0 {
+                        break;
+                    }
+                    nb.push(c);
+                }
+            }
+            let n = alloc::string::String::from_utf8_lossy(&nb).into_owned();
+            let e = super::Interface::entry(&mut out, &n);
+            e.up = flags & 0x1 != 0 && flags & 0x40 != 0;
+            e.loopback = flags & 0x8 != 0;
+            e.multicast = flags & 0x8000 != 0;
+            if !addr.is_null() {
+                // SAFETY: a sockaddr whose first byte is its length.
+                let raw = unsafe { core::slice::from_raw_parts(addr, (*addr).max(2) as usize) };
+                if let Some(a) = super::decode_sockaddr(raw) {
+                    let (off, max) = if matches!(a.ip, super::IpAddr::V4(_)) { (4, 32u32) } else { (8, 128) };
+                    let bits: u32 = if mask.is_null() {
+                        max
+                    } else {
+                        // SAFETY: the netmask's sockaddr, sa_len bytes long.
+                        let m = unsafe { core::slice::from_raw_parts(mask, (*mask) as usize) };
+                        m.iter().skip(off).take(max as usize / 8).map(|b| b.count_ones()).sum()
+                    };
+                    e.addrs.push((a.ip, bits.min(max) as u8));
+                }
+            }
+            p = next;
+        }
+        // SAFETY: the list from getifaddrs, freed once.
+        unsafe { freeifaddrs(list) };
+        for i in out.iter_mut() {
+            i.index = if_index(&i.name).unwrap_or(0);
+        }
+        out
     }
 
     pub fn kind(c: i32) -> NetErrorKind {
@@ -1252,6 +1768,20 @@ mod sys {
         // SAFETY: b is readable for its length.
         call(|| unsafe { send(s, b.as_ptr().cast(), b.len(), 0) })
     }
+    /// a send that takes only what the socket takes now (EAGAIN: nothing): O_NONBLOCK for the
+    /// call's time, the caller holding the stream's SendGate (no other send sees that mode or ends
+    /// it).  MSG_DONTWAIT does not do it here: XNU's sosend waits for room in the send
+    /// buffer unless the socket itself is non-blocking (SS_NBIO), the flag spares only the wait for
+    /// the buffer's lock.  A recv that begins meanwhile in another thread may find nothing and say
+    /// EAGAIN, which TcpStream::read waits out
+    pub fn send_now(s: Raw, b: &[u8]) -> NetResult<usize> {
+        set_nonblocking(s, true)?;
+        let r = send_from(s, b);
+        // (F_SETFL on an open descriptor does not fail; if it did, reads and the writes with a
+        // timeout would still wait as they should, only one without would say EAGAIN)
+        let _ = set_nonblocking(s, false);
+        r
+    }
     pub fn recv_from(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32) -> NetResult<usize> {
         let lp = len as *mut i32 as *mut u32;
         // SAFETY: valid buffers.
@@ -1260,6 +1790,16 @@ mod sys {
     pub fn send_to(s: Raw, b: &[u8], to: &[u8]) -> NetResult<usize> {
         // SAFETY: valid buffers.
         call(|| unsafe { sendto(s, b.as_ptr().cast(), b.len(), 0, to.as_ptr(), to.len() as u32) })
+    }
+    /// recvfrom with the control messages (recvmsg) -> (bytes, control bytes written)
+    pub fn recv_msg(s: Raw, b: &mut [u8], from: &mut [u8; 128], len: &mut i32, ctl: &mut [u8]) -> NetResult<(usize, usize)> {
+        let mut iov = IoVec { base: b.as_mut_ptr().cast(), len: b.len() };
+        let mut m = MsgHdr { name: from.as_mut_ptr(), namelen: *len as u32, iov: &mut iov, iovlen: 1, control: ctl.as_mut_ptr(), controllen: ctl.len() as u32, flags: 0 };
+        // SAFETY: the msghdr names buffers (the datagram, the address, the control messages) live
+        // for the call, each with its length.
+        let n = call(|| unsafe { recvmsg(s, &mut m, 0) })?;
+        *len = m.namelen as i32;
+        Ok((n, (m.controllen as usize).min(ctl.len())))
     }
     pub fn set_opt(s: Raw, level: i32, name: i32, v: i32) -> NetResult<()> {
         // SAFETY: a 4-byte option value.
@@ -1287,9 +1827,15 @@ mod sys {
         // SAFETY: plain call.
         call(|| unsafe { shutdown(s, how) } as isize).map(|_| ())
     }
-    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<usize> {
+    /// -> the sockets ready; None: a signal interrupted it (not repeated here: the caller knows how
+    /// much of its time is left)
+    pub fn poll(fds: &mut [PollFd], ms: i32) -> NetResult<Option<usize>> {
         // SAFETY: fds is a valid array of its length.
-        call(|| unsafe { c_poll(fds.as_mut_ptr(), fds.len() as c_uint, ms) } as isize)
+        let v = unsafe { c_poll(fds.as_mut_ptr(), fds.len() as c_uint, ms) } as isize;
+        if v < 0 && errno() == EINTR {
+            return Ok(None);
+        }
+        call(|| v).map(Some)
     }
 
     /// the system resolver: the addresses of a host name (getaddrinfo; port 0, a link-local IPv6
@@ -1433,11 +1979,37 @@ impl Drop for Sock {
 
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 impl Sock {
-    /// wait until readable (or closed) -> false on timeout; ms None: no wait at all
+    /// wait until readable (or closed) -> false on timeout (0: what is there now); ms None: no wait at
+    /// all
     fn wait(&self, events: i16, ms: Option<u32>) -> NetResult<bool> {
-        let Some(ms) = ms else { return Ok(true) };
+        match ms {
+            Some(ms) => self.poll_until(events, Some(crate::time_us() + u64::from(ms) * 1000)),
+            None => Ok(true),
+        }
+    }
+
+    /// wait for `events` until `end` (time_us; None: no end) -> false once it passed
+    fn wait_until(&self, events: i16, end: Option<u64>) -> NetResult<bool> {
+        if passed(end) {
+            return Ok(false);
+        }
+        self.poll_until(events, end)
+    }
+
+    /// polls, at least once, until `end` (time_us): the milliseconds the system waits are rounded up (a
+    /// rest of less than one is a wait too), and a poll a signal interrupted goes on with what is left
+    fn poll_until(&self, events: i16, end: Option<u64>) -> NetResult<bool> {
         let mut fds = [sys::PollFd { fd: self.0 as _, events, revents: 0 }];
-        Ok(sys::poll(&mut fds, ms.min(i32::MAX as u32) as i32)? > 0)
+        loop {
+            let ms = end.map_or(-1, |end| end.saturating_sub(crate::time_us()).div_ceil(1000).min(i32::MAX as u64) as i32);
+            if let Some(n) = sys::poll(&mut fds, ms)? {
+                return Ok(n > 0);
+            }
+            // (interrupted with the time over: what is there now came too late, and no more signals are waited out)
+            if passed(end) {
+                return Ok(false);
+            }
+        }
     }
 
     fn name(&self, peer: bool) -> NetResult<SocketAddr> {
@@ -1504,12 +2076,141 @@ pub struct TcpStream {
     s: Sock,
     read_ms: AtomicU32,
     write_ms: AtomicU32,
+    /// set_write_deadline (time_us; 0: none)
+    write_by: AtomicU64,
+    #[cfg(any(windows, target_vendor = "apple"))]
+    sends: SendGate,
+}
+
+/// (Windows, Apple) a stream's sends one at a time.  A write with a timeout makes the socket
+/// non-blocking for its send (sys::send_now), and the mode is the socket's, not the call's: a send
+/// beside it would find the socket non-blocking (one without a timeout would fail with a
+/// would-block) or turn it back to blocking under it (that one could then wait past its timeout).
+/// So every send holds the gate, a blocking one for as long as it blocks; a write with a timeout
+/// waits for it only until its own end.  (Linux and Android: MSG_DONTWAIT is the call's, the socket
+/// stays blocking, no gate; it is built there for send_gate_check only)
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+#[derive(Default)]
+struct SendGate {
+    /// (a send holds the gate, the sends waiting for it)
+    state: crate::sync::Mutex<(bool, u32)>,
+    free: crate::sync::Condvar,
+}
+
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+impl SendGate {
+    /// f with the gate held, waited for until `end` at most (time_us; None: as long as it takes)
+    /// -> None when `end` passed first
+    fn hold<R>(&self, end: Option<u64>, f: impl FnOnce() -> R) -> Option<R> {
+        let mut st = self.state.lock();
+        while st.0 {
+            let left = match end {
+                None => None,
+                Some(end) => match end.saturating_sub(crate::time_us()) {
+                    0 => return None,
+                    left => Some(left.div_ceil(1000).min(u64::from(u32::MAX)) as u32),
+                },
+            };
+            st.1 += 1;
+            st = self.free.wait_timeout(st, left).0;
+            st.1 -= 1;
+            // the end passed while it waited: TimedOut, even when the gate came free meanwhile (as a
+            // poll that timed out); the wake-up it may have taken goes on to another waiting send
+            if passed(end) {
+                let pass = !st.0 && st.1 > 0;
+                drop(st);
+                if pass {
+                    self.free.notify_one();
+                }
+                return None;
+            }
+        }
+        st.0 = true;
+        drop(st);
+        let r = f();
+        let mut st = self.state.lock();
+        st.0 = false;
+        // (a wake-up only for a waiting send: none is the rule, and it costs a system call)
+        let waiting = st.1 > 0;
+        drop(st);
+        if waiting {
+            self.free.notify_one();
+        }
+        Some(r)
+    }
+}
+
+/// (coretest) SendGate's end: a send held, one waiting with an end and one without; the lock is
+/// held past that end while the gate comes free, so the first wakes to a free gate after its end.
+/// -> (the one with the end ran, the one without ran); right: (false, true).  None: the two did
+/// not come to wait in time.  Not API
+#[doc(hidden)]
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+pub fn send_gate_check() -> Option<(bool, bool)> {
+    use alloc::boxed::Box;
+    use alloc::sync::Arc;
+    let gate = Arc::new(SendGate::default());
+    gate.state.lock().0 = true;
+    let ran = Arc::new(AtomicU32::new(0));
+    let end = crate::time_us() + 300_000;
+    let (g, r) = (gate.clone(), ran.clone());
+    let timed = crate::thread_spawn(0, Box::new(move || {
+        let _ = g.hold(Some(end), || r.fetch_or(1, Ordering::Relaxed));
+    }));
+    let (g, r) = (gate.clone(), ran.clone());
+    let untimed = crate::thread_spawn(0, Box::new(move || {
+        let _ = g.hold(None, || r.fetch_or(2, Ordering::Relaxed));
+    }));
+    let mut both = false;
+    for _ in 0..200 {
+        if gate.state.lock().1 == 2 {
+            both = true;
+            break;
+        }
+        crate::sleep_ms(1);
+    }
+    let mut st = gate.state.lock();
+    while both && crate::time_us() < end + 50_000 {
+        crate::sleep_ms(5);
+    }
+    st.0 = false;
+    let waiting = st.1 > 0;
+    drop(st);
+    if waiting {
+        gate.free.notify_one();
+    }
+    for h in [timed, untimed].into_iter().flatten() {
+        h.join();
+    }
+    let r = ran.load(Ordering::Relaxed);
+    both.then_some((r & 1 != 0, r & 2 != 0))
 }
 
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 impl TcpStream {
     fn from_raw(s: sys::Raw) -> TcpStream {
-        TcpStream { s: Sock(s), read_ms: AtomicU32::new(0), write_ms: AtomicU32::new(0) }
+        TcpStream {
+            s: Sock(s),
+            read_ms: AtomicU32::new(0),
+            write_ms: AtomicU32::new(0),
+            write_by: AtomicU64::new(0),
+            #[cfg(any(windows, target_vendor = "apple"))]
+            sends: SendGate::default(),
+        }
+    }
+
+    /// f as the stream's only send (SendGate; Linux and Android need none) -> None when `end`
+    /// passed while another send held the socket
+    fn sending<R>(&self, end: Option<u64>, f: impl FnOnce() -> R) -> Option<R> {
+        #[cfg(any(windows, target_vendor = "apple"))]
+        {
+            self.sends.hold(end, f)
+        }
+        #[cfg(not(any(windows, target_vendor = "apple")))]
+        {
+            let _ = end;
+            Some(f())
+        }
     }
 
     /// connect within `timeout_ms` (0: the system's own timeout)
@@ -1559,8 +2260,25 @@ impl TcpStream {
         self.read_ms.store(ms.unwrap_or(0), Ordering::Relaxed);
     }
 
+    /// write timeout in ms (None: block): how long a write waits for room in the send buffer.  It
+    /// bounds each wait, not the whole write: a write takes what fits and returns that count, so
+    /// write_all waits anew after each part -- a slow peer that keeps reading gets everything, one
+    /// that stops reading ends it with TimedOut
     pub fn set_write_timeout(&self, ms: Option<u32>) {
         self.write_ms.store(ms.unwrap_or(0), Ordering::Relaxed);
+    }
+
+    /// when every write has ended (time_us; None: no such end), beside the write timeout: a write that
+    /// waits for room ends there with TimedOut, and past it none begins -- so write_all keeps to it as
+    /// a whole, however steadily a slow peer reads.  write, write_all and write_now keep to it;
+    /// write_all_by has a deadline of its own in its place (None: none, whatever this one is)
+    pub fn set_write_deadline(&self, by: Option<u64>) {
+        self.write_by.store(by.map_or(0, |b| b.max(1)), Ordering::Relaxed);
+    }
+
+    /// set_write_deadline's as it is now
+    pub fn write_deadline(&self) -> Option<u64> {
+        Some(self.write_by.load(Ordering::Relaxed)).filter(|&by| by != 0)
     }
 
     pub fn set_nodelay(&self, on: bool) -> NetResult<()> {
@@ -1580,10 +2298,21 @@ impl TcpStream {
 
     /// up to buf.len() bytes; Ok(0) = the peer closed its side
     pub fn read(&self, buf: &mut [u8]) -> NetResult<usize> {
-        if !self.s.wait(sys::POLLIN, ms_opt(self.read_ms.load(Ordering::Relaxed)))? {
-            return Err(timed_out());
+        let ms = self.read_ms.load(Ordering::Relaxed);
+        let end = (ms != 0).then(|| crate::time_us() + u64::from(ms) * 1000);
+        // with a timeout wait first; without one the recv blocks
+        let mut ready = ms == 0 || self.s.wait_until(sys::POLLIN, end)?;
+        loop {
+            if !ready {
+                return Err(timed_out());
+            }
+            match sys::recv_into(self.s.0, buf) {
+                // (Windows, Apple) a write with a timeout makes the socket non-blocking for its send
+                // (sys::send_now): a recv that began then may find nothing yet -- wait as it would have
+                Err(e) if sys::would_block(&e) => ready = self.s.wait_until(sys::POLLIN, end)?,
+                r => return r,
+            }
         }
-        sys::recv_into(self.s.0, buf)
     }
 
     /// exactly buf.len() bytes (NetErrorKind::Eof if the peer closes first)
@@ -1599,16 +2328,57 @@ impl TcpStream {
         Ok(())
     }
 
+    /// up to buf.len() bytes.  Without a write timeout the send blocks until the socket took all of
+    /// buf; with one (set_write_timeout), or a deadline (set_write_deadline), it takes what fits once
+    /// there is room within them -- perhaps a part -- and never waits longer (TimedOut when no room
+    /// came), also beside other threads' writes on the same stream
     pub fn write(&self, buf: &[u8]) -> NetResult<usize> {
-        if !self.s.wait(sys::POLLOUT, ms_opt(self.write_ms.load(Ordering::Relaxed)))? {
-            return Err(timed_out());
-        }
-        sys::send_from(self.s.0, buf)
+        self.write_until(buf, self.write_deadline())
     }
 
-    pub fn write_all(&self, mut buf: &[u8]) -> NetResult<()> {
+    /// write with the end `by` (None: none)
+    fn write_until(&self, buf: &[u8], by: Option<u64>) -> NetResult<usize> {
+        let ms = self.write_ms.load(Ordering::Relaxed);
+        if passed(by) {
+            return Err(timed_out());
+        }
+        if ms == 0 && by.is_none() {
+            return self.sending(None, || sys::send_from(self.s.0, buf)).unwrap_or_else(|| Err(timed_out()));
+        }
+        // a blocking send of more than the free room would wait until the peer took the rest,
+        // however long: only what the socket takes now, and back to the poll when that is nothing
+        let end = [(ms != 0).then(|| crate::time_us() + u64::from(ms) * 1000), by].into_iter().flatten().min();
+        let mut missed = 0u32;
+        loop {
+            if !self.s.wait_until(sys::POLLOUT, end)? {
+                return Err(timed_out());
+            }
+            // (the deadline once more with the socket this write's: it may have passed since the poll)
+            let Some(r) = self.sending(end, || if passed(by) { Err(timed_out()) } else { sys::send_now(self.s.0, buf) }) else {
+                return Err(timed_out());
+            };
+            match r {
+                // writable to poll, yet no room for this send: another writer took it (wait with
+                // the others again, not after them), or again and again (memory pressure): no
+                // busy loop until the end
+                Err(e) if sys::would_block(&e) => {
+                    missed += 1;
+                    if missed < 8 { crate::thread_yield() } else { crate::sleep_ms(1) }
+                }
+                r => return r,
+            }
+        }
+    }
+
+    pub fn write_all(&self, buf: &[u8]) -> NetResult<()> {
+        self.write_all_by(buf, self.write_deadline())
+    }
+
+    /// write_all with a deadline of its own (time_us; None: none) in place of set_write_deadline's: another
+    /// thread that sets or takes off that one meanwhile changes the writes after this one alone
+    pub fn write_all_by(&self, mut buf: &[u8], by: Option<u64>) -> NetResult<()> {
         while !buf.is_empty() {
-            let n = self.write(buf)?;
+            let n = self.write_until(buf, by)?;
             if n == 0 {
                 return Err(NetError::new(NetErrorKind::Reset, 0));
             }
@@ -1620,6 +2390,20 @@ impl TcpStream {
     /// whether data (or the end) is waiting, within `ms`
     pub fn wait_readable(&self, ms: u32) -> NetResult<bool> {
         self.s.wait(sys::POLLIN, Some(ms))
+    }
+
+    /// as much of buf as the send buffer takes at once -> how much that is, 0 for nothing: it never waits,
+    /// whatever the write timeout is (0 as well while another thread's blocking write holds the socket,
+    /// and past set_write_deadline's end)
+    pub fn write_now(&self, buf: &[u8]) -> NetResult<usize> {
+        if passed(self.write_deadline()) {
+            return Ok(0);
+        }
+        match self.sending(Some(crate::time_us()), || sys::send_now(self.s.0, buf)) {
+            Some(Err(e)) if sys::would_block(&e) => Ok(0),
+            Some(r) => r,
+            None => Ok(0),
+        }
     }
 
     /// no more writes from this side (the peer reads the end)
@@ -1722,9 +2506,18 @@ pub struct UdpSocket {
     s: Sock,
     /// the address it was bound to (a plugin's scope checks its own net.listen against it)
     bound: SocketAddr,
-    /// the peers it may answer: only a socket net.listen allows, in a process a manifest (or a plugin's scope)
-    /// restricts -- without one every datagram may go anyway
+    /// the peers it heard from: kept for a socket net.listen allows (and for an mDNS socket net.mdns allows), in a
+    /// process a manifest (or a plugin's scope) restricts -- without one every datagram may go anyway
     answers: Option<crate::sync::Mutex<AnswerSet>>,
+    /// net.listen allows the socket's address: it may answer its peers with any datagram (AnswerSet); an mDNS socket
+    /// that net.mdns alone allows answers them only with mDNS responses (send_to)
+    listen: bool,
+}
+
+/// `end` (time_us; None: none) is over
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+fn passed(end: Option<u64>) -> bool {
+    end.is_some_and(|end| crate::time_us() >= end)
 }
 
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
@@ -1732,11 +2525,51 @@ fn now_ms() -> u64 {
     crate::time_us() / 1000
 }
 
+/// room for a received datagram's control messages, aligned as their headers want
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+#[repr(C, align(8))]
+struct Control([u8; 256]);
+
+/// the interface index in a received datagram's control messages: struct in_pktinfo's
+/// (IPPROTO_IP) or struct in6_pktinfo's (IPPROTO_IPV6); None when neither came or it is 0
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
+fn pktinfo_index(ctl: &[u8]) -> Option<u32> {
+    let (lw, al) = (sys::CMSG_LEN, sys::CMSG_ALIGN);
+    // the header: cmsg_len, cmsg_level, cmsg_type; the data after it, aligned
+    let hdr = (lw + 8).next_multiple_of(al);
+    let word = |b: &[u8], at: usize| b.get(at..at + 4).map(|x| u32::from_ne_bytes([x[0], x[1], x[2], x[3]]));
+    let mut at = 0;
+    while ctl.len().saturating_sub(at) >= hdr {
+        let c = &ctl[at..];
+        let len = if lw == 8 { u64::from_ne_bytes(c.get(..8)?.try_into().ok()?) as usize } else { word(c, 0)? as usize };
+        if len < hdr || len > c.len() {
+            return None;
+        }
+        let (level, ty) = (word(c, lw)? as i32, word(c, lw + 4)? as i32);
+        let index_at = if level == sys::IPPROTO_IP && ty == sys::PKTINFO_V4.0 {
+            Some(sys::PKTINFO_V4.1)
+        } else if level == sys::IPPROTO_IPV6 && sys::PKTINFO_V6.contains(&ty) {
+            Some(16)
+        } else {
+            None
+        };
+        if let Some(i) = index_at.filter(|i| hdr + i + 4 <= len).and_then(|i| word(c, hdr + i)) {
+            if i != 0 {
+                return Some(i);
+            }
+        }
+        at += len.next_multiple_of(al);
+    }
+    None
+}
+
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple", target_os = "android"))]
 impl UdpSocket {
     /// a socket on addr; a fixed port needs net.listen, port 0 (a client's) does not.  A socket whose address
     /// net.listen allows (a fixed port through the check, port 0 when a rule covers it: checked quietly) may answer
-    /// the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket)
+    /// the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket).  A
+    /// client's IPv6 socket (the unspecified address, port 0) is dual-stack on every target, as Linux and Apple
+    /// make it by default: it reaches IPv4 addresses too (IPv4-mapped), Windows' too
     pub fn bind(addr: &SocketAddr) -> NetResult<UdpSocket> {
         let listen = if addr.port != 0 {
             if !crate::policy::net_listen_allowed(addr) {
@@ -1747,17 +2580,126 @@ impl UdpSocket {
             crate::policy::net_listen_granted(addr)
         };
         let s = Sock(sys::socket(family(addr), 2, 17)?);
+        // a socket that cannot be made dual-stack is an error, not an IPv6-only one in its place
+        if addr.port == 0 && addr.ip == IpAddr::V6([0; 16]) {
+            sys::set_opt(s.0, sys::IPPROTO_IPV6, sys::IPV6_V6ONLY, 0)?;
+        }
         sys::bind_to(s.0, &encode_sockaddr(addr))?;
         let answers = (listen && crate::policy::net_restricted()).then(|| crate::sync::Mutex::new(AnswerSet::new(now_ms())));
-        Ok(UdpSocket { s, bound: *addr, answers })
+        Ok(UdpSocket { s, bound: *addr, answers, listen })
     }
 
-    /// one datagram to `to`: an answer to an address this socket heard from (see bind), else net.connect decides
+    /// a socket on addr that shares its port with other sockets and programs (SO_REUSEADDR; on Apple SO_REUSEPORT
+    /// too), as a multicast group's well-known port needs (mDNS 5353, which Avahi or mDNSResponder and other programs
+    /// hold as well); an IPv6 address gives an IPv6-only socket.  Permissions as bind; the mDNS port is net.mdns's
+    /// (or net.listen's)
+    pub fn bind_shared(addr: &SocketAddr) -> NetResult<UdpSocket> {
+        // (listen: net.listen allows it, the general UDP answers; peers: its senders are kept)
+        let (listen, peers) = if addr.port == MDNS_PORT {
+            let by_listen = crate::policy::net_listen_granted(addr);
+            if !by_listen && !crate::policy::net_mdns_allowed(crate::policy::MDNS_QUERY) {
+                return Err(denied());
+            }
+            (by_listen, true)
+        } else if addr.port != 0 {
+            if !crate::policy::net_listen_allowed(addr) {
+                return Err(denied());
+            }
+            (true, true)
+        } else {
+            let l = crate::policy::net_listen_granted(addr);
+            (l, l)
+        };
+        let s = Sock(sys::socket(family(addr), 2, 17)?);
+        for o in sys::SHARE {
+            sys::set_opt(s.0, sys::SOL_SOCKET, *o, 1)?;
+        }
+        if matches!(addr.ip, IpAddr::V6(_)) {
+            sys::set_opt(s.0, sys::IPPROTO_IPV6, sys::IPV6_V6ONLY, 1)?;
+        }
+        sys::bind_to(s.0, &encode_sockaddr(addr))?;
+        let answers = (peers && crate::policy::net_restricted()).then(|| crate::sync::Mutex::new(AnswerSet::new(now_ms())));
+        Ok(UdpSocket { s, bound: *addr, answers, listen })
+    }
+
+    /// one datagram to `to`: an answer to an address this socket heard from (see bind), else net.connect decides.
+    /// mDNS is net.mdns's: a query (QR clear) to an mDNS group needs `query`, a response (QR set) to one, or from
+    /// the mDNS port to an address it heard from, `announce`
     pub fn send_to(&self, buf: &[u8], to: &SocketAddr) -> NetResult<usize> {
-        if !self.answers_to(to) && !crate::policy::net_connect_allowed(to) {
+        let response = buf.len() > 2 && buf[2] & 0x80 != 0;
+        let mdns = is_mdns_group(to) || (self.bound.port == MDNS_PORT && response && self.heard(to));
+        if mdns {
+            let what = if response { crate::policy::MDNS_ANNOUNCE } else { crate::policy::MDNS_QUERY };
+            if !crate::policy::net_mdns_allowed(what) {
+                return Err(denied());
+            }
+        } else if !self.answers_to(to) && !crate::policy::net_connect_allowed(to) {
             return Err(denied());
         }
         sys::send_to(self.s.0, buf, &encode_sockaddr(to))
+    }
+
+    // whether this socket received a datagram from `to` lately: only with its AnswerSet as proof (a socket of a
+    // process without a manifest keeps none, and its datagrams go by net.connect, which allows them there -- also
+    // when a plugin's scope uses the socket later)
+    fn heard(&self, to: &SocketAddr) -> bool {
+        self.answers.as_ref().is_some_and(|set| set.lock().may_answer(to, now_ms()))
+    }
+
+    /// join a multicast group on an interface (IPv4 by its first address, IPv6 by its index)
+    pub fn join_multicast(&self, group: &IpAddr, iface: &Interface) -> NetResult<()> {
+        self.membership(group, iface, true)
+    }
+
+    /// leave a multicast group joined on an interface
+    pub fn leave_multicast(&self, group: &IpAddr, iface: &Interface) -> NetResult<()> {
+        self.membership(group, iface, false)
+    }
+
+    fn membership(&self, group: &IpAddr, iface: &Interface, join: bool) -> NetResult<()> {
+        match group {
+            IpAddr::V4(g) => {
+                let local = iface.ipv4().ok_or(NetError::new(NetErrorKind::Other, 0))?;
+                let mut m = [0u8; 8];
+                m[..4].copy_from_slice(g);
+                m[4..].copy_from_slice(&local);
+                sys::set_opt_bytes(self.s.0, sys::IPPROTO_IP, if join { sys::IP_ADD_MEMBERSHIP } else { sys::IP_DROP_MEMBERSHIP }, &m)
+            }
+            IpAddr::V6(g) => {
+                let mut m = [0u8; 20];
+                m[..16].copy_from_slice(g);
+                m[16..].copy_from_slice(&iface.index.to_ne_bytes());
+                sys::set_opt_bytes(self.s.0, sys::IPPROTO_IPV6, if join { sys::IPV6_JOIN_GROUP } else { sys::IPV6_LEAVE_GROUP }, &m)
+            }
+        }
+    }
+
+    /// the interface the socket's multicast datagrams leave by
+    pub fn set_multicast_interface(&self, iface: &Interface) -> NetResult<()> {
+        if matches!(self.bound.ip, IpAddr::V6(_)) {
+            sys::set_opt(self.s.0, sys::IPPROTO_IPV6, sys::IPV6_MULTICAST_IF, iface.index as i32)
+        } else {
+            let local = iface.ipv4().ok_or(NetError::new(NetErrorKind::Other, 0))?;
+            sys::set_opt(self.s.0, sys::IPPROTO_IP, sys::IP_MULTICAST_IF, i32::from_ne_bytes(local))
+        }
+    }
+
+    /// the IPv4 TTL / IPv6 hop limit of its multicast datagrams (mDNS sends 255, RFC 6762 11)
+    pub fn set_multicast_hops(&self, hops: u8) -> NetResult<()> {
+        if matches!(self.bound.ip, IpAddr::V6(_)) {
+            sys::set_opt(self.s.0, sys::IPPROTO_IPV6, sys::IPV6_MULTICAST_HOPS, hops as i32)
+        } else {
+            sys::set_opt(self.s.0, sys::IPPROTO_IP, sys::IP_MULTICAST_TTL, hops as i32)
+        }
+    }
+
+    /// whether its multicast datagrams come back to this host's own sockets of the group
+    pub fn set_multicast_loop(&self, on: bool) -> NetResult<()> {
+        if matches!(self.bound.ip, IpAddr::V6(_)) {
+            sys::set_opt(self.s.0, sys::IPPROTO_IPV6, sys::IPV6_MULTICAST_LOOP, on as i32)
+        } else {
+            sys::set_opt(self.s.0, sys::IPPROTO_IP, sys::IP_MULTICAST_LOOP, on as i32)
+        }
     }
 
     /// one datagram within `timeout_ms` (0: block)
@@ -1768,11 +2710,43 @@ impl UdpSocket {
         let mut from = [0u8; 128];
         let mut len = 128i32;
         let n = sys::recv_from(self.s.0, buf, &mut from, &mut len)?;
-        let a = decode_sockaddr(&from[..len.max(0) as usize]).unwrap_or(SocketAddr::new(IpAddr::UNSPECIFIED_V4, 0));
+        Ok((n, self.sender(&from, len)))
+    }
+
+    /// whether its datagrams carry the interface they came in by, for recv_from_on: IP_PKTINFO,
+    /// on an IPv6 socket IPV6_RECVPKTINFO (and IP_PKTINFO where the socket takes IPv4 as well)
+    pub fn set_recv_interface(&self, on: bool) -> NetResult<()> {
+        if matches!(self.bound.ip, IpAddr::V6(_)) {
+            sys::set_opt(self.s.0, sys::IPPROTO_IPV6, sys::IPV6_RECVPKTINFO, on as i32)?;
+            // a dual-stack socket's IPv4 datagrams (an IPv6-only socket refuses it or ignores it)
+            let _ = sys::set_opt(self.s.0, sys::IPPROTO_IP, sys::IP_PKTINFO, on as i32);
+            Ok(())
+        } else {
+            sys::set_opt(self.s.0, sys::IPPROTO_IP, sys::IP_PKTINFO, on as i32)
+        }
+    }
+
+    /// one datagram within `timeout_ms` (0: block) with the index of the interface it came in by:
+    /// Some after set_recv_interface(true) when the system says (recvmsg, WSARecvMsg), else None.
+    /// As recv_from otherwise (its sender kept for answers the same way)
+    pub fn recv_from_on(&self, buf: &mut [u8], timeout_ms: u32) -> NetResult<(usize, SocketAddr, Option<u32>)> {
+        if !self.s.wait(sys::POLLIN, ms_opt(timeout_ms))? {
+            return Err(timed_out());
+        }
+        let mut from = [0u8; 128];
+        let mut len = 128i32;
+        let mut ctl = Control([0; 256]);
+        let (n, clen) = sys::recv_msg(self.s.0, buf, &mut from, &mut len, &mut ctl.0)?;
+        Ok((n, self.sender(&from, len), pktinfo_index(&ctl.0[..clen])))
+    }
+
+    // the sender of a datagram received (its sockaddr of len bytes), kept for answers (AnswerSet)
+    fn sender(&self, from: &[u8; 128], len: i32) -> SocketAddr {
+        let a = decode_sockaddr(&from[..(len.max(0) as usize).min(from.len())]).unwrap_or(SocketAddr::new(IpAddr::UNSPECIFIED_V4, 0));
         if let Some(set) = &self.answers {
             set.lock().heard(&a, now_ms());
         }
-        Ok((n, a))
+        a
     }
 
     pub fn local_addr(&self) -> NetResult<SocketAddr> {
@@ -1782,7 +2756,7 @@ impl UdpSocket {
     /// (permissions) whether a datagram to `to` is an answer this socket may send without net.connect: it heard from
     /// `to` within AnswerSet::KEEP_MS, and inside a plugin's scope the plugin's net.listen covers the socket's address
     pub fn answers_to(&self, to: &SocketAddr) -> bool {
-        self.answers.as_ref().is_some_and(|set| set.lock().may_answer(to, now_ms())) && crate::policy::net_answer_scoped(&self.bound)
+        self.listen && self.answers.as_ref().is_some_and(|set| set.lock().may_answer(to, now_ms())) && crate::policy::net_answer_scoped(&self.bound)
     }
 
     /// (permissions, tests) the addresses this socket keeps for answers; None: it keeps none (no manifest, or its

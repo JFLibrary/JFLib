@@ -137,11 +137,14 @@ fn permission_keys(dir: &Path) -> Option<Vec<String>> {
     }).collect())
 }
 
+/// the PERMISSIONS keys that use sockets: each needs android.permission.INTERNET
+const NET_KEYS: [&str; 3] = ["net.connect", "net.listen", "net.mdns"];
+
 /// whether the manifest needs android.permission.INTERNET (docs/ANDROID.md, decision 5): the app
-/// has no PERMISSIONS (it may do everything) or names net.connect or net.listen there.  Without it
-/// the kernel refuses the app every socket (plat::net: NetError::no_internet)
+/// has no PERMISSIONS (it may do everything) or names net.connect, net.listen or net.mdns there.
+/// Without it the kernel refuses the app every socket (plat::net: NetError::no_internet)
 fn wants_internet(keys: Option<&[String]>) -> bool {
-    keys.is_none_or(|k| k.iter().any(|k| k == "net.connect" || k == "net.listen"))
+    keys.is_none_or(|k| k.iter().any(|k| NET_KEYS.contains(&k.as_str())))
 }
 
 /// the manifest of an app without android/AndroidManifest.xml: the shared host under the app's id
@@ -188,7 +191,7 @@ fn default_manifest(dir: &Path, name: &str, version: &str, icon: bool) -> Result
 
 /// what PERMISSIONS allows but the manifest does not declare, and a manifest that hides the app
 /// from phones without Vulkan (tools/android.py's manifest_gaps).  An own manifest needs INTERNET
-/// only for net.connect and net.listen: an app without PERMISSIONS that wrote its own may well have
+/// only for net.connect, net.listen and net.mdns: an app without PERMISSIONS that wrote its own may well have
 /// left it out (its sockets then say so, NetError::no_internet)
 fn manifest_gaps(manifest: &str, dir: &Path) -> Result<(), String> {
     gaps(manifest, permission_keys(dir).as_deref())
@@ -205,8 +208,8 @@ fn gaps(manifest: &str, keys: Option<&[String]>) -> Result<(), String> {
     if has("location") && !manifest.contains("ACCESS_FINE_LOCATION") && !manifest.contains("ACCESS_COARSE_LOCATION") {
         return Err("PERMISSIONS has `location`: the manifest needs ACCESS_FINE_LOCATION and / or ACCESS_COARSE_LOCATION".to_string());
     }
-    if (has("net.connect") || has("net.listen")) && !manifest.contains("android.permission.INTERNET") {
-        return Err("PERMISSIONS has `net.connect` or `net.listen`: the manifest needs \
+    if NET_KEYS.iter().any(|k| has(k)) && !manifest.contains("android.permission.INTERNET") {
+        return Err("PERMISSIONS has `net.connect`, `net.listen` or `net.mdns`: the manifest needs \
                     <uses-permission android:name=\"android.permission.INTERNET\" /> (without it Android refuses every socket)".to_string());
     }
     Ok(())
@@ -415,7 +418,7 @@ mod tests {
         assert!(!debuggable(r#"<application android:allowBackup="false">"#));
     }
 
-    // INTERNET without PERMISSIONS or with net.connect / net.listen (docs/ANDROID.md, decision 5)
+    // INTERNET without PERMISSIONS or with net.connect / net.listen / net.mdns (docs/ANDROID.md, decision 5)
     #[test]
     fn internet_follows_the_network_rules() {
         let keys = |k: &[&str]| k.iter().map(|s| s.to_string()).collect::<Vec<_>>();
@@ -423,6 +426,8 @@ mod tests {
         assert!(!wants_internet(Some(&keys(&["fs.user", "print"]))));
         assert!(wants_internet(Some(&keys(&["fs.user", "net.connect"]))));
         assert!(wants_internet(Some(&keys(&["net.listen"]))));
+        assert!(wants_internet(Some(&keys(&["net.mdns"]))) && !wants_internet(Some(&keys(&["fs.user"]))));
+        assert!(gaps("<manifest>", Some(&keys(&["net.mdns"]))).is_err());
         let with = r#"<uses-permission android:name="android.permission.INTERNET" />"#;
         assert!(gaps("<manifest>", Some(&keys(&["net.connect"]))).is_err());
         assert!(gaps(with, Some(&keys(&["net.connect"]))).is_ok());

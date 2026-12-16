@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Information (SH-274): eckiges i (Schaft mit Serifen, quadratischer Punkt).
+master: Information
+name.de: Information
+name.en: Information
+name.es: Información
+name.it: Informazioni
+name.fr: Information
+prompt.de: Piktogramm „Information“: ein kleines i auf quadratischem Feld; Farben aus dem Design.
+prompt.en: Pictogram “Information”: a lower-case i on a square field; colours from the design.
+prompt.es: Pictograma «Información»: una i minúscula sobre un campo cuadrado; colores del tema.
+prompt.it: Pittogramma «Informazioni»: una i minuscola su un campo quadrato; colori del tema.
+prompt.fr: Pictogramme « Information » : un i minuscule sur un champ carré ; couleurs du thème.
+keywords.de: Information, Auskunft, Info, Hilfe, Dienste, Piktogramm, Schild
+keywords.en: information, info, help desk, services, pictogram, sign
+keywords.es: información, info, ayuda, servicios, pictograma, señal
+keywords.it: informazioni, info, aiuto, servizi, pittogramma, segnale
+keywords.fr: information, renseignements, accueil, services, pictogramme, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+# das Feld in der Variantenfarbe (voll, auch in Kontrast)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Punkt
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.45; Y = Height*0.7
+LineTo  X = Width*0.55; Y = Height*0.7
+LineTo  X = Width*0.55; Y = Height*0.8
+LineTo  X = Width*0.45; Y = Height*0.8
+LineTo  X = Width*0.45; Y = Height*0.7
+
+# Schaft
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.2
+LineTo  X = Width*0.6; Y = Height*0.2
+LineTo  X = Width*0.6; Y = Height*0.26
+LineTo  X = Width*0.55; Y = Height*0.26
+LineTo  X = Width*0.55; Y = Height*0.62
+LineTo  X = Width*0.4; Y = Height*0.62
+LineTo  X = Width*0.4; Y = Height*0.56
+LineTo  X = Width*0.45; Y = Height*0.56
+LineTo  X = Width*0.45; Y = Height*0.26
+LineTo  X = Width*0.4; Y = Height*0.26
+LineTo  X = Width*0.4; Y = Height*0.2

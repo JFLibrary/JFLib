@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Assign: an arrow pointing to a person</title>
+  <path class="body" d="M3 23.5H15V16L28 28L15 40V32.5H3Z" fill="#F7F8FA"/>
+  <path class="tint" d="M31 45V38C31 31 37 26.5 45.5 26.5C54 26.5 60 31 60 38V45Z" fill="#A0703C"/>
+  <circle class="body" cx="45.5" cy="15" r="8.5" fill="#F7F8FA"/>
+</svg>

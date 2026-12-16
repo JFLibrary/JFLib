@@ -1,0 +1,62 @@
+#!args apps/JFDiagrammer/tests/orgchart_visio.vsdx --no-system-fonts
+# JFDiagrammer, JD28: an organization chart as Visio marks its own (orgchart_visio.vsdx: our
+# rectangles with User.Solsh and User.ShapeType, from left to right; diagramiotest
+# --write-orgchart-visio-like) -- the register Organigramm shows; what works on any card is there,
+# what writes cells only our cards have is grey (Kartenform, Bild, Positionstyp, Untergeordnete
+# ein-/ausblenden); a wider card and a changed order leave the others in their places; a card of
+# ours dropped on a manager reports to it, beside the others, and has its own commands; Neu
+# layouten lays the chart out, one undo step
+expect tab:"Organigramm" exists
+expect listitem:"Anna Berger" exists
+click listitem:"Jonas Weber"
+click tab:"Organigramm"
+expect button:"Neu layouten" enabled
+expect button:"Exportieren" enabled
+expect button:"Breite vergrößern" enabled
+expect button:"Nach rechts/unten verschieben" enabled
+expect button:"Karte mit Leiste" disabled
+expect button:"Karte mit Band" disabled
+expect button:"Positionstyp ändern" disabled
+expect button:"Bild einfügen" disabled
+expect button:"Mehrere Bilder" disabled
+expect button:"Untergeordnete ein-/ausblenden" disabled
+shot build/JFDiagrammer-orgchart-visio.png
+# ---- a wider card about its middle: the others stay
+click button:"Breite vergrößern"
+expect listitem:"Jonas Weber" rect 660 324 133 50
+expect listitem:"Lea Schmidt" rect 865 286 125 50
+expect listitem:"Anna Berger" rect 462 424 126 51
+key ctrl+z
+# ---- the order: Lea and Mehmet change places, nothing else moves
+click listitem:"Lea Schmidt"
+click button:"Nach rechts/unten verschieben"
+expect listitem:"Lea Schmidt" rect 865 361 125 51
+expect listitem:"Mehmet Yilmaz" rect 865 286 125 50
+expect listitem:"Sara Novak" rect 664 550 125 50
+key ctrl+z
+expect listitem:"Lea Schmidt" rect 865 286 125 50
+# ---- a card of ours dropped on Jonas: below Mehmet in the column, its own commands
+focus #24577
+type "organigramm"
+drag button:"Position" 726,349
+a11y expect announced "„Position“ abgelegt"
+expect listitem:"Name" rect 865 427 125 50
+expect listitem:"Berichtslinie" exists
+expect listitem:"Mehmet Yilmaz" rect 865 361 125 51
+expect listitem:"Jonas Weber" rect 664 324 125 50
+click listitem:"Name"
+click tab:"Organigramm"
+expect button:"Karte mit Band" enabled
+expect button:"Positionstyp ändern" enabled
+expect button:"Bild einfügen" enabled
+shot build/JFDiagrammer-orgchart-visio-drop.png
+# ---- Neu layouten: from top to bottom, one undo step
+click button:"Neu layouten"
+shot build/JFDiagrammer-orgchart-visio-layout.png
+expect listitem:"Anna Berger" rect 462 424 126 51
+expect listitem:"Jonas Weber" rect 322 500 125 50
+key ctrl+z
+# the page is its size again; the whole page in view
+click 1260,787
+expect listitem:"Jonas Weber" rect 664 324 125 50
+expect listitem:"Name" rect 865 427 125 50

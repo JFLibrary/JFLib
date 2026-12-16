@@ -24,6 +24,7 @@ mod icons;
 mod live;
 mod net;
 mod shell;
+mod shell_arg;
 mod tr;
 mod views;
 mod widgets;

@@ -1,0 +1,88 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Prozesswegweiser der EPK (SH-036): eine Funktion (Petrol) vor einem Ereignis-Sechseck (Violett), das
+# rechts oben hervorschaut.
+master: Process path
+name.de: Prozesswegweiser
+name.en: Process interface
+name.es: Interfaz de proceso
+name.it: Interfaccia di processo
+name.fr: Interface de processus
+prompt.de: Verweist auf einen anderen Prozess, der hier anschließt.
+prompt.en: Refers to another process that continues here.
+prompt.es: Remite a otro proceso que continúa aquí.
+prompt.it: Rimanda a un altro processo che prosegue qui.
+prompt.fr: Renvoie à un autre processus qui se poursuit ici.
+keywords.de: Prozesswegweiser, Verweis, Prozess, Schnittstelle, EPK
+keywords.en: process interface, reference, process, link, EPC
+keywords.es: interfaz de proceso, referencia, proceso, enlace, EPC
+keywords.it: interfaccia di processo, riferimento, processo, collegamento, EPC
+keywords.fr: interface de processus, renvoi, processus, lien, CPE
+text.de: Prozess
+text.en: Process
+text.es: Proceso
+text.it: Processo
+text.fr: Processus
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.8 in
+TxtWidth = Width*0.76
+TxtHeight = Height*0.7
+TxtPinX = Width*0.42
+TxtPinY = Height*0.4
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ObjType = 1
+ShapeSplit = 1
+
+[User]
+msvShapeCategories:  Value = "EPC;ProcessPath"
+U:  Value = 1 mm
+    Value.us = 0.04 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Shape]
+QuickStyleFillColor = 104
+QuickStyleLineColor = 104
+
+# das Sechseck dahinter
+[Geometry]
+MoveTo  X = Width*0.16; Y = Height*0.6
+LineTo  X = Width*0.26; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.2
+LineTo  X = Width; Y = Height*0.6
+LineTo  X = Width*0.9; Y = Height
+LineTo  X = Width*0.26; Y = Height
+LineTo  X = Width*0.16; Y = Height*0.6
+
+[Part Front]
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.84)
+Height = GUARD(Sheet.1!Height*0.8)
+PinX = GUARD(Width*0.5)
+PinY = GUARD(Height*0.5)
+QuickStyleFillColor = 101
+QuickStyleLineColor = 101
+
+# die Funktion davor
+[Geometry]
+MoveTo  X = Sheet.1!User.U*2.5; Y = 0
+LineTo  X = Width-Sheet.1!User.U*2.5; Y = 0
+ArcTo   X = Width; Y = Sheet.1!User.U*2.5; A = Sheet.1!User.U*0.7322
+LineTo  X = Width; Y = Height-Sheet.1!User.U*2.5
+ArcTo   X = Width-Sheet.1!User.U*2.5; Y = Height; A = Sheet.1!User.U*0.7322
+LineTo  X = Sheet.1!User.U*2.5; Y = Height
+ArcTo   X = 0; Y = Height-Sheet.1!User.U*2.5; A = Sheet.1!User.U*0.7322
+LineTo  X = 0; Y = Sheet.1!User.U*2.5
+ArcTo   X = Sheet.1!User.U*2.5; Y = 0; A = Sheet.1!User.U*0.7322

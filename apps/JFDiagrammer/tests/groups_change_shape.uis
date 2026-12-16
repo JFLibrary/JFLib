@@ -26,10 +26,11 @@ expect menuitem:"Raute" missing
 click menuitem:"Ellipse"
 expect listitem:"Antrag" selected
 expect button:"Breite: 60 mm  Höhe: 40 mm  Winkel: 0°" exists
-# the connector stays glued: the new shape moved, its end follows
+# the connector stays glued: the new shape moved, its end follows (its other end is free: out of the
+# top, then sideways)
 wait 600
 drag 570,375 570,475
-expect listitem:"Sheet.6" rect 651 374 179 101
+expect listitem:"Sheet.6" rect 576 371 251 53
 key ctrl+z
 key ctrl+z
 expect listitem:"Antrag" exists

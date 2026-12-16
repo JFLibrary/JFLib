@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Worksheet: a spreadsheet with a header row and a grid</title>
+  <rect class="body" x="9" y="4" width="46" height="40" rx="1.5" fill="#F7F8FA" stroke="none"/>
+  <path class="tint" d="M9 11V5.5A1.5 1.5 0 0 1 10.5 4H53.5A1.5 1.5 0 0 1 55 5.5V11Z" fill="#3E8A86" stroke="none"/>
+  <path class="shade" d="M9 11H18V44H10.5A1.5 1.5 0 0 1 9 42.5Z" fill="#DCDFE3" stroke="none"/>
+  <path class="port" d="M18 4V44M30.5 4V44M43 4V44M9 11H55M9 17.6H55M9 24.2H55M9 30.8H55M9 37.4H55" stroke="#4F555D" stroke-width="1"/>
+  <rect class="ink" x="9" y="4" width="46" height="40" rx="1.5"/>
+</svg>

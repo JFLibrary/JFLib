@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Produkt (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (product.svg)
+master: Product
+name.de: Produkt
+name.en: Product
+name.es: Producto
+name.it: Prodotto
+name.fr: Produit
+prompt.de: Eine Ware, die hergestellt, verkauft oder geliefert wird.
+prompt.en: Goods that are made, sold or delivered.
+prompt.es: Una mercancía que se fabrica, se vende o se entrega.
+prompt.it: Una merce che viene prodotta, venduta o consegnata.
+prompt.fr: Une marchandise fabriquée, vendue ou livrée.
+keywords.de: Produkt, Ware, Artikel, Paket, Karton
+keywords.en: product, goods, article, package, carton
+keywords.es: producto, mercancía, artículo, paquete, caja
+keywords.it: prodotto, merce, articolo, pacco, scatola
+keywords.fr: produit, marchandise, article, colis, carton
+text.de: Produkt
+text.en: Product
+text.es: Producto
+text.it: Prodotto
+text.fr: Produit
+line_style: Connector
+svg: product.svg
+include: ../workflow_common/icon.inc

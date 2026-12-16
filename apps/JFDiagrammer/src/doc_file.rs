@@ -241,6 +241,11 @@ fn open_stencils(app: &mut Diagrammer, ui: &mut Ui, list: &[StencilWindow]) {
     }
 }
 
+/// (JD22 pages) the zoom of the file's drawing window is still to be applied
+pub(crate) fn window_pending(app: &Diagrammer) -> bool {
+    app.docfile.pending.is_some()
+}
+
 /// every pass: the zoom of the file's drawing window once the fit of the page is done
 pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     let Some((w, n)) = app.docfile.pending.take() else { return };
@@ -369,6 +374,11 @@ pub(crate) fn props_page(app: &mut Diagrammer, ui: &mut Ui) {
     if p != before {
         if let Some(o) = app.opened.as_mut() {
             props::write(&mut o.doc, &p);
+            // (JD31) fields that show the properties (title blocks: TITLE(), CREATOR() ...) follow
+            let _ = crate::edit_doc::edit(o, &t("Eigenschaften"), true, |tx, eng| {
+                let cells = diagram_core::field::document_fields(tx.doc());
+                eng.recalc_cells(tx, &cells).map(|_| ())
+            });
         }
     }
     app.docfile.shown = Some((serial, p));

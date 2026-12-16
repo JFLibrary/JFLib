@@ -528,12 +528,13 @@ fn run_backup(o: &OpCtl, ctx: &Ctx, job: &Job, r: &Repository, full: bool, s: &m
 }
 
 pub fn start_job(ctx: &Arc<Ctx>, job: &Job, full: bool, actor: &str) -> Result<String, String> {
+    let admission = ctx.ops.reserve()?;
     let r: Repository = rec(ctx.get(C_REPOS, &job.repository_id)).ok_or("Das Repository des Jobs fehlt")?;
     let mut session = engine::session_for(ctx, SessionKind::Backup, job, "");
     engine::set_status(ctx, &job.id, SessionStatus::Running, None);
     let job = job.clone();
     let sid = session.id.clone();
-    let op = Ops::start(ctx, "job.run", &format!("{}: Sicherung", job.name), actor, &job.id.clone(), &sid, Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "job.run", &format!("{}: Sicherung", job.name), actor, &job.id.clone(), &sid, Box::new(move |o| {
         let ctx = o.ctx().clone();
         engine::session_log(&ctx, &session, LogLevel::Info, &format!("Sitzung gestartet: {}", job.name));
         let res = run_backup(o, &ctx, &job, &r, full, &mut session);
@@ -643,6 +644,10 @@ struct Live {
 
 static LIVE: Mutex<BTreeMap<String, Arc<Live>>> = Mutex::new(BTreeMap::new());
 
+#[path = "vm_console.rs"]
+mod console_log;
+use console_log::{append_capped, read_tail, CONSOLE_LIMIT};
+
 fn session(ctx: &Ctx, id: &str) -> Option<InstantSession> {
     rec(ctx.get(C_INSTANT, id))
 }
@@ -689,8 +694,12 @@ fn launch(ctx: &Arc<Ctx>, sid: &str, pv: &PointVm, memory_mb: u64, network: &str
     let console = plat::fs::join(&dir, "console.log");
     args.push(String::from("-qmp"));
     args.push(format!("unix:{},server=on,wait=off", qmp));
+    // the guest's serial port goes into the child's stdout pipe; only watch's capped drain
+    // writes console.log (a guest that keeps writing cannot fill the disk)
     args.push(String::from("-serial"));
-    args.push(format!("file:{}", console));
+    args.push(String::from("stdio"));
+    args.push(String::from("-monitor"));
+    args.push(String::from("none"));
     args.push(String::from("-nic"));
     args.push(match (network, forward) {
         ("isolated", Some((host, guest))) => format!("user,restrict=on,hostfwd=tcp:127.0.0.1:{}-:{}", host, guest),
@@ -741,32 +750,28 @@ fn launch(ctx: &Arc<Ctx>, sid: &str, pv: &PointVm, memory_mb: u64, network: &str
 fn watch(ctx: &Ctx, sid: &str, live: &Live) {
     let log = plat::fs::join(&live.dir, "qemu.log");
     loop {
-        let mut out = Vec::new();
         let ended = {
             let mut g = live.child.lock();
             let Some(c) = g.as_mut() else { return };
             let mut b = [0u8; 4096];
-            while let Ok(Some(n)) = c.read_stderr(&mut b) {
+            // bounded work per turn: a guest that keeps writing cannot hold the child's lock
+            // forever (stop and shutdown need it) nor grow a buffer here
+            for _ in 0..64 {
+                let Ok(Some(n)) = c.read_stderr(&mut b) else { break };
                 if n == 0 {
                     break;
                 }
-                out.extend_from_slice(&b[..n]);
+                append_capped(&log, &b[..n]);
             }
-            while let Ok(Some(n)) = c.read_stdout(&mut b) {
+            for _ in 0..64 {
+                let Ok(Some(n)) = c.read_stdout(&mut b) else { break };
                 if n == 0 {
                     break;
                 }
-                out.extend_from_slice(&b[..n]);
+                append_capped(&live.console, &b[..n]);
             }
             c.try_wait().ok().flatten()
         };
-        if !out.is_empty() {
-            let mut old = plat::read_file(&log).unwrap_or_default();
-            if old.len() < (1 << 20) {
-                old.extend_from_slice(&out);
-                let _ = plat::fs::write_file_private(&log, &old);
-            }
-        }
         if let Some(code) = ended {
             *live.nbd.lock() = None;
             LIVE.lock().remove(sid);
@@ -781,7 +786,7 @@ fn watch(ctx: &Ctx, sid: &str, live: &Live) {
             }
             return;
         }
-        plat::sleep_ms(500);
+        plat::sleep_ms(50);
     }
 }
 
@@ -822,6 +827,10 @@ fn point_of(ctx: &Ctx, id: &str) -> Option<RestorePoint> {
 }
 
 pub fn instant_start(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(p) = point_of(ctx, &c.param("id")) else { return not_found("Restore-Point nicht gefunden") };
     let Some(r) = InstantRequest::from_json(&c.body) else { return util::bad("Ungültige Anfrage") };
     if !cfg!(target_os = "linux") {
@@ -854,7 +863,7 @@ pub fn instant_start(ctx: &Arc<Ctx>, c: &Call) -> Response {
     };
     let _ = ctx.db.put(C_INSTANT, &sid, s.to_json());
     let net = s.network.clone();
-    let op = Ops::start(ctx, "instant.start", &format!("{}: {} aus dem Restore-Point starten", p.job_name, pv.name), &c.actor(), &sid.clone(), "", Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "instant.start", &format!("{}: {} aus dem Restore-Point starten", p.job_name, pv.name), &c.actor(), &sid.clone(), "", Box::new(move |o| {
         let ctx = o.ctx().clone();
         match launch(&ctx, &sid, &pv, memory, &net, None) {
             Ok(_) => {
@@ -897,12 +906,15 @@ pub fn instant_console(ctx: &Ctx, c: &Call) -> Response {
     let id = c.param("id");
     let Some(_s) = session(ctx, &id) else { return not_found("Sitzung nicht gefunden") };
     let path = plat::fs::join(&plat::fs::join(&plat::fs::join(&work(ctx), "instant"), &id), "console.log");
-    let b = plat::read_file(&path).unwrap_or_default();
-    let tail = &b[b.len().saturating_sub(16 * 1024)..];
-    util::json(200, &j::obj([("text", Value::string(String::from_utf8_lossy(tail).into_owned()))]))
+    let b = read_tail(&path, 16 * 1024);
+    util::json(200, &j::obj([("text", Value::string(String::from_utf8_lossy(&b).into_owned()))]))
 }
 
 pub fn instant_migrate(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let id = c.param("id");
     let Some(s) = session(ctx, &id) else { return not_found("Sitzung nicht gefunden") };
     let Some(r) = MigrateRequest::from_json(&c.body) else { return util::bad("Ungültige Anfrage") };
@@ -920,7 +932,7 @@ pub fn instant_migrate(ctx: &Arc<Ctx>, c: &Call) -> Response {
     set_session(ctx, &id, |x| x.state = String::from("migrating"));
     let disks = point_of(ctx, &s.point_id).and_then(|p| point_vm(ctx, &p, &s.vm).ok()).map_or(0, |pv| pv.disks.len());
     let vm = s.vm.clone();
-    let op = Ops::start(ctx, "instant.migrate", &format!("{}: zusammenführen", s.vm), &c.actor(), &id.clone(), "", Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "instant.migrate", &format!("{}: zusammenführen", s.vm), &c.actor(), &id.clone(), "", Box::new(move |o| {
         let ctx = o.ctx().clone();
         let res = migrate(o, &id, &vm, disks, &target, root.as_deref());
         match &res {
@@ -1007,6 +1019,10 @@ pub fn bootcheck_list(ctx: &Ctx) -> Response {
 }
 
 pub fn bootcheck_start(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(p) = point_of(ctx, &c.param("id")) else { return not_found("Restore-Point nicht gefunden") };
     let Some(r) = BootCheckRequest::from_json(&c.body) else { return util::bad("Ungültige Anfrage") };
     if !cfg!(target_os = "linux") {
@@ -1023,7 +1039,7 @@ pub fn bootcheck_start(ctx: &Arc<Ctx>, c: &Call) -> Response {
     let mut session = engine::session_for(ctx, SessionKind::Verify, &job, &p.id);
     let sid = session.id.clone();
     let actor = c.actor();
-    let op = Ops::start(ctx, "bootcheck", &format!("{}: Startprüfung {}", p.job_name, pv.name), &actor.clone(), &p.id.clone(), &sid, Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "bootcheck", &format!("{}: Startprüfung {}", p.job_name, pv.name), &actor.clone(), &p.id.clone(), &sid, Box::new(move |o| {
         let ctx = o.ctx().clone();
         let res = boot_check(o, &ctx, &p, pv, &r, &actor, &mut session);
         engine::finish_session(&ctx, &mut session, &res, o.cancelled());
@@ -1116,7 +1132,7 @@ fn boot_check(o: &OpCtl, ctx: &Arc<Ctx>, p: &RestorePoint, pv: PointVm, r: &Boot
     if !r.console_text.is_empty() {
         let mut seen = false;
         while plat::time_us() - start < timeout * 1_000_000 && !o.cancelled() {
-            let b = plat::read_file(&live.console).unwrap_or_default();
+            let b = read_tail(&live.console, CONSOLE_LIMIT);
             if String::from_utf8_lossy(&b).contains(r.console_text.as_str()) {
                 seen = true;
                 break;
@@ -1153,8 +1169,8 @@ fn boot_check(o: &OpCtl, ctx: &Arc<Ctx>, p: &RestorePoint, pv: PointVm, r: &Boot
         }
         result.checks.push(CheckResult { name: format!("Port {}", guest_port), ok: answered, detail: if answered { if detail.is_empty() { String::from("antwortet") } else { detail } } else { format!("keine Antwort innerhalb von {} s", timeout) } });
     }
-    let b = plat::read_file(&live.console).unwrap_or_default();
-    result.console = String::from_utf8_lossy(&b[b.len().saturating_sub(4096)..]).into_owned();
+    let b = read_tail(&live.console, 4096);
+    result.console = String::from_utf8_lossy(&b).into_owned();
     shutdown(&sid, false);
     let all_ok = result.checks.iter().all(|c| c.ok);
     let msg = format!("{} von {} Prüfungen bestanden", result.checks.iter().filter(|c| c.ok).count(), result.checks.len());

@@ -228,6 +228,8 @@ pub fn split(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef, s: ShapeRef) -
     let n = *made.first().ok_or(EditError::NoShape)?;
     if has_text(tx.doc(), n) {
         tx.set_text(n, None)?;
+        // the copied text's Field rows go with it
+        tx.drop_section(SheetRef::Shape(n), crate::sheet::SecKey::one(crate::names::FIELD))?;
         eng.recalc(tx, &[SheetRef::Shape(n)])?;
     }
     glue::glue(tx, eng, c, End::End, mid, Target::Shape(s))?;

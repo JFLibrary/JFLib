@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Transaktion (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (transaction.svg)
+master: Transaction
+name.de: Transaktion
+name.en: Transaction
+name.es: Transacción
+name.it: Transazione
+name.fr: Transaction
+prompt.de: Zwei Parteien tauschen etwas aus, etwa Ware gegen Geld.
+prompt.en: Two parties exchange something, such as goods for money.
+prompt.es: Dos partes intercambian algo, por ejemplo mercancía por dinero.
+prompt.it: Due parti si scambiano qualcosa, per esempio merce contro denaro.
+prompt.fr: Deux parties échangent quelque chose, par exemple des marchandises contre de l'argent.
+keywords.de: Transaktion, Austausch, Tausch, Zahlung, Geschäft, Pfeile
+keywords.en: transaction, exchange, trade, payment, deal, arrows
+keywords.es: transacción, intercambio, pago, operación, flechas
+keywords.it: transazione, scambio, pagamento, operazione, frecce
+keywords.fr: transaction, échange, paiement, opération, flèches
+text.de: Transaktion
+text.en: Transaction
+text.es: Transacción
+text.it: Transazione
+text.fr: Transaction
+line_style: Connector
+svg: transaction.svg
+include: ../workflow_common/icon.inc

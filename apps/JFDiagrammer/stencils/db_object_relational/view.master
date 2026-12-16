@@ -1,0 +1,65 @@
+# Ansicht (Datenbanksicht, View): eine Liste wie die Entität (uml_common/classifier.inc) mit demselben
+# Rahmen; das Schlüsselwort «view» über dem Namen im Kopf unterscheidet sie.  Eine Sicht hat keinen
+# eigenen Primärschlüssel: beim Ablegen kommen zwei Spalten (Attribute) mit.
+# Kopie von db_entity_relationship/view.master (gleicher NameU; Objektrelational ist Entitätsbeziehung
+# mit Typen, FEATURES SH-226): nur dieser Kommentar weicht ab.
+master: View
+name.de: Ansicht
+name.en: View
+name.es: Vista
+name.it: Vista
+name.fr: Vue
+prompt.de: Datenbanksicht («view») mit ihren Spalten. Weitere Spalten über die Einfügemarken.
+prompt.en: Database view («view») with its columns. Add columns with the insert marks.
+prompt.es: Vista de base de datos («view») con sus columnas. Añada columnas con las marcas de inserción.
+prompt.it: Vista del database («view») con le sue colonne. Aggiungi colonne con i segni d'inserimento.
+prompt.fr: Vue de base de données («view») avec ses colonnes. Ajoutez des colonnes avec les repères d'insertion.
+keywords.de: Ansicht, Sicht, View, Abfrage, Tabelle, Datenbank
+keywords.en: view, database view, query, virtual table, table, database
+keywords.es: vista, vista de base de datos, consulta, tabla virtual, tabla, base de datos
+keywords.it: vista, vista del database, query, tabella virtuale, tabella, database
+keywords.fr: vue, vue de base de données, requête, table virtuelle, table, base de données
+text.de: «view»\nAnsicht
+text.en: «view»\nView
+text.es: «view»\nVista
+text.it: «view»\nVista
+text.fr: «view»\nVue
+include: ../uml_common/classifier.inc
+
+[Shape]
+Width = 70 mm
+Width.us = 2.75 in
+
+[User]
+msvShapeCategories:               Value = "Database;DbView"
+msvSDContainerRequiredCategories: Value = "DbListItem"
+msvSDListRequiredCategories:      Value = "DbListItem"
+msvSDListItemMaster:              Value = USE("Attribute")
+msvSDListItemMaster1:             Value = USE("Attribute")
+msvSDListItemMaster2:             Value = USE("Attribute")
+
+[Part Heading]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvStructureType:           Value = "Heading"
+msvSDContainerHeadingEdge:  Value = "Bottom"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0

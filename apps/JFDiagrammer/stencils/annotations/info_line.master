@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Infolinie (SH-267): 1-D-Linie (Connector), der Text mittig auf der Linie mit dem Hintergrund der
+# Formatvorlage Connector, aufrecht lesbar (TxtAngle 180° ab 90° Neigung); Textblock mindestens 8 mm,
+# sonst so breit wie der Text.
+master: Info line
+name.de: Infolinie
+name.en: Info line
+name.es: Línea de información
+name.it: Linea informativa
+name.fr: Ligne d'information
+prompt.de: Linie mit Text in der Mitte, etwa für Leitungen, Grenzen oder Achsen; die Enden lassen sich ziehen und ankleben.
+prompt.en: Line with a text in the middle, e.g. for pipes, boundaries or axes; drag and glue its ends.
+prompt.es: Línea con un texto en el centro, p. ej. para conducciones, límites o ejes; sus extremos se arrastran y se pegan.
+prompt.it: Linea con un testo al centro, ad es. per condotte, confini o assi; le estremità si trascinano e si incollano.
+prompt.fr: Ligne avec un texte au milieu, p. ex. pour conduites, limites ou axes ; ses extrémités se déplacent et se collent.
+keywords.de: Infolinie, Linie, Linie mit Text, Leitung, Grenze, Achse, Beschriftung
+keywords.en: info line, line, line with text, pipe, boundary, axis, label
+keywords.es: línea de información, línea, línea con texto, conducción, límite, eje
+keywords.it: linea informativa, linea, linea con testo, condotta, confine, asse
+keywords.fr: ligne d'information, ligne, ligne avec texte, conduite, limite, axe
+text.de: Info
+text.en: Info
+text.es: Info
+text.it: Info
+text.fr: Info
+style: Connector
+
+[Shape]
+BeginX = 5 mm
+BeginX.us = 0.2 in
+BeginY = 5 mm
+BeginY.us = 0.2 in
+EndX = 45 mm
+EndX.us = 1.8 in
+EndY = 5 mm
+EndY.us = 0.2 in
+Height = 0 mm
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = MAX(User.Tw,TEXTWIDTH(TheText)+User.Tp)
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90 deg,180 deg,0 deg)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# kleinste Breite des Textblocks
+Tw: Value = 8 mm
+    Value.us = 0.3 in
+# Luft links und rechts des Texts
+Tp: Value = 2 mm
+    Value.us = 0.08 in
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# die Linie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

@@ -1,0 +1,51 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Regen (SH-274): Wolke aus drei Bögen über einer Grundlinie, drei schräge Tropfen.
+master: Rain
+name.de: Regen
+name.en: Rain
+name.es: Lluvia
+name.it: Pioggia
+name.fr: Pluie
+prompt.de: Wettersymbol Regen: Wolke mit Tropfen.
+prompt.en: Weather symbol rain: cloud with drops.
+prompt.es: Símbolo meteorológico lluvia.
+prompt.it: Simbolo meteo pioggia.
+prompt.fr: Symbole météo pluie.
+keywords.de: Regen, Wolke, Wetter, Niederschlag
+keywords.en: rain, cloud, weather, precipitation
+keywords.es: lluvia, nube, tiempo
+keywords.it: pioggia, nuvola, meteo
+keywords.fr: pluie, nuage, météo
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+
+# Wolke
+[Geometry]
+MoveTo  X = Width*0.15; Y = Height*0.4
+LineTo  X = Width*0.85; Y = Height*0.4
+EllipticalArcTo  X = Width*0.82; Y = Height*0.68; A = Width*0.92; B = Height*0.53; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.45; Y = Height*0.82; A = Width*0.66; B = Height*0.86; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.15; Y = Height*0.4; A = Width*0.16; B = Height*0.64; C = 0 deg; D = 1
+
+# Tropfen
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.32
+LineTo  X = Width*0.22; Y = Height*0.1
+LineTo  X = Width*0.27; Y = Height*0.08
+LineTo  X = Width*0.3; Y = Height*0.32
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.32
+LineTo  X = Width*0.42; Y = Height*0.1
+LineTo  X = Width*0.47; Y = Height*0.08
+LineTo  X = Width*0.5; Y = Height*0.32
+
+[Geometry]
+MoveTo  X = Width*0.7; Y = Height*0.32
+LineTo  X = Width*0.62; Y = Height*0.1
+LineTo  X = Width*0.67; Y = Height*0.08
+LineTo  X = Width*0.7; Y = Height*0.32

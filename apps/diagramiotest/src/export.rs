@@ -267,6 +267,13 @@ fn svg_checks(h: &mut H, name: &str, doc: &Document) {
             continue;
         };
         h.check(&format!("{tag}/parse"), !s.truncated(), format!("{} elements, {} bytes", s.element_count(), text.len()));
+        // every id once (a background page's shapes have the IDs of the page's own: their page
+        // in theirs)
+        let mut ids: Vec<&str> = text.split(" id=\"").skip(1).filter_map(|r| r.split('"').next()).collect();
+        let all = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        h.check(&format!("{tag}/ids"), ids.len() == all, format!("{all} ids, {} different", ids.len()));
         // the SVG drawn by img_svg (no text hook: texts left out) against the PNG export
         let ro = raster::RasterOptions { dpi: SVG_DPI, region: None, background: raster::Background::Page };
         let Some(px) = raster::render(&mut v, &ro) else { continue };
@@ -308,7 +315,13 @@ fn svg_checks(h: &mut H, name: &str, doc: &Document) {
         }
         match name {
             "fills" => h.check(&format!("{tag}/paints"), text.contains("<linearGradient") && text.contains("<radialGradient") && text.matches("<pattern").count() >= 6 && text.contains("fill-opacity=\"0.502\""), String::from("linear and radial gradients, six hatch patterns, 50 % fills")),
-            "pictures" => h.check(&format!("{tag}/images"), text.matches("data:image/png;base64,").count() == 4 && text.matches("data:image/jpeg;base64,").count() == 1 && text.matches("clip-path=").count() == 6, String::from("4 PNG and 1 JPEG pictures, each clipped, the EMF as a placeholder")),
+            // each picture's bytes once in <defs> (two of the four PNG items share theirs), each
+            // item a <use> of it
+            "pictures" => h.check(
+                &format!("{tag}/images"),
+                text.matches("data:image/png;base64,").count() == 2 && text.matches("data:image/jpeg;base64,").count() == 1 && text.matches("<use ").count() == 5 && text.matches("clip-path=").count() == 6,
+                String::from("2 PNG and 1 JPEG pictures embedded once, 5 items using them, each clipped, the EMF as a placeholder"),
+            ),
             "links" if k == 0 => {
                 let ok = text.contains("xlink:href=\"https://example.org/jfd\"") && text.contains("xlink:href=\"#page-2\"") && text.contains("data-prop-kosten=\"42\"") && text.contains("data-prop-ort=\"Halle &amp; Lager\"") && text.contains("xlink:title=\"Beispiel\"");
                 h.check(&format!("{tag}/links"), ok, String::from("a link to the address and to page 2, shape data as attributes"));
@@ -420,6 +433,39 @@ pub fn run(h: &mut H) {
     let golden = find_up("apps/diagramiotest/tests/golden");
     raster_checks(h, &docs, golden.as_deref());
     selection_checks(h, &docs);
+    picture_budget(h);
+}
+
+// 30 pictures of 4096 x 4096 pixels, each of its own part (third review, group 6): the view keeps
+// within its pixel budget, the rest are placeholders (each item decoded its own: 2 GB); the
+// instances of one picture share one decoding
+fn picture_budget(h: &mut H) {
+    use diagram_core::ops::{self, PictureFormat};
+    use diagram_core::{DocKind, Owner};
+    let side = 4096usize;
+    let png = img_png::encode(&alloc::vec![0x80u8; side * side * 4], side, side, side * 4, false);
+    let mut doc = vsdx::new_document(DocKind::Drawing, vsdx::Measure::Metric);
+    let Some(page) = doc.pages().next() else { return };
+    let mut eng = diagram_core::formula::Engine::new();
+    let mut tx = doc.transaction("pictures");
+    let mut made = 0;
+    for i in 0..30 {
+        let at = [1.0 + (i % 6) as f64, 1.0 + (i / 6) as f64];
+        made += ops::new_picture(&mut tx, &mut eng, Owner::Page(page), &png, PictureFormat::Png, at, [0.8, 0.8]).is_ok() as usize;
+    }
+    tx.commit();
+    let mut fonts = fonts();
+    let t0 = plat::time_us();
+    let mut v = PageView::new(&doc, page, &mut fonts, &Options::default());
+    let sf = v.render(400, 300);
+    let us = plat::time_us().wrapping_sub(t0);
+    let px = v.picture_pixels();
+    let one = (side * side) as u64;
+    h.check(
+        "export/pictures/budget",
+        made == 30 && px >= one && px <= diagram_view::PIC_BUDGET && sf.w == 400,
+        format!("{made} pictures, {} of them decoded ({px} pixels, budget {}), drawn in {} ms", px / one, diagram_view::PIC_BUDGET, us / 1000),
+    );
 }
 
 /// --write-export-golden DIR

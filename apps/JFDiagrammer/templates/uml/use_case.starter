@@ -1,0 +1,55 @@
+# Startdiagramm „Beispiel: Anwendungsfälle“: die Fälle sind Mitglieder der Systemgrenze (In = "…"),
+# die Assoziationen und «include» Verbinder-Master zwischen den Shapes.
+starter: use_case
+name.de: Beispiel: Anwendungsfälle
+name.en: Sample: use cases
+name.es: Ejemplo: casos de uso
+name.it: Esempio: casi d'uso
+name.fr: Exemple : cas d'utilisation
+description.de: Ein Akteur und drei Anwendungsfälle in der Systemgrenze, mit «include», zum Abwandeln.
+description.en: An actor and three use cases in the system boundary, with «include», to adapt.
+description.es: Un actor y tres casos de uso en el límite del sistema, con «include», para adaptar.
+description.it: Un attore e tre casi d'uso nel confine del sistema, con «include», da adattare.
+description.fr: Un acteur et trois cas d'utilisation dans la limite du système, avec «include», à adapter.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 148 mm; PinY = 195 mm; PinX.us = 5.5 in; PinY.us = 7.7 in
+        Width = 200 mm; Height = 12 mm; Width.us = 7.4 in; Height.us = 0.45 in
+        Text.de = "Anwendungsfälle: Onlinebank"; Text.en = "Use cases: online bank"; Text.es = "Casos de uso: banca en línea"
+        Text.it = "Casi d'uso: banca online"; Text.fr = "Cas d'utilisation : banque en ligne"
+sys:    Stencil = "uml_use_case"; Master = "Subsystem"
+        PinX = 150 mm; PinY = 105 mm; PinX.us = 5.55 in; PinY.us = 4.15 in
+        Width = 90 mm; Height = 130 mm; Width.us = 3.35 in; Height.us = 5.1 in
+        Text.de = "Onlinebank"; Text.en = "Online bank"; Text.es = "Banca en línea"
+        Text.it = "Banca online"; Text.fr = "Banque en ligne"
+uc1:    Stencil = "uml_use_case"; Master = "Use Case"
+        PinX = 150 mm; PinY = 140 mm; PinX.us = 5.55 in; PinY.us = 5.5 in
+        In = "sys"
+        Text.de = "Konto eröffnen"; Text.en = "Open account"; Text.es = "Abrir cuenta"
+        Text.it = "Aprire conto"; Text.fr = "Ouvrir un compte"
+uc2:    Stencil = "uml_use_case"; Master = "Use Case"
+        PinX = 150 mm; PinY = 100 mm; PinX.us = 5.55 in; PinY.us = 3.95 in
+        In = "sys"
+        Text.de = "Überweisen"; Text.en = "Transfer money"; Text.es = "Transferir"
+        Text.it = "Bonificare"; Text.fr = "Virer"
+uc3:    Stencil = "uml_use_case"; Master = "Use Case"
+        PinX = 150 mm; PinY = 60 mm; PinX.us = 5.55 in; PinY.us = 2.35 in
+        In = "sys"
+        Text.de = "Anmelden"; Text.en = "Sign in"; Text.es = "Iniciar sesión"
+        Text.it = "Accedere"; Text.fr = "Se connecter"
+kunde:  Stencil = "uml_use_case"; Master = "Actor"
+        PinX = 55 mm; PinY = 110 mm; PinX.us = 2.05 in; PinY.us = 4.35 in
+        Text.de = "Kunde"; Text.en = "Customer"; Text.es = "Cliente"
+        Text.it = "Cliente"; Text.fr = "Client"
+a1:     Stencil = "uml_use_case"; Master = "Association"; From = "kunde"; To = "uc1"
+a2:     Stencil = "uml_use_case"; Master = "Association"; From = "kunde"; To = "uc2"
+i1:     Stencil = "uml_use_case"; Master = "Include"; From = "uc2"; To = "uc3"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 250 mm; PinY = 40 mm; Width = 90 mm; Height = 32 mm
+        PinX.us = 9.25 in; PinY.us = 1.55 in; Width.us = 3.4 in; Height.us = 1.3 in
+        Text.de = "Tipp: Legen Sie Anwendungsfälle in die Systemgrenze, sie wächst mit. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: Drop use cases into the system boundary; it grows with them. You can delete this note."
+        Text.es = "Consejo: coloque casos de uso en el límite del sistema; crece con ellos. Puede eliminar esta nota."
+        Text.it = "Suggerimento: rilasciare i casi d'uso nel confine del sistema; cresce con essi. È possibile eliminare questa nota."
+        Text.fr = "Conseil : déposez des cas d'utilisation dans la limite du système ; elle s'agrandit avec eux. Vous pouvez supprimer cette note."

@@ -1,7 +1,9 @@
 // chantest -- lib/netchan on real loopback sockets: the UDP channel and the channel over a
 // WebSocket, one server for both, echoes, acks, disconnects, timeouts, caps, the protocol id, the
 // app's permissions; the reliable channel there and back (large messages in chunks, in order);
-// netchan's own WebSocket client type against netio's echo server
+// unreliable messages over one payload there and back in pieces (UDP); two Hosts introduced by a
+// Server as rendezvous, directly and relayed (U28c); netchan's own WebSocket client type against
+// netio's echo server
 
 use alloc::collections::VecDeque;
 use alloc::format;
@@ -9,8 +11,8 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use netchan::endpoint::{ClientConfig, ClientEvent, ServerConfig, ServerEvent};
-use netchan::{packet, Client, Endpoint, Error, Reason, Server, Transport, WebSocket, WsMessage, WsState};
+use netchan::endpoint::{ClientConfig, ClientEvent, ServerConfig, ServerEvent, State};
+use netchan::{packet, server, Client, Endpoint, Error, Reason, Server, Transport, WebSocket, WsMessage, WsState};
 use plat::net::{IpAddr, NetErrorKind, SocketAddr};
 use plat::sync::Mutex;
 
@@ -41,6 +43,27 @@ pub struct Seen {
 /// echoes a server could not send yet (Backlog: a busy machine, the client's link full), with the
 /// server's address: sent in order before newer ones, also by the next pump of that server
 static ECHO: Mutex<VecDeque<(usize, u32, Vec<u8>)>> = Mutex::new(VecDeque::new());
+/// the echoes the server sent: its number for each and a hash of the bytes (frag_echo compares the
+/// number its client got with it)
+static ECHOED: Mutex<Vec<(u16, u64)>> = Mutex::new(Vec::new());
+
+fn fnv(d: &[u8]) -> u64 {
+    d.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
+}
+
+// echo `d` to client `id` -> false: Backlog (try again later)
+fn echo(server: &mut Server, id: u32, d: &[u8]) -> bool {
+    match server.send(id, d) {
+        Err(Error::Backlog) => false,
+        Ok(seq) => {
+            if d.len() > 1200 {
+                ECHOED.lock().push((seq, fnv(d)));
+            }
+            true
+        }
+        Err(_) => true,
+    }
+}
 
 /// poll the server (echoing every message back to its sender) and the clients for `ms`, or until
 /// `done` holds
@@ -54,7 +77,7 @@ pub fn pump(server: &mut Server, clients: &mut [Client], seen: &mut [Seen], ms: 
             let mut q = ECHO.lock();
             q.retain(|e| e.0 == me);
             while let Some((_, id, d)) = q.front() {
-                if server.send(*id, d) == Err(Error::Backlog) {
+                if !echo(server, *id, d) {
                     break;
                 }
                 q.pop_front();
@@ -63,7 +86,7 @@ pub fn pump(server: &mut Server, clients: &mut [Client], seen: &mut [Seen], ms: 
         while let Some(e) = server.poll() {
             if let ServerEvent::Message { id, data, .. } = &e {
                 let mut q = ECHO.lock();
-                if !q.is_empty() || server.send(*id, data) == Err(Error::Backlog) {
+                if !q.is_empty() || !echo(server, *id, data) {
                     q.push_back((me, *id, data.clone()));
                 }
             }
@@ -180,6 +203,199 @@ fn reliable_echo(c: &mut Ctx, name: &str, server: &mut Server, cl: &mut Client) 
     c.check(back == msgs, || format!("{}: reliable: {} of {} messages ({} bytes) back whole and in order", name, back.len(), msgs.len(), bytes));
 }
 
+/// unreliable messages over one payload (in pieces, FRAGMENT), echoed by the server: each back whole
+/// and unchanged, under the number of its first piece's send at the server's side
+fn frag_echo(c: &mut Ctx, name: &str, server: &mut Server, cl: &mut Client) {
+    let sizes = [1201usize, 5000, 30_000, netchan::conn::MAX_UNRELIABLE];
+    let msgs: Vec<Vec<u8>> = (0..40).map(|i| (0..sizes[i % 4]).map(|k| (k * 11 + i * 3) as u8).collect()).collect();
+    let mut seen = [Seen::default()];
+    ECHOED.lock().clear();
+    for m in &msgs {
+        if let Err(e) = cl.send(m) {
+            c.check(false, || format!("{}: send of {} bytes: {}", name, m.len(), e));
+            return;
+        }
+        pump(server, core::slice::from_mut(cl), &mut seen, 5, |_| false);
+    }
+    pump(server, core::slice::from_mut(cl), &mut seen, 5000, |s| s[0].msgs.len() >= 40);
+    let back: Vec<&Vec<u8>> = seen[0].msgs.iter().map(|m| &m.1).collect();
+    let mut once = true;
+    for m in &msgs {
+        once &= back.iter().filter(|b| **b == m).count() <= 1;
+    }
+    let known = back.iter().all(|b| msgs.contains(b));
+    // each under the number the server's send gave its echo: its first piece's (CodeRabbit on #74)
+    let echoed = ECHOED.lock().clone();
+    let numbered = seen[0].msgs.iter().all(|(seq, d)| echoed.contains(&(*seq, fnv(d))));
+    // (loopback drops when the machine is busy, and a message is lost with any of its pieces)
+    c.check(known && once && numbered && back.len() >= 36, || format!("{}: {} of 40 messages in pieces came back (each unchanged {}, once {}, under the number of the echo's send {})", name, back.len(), known, once, numbered));
+    let st = cl.stats();
+    c.check(st.fragmented >= 40 && st.reassembled as usize == back.len(), || format!("{}: {} sent in pieces, {} put together", name, st.fragmented, st.reassembled));
+}
+
+/// review of #74: a Host's reading thread takes what any of its links may get (a link of 1400 on a
+/// Host whose configs say 100: its replies were dropped), and flush() sends what went to a link
+/// through core() (it waited for the next poll)
+fn host_limits(c: &mut Ctx) {
+    use netchan::{Host, HostConfig, HostEvent};
+    let mut server = Server::new(ServerConfig { max_payload: 1400, ..scfg() });
+    let Ok(sa) = server.bind_udp(&lo4()) else {
+        c.check(false, || String::from("host limits: bind_udp"));
+        return;
+    };
+    let hcfg = HostConfig { server: None, peer: ClientConfig { max_payload: 100, ..ccfg() }, punch_ms: 3000, relay: false };
+    let Ok(mut h) = Host::bind(&lo4(), hcfg) else {
+        c.check(false, || String::from("host limits: Host::bind"));
+        return;
+    };
+    let l = h.connect(sa, ClientConfig { max_payload: 1400, ..ccfg() });
+    let mut ev: Vec<HostEvent> = Vec::new();
+    let mut sid = None;
+    let end = plat::time_us() + 3_000_000;
+    while plat::time_us() < end && !(sid.is_some() && ev.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Connected } if *link == l))) {
+        while let Some(e) = server.poll() {
+            if let ServerEvent::Connected { id, .. } = e {
+                sid = Some(id);
+            }
+        }
+        while let Some(e) = h.poll() {
+            ev.push(e);
+        }
+        plat::sleep_ms(1);
+    }
+    let Some(sid) = sid else {
+        c.check(false, || String::from("host limits: not connected"));
+        return;
+    };
+    let sent = server.send(sid, &[7u8; 1000]);
+    let big = |ev: &[HostEvent]| ev.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Message { data, .. } } if *link == l && data.len() == 1000));
+    let end = plat::time_us() + 2_000_000;
+    while plat::time_us() < end && !big(&ev) {
+        while server.poll().is_some() {}
+        while let Some(e) = h.poll() {
+            ev.push(e);
+        }
+        plat::sleep_ms(1);
+    }
+    c.check(sent.is_ok() && big(&ev), || format!("host limits: 1000 bytes to a link of 1400 on a Host of 100: sent {:?}, arrived {}", sent, big(&ev)));
+    // through core() and flush(), the host not polled after it
+    let t = plat::time_us();
+    let s = h.core().link(l).map(|k| k.send(b"through core", t));
+    h.flush();
+    let mut came = false;
+    let end = plat::time_us() + 1_000_000;
+    while plat::time_us() < end && !came {
+        while let Some(e) = server.poll() {
+            came |= matches!(&e, ServerEvent::Message { data, .. } if data == b"through core");
+        }
+        plat::sleep_ms(1);
+    }
+    c.check(s.as_ref().is_some_and(|s| s.is_ok()) && came, || format!("host limits: a send through core() and flush(): {:?}, the server got it {}", s, came));
+    // bound to 0.0.0.0: the LAN addresses are the interfaces' (up, not loopback, IPv4), at the port
+    let any = SocketAddr::new(IpAddr::V4([0, 0, 0, 0]), 0);
+    if let Ok(h0) = Host::bind(&any, hcfg) {
+        let port = h0.local_addr().map_or(0, |a| a.port);
+        let lan = h0.lan_addrs();
+        // (each one an address of an interface that is up and not loopback, CodeRabbit on #74)
+        let eligible: Vec<IpAddr> = plat::net::interfaces().into_iter().filter(|i| i.up && !i.loopback).flat_map(|i| i.addrs.into_iter().map(|(ip, _)| ip)).filter(|ip| matches!(ip, IpAddr::V4(b) if *b != [0; 4])).collect();
+        let has_v4 = !eligible.is_empty();
+        let fine = lan.iter().all(|a| a.port == port && eligible.contains(&a.ip));
+        c.check(fine && (lan.is_empty() != has_v4) && lan.len() <= 4, || format!("host limits: the LAN addresses of a socket on 0.0.0.0: {:?} (an interface with IPv4: {})", lan, has_v4));
+    } else {
+        c.check(false, || String::from("host limits: bind 0.0.0.0"));
+    }
+}
+
+/// two Hosts on loopback meet through a Server as rendezvous: directly, or relayed (punch_ms 0: no
+/// punch is waited for); a message each way and a reliable one
+fn host_meet(c: &mut Ctx, relayed: bool) {
+    use netchan::{Host, HostConfig, HostEvent};
+    let name = if relayed { "host relayed" } else { "host direct" };
+    let mut rv = Server::new(ServerConfig { relay_bytes_per_s: 1 << 20, ..scfg() });
+    let Ok(rv_addr) = rv.bind_udp(&lo4()) else {
+        c.check(false, || format!("{}: bind_udp", name));
+        return;
+    };
+    let hcfg = HostConfig { server: Some(scfg()), peer: ccfg(), punch_ms: if relayed { 0 } else { 3000 }, relay: true };
+    let (Ok(mut a), Ok(mut b)) = (Host::bind(&lo4(), hcfg), Host::bind(&lo4(), hcfg)) else {
+        c.check(false, || format!("{}: Host::bind", name));
+        return;
+    };
+    let (la, lb) = (a.connect(rv_addr, ccfg()), b.connect(rv_addr, ccfg()));
+    let (mut ea, mut eb): (Vec<HostEvent>, Vec<HostEvent>) = (Vec::new(), Vec::new());
+    let mut ids: Vec<(u32, Option<SocketAddr>)> = Vec::new();
+    let pump = |rv: &mut Server, a: &mut Host, b: &mut Host, ea: &mut Vec<HostEvent>, eb: &mut Vec<HostEvent>, ids: &mut Vec<(u32, Option<SocketAddr>)>| {
+        while let Some(e) = rv.poll() {
+            if let ServerEvent::Connected { id, addr, .. } = e {
+                ids.push((id, addr));
+            }
+        }
+        while let Some(e) = a.poll() {
+            ea.push(e);
+        }
+        while let Some(e) = b.poll() {
+            eb.push(e);
+        }
+        plat::sleep_ms(1);
+    };
+    let up = |ev: &[HostEvent], l: u32| ev.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Connected } if *link == l));
+    let end = plat::time_us() + 5_000_000;
+    while plat::time_us() < end && !(up(&ea, la) && up(&eb, lb) && ids.len() >= 2) {
+        pump(&mut rv, &mut a, &mut b, &mut ea, &mut eb, &mut ids);
+    }
+    let (ra, rb) = (a.register(la), b.register(lb));
+    let id_of = |h: &Host| ids.iter().find(|(_, ad)| *ad == h.local_addr()).map(|x| x.0);
+    let (Some(ia), Some(ib)) = (id_of(&a), id_of(&b)) else {
+        c.check(false, || format!("{}: the hosts did not reach the rendezvous ({:?})", name, ids));
+        return;
+    };
+    // (the REGISTERs first, so the guest knows the host's key: a WHOAMI after each, on the same
+    // ordered channel, and its SEEN says the REGISTER was taken; CodeRabbit on #74)
+    if !c.check(ra.is_ok() && rb.is_ok(), || format!("{}: register {:?} {:?}", name, ra, rb)) {
+        return;
+    }
+    let (wa, wb) = (a.whoami(la), b.whoami(lb));
+    let seen = |ev: &[HostEvent], l: u32| ev.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Seen(_) } if *link == l));
+    let end = plat::time_us() + 3_000_000;
+    while plat::time_us() < end && !(seen(&ea, la) && seen(&eb, lb)) {
+        pump(&mut rv, &mut a, &mut b, &mut ea, &mut eb, &mut ids);
+    }
+    if !c.check(wa.is_ok() && wb.is_ok() && seen(&ea, la) && seen(&eb, lb), || format!("{}: no SEEN after the REGISTERs", name)) {
+        return;
+    }
+    let intro = rv.introduce(ia, ib);
+    let peer = |eb: &[HostEvent]| eb.iter().rev().find_map(|e| if let HostEvent::Peer { link, addr, .. } = e { Some((*link, *addr)) } else { None });
+    let end = plat::time_us() + 8_000_000;
+    while plat::time_us() < end && !(peer(&eb).is_some_and(|(l, _)| up(&eb, l)) && ea.iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Connected { .. })))) {
+        pump(&mut rv, &mut a, &mut b, &mut ea, &mut eb, &mut ids);
+    }
+    let Some((pl, addr)) = peer(&eb) else {
+        c.check(false, || format!("{}: no link to the peer (intro {:?}, register {:?} {:?})", name, intro, ra, rb));
+        return;
+    };
+    let sid = ea.iter().find_map(|e| if let HostEvent::Server(ServerEvent::Connected { id, .. }) = e { Some(*id) } else { None });
+    c.check(sid.is_some() && up(&eb, pl) && addr.is_some() != relayed, || format!("{}: met {}, link up {}, straight to {:?}", name, sid.is_some(), up(&eb, pl), addr));
+    let Some(sid) = sid else { return };
+    let (s1, s2) = (b.send(pl, b"to the host"), a.send_to_peer(sid, b"to the guest"));
+    let _ = a.core().server().map(|s| s.send_reliable(sid, &[3u8; 20_000], plat::time_us()));
+    a.flush();
+    let got = |ea: &[HostEvent], eb: &[HostEvent]| {
+        let x = ea.iter().any(|e| matches!(e, HostEvent::Server(ServerEvent::Message { data, .. }) if data == b"to the host"));
+        let y = eb.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Message { data, .. } } if *link == pl && data == b"to the guest"));
+        let z = eb.iter().any(|e| matches!(e, HostEvent::Link { link, event: ClientEvent::Reliable(d) } if *link == pl && *d == [3u8; 20_000]));
+        x && y && z
+    };
+    let end = plat::time_us() + 5_000_000;
+    while plat::time_us() < end && !got(&ea, &eb) {
+        pump(&mut rv, &mut a, &mut b, &mut ea, &mut eb, &mut ids);
+    }
+    c.check(s1.is_ok() && s2.is_ok() && got(&ea, &eb), || format!("{}: a message each way and 20 000 bytes reliably (sent {:?} {:?})", name, s1, s2));
+    if relayed {
+        let st = rv.server_stats();
+        c.check(st.relayed > 0 && st.intros == 1, || format!("{}: the rendezvous forwarded {} packets", name, st.relayed));
+    }
+}
+
 pub fn run_udp(quick: bool) -> Ctx {
     let mut c = Ctx::new("udp", quick);
     let n = c.n(2000).max(100);
@@ -193,16 +409,23 @@ pub fn run_udp(quick: bool) -> Ctx {
     };
     if let Some(mut cl) = echo_run(&mut c, "udp", &mut server, Endpoint::Udp(addr), n, 1200) {
         c.check(!cl.reliable() && cl.max_payload() == 1200, || format!("udp: reliable {}, max_payload {}", cl.reliable(), cl.max_payload()));
-        c.check(cl.send(&[0u8; 1201]) == Err(Error::Size) && cl.send(&[]) == Err(Error::Size), || String::from("udp: payloads over 1200 bytes and empty ones are refused"));
+        let over = alloc::vec![0u8; netchan::conn::MAX_UNRELIABLE + 1];
+        c.check(cl.send(&over) == Err(Error::Size) && cl.send(&[]) == Err(Error::Size) && cl.max_unreliable() == netchan::conn::MAX_UNRELIABLE, || String::from("udp: messages over max_unreliable and empty ones are refused"));
         // (measured, not timed: pump sleeps a timer tick between rounds, the tail has keep-alives only)
         c.check(cl.rtt_ms() > 0.0 && cl.rtt_ms() < 250.0, || format!("udp: rtt {} ms on loopback", cl.rtt_ms()));
         let id = server.ids().first().copied().unwrap_or(0);
         c.check(server.peer(id).is_some_and(|p| p.0 == Transport::Udp), || String::from("udp: the server's peer is UDP"));
         reliable_echo(&mut c, "udp", &mut server, &mut cl);
+        frag_echo(&mut c, "udp", &mut server, &mut cl);
         cl.disconnect();
         let mut none: [Client; 0] = [];
         let ev = pump(&mut server, &mut none, &mut [], 1000, |_| false);
         c.check(ev.iter().any(|e| matches!(e, ServerEvent::Disconnected { reason: Reason::Peer(packet::BYE_NORMAL), .. })), || format!("udp: the server saw the disconnect: {:?}", ev));
+        // (the hosts after the disconnect: they do not poll this link, and a long run timed it out
+        // before its bye was seen; CodeRabbit on #74)
+        host_meet(&mut c, false);
+        host_meet(&mut c, true);
+        host_limits(&mut c);
     }
     // IPv6 loopback, where there is one
     let mut s6 = Server::new(scfg());
@@ -330,6 +553,87 @@ fn ws_backlog(c: &mut Ctx) {
     drop(server);
 }
 
+/// review of #70: a message in pieces that could never fit the WebSocket's queue is Size, not
+/// Backlog (waiting would not help), and max_unreliable() says what fits an empty one; the largest
+/// that fits goes through, both ways
+fn ws_limits(c: &mut Ctx) {
+    let big = 8 << 20;
+    let mut server = Server::new(ServerConfig { max_stream_payload: 32 * 1024, max_unreliable: big, ..scfg() });
+    let Ok(wa) = server.listen_ws(&lo4(), "/chan") else {
+        c.check(false, || String::from("ws limits: listen_ws"));
+        return;
+    };
+    let cfg = ClientConfig { max_payload: 32 * 1024, max_unreliable: big, ..ccfg() };
+    let Ok(mut cl) = Client::connect(Endpoint::WebSocket(format!("ws://{}/chan", wa)), cfg) else {
+        c.check(false, || String::from("ws limits: connect"));
+        return;
+    };
+    // third review of #70: before Connected send says NotConnected, also for a message that an empty
+    // queue could never take (it was Backlog, as if a later send could help); the server has not
+    // polled yet, so the client cannot be connected
+    let early = (cl.state(), cl.send(&alloc::vec![1u8; 4 << 20]), cl.send(&[1u8; 10]));
+    c.check(early.0 != State::Connected && early.1 == Err(Error::NotConnected) && early.2 == Err(Error::NotConnected), || format!("ws limits: send before Connected: {:?}", early));
+    let mut cls = [cl];
+    let mut seen = [Seen::default()];
+    let ev = pump(&mut server, &mut cls, &mut seen, 3000, |s| s[0].connected || s[0].end.is_some());
+    let Some(id) = ev.iter().find_map(|e| if let ServerEvent::Connected { id, .. } = e { Some(*id) } else { None }) else {
+        c.check(false, || String::from("ws limits: not connected"));
+        return;
+    };
+    let cmax = cls[0].max_unreliable();
+    let smax = server.max_unreliable(id).unwrap_or(0);
+    // (WsOptions::max_unsent 4 MiB and LINK_UNSENT 1 MiB, with 15 bytes of head per piece of 32 KiB;
+    // CONTROL_ROOM stays free for keep-alives and chunks: a message that filled the queue to the
+    // last byte closed it at the next keep-alive, CodeRabbit on #70)
+    let fits = |len: usize, budget: usize| netchan::frag::wire_len(len, 32 * 1024) <= budget;
+    let (cb, sb) = (netchan::endpoint::stream_send_budget(4 << 20), netchan::endpoint::stream_send_budget(server::LINK_UNSENT));
+    c.check(cb == (4 << 20) - netchan::endpoint::CONTROL_ROOM && fits(cmax, cb) && !fits(cmax + 1, cb) && cmax < big, || format!("ws limits: the client's max_unreliable {}", cmax));
+    c.check(sb == server::LINK_UNSENT - netchan::endpoint::CONTROL_ROOM && fits(smax, sb) && !fits(smax + 1, sb), || format!("ws limits: the server's max_unreliable {}", smax));
+    let over_c = cls[0].send(&alloc::vec![1u8; cmax + 1]);
+    let over_s = server.send(id, &alloc::vec![2u8; smax + 1]);
+    c.check(over_c == Err(Error::Size) && over_s == Err(Error::Size), || format!("ws limits: one byte over what an empty queue takes: client {:?}, server {:?}", over_c, over_s));
+    // the largest that fits: through, whole, both ways (the pump's echo of the client's 4 MB cannot
+    // fit the server's link: Size, dropped; the server's event is what counts)
+    // (the server's needs all of LINK_UNSENT: a keep-alive still waiting there is Backlog, sent again;
+    // the client's message may arrive meanwhile, so those events count too)
+    // (the client's too: a keep-alive in its queue is Backlog for it; Backlog sent nothing)
+    let mut a = cls[0].send(&alloc::vec![3u8; cmax]);
+    let mut b = server.send(id, &alloc::vec![4u8; smax]);
+    let mut up = false;
+    let is_up = |e: &ServerEvent| matches!(e, ServerEvent::Message { data, .. } if data.len() == cmax && data.iter().all(|&x| x == 3));
+    let end = plat::time_us() + 5_000_000;
+    while (a == Err(Error::Backlog) || b == Err(Error::Backlog)) && plat::time_us() < end {
+        up |= pump(&mut server, &mut cls, &mut seen, 5, |_| false).iter().any(is_up);
+        if a == Err(Error::Backlog) {
+            a = cls[0].send(&alloc::vec![3u8; cmax]);
+        }
+        if b == Err(Error::Backlog) {
+            b = server.send(id, &alloc::vec![4u8; smax]);
+        }
+    }
+    let end = plat::time_us() + 20_000_000;
+    while plat::time_us() < end && !(up && seen[0].msgs.iter().any(|m| m.1.len() == smax)) && seen[0].end.is_none() {
+        up |= pump(&mut server, &mut cls, &mut seen, 50, |_| false).iter().any(is_up);
+    }
+    let whole = up && seen[0].msgs.iter().any(|m| m.1.len() == smax && m.1.iter().all(|&x| x == 4));
+    c.check(a.is_ok() && b.is_ok() && whole && seen[0].end.is_none(), || format!("ws limits: the largest that fit: sent {:?} {:?}, back whole {}, ended {:?}", a, b, whole, seen[0].end));
+    // the WebSocket closed and poll has not seen it yet: send says NotConnected before the core
+    // numbers a message (in pieces it was Ok, the pieces dropped by flush; CodeRabbit on #70)
+    // (waits for the transport, not a fixed time: one byte over cmax is Size while the WebSocket is
+    // open and sends nothing, NotConnected once it is not; poll would end the core; CodeRabbit on #72)
+    drop(server);
+    let end = plat::time_us() + 5_000_000;
+    let mut closed = false;
+    while !closed && plat::time_us() < end {
+        closed = cls[0].send(&alloc::vec![5u8; cmax + 1]) == Err(Error::NotConnected);
+        if !closed {
+            plat::sleep_ms(10);
+        }
+    }
+    let late = (cls[0].state(), cls[0].send(&alloc::vec![5u8; 40_000]), cls[0].send(&[5u8; 10]));
+    c.check(closed && late.0 == State::Connected && late.1 == Err(Error::NotConnected) && late.2 == Err(Error::NotConnected), || format!("ws limits: send after the WebSocket closed, before poll: seen closed {}, {:?}", closed, late));
+}
+
 pub fn run_ws(quick: bool) -> Ctx {
     let mut c = Ctx::new("wschan", quick);
     let n = c.n(2000).max(100);
@@ -353,6 +657,7 @@ pub fn run_ws(quick: bool) -> Ctx {
         let ev = pump(&mut server, &mut none, &mut [], 1000, |_| false);
         c.check(ev.iter().any(|e| matches!(e, ServerEvent::Disconnected { reason: Reason::Peer(packet::BYE_NORMAL), .. })), || format!("ws: the server saw the disconnect: {:?}", ev));
     }
+    ws_limits(&mut c);
     // UDP and WebSocket clients together on one server
     let k = if quick { 4 } else { 12 };
     let mut cls: Vec<Client> = Vec::new();

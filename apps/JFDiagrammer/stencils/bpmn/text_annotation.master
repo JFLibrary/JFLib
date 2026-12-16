@@ -1,0 +1,68 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Textanmerkung (BPMN 2.0, SH-015): eine offene eckige Klammer links, der Text daneben, 36 x 16 mm.
+# Eine reine Linie: Formatvorlage Connector mit QuickStyleType 3 und Linie 2 der Verbinder-Liste in
+# Variantenfarbe 1, so ist sie auch in Designs ohne Shape-Linien da; die Schrift ebenfalls aus der
+# Verbinder-Liste (dunkel auf der Seite).
+master: Text annotation
+name.de: Textanmerkung
+name.en: Text annotation
+name.es: Anotación de texto
+name.it: Annotazione di testo
+name.fr: Annotation textuelle
+prompt.de: Ein Hinweis zum Diagramm. Verbinden Sie ihn mit einer Assoziation mit dem Element, zu dem er gehört.
+prompt.en: A note on the diagram. Link it with an association to the element it belongs to.
+prompt.es: Una nota sobre el diagrama. Vincúlela con una asociación al elemento al que pertenece.
+prompt.it: Una nota sul diagramma. Collegala con un'associazione all'elemento a cui si riferisce.
+prompt.fr: Une remarque sur le diagramme. Reliez-la par une association à l'élément concerné.
+keywords.de: Textanmerkung, Anmerkung, Notiz, Kommentar, Hinweis, BPMN
+keywords.en: text annotation, annotation, note, comment, remark, BPMN
+keywords.es: anotación de texto, anotación, nota, comentario, BPMN
+keywords.it: annotazione di testo, annotazione, nota, commento, BPMN
+keywords.fr: annotation textuelle, annotation, note, commentaire, remarque, BPMN
+text.de: Anmerkung
+text.en: Annotation
+text.es: Anotación
+text.it: Annotazione
+text.fr: Annotation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 16 mm
+Height.us = 0.625 in
+TxtWidth = Width-User.U*3
+TxtHeight = Height
+TxtPinX = User.U*2
+TxtPinY = Height*0.5
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "BPMN;Artifact;TextAnnotation"
+U:  Value = 1 mm
+    Value.us = 0.04 in
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# die Klammer
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.U*4; Y = 0
+LineTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+LineTo  X = User.U*4; Y = Height
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

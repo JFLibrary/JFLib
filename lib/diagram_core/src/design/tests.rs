@@ -27,6 +27,50 @@ fn parts_read_back() {
     }
 }
 
+// (JD22 designs) a component of another part: the five numbers of the mixed part, the mark,
+// the name of the component, the theme's own name and variant styles kept
+#[test]
+fn splice_components() {
+    use super::apply::Ids;
+    use super::parts::{component_id, component_name, is_mix, splice, Kind};
+    let (n, c) = (catalog::netlab(), catalog::contour());
+    let (nx, cx) = (n.theme_xml(), c.theme_xml());
+    for (k, kind) in Kind::ALL.iter().enumerate() {
+        let mixed = splice(&nx, &cx, *kind).expect("spliced");
+        assert!(is_mix(&mixed) && !is_mix(&nx));
+        let mut want = [n.id; 5];
+        want[k + 1] = c.id;
+        assert_eq!(Ids::of_part(&mixed).map(|i| i.ids), Some(want), "{kind:?}");
+        assert_eq!(component_id(&mixed, *kind), Some(c.id));
+        assert_eq!(component_name(&mixed, *kind), "Contour");
+        let info = ThemeInfo::parse(&mixed).expect("a theme");
+        assert_eq!(info.name, "NetLab");
+        let text = core::str::from_utf8(&mixed).unwrap();
+        assert_eq!(text.matches("<vt:variationStyleScheme ").count(), 4);
+        // splicing back gives NetLab's numbers again
+        let again = splice(&mixed, &nx, *kind).expect("back");
+        assert_eq!(Ids::of_part(&again).map(|i| i.ids), Some([n.id; 5]));
+    }
+    // the effect scheme's lists and font styles go together
+    let mixed = splice(&nx, &cx, Kind::Effects).unwrap();
+    let t = core::str::from_utf8(&mixed).unwrap();
+    let c_lines = core::str::from_utf8(&cx).unwrap();
+    let part = |s: &str, a: &str, b: &str| -> alloc::string::String { alloc::string::String::from(&s[s.find(a).unwrap()..s.find(b).unwrap()]) };
+    assert_eq!(part(t, "<vt:fmtSchemeLineStyles>", "</vt:fmtSchemeLineStyles>"), part(c_lines, "<vt:fmtSchemeLineStyles>", "</vt:fmtSchemeLineStyles>"));
+    assert_eq!(part(t, "<vt:fontStyles>", "</vt:fontStyles>"), part(c_lines, "<vt:fontStyles>", "</vt:fontStyles>"));
+}
+
+// (JD22 designs) USE("{GUID}") and GUIDs in either spelling
+#[test]
+fn use_argument_and_guids() {
+    use crate::formula::{same_guid, use_argument};
+    assert_eq!(use_argument("USE(\"{1F70-AB}\")").as_deref(), Some("{1F70-AB}"));
+    assert_eq!(use_argument(" use( \"Name\" )").as_deref(), Some("Name"));
+    assert_eq!(use_argument("65535"), None);
+    assert!(same_guid(Some("{abc-1}"), Some("ABC-1")));
+    assert!(!same_guid(Some("{abc-1}"), None));
+}
+
 #[test]
 fn own_ids_are_distinct_and_high() {
     let all = catalog::all();
@@ -54,4 +98,19 @@ fn own_ids_are_distinct_and_high() {
         }
     }
     assert_eq!(all[0].name, "NetLab");
+}
+
+// (JD22) an own colour set is known by its colour scheme's number
+#[test]
+fn a_colour_sets_guid_carries_its_number() {
+    use crate::design::parts::{is_set_number, ColorSet};
+    use alloc::string::String;
+    let set = |guid: String| ColorSet { name: String::new(), guid, colors: [0; 9] };
+    let g = ColorSet::guid_for(&["JFDiagrammer", "Probe"]);
+    assert_eq!(g.len(), 38, "{g}");
+    assert_eq!(g, ColorSet::guid_for(&["JFDiagrammer", "Probe"]));
+    let n = set(g.clone()).number().expect("a number");
+    assert!(is_set_number(n) && ColorSet::guid_of(n) == g);
+    assert_eq!(set(String::from("{607B9721-4772-4316-8E40-00608CF305B2}")).number(), None, "Visio's custom scheme");
+    assert_eq!(set(String::from("{4A464443-0001-4000-8E40-00608CF305B2}")).number(), None, "no set's number");
 }

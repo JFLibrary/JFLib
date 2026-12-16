@@ -1,0 +1,132 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Wecker, Klingel (IEC 60617-8): Halbkreis 12 mm, die Anschlüsse unten an der geraden Seite; als Sirene
+# (Kontextmenü) ein Dreieck auf derselben Grundlinie.  Visios Einschlagwecker und Alternativform
+# entfallen; Unsicherheit: die Sirene ist die verbreitete DIN-EN-Darstellung, nicht nachgeprüft.
+master: Bell
+name.de: Wecker
+name.en: Bell
+name.es: Timbre
+name.it: Campanello
+name.fr: Sonnerie
+prompt.de: Wecker (Klingel) nach IEC 60617: ein Halbkreis, die Anschlüsse an der geraden Seite; auch als Sirene. Varianten im Kontextmenü.
+prompt.en: Bell to IEC 60617: a half circle with the terminals on its straight side; also as a siren. Variants in the context menu.
+prompt.es: Timbre según IEC 60617: un semicírculo con los terminales en su lado recto; también como sirena. Variantes en el menú contextual.
+prompt.it: Campanello secondo IEC 60617: un semicerchio con i terminali sul lato diritto; anche come sirena. Varianti nel menu contestuale.
+prompt.fr: Sonnerie selon la CEI 60617 : un demi-cercle, les bornes sur le côté plat ; aussi en sirène. Variantes dans le menu contextuel.
+keywords.de: Wecker, Klingel, Glocke, Läutewerk, Sirene, Signalgeber, akustisch, IEC 60617
+keywords.en: bell, door bell, alarm bell, siren, sounder, audible signal, IEC 60617
+keywords.es: timbre, campana, sirena, avisador acústico, señal acústica, IEC 60617
+keywords.it: campanello, suoneria, sirena, avvisatore acustico, segnale acustico, IEC 60617
+keywords.fr: sonnerie, cloche, sirène, avertisseur sonore, signal sonore, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Wecker (Klingel) oder Sirene"
+        Prompt.en = "Bell or siren"
+        Prompt.es = "Timbre o sirena"
+        Prompt.it = "Campanello o sirena"
+        Prompt.fr = "Sonnerie ou sirène"
+        Format.de = "Wecker;Sirene"
+        Format.en = "Bell;Siren"
+        Format.es = "Timbre;Sirena"
+        Format.it = "Campanello;Sirena"
+        Format.fr = "Sonnerie;Sirène"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Wecker"
+        Menu.en = "Bell"
+        Menu.es = "Timbre"
+        Menu.it = "Campanello"
+        Menu.fr = "Sonnerie"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Sirene"
+        Menu.en = "Siren"
+        Menu.es = "Sirena"
+        Menu.it = "Sirena"
+        Menu.fr = "Sirène"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.25; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Type=0)
+MoveTo  X = Width*0.2; Y = Height*0.3
+LineTo  X = Width*0.8; Y = Height*0.3
+EllipticalArcTo  X = Width*0.2; Y = Height*0.3; A = Width*0.5; B = Height*0.9; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+MoveTo  X = Width*0.2; Y = Height*0.3
+LineTo  X = Width*0.8; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.9
+LineTo  X = Width*0.2; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.25; Y = Height*0.3
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.3

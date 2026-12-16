@@ -1,0 +1,170 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Aufgeklappter Teilprozess (BPMN 2.0, SH-015): ein Container (ST-01) mit runden Ecken, 90 x 55 mm,
+# der Titel oben links.  Die Art steht in den Shape-Daten und im Kontextmenü: Transaktion zeichnet
+# einen zweiten Rand innen, Ereignis-Teilprozess einen gepunkteten Rand (Body ohne Linie, Ink mit
+# Linienart 3).  Ein Container- und ein Kopfzeilenstil (die App bietet keine Stil-Galerie an).
+master: Expanded sub-process
+name.de: Aufgeklappter Teilprozess
+name.en: Expanded sub-process
+name.es: Subproceso expandido
+name.it: Sottoprocesso espanso
+name.fr: Sous-processus développé
+prompt.de: Ein Teilprozess, dessen Ablauf sichtbar ist; er nimmt die Elemente auf, die Sie hineinziehen. Transaktion und Ereignis-Teilprozess wählen Sie im Kontextmenü.
+prompt.en: A sub-process with its flow shown; it holds the elements you drag into it. Choose transaction or event sub-process in the context menu.
+prompt.es: Un subproceso con su flujo visible; contiene los elementos que arrastre a él. Elija transacción o subproceso de evento en el menú contextual.
+prompt.it: Un sottoprocesso con il flusso visibile; contiene gli elementi che vi trascini. Scegli transazione o sottoprocesso di evento nel menu contestuale.
+prompt.fr: Un sous-processus dont le flux est visible ; il contient les éléments que vous y faites glisser. Choisissez transaction ou sous-processus événementiel dans le menu contextuel.
+keywords.de: Teilprozess, aufgeklappt, Container, Transaktion, Ereignis-Teilprozess, BPMN
+keywords.en: sub-process, expanded, container, transaction, event sub-process, BPMN
+keywords.es: subproceso, expandido, contenedor, transacción, subproceso de evento, BPMN
+keywords.it: sottoprocesso, espanso, contenitore, transazione, sottoprocesso di evento, BPMN
+keywords.fr: sous-processus, développé, conteneur, transaction, sous-processus événementiel, BPMN
+text.de: Teilprozess
+text.en: Sub-process
+text.es: Subproceso
+text.it: Sottoprocesso
+text.fr: Sous-processus
+
+[Shape]
+Width = 90 mm
+Width.us = 3.5 in
+Height = 55 mm
+Height.us = 2.2 in
+TxtWidth = Width-User.U*8
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = User.U*4
+TxtPinY = Height-User.U*2
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+SelectMode = 0
+ObjType = 1
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "BPMN;Activity;SubProcess"
+msvSDContainerMargin:             Value = 6 mm
+                                  Value.us = 0.25 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+U:  Value = 1 mm
+    Value.us = 0.04 in
+Act:    Value = MAX(0,LOOKUP(Prop.SubKind,Prop.SubKind.Format))
+Bare:   Value = Sheet.2!LinePattern=0
+
+[Property]
+SubKind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Clase"
+        Label.it = "Genere"
+        Label.fr = "Genre"
+        Prompt.de = "Teilprozess, Transaktion oder Ereignis-Teilprozess"
+        Prompt.en = "Sub-process, transaction or event sub-process"
+        Prompt.es = "Subproceso, transacción o subproceso de evento"
+        Prompt.it = "Sottoprocesso, transazione o sottoprocesso di evento"
+        Prompt.fr = "Sous-processus, transaction ou sous-processus événementiel"
+        Format.de = "Teilprozess;Transaktion;Ereignis-Teilprozess"
+        Format.en = "Sub-process;Transaction;Event sub-process"
+        Format.es = "Subproceso;Transacción;Subproceso de evento"
+        Format.it = "Sottoprocesso;Transazione;Sottoprocesso di evento"
+        Format.fr = "Sous-processus;Transaction;Sous-processus événementiel"
+        Value = INDEX(0,Prop.SubKind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Clase"
+        Menu.it = "Genere"
+        Menu.fr = "Genre"
+Kind0:  Action = SETF(GETREF(Prop.SubKind),"INDEX(0,Prop.SubKind.Format)")
+        Checked = User.Act=0; FlyoutChild = TRUE
+        Menu.de = "Teilprozess"
+        Menu.en = "Sub-process"
+        Menu.es = "Subproceso"
+        Menu.it = "Sottoprocesso"
+        Menu.fr = "Sous-processus"
+Kind1:  Action = SETF(GETREF(Prop.SubKind),"INDEX(1,Prop.SubKind.Format)")
+        Checked = User.Act=1; FlyoutChild = TRUE
+        Menu.de = "Transaktion"
+        Menu.en = "Transaction"
+        Menu.es = "Transacción"
+        Menu.it = "Transazione"
+        Menu.fr = "Transaction"
+Kind2:  Action = SETF(GETREF(Prop.SubKind),"INDEX(2,Prop.SubKind.Format)")
+        Checked = User.Act=2; FlyoutChild = TRUE
+        Menu.de = "Ereignis-Teilprozess"
+        Menu.en = "Event sub-process"
+        Menu.es = "Subproceso de evento"
+        Menu.it = "Sottoprocesso di evento"
+        Menu.fr = "Sous-processus événementiel"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+# das Rechteck mit runden Ecken
+[Geometry]
+NoLine = Sheet.1!User.Act=2
+MoveTo  X = Sheet.1!User.U*3; Y = 0
+LineTo  X = Width-Sheet.1!User.U*3; Y = 0
+ArcTo   X = Width; Y = Sheet.1!User.U*3; A = Sheet.1!User.U*0.8787
+LineTo  X = Width; Y = Height-Sheet.1!User.U*3
+ArcTo   X = Width-Sheet.1!User.U*3; Y = Height; A = Sheet.1!User.U*0.8787
+LineTo  X = Sheet.1!User.U*3; Y = Height
+ArcTo   X = 0; Y = Height-Sheet.1!User.U*3; A = Sheet.1!User.U*0.8787
+LineTo  X = 0; Y = Sheet.1!User.U*3
+ArcTo   X = Sheet.1!User.U*3; Y = 0; A = Sheet.1!User.U*0.8787
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = IF(Sheet.1!User.Act=2,3,1)
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# Transaktion: zweiter Rand innen
+[Geometry]
+NoShow = Sheet.1!User.Act<>1
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.U*3; Y = Sheet.1!User.U*0.9
+LineTo  X = Width-Sheet.1!User.U*3; Y = Sheet.1!User.U*0.9
+ArcTo   X = Width-Sheet.1!User.U*0.9; Y = Sheet.1!User.U*3; A = Sheet.1!User.U*0.6151
+LineTo  X = Width-Sheet.1!User.U*0.9; Y = Height-Sheet.1!User.U*3
+ArcTo   X = Width-Sheet.1!User.U*3; Y = Height-Sheet.1!User.U*0.9; A = Sheet.1!User.U*0.6151
+LineTo  X = Sheet.1!User.U*3; Y = Height-Sheet.1!User.U*0.9
+ArcTo   X = Sheet.1!User.U*0.9; Y = Height-Sheet.1!User.U*3; A = Sheet.1!User.U*0.6151
+LineTo  X = Sheet.1!User.U*0.9; Y = Sheet.1!User.U*3
+ArcTo   X = Sheet.1!User.U*3; Y = Sheet.1!User.U*0.9; A = Sheet.1!User.U*0.6151
+
+# Ereignis-Teilprozess: gepunkteter Rand
+[Geometry]
+NoShow = Sheet.1!User.Act<>2
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.U*3; Y = 0
+LineTo  X = Width-Sheet.1!User.U*3; Y = 0
+ArcTo   X = Width; Y = Sheet.1!User.U*3; A = Sheet.1!User.U*0.8787
+LineTo  X = Width; Y = Height-Sheet.1!User.U*3
+ArcTo   X = Width-Sheet.1!User.U*3; Y = Height; A = Sheet.1!User.U*0.8787
+LineTo  X = Sheet.1!User.U*3; Y = Height
+ArcTo   X = 0; Y = Height-Sheet.1!User.U*3; A = Sheet.1!User.U*0.8787
+LineTo  X = 0; Y = Sheet.1!User.U*3
+ArcTo   X = Sheet.1!User.U*3; Y = 0; A = Sheet.1!User.U*0.8787

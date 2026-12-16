@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Human resources: a personnel folder with a person on its cover</title>
+  <path class="tint" d="M6 7H22L26 11H58V43H6Z" fill="#4F7396"/>
+  <rect class="body" x="6" y="15" width="52" height="28" rx="1.5" fill="#F7F8FA"/>
+  <path class="tint" d="M12.5 38V36C12.5 32 16 29.5 20.5 29.5C25 29.5 28.5 32 28.5 36V38Z" fill="#4F7396"/>
+  <circle class="body" cx="20.5" cy="23.5" r="4.5" fill="#F7F8FA"/>
+  <path class="port" d="M34 23H51M34 28.5H51M34 34H45" stroke="#4F555D" stroke-width="1.5"/>
+</svg>

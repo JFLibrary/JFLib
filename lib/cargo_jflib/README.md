@@ -112,16 +112,13 @@ commands and their options, the `PACKAGE` keys and the environment variables thi
 part of what JFLib's version number promises. Keep it at the version of the app's `jflib`; the
 host pages it puts around the app for the browser and Android belong to that version.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-`cargo jflib new` writes a `.cargo/config.toml` without Linux tables, so `cargo run` builds the app
-on Linux as on Windows and macOS, without `--target`; `cargo jflib package` adds rust-lld itself for
-a Linux program built on another system. `cargo jflib mac` and `cargo jflib package --formats dmg`
-build one program for Apple silicon and Intel Macs (`NAME-VERSION-universal.dmg`). Security: `web
---serve` serves only plain names below the bundle and only to 127.0.0.1 or localhost, `android
---release` refuses a debuggable manifest, and the browser loader takes `?theme=` only as a plain
-theme name. Everything is in the
-[changelog](https://docs.rs/crate/cargo-jflib/latest/source/CHANGELOG.md).
+The setup it builds speaks nine languages and carries the styles' names in them.
+`cargo jflib android` asks for `android.permission.INTERNET` where the app uses the network, the
+permission key `gamepad` reaches Flatpak, and the .deb orders pre-releases before their release.
+`jfgui_SIGN_PFX_PASS` is taken out of the environment at the start, so no process it starts sees it.
+Everything is in the [changelog](https://docs.rs/crate/cargo-jflib/latest/source/CHANGELOG.md).
 
 ## Documentation
 

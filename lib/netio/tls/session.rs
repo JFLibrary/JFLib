@@ -66,6 +66,9 @@ pub(crate) struct Session {
     pub status_until: Option<i64>,
     /// keeps the check of Trust::Custom alive while its address is part of the key
     pub _pin: Option<Verifier>,
+    /// QUIC: the server's transport parameters of the connection that got it, which 0-RTT
+    /// keeps to (RFC 9000 7.4.1)
+    pub params: Option<Vec<u8>>,
 }
 
 impl Drop for Session {
@@ -217,6 +220,13 @@ pub(crate) fn trust_print(t: &Trust, m: &mut Vec<u8>) {
         Trust::Custom(f) => {
             m.push(b'C');
             m.extend_from_slice(&(Arc::as_ptr(f) as *const () as usize as u64).to_be_bytes());
+        }
+        Trust::Dane(tlsa) => {
+            m.push(b'D');
+            for t in tlsa {
+                m.extend_from_slice(&[t.usage, t.selector, t.matching]);
+                m.extend_from_slice(&crypto::sha256(&t.data));
+            }
         }
     }
 }
@@ -448,6 +458,9 @@ pub(crate) struct TicketData {
     pub client_trust: [u8; 32],
     /// the client's certificates (DER, leaf first; the leaf only when they are long)
     pub chain: Vec<Vec<u8>>,
+    /// QUIC: what 0-RTT depends on (the server's transport parameters and its application's
+    /// settings, hashed); zeros over TCP
+    pub context: [u8; 32],
 }
 
 impl Drop for TicketData {
@@ -456,7 +469,7 @@ impl Drop for TicketData {
     }
 }
 
-const TICKET_FORMAT: u8 = 1;
+const TICKET_FORMAT: u8 = 2;
 
 impl TicketData {
     /// None: the client's certificates are too long for a ticket (it holds all or none, since
@@ -487,6 +500,7 @@ impl TicketData {
             None => b.push(0),
         }
         b.extend_from_slice(&self.client_trust);
+        b.extend_from_slice(&self.context);
         b.push(self.chain.len() as u8);
         for c in &self.chain {
             b.extend_from_slice(&(c.len() as u32).to_be_bytes());
@@ -518,6 +532,7 @@ impl TicketData {
             }
         };
         let client_trust: [u8; 32] = r.take(32)?.try_into().ok()?;
+        let context: [u8; 32] = r.take(32)?.try_into().ok()?;
         let mut chain = Vec::new();
         for _ in 0..r.u8()? {
             let n = r.u32()? as usize;
@@ -526,7 +541,7 @@ impl TicketData {
         if !r.b.is_empty() {
             return None;
         }
-        Some(TicketData { suite, psk, issued_ms, auth_s, age_add, lifetime_s, max_early, sni, alpn, client_trust, chain })
+        Some(TicketData { suite, psk, issued_ms, auth_s, age_add, lifetime_s, max_early, sni, alpn, client_trust, chain, context })
     }
 }
 

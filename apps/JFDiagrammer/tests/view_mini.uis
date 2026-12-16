@@ -1,0 +1,65 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 view: the mini toolbar (ZF-11) -- a right click on a shape shows it above the
+# context menu (Schrift, Größe, F/K/U, Schriftfarbe, Schnellformatvorlagen, Füllung, Linie, Format
+# übertragen, Zeiger, Verbinder einmal, Zeichentools, Textfeld, Text ausrichten, Gruppieren,
+# Ausrichten, Positionieren, Vorder-/Hintergrund, Shape ändern); a button acts and closes the menu,
+# the bar stays while the pointer is near and goes when it is far; Esc on the menu takes the bar
+# along; Text ausrichten puts the text top left in one undo step; a text selection made with the
+# mouse shows it too; Datei › Optionen › Allgemein › Minisymbolleiste für die Auswahl anzeigen off:
+# none
+cmd 4404
+drag 400,300 480,360
+cmd 4400
+rclick 440,330
+expect box:"Minisymbolleiste" exists
+expect menuitem:"Ausschneiden" exists
+expect #51553 exists
+expect #51562 exists
+expect #51632 exists
+expect #51552 rect 42 266 392 58
+# Fett: the shape's text bold, the menu closed, the bar stays where it stands (the pointer is on
+# it; the tall menu had it go beside the point)
+click #51585
+expect menuitem:"Ausschneiden" missing
+expect #4370 checked
+expect #51552 rect 42 266 392 58
+# far away: gone
+move 1100,650
+wait 50
+expect #51552 missing
+# Esc closes the menu and the bar with it
+rclick 440,330
+expect #51552 exists
+key esc
+expect #51552 missing
+# Text ausrichten › Oben links: VerticalAlign 0 and HorzAlign 0 as one step
+rclick 440,330
+click #51616
+click #51617
+expect #4387 checked
+expect #4384 checked
+key ctrl+z
+expect #4387 unchecked
+# Format übertragen from the bar (the ribbon's command)
+rclick 440,330
+click #51563
+expect #4358 checked
+key esc
+# a text selection made with the mouse while text is edited
+dblclick 440,330
+type "Mini Text"
+drag 400,330 470,330
+expect #51552 exists
+type "x"
+expect #51552 missing
+key esc
+# the option off: no bar
+click tab:"Datei"
+click button:"Optionen"
+click #168982568
+expect #168982568 unchecked
+key esc
+rclick 440,330
+expect menuitem:"Ausschneiden" exists
+expect #51552 missing
+key esc

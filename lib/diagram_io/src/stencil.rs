@@ -27,7 +27,8 @@
 //    ".metric" / ".us" line replaces the line without suffix.
 // 2. A new stencil (vsdx::new_document: the own styles and the NetLab theme) gets the masters in
 //    one transaction: the Master attributes (Name and Prompt in the build language,
-//    IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0,
+//    IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0 (1026
+//    with `line_end: true`, JD29),
 //    Hidden 0 (1 with the header key `hidden: true`: a master the Shapes panel does not show,
 //    which code drops), MasterType 2, BaseID and UniqueID), the master page (PageWidth / PageHeight =
 //    the shape's size, scale 1:1 in mm or in, ShapeKeywords, the JFD_ User cells), the master
@@ -42,8 +43,10 @@
 //    or of its styles, a single cell of the ShapeSheet's own list, Sheet.N of the master).  The
 //    formula engine computes every formula and its values are stored: a cell the engine keeps
 //    (unknown function, unknown section, cycle) or that comes out as an error is a build error
-//    naming the source line.  No stale value goes into the file.  A master whose Width or
-//    Height is a formula gets its master page and pin from the computed size afterwards.
+//    naming the source line.  No stale value goes into the file.  (JD28) NOW() and the
+//    document's dates read a fixed clock meanwhile (BUILD_CLOCK, 1 January 2026).  A master
+//    whose Width or Height is a formula gets its master page and pin from the computed size
+//    afterwards.
 // 4. Each master's icon is rendered from an instance on the stencil's page (stencil_icon.rs);
 //    the instance goes again, the page stays empty.
 //
@@ -62,7 +65,10 @@
 //
 // (JD15) Text fields: a [Field] section (Value, Format, Type ...; `Unit = mm` gives Value the unit
 // the field shows) and "{fld N}" marks in a master's text (diagram_core::field::marked); a mark
-// without its row is a build error.
+// without its row is a build error; (JD28) so are marks that do not count 0, 1, 2 ... in the text:
+// Visio 16 gives the n-th mark Field row n, whatever its IX says.
+// (JD22, JD28) NOW() and the document's dates in a field compute with the fixed date BUILD_CLOCK (a
+// master keeps a value; the drawing's engine computes the field with its own clock).
 //
 // Sources are files of the repository, trusted but checked all the same: no panic on any input,
 // counts bounded, no recursion.
@@ -76,8 +82,9 @@ use core::fmt;
 use diagram_core::field;
 use diagram_core::formula::{self, CellPart, Engine, Keep, Outcome, SheetName, LOCKS};
 use diagram_core::instance::{self, join_fields, LANGS};
+use diagram_core::lang;
 use diagram_core::{
-    CellAddr, DocKind, Document, EditError, MasterRef, Owner, RowKey, SecKey, ShapeKind, ShapeRef, SheetRef, StyleRefs,
+    CellAddr, DocKind, Document, EditError, MasterRef, Owner, RowKey, SecKey, ShapeKind, ShapeRef, SheetRef, StyleRefs, TextItem,
     Transaction, Unit, Value,
 };
 
@@ -307,6 +314,9 @@ struct MasterInfo {
     // `hidden: true`: the master is in the file but not shown in the Shapes panel (Hidden="1";
     // dropped by code, e.g. the lists of a cross-functional flowchart)
     hidden: bool,
+    // (JD29) `line_end: true`: a custom line end (PatternFlags 1026, Visio's: a line end drawn
+    // unscaled), named by USE("NameU") in BeginArrow / EndArrow
+    line_end: bool,
     // (JD13) `scale: 1:N`: drawing units per page unit of the master page (1: no scale)
     scale: f64,
     // the size of the master page: the shape's Width x Height (2-D), BeginX+EndX x BeginY+EndY
@@ -336,6 +346,11 @@ struct PartInfo {
 }
 
 // the values of a key in five languages (`required`: an error when there is none)
+// (JD29) the texts with "\\n" as a line break
+pub(crate) fn line_breaks(t: [String; 5]) -> [String; 5] {
+    t.map(|x| x.replace("\\n", "\n"))
+}
+
 pub(crate) fn five(file: &str, es: &[&Entry], key: &str, required: bool, line: u32) -> Result<Option<[String; 5]>, SourceError> {
     let mut out: [Option<String>; 5] = Default::default();
     let mut first = None;
@@ -505,7 +520,7 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
         }
     }
     let es = stencil_src::resolve(file, &src.header, m)?;
-    keys_known(file, &es, &["master", "name", "prompt", "keywords", "text", "style", "line_style", "fill_style", "text_style", "svg", "hidden", "include", "scale", "size"])?;
+    keys_known(file, &es, &["master", "name", "prompt", "keywords", "text", "style", "line_style", "fill_style", "text_style", "svg", "hidden", "include", "scale", "size", "line_end"])?;
     // (JD13) `scale: 1:20`: the master page's drawing scale (shapes drawn to scale, the rack)
     let scale = match single(file, &es, "scale")? {
         None => 1.0,
@@ -518,12 +533,19 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
     let names = five(file, &es, "name", true, line)?.unwrap_or_default();
     let prompts = five(file, &es, "prompt", true, line)?.unwrap_or_default();
     let keywords = five(file, &es, "keywords", false, line)?;
-    let text = five(file, &es, "text", false, line)?;
+    // (JD29) "\\n" in a text is a line break (a stereotype above a name)
+    let text = five(file, &es, "text", false, line)?.map(line_breaks);
     let hidden = match single(file, &es, "hidden")? {
         None => false,
         Some(e) if e.value.eq_ignore_ascii_case("true") => true,
         Some(e) if e.value.eq_ignore_ascii_case("false") => false,
         Some(e) => return Err(err(file, e.line, format!("hidden: „{}“ ist weder true noch false", e.value))),
+    };
+    let line_end = match single(file, &es, "line_end")? {
+        None => false,
+        Some(e) if e.value.eq_ignore_ascii_case("true") => true,
+        Some(e) if e.value.eq_ignore_ascii_case("false") => false,
+        Some(e) => return Err(err(file, e.line, format!("line_end: „{}“ ist weder true noch false", e.value))),
     };
     let style_of = |key: &str| -> Result<Option<(String, u32)>, SourceError> { Ok(single(file, &es, key)?.map(|e| (e.value.clone(), e.line))) };
     let all = style_of("style")?;
@@ -559,7 +581,7 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
         for e in &pes {
             canon.push_str(&format!("{}\u{1f}{}\u{1f}{}\u{1e}", e.name, e.lang.map_or("", |l| LANGS[l]), e.value));
         }
-        let ptext = five(file, &pes, "text", false, p.line)?;
+        let ptext = five(file, &pes, "text", false, p.line)?.map(line_breaks);
         let pstyle = |key: &str| -> Result<Option<(String, u32)>, SourceError> { Ok(single(file, &pes, key)?.map(|e| (e.value.clone(), e.line))) };
         let pall = pstyle("style")?;
         let pstyles = [pstyle("line_style")?.or(pall.clone()), pstyle("fill_style")?.or(pall.clone()), pstyle("text_style")?.or(pall)];
@@ -592,11 +614,8 @@ fn master_info(file: &str, text: &str, m: Measure, files: &dyn Fn(&str) -> Optio
         if svg.is_some() {
             return Err(err(file, p.line, "[Part] und svg: zusammen gibt es nicht: ein Master ist eine Gruppe aus Teilen oder aus einer Grafik"));
         }
-        if one_d {
-            return Err(err(file, p.line, "ein 1D-Master hat keine Teile ([Part])"));
-        }
     }
-    Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, scale, width, height, one_d, shape, sections, parts, canon })
+    Ok(MasterInfo { file: String::from(file), line, name_u, names, prompts, keywords, text, styles, svg, hidden, line_end, scale, width, height, one_d, shape, sections, parts, canon })
 }
 
 // the sections of the master shape or of one part: the single cells of [Shape] and the other
@@ -961,7 +980,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
         ("AlignName", "2"),
         ("MatchByName", "0"),
         ("IconUpdate", "1"),
-        ("PatternFlags", "0"),
+        ("PatternFlags", if mi.line_end { "1026" } else { "0" }),
         ("Hidden", if mi.hidden { "1" } else { "0" }),
         ("MasterType", "2"),
     ];
@@ -1093,6 +1112,7 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
         text_xform_whole(tx, &mut sink, ss, &p.shape, p.line)?;
         emit_sections(tx, &mut sink, ss, &p.sections, false)?;
         if let Some(t) = &p.text {
+            in_order(file, p.line, t)?;
             tx.set_text(sub, Some(field::marked(&t[lang]))).map_err(|e| sink.fail(p.line, &format!("der Text von [Part {}]", p.name), e))?;
             let v = tx.intern(&join_fields(&[&t[0], &t[1], &t[2], &t[3], &t[4]]));
             tx.set_user(ss, instance::JFD_TEXT, Value::Text(v), Some(Unit::Str)).map_err(|e| sink.fail(p.line, instance::JFD_TEXT, e))?;
@@ -1106,6 +1126,18 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
                 return Err(err(file, line, format!("text: die Feldmarke {}{ix}{} hat keine Zeile {ix} in [Field]", field::MARK_OPEN, field::MARK_CLOSE)));
             }
         }
+        in_order(file, line, t)?;
+        // (JD28) every run mark "{cp N}" names a [Character] row
+        let ck = SecKey::one(tx.intern("Character"));
+        for s in t.iter() {
+            for item in field::marked(s).items {
+                if let TextItem::Cp(ix) = item {
+                    if !tx.doc().has_row(sheet, ck, RowKey::Index(ix)) {
+                        return Err(err(file, line, format!("text: die Formatmarke {}{ix}{} hat keine Zeile {ix} in [Character]", field::CP_OPEN, field::MARK_CLOSE)));
+                    }
+                }
+            }
+        }
     }
     // the SVG geometry: on the master shape, or one subshape per format
     if let Some((art, svg_line)) = &mi.svg {
@@ -1116,9 +1148,14 @@ fn emit_master(tx: &mut Transaction, st: &StencilInfo, mi: &MasterInfo, ix: usiz
             emit_layer(tx, &mut sink, sheet, &layers[0], lw, &own, *svg_line)?;
         } else {
             let gid = tx.doc().shape(shape).map_or(0, |s| s.id());
+            // (JD27) the subshapes carry the drawing's own colours and take the style Normal: a
+            // style of the master such as Connector (for its text) would end their open lines in
+            // its arrowheads
+            let normal = style_id(tx, file, &None, *svg_line)?;
+            let sub_refs = StyleRefs { line: Some(normal), fill: Some(normal), text: Some(normal) };
             for layer in layers {
                 let sub = tx.add_shape(Owner::Master(mref), Some(shape), ShapeKind::Shape).map_err(|e| sink.fail(*svg_line, "ein Untershape", e))?;
-                tx.set_shape_styles(sub, refs).map_err(|e| sink.fail(*svg_line, "die Formatvorlagen", e))?;
+                tx.set_shape_styles(sub, sub_refs).map_err(|e| sink.fail(*svg_line, "die Formatvorlagen", e))?;
                 let ss = SheetRef::Shape(sub);
                 for (name, f) in [
                     ("PinX", format!("Sheet.{gid}!Width*0.5")),
@@ -1174,6 +1211,25 @@ const TEXT_XFORM: &[(&str, &str)] = &[
     ("TxtLocPinY", "TxtHeight*0.5"),
 ];
 
+// (JD28) the field marks of a text count 0, 1, 2 ... in every language: Visio 16 counts the marks
+// and does not read their IX (a text with {fld 1} alone shows row 0 there)
+fn in_order(file: &str, line: u32, texts: &[String; 5]) -> Result<(), SourceError> {
+    for s in texts {
+        if let Some((n, ix)) = field::marks(&field::marked(s)).into_iter().enumerate().find(|&(n, ix)| ix as usize != n) {
+            return Err(err(
+                file,
+                line,
+                format!(
+                    "text: die Feldmarke {}{ix}{} steht an Stelle {n}: die Marken zählen in der Reihenfolge des Texts 0, 1, 2 … (Visio zählt sie, statt ihre Nummer zu lesen); die Zeilen von [Field] entsprechend ordnen",
+                    field::MARK_OPEN,
+                    field::MARK_CLOSE
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn text_xform_whole(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, cells: &[Cell0], line: u32) -> Result<(), SourceError> {
     let own = |n: &str| cells.iter().any(|c| c.name == n);
     if !TEXT_XFORM.iter().any(|&(n, _)| own(n)) {
@@ -1214,11 +1270,13 @@ fn emit_sections(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, section
                     // (JD15) a text field's `Unit = mm`: Value gets that unit before its formula
                     // (the unit the field shows, U="MM"); not a cell of its own
                     if let Some(c) = row.cells.iter().find(|c| c.name == "Unit") {
+                        // (JD28) `Unit = date`: a date (U="DATE"; NOW(), DOCLASTSAVE() ...)
                         let unit = match &c.val {
-                            CellVal::Plain(Value0::Formula(u)) => formula::unit_code(u.trim()),
+                            // (JD22) `Unit = date`: a date or time (U="DATE", the title blocks' NOW())
+                            CellVal::Plain(Value0::Formula(u)) => formula::unit_code(u.trim()).or_else(|| u.trim().eq_ignore_ascii_case("date").then_some(Unit::Date)),
                             _ => None,
                         };
-                        let unit = unit.ok_or_else(|| err(c.file.as_deref().unwrap_or(sink.file), c.line, "Unit: keine Einheit (mm, cm, m, in, ft, pt, deg …)"))?;
+                        let unit = unit.ok_or_else(|| err(c.file.as_deref().unwrap_or(sink.file), c.line, "Unit: keine Einheit (mm, cm, m, in, ft, pt, deg, date …)"))?;
                         let a = CellAddr::row(sk, rk, tx.intern("Value"));
                         sink.constant(tx, sheet, &a, Value::Num(0.0), Some(unit), c.line)?;
                     }
@@ -1229,8 +1287,32 @@ fn emit_sections(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, section
                         let a = CellAddr::row(sk, rk, tx.intern(name));
                         sink.put(tx, sheet, &a, c, tr.then(|| format!("{}.{rname}.{name}", sec.model)))?;
                     }
+                    if sec.model == "Character" && n > 0 {
+                        whole_character_row(tx, sink, sheet, (sk, rk), row)?;
+                    }
                 }
             }
+        }
+    }
+    Ok(())
+}
+
+// (JD28) a further Character row gets every cell it does not name (lang::DEFAULTS): a style has row
+// 0 only, and Visio 16 reads a cell missing in a further row as 0, not as the style's -- FontScale 0
+// puts the letters of the run on top of each other.  Font, Color and Size follow row 0
+fn whole_character_row(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, (sk, rk): (SecKey, RowKey), row: &Row0) -> Result<(), SourceError> {
+    const FOLLOW: [(&str, &str); 3] = [("Font", "Char.Font"), ("Color", "Char.Color"), ("Size", "Char.Size")];
+    let own = |n: &str| row.cells.iter().any(|c| c.name == n);
+    for (name, f) in FOLLOW {
+        if !own(name) {
+            let a = CellAddr::row(sk, rk, tx.intern(name));
+            sink.formula(tx, sheet, &a, f, row.line)?;
+        }
+    }
+    for (name, v, u) in lang::DEFAULTS {
+        if !own(name) && !FOLLOW.iter().any(|f| f.0 == name) {
+            let a = CellAddr::row(sk, rk, tx.intern(name));
+            sink.constant(tx, sheet, &a, Value::Num(v), u, row.line)?;
         }
     }
     Ok(())
@@ -1269,12 +1351,15 @@ fn emit_layer(tx: &mut Transaction, sink: &mut Sink, sheet: SheetRef, layer: &La
     }
     let xy = |p: [f64; 2]| (format!("Width*{}", frac(p[0])), format!("Height*{}", frac(p[1])));
     // (JD13) consecutive sub-paths with the same NoFill / NoLine share one Geometry section, each
-    // starting with its MoveTo (Visio fills a shape's figures together by the even-odd rule
-    // either way); hundreds of sections in one shape made building and drawing slow
+    // starting with its MoveTo; hundreds of sections in one shape made building and drawing slow.
+    // (JD27) Only unfilled ones: Visio fills the figures of one section as a single figure, the
+    // later MoveTo rows joined by lines (its SVG export: L, not M; the keys of a calculator came out
+    // as a zigzag), so a filled figure gets a section of its own (Visio fills a shape's sections
+    // together by the even-odd rule, holes stay holes)
     let mut open: Option<(SecKey, bool, bool)> = None;
     for sec in &layer.sections {
         let sk = match open {
-            Some((sk, f, l)) if f == sec.no_fill && l == sec.no_line => sk,
+            Some((sk, f, l)) if f == sec.no_fill && l == sec.no_line && sec.no_fill => sk,
             _ => {
                 let sk = tx.add_section(sheet, "Geometry").map_err(|e| sink.fail(line, "[Geometry]", e))?;
                 for (flag, name) in [(sec.no_fill, "NoFill"), (sec.no_line, "NoLine")] {
@@ -1425,6 +1510,11 @@ fn keep_message(k: &Keep) -> String {
     }
 }
 
+/// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
+/// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
+/// same bytes; an instance shows the app's clock once it is computed again (the drop)
+pub const BUILD_CLOCK: f64 = 46_023.0;
+
 // the formula engine computes every formula; a kept cell or an error value is a build error
 fn compute(doc: &mut Document, infos: &[MasterInfo], mrefs: &[MasterRef], formulas: &[FormulaAt]) -> Result<(), SourceError> {
     let res = Engine::new().calculate(doc);
@@ -1509,6 +1599,13 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result
         return Err(err("stencil.txt", st.masters_line, "masters: keine Master"));
     }
     let mut doc = vsdx::new_document(DocKind::Stencil, measure);
+    // (JD22, JD28) a date field (NOW(), the title blocks of stencils/backgrounds, Titel/Datum)
+    // computes with a fixed clock, so that the build stays deterministic; a drawing computes it
+    // anew with its own
+    doc.fields.now = BUILD_CLOCK;
+    doc.fields.created = BUILD_CLOCK;
+    doc.fields.saved = BUILD_CLOCK;
+    doc.fields.edited = BUILD_CLOCK;
     let mut formulas: Vec<FormulaAt> = Vec::new();
     let mut mrefs: Vec<MasterRef> = Vec::with_capacity(infos.len());
     {

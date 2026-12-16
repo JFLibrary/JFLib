@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Telefonsteckdose (SH-E03): Fernmeldesteckdose mit „TP“ darüber (Telefon, auch TAE).
+master: Telephone outlet
+name.de: Telefonsteckdose (TAE)
+name.en: Telephone outlet
+name.es: Toma de teléfono
+name.it: Presa telefonica
+name.fr: Prise téléphonique
+prompt.de: Telefonsteckdose (TAE), Fernmeldesteckdose mit der Kennung TP nach DIN EN 60617-11.
+prompt.en: Telephone outlet, telecommunication outlet marked TP after DIN EN 60617-11.
+prompt.es: Toma de teléfono, toma de telecomunicaciones con la marca TP según DIN EN 60617-11.
+prompt.it: Presa telefonica, presa di telecomunicazione con la sigla TP secondo DIN EN 60617-11.
+prompt.fr: Prise téléphonique, prise de télécommunication marquée TP selon DIN EN 60617-11.
+keywords.de: Telefonsteckdose, TAE, Telefon, TP, Anschlussdose, Fernmeldesteckdose, Kommunikation, Elektro, Installation
+keywords.en: telephone outlet, phone, TP, jack, telecommunication outlet, communication, electrical, installation
+keywords.es: toma de teléfono, teléfono, TP, toma de telecomunicaciones, comunicación, instalación
+keywords.it: presa telefonica, telefono, TP, presa di telecomunicazione, comunicazione, impianto
+keywords.fr: prise téléphonique, téléphone, TP, prise de télécommunication, communication, installation
+text.de: TP
+text.en: TP
+text.es: TP
+text.it: TP
+text.fr: TP
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 9 mm
+Height.us = 0.36 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+TxtPinX = Width*0.5
+TxtPinY = Height*0.7333
+TxtWidth = Width*2
+TxtHeight = Height*0.5333
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+QuickStyleVariation = 2
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Bügel, zur Wand offen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.1; Y = Height*0.4667
+LineTo  X = Width*0.9; Y = Height*0.4667
+LineTo  X = Width*0.9; Y = Height*0.2
+
+# Anschluss von der Wand bis zum Bügel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.4667

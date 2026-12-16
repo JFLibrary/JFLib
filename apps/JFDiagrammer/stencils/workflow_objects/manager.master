@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Vorgesetzter (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (manager.svg)
+master: Manager
+name.de: Vorgesetzter
+name.en: Manager
+name.es: Jefe
+name.it: Responsabile
+name.fr: Responsable
+prompt.de: Eine Person, der andere Mitarbeiter unterstellt sind.
+prompt.en: A person to whom other employees report.
+prompt.es: Una persona de la que dependen otros empleados.
+prompt.it: Una persona a cui riferiscono altri dipendenti.
+prompt.fr: Une personne dont dépendent d'autres employés.
+keywords.de: Vorgesetzter, Chef, Teamleiter, Abteilungsleiter, Organigramm
+keywords.en: manager, supervisor, team lead, line manager, org chart
+keywords.es: jefe, supervisor, responsable, jefe de equipo, organigrama
+keywords.it: responsabile, superiore, capo, caposquadra, organigramma
+keywords.fr: responsable, supérieur, chef d'équipe, manager, organigramme
+text.de: Vorgesetzter
+text.en: Manager
+text.es: Jefe
+text.it: Responsabile
+text.fr: Responsable
+line_style: Connector
+svg: manager.svg
+include: ../workflow_common/icon.inc

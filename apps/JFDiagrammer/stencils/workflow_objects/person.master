@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Person (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (person.svg)
+master: Person
+name.de: Person
+name.en: Person
+name.es: Persona
+name.it: Persona
+name.fr: Personne
+prompt.de: Eine einzelne Person im Ablauf.
+prompt.en: A single person in the workflow.
+prompt.es: Una persona en el flujo de trabajo.
+prompt.it: Una singola persona nel flusso di lavoro.
+prompt.fr: Une personne dans le flux de travail.
+keywords.de: Person, Mensch, Mitarbeiter, Benutzer
+keywords.en: person, human, employee, user
+keywords.es: persona, empleado, usuario
+keywords.it: persona, dipendente, utente
+keywords.fr: personne, employé, utilisateur
+text.de: Person
+text.en: Person
+text.es: Persona
+text.it: Persona
+text.fr: Personne
+line_style: Connector
+svg: person.svg
+include: ../workflow_common/icon.inc

@@ -1,0 +1,143 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Spule (IEC 60617 04-03-01): vier Halbkreise je 3 mm.  Kern im Kontextmenü: Magnetkern als Linie
+# über der Wicklung (04-03-02), mit Luftspalt unterbrochen (04-03-03).
+master: Inductor
+name.de: Spule
+name.en: Inductor
+name.es: Bobina
+name.it: Induttore
+name.fr: Bobine
+prompt.de: Spule (Induktivität, Wicklung) nach IEC 60617: vier Bögen; auch mit Magnetkern oder Kern mit Luftspalt. Varianten im Kontextmenü.
+prompt.en: Inductor (winding, choke) to IEC 60617: four arcs; also with a magnetic core or a core with an air gap. Variants in the context menu.
+prompt.es: Bobina (inductancia, devanado) según IEC 60617: cuatro arcos; también con núcleo magnético o con entrehierro. Variantes en el menú contextual.
+prompt.it: Induttore (avvolgimento, bobina) secondo IEC 60617: quattro archi; anche con nucleo magnetico o con traferro. Varianti nel menu contestuale.
+prompt.fr: Bobine (inductance, enroulement) selon la CEI 60617 : quatre arcs ; aussi avec noyau magnétique ou entrefer. Variantes dans le menu contextuel.
+keywords.de: Spule, Induktivität, Wicklung, Drossel, Magnetkern, Eisenkern, Luftspalt, Henry, IEC 60617
+keywords.en: inductor, inductance, winding, coil, choke, magnetic core, iron core, air gap, henry, IEC 60617
+keywords.es: bobina, inductancia, inductor, devanado, núcleo magnético, entrehierro, henrio, IEC 60617
+keywords.it: induttore, induttanza, bobina, avvolgimento, nucleo magnetico, traferro, henry, IEC 60617
+keywords.fr: bobine, inductance, inductance propre, enroulement, self, noyau magnétique, entrefer, henry, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Core:  Value = MAX(0,LOOKUP(Prop.Core,Prop.Core.Format))
+
+[Property]
+Core:  Type = 1
+        Label.de = "Kern"
+        Label.en = "Core"
+        Label.es = "Núcleo"
+        Label.it = "Nucleo"
+        Label.fr = "Noyau"
+        Prompt.de = "Ohne Kern, mit Magnetkern oder mit Luftspalt im Kern"
+        Prompt.en = "Without a core, with a magnetic core or a core with an air gap"
+        Prompt.es = "Sin núcleo, con núcleo magnético o con entrehierro"
+        Prompt.it = "Senza nucleo, con nucleo magnetico o con traferro"
+        Prompt.fr = "Sans noyau, avec noyau magnétique ou avec entrefer"
+        Format.de = "Ohne Kern;Magnetkern;Kern mit Luftspalt"
+        Format.en = "Air core;Magnetic core;Core with air gap"
+        Format.es = "Sin núcleo;Núcleo magnético;Núcleo con entrehierro"
+        Format.it = "Senza nucleo;Nucleo magnetico;Nucleo con traferro"
+        Format.fr = "Sans noyau;Noyau magnétique;Noyau avec entrefer"
+        Value = INDEX(0,Prop.Core.Format)
+
+[Actions]
+Core:  Action = 0
+        Menu.de = "Kern"
+        Menu.en = "Core"
+        Menu.es = "Núcleo"
+        Menu.it = "Nucleo"
+        Menu.fr = "Noyau"
+Core0:  Action = SETF(GETREF(Prop.Core),"INDEX(0,Prop.Core.Format)")
+        Checked = User.Core=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Kern"
+        Menu.en = "Air core"
+        Menu.es = "Sin núcleo"
+        Menu.it = "Senza nucleo"
+        Menu.fr = "Sans noyau"
+Core1:  Action = SETF(GETREF(Prop.Core),"INDEX(1,Prop.Core.Format)")
+        Checked = User.Core=1; FlyoutChild = TRUE
+        Menu.de = "Magnetkern"
+        Menu.en = "Magnetic core"
+        Menu.es = "Núcleo magnético"
+        Menu.it = "Nucleo magnetico"
+        Menu.fr = "Noyau magnétique"
+Core2:  Action = SETF(GETREF(Prop.Core),"INDEX(2,Prop.Core.Format)")
+        Checked = User.Core=2; FlyoutChild = TRUE
+        Menu.de = "Kern mit Luftspalt"
+        Menu.en = "Core with air gap"
+        Menu.es = "Núcleo con entrehierro"
+        Menu.it = "Nucleo con traferro"
+        Menu.fr = "Noyau avec entrefer"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.2; Y = Height*0.5
+EllipticalArcTo  X = Width*0.35; Y = Height*0.5; A = Width*0.275; B = Height*0.65; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.425; B = Height*0.65; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.65; Y = Height*0.5; A = Width*0.575; B = Height*0.65; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.8; Y = Height*0.5; A = Width*0.725; B = Height*0.65; C = 0 deg; D = Width/Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Core=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.8; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(User.Core=2)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.4625; Y = Height*0.8
+MoveTo  X = Width*0.5375; Y = Height*0.8
+LineTo  X = Width*0.8; Y = Height*0.8

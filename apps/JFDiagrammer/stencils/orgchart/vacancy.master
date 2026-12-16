@@ -1,0 +1,219 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Freie Stelle (SH-049, JD28): eine Karte im Organigramm, Art Vacancy, Randfarbe Variantenfarbe 4.
+master: Vacancy
+name.de: Freie Stelle
+name.en: Vacancy
+name.es: Vacante
+name.it: Posto vacante
+name.fr: Poste vacant
+prompt.de: Eine unbesetzte Stelle; der Rahmen ist gestrichelt.
+prompt.en: A position nobody fills yet; its outline is dashed.
+prompt.es: Un puesto sin cubrir; su contorno es discontinuo.
+prompt.it: Una posizione non coperta; il contorno è tratteggiato.
+prompt.fr: Un poste non pourvu ; son contour est en pointillés.
+keywords.de: freie Stelle, unbesetzt, offen, Ausschreibung, Organigramm
+keywords.en: vacancy, vacant, open position, to be filled, organization chart
+keywords.es: vacante, sin cubrir, puesto abierto, organigrama
+keywords.it: posto vacante, scoperto, posizione aperta, organigramma
+keywords.fr: poste vacant, non pourvu, poste ouvert, organigramme
+text.de: {fld 0}\n{cp 1}{fld 1}
+text.en: {fld 0}\n{cp 1}{fld 1}
+text.es: {fld 0}\n{cp 1}{fld 1}
+text.it: {fld 0}\n{cp 1}{fld 1}
+text.fr: {fld 0}\n{cp 1}{fld 1}
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 20 mm
+Height.us = 0.8 in
+DisplayMode = 1
+ObjType = 1
+# die Karte neutral (Variantenfarbe 7: Schiefer, Grau, Anthrazit), die Leiste in der Farbe der Art
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+TxtWidth = MAX(Width-User.TL-User.Pad,0.04 in)
+TxtHeight = MAX(Height-User.TT-User.Pad*0.5,0.04 in)
+TxtPinX = User.TL+TxtWidth*0.5
+TxtPinY = User.Pad*0.5+TxtHeight*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+# die freie Stelle: gestrichelter Rahmen (begründete Ausnahme: das Muster ist ihre Bedeutung)
+LinePattern = 2
+
+[User]
+JFD_OrgKind:  Value = "Vacancy"
+# die Kartenform: 1 Leiste links, 2 Band oben (Organigramm › Shapes)
+JFD_OrgStyle:  Value = 1
+# das Foto (Organigramm › Bild): Rahmen und Platzhalter links in der Karte
+JFD_ShowPhoto:  Value = FALSE
+# ob die Karte ein Foto hält (Bild einfügen / löschen): dann kein Platzhalter hinter dem Foto
+JFD_OrgHasPhoto:  Value = FALSE
+# Abstand, Breite der Leiste, Höhe des Bands
+Pad:  Value = 2 mm
+      Value.us = 0.08 in
+S:  Value = 3 mm
+    Value.us = 0.12 in
+B:  Value = 4 mm
+    Value.us = 0.16 in
+# oben frei (Band), Seite des Fotos, sein linker Rand, der linke Rand des Texts
+TT:  Value = IF(User.JFD_OrgStyle=2,User.B+User.Pad*0.5,User.Pad*0.5)
+PS:  Value = MAX(Height-User.TT-User.Pad*1.5,0.04 in)
+PL:  Value = IF(User.JFD_OrgStyle=2,0,User.S)+User.Pad
+TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad,0)
+
+[Property]
+Name:  Type = 0
+        Label.de = "Name"
+        Label.en = "Name"
+        Label.es = "Nombre"
+        Label.it = "Nome"
+        Label.fr = "Nom"
+        Prompt.de = "Name der Person"
+        Prompt.en = "The person's name"
+        Prompt.es = "Nombre de la persona"
+        Prompt.it = "Nome della persona"
+        Prompt.fr = "Nom de la personne"
+        Value.de = "(unbesetzt)"
+        Value.en = "(unfilled)"
+        Value.es = "(sin cubrir)"
+        Value.it = "(non coperto)"
+        Value.fr = "(non pourvu)"
+Title:  Type = 0
+        Label.de = "Titel"
+        Label.en = "Title"
+        Label.es = "Cargo"
+        Label.it = "Qualifica"
+        Label.fr = "Fonction"
+        Prompt.de = "Stellen- oder Funktionsbezeichnung"
+        Prompt.en = "Job title or function"
+        Prompt.es = "Cargo o función"
+        Prompt.it = "Qualifica o funzione"
+        Prompt.fr = "Intitulé du poste ou fonction"
+        Value.de = "Freie Stelle"
+        Value.en = "Vacancy"
+        Value.es = "Vacante"
+        Value.it = "Posto vacante"
+        Value.fr = "Poste vacant"
+Department:  Type = 0
+        Label.de = "Abteilung"
+        Label.en = "Department"
+        Label.es = "Departamento"
+        Label.it = "Reparto"
+        Label.fr = "Service"
+        Prompt.de = "Abteilung oder Bereich"
+        Prompt.en = "Department or division"
+        Prompt.es = "Departamento o área"
+        Prompt.it = "Reparto o area"
+        Prompt.fr = "Service ou direction"
+        Value = ""
+Telephone:  Type = 0
+        Label.de = "Telefon"
+        Label.en = "Telephone"
+        Label.es = "Teléfono"
+        Label.it = "Telefono"
+        Label.fr = "Téléphone"
+        Prompt.de = "Telefonnummer"
+        Prompt.en = "Telephone number"
+        Prompt.es = "Número de teléfono"
+        Prompt.it = "Numero di telefono"
+        Prompt.fr = "Numéro de téléphone"
+        Value = ""
+Email:  Type = 0
+        Label.de = "E-Mail"
+        Label.en = "E-mail"
+        Label.es = "Correo electrónico"
+        Label.it = "E-mail"
+        Label.fr = "E-mail"
+        Prompt.de = "E-Mail-Adresse"
+        Prompt.en = "E-mail address"
+        Prompt.es = "Dirección de correo electrónico"
+        Prompt.it = "Indirizzo e-mail"
+        Prompt.fr = "Adresse e-mail"
+        Value = ""
+
+[Field]
+Row  Value = Prop.Name; Type = 0; Format = "@"
+Row  Value = Prop.Title; Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 9 pt
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# die Karte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Accent]
+
+[Shape]
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+# die Variantenfarbe selbst, ohne die Abwandlung der Füllvorlage (die Nummern der Listen
+# bedeuten in jedem Design etwas anderes); FillColor2 ist in Visio 16 heller (README.md)
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# die Leiste links (Form 1) oder das Band oben (Form 2)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = IF(Sheet.1!User.JFD_OrgStyle=2,Height-Sheet.1!User.B,0)
+LineTo  X = IF(Sheet.1!User.JFD_OrgStyle=2,Width,Sheet.1!User.S); Y = IF(Sheet.1!User.JFD_OrgStyle=2,Height-Sheet.1!User.B,0)
+LineTo  X = IF(Sheet.1!User.JFD_OrgStyle=2,Width,Sheet.1!User.S); Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = IF(Sheet.1!User.JFD_OrgStyle=2,Height-Sheet.1!User.B,0)
+
+[Part Photo]
+
+[Shape]
+# in der Schriftfarbe der Karte (lesbar auf ihr in jedem Design), der Platzhalter gedämpft
+# (begründete Durchsicht: er ist kein Inhalt)
+LineColor = Sheet.1!Char.Color
+LineWeight = 0.75 pt
+FillForegnd = Sheet.1!Char.Color
+FillBkgnd = FillForegnd
+FillPattern = 1
+FillForegndTrans = 70%
+
+# der Rahmen des Fotos
+[Geometry]
+NoShow = NOT(Sheet.1!User.JFD_ShowPhoto)
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.PL; Y = Sheet.1!User.Pad
+LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS; Y = Sheet.1!User.Pad
+LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS; Y = Sheet.1!User.Pad+Sheet.1!User.PS
+LineTo  X = Sheet.1!User.PL; Y = Sheet.1!User.Pad+Sheet.1!User.PS
+LineTo  X = Sheet.1!User.PL; Y = Sheet.1!User.Pad
+
+# der Platzhalter: Kopf (nicht hinter einem Foto)
+[Geometry]
+NoShow = OR(NOT(Sheet.1!User.JFD_ShowPhoto),Sheet.1!User.JFD_OrgHasPhoto)
+NoLine = TRUE
+Ellipse  X = Sheet.1!User.PL+Sheet.1!User.PS*0.5; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.62
+        A = Sheet.1!User.PL+Sheet.1!User.PS*0.68; B = Sheet.1!User.Pad+Sheet.1!User.PS*0.62
+        C = Sheet.1!User.PL+Sheet.1!User.PS*0.5; D = Sheet.1!User.Pad+Sheet.1!User.PS*0.8
+
+# der Platzhalter: Schultern (ein Trapez; nicht hinter einem Foto)
+[Geometry]
+NoShow = OR(NOT(Sheet.1!User.JFD_ShowPhoto),Sheet.1!User.JFD_OrgHasPhoto)
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.16; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.08
+LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.84; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.08
+LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.72; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.4
+LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.28; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.4
+LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.16; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.08

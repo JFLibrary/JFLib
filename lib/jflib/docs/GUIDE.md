@@ -11,8 +11,8 @@ ways to write one, and the code is the same in both:
 
 Where the two differ, this guide shows the crate way first. Look up functions in
 [API.md](API.md) (generated from the sources), and look at `apps/gallery` for every control in
-use. How widgets look is the business of the linked style ([STYLES.md](STYLES.md)); packaging is in
-[PACKAGING.md](PACKAGING.md), what the crates promise in [VERSIONING.md](VERSIONING.md). The
+use. How widgets look is the business of the linked style ([STYLES.md](../../../docs/STYLES.md)); packaging is in
+[PACKAGING.md](../../../docs/PACKAGING.md), what the crates promise in [VERSIONING.md](../../../docs/VERSIONING.md). The
 library itself is described in `README.md`.
 
 The examples below were compiled and run against the library (R13); identifiers such as
@@ -30,7 +30,7 @@ The examples below were compiled and run against the library (R13); identifiers 
   std brings those three then, and every `std` crate links. Code that makes system calls of its
   own (`std::fs`, `windows-sys`, `rustix` and the like) passes by `plat`, so `PERMISSIONS` does not
   see it: only the `sandbox` line confines it, as far as the operating system enforces the
-  manifest ([PERMISSIONS.md](PERMISSIONS.md), "OS sandbox"). The rules below are this
+  manifest ([PERMISSIONS.md](../../../docs/PERMISSIONS.md), "OS sandbox"). The rules below are this
   repository's; an app of your own may follow them as it likes.
 * **`unsafe` only in `rt`, `simd`, `plat` and `gpu`.** Every other library and style crate
   has `#![forbid(unsafe_code)]`; apps have `#![deny(unsafe_code)]`, whose only exception is
@@ -102,7 +102,7 @@ panic nobody catches, below). What changes against the template:
 
 `cargo jflib package` makes a std app's packages on their own system: `setup` and `msix` on
 Windows, `deb`, `appimage`, `rpm` and `flatpak` on Linux, `dmg` on a Mac (`cargo jflib mac` builds
-`NAME.app` there; [APPLE.md](APPLE.md)).
+`NAME.app` there; [APPLE.md](../../../docs/APPLE.md)).
 
 **Panics that unwind: the feature `unwind`.** JFLib's runtime needs `panic = "abort"`, and an app
 with std as well, unless it turns on the feature `unwind` (it implies `std`). That is for an app
@@ -199,7 +199,7 @@ instead, enters it in the root `Cargo.toml`, the facade `lib/jflib` and `tools/g
 tests it, so the skeletons keep building.
 
 The app's own version is `version=` in `PACKAGE`; the program reads it with
-`rt::app_version!()`, the library's version is `ui::VERSION` ([VERSIONING.md](VERSIONING.md)).
+`rt::app_version!()`, the library's version is `ui::VERSION` ([VERSIONING.md](../../../docs/VERSIONING.md)).
 
 `apps/template/main.rs`, the smallest complete app:
 
@@ -298,7 +298,7 @@ tools. Two competing roots (`main.rs` plus `src/main.rs`, or their library equiv
 an error. Reference material under `context` or `books` is never discovered as app source.
 New reusable crates use `src/lib.rs`; existing app/library/style trees need no migration.
 
-The common [agent and browser guide](AGENT_WEB.md) explains opt-in `--agent`, headless
+The common [agent and browser guide](../../../docs/AGENT_WEB.md) explains opt-in `--agent`, headless
 JSON/MCP, `App::actions` and capability checks. `--target web` builds the same GUI into
 `build/web/NAME/`. Use `plat::capabilities()` and asynchronous web requests for services that
 depend on the host; never report a VFS write as durable before its completion arrives.
@@ -560,7 +560,10 @@ with `const RG_SIZE: Range = Range::new(1, 100, 1, 0);` (min, max, step, `RG_*` 
 * Formatted text (bold, lists, links ...) and source code with highlighting: the editors
   `ui.richtext` and `ui.code_editor` (section 28).
 * `number_box(id, &mut i32, &Range)`, `number_box_f(id, &mut f64, &RangeF)` with
-  `RangeF::new(min, max, step, decimals, flags)`; `ui.fmt_f64(v, decimals)` /
+  `RangeF::new(min, max, step, decimals, flags)`. `number_box` only clamps a typed number, the
+  f64 boxes and sliders snap it to the step too: the multiples of the step and the minimum
+  (1 .. 600 by 10: 1, 10, 20 ...; step 0: none). With the flag `RG_FREE` the step is only for the
+  keys and for dragging a slider, a typed 82 stays 82. `ui.fmt_f64(v, decimals)` /
   `ui.parse_f64(s)` use the UI's decimal separator (default `,`; `set_decimal_sep`).
 * `clip_set` / `clip_get` / `clip_set_image` / `clip_get_image` reach the clipboard (headless
   runs use a private one). On Android that is the system's `ClipboardManager`: text and HTML
@@ -592,6 +595,12 @@ ui.spell_language("en-GB");                   // default "": the user's language
 let bad = ui.spell_errors(ID_BODY);           // misspelled byte ranges, as last checked
 if let Some(sp) = ui.speller() { sp.add("JFLib"); } // spell::Speller: check, suggest, add, ignore
 ```
+
+A rich-text editor with `RT_SPELL` checks the same way, each run in its own language
+(`Fmt::lang`, a BCP 47 tag; "" is the UI's): `ui.spell_for(tag)` hands out the checker of a
+language (one per language, loaded as the UI's own), `ui.spell_set_for("de", speller)` gives an
+app's own one, `ui.spell_options(spell::Opts::office())` skips words in UPPER CASE, with digits
+and addresses and marks repeated words; `spell::AutoCorrect` corrects while typing.
 
 * The checker (crate `spell`): the system's own when it knows the language (Windows'
   `ISpellChecker`, macOS' `NSSpellChecker` with `~/Library/Spelling`, iOS' `UITextChecker`), else
@@ -1251,7 +1260,7 @@ ui.dialog_end(); // always
 * **One instance**: with `AF_SINGLE_INSTANCE` in the `AppDesc`, a later start of the app hands its
   working folder and command line to the running window and ends (`plat::instance`: a pipe /
   an abstract socket per user and app; only for real windows, not for `--shot` / `--script`).
-  The window comes forward, the files are the user's ([PERMISSIONS.md](PERMISSIONS.md),
+  The window comes forward, the files are the user's ([PERMISSIONS.md](../../../docs/PERMISSIONS.md),
   `fs.user`), and `App::command(UIC_OPEN, count)` arrives:
 
   ```rust
@@ -1265,7 +1274,7 @@ ui.dialog_end(); // always
   ```
 
   The first start reads its own `plat::args()` as before. File types and URL schemes that open
-  the app come from `PACKAGE` ([PACKAGING.md](PACKAGING.md)).
+  the app come from `PACKAGE` ([PACKAGING.md](../../../docs/PACKAGING.md)).
 * **Notification area and notifications**: `ui.tray_set(icon, tooltip, &MENU)` shows a symbol
   (`None`: the program's own icon) whose menu is `Mi` rows of the command table; a chosen row
   arrives as `App::command(cmd, 0)`, a click on the symbol as `UIC_TRAY` (`TRAY_ACTIVATE` /
@@ -1329,13 +1338,13 @@ ui.dialog_end(); // always
   `FD_BUILTIN` (the app's choice, below) or with `jfgui_FILEDLG=builtin` (every dialog of the
   run); `FD_FOLDER` uses the own dialog on Windows (folders only, the
   selected or shown folder is the answer). On Android it is the system's picker (Storage
-  Access Framework): `path` becomes a `content://` name ([VFS.md](VFS.md), "Android"),
+  Access Framework): `path` becomes a `content://` name ([VFS.md](../../../docs/VFS.md), "Android"),
   readable and writable with the ordinary file functions and kept across restarts; show the
   user `plat::display_name(&path)`, not the name itself. In a browser with the File System
   Access API (Chromium) `FD_OPEN` / `FD_SAVE` show the system's pickers too: `path` becomes
   `/handles/ID/NAME`, the user's own file (an opened one already read in); `write_file` on it
   writes the file back (`plat::web::persist` confirms it), `plat::web::reopen` reads it again
-  after a reload ([VFS.md](VFS.md), "The browser"). Firefox and Safari keep the library's own
+  after a reload ([VFS.md](../../../docs/VFS.md), "The browser"). Firefox and Safari keep the library's own
   dialog over the browser's virtual files. These pickers answer a few frames later (nothing is
   drawn meanwhile), so keep calling `filedlg` every frame as usual. Keep chosen files in
   `ui.recent_add` (a Flatpak's documents of the portal stay reachable after a restart, Android's
@@ -1382,7 +1391,7 @@ ui.dialog_end(); // always
   if ui.filedlg(ID_FILEDLG, flags, &open, &mut self.path, 1040, &EXTS) & EV_ACT != 0 { /* save */ }
   ```
 
-* **Drag and drop** ([`ui/dnd.rs`](../lib/ui/dnd.rs), [`plat/dnd.rs`](../lib/plat/dnd.rs)):
+* **Drag and drop** ([`ui/dnd.rs`](../../../lib/ui/dnd.rs), [`plat/dnd.rs`](../../../lib/plat/dnd.rs)):
   what a drag carries is a `DragData` (`files`, `text`, `urls`, `html`, `image` = a PNG file,
   `bmp`, the app's own `app` kind `DT_USER0 << k` with `bytes`, a `label`, `effects`); its kinds
   are `DT_FILES`, `DT_TEXT`, `DT_URL`, `DT_HTML`, `DT_IMAGE` and the app's own bits, the effects
@@ -1553,7 +1562,7 @@ ui.dialog_end(); // always
   place, so offer `delete` only after asking the user.
   `plat::display_name(path)` is what to show the user for a file (`content://` documents:
   their display name). On Android the app's folders are real files of its internal storage
-  and survive restarts ([VFS.md](VFS.md), "Android").
+  and survive restarts ([VFS.md](../../../docs/VFS.md), "Android").
   `file_exists_checked` distinguishes a missing path (`Some(0)`) from access errors
   (`None`); Linux also rejects special files. `FileLock::acquire(path)` returns a
   nonblocking exclusive sidecar guard or `None` for busy/error. Keep the guard until
@@ -1579,7 +1588,7 @@ ui.dialog_end(); // always
   `cache://` and `logs://` are the app's own folders, and `mem://` lives in memory.
   `desktop://`, `documents://`, `downloads://`, `pictures://`, `music://` and `videos://` are
   the user's folders (with a manifest only what its rules allow). Your own mounts are
-  folders, overlays, sub-folders and ZIP archives. [VFS.md](VFS.md) has the details.
+  folders, overlays, sub-folders and ZIP archives. [VFS.md](../../../docs/VFS.md) has the details.
 
   ```rust
   let logo = plat::read_file("app://images/logo.png");
@@ -1593,7 +1602,7 @@ ui.dialog_end(); // always
   store, network hosts and ports. The build
   checks it, `ui::main!` installs it, and `plat` refuses everything else: a refused path
   behaves like a missing one, and stderr shows `PERMDENY ...`. Without the file everything
-  stays allowed. [PERMISSIONS.md](PERMISSIONS.md) has the syntax and the limits.
+  stays allowed. [PERMISSIONS.md](../../../docs/PERMISSIONS.md) has the syntax and the limits.
 
   ```text
   fs.write $CONFIG/MeinWerkzeug/**
@@ -1619,7 +1628,7 @@ ui.dialog_end(); // always
   A `sandbox` line (or `sandbox strict`) has the operating system enforce the manifest too, as
   defence in depth against a bug or native code that bypasses `plat`: Landlock plus seccomp on
   Linux, process mitigation policies on Windows, applied at start-up before the app's own code.
-  Apps without the line are unchanged. See [PERMISSIONS.md](PERMISSIONS.md) "OS sandbox" for
+  Apps without the line are unchanged. See [PERMISSIONS.md](../../../docs/PERMISSIONS.md) "OS sandbox" for
   what each platform enforces and the limits (a `sandbox` app without a `process` rule cannot
   `spawn_self`, and files the user picks at run time need a Flatpak's documents portal or an
   `fs.*` rule on the folder).
@@ -1932,7 +1941,7 @@ impl App for Copier {
 * `plat::aio`: `read_file`, `write_file`, `copy_file` with a `Ctl` (progress in bytes, the
   cancel token, the chunk size); `Reader::open` / `read(max)` and `Writer::create` / `write` /
   `commit` chunk by chunk. Writes are atomic like `plat::write_file` (`plat::AtomicFile`, see
-  [VFS.md](VFS.md)): cancelled, failed or dropped, the sibling is removed and the old file
+  [VFS.md](../../../docs/VFS.md)): cancelled, failed or dropped, the sibling is removed and the old file
   stays. A `Writer::write` whose future is dropped before it ends spoils the writer (its job
   may still write): later writes and the commit fail. Names, mounts and permissions are those of the blocking calls.
   `netio::Client::request_async` and `download(url, headers, name, &ctl)` do the same for HTTP.
@@ -1940,7 +1949,7 @@ impl App for Copier {
   the wake-ups they send), `wait MS` moves the task clock (`sleep` follows the virtual clock in
   headless runs); wake-ups from other threads reach headless tasks only at `sync` and in
   `wait real MS` (real time for an app's own threads, section 12).
-  [`apps/asynctest`](../apps/asynctest/main.rs) shows a copy with a progress bar and a cancel
+  [`apps/asynctest`](../../../apps/asynctest/main.rs) shows a copy with a progress bar and a cancel
   button and the scripts that step through it.
 * A panic in a task or a blocking job ends the process like any panic (exit code 3). In the
   browser without shared memory there are no threads: blocking jobs run between frames on the
@@ -1993,13 +2002,16 @@ if (desc.render)(&args, &mut dst) == 0 {
   `macos`, `kde`, `netlab`. In an app of your own, `jflib::style` is the style the environment
   variable `JFLIB_STYLE` names at build time (`winui` without it; §2), and `cargo jflib package
   --styles` builds the packages of several; in this repository `apps/NAME/STYLE` sets an app's
-  style and `build_rs.py ... --style S` overrides it. Only the linked style is in the executable. [STYLES.md](STYLES.md) has the model and how
+  style and `build_rs.py ... --style S` overrides it. Only the linked style is in the executable. [STYLES.md](../../../docs/STYLES.md) has the model and how
   to write one. Your own colours, corners, spacing, control heights and type without a style
   crate: an app theme; several styles in one app, switched at run time: §34.
 * Colours of your own drawing come from the theme tokens: `ui.color(T_TEXT)`, `T_ACCENT`,
   `T_CTRL`, `T_BG`, ... (`ui::consts`), so they work in every style, light and dark.
   `ui.theme_set(0 | 1 | 2)` (light, dark, system), `ui.theme_dark()`, `ui.accent_set(rgb)`;
-  command line `--theme light|dark`, `--accent RRGGBB`.
+  command line `--theme light|dark`, `--accent RRGGBB`. On Windows the windows ask DWM for
+  frames (a system caption, Windows 11's border) as dark as the theme (`plat::set_frame_dark`);
+  the border's colour stays the system's (an accent colour the user chose for title bars and
+  borders wins), and where DWM has no dark frames (before Windows 10 1809) they stay as they are.
 * Fonts: `FONT_REG`, `FONT_SEMI`, `FONT_BOLD`, `FONT_ICON` of the style; icons are `IC_*` code
   points (`ui::keys`), mapped by every style's icon font. `ui.ts_font(TS_*)` selects a text
   style in the text engine `ui.text` (for measuring with `ui.text.width(s)`).
@@ -2165,7 +2177,10 @@ if (desc.render)(&args, &mut dst) == 0 {
   GPU.md "Ausgabe der UI"; `jfgui_GPU_VERIFY=1` reads every presented image back and compares it,
   `jfgui_GPU_TRACE=1` prints its stages, `jfgui_GPU_LAYERS=0` keeps one texture per window,
   `jfgui_GPU_IMAGES=0` keeps images on the CPU, `jfgui_GPU_IMAGE_MB=n` their budget), `jfgui_TEST_NOACTIVATE=1` (a test's window appears without
-  taking the keyboard and without DWM's fade-in),
+  taking the keyboard and without DWM's fade-in; `build_rs.py test` sets it), `jfgui_TEST_MONITOR=N`
+  (Windows: a test's real windows open on `\\.\DISPLAYN` instead of the primary monitor; elsewhere a
+  monitor's name; `plat::screen::test_monitor`, `test_place`; `build_rs.py test --test-monitor N` or
+  `jfgui_SUITE_MONITOR=N` set it for the suite's programs only),
   `jfgui_INSPECT=1` (the inspector's hot keys Ctrl+Shift+I / F12 work), `jfgui_RENDER_PAR=0`
   (every render on one thread), `=1` (row bands for every render, whatever its size), `=2`
   (every render both ways, a `UIWARN` when a byte differs: run the scripts with it after a
@@ -2183,14 +2198,14 @@ if (desc.render)(&args, &mut dst) == 0 {
   (`python apps/androidGallery/tests/android_files.py --serial S --apk APK`: internal storage
   across a restart, the system's picker answered through UiAutomation, `content://`, the
   clipboard), the sensors and the location (`android_sensors.py --serial S`, also for a real
-  phone: it says what to do); see [apps/androidGallery/README.md](../apps/androidGallery/README.md).
+  phone: it says what to do); see [apps/androidGallery/README.md](../../../apps/androidGallery/README.md).
   The output through the GPU: `android_gpu.py --serial S` (the swapchain, its life cycle, the fallback),
   `apps/gputest/tests/android.py --serial S` (`gputest` as a program for `adb shell`); the suite runs
   these two with `jfgui_TEST_ANDROID=S`.
   Programs without a UI (`coretest`, `plattest`, `asynctest`) build for Android as a program for
   `adb shell` and a test APK beside it; `python tools/android_console.py APP --serial S [-- ARGS]`
   runs them both ways, the APK in an app's process with the system's seccomp filter
-  ([ANDROID.md](ANDROID.md), AN0). An app with an APK builds that way with
+  ([ANDROID.md](../../../docs/ANDROID.md), AN0). An app with an APK builds that way with
   `jfgui_ANDROID_CONSOLE=1` (`apps/jfWord/tests/android.py`: its self-test and scripts).
   `python tools/android_ci.py` does all of it on an emulator of its own, as the workflow
   `android.yml` does on GitHub; the suite takes these runs too with `jfgui_TEST_ANDROID=S`.
@@ -2486,7 +2501,7 @@ gives such a host: `plat`'s own loader, which checks a library before it runs an
 Business apps (BackupCraft's console is the example in the repository) are made of a few
 recurring parts. They live in `lib/ui/data.rs`, `shell.rs`, `dock.rs`, `chart.rs`, `notify.rs`
 and `datepick.rs`, and every style draws them: the default painters use the theme tokens, a style may
-bring its own (`StyleData`, `StyleShell` in [STYLES.md](STYLES.md)).
+bring its own (`StyleData`, `StyleShell` in [STYLES.md](../../../docs/STYLES.md)).
 
 **Grids** are virtualized tables with sorting, resizable columns and multiple selection by key.
 The app keeps a `GridState`, passes the row keys in display order and emits only the rows the
@@ -2525,7 +2540,7 @@ row_h)` reports opened and closed nodes (load children lazily) and toggled check
 | `command_bar(id, &[CmdItem]) -> Option<u32>` | primary and secondary commands; what does not fit goes into an overflow menu |
 | `split_begin(id, pos, vertical)`, `split_next`, `split_end(&mut pos)` | two panes with a draggable splitter (master / detail) |
 | `page_header`, `breadcrumb`, `key_value`, `empty_state`, `link` | page titles, paths, label / value rows, empty pages with a call to action, text links |
-| `action_card(id, name, &CardDesc)` | a card or list row that does one thing when chosen (a template on a start page, a recent file): title with icon and badge, a text wrapped or cut, a caption at the far end, a picture area with the app's drawing; `next_size` its width, `ST_SUBTLE` a list row, `ST_CHECKED`, `ST_DISABLED`; one Tab stop, a button record named `name`; in a row of cards all take the row's height ([`ui/action_card.rs`](../lib/ui/action_card.rs)) |
+| `action_card(id, name, &CardDesc)` | a card or list row that does one thing when chosen (a template on a start page, a recent file): title with icon and badge, a text wrapped or cut, a caption at the far end, a picture area with the app's drawing; `next_size` its width, `ST_SUBTLE` a list row, `ST_CHECKED`, `ST_DISABLED`; one Tab stop, a button record named `name`; in a row of cards all take the row's height ([`ui/action_card.rs`](../../../lib/ui/action_card.rs)) |
 | `segmented(id, &mut sel, items)` | segmented control (filters, schedule kinds) |
 | `wizard_steps(id, steps, current, states)` | the step list of a full-page wizard |
 | `toast(kind, title, msg, ms)`, `toast_host()` | notifications; call `toast_host` once per frame, last; screen readers and scripts see the card (its title), its message (`text:"…"`) and its close button |
@@ -2533,7 +2548,7 @@ row_h)` reports opened and closed nodes (load children lazily) and toggled check
 | `date_picker`, `time_box`, `weekday_toggles` | dates, times, weekday masks (schedules) |
 | `calendar(id, &mut y, &mut m, &mut d, &DateRange)` | the month calendar of `date_picker` in place, for a panel or a flyout of the app's own (below) |
 
-**Docking** ([`ui/dock.rs`](../lib/ui/dock.rs)): panels at the left, right and bottom of a
+**Docking** ([`ui/dock.rs`](../../../lib/ui/dock.rs)): panels at the left, right and bottom of a
 document area, in tab groups with splitters; the user drags tabs onto drop markers, floats
 panels in tool windows and docks them again, hides them and collapses a side to a rail of
 icons. The app keeps the layout in a `DockState` and describes its panels every frame; the
@@ -2693,7 +2708,7 @@ command table and menus follow with `DESC.translated()` (title, command labels, 
 `i18n::menu(table)` (a context menu); write
 `ui::main!({ i18n::set_catalog(..); ui::launch(&DESC.translated(), ..) })`.
 
-**Checking the catalogues**: `python build_rs.py i18n` ([`tools/i18n_check.py`](../tools/i18n_check.py))
+**Checking the catalogues**: `python build_rs.py i18n` ([`tools/i18n_check.py`](../../../tools/i18n_check.py))
 extracts the translatable texts of every app with a catalogue (`apps/NAME/**/locales/*.tsv`)
 and of the library, and reports per app:
 
@@ -2877,10 +2892,53 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
   the adapters' DNS servers with their scope (`plat::net::dns_servers`). `plat::net::ip_scope_parse`,
   `if_index` and `local_addrs` (the computer's own addresses) are the pieces; `SocketAddr::parse`
   and `Display` know `[fe80::1%2]:53`.
-* `datastore::Store` -- JSON collections in a crash-safe journal database with transactions;
-  `Journal` for append-only logs. Secondary indexes in memory (`add_index` with `Index::field`
-  or `Index::by`, `unique()` refusing what breaks it with `StoreError::Conflict`; `find`,
-  `find_one`, `range`), and encryption at rest (`Store::open_encrypted`,
+* `netio::dns::lookup(name, rtype)` / `dns::Resolver` -- records of any type (MX, TXT, SRV, CAA,
+  TLSA, HTTPS ...; `netpkt::dns::TYPE_*`) as `Lookup { name, aliases, records, ttl }`; a
+  `Resolver` keeps answers as long as their TTL says (negative ones by their SOA). DNS over TLS
+  and over HTTPS by `Config::secure` (then the plain servers are not asked):
+
+  ```rust
+  let cfg = dns::Config { secure: vec![dns::Server::tls(SocketAddr::new(IpAddr::V4([1, 1, 1, 1]), 853), "cloudflare-dns.com")],
+                          ..dns::Config::default() };
+  let r = dns::Resolver::new(cfg);
+  for rr in r.lookup("gmail.com", netpkt::dns::TYPE_MX)?.records {
+      plat::write_stdout(format!("{}\n", rr.data.text()).as_bytes());   // "5 gmail-smtp-in.l.google.com"
+  }
+  ```
+  DNSSEC validation is off by default; `Config::dnssec: Some(dns::Dnssec::root())` checks every
+  answer up to the root zone's keys: `Lookup::security` says `Secure` or `Insecure` (an unsigned
+  zone), a bogus answer is an error with `code == dns::BOGUS`. `netio::dane::trust(&r, host,
+  port)` makes a TLS trust of the host's TLSA records when they are secure (`Trust::Dane`,
+  RFC 7671), else the system's CAs:
+
+  ```rust
+  let r = dns::Resolver::new(dns::Config { dnssec: Some(dns::Dnssec::root()), ..dns::Config::system() });
+  let trust = netio::dane::trust(&r, "www.example.org", 443)?;
+  let tcp = plat::net::TcpStream::connect(&r.resolve("www.example.org", 443)?[0], 5000)?;
+  let tls = netio::tls::connect(Box::new(tcp), netio::tls::ClientConfig::new(trust, "www.example.org"));
+  ```
+* `netio::mdns` -- Multicast DNS and DNS-SD on the local link (RFC 6762, 6763): `mdns::resolve`
+  for names under `.local`, `mdns::browse` for the instances of a service type with host, port,
+  TXT and addresses, `mdns::Browser` to watch them come and go, `mdns::Responder` to announce
+  services of one's own (probed, renamed to "Name (2)" when another holds the name, withdrawn
+  with a goodbye when the `Registration` is dropped). Port 5353 is shared with the system's
+  responder. The manifest needs `net.mdns query` (asking) or `net.mdns announce` (a responder);
+  on Linux `dns::resolve` answers `.local` this way too:
+
+  ```rust
+  use netio::mdns;
+  for p in mdns::browse("_ipp._tcp", 1500)? {
+      plat::write_stdout(format!("{} at {}:{}\n", p.instance, p.host, p.port).as_bytes());
+  }
+  let r = mdns::Responder::new()?;
+  let reg = r.register(&mdns::Service::new("Lab server", "_http._tcp", 8080).txt("path", Some(b"/")))?;
+  let name = reg.wait(5000)?;   // "Lab server._http._tcp.local", or "Lab server (2)..." when taken
+  ```
+* `datastore::Store` -- JSON collections in a crash-safe page file on the disk (larger than
+  memory if need be, opened without reading every record) with a write-ahead log and
+  transactions; `Journal` for append-only logs. Secondary indexes stored with the records
+  (`add_index` with `Index::field` or `Index::by`, `unique()` refusing what breaks it with
+  `StoreError::Conflict`; `find`, `find_one`, `range`), and encryption at rest (`Store::open_encrypted`,
   `Journal::open_encrypted` with a 32-byte key, for example from `plat::secret::secret_get`;
   `rekey` encrypts, changes the key or decrypts).
 * `cas::Repo` -- content-addressed, deduplicated, encrypted repositories with signed snapshots:
@@ -3384,7 +3442,7 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
 
 ## 18. Updates
 
-`lib/update` ([UPDATES.md](UPDATES.md)) brings signed updates with a rollback to any app. The
+`lib/update` ([UPDATES.md](../../../docs/UPDATES.md)) brings signed updates with a rollback to any app. The
 app builds an `update::Config` (its id, version -- `rt::app_version!()`, the `version=` of its
 `PACKAGE` -- the address of `update.json` and the Ed25519
 public keys of its publisher, as hex constants in the code), calls `update::startup(&cfg)` first
@@ -3416,10 +3474,10 @@ ui::main!({
   the same key; a folder the user cannot write is `Error::ReadOnly`; `fs.write $APPIMAGE/**`),
   a Flatpak checks and installs through the Flatpak portal (`Kind::Flatpak`; `apply()` starts
   the new version), and an MSIX package or a Snap answers `Check::Managed(..)`: App Installer,
-  the Store or snapd update it ([UPDATES.md](UPDATES.md), "Packages").  On macOS a program in an
+  the Store or snapd update it ([UPDATES.md](../../../docs/UPDATES.md), "Packages").  On macOS a program in an
   app bundle takes the channel's `app` entry: the whole `NAME.app` is replaced in one step after
-  its signature checked against the installed one ([UPDATES.md](UPDATES.md), "macOS app bundles").
-* Windows and Linux on ARM64 ([ARM64.md](ARM64.md)) are targets of their own in the channel,
+  its signature checked against the installed one ([UPDATES.md](../../../docs/UPDATES.md), "macOS app bundles").
+* Windows and Linux on ARM64 ([ARM64.md](../../../docs/ARM64.md)) are targets of their own in the channel,
   `windows-aarch64` and `linux-aarch64` (`update::target()`): `tools/package.py APP --arch aarch64
   --update DIR` adds their files to the channel the x86-64 run wrote for the same version, so one
   `update.json` serves both processors and each program takes its own entry.
@@ -3749,7 +3807,7 @@ bars, articles and the other kinds without an Android class stay groups.
 
 ## 20. Secrets (passwords, tokens, keys)
 
-`plat::secret` ([SECRETS.md](SECRETS.md)) stores small secrets in the operating system's store
+`plat::secret` ([SECRETS.md](../../../docs/SECRETS.md)) stores small secrets in the operating system's store
 instead of a file: the Credential Manager on Windows, the Secret Service (gnome-keyring,
 KWallet, KeePassXC) on Linux, the Android Keystore on Android; in the browser the web host
 encrypts them with a WebCrypto key that cannot be exported (IndexedDB). The app needs
@@ -3859,7 +3917,7 @@ ui.taskbar_tasks(&[JumpTask {
 **The app's identity on Windows (AppUserModelID).** Windows groups taskbar buttons, keeps jump
 lists and recent files and files notifications under an AppUserModelID. Without one of its own
 a program gets an id Windows derives from its path (another folder, another id). An app with a
-`PACKAGE` runs under its `app_id` (`org.jflib.X`, `org.jfreund.X`, [PACKAGING.md](PACKAGING.md))
+`PACKAGE` runs under its `app_id` (`org.jflib.X`, `org.jfreund.X`, [PACKAGING.md](../../../docs/PACKAGING.md))
 as the explicit id -- set by `ui::main!` before the first window
 (`SetCurrentProcessExplicitAppUserModelID`, `plat::assoc::app_id_boot`) -- once the program is
 installed or registered:
@@ -3882,7 +3940,7 @@ process's explicit id; the jump list (`ui.taskbar_tasks`), `plat::recent_*` and
 
 **File types and URL schemes without a setup.** The setup, the `.deb`, MSIX and Flatpak
 register the `filetypes=` / `schemes=` of `apps/NAME/PACKAGE` themselves
-([PACKAGING.md](PACKAGING.md)). A developer build or a portable copy registers itself: every
+([PACKAGING.md](../../../docs/PACKAGING.md)). A developer build or a portable copy registers itself: every
 app built with `ui::main!` understands
 
 ```
@@ -3927,7 +3985,7 @@ let done = plat::assoc::assoc_register(&pkg, &mut |c| self.user_said_yes(&c.what
   ones into paths. An app that reads `plat::args()` itself uses `file_uri_path` too.
 
 **A web browser.** An app that shows web pages says so in its `PACKAGE`: `browser=1` with
-`schemes=http https` (and its file types, [PACKAGING.md](PACKAGING.md) "Web browsers"). The
+`schemes=http https` (and its file types, [PACKAGING.md](../../../docs/PACKAGING.md) "Web browsers"). The
 setup, the packages and `--register` register it as a web browser; becoming the default is the
 user's choice, which the app offers on its settings page:
 
@@ -3973,7 +4031,7 @@ UIC_ACTIVE if arg != 0 => self.browser = None,       // ask again in the next fr
 * The Windows setup of a browser asks once itself: its last page has "Als Standardbrowser
   festlegen" ("Make <App> my default browser" in English, the setup speaks nine languages),
   checked as in Firefox's setup, and its last button opens the same Settings page
-  ([PACKAGING.md](PACKAGING.md)). The
+  ([PACKAGING.md](../../../docs/PACKAGING.md)). The
   Linux and macOS packages have no pages: there only the app offers it.
 
 **Recent files.** `ui.recent_add(path)` after opening or saving a file keeps the app's own
@@ -4011,7 +4069,7 @@ match ui.recent_open(&path) {
   (MIME type, the app's entry with its command and a count), changed under a lock and written
   atomically; other programs' bookmarks stay as they are. In a Flatpak the host's list needs
   the line `recent` in `PERMISSIONS` (the package then gets
-  `--filesystem=xdg-data/recently-used.xbel`, [PERMISSIONS.md](PERMISSIONS.md); that file lists
+  `--filesystem=xdg-data/recently-used.xbel`, [PERMISSIONS.md](../../../docs/PERMISSIONS.md); that file lists
   every program's recent files); without it the list stays in the sandbox's own data folder.
 * The browser: the app's list lives in the origin's storage and survives reloads (an emptied
   list too). In Chromium a file chosen in the system's picker (`/handles/ID/NAME`) is read in
@@ -4127,6 +4185,32 @@ it writes stays where it put it, the rectangle is ignored). Browser and Android:
 headless runs too. `plat::screen::capture_start` is the same without the UI (the picture as
 B, G, R, x rows or, from the portal, the PNG file's bytes).
 
+**The share sheet.** `plat::share(&Share)` opens the system's sheet that hands a text, a link or
+files to another app (Windows, macOS, iOS, Android and the browser; Linux has none:
+`plat::capabilities().supports(plat::CAP_SHARE)` says whether it is there). `SHARE_PENDING` means it is open; the answer comes
+once from `plat::share_poll()` and wakes the UI. Call it while handling input, the browser asks
+for that.
+
+```rust
+if ui.button(ID_SHARE, "Share") & EV_ACT != 0 {
+    let s = plat::Share { title: "Report".into(), anchor: ui.last_rect(), ..plat::Share::files(&["data://report.pdf"]) };
+    if plat::share(&s) == plat::SHARE_NONE {
+        self.note = "No share sheet here";
+    }
+}
+if let Some(r) = plat::share_poll() {
+    self.shared = r == plat::SHARE_DONE; // or SHARE_CANCELLED, SHARE_FAILED
+}
+```
+
+`anchor` is what the sheet points at where it is a popover (macOS, an iPad). "Done" says that a
+target took the items, not that it delivered them.
+
+**Pictures from a scanner.** `plat::scan::scan_start(title)` opens the system's scan dialog and
+`plat::scan::scan_poll()` answers once with `Scanned { name, data }` (the file as the scanner wrote
+it) or a `ScanError`. So far only macOS has it; elsewhere `scan_available()` is false and the start
+answers `Unavailable`.
+
 Testing: `plattest --test screen` (Windows: the monitors against `GetSystemMetrics`, a pattern
 window captured and picked, `RegisterHotKey` pressed through `SendInput`, a chord another
 process holds; Linux: the same on WSLg's X server with RandR, GetImage, XTEST and `XGrabKey`),
@@ -4240,6 +4324,37 @@ for ev in evs {
   that collapses into one, an area that resizes; `tests/frames.uis`), JFNetworker's groups and
   background picture use it (`src/workspace/canvas/groups.rs`, `backdrop.rs`).
 
+### Editing shapes: `ui.shape_edit` and `ui.ruler`
+
+For drawings made of shapes instead of nodes and ports, `DG_EDIT` makes `ui.diagram` the view only
+(the paint, zoom and pan), and `ui.shape_edit`, called right after it with the same id, takes the
+left button, the keys and the overlays: selection, the eight handles and the rotation handle,
+connection points with glue, guides, and the tools `SE_POINTER`, `SE_CONNECT`, `SE_LINE`, `SE_RECT`,
+`SE_ELLIPSE`, `SE_TEXT`, `SE_PLACE`, `SE_FREEFORM`, `SE_ARC` and `SE_CPOINT`. The app owns the model
+and applies what the user did:
+
+```rust
+ui.next_size(-1, -1);
+ui.diagram(ID_CANVAS, &mut self.dg, &m, DG_EDIT, Some(self.painter.clone()), self.ver);
+for ev in ui.shape_edit(ID_CANVAS, &mut self.se, &mut self.dg, &shapes, self.tool) {
+    match ev {
+        SeEv::Move { keys, total, done } => self.preview_move(&keys, total, done),
+        SeEv::Resize { keys, from, to, done } => self.preview_resize(&keys, from, to, done),
+        SeEv::Connect { a, ga, b, gb, .. } => self.add_connector(a, ga, b, gb),
+        SeEv::Draw { tool, a, b } => self.add_shape(tool, a, b),
+        SeEv::Cancel => self.drop_preview(),
+        _ => {}
+    }
+}
+```
+
+A live gesture reports the whole change from the start of the drag with every step
+(`done = false`) and once more when it ends (`done = true`), so the app replaces its preview each
+time and keeps the last one as the undo step. `ui.shape_edit_sems` names the shapes and handles for
+screen readers and scripts. `ui.ruler(id, &vp, &spec)` is a ruler along the canvas in the
+document's units; dragging out of it makes a guide (`RulerEv::Guide`). The headers of
+`lib/ui/shape_edit.rs` and `lib/ui/ruler.rs` describe every gesture, JFDiagrammer uses both.
+
 ## 23. Consoles: `ui.terminal`
 
 `lib/ui/term.rs` is a console for command lines (an IOS-like CLI, a Linux-like shell, a log):
@@ -4294,7 +4409,7 @@ for ev in ui.terminal(ID_CON, &mut self.con, TF_QHELP | TF_CTRL_SHIFT6) {
 
 ## 24. Multi-colour vector symbols
 
-`ui::Symbol` ([`lib/ui/symbol.rs`](../lib/ui/symbol.rs)) draws pictures with several colours
+`ui::Symbol` ([`lib/ui/symbol.rs`](../../../lib/ui/symbol.rs)) draws pictures with several colours
 -- JFNetworker's device symbols, diagram nodes, palette tiles -- from SVG path layers. The
 colours are palette *roles*, so light, dark and high contrast only swap the `SymPalette`.
 
@@ -4333,7 +4448,7 @@ paint in document order: fill a body, then its details, then the outline.
 ## 25. Event timeline and hex view
 
 Two data widgets for the simulation mode of a network simulator (and any recorded events):
-[`ui/timeline.rs`](../lib/ui/timeline.rs) and [`ui/hexview.rs`](../lib/ui/hexview.rs), both on
+[`ui/timeline.rs`](../../../lib/ui/timeline.rs) and [`ui/hexview.rs`](../../../lib/ui/hexview.rs), both on
 the page "Simulation" of `apps/datagallery`.
 
 **Timeline**: a time axis, one lane of event ticks per track and a playhead. The app keeps a
@@ -4399,7 +4514,7 @@ Both keep their left-to-right order in mirrored windows. Testing:
 `apps/datagallery/tests/timeline.uis`, `hexview.uis`, `simulation.uis` (light, dark, 150 %).
 ## 26. Command trees: `base::cmdtree`
 
-[`lib/base/cmdtree.rs`](../lib/base/cmdtree.rs) parses the lines of IOS-like command lines:
+[`lib/base/cmdtree.rs`](../../../lib/base/cmdtree.rs) parses the lines of IOS-like command lines:
 any unique prefix of a keyword works (`sh ip int br`), `?` lists what may follow with its
 help text, Tab completes, modes have their prompts, `no` negates, parameters are typed, and an
 error knows its position for the `^` marker. The tree holds no actions: the app matches on
@@ -4469,7 +4584,7 @@ let c = t.complete(conf, "int gi", &names);   // c.line == Some("int GigabitEthe
 ## 27. Keyboard operation
 
 Every app built with the library can be used without a mouse. The library does most of it
-([`ui/kbnav.rs`](../lib/ui/kbnav.rs), the widgets); an app adds a few marks where its own
+([`ui/kbnav.rs`](../../../lib/ui/kbnav.rs), the widgets); an app adds a few marks where its own
 layout means something. `python tools/kbwalk.py build/win/APP.exe [--keys f6] [--pre "cmd N"]`
 presses a key again and again (headless) and lists where the focus goes: unreachable widgets,
 a lost focus, a focus outside its window, widgets without a semantic record.
@@ -4546,10 +4661,10 @@ ui.focus_group_end();
 ## 28. Rich text and code editors: `ui.richtext`, `ui.code_editor`
 
 Two ready-made editors keep their document in a model of their own (not one `String` as the
-text boxes do): [`RichDoc`](../lib/ui/rich_doc.rs) -- paragraphs of formatted runs -- and
-[`CodeDoc`](../lib/ui/code_doc.rs) -- lines. Both models carry their selection and an undo
+text boxes do): [`RichDoc`](../../../lib/ui/rich_doc.rs) -- paragraphs of formatted runs -- and
+[`CodeDoc`](../../../lib/ui/code_doc.rs) -- lines. Both models carry their selection and an undo
 history (`ui::History`), so the app only keeps the document and draws the widget every
-frame. A shared core ([`ed_core.rs`](../lib/ui/ed_core.rs)) gives them the keys of the text
+frame. A shared core ([`ed_core.rs`](../../../lib/ui/ed_core.rs)) gives them the keys of the text
 boxes (grapheme clusters, words, Home / End, PgUp / PgDn, Ctrl+A / C / X / V / Z / Y), IME and
 magnifier caret (`ime_pos`; the composition of IBus / Wayland is drawn at the caret) and a
 `K_TEXTBOX` record for screen readers and scripts.
@@ -4600,7 +4715,8 @@ let text = self.doc.to_plain();          // with list markers ("• ", "1. ")
   attribute; HTML from browsers and office programs is read (`RichDoc::from_html`).
 * Flags: `RT_READONLY` (select, copy; a click opens a link), `RT_NO_FRAME`, `RT_OPEN_LINKS`
   (the editor calls `open_url` itself), `RT_TAB` (Tab inserts a tab outside lists),
-  `RT_PLAIN_PASTE`. High contrast replaces the document's colours by the scheme's.
+  `RT_PLAIN_PASTE`, `RT_SPELL` (spell checking per run language, above). High contrast replaces
+  the document's colours by the scheme's.
 
 **Code.**
 
@@ -4732,7 +4848,7 @@ if let Some(d) = ui.code_diag(ID_CODE) { self.status = format!("{}:{}: {}", d.li
   lines of all four and the long-line checkpoints of a minified page, script and style sheet.
 
 **Language services, breakpoints and folding.** A language plugs into the editor with a
-[`CodeAssist`](../lib/ui/code_assist.rs) (like `Highlighter` for colours): completion items,
+[`CodeAssist`](../../../lib/ui/code_assist.rs) (like `Highlighter` for colours): completion items,
 hover texts and signature help; every method has a default that offers nothing. What needs the
 app -- go to a definition, rename, format, toggle a breakpoint -- comes back as events.
 
@@ -4954,7 +5070,7 @@ structure is prescribed:
 
 In a development build (`build_rs.py`'s default; it passes `--cfg jfgui_dev`, a `--release`
 build keeps the inspector read-only) the inspector also changes the running app's look -- only
-through what exists already ([`ui/inspect_edit.rs`](../lib/ui/inspect_edit.rs)). Nothing in the
+through what exists already ([`ui/inspect_edit.rs`](../../../lib/ui/inspect_edit.rs)). Nothing in the
 app changes for it: no API to call, no state structure. The app's own values (a slider's, a
 check box's, a text box's) are never written; the inspector gives input instead.
 
@@ -5017,7 +5133,7 @@ styles, edits over an app theme).
 In a development build the Widgets tab shows, below the selector, **Quelle**: the file and line
 of the app's call that built the selected widget (or layout box), e.g.
 `apps/gallery/sec_edit.rs:66`, with a copy button and **Im Editor öffnen**
-([`ui/inspect_src.rs`](../lib/ui/inspect_src.rs)). Nothing in the app changes for it:
+([`ui/inspect_src.rs`](../../../lib/ui/inspect_src.rs)). Nothing in the app changes for it:
 
 * **How it is recorded**: the library's widget calls (`ui.button`, `ui.label_button`,
   `ui.textbox`, `ui.slider`, `ui.combobox`, `ui.list_item`, `ui.box_begin`, `ui.dialog_buttons`,
@@ -5085,7 +5201,7 @@ nothing), `apps/audiotest/tests/inspect_perm.uis` (a manifest without `process`:
 
 ## 31. SVG images and the image viewer
 
-[`lib/img_svg`](../lib/img_svg/lib.rs) reads SVG files (a practical SVG 1.1 / SVG Tiny subset)
+[`lib/img_svg`](../../../lib/img_svg/lib.rs) reads SVG files (a practical SVG 1.1 / SVG Tiny subset)
 and draws them through gfx's path rasterizer: sharp at every size, no libc. A document is
 parsed once into an immutable `Svg` and drawn as often as needed. The UI shows it with
 `ui.svg` (pictures and icons at their layout size) or `ui.image_view` (zoom and pan); the
@@ -5173,10 +5289,10 @@ if ui.button(ID_ONE, "100 %") & EV_ACT != 0 { self.view.set_actual(); }
 **The document view** shows Markdown or HTML: help pages, README-like content, release notes,
 chat output, pages of a browser (read-only but for the fields of forms; images the app
 fetches; HTML changed through its elements as page scripts do, styled by a subset of CSS).
-[`MdDoc`](../lib/ui/md_doc.rs) is its model -- blocks of formatted
+[`MdDoc`](../../../lib/ui/md_doc.rs) is its model -- blocks of formatted
 text -- read from Markdown (CommonMark with GitHub's tables, task lists, strikethrough and bare
 links) or from HTML (the reader of the rich-text editor, extended by rules, images,
-preformatted code and tables). [`ui.markdown_view` / `ui.html_view`](../lib/ui/md_view.rs)
+preformatted code and tables). [`ui.markdown_view` / `ui.html_view`](../../../lib/ui/md_view.rs)
 draw it; the app keeps an `MdViewState` (layouts, images, scroll position, selection).
 
 ```rust
@@ -5288,7 +5404,7 @@ self.status = ev.hover.unwrap_or_default();   // the link under the pointer
   record (`K_TEXTBOX`, `K_CHECKBOX`, `K_RADIO`, `K_COMBO`, `K_BUTTON`) named by its `<label>`,
   `aria-label`, `title` or placeholder; the widget ids are `md_field_id(view_id, i)`. Not
   supported: JavaScript, file inputs (they are text fields), several choices in one list.
-* CSS (HTML, a subset; [`rich_html.rs`](../lib/ui/rich_html.rs) "Style sheets"): `<style>`
+* CSS (HTML, a subset; [`rich_html.rs`](../../../lib/ui/rich_html.rs) "Style sheets"): `<style>`
   elements (media screen / all), `style=` attributes and `<link rel="stylesheet">` elements whose
   text the app gives: the view reads nothing by itself, `doc.sheet_links()` names the addresses as
   written (in document order, each once, also a link a script added) and
@@ -5318,7 +5434,7 @@ self.status = ev.hover.unwrap_or_default();   // the link under the pointer
   proportional to the page and its sheets. Changes of the elements (above) apply the sheets
   again, also a changed `<style>`. The page's text colours stay as given in a dark theme.
 * Changing the document (HTML; what a page script does -- the script host itself is the app's):
-  an HTML document keeps its element tree ([`md_dom.rs`](../lib/ui/md_dom.rs)). `MdNode` handles
+  an HTML document keeps its element tree ([`md_dom.rs`](../../../lib/ui/md_dom.rs)). `MdNode` handles
   stay the same across changes (`raw()` / `MdNode::from_raw` turn them into numbers for a
   script's objects); a freed node's handle refers to nothing.
 
@@ -5373,7 +5489,7 @@ self.status = ev.hover.unwrap_or_default();   // the link under the pointer
   destinations and tags, code spans find their closing run through an index, nested images
   collapse as they form; 16 MB of input at most.
 
-**Lists with rows of different heights** (`ui.vlist_begin`, [`vlist.rs`](../lib/ui/vlist.rs))
+**Lists with rows of different heights** (`ui.vlist_begin`, [`vlist.rs`](../../../lib/ui/vlist.rs))
 virtualize like `list_begin`, but every row has a height of its own: the app emits the rows the
 list asks for, each in a box whose natural height is measured.
 
@@ -5422,11 +5538,11 @@ sheet: `css_shots.uis` (light, dark, high contrast, mirrored), `css_scale.uis` (
 
 ## 33. Sound: streams, short sounds, the system's sounds
 
-[`plat::audio`](../lib/plat/audio.rs) plays sound on Windows, Linux, Android and in the browser
-(macOS and iOS have no backend yet: `AudioError::Unavailable`): **streams** the app fills
+[`plat::audio`](../../../lib/plat/audio.rs) plays sound on Windows, Linux, macOS, iOS, Android and in
+the browser: **streams** the app fills
 (a synthesizer, a decoder, a tone generator), **short sounds** from memory or files mixed
 together (`play`, `play_file`), and **the system's own sounds** for events (`sound`). The UI
-side is `ui.beep(kind)` and `ui.dialog_sound(kind)` ([`ui/sound.rs`](../lib/ui/sound.rs)).
+side is `ui.beep(kind)` and `ui.dialog_sound(kind)` ([`ui/sound.rs`](../../../lib/ui/sound.rs)).
 
 ```rust
 use plat::audio::{self, Config, Stream};
@@ -5471,14 +5587,16 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
   thread. This works on every target with sound alike: the browser's sound runs in an AudioWorklet
   that cannot call into the app's WASM instance, so it is fed from a buffer anyway, and the
   ring keeps the app's code (allocation, locks, the UI's pace) off the real-time thread.
-  `fill` runs on Windows / Linux / Android on the audio thread and in the browser in the
-  worker's pump (every 10 ms): it must not block. `write` never blocks either -- it takes what
+  `fill` runs on Windows / Linux / macOS / iOS / Android on the audio thread (on Apple's
+  systems Core Audio's real-time IO thread) and in the browser in the worker's pump (every
+  10 ms): it must not block. `write` never blocks either -- it takes what
   fits (`writable()`); a stream that runs dry plays silence and counts an underrun
   (`underruns()`), not when the app said `finish()`.
 * **Latency**: `Config::latency_ms` (default 40, 10 ..= 1000) is split between the device's
   buffer (half, 10 ..= 100 ms) and the ring (the rest); a fill stream gives all of it to the
   device. `latency_ms()` is what is queued now plus the device's own latency (WASAPI's stream
-  latency, PulseAudio's sink latency, the AudioContext's base and output latency). An app that
+  latency, PulseAudio's sink latency, Core Audio's device latency and safety offset, the
+  AudioContext's base and output latency). An app that
   writes from UI timers (16 ms frames) wants 50 ms or more; a fill stream reaches 20 ms.
   `played()` counts the frames heard so far.
 * **States**: `Starting` (the browser host has not answered yet), `Playing`, `Paused`,
@@ -5504,8 +5622,10 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
 |---|---|---|---|
 | Windows | WASAPI shared mode, event-driven, a thread per stream ("Audio" MMCSS class), f32 with `AUTOCONVERTPCM` | `IMMNotificationClient`: a new default device or an unplugged one reopens the stream there (`device_changes()`); `device()` is its friendly name | `PlaySound` aliases of the sound scheme: `SystemAsterisk`, `SystemExclamation`, `SystemHand`, `SystemQuestion`, `.Default`, `Notification.Default` |
 | Linux | the PulseAudio native protocol over its Unix socket (`$PULSE_SERVER`, `$XDG_RUNTIME_DIR/pulse/native`): pipewire-pulse on current desktops, PulseAudio, WSLg's server; a connection and thread per stream, the cookie for auth | the server moves the stream to a new default sink itself (`device()`: the sink's name, `device_changes()` counts the moves); a lost server: `Lost`, reconnected every second | the freedesktop sound theme (`dialog-information`, `-warning`, `-error`, `-question`, `bell`, `message-new-instant`; `.oga` / `.ogg` / `.wav`, `Inherits=`, `.disabled`), the theme and the switch of `org.gnome.desktop.sound` (settings portal); no file: a generated tone |
-| Browser | WebAudio: an AudioWorklet per stream fed from a SharedArrayBuffer ring (cross-origin isolated pages) or posted buffers ([`web/audio.js`](../web/audio.js)) | the browser follows the system's output itself | generated tones |
-| Android | AAudio (shared, low latency) through the host ([`android/audio.c`](../android/audio.c)), its callback renders | a disconnected device reopens the stream on the new default | the notification sound (`SOUND_NOTIFY`), `ToneGenerator` beeps on the system stream |
+| Browser | WebAudio: an AudioWorklet per stream fed from a SharedArrayBuffer ring (cross-origin isolated pages) or posted buffers ([`web/audio.js`](../../../web/audio.js)) | the browser follows the system's output itself | generated tones |
+| Android | AAudio (shared, low latency) through the host ([`android/audio.c`](../../../android/audio.c)), its callback renders | a disconnected device reopens the stream on the new default | the notification sound (`SOUND_NOTIFY`), `ToneGenerator` beeps on the system stream |
+| macOS | Core Audio's output unit (AUHAL) on the default output device ([`apple_audio.rs`](../../../lib/plat/apple_audio.rs)), f32 at the stream's rate and channels (the unit converts to the device's), its render callback renders; an IO buffer of the device's part of the latency; a thread per stream starts, pauses and stops the unit | a listener on the default output device: a new one reopens every stream there (`device_changes()`); `device()` is its name ("Mac mini-Lautsprecher"); none: `Lost`, retried every second | none yet (`false`) |
+| iOS | the same unit as RemoteIO; the app's audio session in the category Ambient (it mixes with other apps' sound and follows the silent switch), active while a stream opens | the system routes the output itself; `device()` is the route's name ("Speaker") | none yet (`false`) |
 
 * **The browser** keeps an AudioContext suspended until the page had a user gesture: a stream
   opened before shows `State::Blocked`; the first pointer or key event resumes it (the host
@@ -5522,7 +5642,7 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
 * **Scripts**: headless runs play nothing; `expect sound KIND|none` checks what `ui.beep` /
   `ui.dialog_sound` asked for since the last check (section 12).
 * **Permissions**: an app with a `PERMISSIONS` manifest needs the line `audio.output` for any
-  sound ([PERMISSIONS.md](PERMISSIONS.md)). Without it `Stream::open`, `open_fill`, `play` and
+  sound ([PERMISSIONS.md](../../../docs/PERMISSIONS.md)). Without it `Stream::open`, `open_fill`, `play` and
   `play_file` give `AudioError::Denied`, `sound()` and `ui.beep` return `false` (a script sees
   `expect sound none`), `available()` is `false`, and stderr shows `PERMDENY audio.output` once.
   `ui.dialog_sound` stays silent without a question or a record, also under
@@ -5530,7 +5650,10 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
   Flatpak package (`tools/package.py`) reaches the sound server through
   `--socket=pulseaudio`, which also allows recording, and gets it only with `audio.output`;
   MSIX, the setup, .deb, .rpm, AppImage and Android need nothing for playing sound.
-* Not there yet: output without a sound server on Linux (raw ALSA), choosing an output device,
+* Not there yet: the system sounds on macOS and iOS (their alert sounds are AIFF files; `sound()`
+  gives `false` there), the audio session's interruptions on iOS beyond starting a unit again
+  that stopped calling back (after 1.5 s), output without a sound server on Linux (raw ALSA),
+  choosing an output device,
   the stream's name in Windows' volume mixer (it names the program), capture (microphone),
   video.
 
@@ -5538,7 +5661,11 @@ Tests: `apps/audiotest` -- the demo (tone generator, the chime as WAV and Ogg Vo
 system sounds, a dialog with its sound) and `--test play` (push and fill streams, pause / stop,
 volume, a device change, the mixer; Windows: WASAPI loopback must hear the tones at their
 frequency), `--test sounds`, `--test pulse` (Linux: the server lists the stream, corks it,
-reports its latency; WSLg's server), `tests/audio_web.mjs` (Chromium and Firefox: an
+reports its latency; WSLg's server), `--test silent` (the real device with zeros only and every
+volume 0, never heard, so it runs on machines with a speaker in the room: how often and how much
+the device pulls, timed, the end after which it asks no more, pause / start / stop, a device
+change, the mixer closing after 2 s and opening again; Windows, Linux, macOS and the iOS
+simulator), `tests/audio_web.mjs` (Chromium and Firefox: an
 AnalyserNode hears the tone through the ring and through posted buffers, `Blocked` until a
 click), `tests/android_audio.py` (an emulator: audioserver plays the app's AAudio track, the
 self-test passes). `plattest --test audio`: WAV formats and damaged files, the ring, the
@@ -5547,9 +5674,9 @@ resampler, Ogg Vorbis files against their sines, the PulseAudio wire format, the
 ## 34. App themes and the style at run time
 
 An app's own colours, corners, spacing, control heights and type do not need a style crate: an
-**app theme** ([`ui/theme_app.rs`](../lib/ui/theme_app.rs)) lays them over the active style,
+**app theme** ([`ui/theme_app.rs`](../../../lib/ui/theme_app.rs)) lays them over the active style,
 from a small INI file or built in code, and takes effect on the next frame. An app that links
-several styles switches between them at run time. [STYLES.md](STYLES.md) has the whole format
+several styles switches between them at run time. [STYLES.md](../../../docs/STYLES.md) has the whole format
 and how the styles read it.
 
 ```rust
@@ -5636,7 +5763,7 @@ style), `uitest --only themes` (the format, the errors with their lines, the tex
 ## 35. Windows inside an area, a taskbar and full screen
 
 An app that hosts programs of its own -- a small desktop inside a window, an IDE with editor
-windows -- gives them windows inside an area of its window ([`ui/desk.rs`](../lib/ui/desk.rs)):
+windows -- gives them windows inside an area of its window ([`ui/desk.rs`](../../../lib/ui/desk.rs)):
 a title bar with icon, title and buttons, moving, resizing at every edge and corner, maximising,
 minimising, the z-order, snapping, keys and screen readers. Like the docking area (§15) the
 library draws the windows and the app fills them; their state is the app's `DeskState`.
@@ -5751,7 +5878,7 @@ windows (Windows, X11, Wayland), `tests/fullscreen_web.mjs` the browser's Fullsc
 ## 36. Sensors and location: `plat::sensors`
 
 The device's motion sensors and its location, on Android and in the browser; on Windows and Linux
-every sensor is `Unavailable` (see [ROADMAP.md](ROADMAP.md) §1 for what a native version would
+every sensor is `Unavailable` (see [ROADMAP.md](../../../docs/ROADMAP.md) §1 for what a native version would
 use). A guard starts what a page needs and dropping it stops it; nothing runs without one, and
 the library stops everything while the app is in the background (`UIC_SUSPEND` 2, a hidden tab,
 Android's `onStop`) and starts it again when it is back. Nothing polls: a new reading wakes the UI
@@ -5796,12 +5923,12 @@ field in microtesla, the rotation a unit quaternion from the device's axes to ea
 
 | | Sensors | Location |
 | --- | --- | --- |
-| Android ([`android/GallerySensors.java`](../android/GallerySensors.java)) | `SensorManager` at about 30 Hz: accelerometer, gravity, gyroscope, magnetic field, rotation vector (else the game rotation vector, without north) | `LocationManager`: GPS and network providers, no Google Play services; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` in the app's manifest, asked at the first start; "approximate" gives the network provider only; a permission taken back shows as `Denied` when the app is back |
-| Browser ([`web/sensors.js`](../web/sensors.js)) | `devicemotion`, `deviceorientation` (absolute with `deviceorientationabsolute` or Safari's `webkitCompassHeading`), Safari's `requestPermission` from the click, or the next tap when it wants a gesture of its own; no magnetic field; what gave nothing after 1.5 s is `Unavailable` until an event says otherwise. The sign of iOS's acceleration is corrected (not run on an iPhone yet) | `navigator.geolocation.watchPosition`; the permission's change event (taken back: `Denied`, given again: it runs on); needs a secure context |
+| Android ([`android/GallerySensors.java`](../../../android/GallerySensors.java)) | `SensorManager` at about 30 Hz: accelerometer, gravity, gyroscope, magnetic field, rotation vector (else the game rotation vector, without north) | `LocationManager`: GPS and network providers, no Google Play services; `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` in the app's manifest, asked at the first start; "approximate" gives the network provider only; a permission taken back shows as `Denied` when the app is back |
+| Browser ([`web/sensors.js`](../../../web/sensors.js)) | `devicemotion`, `deviceorientation` (absolute with `deviceorientationabsolute` or Safari's `webkitCompassHeading`), Safari's `requestPermission` from the click, or the next tap when it wants a gesture of its own; no magnetic field; what gave nothing after 1.5 s is `Unavailable` until an event says otherwise. The sign of iOS's acceleration is corrected (not run on an iPhone yet) | `navigator.geolocation.watchPosition`; the permission's change event (taken back: `Denied`, given again: it runs on); needs a secure context |
 | Windows, Linux | `Unavailable` | `Unavailable` |
 
 `sensors` and `location` are rights of the manifest, with `ask` lines like the others
-([PERMISSIONS.md](PERMISSIONS.md)): without them `state` says `Denied`, stderr `PERMDENY sensors`,
+([PERMISSIONS.md](../../../docs/PERMISSIONS.md)): without them `state` says `Denied`, stderr `PERMDENY sensors`,
 and after an `ask` line's answer (`UIC_PERMISSION`) the app starts the guard again.
 
 Scripts feed readings (`sensor ...`, `location ...`, §12's table) so pages can be tested anywhere:
@@ -5816,7 +5943,7 @@ start is a new runtime). The finger is §37.
 
 ## 37. The finger
 
-One gesture recogniser for every host ([`lib/ui/touch.rs`](../lib/ui/touch.rs), no platform in it, the
+One gesture recogniser for every host ([`lib/ui/touch.rs`](../../../lib/ui/touch.rs), no platform in it, the
 fling's physics included): hosts only forward raw fingers, so a script on the virtual clock tests the
 same code on any platform. On Android every tool but a mouse is a finger, in the browser `pointerType`
 touch, on Windows `WM_POINTER` of `PT_TOUCH`, on Wayland `wl_touch`, on X11 the touch events of XInput 2.2
@@ -5970,7 +6097,7 @@ What to try on a real tablet: JFPainter's [`docs/TOUCH.md`](https://github.com/J
 ## 38. Phones and tablets
 
 `ui.form_factor()` says what the app runs on: `FF_DESKTOP`, `FF_TABLET` or `FF_PHONE`; `ui.mobile()` is a
-phone or a tablet ([`lib/ui/form.rs`](../lib/ui/form.rs)). The platform decides, never the window alone:
+phone or a tablet ([`lib/ui/form.rs`](../../../lib/ui/form.rs)). The platform decides, never the window alone:
 Windows, Linux, macOS and the browser are `FF_DESKTOP` however small a window is dragged, so a narrow
 desktop window keeps the desktop's behaviour. Android and iOS are `FF_TABLET`, and `FF_PHONE` where the
 main window's shorter side is below 600 DIP (Android's line, `sw600dp`; a turned phone stays a phone, a
@@ -6100,11 +6227,11 @@ Pads speak only to the app that has the focus, as the keyboard does: while none 
 active every pad reports nothing held. An app with a `PERMISSIONS` file needs the line `gamepad`
 (else `ui.gamepads` stays empty and stderr says `PERMDENY gamepad`; `ask gamepad` asks at the first
 call, watching starts in the frame after a yes); the pads of a test script need nothing
-([PERMISSIONS.md](PERMISSIONS.md)). Rumble is not built. A game
+([PERMISSIONS.md](../../../docs/PERMISSIONS.md)). Rumble is not built. A game
 without `ui` has the same at the platform's level: `plat::pad_watch(true)`, `plat::pads()` once a
 frame (it takes the edges) and the event `E_GAMEPAD`. `lib/game`'s input actions take pads as sources
 with a radial dead zone, looking at a turn rate with a curve, and pad play without the pointer lock
-([GAMECORE.md](GAMECORE.md)).
+([GAMECORE.md](../../../docs/GAMECORE.md)).
 
 Scripts play the lock in a headless run: `ui.pointer_lock(true)` locks at once, `motion DX DY` moves
 the locked pointer, `key esc` lets it go; `keydown CHORD code N` presses the key at usage N (this
@@ -6113,3 +6240,27 @@ platform's scan code for it); `pad connect N xbox NAME`, `pad press N a`, `pad a
 and the pads; its `README.md` has the check list for trying it by hand on each platform, and
 `plattest --test input` and `--test pad` check the tables, the decoding of the raw records and each
 platform's pad backend without real input.
+
+## 40. PDF, tables, drawings and other files
+
+These crates come with `jflib` like the rest, need no window and no GPU to read and write, and
+bound what a crafted file can cost. Each README has examples and lists what is supported.
+
+| Crate | What it does | README |
+| --- | --- | --- |
+| `jflib::pdf` | Vector PDFs page by page (`Document`, `Canvas`), reading, showing, filling in forms, changing and encrypting existing files | [pdf](../../../lib/pdf/README.md) |
+| `jflib::sheet_io` | Excel workbooks and CSV files, in and out as typed tables; formulas are not evaluated | [sheet_io](../../../lib/sheet_io/README.md) |
+| `jflib::dxf` | DXF drawings in ASCII, R12 to 2018; `render2d::dxf` puts one into a scene | [dxf](../../../lib/dxf/README.md) |
+| `jflib::diagram_core`, `diagram_io`, `diagram_view` | Diagrams of the Visio kind: the model with its formulas, the VSDX family in and out, the drawing | [diagram_core](../../../lib/diagram_core/README.md), [diagram_io](../../../lib/diagram_io/README.md), [diagram_view](../../../lib/diagram_view/README.md) |
+| `jflib::formats` | JSON, typed JSON records, a bounded part of XML, the text encodings of the web and of old files | [formats](../../../lib/formats/README.md) |
+
+```rust
+use jflib::{pdf, plat};
+
+let mut doc = pdf::Document::new();
+let page = doc.add_page(pdf::A4.0, pdf::A4.1); // points, 1/72 inch
+let font = doc.add_font(font_bytes, 0)?;       // a .ttf, .otf or a collection's face
+doc.canvas(page, pdf::Origin::TopLeft).text(font, 12.0, 50.0, 60.0, "Hello");
+let bytes = doc.write()?;
+plat::write_file("documents://hello.pdf", &bytes);
+```

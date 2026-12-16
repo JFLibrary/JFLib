@@ -1,0 +1,80 @@
+# Startdiagramm „Beispiel: Klassen“: Klassen als Listen, ihre Zeilen mit List = "…" (die Liste legt
+# sie untereinander und wächst), Beziehungen als Verbinder-Master zwischen den Klassen (From/To).
+starter: class
+name.de: Beispiel: Klassen
+name.en: Sample: classes
+name.es: Ejemplo: clases
+name.it: Esempio: classi
+name.fr: Exemple : classes
+description.de: Vier Klassen mit Attributen und Operationen, Vererbung, Realisierung, Komposition, zum Abwandeln.
+description.en: Four classes with attributes and operations, inheritance, realization, composition, to adapt.
+description.es: Cuatro clases con atributos y operaciones, herencia, realización, composición, para adaptar.
+description.it: Quattro classi con attributi e operazioni, ereditarietà, realizzazione, composizione, da adattare.
+description.fr: Quatre classes avec attributs et opérations, héritage, réalisation, composition, à adapter.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 148 mm; PinY = 195 mm; PinX.us = 5.5 in; PinY.us = 7.7 in
+        Width = 200 mm; Height = 12 mm; Width.us = 7.4 in; Height.us = 0.45 in
+        Text.de = "Klassendiagramm: Konten"; Text.en = "Class diagram: accounts"; Text.es = "Diagrama de clases: cuentas"
+        Text.it = "Diagramma delle classi: conti"; Text.fr = "Diagramme de classes : comptes"
+konto:  Stencil = "uml_class"; Master = "Class"
+        PinX = 70 mm; PinY = 150 mm; PinX.us = 2.6 in; PinY.us = 5.9 in
+        Text.de = "Konto"; Text.en = "Account"; Text.es = "Cuenta"
+        Text.it = "Conto"; Text.fr = "Compte"
+k1:     Stencil = "uml_class"; Master = "Member"; List = "konto"
+        Text.de = "- nummer : String"; Text.en = "- number : String"; Text.es = "- numero : String"
+        Text.it = "- numero : String"; Text.fr = "- numero : String"
+k2:     Stencil = "uml_class"; Master = "Member"; List = "konto"
+        Text.de = "- saldo : Betrag"; Text.en = "- balance : Amount"; Text.es = "- saldo : Importe"
+        Text.it = "- saldo : Importo"; Text.fr = "- solde : Montant"
+k3:     Stencil = "uml_class"; Master = "Separator"; List = "konto"
+k4:     Stencil = "uml_class"; Master = "Member"; List = "konto"
+        Text.de = "+ einzahlen(b : Betrag)"; Text.en = "+ deposit(a : Amount)"; Text.es = "+ ingresar(i : Importe)"
+        Text.it = "+ versare(i : Importo)"; Text.fr = "+ deposer(m : Montant)"
+k5:     Stencil = "uml_class"; Master = "Member"; List = "konto"
+        Text.de = "+ abheben(b : Betrag)"; Text.en = "+ withdraw(a : Amount)"; Text.es = "+ retirar(i : Importe)"
+        Text.it = "+ prelevare(i : Importo)"; Text.fr = "+ retirer(m : Montant)"
+giro:   Stencil = "uml_class"; Master = "Class"
+        PinX = 70 mm; PinY = 70 mm; PinX.us = 2.6 in; PinY.us = 2.75 in
+        Text.de = "Girokonto"; Text.en = "CheckingAccount"; Text.es = "CuentaCorriente"
+        Text.it = "ContoCorrente"; Text.fr = "CompteCourant"
+g1:     Stencil = "uml_class"; Master = "Member"; List = "giro"
+        Text.de = "- dispo : Betrag"; Text.en = "- overdraft : Amount"; Text.es = "- descubierto : Importe"
+        Text.it = "- fido : Importo"; Text.fr = "- decouvert : Montant"
+g2:     Stencil = "uml_class"; Master = "Separator"; List = "giro"
+g3:     Stencil = "uml_class"; Master = "Member"; List = "giro"
+        Text.de = "+ ueberweisen(an : Konto)"; Text.en = "+ transfer(to : Account)"; Text.es = "+ transferir(a : Cuenta)"
+        Text.it = "+ bonificare(a : Conto)"; Text.fr = "+ virer(a : Compte)"
+buchbar:Stencil = "uml_class"; Master = "Interface"
+        PinX = 200 mm; PinY = 150 mm; PinX.us = 7.4 in; PinY.us = 5.9 in
+        Text.de = "«interface»\nBuchbar"; Text.en = "«interface»\nPostable"; Text.es = "«interface»\nContabilizable"
+        Text.it = "«interface»\nRegistrabile"; Text.fr = "«interface»\nComptabilisable"
+b1:     Stencil = "uml_class"; Master = "Member"; List = "buchbar"
+        Text.de = "+ buchen(b : Buchung)"; Text.en = "+ post(e : Entry)"; Text.es = "+ asentar(a : Asiento)"
+        Text.it = "+ registrare(r : Registrazione)"; Text.fr = "+ comptabiliser(e : Ecriture)"
+kunde:  Stencil = "uml_class"; Master = "Class"
+        PinX = 200 mm; PinY = 70 mm; PinX.us = 7.4 in; PinY.us = 2.75 in
+        Text.de = "Kunde"; Text.en = "Customer"; Text.es = "Cliente"
+        Text.it = "Cliente"; Text.fr = "Client"
+c1:     Stencil = "uml_class"; Master = "Member"; List = "kunde"
+        Text.de = "- name : String"; Text.en = "- name : String"; Text.es = "- nombre : String"
+        Text.it = "- nome : String"; Text.fr = "- nom : String"
+c2:     Stencil = "uml_class"; Master = "Separator"; List = "kunde"
+c3:     Stencil = "uml_class"; Master = "Member"; List = "kunde"
+        Text.de = "+ konten() : Liste"; Text.en = "+ accounts() : List"; Text.es = "+ cuentas() : Lista"
+        Text.it = "+ conti() : Lista"; Text.fr = "+ comptes() : Liste"
+r1:     Stencil = "uml_class"; Master = "Inheritance"; From = "giro"; To = "konto"
+r2:     Stencil = "uml_class"; Master = "Interface Realization"; From = "konto"; To = "buchbar"
+r3:     Stencil = "uml_class"; Master = "Composition"; From = "kunde"; To = "giro"
+        Text.de = "besitzt"; Text.en = "owns"; Text.es = "posee"
+        Text.it = "possiede"; Text.fr = "possède"
+r4:     Stencil = "uml_class"; Master = "Dependency"; From = "kunde"; To = "buchbar"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 245 mm; PinY = 30 mm; Width = 90 mm; Height = 32 mm
+        PinX.us = 9.05 in; PinY.us = 1.2 in; Width.us = 3.4 in; Height.us = 1.3 in
+        Text.de = "Tipp: Weitere Zeilen über die Einfügemarken links an einer Klasse; die Art einer Beziehung wechselt im Kontextmenü. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: Add rows with the insert marks on the left edge of a class; change the kind of a relationship in its context menu. You can delete this note."
+        Text.es = "Consejo: añada filas con las marcas de inserción del borde izquierdo de una clase; el tipo de una relación se cambia en su menú contextual. Puede eliminar esta nota."
+        Text.it = "Suggerimento: aggiungere righe con i segni d'inserimento sul bordo sinistro di una classe; il tipo di una relazione si cambia nel menu contestuale. È possibile eliminare questa nota."
+        Text.fr = "Conseil : ajoutez des lignes avec les repères d'insertion du bord gauche d'une classe ; le type d'une relation se change dans son menu contextuel. Vous pouvez supprimer cette note."

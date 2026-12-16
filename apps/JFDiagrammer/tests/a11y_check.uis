@@ -1,0 +1,87 @@
+#!args apps/JFDiagrammer/tests/jd20-a11y.vsdx --no-system-fonts
+# JFDiagrammer, JD20 (RU-03, ZF-18): Überprüfen › Barrierefreiheit › Barrierefreiheit überprüfen
+# -- jd20-a11y.vsdx (diagramiotest --write-a11y-fixture): Seite-1 with Server, Kasten (no text,
+# no alternative text), Dunkel (black on dark blue) and a shape with the alternative text WLAN;
+# Netzplan with A and B (both visNavOrder 1000) and C (none).  The pane Barrierefreiheit lists
+# Fehler, Warnungen and Tipps; a click shows the shape or page; each quick fix is one undo step
+# and the list follows the drawing (undo brings a finding back); the canvas names a shape by its
+# alternative text, its description is the record's description (screen readers)
+wait 100
+expect listitem:"WLAN" exists
+a11y expect listitem:"WLAN" desc "WLAN-Symbol."
+click tab:"Überprüfen"
+click button:"Barrierefreiheit überprüfen"
+expect button:"Barrierefreiheit überprüfen" checked
+expect text:"Prüfergebnisse" exists
+expect text:"Fehler (1)" exists
+expect listitem:"Fehlender Alternativtext: Kasten (Seite-1)" exists
+expect text:"Warnungen (1)" exists
+expect listitem:"Schwer lesbarer Textkontrast: Dunkel (Seite-1)" exists
+expect text:"Tipps (3)" exists
+expect listitem:"Standardname der Seite: Seite-1" exists
+expect listitem:"Unvollständige Lesereihenfolge: Netzplan" exists
+expect listitem:"Doppelte Lesereihenfolge: Netzplan" exists
+shot build/JFDiagrammer-a11y-pane.png
+# a click on a finding selects its shape; the fix: Alternativtext hinzufügen
+click listitem:"Fehlender Alternativtext: Kasten (Seite-1)"
+expect listitem:"Kasten" selected
+expect text:"Warum korrigieren?" exists
+click button:"Alternativtext hinzufügen..."
+expect dialog:"Alternativtext" exists
+type "Lager"
+click #42242
+type "Kasten für Ersatzteile."
+click button:"OK"
+expect dialog:"Alternativtext" missing
+expect listitem:"Fehlender Alternativtext: Kasten (Seite-1)" missing
+expect text:"Fehler (1)" missing
+expect listitem:"Lager" exists
+a11y expect listitem:"Lager" desc "Kasten für Ersatzteile."
+# the list follows the drawing: undo brings the finding back, redo takes it again
+key ctrl+z
+expect listitem:"Fehlender Alternativtext: Kasten (Seite-1)" exists
+key ctrl+y
+expect listitem:"Fehlender Alternativtext: Kasten (Seite-1)" missing
+# low contrast: Textfarbe anpassen (white on the dark blue)
+click listitem:"Schwer lesbarer Textkontrast: Dunkel (Seite-1)"
+expect listitem:"Dunkel" selected
+click button:"Textfarbe anpassen"
+expect listitem:"Schwer lesbarer Textkontrast: Dunkel (Seite-1)" missing
+expect text:"Warnungen (1)" missing
+# the reading order of Netzplan: its page shows, Lesereihenfolge festlegen numbers it
+click listitem:"Doppelte Lesereihenfolge: Netzplan"
+expect tab:"Netzplan" selected
+click button:"Lesereihenfolge festlegen"
+expect listitem:"Doppelte Lesereihenfolge: Netzplan" missing
+expect listitem:"Unvollständige Lesereihenfolge: Netzplan" missing
+# Tab goes through the shapes in reading order
+click 900,650
+key tab
+expect listitem:"A" selected
+key tab
+expect listitem:"B" selected
+key tab
+expect listitem:"C" selected
+# a default page name: Seite umbenennen
+click listitem:"Standardname der Seite: Seite-1"
+expect tab:"Seite-1" selected
+click button:"Seite umbenennen..."
+expect dialog:"Seite umbenennen" exists
+key ctrl+a
+type "Erdgeschoss"
+click button:"OK"
+expect tab:"Erdgeschoss" selected
+expect text:"Keine Probleme gefunden" exists
+# the button takes the pane away again
+click button:"Barrierefreiheit überprüfen"
+expect button:"Barrierefreiheit überprüfen" unchecked
+expect text:"Prüfergebnisse" missing
+# the shape's menu: Alternativtext bearbeiten for the selected shape
+rclick listitem:"Server"
+click menuitem:"Alternativtext bearbeiten..."
+expect dialog:"Alternativtext" exists
+type "Hauptserver"
+click button:"OK"
+expect listitem:"Hauptserver" exists
+key ctrl+z
+expect listitem:"Server" exists

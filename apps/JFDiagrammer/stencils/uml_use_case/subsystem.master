@@ -1,0 +1,79 @@
+# Teilsystem (Systemgrenze): ein Rahmen ohne Fläche mit dem Namen oben, ein Container; nimmt
+# Anwendungsfälle auf und wächst mit (msvSDContainerResize 1).
+master: Subsystem
+name.de: Teilsystem
+name.en: Subsystem
+name.es: Subsistema
+name.it: Sottosistema
+name.fr: Sous-système
+prompt.de: Systemgrenze: legen Sie Anwendungsfälle hinein, sie wächst mit. Der Name steht oben.
+prompt.en: System boundary: drop use cases into it and it grows with them. The name is at the top.
+prompt.es: Límite del sistema: coloque casos de uso dentro y crece con ellos. El nombre está arriba.
+prompt.it: Confine del sistema: rilascia i casi d'uso al suo interno e cresce con essi. Il nome è in alto.
+prompt.fr: Limite du système : déposez-y des cas d'utilisation, elle s'agrandit avec eux. Le nom est en haut.
+keywords.de: Teilsystem, Systemgrenze, System, Container, Rahmen, UML
+keywords.en: subsystem, system boundary, system, container, frame, UML
+keywords.es: subsistema, límite del sistema, sistema, contenedor, marco, UML
+keywords.it: sottosistema, confine del sistema, sistema, contenitore, cornice, UML
+keywords.fr: sous-système, limite du système, système, conteneur, cadre, UML
+text.de: Teilsystem
+text.en: Subsystem
+text.es: Subsistema
+text.it: Sottosistema
+text.fr: Sous-système
+style: Connector
+
+[Shape]
+Width = 80 mm
+Width.us = 3 in
+Height = 100 mm
+Height.us = 4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = Width
+TxtHeight = User.JFD_HeadingSize
+TxtPinX = Width*0.5
+TxtPinY = Height-User.JFD_HeadingSize*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "UML;Subsystem"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = GUARD(MAX(10 mm,TEXTHEIGHT(TheText,Width)))
+                                  Value.us = GUARD(MAX(0.4 in,TEXTHEIGHT(TheText,Width)))
+
+# nur der Rahmen: die Systemgrenze (UML 2.5) hat keine Fläche; ein reines Linien-Shape (style
+# Connector, QuickStyleType 3), sonst verschwände es in Designs ohne Shape-Linien
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 1

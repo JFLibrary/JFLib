@@ -1,4 +1,4 @@
-# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, SerenityOS's images
+# External test suites -- Wycheproof, ACVP, x509-limbo, tlsfuzzer, TLS-Anvil, Pebble, Brotli's test data, http-state, DNS against dig and Unbound, DNSSEC and DANE against delv and OpenSSL, mDNS against Avahi, SSH against OpenSSH and ssh-audit, HTTP/2 against curl, Node, Python's hpack and h2spec, QUIC and HTTP/3 against aioquic, OpenSSL and pylsqpack, WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite, SerenityOS's images
 
 Four adversarial suites that found bugs in OpenSSL, Go, Java, BouncyCastle, GnuTLS, NSS and
 others, and NIST's conformance vectors (ACVP, which FIPS validations are tested with), run
@@ -20,6 +20,13 @@ python tools/tlsanvil_check.py --server   # ... netio's TLS 1.3 server (RSA cert
 python tools/pebble_check.py          # Pebble v2.10.1 (Let's Encrypt's ACME test server; 7 MB): netio::acme
 python tools/brotli_check.py --vectors   # google/brotli @ 717514a67b3f: tests/testdata without bb.binast, 3.4 MB
 python tools/cookie_check.py          # abarth/http-state @ 155e45c6168e: 222 cookie tests (28 KB) through netio's client
+python tools/dns_check.py             # netio::dns against dig: systemd-resolved, public DoT/DoH, a local Unbound
+python tools/dnssec_check.py          # DNSSEC against delv (zones of the internet; zones signed by BIND and ldns, also against Unbound), DANE against openssl s_client
+python tools/mdns_check.py            # netio::mdns against Avahi (getent through nss-mdns; avahi-browse, avahi-publish)
+python tools/ssh_check.py             # netio::ssh's client against OpenSSH's sshd, OpenSSH's ssh against netpkt::ssh's core, ssh-audit 3.9 (PyPI, 0.3 MB)
+python tools/h2_check.py              # netio's HTTP/2 against curl, Node's http2 (both ways), Python's hpack (PyPI, 0.1 MB), h2spec (Docker, 32 MB)
+python tools/quic_check.py            # netio's QUIC and HTTP/3 against aioquic 1.9.2 (both ways; PyPI with pylsqpack 1.1.3, pinned, into build/py-aioquic-VERSIONS-PLATFORM-PYTHON: delete that folder for a fresh install; 14 MB), OpenSSL 3.5's s_client -quic (without it, or built without -trace, left out and named as known: --only openssl asks for it), pylsqpack (QPACK both ways)
+python tools/ws_check.py --autobahn   # netio::ws (permessage-deflate on) against Node's ws, Python's websockets, the Autobahn|Testsuite 25.10.1 (Docker, 390 MB)
 python tools/jp2_check.py             # SerenityOS @ 835d22663feb: its JPEG 2000 test images (49 files, 1.4 MB): lib/img_jp2
 python tools/jbig2_check.py           # SerenityOS @ 835d22663feb: its JBIG2 test files (111 + 5 images, 2.4 MB): lib/img_jbig2
 ```
@@ -33,7 +40,7 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 
 | Suite | Cases | Pass | Fail | Skipped | Time |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Wycheproof | 18 813 | 18 532 | 0 | 281 | 15 s |
+| Wycheproof (2026-11-29: Ed448) | 18 900 | 18 619 | 0 | 281 | 15 s |
 | ACVP | 13 199 | 3 608 | 0 | 9 591 | 2 s |
 | x509-limbo | 9 807 | 9 721 | 27 (+14 optional) | 45 | 10 s |
 | tlsfuzzer | 57 scripts | 43 scripts (2 903 probes, 530 failing as expected) | 0 | 14 scripts | 63 s |
@@ -42,6 +49,14 @@ tlsfuzzer and TLS-Anvil talk to `coretest` over TCP (sections below).
 | Pebble (ACME) | 29 checks | 29 | 0 | 0 | 40 s |
 | Brotli's test data (2026-11-27) | 45 streams, 23 originals | 68 | 0 | 0 | 26 s |
 | http-state cookies (2026-11-28) | 222 | 217 | 0 (5 known) | 0 | 9 s |
+| DNS against dig and Unbound (2026-11-29) | 70 | 70 | 0 | 0 | 7 s |
+| DNSSEC and DANE against delv and OpenSSL (2026-11-29) | 42 of the internet, 864 of 108 signed zones | 867 | 0 | 39 known | 3 min |
+| mDNS against Avahi (2026-12-03) | 16 | 16 | 0 | 0 | 40 s |
+| SSH against OpenSSH 10.2 and ssh-audit (2026-12-03) | 181 | 181 | 0 | 0 | 5 min |
+| HTTP/2 against curl 8.18, Node 22, Python's hpack and h2spec (2026-12-05) | 25, h2spec 146 + 146 | 25, h2spec 146 + 145 | 0 | 1 known | 40 s |
+| QUIC and HTTP/3 against aioquic 1.9.2, OpenSSL 3.5 and pylsqpack (2026-12-05) | 35 (QPACK: 1 600 lists) | 35 | 0 | 0 | 2 min |
+| WebSocket against Node's ws and Python's websockets (2026-12-03) | 34 pairs of settings, 68 checks | 68 | 0 | 0 | 3 s |
+| Autobahn\|Testsuite (2026-12-03): netio's server, netio's client | 517 + 517 | 510 + 510 (4 + 4 non-strict, 3 + 3 informational) | 0 | 0 | 13 + 8 min |
 
 Not one primitive in `lib/crypto` failed. The 15 Wycheproof failures of the first run were all
 in netio's DER decoding of ECDSA signatures and are fixed (below). The limbo failures that changed what netio accepts (17 in
@@ -59,6 +74,7 @@ Each case goes through the API JFLib's programs call:
 | --- | --- |
 | X25519 (incl. low-order points) | `x25519::shared` |
 | Ed25519 (strict) | `x509::Cert::verify` -> `ed25519::verify` |
+| Ed448 (strict; 87 cases) | `ed448::verify` (X.509 has no Ed448 keys) |
 | ECDSA P-256 / P-384, DER (SHA-2 and SHA-3) | `x509::Cert::verify` (netio decodes Ecdsa-Sig-Value) -> `ecdsa::verify`; and `ecdsa::p1363_from_der` -> `verify_p1363`, which must give the same answer |
 | ECDSA P-256 / P-384, P1363 | `ecdsa::verify_p1363` (a signature of another length is refused there) |
 | ECDH P-256 / P-384 (raw points) | `p256::shared` / `p384::shared` |
@@ -508,6 +524,328 @@ API. A second Pebble that requires an external account binding checks EAB.
 The client's checks of what a CA sends back (a chain for another key or without a name, a token
 outside base64url, an http URL, rate limits, a CA that never decides) cannot be made with Pebble,
 which behaves; coretest's ACME server (`apps/coretest/src/acmesrv.rs`, suite `acme`) makes them.
+
+## DNS against dig, systemd-resolved, public resolvers and Unbound
+
+`python tools/dns_check.py` asks the same names and types through netio's resolver
+(`coretest --dns-tool NAME TYPE [--server ADDR] [--tls ADDR NAME] [--https URL] [--ca PEM]`) and
+through dig (BIND 9.20), and compares the records as sets: TTLs and order aside, names in lower case
+without the final dot, the quotes of SVCB values left out. A difference is asked again once (a
+CDN's answers change between two queries).
+
+| Part | Against | Cases |
+| --- | --- | --- |
+| this computer's resolver | systemd-resolved at 127.0.0.53, dig over UDP to it | A, AAAA, MX, SRV, CAA, HTTPS, TLSA, NS, SOA, DS, DNSKEY (the root's too), TXT, a CNAME chain, NXDOMAIN, NODATA (17) |
+| DNS over TLS | Cloudflare (1.1.1.1), Google (8.8.8.8), Quad9 (9.9.9.9), dig over UDP to the same provider | A, MX, HTTPS, DNSKEY, NXDOMAIN, each (15) |
+| DNS over HTTPS | Cloudflare and Google over HTTP/1.1 | the same (10) |
+| a local Unbound 1.24 | plain and DNS over TLS (a test CA of openssl, the certificate checked for its name), dig over UDP to it | its local zone jf.test: MX, TXT with quotes, SRV, CAA, HTTPS in service and alias mode, TLSA, SSHFP, A, AAAA, NXDOMAIN, NODATA, each over both; refused: the certificate for another name, the system's CAs (28) |
+
+Every case gave the same records and the same RCODE. What the runs found:
+
+- **Quad9's DNS over HTTPS speaks HTTP/2 only:** it answers HTTP/1.1 with 505. Unbound's DoH is
+  HTTP/2 only too (nghttp2). At the time of this run netio's client spoke HTTP/1.1 alone; since
+  phase 3 of the security plan its DNS over HTTPS offers h2 first, so these servers answer it (see
+  HTTP/2 below). A server's answer that does not count is a failure of the server (`Other`), not a
+  timeout.
+- **Unbound under AppArmor:** Ubuntu's profile of `/usr/sbin/unbound` reads only `/etc/unbound`
+  and `/var/lib/unbound`. The tool writes its configuration, key and certificates to
+  `/tmp/jf-unbound-*`, which one line in the profile's local part allows:
+
+  ```
+  echo 'owner /tmp/jf-unbound-*/** r,' | sudo tee -a /etc/apparmor.d/local/usr.sbin.unbound
+  sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.unbound
+  ```
+
+  The Unbound service itself need not run (`systemctl disable --now unbound` after installing it,
+  so it does not take port 53 beside systemd-resolved); the tool starts its own on ports 55353
+  and 55853 and ends it.
+- **Ending that Unbound without a signal:** the profile takes signals from the label
+  `unconfined` alone (`abstractions/base`). A process under an application's profile with
+  `flags=(unconfined)`, such as an IDE's terminal, carries that profile's label, and its SIGTERM
+  is refused (EPERM). The tool therefore gives Unbound a remote control on 127.0.0.1:55953
+  without certificates and ends it with `unbound-control stop`; a signal is the fallback. Before
+  it starts, it checks that none of the three ports is taken, so that it does not test an
+  Unbound left from an earlier run.
+
+## DNSSEC and DANE against delv and OpenSSL
+
+`python tools/dnssec_check.py` asks names of the internet through netio's validating resolver
+(`coretest --dns-tool NAME TYPE --server 127.0.0.53 --dnssec`: the root zone's KSK-2017 and
+KSK-2024 as anchors) and through delv (BIND 9.20) over the same systemd-resolved, which passes the
+signatures through to queries with DO and CD, and compares the verdicts: secure, insecure,
+NXDOMAIN, NODATA secure or insecure, bogus. For DANE it connects with `coretest --dane-tool HOST`
+(`netio::dane::trust`, then a TLS handshake) and with `openssl s_client -dane_tlsa_domain`, given
+the TLSA records dig finds when delv calls them secure.
+
+| Part | Cases |
+| --- | --- |
+| secure | ietf.org A (ECDSA), isc.org AAAA, the root's DNSKEY (RSA), example.com A, cloudflare.com HTTPS, mail.ietf.org's TLSA, nlnetlabs.nl A, org DS, extended-dns-errors.com's valid, ed25519, ed448, rsasha512 and nsec3-iter-1 (13) |
+| insecure | github.com A, www.github.com A (a CNAME), amazon.com A; www.freebsd.org AAAA: its CNAME secure, the target below an unsigned delegation (4) |
+| negative | NXDOMAIN in NSEC3 and NSEC zones, NODATA secure and insecure (5); ietf.org's compact answer: 1 known |
+| bogus | dnssec-failed.org; extended-dns-errors.com's signatures expired or not yet valid, no ZSK or KSK, a DS of another tag, a wrong ZSK or KSK (9) |
+| RSA/SHA-1 | rsasha1 and ds-bad-key-algo with `--sha1`: as delv (2); by default insecure (RFC 9905), delv secure and bogus: 2 known |
+| DANE (port 443) | nlnetlabs.nl, torproject.org, www.torproject.org, www.freebsd.org, www.huque.com: DANE-EE matched by both; github.com without TLSA: PKIX by both (6); huque.com's DANE test hosts give no TLS: not counted |
+
+39 the same, 3 known differences, all on purpose:
+
+- **RFC 9905:** netio treats RSA/SHA-1 (algorithms 5 and 7) as unsupported unless
+  `Dnssec::sha1` turns them on, so a zone signed only with them is insecure (rsasha1), and a DS
+  of algorithm 7 that names no key leaves the zone insecure instead of bogus (ds-bad-key-algo).
+  delv still validates them. With `--sha1` both agree.
+- **RFC 9824:** ietf.org answers a name that does not exist with NOERROR and an NSEC whose types
+  are RRSIG, NSEC and NXNAME (a compact answer); netio reports it as NXDOMAIN, delv shows the
+  NOERROR the server sent.
+
+Found while building it: systemd-resolved cuts an answer that does not fit the 1232 bytes the query
+offers in the middle of a record and sets TC. netio's resolver took the message, which does not
+parse, for one that does not fit the query and waited until its timeout; it now reads the header
+and the question of such a message and asks again over TCP (a DNSKEY RRset with its signatures is
+often that large).
+
+The validator's own tests (coretest groups `dnssec` and `dnsval`) check what the internet cannot
+show on demand: RFC 8080's Ed25519 and Ed448 examples -- whose RRSIGs are wrong in the RFC; JFLib
+makes the signatures of its verified Errata ID 4935 byte for byte --, RFC 6605's ECDSA, RFC 5702's
+RSA/SHA-512, RFC 5155's NSEC3 hashes and proofs, and zones signed in the test with each case of
+secure, insecure and bogus.
+
+### Zones signed by BIND and by ldns
+
+The same script signs one zone 108 ways and serves the copies from Unbound 1.24's auth-zone on
+loopback (port 55354). netio validates each answer with the zone's DS as its anchor and is
+compared with delv (same anchor) and with a second, validating Unbound (port 55355, the zones' DS
+as trust anchors). It needs `bind9-dnsutils` (delv), `bind9-utils` (dnssec-signzone),
+`ldnsutils` (ldns-signzone) and `unbound`; `--no-internet` runs this part alone.
+
+| Part | Cases |
+| --- | --- |
+| signers | `dnssec-signzone` (BIND 9.20), `ldns-signzone` (ldns 1.8.4) |
+| algorithms | RSA/SHA-256, RSA/SHA-512 (2048 bits with ldns), ECDSA P-256 and P-384, Ed25519, Ed448 |
+| denial | NSEC; NSEC3 (no salt, 0 iterations); NSEC3 with opt-out |
+| names (10 per zone) | A and TXT, a CNAME, a wildcard's A and its NODATA, an empty non-terminal, NODATA, NXDOMAIN, the apex's DNSKEY and SOA |
+| broken copies | signatures that expired 10 days ago; one base64 letter of host's A signature changed |
+
+828 the same, 36 known differences, all on purpose:
+
+- **A wildcard's NSEC (24):** in an NSEC zone, Unbound's auth-zone answers a name below the
+  wildcard with the wildcard's NSEC expanded to that name (`x.wild NSEC`, signed as `*.wild`).
+  RFC 4592 4.7 says such a synthesized NSEC is never used for a negative response. netio and
+  delv refuse it (bogus). Unbound's validator turns it back into `*.wild`'s own NSEC and uses it
+  (secure).
+- **A wildcard's NODATA with opt-out (12):** the NSEC3 that covers the next closer name has
+  opt-out set, so an unsigned delegation could be there; RFC 5155 8.7 does not say what then.
+  netio and Unbound call the answer insecure, delv secure.
+
+Found with it:
+
+- **A security bug in netio:** netio took such an expanded NSEC as the name's own. Signed as it
+  is, it would have proven NODATA for any name below the wildcard, so an attacker on the path
+  could deny the types of a name that has them (`dnsval` checks it now: a name with an MX denied
+  with the wildcard's NSEC). Now it proves nothing.
+- **Unbound answers `test.` itself:** the auth-zones need `local-zone: "test." nodefault`, since
+  `test.` is one of RFC 6761's names.
+- **A pipe nobody reads:** Unbound stops in a write to a full one, then gives no answers and
+  takes no `unbound-control stop`. The script reads its log as it comes.
+
+## mDNS against Avahi
+
+`python tools/mdns_check.py` runs `coretest --mdns-tool` (netio::mdns: one-shot queries, a
+Responder of its own) beside the system's Avahi on the same computer and link, and checks what
+Avahi makes of it:
+
+| Part | Cases |
+| --- | --- |
+| host | coretest resolves this computer's name under .local as `getent ahostsv4` (nss-mdns through Avahi) does |
+| responder | coretest's Responder (a host name and a service of its own): `getent` resolves its name to this computer through Avahi; [avahi-utils] `avahi-browse -r` finds the service with its port, TXT and host |
+| goodbye | once the Responder stops, Avahi no longer resolves its name |
+| services, browse | [avahi-utils] the service types and, per type, the instances `avahi-browse` finds |
+| conflict | [avahi-utils] a service name `avahi-publish` holds: coretest's Responder takes "NAME (2)" |
+
+Result here (2026-12-02, Avahi 0.8, Ubuntu, a network with a Mac, an iPhone and a Google Cast
+device): 16 of 16 the same. Avahi answers from its cache as well: an instance of a host that
+answers neither dig's legacy query nor ping (an iPhone or a Mac asleep) counts as known when
+coretest does not find it; in the last runs there was none.  Again on 2026-12-03, once mDNS read
+the interface each datagram came in by (`UdpSocket::recv_from_on`): 16 of 16 and 15 of 15 the
+same in two runs (the number follows the service types on the network), with three instances of
+hosts asleep counted as known in the first.
+
+Found with it:
+
+- **Apple compresses NSEC.** Apple's mDNSResponder writes the next name of the NSEC records it
+  adds to every answer as a compression pointer, which RFC 6762 18.14 allows for mDNS. netpkt
+  read NSEC names only in full (RFC 3597 4) and refused those answers as a whole: no service of
+  a Mac was found. netpkt now reads a compressed NSEC name; DNSSEC is not affected (it takes
+  NSEC's data as the bytes it was signed as, so a compressed one still fails its signature).
+- **iOS leaves legacy queries unanswered.** An iPhone answered no query from a port other than
+  5353 (dig's either) in these runs, although RFC 6762 6.7 asks a responder to answer a legacy
+  query by unicast to its port, whenever it last multicast the record (the rule of the last
+  multicast, 5.4, is QU's: a QU question gets a unicast answer when the record went by
+  multicast within a quarter of its TTL, else a multicast one). The one-shot queries now go from port 5353 too (shared, the group
+  joined: the answers come by multicast) besides the port of their own.
+- **avahi-browse names types by its database** ("SSH-Fernzugriff" for _ssh._tcp) unless `-k`.
+
+Found while building it: a Responder's answer to a shared question waits 20-120 ms (RFC 6762 6);
+one that was waiting when its service was withdrawn went out after the goodbye and announced the
+service again for 75 minutes. A waiting answer now carries only what is still the Responder's.
+coretest's `mdns` group checks that on the simulated link (the service withdrawn between the
+question and its delayed answer); on the real link it checks that a Browser that found the
+service sees it go after the goodbye (Lost), which shows the goodbye taken, not a waiting answer
+held back.
+
+## SSH against OpenSSH and ssh-audit
+
+`python tools/ssh_check.py` tests both sides of SSH against OpenSSH (here 10.2p1) without
+installing anything or changing a setting: `sshd` runs as the user on a free port of 127.0.0.1
+with its own configuration and host keys in a temporary folder.
+
+| Part | Cases |
+| --- | --- |
+| client | netio::ssh's client (`coretest --ssh-client`) against `sshd`: each key exchange (mlkem768x25519-sha256, curve25519-sha256 and its @libssh.org name) with each cipher (chacha20-poly1305, aes256-gcm, aes128-gcm, aes256-ctr, aes128-ctr) and host key algorithm (ssh-ed25519, ecdsa-sha2-nistp256 / 384, rsa-sha2-512 / 256), 75 runs; each MAC (hmac-sha2-256 / 512 and their -etm forms) with AES-CTR; the host keys checked against a known_hosts file that `ssh-keygen -H` hashed; logins with user keys of ssh-keygen of every type, two encrypted with a passphrase (bcrypt); each run: exec with output, 1 MiB of stdin, exit code and stderr, a terminal (TERM, `stty size`, a pts), a login shell, a signal, direct-tcpip to an echo server, a new key exchange; a wrong passphrase refused |
+| server | OpenSSH's `ssh` against netpkt::ssh's core (`coretest --ssh-core-serve`, host keys of every type): the same 75 combinations and the MACs, each a SHA-256 of 200 kB of stdin; user keys of every type (an RSA key signs with rsa-sha2-512, which the core names in server-sig-algs); `ssh -vvv` sees the fingerprint the library shows, uses the strict key exchange, no post-quantum warning |
+| audit | ssh-audit (`pip install --target build/ssh-audit`) against the core server: no algorithm it fails but the NIST curves |
+
+Result (2026-12-03): 181 of 181 the same. ssh-audit fails ecdsa-sha2-nistp256 and -nistp384 on
+principle ("suspected as being backdoored"; OpenSSH ships them, and the test server offers them
+because it has a key of every type) and warns about curve25519 without a post-quantum part, the
+2048-bit RSA test key, and hmac-sha2-256 / 512 in encrypt-and-MAC mode (kept for older peers; the
+-etm forms come first). Its notes about the DHEat flood and Terrapin with unpatched peers are the
+embedding server's to answer (connection limits; the core offers the strict key exchange).
+
+Found with it and on the way:
+
+- **Encrypt-and-MAC only.** ssh-audit's first run warned that the core had nothing but
+  hmac-sha2-256 over the plaintext. The core now speaks hmac-sha2-256-etm@openssh.com and
+  hmac-sha2-512-etm@openssh.com (the MAC over the ciphertext, checked before anything is
+  decrypted) and prefers them.
+- **The window opened as data came.** The core sent a window adjust as soon as data arrived,
+  whatever the program had read, so a server could fill a slow reader's memory. With
+  `Config::auto_window` false (netio's setting) the window opens only as the embedder takes the
+  data (`Core::consumed`).
+- **Exit status after the end.** OpenSSH sends a channel's EOF before its exit-status (or
+  exit-signal); a program that asks for the status at the end of the output finds none yet.
+  `Channel::wait_exit` waits for it.
+- **netio's own transport.** netio::ssh was a second SSH implementation beside netpkt's core,
+  with Ed25519 and curve25519 only. It now runs on the core, so there is one protocol to harden,
+  fuzz (ssh_server, ssh_client, ssh_files) and check.
+
+## HTTP/2 against curl, Node, Python's hpack and h2spec
+
+`python tools/h2_check.py` runs netio's HTTP/2 (netpkt::h2 and netpkt::hpack under netio's client
+and server) against other implementations, without installing anything on the system: the
+servers are `coretest --h2-serve` on free ports of 127.0.0.1, plain and with TLS (a test CA).
+
+| Part | Cases |
+| --- | --- |
+| curl | curl 8.18 (nghttp2) against netio's server, h2c with prior knowledge and TLS with ALPN h2: the protocol curl used, 2 MB down, 1.5 MB up and back, a streamed answer of 1 MiB, HEAD with the length, and HTTP/1.1 on the same ports |
+| node | Node 22's http2 client against netio's server (the protocol, 2 MB down, 700 kB up and back, 50 streamed answers at once, 204), h2c and TLS; Node's http2 server against netio's client (`coretest --h2-client`: 3 MB down, 1 MB up and back), h2c and TLS (an Ed25519 certificate) |
+| hpack | 300 random header lists (values of printable ASCII 0x20-0x7e and bytes 0x80-0xff -- no control bytes: HTTP/2 refuses them in values, but for HTAB (0x09) inside a value, which this part leaves out --, long ones that evict, repeats the dynamic table takes): Python's hpack 4.2 encodes, netpkt::hpack decodes (`coretest --hpack-tool`), and the other way round, each through one table |
+| h2spec | h2spec (`summerwind/h2spec` in Docker) against netio's server over TLS with `-P /big` (so 6.9.2's negative window has a body to run on) and over h2c |
+
+Results (2026-12-06): 25 of 25 the same; h2spec 146 of 146 over TLS, 145 of 146 over h2c. The one
+h2c case is known: 3.5's invalid preface (h2spec 2.6.0 sends "INVALID CONNECTION PREFACE\r\n\r\n")
+reaches a plain port that speaks HTTP/1.1 as well, to which it is a whole HTTP/1.1 head of the
+version "PREFACE": the server answers 505 at once, where h2spec waits for a GOAWAY; over TLS,
+where ALPN made the connection HTTP/2, the same case gets PROTOCOL_ERROR at once.
+
+Found with it and on the way:
+
+- **The encoder's two size updates.** When the peer's table went down and up again before the
+  next block, the encoder sent both updates (the smaller first, as RFC 7541 4.2 asks) but evicted
+  only down to the larger one, so its table and the peer's parted. coretest's 200-block round
+  trip found it; the encoder now evicts to each size it announces.
+- **PRIORITY that depends on itself.** Priorities are not acted on (RFC 9113 5.3.2), and the
+  core only checked the frame's length; h2spec 5.3.1 wants the stream error RFC 9113 still asks
+  for. On an open stream it is a stream error now; on an idle stream the core sends GOAWAY with
+  PROTOCOL_ERROR (a connection error: an idle stream takes no RST_STREAM).
+- **curl sends no Connection header** over HTTP/1.1, so the check of which protocol curl used
+  asks curl itself (`%{http_version}`) instead of the test server's guess from that header.
+- **Quad9's and Unbound's DNS over HTTPS** (found in 2f) answer only HTTP/2; netio's DNS over
+  HTTPS now offers h2 first.
+
+## QUIC and HTTP/3 against aioquic, OpenSSL and pylsqpack
+
+`python tools/quic_check.py` runs netio's QUIC (netpkt::quic with netio's TLS in QUIC's mode) and
+HTTP/3 (netpkt::h3, netpkt::qpack) against other implementations. aioquic 1.9.2 and pylsqpack 1.1.3
+come from PyPI into `build/py-aioquic-aioquic-1.9.2-pylsqpack-1.1.3-` and the platform and Python they
+are for (wheels only; another version or another Python has a folder of its own) and run with
+`python -I`; the servers are
+`coretest --quic-serve` (HTTP/0.9 over QUIC, the interop runner's "hq-interop") and
+`coretest --h3-serve` on free UDP ports of 127.0.0.1, aioquic's on others.
+
+| Part | Cases |
+| --- | --- |
+| aioquic | aioquic's client against netio's server: 5 MB, 1 byte and 100 KB; 20 streams at once; a resumption; 0-RTT (taken, the request seen to come in 0-RTT packets); a key update after the first answer (its packets seen to go out under the next key phase), then 2 MB under the new keys; a new connection ID after the first answer (checked that it changed), then 500 KB on it; ChaCha20-Poly1305 only; through a server that sends a Retry first (aioquic's count of those it took is checked: one, and none without it) only the plain transfer (5 MB, 1 byte, 100 KB). aioquic's server against netio's client (`coretest --quic-client`): 5 MB, a resumption, 0-RTT (taken, the request seen to come before the handshake's end), a key update, a migration to a new local port; through aioquic's Retry only a plain transfer (100 KB, 1 KB) -- resumption, 0-RTT, key updates and migration run without Retry |
+| openssl | OpenSSL 3.5's `s_client -quic -adv -trace` against netio's server: QUICv1 with ALPN hq-interop, the certificate checked, `GET /1000` with the stream's FIN (`{fin}`) and exactly its 1000 bytes back up to the answer's FIN (seen in `-trace`, read through a pseudo-terminal while the session runs; stdin stays open until then), then `{quit}`: `s_client` must end by itself with status 0 -- one the script has to kill after 5 s fails (`--only openssl` without OpenSSL, or without `-trace`, fails) |
+| h3 | aioquic's HTTP/3 client against netio's HTTP/3 server (3 MB, an empty body, 100 B, 50 KB; headers of 300 bytes that QPACK's dynamic table takes); aioquic's HTTP/3 server against netio's client (2 MB, an empty body, 777 B); both times aioquic's encoder uses the dynamic table netio offers (netio's decoder acknowledges on its decoder stream) -- the other way cannot show with aioquic 1.9.2, which offers no table of its own (capacity 0, no blocked streams): netio's encoder is checked against pylsqpack (qpack) and against netio over HTTP/3 (coretest) |
+| qpack | pylsqpack and netpkt::qpack through each other (`coretest --qpack-tool`, line by line), a table of 4096 bytes and 16 blocked streams, 400 random header lists each way and seed: repeats, long values that evict, sections that come before their inserts, the decoder's acknowledgments back to the encoder; from pylsqpack to netpkt also in shuffled order, every section that names the table acknowledged (the other way they come in the order they were made) |
+
+Results (2026-12-09): 45 of 45. Found with it and on the way:
+
+- **The QPACK encoder evicted an entry it had just referred to.** A field of a section was
+  sent as a reference to an entry, and inserting a later field of the same section evicted that
+  entry, because the encoder counted a section's references only when the section was done;
+  pylsqpack refused the section. References count at once now.
+- **psk_key_exchange_modes only with a ticket.** netio's client listed psk_dhe_ke only when it
+  offered a session, so aioquic's server, which follows RFC 8446 4.2.9, never sent it a ticket
+  and resumption with aioquic never happened. A client that keeps sessions lists it in every
+  ClientHello now, and netio's server sends tickets only to a client that lists it.
+- **In memory first.** Before any of this ran, coretest's `quic` group took the core through
+  itself without a clock or sockets; it found that a stream's credit of unlimited size (the CRYPTO
+  stream's) overflowed, that a server whose Handshake keys went when the handshake was confirmed
+  still wanted to acknowledge the packet that confirmed it (its ACK timer fired with nothing to
+  send), and that netio sent nothing after a write the stream took only part of.
+- **The interop runner** (quic-interop-runner with its network simulator) has not run yet: it
+  needs Docker Compose and tshark, which this machine does not have.
+
+## WebSocket against Node's ws, Python's websockets and the Autobahn|Testsuite
+
+`python tools/ws_check.py` runs netio's WebSocket through `nettest` (`--ws-echo PORT`, an echo
+server; `--ws-peer URL`, a client that sends 64 messages and wants them back the same;
+`--autobahn URL`, the client of Autobahn's fuzzing server; `apps/nettest/src/interop.rs`) against
+other implementations, with permessage-deflate (RFC 7692) on. `--deflate SPEC` sets netio's side
+(`on,level=N,window=N,peer_window=N,nct,peer_nct,threshold=N`), the peers get their own settings.
+
+| Part | Cases |
+| --- | --- |
+| python-server, python-client | websockets 15.0.1's echo server against netio's client with 10 pairs of settings, websockets' client against netio's echo server with 8: the defaults, windows of 8 to 12 bits asked by either side, no context takeover asked by either side, levels 0, 1 and 9, a threshold, one side without the extension |
+| node-server, node-client | the same with ws 8.19.0 (Node), 9 and 7 pairs |
+| autobahn | `--autobahn`: the AutobahnTestSuite 25.10.1 in Docker (`crossbario/autobahn-testsuite`, pinned by digest): its fuzzing client against `nettest --ws-echo --deflate on`, its fuzzing server against `nettest --autobahn --deflate on`, every case: framing, pings, reserved bits, opcodes, fragments, UTF-8, the close, limits and performance, and 12 and 13, permessage-deflate with every parameter it knows |
+
+Each pair checks that every message comes back (text with umlauts, empty messages, noise, 1 MiB
+of zeros, a match 23 KB back, frames of 7 and 1000 bytes, 50 similar JSON messages through the
+shared window, noise repeated in the next message 3000, 600 and 200 bytes back), and that both
+ends saw the same agreement: nettest prints what netio agreed on, the peer what the server
+answered in Sec-WebSocket-Extensions, netio stayed within what each side asked for, and the
+extension was agreed exactly when both sides had it on (a quiet fall back to uncompressed echoes
+fails). Autobahn's verdicts: a case fails when its behaviour or its close is FAILED, UNCLEAN or
+FAILED BY CLIENT (NON-STRICT, WRONG CODE and INFORMATIONAL do not), and in 12 and 13 also when
+it is UNIMPLEMENTED (the extension was not agreed, so the case did not run); each report must hold exactly
+the ids of the image's own case set (517, read from it with `pypy -c`: its index lists only the
+cases that were recorded).
+
+Results here (2026-12-03, Linux x86-64; again after both rounds of CodeRabbit's review of PR #67,
+with the stricter checks above): Node and Python 68 of 68. Autobahn: 517 cases against
+netio's server and 517 against its client, none failed; on each side 510 OK, 3 informational
+(7.1.6, a 256 KiB message, the close and a ping after it; 7.13.1 and 7.13.2, close codes 5000
+and 65535, which netio refuses with 1002) and 4 non-strict (below). Cases 12 and 13 (216 on each side) all negotiated
+the extension and passed: as a server netio took Autobahn's offers with client_no_context_takeover,
+server_no_context_takeover, server_max_window_bits 9 and 15 and three offers in one header (the
+first that it can meet); as a client it was answered with client_max_window_bits 9 and 15 and
+client_no_context_takeover, and kept to them.
+
+- **Non-strict: UTF-8 is checked when a text message ends** (6.4.1 to 6.4.4). A text message
+  whose second fragment makes it invalid UTF-8 gets 1007 when its last fragment comes, not as
+  soon as the bad one does ("fail fast"). That is the frame decoder's behaviour since G7d, not
+  permessage-deflate's; RFC 6455 8.1 allows either.
+- **zlib keeps the agreed window only between calls.** Inflating with windowBits 10, zlib takes
+  a match 23 KB back inside one call (it reaches back into its own output) and refuses one into
+  the data of an earlier call ("invalid distance too far back"). websockets and ws inflate each
+  frame in a call of its own, so a window netio exceeded shows only where a message reaches back
+  into an earlier one; the messages include such noise for that. Negative control: with the
+  encoder's window at 32 KiB whatever was agreed, 12 of the 34 pairs fail, websockets with 1002
+  ("decompression failed"), ws with 1007.
+- **Found while building it:** the encoder's kept history and its match distance must shrink
+  together: with only the history at 2^bits, a match into what was dropped panics
+  (`deflate::Encoder::with_window` sets both).
 
 ## SerenityOS's JPEG 2000 images
 

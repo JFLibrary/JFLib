@@ -24,6 +24,13 @@ if let Some(mut sp) = Speller::open("de-DE", SRC_ALL) {
 }
 ```
 
+A rich-text editor with `RT_SPELL` does the same and checks each run of its text in that run's
+language, so a German text with an English quotation is right in both. `spell::Opts` holds the
+exceptions an office suite offers (words in UPPER CASE, words with digits, Internet and file
+addresses) and marks a word written twice; `spell::AutoCorrect` corrects while typing (a
+replacement list, the first letter of a sentence, two initial capitals, the names of the days),
+with small start lists of its own for German, English, Spanish, Italian and French.
+
 `spell::find` and `spell::languages` tell where the checker for a language lives and which
 languages there are. A checker looks in three places, in this order: the system (`SRC_SYSTEM`),
 the user's dictionaries in `config://hunspell` (`SRC_USER`), and the dictionaries the app ships
@@ -72,11 +79,12 @@ libhyphen 2.8's for 214,000 words. JFLib's UI uses it for `TX_HYPHENATE` texts a
 Through the one dependency [`jflib`](https://crates.io/crates/jflib), as `jflib::spell`. All of
 JFLib's crates share one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-spell/latest/source/CHANGELOG.md) says the
-same.
+Crafted dictionaries no longer hang a check: affixes, `COMPOUNDRULE` and the n-gram suggestions have
+bounds, and a word of a thousand hyphenated parts is checked at once. A dictionary's `SET` is
+decoded with `jflib-formats`. Everything is in the
+[changelog](https://docs.rs/crate/jflib-spell/latest/source/CHANGELOG.md).
 
 ## Documentation
 

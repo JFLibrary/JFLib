@@ -1,0 +1,28 @@
+# Beziehung (Krähenfuß, Information Engineering): Anfang null oder viele (29), Ende genau eins (25),
+# identifizierend durchgezogen; Kardinalität und Art im Kontextmenü (db_common/crows_foot_actions.inc).
+master: Relationship
+name.de: Beziehung
+name.en: Relationship
+name.es: Relación
+name.it: Relazione
+name.fr: Relation
+prompt.de: Beziehung mit Krähenfüßen: Anfang an der abhängigen Entität, Ende an der Bezugsentität. Kardinalität und Art im Kontextmenü.
+prompt.en: Relationship with crow's feet: the start at the dependent entity, the end at the referenced one. Cardinality and kind in the context menu.
+prompt.es: Relación con patas de gallo: el inicio en la entidad dependiente, el extremo en la referenciada. Cardinalidad y tipo en el menú contextual.
+prompt.it: Relazione con zampe di gallina: l'inizio sull'entità dipendente, la fine su quella di riferimento. Cardinalità e tipo nel menu contestuale.
+prompt.fr: Relation avec pattes de corbeau : le début sur l'entité dépendante, la fin sur l'entité référencée. Cardinalité et type dans le menu contextuel.
+keywords.de: Beziehung, Krähenfuß, Kardinalität, Fremdschlüssel, eins zu viele, Datenbank
+keywords.en: relationship, crow's foot, cardinality, foreign key, one to many, database
+keywords.es: relación, pata de gallo, cardinalidad, clave externa, uno a varios, base de datos
+keywords.it: relazione, zampa di gallina, cardinalità, chiave esterna, uno a molti, database
+keywords.fr: relation, patte de corbeau, cardinalité, clé étrangère, un à plusieurs, base de données
+style: Connector
+include: ../uml_common/link.inc, ../db_common/crows_foot_actions.inc
+
+[Shape]
+BeginArrow = 29
+EndArrow = 25
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "Database;DbRelationship"

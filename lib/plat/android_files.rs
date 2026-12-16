@@ -390,18 +390,27 @@ pub(crate) fn dir_list_raw(name: &str, f: &mut dyn FnMut(&str, bool, u32)) -> bo
     }
     true
 }
-/// The whole file.
+/// The whole file, read until the end: files whose size is unknown work too (those of /proc:
+/// their seq_file refuses lseek SEEK_END, or they report 0), as on Linux (linux_sys.rs).
 pub(crate) fn read_file_raw(name: &str) -> Option<Vec<u8>> {
     let file = OsFile::open_raw(name, FO_READ)?;
-    let n = usize::try_from(file.size()?).ok()?;
+    let n = file.size().map_or(Some(0), |n| usize::try_from(n).ok())?;
+    if n > 0x7FFF_FFF0 {
+        return None;
+    }
+    // room for the size and a page, doubled while full; memory that is not there is None
     let mut out = Vec::new();
-    out.try_reserve_exact(n).ok()?;
-    out.resize(n, 0);
+    out.try_reserve_exact(n + 4096).ok()?;
+    out.resize(n + 4096, 0);
     let mut at = 0;
-    while at < n {
+    loop {
         match file.read_at(at as u64, &mut out[at..])? {
             0 => break,
             k => at += k,
+        }
+        if at == out.len() {
+            out.try_reserve_exact(out.len()).ok()?;
+            out.resize(out.len() * 2, 0);
         }
     }
     out.truncate(at);

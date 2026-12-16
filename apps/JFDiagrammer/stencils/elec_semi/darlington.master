@@ -1,0 +1,205 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Darlington-Transistor (aus Elementen nach IEC 60617 zusammengesetzt; ein eigenes Darlington-Symbol
+# kennt die Norm nicht): zwei Bipolartransistoren (05-05-01) in einem Kreis (16 mm, etwas größer und
+# tiefer als beim Bipolartransistor, damit beide Platz haben), der Emitter des ersten führt zur Basis
+# des zweiten, die Kollektoren sind verbunden.  Anschlüsse wie beim Bipolartransistor
+# (Basis links, Kollektor oben, Emitter unten); NPN oder PNP und das Gehäuse im Kontextmenü.
+master: Darlington transistor
+name.de: Darlington-Transistor
+name.en: Darlington transistor
+name.es: Transistor Darlington
+name.it: Transistor Darlington
+name.fr: Transistor Darlington
+prompt.de: Darlington-Transistor: zwei Bipolartransistoren in einem Gehäuse, der Emitter des ersten an der Basis des zweiten, die Kollektoren verbunden (Elemente nach IEC 60617). Varianten im Kontextmenü.
+prompt.en: Darlington transistor: two bipolar transistors in one envelope, the emitter of the first at the base of the second, the collectors joined (elements to IEC 60617). Variants in the context menu.
+prompt.es: Transistor Darlington: dos transistores bipolares en una envolvente, el emisor del primero en la base del segundo, los colectores unidos (elementos según IEC 60617). Variantes en el menú contextual.
+prompt.it: Transistor Darlington: due transistor bipolari in un involucro, l'emettitore del primo sulla base del secondo, i collettori uniti (elementi secondo IEC 60617). Varianti nel menu contestuale.
+prompt.fr: Transistor Darlington : deux transistors bipolaires dans une enveloppe, l'émetteur du premier sur la base du second, les collecteurs reliés (éléments selon la CEI 60617). Variantes dans le menu contextuel.
+keywords.de: Darlington, Darlington-Transistor, Darlington-Schaltung, Bipolartransistor, NPN, PNP, Stromverstärkung, IEC 60617
+keywords.en: Darlington, Darlington transistor, Darlington pair, bipolar transistor, NPN, PNP, current gain, IEC 60617
+keywords.es: Darlington, transistor Darlington, par Darlington, transistor bipolar, NPN, PNP, ganancia de corriente, IEC 60617
+keywords.it: Darlington, transistor Darlington, coppia Darlington, transistor bipolare, NPN, PNP, guadagno di corrente, IEC 60617
+keywords.fr: Darlington, transistor Darlington, montage Darlington, transistor bipolaire, NPN, PNP, gain en courant, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+Envelope:  Value = IF(Prop.Envelope,1,0)
+
+[Property]
+Type:  Type = 1
+        Label.de = "Typ"
+        Label.en = "Type"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "NPN- oder PNP-Transistor"
+        Prompt.en = "NPN or PNP transistor"
+        Prompt.es = "Transistor NPN o PNP"
+        Prompt.it = "Transistor NPN o PNP"
+        Prompt.fr = "Transistor NPN ou PNP"
+        Format.de = "NPN;PNP"
+        Format.en = "NPN;PNP"
+        Format.es = "NPN;PNP"
+        Format.it = "NPN;PNP"
+        Format.fr = "NPN;PNP"
+        Value = INDEX(0,Prop.Type.Format)
+Envelope:  Type = 3
+        Label.de = "Gehäuse"
+        Label.en = "Envelope"
+        Label.es = "Envolvente"
+        Label.it = "Involucro"
+        Label.fr = "Enveloppe"
+        Prompt.de = "Der Kreis um das Bauelement (IEC 60617: darf entfallen)"
+        Prompt.en = "The circle around the device (IEC 60617: may be left out)"
+        Prompt.es = "El círculo alrededor del dispositivo (IEC 60617: puede omitirse)"
+        Prompt.it = "Il cerchio intorno al dispositivo (IEC 60617: può essere omesso)"
+        Prompt.fr = "Le cercle autour du composant (CEI 60617 : peut être omis)"
+        Value = TRUE
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Typ"
+        Menu.en = "Type"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "NPN"
+        Menu.en = "NPN"
+        Menu.es = "NPN"
+        Menu.it = "NPN"
+        Menu.fr = "NPN"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "PNP"
+        Menu.en = "PNP"
+        Menu.es = "PNP"
+        Menu.it = "PNP"
+        Menu.fr = "PNP"
+Envelope:  Action = SETF(GETREF(Prop.Envelope),NOT(Prop.Envelope))
+        Checked = User.Envelope=1
+        Menu.de = "Gehäuse anzeigen"
+        Menu.en = "Show envelope"
+        Menu.es = "Mostrar envolvente"
+        Menu.it = "Mostra involucro"
+        Menu.fr = "Afficher l'enveloppe"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Envelope=1)
+Ellipse  X = Width*0.525; Y = Height*0.475; A = Width*0.925; B = Height*0.475; C = Width*0.525; D = Height*0.875
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.225; Y = Height*0.5
+MoveTo  X = Width*0.225; Y = Height*0.35
+LineTo  X = Width*0.225; Y = Height*0.65
+MoveTo  X = Width*0.225; Y = Height*0.6
+LineTo  X = Width*0.375; Y = Height*0.675
+LineTo  X = Width*0.375; Y = Height*0.8
+LineTo  X = Width*0.75; Y = Height*0.8
+MoveTo  X = Width*0.225; Y = Height*0.4
+LineTo  X = Width*0.375; Y = Height*0.325
+LineTo  X = Width*0.55; Y = Height*0.325
+MoveTo  X = Width*0.55; Y = Height*0.175
+LineTo  X = Width*0.55; Y = Height*0.475
+MoveTo  X = Width*0.55; Y = Height*0.4
+LineTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height
+MoveTo  X = Width*0.55; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.15
+LineTo  X = Width*0.75; Y = 0
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=0)
+MoveTo  X = Width*0.3525; Y = Height*0.3362
+LineTo  X = Width*0.2865; Y = Height*0.4056
+LineTo  X = Width*0.2575; Y = Height*0.3474
+LineTo  X = Width*0.3525; Y = Height*0.3362
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=0)
+MoveTo  X = Width*0.69; Y = Height*0.18
+LineTo  X = Width*0.6162; Y = Height*0.256
+LineTo  X = Width*0.5849; Y = Height*0.1934
+LineTo  X = Width*0.69; Y = Height*0.18
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.2475; Y = Height*0.3888
+LineTo  X = Width*0.3135; Y = Height*0.3194
+LineTo  X = Width*0.3425; Y = Height*0.3776
+LineTo  X = Width*0.2475; Y = Height*0.3888
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.61; Y = Height*0.22
+LineTo  X = Width*0.6838; Y = Height*0.144
+LineTo  X = Width*0.7151; Y = Height*0.2066
+LineTo  X = Width*0.61; Y = Height*0.22

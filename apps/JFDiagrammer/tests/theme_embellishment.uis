@@ -1,0 +1,47 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, JD22 designs: Entwurf › Varianten › Verzierung (TH-05, RW-06): Automatisch, Niedrig,
+# Mittel, Hoch, the page's EmbellishmentIndex 0 .. 3 (0: the variant's own), checked at the page's
+# level; a choice is one undo step and stays in the saved file
+theme light
+click tab:"Entwurf"
+click button:"Verzierung"
+expect "Automatisch" checked
+expect "Hoch" unchecked
+click "Hoch"
+click button:"Verzierung"
+expect "Hoch" checked
+expect "Automatisch" unchecked
+key esc
+key ctrl+z
+click button:"Verzierung"
+expect "Automatisch" checked
+click "Mittel"
+click button:"Verzierung"
+expect "Mittel" checked
+key esc
+# the file keeps it
+key ctrl+s
+expect dialog:"Speichern unter" exists
+click #28940
+key ctrl+a
+type "jd22-theme-embellishment.vsdx"
+click button:"Speichern"
+expect dialog:"Speichern unter" missing
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+click tab:"Entwurf"
+click button:"Verzierung"
+expect "Automatisch" checked
+key esc
+cmd 4098
+click button:"jd22-theme-embellishment.vsdx"
+click tab:"Entwurf"
+click button:"Verzierung"
+expect "Mittel" checked
+key esc
+# Kein Design: the menu waits for a design
+click button:"Alle Designs"
+click "Kein Design"
+move 700,600
+expect button:"Verzierung" disabled

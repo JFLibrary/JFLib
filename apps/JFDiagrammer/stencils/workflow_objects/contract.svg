@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Contract: a page with a signature and a pen</title>
+  <path class="body" d="M10 3H33L42 12V45H10Z" fill="#F7F8FA"/>
+  <path class="shade" d="M33 3V12H42Z" fill="#DCDFE3"/>
+  <path class="port" d="M15 12H27M15 18H37M15 23H37M15 28H31M15 40.5H35" stroke="#4F555D" stroke-width="1.25"/>
+  <path class="ink" d="M15.5 37C17 32 19.5 31.5 19.8 34.8C20.1 38 21.5 38.3 23.3 34.5C24.5 32 25.5 33.5 26 35.8C26.5 37.6 28 37 29.5 35.5"/>
+  <g transform="translate(31 36) rotate(-55)">
+    <path class="body" d="M0 0L7 -3V3Z" fill="#F7F8FA"/>
+    <rect class="tint" x="7" y="-3" width="22" height="6" rx="1" fill="#3E8A86"/>
+  </g>
+</svg>

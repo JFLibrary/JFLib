@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Nächster Befund, 32 px</title>
+  <circle class="tint" stroke="#1F5FA8" cx="10" cy="16" r="7.5"/>
+  <path class="ink" stroke="#1D2228" d="M20 8.5L27.5 16L20 23.5"/>
+</svg>

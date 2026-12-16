@@ -13,6 +13,7 @@ use ui::*;
 use crate::app::Console;
 use crate::icons::*;
 use crate::net::After;
+use crate::shell_arg::quote_arg;
 use crate::tr::{t, tf};
 use crate::wizards::{page_begin, page_end, ID_WPAIR};
 use crate::{fmt, widgets};
@@ -96,9 +97,9 @@ impl PairWiz {
                 ui.box_end();
                 widgets::label(ui, t("Auf dem Rechner ausführen"));
                 let cmd = if self.os == 1 {
-                    format!("& \"C:\\Program Files\\BackupCraft\\bc-agent.exe\" pair --server {} --code {}", c.server_url, c.code)
+                    format!("& \"C:\\Program Files\\BackupCraft\\bc-agent.exe\" pair --server {} --code {}", quote_arg(&c.server_url, true), quote_arg(&c.code, true))
                 } else {
-                    format!("sudo bc-agent pair --server {} --code {}", c.server_url, c.code)
+                    format!("sudo bc-agent pair --server {} --code {}", quote_arg(&c.server_url, false), quote_arg(&c.code, false))
                 };
                 ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
                 ui.next_size(-1, 0);

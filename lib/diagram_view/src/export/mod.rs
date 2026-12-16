@@ -122,15 +122,20 @@ pub struct Link {
 /// address (else a sub-address naming a page), on the box of the items of the shape and its
 /// subshapes; shapes without anything drawn have no link
 pub fn links(doc: &Document, drawing: &Drawing) -> Vec<Link> {
-    // the boxes per shape, a group's subshapes counted in for the group
+    // the boxes per shape, a group's subshapes counted in for the group, in the order the shapes
+    // first come (`at`: each shape's place, no search per item and parent)
     let mut boxes: Vec<(ShapeRef, [f64; 4])> = Vec::new();
+    let mut at: alloc::collections::BTreeMap<ShapeRef, usize> = alloc::collections::BTreeMap::new();
     for it in &drawing.items {
         let mut cur = Some(it.shape);
         let mut depth = 0;
         while let Some(s) = cur {
-            match boxes.iter_mut().find(|(r, _)| *r == s) {
-                Some((_, b)) => *b = union(*b, it.bbox),
-                None => boxes.push((s, it.bbox)),
+            match at.get(&s) {
+                Some(&k) => boxes[k].1 = union(boxes[k].1, it.bbox),
+                None => {
+                    at.insert(s, boxes.len());
+                    boxes.push((s, it.bbox));
+                }
             }
             depth += 1;
             if depth > 64 {

@@ -1,0 +1,82 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Höhenkote (SH-267): offenes Dreieck (Fertigmaß), Spitze unten auf der Bezugslinie, Feld 0 = Prop.Level in m
+# mit Vorzeichen (+0,00 / -0,00 / ±0,00).
+master: Level
+name.de: Höhenkote
+name.en: Level
+name.es: Cota de nivel
+name.it: Quota altimetrica
+name.fr: Cote de niveau
+prompt.de: Höhenangabe nach DIN 1356: Dreieck mit der Spitze auf der Bezugslinie, die Höhe aus den Shape-Daten.
+prompt.en: Level after DIN 1356: triangle pointing at the reference line, the height from the shape data.
+prompt.es: Cota de nivel según DIN 1356: triángulo apuntando a la línea de referencia, la altura de los datos de la forma.
+prompt.it: Quota altimetrica secondo DIN 1356: triangolo che punta alla linea di riferimento, l'altezza dai dati della forma.
+prompt.fr: Cote de niveau selon DIN 1356 : triangle pointant sur la ligne de référence, la hauteur depuis les données de la forme.
+keywords.de: Höhe, Kote, Höhenkote, Niveau, OKFF, Bezugshöhe
+keywords.en: level, height, elevation, datum, finished floor
+keywords.es: cota, nivel, altura, elevación
+keywords.it: quota, livello, altezza
+keywords.fr: cote, niveau, altitude, hauteur
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 24 mm
+Width.us = 0.95 in
+Height = 9 mm
+Height.us = 0.36 in
+TxtPinX = Width*0.62
+TxtPinY = Height*0.55
+TxtWidth = Width*0.76
+TxtHeight = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = 0 mm
+VerticalAlign = 2
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Property]
+Level: Type = 2
+       Label.de = "Höhe"
+       Label.en = "Height"
+       Label.es = "Altura"
+       Label.it = "Altezza"
+       Label.fr = "Hauteur"
+       Prompt.de = "Höhe über der Bezugshöhe in m"
+       Prompt.en = "Height above the datum in m"
+       Prompt.es = "Altura sobre la referencia en m"
+       Prompt.it = "Altezza sopra il riferimento in m"
+       Prompt.fr = "Hauteur au-dessus de la référence en m"
+       Format = "0.00"
+       Value = 0
+
+[Field]
+Row  Value = Prop.Level; Format = """+""0.00;""-""0.00;""±""0.00"; Type = 2
+
+# Bezugslinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# Dreieck
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.12; Y = 0
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.24; Y = Height*0.5
+LineTo  X = Width*0.12; Y = 0

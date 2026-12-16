@@ -1,5 +1,6 @@
-#!args --test csg,bevel
+#!args --test csg,bevel,bounds
 # The Boolean operations and the bevel of lib/geom against independent references (refs.rs): overlaps of boxes,
 # the side of sampled points by ray parity and the input planes, the Minkowski sum of a bevelled box; closed,
 # outward, nothing degenerate, the Euler characteristic of holes; what must be refused.  Exit code 1 when a check
-# fails.
+# fails.  bounds (third review): a convex of more planes than a cell may have and a bevel of 64 segments refused at
+# once, a weld whose tolerance takes in every point in time.

@@ -35,6 +35,10 @@ The codecs are being built in stages; the plan is
   the reader comes from our own analysis of files, the container (`archive::cfb`) from the open
   specification [MS-CFB]. Nothing is ever written in the binary formats: a stencil read this way
   is saved as `.vssx`.
+- **Headers and footers of printed sheets:** `header_footer` types the `HeaderFooter` element
+  (left, centre and right texts with Visio's escape codes for page, pages, page name, file,
+  date and time; margins, font, colour), keeps what it does not know, writes it back as one undo
+  step and fills the codes for a printed sheet (`expand`).
 - **Document properties and the window state:** `props` reads and writes the core, extended and
   custom properties (title, author, company, dates, custom fields), `windows` the drawing window
   (page, zoom, centre, what is shown); `vsdx::remove_macros` takes a macro project out.
@@ -84,12 +88,13 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::diagram_io`. All of JFLib's crates share
 one version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-jflib-diagram-io is new: it reads the six files of Visio's VSDX family into the document model of
-`jflib-diagram-core`, keeps what it does not know, and refuses hostile files with a clear error.
-Writing and exports are still to come.
-Everything is in the [changelog](https://docs.rs/crate/jflib-diagram-io/latest/source/CHANGELOG.md).
+The crate is new: it reads and writes the six files of Visio's VSDX family, keeps what it does not
+know and refuses hostile files with a clear error. It also reads the XML formats of Visio 2003 to
+2010 and binary stencils (.vss), and builds stencils and templates from text sources. The crate
+grows with JFDiagrammer, so later 0.x releases may change its API. Everything is in the
+[changelog](https://docs.rs/crate/jflib-diagram-io/latest/source/CHANGELOG.md).
 
 ## Documentation
 

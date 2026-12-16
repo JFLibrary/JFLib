@@ -1,0 +1,52 @@
+# Endzustand: ein Ring mit gefülltem Punkt.  Ring und Punkt sind Flächen in der Linienfarbe
+# (FillForegnd = LineColor wie beim Anfangszustand) ohne Linie: der Ring ist ein Kreis mit einem
+# runden Loch (Visio füllt die Abschnitte eines Shapes nach der Gerade-Ungerade-Regel), der Punkt
+# liegt im Loch.  So bleibt der Ring auch in Designs ohne Shape-Linien (Kontrast) sichtbar; ein
+# gezeichneter Ring verschwände dort, und der Endzustand sähe aus wie der Anfangszustand.
+master: Final state
+name.de: Endzustand
+name.en: Final state
+name.es: Estado final
+name.it: Stato finale
+name.fr: État final
+prompt.de: Endzustand: hier endet der Zustandsautomat.
+prompt.en: Final state: the state machine ends here.
+prompt.es: Estado final: aquí termina la máquina de estados.
+prompt.it: Stato finale: qui termina la macchina a stati.
+prompt.fr: État final : la machine à états se termine ici.
+keywords.de: Endzustand, Ende, Schluss, Ring, Zustandsautomat, UML
+keywords.en: final state, end, stop, ring, state machine, UML
+keywords.es: estado final, fin, término, anillo, máquina de estados, UML
+keywords.it: stato finale, fine, termine, anello, macchina a stati, UML
+keywords.fr: état final, fin, arrêt, anneau, machine à états, UML
+
+[Shape]
+Width = 8 mm
+Width.us = 0.3 in
+Height = 8 mm
+Height.us = 0.3 in
+ObjType = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+
+[User]
+msvShapeCategories:  Value = "UML;FinalState"
+
+# der Ring: Kreis und Loch
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.94; B = Height*0.5; C = Width*0.5; D = Height*0.94
+
+# der Punkt
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.8; B = Height*0.5; C = Width*0.5; D = Height*0.8
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

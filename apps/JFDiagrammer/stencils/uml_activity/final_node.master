@@ -1,0 +1,58 @@
+# Abschlussknoten: ein Ring mit gefülltem Punkt (in der Linienfarbe).  Linie und Fläche in einem
+# Shape (Stilregeln JD26, JD29): der Ring nimmt die Linie der Verbinder-Liste (line_style Connector,
+# QuickStyleType 3, Linie 2 in Variantenfarbe 1), sonst verschwände er in Designs ohne Shape-Linien
+# (Kontrast) und der Knoten sähe aus wie der Anfangsknoten; der Punkt folgt der Linienfarbe.
+master: Final node
+name.de: Abschlussknoten
+name.en: Final node
+name.es: Nodo final
+name.it: Nodo finale
+name.fr: Nœud final
+prompt.de: Abschlussknoten: hier endet die Aktivität.
+prompt.en: Final node: the activity ends here.
+prompt.es: Nodo final: aquí termina la actividad.
+prompt.it: Nodo finale: qui termina l'attività.
+prompt.fr: Nœud final : l'activité se termine ici.
+keywords.de: Abschlussknoten, Ende, Schluss, Ring, Kreis, UML
+keywords.en: final node, end, stop, ring, circle, UML
+keywords.es: nodo final, fin, término, anillo, círculo, UML
+keywords.it: nodo finale, fine, termine, anello, cerchio, UML
+keywords.fr: nœud final, fin, arrêt, anneau, cercle, UML
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.3 in
+Height = 8 mm
+Height.us = 0.3 in
+ObjType = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories:  Value = "UML;FinalNode"
+
+# der Ring
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+# der Punkt
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.8; B = Height*0.5; C = Width*0.5; D = Height*0.8
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

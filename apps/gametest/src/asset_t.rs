@@ -32,6 +32,7 @@ pub fn run(c: &mut Ctx) {
     siblings(c);
     frames(c);
     background(c);
+    drop_off_thread(c);
     kinds(c);
     gpu_part(c);
 }
@@ -110,6 +111,20 @@ fn frames(c: &mut Ctx) {
     drop(back);
     let n = (0..3).map(|_| s.update()).filter(|ch| ch.contains(&Change::Unloaded(lid))).count();
     c.check(n == 1 && s.state_of(lid).is_none(), || format!("linger 2: unloaded on the third update ({n})"));
+    // (third review) dropped while it waits for its decode, loaded again within the linger: queued again (an update took
+    // it out of the queue while nobody held it, and it stayed Loading for good)
+    c.check(put("f8.bin", &data(8)), || String::from("mem:// f8.bin not written"));
+    let wait = s.load(&path("f8.bin"));
+    let wid = wait.id();
+    drop(wait);
+    let _ = s.update();
+    let wait = s.load(&path("f8.bin"));
+    let ch = s.update();
+    c.check(wait.id() == wid && ch.contains(&Change::Ready(wid)) && s.state(&wait) == State::Ready, || format!("loaded again while it lingered: {:?} {ch:?}", s.state(&wait)));
+    drop(wait);
+    for _ in 0..3 {
+        let _ = s.update();
+    }
     s.set_linger(0);
     // a handle dropped while it loads: never decoded
     let decoded = s.stats().decoded;
@@ -181,6 +196,68 @@ fn background(c: &mut Ctx) {
     drop(hs);
     let ch = s.update();
     c.check(ch.len() == n && s.is_empty(), || format!("Background: {} unloaded of {n}", ch.len()));
+}
+
+/// (GAME2 before wave 5) a value whose drop takes half a second and is counted
+struct Slow(#[allow(dead_code)] usize);
+
+static SLOW_DROPS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+impl Asset for Slow {
+    fn decode(bytes: &[u8], _files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> Result<Self, String> {
+        Ok(Slow(bytes.len()))
+    }
+}
+
+impl Drop for Slow {
+    fn drop(&mut self) {
+        plat::sleep_ms(500);
+        SLOW_DROPS.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// (GAME2 before wave 5) Assets::set_drop_off_thread: with Background the value of an unloaded entry is dropped on a worker
+/// (update returns before the drop's half second, the drop comes after it), without it or with Frames in update; the entry
+/// goes the same way each time
+fn drop_off_thread(c: &mut Ctx) {
+    use core::sync::atomic::Ordering::SeqCst;
+    put("slow.bin", &data(5));
+    for (mode, off) in [(Loading::Background, true), (Loading::Background, false), (Loading::Frames { budget_us: u64::MAX }, true)] {
+        let mut s: Assets<Slow> = Assets::new(mode);
+        s.set_drop_off_thread(off);
+        let h = s.load(&path("slow.bin"));
+        let id = h.id();
+        let mut ch = Vec::new();
+        for _ in 0..100 {
+            if s.get(&h).is_some() {
+                break;
+            }
+            let _ = s.wait_idle(5_000_000, &mut ch);
+            ch.extend(s.update());
+        }
+        if !c.check(s.get(&h).is_some(), || format!("drop_off_thread {mode:?} {off}: the value never came")) {
+            continue;
+        }
+        let before = SLOW_DROPS.load(SeqCst);
+        drop(h);
+        let t0 = plat::time_us();
+        let ch = s.update();
+        let dt = plat::time_us() - t0;
+        let after_update = SLOW_DROPS.load(SeqCst);
+        c.check(ch == vec![Change::Unloaded(id)] && s.state_of(id).is_none() && s.is_empty(), || format!("drop_off_thread {mode:?} {off}: unloaded as before: {ch:?}"));
+        if off && matches!(mode, Loading::Background) {
+            // (the drop sleeps 500 ms on the worker; update has long returned)
+            let mut waited = 0;
+            while SLOW_DROPS.load(SeqCst) == before && waited < 10_000 {
+                plat::sleep_ms(10);
+                waited += 10;
+            }
+            c.check(dt < 400_000 && after_update == before && SLOW_DROPS.load(SeqCst) == before + 1,
+                    || format!("drop_off_thread on a worker: update took {} ms, dropped {} in it, {} after", dt / 1000, after_update - before, SLOW_DROPS.load(SeqCst) - before));
+        } else {
+            c.check(dt >= 450_000 && after_update == before + 1, || format!("drop_off_thread {mode:?} {off}: in update ({} ms, dropped {})", dt / 1000, after_update - before));
+        }
+    }
 }
 
 /// a cube of side 2 around 0 (24 vertices, 12 triangles)

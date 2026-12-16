@@ -1,0 +1,14 @@
+# UML-Komponente (SH-255, JD29): Komponentendiagramme nach UML 2.5.  Komponente (Container mit dem
+# Komponentensymbol als Teil), Schnittstellen als Lollipop und Halbkreis; Paket und Notiz wie in
+# uml_class (Paket mit NameU "Package"), die Beziehungen als Kopien aus uml_class mit dem Kontextmenü
+# der Klassenbeziehungen.  "Composite" ist das Linienende der Komposition (gefüllte Raute), verborgen.
+stencil: UML Component
+file: uml_component
+name.de: UML-Komponente
+name.en: UML component
+name.es: Componente UML
+name.it: Componente UML
+name.fr: Composant UML
+category: software
+masters: component, provided_interface, required_interface, package, note, dependency, association, directed_association, aggregation, composition, composite
+quick: 3

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# IT-Abteilung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (it_services.svg)
+master: IT services
+name.de: IT-Abteilung
+name.en: IT services
+name.es: Informática
+name.it: Servizi informatici
+name.fr: Service informatique
+prompt.de: Die IT-Abteilung betreut Computer, Software und Netze.
+prompt.en: IT services look after computers, software and networks.
+prompt.es: El departamento de informática se ocupa de los ordenadores, el software y las redes.
+prompt.it: I servizi informatici gestiscono computer, software e reti.
+prompt.fr: Le service informatique gère les ordinateurs, les logiciels et les réseaux.
+keywords.de: IT, Informatik, EDV, Software, Computer, Informationsdienste
+keywords.en: IT, information services, computers, software, help desk
+keywords.es: informática, TI, sistemas, software, ordenadores
+keywords.it: informatica, IT, sistemi informativi, software, computer
+keywords.fr: informatique, DSI, systèmes d'information, logiciels, ordinateurs
+text.de: IT-Abteilung
+text.en: IT services
+text.es: Informática
+text.it: Servizi informatici
+text.fr: Service informatique
+line_style: Connector
+svg: it_services.svg
+include: ../workflow_common/icon.inc

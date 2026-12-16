@@ -2,6 +2,7 @@
 //
 //   connection_points(doc, shape) -> Vec<ConnPoint>   the Connection rows on the page: point,
 //                                    direction (into the shape, as DirX/DirY mean it), Type
+//   connection_rows(doc, shape) -> [(row, key)]   the same rows by number, with their keys (IX or N)
 //   glued(doc, shape) -> [Target; 2]  what Begin and End are glued to (the Connect entries; glue
 //                                    to a guide reads as None: pointglue.rs)
 //   ends(doc, shape)                 Begin and End on the page
@@ -27,6 +28,9 @@
 //     Connect FromSheet=<id> FromCell=BeginX FromPart=9 ToSheet=N ToCell=Connections.Xk
 //             ToPart=100+k-1
 //   (End: EndX, EndY, EndTrigger, FromCell=EndX, FromPart=12)
+// * to a named connection point (a Connection row with N, as Visio's organization chart cards have
+//   them: Top, Left, Right, Bottom) the same with its name: PAR(PNT(Sheet.N!Connections.Right.X,
+//   Sheet.N!Connections.Right.Y)), ToCell=Connections.Right.X; see "Connection rows" below
 // * dynamic glue (to the whole shape): BeginX, BeginY = _WALKGLUE(BegTrigger,EndTrigger,
 //   WalkPreference), EndX, EndY = _WALKGLUE(EndTrigger,BegTrigger,WalkPreference), the trigger as
 //   above, Connect ToCell=PinX ToPart=3; the engine cannot compute _WALKGLUE, so the value comes
@@ -45,11 +49,13 @@
 // and new rows follow.
 //
 // Dynamic glue docks on the outline of the target (the farthest point of its geometry on a line
-// through it).  (JD21v) Where on it, and the way, the connector's routing style decides as Visio
+// through it), at shapes with connection points on one of those on that side (route_walk.rs); the end
+// stays glued to the whole shape (PinX).  (JD21v) Where on it, and the way, the connector's routing style decides as Visio
 // 16 does (route_styles::route, checked against Visio's own ways): right angles straight across
 // in the middle of the overlap of two shapes beside each other, else an L leaving the begin's top
 // or bottom; around obstacles in the free part of the sides; else the cheapest way over the sides
-// (length + bends; route::best_through, which is also all ends glued to points or free get); where
+// (length + bends; route::best_through); ends glued to points or free leave by the side of their shape
+// the point lies on or by its direction (route_points.rs, checked the same way); where
 // the other end lies within a side's reach, the point straight opposite it is offered too.
 // (JD15, SS-18) WalkPreference changes none of these ways in Visio: kept, not read.  Obstacles
 // are, as in Visio 16 (JD21v), the placeable shapes (ObjType with bit 1, not 4; a group with 8 by
@@ -57,8 +63,8 @@
 // the clearance is half the page's AvenueSize (opts_for).  The legs of Visio's right-angle router
 // keep out of the way of the other connectors glued to the same shapes (related_lines: Visio
 // spreads connectors leaving one side); after a move the connectors a placeable shape now crowds
-// route again (crowded).  After routing ConFixedCode becomes 6 or 0 as
-// Visio writes it (route_styles::mark).  ConFixedCode 1 and 2 (reroute manually / never) keep the
+// route again (crowded).  After routing ConFixedCode becomes 6, 5, 4 or 0
+// as Visio writes it (route_styles::mark).  ConFixedCode 1 and 2 (reroute manually / never) keep the
 // corners and only move the first and last pieces; reset() routes them anew.  (JD21) 1 is laid
 // anew when the kept way runs through a shape (route_edit.rs); 3 .. 6 route freely (Visio writes
 // them for the connectors it routes itself); ShapePermeableX/Y let ways cross a shape.
@@ -66,6 +72,23 @@
 // (JD21v) After routing, the line jumps of the connectors laid and of the connectors they cross
 // go into their Geometry (jumps.rs, as Visio writes them); detach takes the jumps over deleted
 // connectors away; path() reads a connector's way without them.
+//
+// Connection rows, as Visio 16 keeps them (checked with sections it built itself and with files
+// patched by hand): a section is numbered (IX) or named (N) as a whole.  A row's number here
+// (ConnPoint::row, Target::Point) is its place among the rows the shape really has, inherited ones
+// first, then its own; ToPart = 100 + that number.
+// * Numbered: the place is the IX.  Visio closes the gap when an instance deletes an inherited row:
+//   the later rows move up (their cells become the instance's own), the last IX gets Del="1";
+//   Transaction::remove_row does the same, so IX is the number.
+// * Named: a deleted inherited row stays in the file as <Row N='Left' Del='1'/> and does not count:
+//   Right is row 1 then, ToPart 101; formulas and ToCell keep its name.  Where ToCell and ToPart
+//   disagree the name counts; a name the section does not have is no glue.
+// * A shape with named rows of its own whose master has numbered ones: Visio writes all of them as
+//   named rows (Row_1, Row_2 ...) and the master's are gone (Document::rows does the same).
+// * A row added to a named section gets the name Row_<n> (pointglue.rs); a name given to a row of a
+//   numbered one turns the others into Row_1, Row_2 ... (not done here).
+// Rows of both kinds in one sheet are no section Visio writes; here they count by place too, each
+// with its own name or number in the formulas.
 //
 // Nothing happens on its own: opening a file routes nothing, only the shapes handed to update.
 
@@ -89,12 +112,14 @@ use crate::strings::Sym;
 /// a connection point of a shape on the page
 #[derive(Copy, Clone, PartialEq, Debug)]
 pub struct ConnPoint {
-    /// IX of its row (Connections.X<row + 1>)
+    /// the number of its row: IX in a numbered section (Connections.X<row + 1>), the place among
+    /// the rows the shape has in a named one (connection_rows gives its key); ToPart - 100
     pub row: u32,
     /// where it is on the page
     pub at: [f64; 2],
     /// DirX/DirY turned onto the page, unit length: the direction the point faces into the
-    /// shape (a connector arrives along it, a route leaves against it); None: 0, 0
+    /// shape (a connector arrives along it, a route leaves against it, along it where Type is 1);
+    /// None: 0, 0
     pub dir: Option<[f64; 2]>,
     /// Type: 0 inward, 1 outward, 2 both
     pub kind: u8,
@@ -105,11 +130,11 @@ pub struct ConnPoint {
 pub enum Target {
     /// nothing: a free end
     None,
-    /// a connection point (static glue): the shape and the IX of its Connection row
+    /// a connection point (static glue): the shape and the number of its Connection row
     Point {
         /// the shape
         shape: ShapeRef,
-        /// IX of the row
+        /// the row's number (ConnPoint::row)
         row: u32,
     },
     /// the whole shape (dynamic glue)
@@ -189,7 +214,42 @@ fn unit(v: [f64; 2]) -> Option<[f64; 2]> {
     (l.is_finite() && l > 1e-12).then(|| [v[0] / l, v[1] / l])
 }
 
-/// the connection points of a shape (its Connection rows with inheritance) on the page
+/// the Connection rows a shape really has (inherited ones, then its own, without deleted ones):
+/// each row's number (ConnPoint::row: IX, in a section with named rows the place) and its key
+pub fn connection_rows(doc: &Document, shape: ShapeRef) -> Vec<(u32, RowKey)> {
+    let rows = doc.rows(SheetRef::Shape(shape), SecKey::one(names::CONNECTION));
+    let numbered = rows.iter().all(|r| matches!(r.key, RowKey::Index(_)));
+    rows.iter()
+        .enumerate()
+        .map(|(i, r)| match r.key {
+            RowKey::Index(ix) if numbered => (ix, r.key),
+            k => (i as u32, k),
+        })
+        .collect()
+}
+
+// the key of the connection point with this number (None: no such row)
+pub(crate) fn point_key(doc: &Document, shape: ShapeRef, row: u32) -> Option<RowKey> {
+    connection_rows(doc, shape).into_iter().find(|r| r.0 == row).map(|r| r.1)
+}
+
+// what formulas and ToCell (the first) call the X and Y cell of a Connection row: Connections.X3,
+// Connections.Y3 or Connections.Right.X, Connections.Right.Y
+pub(crate) fn point_cells(doc: &Document, key: RowKey) -> [String; 2] {
+    match key {
+        RowKey::Index(i) => {
+            let k = i.saturating_add(1);
+            [format!("Connections.X{k}"), format!("Connections.Y{k}")]
+        }
+        RowKey::Named(n) => {
+            let n = doc.str(n);
+            [format!("Connections.{n}.X"), format!("Connections.{n}.Y")]
+        }
+    }
+}
+
+/// the connection points of a shape (its Connection rows with inheritance, numbered or named) on
+/// the page, in the order of connection_rows
 pub fn connection_points(doc: &Document, shape: ShapeRef) -> Vec<ConnPoint> {
     let sheet = SheetRef::Shape(shape);
     let sk = SecKey::one(names::CONNECTION);
@@ -198,16 +258,15 @@ pub fn connection_points(doc: &Document, shape: ShapeRef) -> Vec<ConnPoint> {
     }
     let m = doc.page_xform(shape);
     let mut out = Vec::new();
-    for r in doc.rows(sheet, sk) {
-        let RowKey::Index(ix) = r.key else { continue };
-        let n = |c: Sym| doc.resolve(sheet, &CellAddr::row(sk, r.key, c)).num();
+    for (row, key) in connection_rows(doc, shape) {
+        let n = |c: Sym| doc.resolve(sheet, &CellAddr::row(sk, key, c)).num();
         let at = m.apply([n(names::X).unwrap_or(0.0), n(names::Y).unwrap_or(0.0)]);
         let dir = match (n(names::DIR_X), n(names::DIR_Y)) {
             (None, None) => None,
             (dx, dy) => unit(m.apply_vec([dx.unwrap_or(0.0), dy.unwrap_or(0.0)])),
         };
         let kind = n(names::TYPE).map_or(0, |t| t.clamp(0.0, 2.0) as u8);
-        out.push(ConnPoint { row: ix, at, dir, kind });
+        out.push(ConnPoint { row, at, dir, kind });
     }
     out
 }
@@ -242,7 +301,26 @@ pub fn ends(doc: &Document, shape: ShapeRef) -> Option<([f64; 2], [f64; 2])> {
     Some((m.apply([v(names::BEGIN_X), v(names::BEGIN_Y)]), m.apply([v(names::END_X), v(names::END_Y)])))
 }
 
-fn target_of(doc: &Document, c: &Connect, to: ShapeRef) -> Target {
+// the row name of a ToCell that names a connection point (Connections.Right.X; a row may be called
+// X1: Connections.X1.X); None: a numbered one (Connections.X3, Connections.Y3) or another cell
+fn named_point(cell: &str) -> Option<&str> {
+    let rest = cell.strip_prefix("Connections.")?;
+    match rest.split_once('.') {
+        Some((name, _)) => Some(name),
+        None if rest.strip_prefix(['X', 'Y']).is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())) => None,
+        None => Some(rest),
+    }
+}
+
+pub(crate) fn target_of(doc: &Document, c: &Connect, to: ShapeRef) -> Target {
+    // a named connection point: its name counts, as in Visio, not ToPart
+    if let Some(name) = c.to_cell.and_then(|s| named_point(doc.str(s))) {
+        let key = doc.sym(name).map(RowKey::Named);
+        return match connection_rows(doc, to).into_iter().find(|r| Some(r.1) == key) {
+            Some((row, _)) => Target::Point { shape: to, row },
+            None => Target::None,
+        };
+    }
     match c.to_part {
         Some(3) => return Target::Shape(to),
         // (JD21 glue) a guide (visGuideX, visGuideY, visGuideIntersect): pointglue.rs
@@ -465,11 +543,11 @@ fn set_end(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, end: End, at
             doc.shape(t).ok_or(EditError::NoShape)?.id()
         }
     };
-    match to {
-        Target::Point { shape: t, row } if !connection_points(doc, t).iter().any(|p| p.row == row) => return Err(EditError::NoRow),
+    let cells = match to {
+        Target::Point { shape: t, row } => Some(point_cells(doc, point_key(doc, t, row).ok_or(EditError::NoRow)?)),
         Target::Shape(_) if !(is_connector(doc, shape) || walking(doc, shape)) => return Err(EditError::Invalid),
-        _ => {}
-    }
+        _ => None,
+    };
     let p = parent_xform(doc, shape).inverse().unwrap_or(Xform::IDENTITY).apply(at);
     let (cx, cy) = end_cells(end);
     // the old Connect entries of this end go (JD21: an end on a guide has one from each cell)
@@ -495,12 +573,12 @@ fn set_end(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, end: End, at
             tx.set_formula(sheet, &trig, FREE_TRIGGER)?;
         }
         Target::Point { row, .. } => {
-            let k = row + 1;
-            let f = format!("PAR(PNT(Sheet.{tid}!Connections.X{k},Sheet.{tid}!Connections.Y{k}))");
+            let [px, py] = cells.ok_or(EditError::NoRow)?;
+            let f = format!("PAR(PNT(Sheet.{tid}!{px},Sheet.{tid}!{py}))");
             tx.set_formula(sheet, &ax, &f)?;
             tx.set_formula(sheet, &ay, &f)?;
             tx.set_formula(sheet, &trig, &format!("_XFTRIGGER(Sheet.{tid}!EventXFMod)"))?;
-            let to_cell = tx.intern(&format!("Connections.X{k}"));
+            let to_cell = tx.intern(&px);
             let c = Connect {
                 from_sheet: id,
                 from_cell: Some(cx),
@@ -571,6 +649,8 @@ pub fn dependents(doc: &Document, owner: Owner, moved: &[ShapeRef]) -> Vec<Shape
 pub fn detach(tx: &mut Transaction, eng: &mut Engine, owner: Owner, deleted: &[ShapeRef]) -> Result<(), EditError> {
     // (JD21 jumps) the line jumps over their connectors go
     crate::jumps::forget(tx, eng, deleted)?;
+    // (JD31) doors and windows in deleted walls keep their thickness
+    crate::plan::forget(tx, eng, owner, deleted)?;
     let ids = subtree_ids(tx.doc(), owner, deleted);
     let list: Vec<(usize, Connect)> = connects(tx.doc(), owner)
         .iter()
@@ -1037,7 +1117,9 @@ fn lined_up(b: &[f64; 4], d: [f64; 2], other: Facing) -> Option<f64> {
 fn candidates(doc: &Document, t: Target, at: [f64; 2], toward: [f64; 2], other: Facing, style: Style) -> Vec<Port> {
     match t {
         Target::Point { shape, row } => {
-            let dir = connection_points(doc, shape).iter().find(|p| p.row == row).and_then(|p| p.dir).map(|d| [-d[0], -d[1]]);
+            // a way leaves against an inward point's direction, along an outward one's (as Visio 16 does)
+            let point = connection_points(doc, shape).into_iter().find(|p| p.row == row);
+            let dir = point.and_then(|p| p.dir.map(|d| if p.kind == 1 { d } else { [-d[0], -d[1]] }));
             alloc::vec![Port { at, dir, own: page_box(doc, shape) }]
         }
         Target::Shape(s) => {
@@ -1105,7 +1187,7 @@ fn route_one(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef, force: bool, b
     write_route(tx, eng, c, &targets, &pts, style)?;
     // (JD21v) ConFixedCode 6 / 0 afterwards, as Visio writes it
     match router {
-        Some(r) => crate::route_styles::mark(tx, c, r),
+        Some(r) => crate::route_styles::mark(tx, c, r, targets.map(|t| matches!(t, Target::Shape(_)))),
         None => Ok(()),
     }
 }
@@ -1127,6 +1209,7 @@ fn side_formula(current: &str, d: f64, standard: &'static str) -> Option<String>
 }
 
 // a value of a Geometry cell: a constant or a formula (NURBS(..), POLYLINE(..))
+#[derive(Clone)]
 pub(crate) enum Cv {
     N(f64),
     F(String),
@@ -1250,45 +1333,64 @@ fn curve_rows(local: &[[f64; 2]], w: f64, h: f64) -> (Vec<GeoRow>, Vec<[f64; 2]>
     (rows, drawn)
 }
 
-// make row `key` of the section have type `kind`: a row of its own is replaced, an inherited
-// one gets the parent's row back -> false when the parent's row has another type
-fn place_row(tx: &mut Transaction, sheet: SheetRef, sk: SecKey, key: u32, kind: Sym, kind_name: &str) -> Result<bool, EditError> {
+// make row `key` of the section have type `kind`: a missing row is added (a Del mark of the
+// sheet's own gives the parent's row back first), an inherited row of another type gets the type
+// as an entry of the sheet's own (T, as Visio writes it), a row of the sheet's own of another
+// type is replaced
+fn place_row(tx: &mut Transaction, sheet: SheetRef, sk: SecKey, key: u32, kind: Sym, kind_name: &str) -> Result<(), EditError> {
     let rk = RowKey::Index(key);
     let doc = tx.doc();
-    let eff = doc.rows(sheet, sk).into_iter().find(|r| r.key == rk);
-    let local_del = doc.sheet(sheet).and_then(|s| s.section(sk)).and_then(|s| s.row(rk)).map(|r| r.del);
-    let parent_kind = doc.parent_sheet(sheet, None).and_then(|p| doc.rows(p, sk).into_iter().find(|r| r.key == rk)).map(|r| r.kind);
+    let eff = doc.rows(sheet, sk).into_iter().find(|r| r.key == rk).map(|r| r.kind);
+    let local_del = doc.sheet(sheet).and_then(|s| s.section(sk)).and_then(|s| s.row(rk)).is_some_and(|r| r.del);
+    let inherited = doc.parent_sheet(sheet, None).is_some_and(|p| doc.rows(p, sk).iter().any(|r| r.key == rk));
     match eff {
-        Some(r) if r.kind == Some(kind) => Ok(true),
-        Some(_) => match parent_kind {
-            None => {
-                tx.delete_row(sheet, sk, rk)?;
-                tx.add_row(sheet, sk, Some(rk), Some(kind_name))?;
-                Ok(true)
-            }
-            Some(pk) if pk == Some(kind) => {
-                tx.delete_row(sheet, sk, rk)?;
-                tx.restore_row(sheet, sk, rk)?;
-                Ok(true)
-            }
-            Some(_) => Ok(false),
-        },
-        None => match (local_del, parent_kind) {
-            (Some(true), Some(pk)) if pk == Some(kind) => {
-                tx.restore_row(sheet, sk, rk)?;
-                Ok(true)
-            }
-            (Some(true), _) => Ok(false),
-            _ => {
-                tx.add_row(sheet, sk, Some(rk), Some(kind_name))?;
-                Ok(true)
-            }
-        },
+        Some(k) if k == Some(kind) => Ok(()),
+        Some(_) if !inherited => {
+            tx.delete_row(sheet, sk, rk)?;
+            tx.add_row(sheet, sk, Some(rk), Some(kind_name)).map(|_| ())
+        }
+        Some(_) => tx.set_row_kind(sheet, sk, rk, kind_name),
+        None if local_del && inherited => {
+            tx.restore_row(sheet, sk, rk)?;
+            tx.set_row_kind(sheet, sk, rk, kind_name)
+        }
+        None => tx.add_row(sheet, sk, Some(rk), Some(kind_name)).map(|_| ()),
     }
 }
 
+// (JD27) `rows` with at least `n` rows: points added on the longest straight segment, again and
+// again, so the path stays the same (no segment of length 0: the arrowheads keep their
+// direction) -> None when the rows have no straight segment to split
+fn padded(rows: &[GeoRow], n: usize) -> Option<Vec<GeoRow>> {
+    let num = |r: &GeoRow, c: Sym| r.cells.iter().find(|x| x.0 == c).and_then(|x| if let Cv::N(v) = x.1 { Some(v) } else { None });
+    let mut out: Vec<GeoRow> = rows.iter().map(|r| GeoRow { kind: r.kind, kind_name: r.kind_name, cells: r.cells.clone() }).collect();
+    while out.len() < n {
+        let mut best: Option<(usize, f64, [f64; 2])> = None;
+        for i in 1..out.len() {
+            if out[i].kind != names::LINE_TO {
+                continue;
+            }
+            let (Some(x0), Some(y0), Some(x1), Some(y1)) = (num(&out[i - 1], names::X), num(&out[i - 1], names::Y), num(&out[i], names::X), num(&out[i], names::Y)) else {
+                continue;
+            };
+            let len = sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+            if len > 0.0 && best.is_none_or(|b| len > b.1) {
+                best = Some((i, len, [(x0 + x1) * 0.5, (y0 + y1) * 0.5]));
+            }
+        }
+        let (i, _, m) = best?;
+        out.insert(i, GeoRow { kind: names::LINE_TO, kind_name: "LineTo", cells: xy(m[0], m[1]) });
+    }
+    Some(out)
+}
+
 // write the rows into the connector's first Geometry section (made when it has none); (JD21
-// jumps) jumps.rs writes its line jumps through it
+// jumps) jumps.rs writes its line jumps through it.  (JD27) Visio overrides a master's Geometry
+// rows only by their index and ignores Del marks on inherited Geometry rows (a routed connector
+// from a master showed the master's path beside its route, visio_check 2026-11-28): the rows go
+// to the keys 1, 2 ... in order, over the inherited ones (place_row), and are never fewer than the
+// inherited rows (padded); only a route without a straight segment (a curve) leaves inherited
+// rows past it, with Del marks as before
 pub(crate) fn write_geometry(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef, rows: &[GeoRow]) -> Result<(), EditError> {
     let sheet = SheetRef::Shape(c);
     let sk = match tx.doc().geometry(sheet).first() {
@@ -1299,40 +1401,25 @@ pub(crate) fn write_geometry(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef
             k
         }
     };
-    let mut keys: Vec<u32> = Vec::with_capacity(rows.len());
-    let mut fits = true;
-    for (i, r) in rows.iter().enumerate() {
-        if !place_row(tx, sheet, sk, i as u32 + 1, r.kind, r.kind_name)? {
-            fits = false;
-            break;
-        }
-        keys.push(i as u32 + 1);
-    }
     let index = |k: RowKey| match k {
         RowKey::Index(i) => Some(i),
         RowKey::Named(_) => None,
     };
-    if fits {
-        // the rows past the new ones go
-        let extra: Vec<RowKey> = tx.doc().rows(sheet, sk).into_iter().map(|r| r.key).filter(|k| index(*k).is_some_and(|i| i as usize > rows.len())).collect();
-        for k in extra {
-            tx.delete_row(sheet, sk, k)?;
-        }
-    } else {
-        // a master's rows of other types: all go (Del marks), new rows follow them
+    let inherited = {
         let doc = tx.doc();
-        let own = doc.sheet(sheet).and_then(|s| s.section(sk)).map(|s| s.rows.iter().map(|r| r.key).collect::<Vec<_>>()).unwrap_or_default();
-        let all: Vec<RowKey> = doc.rows(sheet, sk).into_iter().map(|r| r.key).collect();
-        let max = all.iter().chain(own.iter()).filter_map(|k| index(*k)).max().unwrap_or(0);
-        for k in all {
-            tx.delete_row(sheet, sk, k)?;
-        }
-        keys.clear();
-        for (i, r) in rows.iter().enumerate() {
-            let key = max + 1 + i as u32;
-            tx.add_row(sheet, sk, Some(RowKey::Index(key)), Some(r.kind_name))?;
-            keys.push(key);
-        }
+        doc.parent_sheet(sheet, None).map_or(0, |p| doc.rows(p, sk).iter().filter_map(|r| index(r.key)).max().unwrap_or(0) as usize)
+    };
+    let pad = if rows.len() < inherited { padded(rows, inherited) } else { None };
+    let rows: &[GeoRow] = pad.as_deref().unwrap_or(rows);
+    let mut keys: Vec<u32> = Vec::with_capacity(rows.len());
+    for (i, r) in rows.iter().enumerate() {
+        place_row(tx, sheet, sk, i as u32 + 1, r.kind, r.kind_name)?;
+        keys.push(i as u32 + 1);
+    }
+    // the rows past the new ones go (own rows are removed, inherited ones get Del marks)
+    let extra: Vec<RowKey> = tx.doc().rows(sheet, sk).into_iter().map(|r| r.key).filter(|k| index(*k).is_some_and(|i| i as usize > rows.len())).collect();
+    for k in extra {
+        tx.delete_row(sheet, sk, k)?;
     }
     let mut formulas = Vec::new();
     for (r, key) in rows.iter().zip(&keys) {
@@ -1360,3 +1447,6 @@ pub(crate) fn write_geometry(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef
 #[cfg(test)]
 #[path = "glue_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "named_points_tests.rs"]
+mod named_tests;

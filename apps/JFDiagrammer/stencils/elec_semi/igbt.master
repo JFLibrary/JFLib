@@ -1,0 +1,140 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# IGBT, N-Kanal, Anreicherungstyp (IEC 60617-5): das isolierte Gate links wie beim MOSFET, der Kanal
+# in drei Stücken (Anreicherung), Kollektor und Emitter schräg wie beim Bipolartransistor, der Pfeil am
+# Emitter nach außen; Gehäuse ausblendbar.  Unsicherheit: die Normnummer wird nicht genannt.
+master: IGBT
+name.de: IGBT
+name.en: IGBT
+name.es: IGBT
+name.it: IGBT
+name.fr: IGBT
+prompt.de: Bipolartransistor mit isoliertem Gate (IGBT), N-Kanal, Anreicherungstyp, nach IEC 60617: Gate links, Kollektor oben, Emitter unten mit Pfeil. Varianten im Kontextmenü.
+prompt.en: Insulated-gate bipolar transistor (IGBT), N-channel, enhancement type, to IEC 60617: gate on the left, collector at the top, emitter at the bottom with its arrow. Variants in the context menu.
+prompt.es: Transistor bipolar de puerta aislada (IGBT), canal N, tipo de acumulación, según IEC 60617: puerta a la izquierda, colector arriba, emisor abajo con flecha. Variantes en el menú contextual.
+prompt.it: Transistor bipolare a gate isolato (IGBT), canale N, ad arricchimento, secondo IEC 60617: gate a sinistra, collettore in alto, emettitore in basso con freccia. Varianti nel menu contestuale.
+prompt.fr: Transistor bipolaire à grille isolée (IGBT), canal N, à enrichissement, selon la CEI 60617 : grille à gauche, collecteur en haut, émetteur en bas avec flèche. Variantes dans le menu contextuel.
+keywords.de: IGBT, Bipolartransistor mit isoliertem Gate, Leistungshalbleiter, N-Kanal, Umrichter, Gate, IEC 60617
+keywords.en: IGBT, insulated-gate bipolar transistor, power semiconductor, N-channel, inverter, gate, IEC 60617
+keywords.es: IGBT, transistor bipolar de puerta aislada, semiconductor de potencia, canal N, inversor, puerta, IEC 60617
+keywords.it: IGBT, transistor bipolare a gate isolato, semiconduttore di potenza, canale N, inverter, gate, IEC 60617
+keywords.fr: IGBT, transistor bipolaire à grille isolée, semi-conducteur de puissance, canal N, onduleur, grille, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+Envelope:  Value = IF(Prop.Envelope,1,0)
+
+[Property]
+Envelope:  Type = 3
+        Label.de = "Gehäuse"
+        Label.en = "Envelope"
+        Label.es = "Envolvente"
+        Label.it = "Involucro"
+        Label.fr = "Enveloppe"
+        Prompt.de = "Der Kreis um das Bauelement (IEC 60617: darf entfallen)"
+        Prompt.en = "The circle around the device (IEC 60617: may be left out)"
+        Prompt.es = "El círculo alrededor del dispositivo (IEC 60617: puede omitirse)"
+        Prompt.it = "Il cerchio intorno al dispositivo (IEC 60617: può essere omesso)"
+        Prompt.fr = "Le cercle autour du composant (CEI 60617 : peut être omis)"
+        Value = TRUE
+
+[Actions]
+Envelope:  Action = SETF(GETREF(Prop.Envelope),NOT(Prop.Envelope))
+        Checked = User.Envelope=1
+        Menu.de = "Gehäuse anzeigen"
+        Menu.en = "Show envelope"
+        Menu.es = "Mostrar envolvente"
+        Menu.it = "Mostra involucro"
+        Menu.fr = "Afficher l'enveloppe"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Envelope=1)
+Ellipse  X = Width*0.525; Y = Height*0.5; A = Width*0.9; B = Height*0.5; C = Width*0.525; D = Height*0.875
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.275; Y = Height*0.5
+MoveTo  X = Width*0.275; Y = Height*0.3
+LineTo  X = Width*0.275; Y = Height*0.7
+MoveTo  X = Width*0.375; Y = Height*0.3
+LineTo  X = Width*0.375; Y = Height*0.4
+MoveTo  X = Width*0.375; Y = Height*0.45
+LineTo  X = Width*0.375; Y = Height*0.55
+MoveTo  X = Width*0.375; Y = Height*0.6
+LineTo  X = Width*0.375; Y = Height*0.7
+MoveTo  X = Width*0.375; Y = Height*0.65
+LineTo  X = Width*0.75; Y = Height*0.8
+LineTo  X = Width*0.75; Y = Height
+MoveTo  X = Width*0.375; Y = Height*0.35
+LineTo  X = Width*0.75; Y = Height*0.2
+LineTo  X = Width*0.75; Y = 0
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.6375; Y = Height*0.245
+LineTo  X = Width*0.5577; Y = Height*0.3146
+LineTo  X = Width*0.5317; Y = Height*0.2496
+LineTo  X = Width*0.6375; Y = Height*0.245

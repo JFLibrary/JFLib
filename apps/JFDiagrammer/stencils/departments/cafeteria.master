@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Kantine (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (cafeteria.svg)
+master: Cafeteria
+name.de: Kantine
+name.en: Cafeteria
+name.es: Comedor
+name.it: Mensa aziendale
+name.fr: Restaurant d'entreprise
+prompt.de: Die Kantine, in der die Belegschaft isst.
+prompt.en: The cafeteria where the staff eat.
+prompt.es: El comedor donde come el personal.
+prompt.it: La mensa dove mangiano i dipendenti.
+prompt.fr: Le restaurant d'entreprise où mange le personnel.
+keywords.de: Kantine, Essen, Mittagessen, Pause, Verpflegung
+keywords.en: cafeteria, canteen, lunch, meals, break room
+keywords.es: comedor, comida, almuerzo, cafetería, descanso
+keywords.it: mensa, pranzo, pasti, ristorazione, pausa
+keywords.fr: cantine, restaurant d'entreprise, déjeuner, repas, pause
+text.de: Kantine
+text.en: Cafeteria
+text.es: Comedor
+text.it: Mensa aziendale
+text.fr: Restaurant d'entreprise
+line_style: Connector
+svg: cafeteria.svg
+include: ../workflow_common/icon.inc

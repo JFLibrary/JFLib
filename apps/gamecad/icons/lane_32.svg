@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Gasse, 32 px</title>
+  <path class="body" fill="#DCDEE1" d="M10 30V18L20 8V2H26V10L16 20V30Z"/>
+  <path class="ink" stroke="#1D2228" d="M9.5 30V17.79L19.5 7.79V2M16.5 30V20.21L26.5 10.21V2"/>
+  <path class="tint" stroke="#1F5FA8" d="M12.5 27V26M12.5 23V22"/>
+</svg>

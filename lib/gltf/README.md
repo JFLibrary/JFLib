@@ -49,8 +49,10 @@ your closure sees them, so a file cannot make you read other files. A file whose
 quantization, texture transforms) is `Error::Unsupported`, because each of them changes what the
 data means.
 
-Not read: animations, skins, morph targets, cameras, tangents, vertex colours and further sets of
-texture coordinates.
+Skins, animations and morph targets (read, not applied) are read apart from the rest, and so are the
+joints and weights of the vertices (`JOINTS_n`, `WEIGHTS_n`, normalised; `Document::vertex_skins`):
+a file whose rig part breaks a rule still loads, without that part and with the error named. Not
+read: cameras, tangents, vertex colours and further sets of texture coordinates.
 
 ## How to get it
 
@@ -58,11 +60,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::gltf`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-gltf/latest/source/CHANGELOG.md) says the
-same.
+`write_document` writes a document as a .glb. Scenes are counted without walking every node once a
+scene, the image files count against `Limits::buffer_bytes` together, and the JSON goes through
+`jflib-formats`. Everything is in the
+[changelog](https://docs.rs/crate/jflib-gltf/latest/source/CHANGELOG.md).
 
 ## Documentation
 

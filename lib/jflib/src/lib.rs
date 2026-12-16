@@ -72,6 +72,7 @@ pub use pdf;
 pub use diagram_view;
 pub use dxf;
 pub use physics;
+pub use anim;
 pub use game;
 pub use game_render3d;
 pub use geom;
@@ -116,6 +117,8 @@ pub use datastore;
 // the browser has no sockets (Android since AN2)
 #[cfg(not(target_arch = "wasm32"))]
 pub use netio;
+#[cfg(not(target_arch = "wasm32"))]
+pub use netfs;
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 pub use update;
 

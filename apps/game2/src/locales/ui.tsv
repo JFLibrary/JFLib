@@ -1,0 +1,262 @@
+de	en
+&Beenden	E&xit
+Spiel 2	Game 2
+Eine Kleinstadt im Sommer 1912	A small town in the summer of 1912
+Neues Spiel	New game
+Spiel laden	Load game
+Beenden	Quit
+Weiterspielen	Continue
+Speichern	Save
+Laden	Load
+Hauptmenü	Main menu
+Pause	Pause
+Gespeichert.	Saved.
+Geladen.	Loaded.
+Kein Spielstand.	No saved game.
+Der Spielstand lässt sich nicht lesen.	The saved game cannot be read.
+Die Stadt wird geladen …	Loading the town …
+Gerbersheim wird geladen …	Loading Gerbersheim …
+Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)	No baked world: the replica of boxes (python apps/game2/tools/welt.py)
+W A S D gehen, Umschalt laufen, Leertaste springen, Maus oder Pfeile: umsehen, E benutzen, Esc Pause	W A S D walk, Shift run, Space jump, mouse or arrows: look around, E use, Esc pause
+Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen	In the car: W throttle, S brake and reverse, A D steer, Space handbrake, H horn, E get out
+Weiter	Go on
+{} km/h	{} km/h
+Gang {}	Gear {}
+rückwärts	reverse
+Leerlauf	neutral
+Werkstatt aufschließen	Unlock the workshop
+Tür öffnen	Open the door
+Tür schließen	Close the door
+Einsteigen	Get in
+Aussteigen	Get out
+Mit Herrn Hagedorn sprechen	Talk to Mr Hagedorn
+Mit Kutscher Lindner sprechen	Talk to Lindner the coachman
+Ansprechen	Talk
+Werkbank benutzen	Use the workbench
+Schubladen durchsuchen	Search the drawers
+Kassenbuch lesen	Read the ledger
+Sie schließen die Werkstatt auf.	You unlock the workshop.
+Abgeschlossen.	Locked.
+Die Tür lässt sich nicht schließen, solange jemand in ihr steht.	The door will not close while someone stands in it.
+Erst anhalten.	Stop first.
+Hier kann man nicht aussteigen.	You cannot get out here.
+Das geht nicht.	That does not work.
+Neuer Auftrag: {}	New job: {}
+Auftrag erledigt: {}	Job done: {}
+Sie erhalten {}.	You receive {}.
+Sie zahlen {}.	You pay {}.
+Erhalten: {}	Received: {}
+Werkstattschlüssel	Workshop key
+Taschenuhr des Kutschers	The coachman's pocket watch
+Zugfeder	Mainspring
+Die Taschenuhr des Kutschers	The Coachman's Pocket Watch
+Öffne die Taschenuhr an der Werkbank.	Open the pocket watch at the workbench.
+Hole eine Zugfeder aus dem Schubladenschrank.	Take a mainspring from the drawer cabinet.
+Setze die Zugfeder an der Werkbank ein.	Fit the mainspring at the workbench.
+Bring Kutscher Lindner seine Uhr zurück.	Take the watch back to Lindner the coachman.
+Herr Hagedorn	Mr Hagedorn
+Sie	You
+Ah, Sie sind gewiss der Großneffe des alten Haberland. Hagedorn, von der Darlehenskasse.	Ah, you must be old Haberland's great-nephew. Hagedorn, from the loan bank.
+Ihr Onkel schuldet uns zwölfhundert Mark. Die Werkstatt haftet dafür.	Your uncle owes us twelve hundred marks. The workshop stands surety for it.
+Nun, junger Freund? Wie steht es mit unserem Geld?	Well, young friend? How are we doing with our money?
+Wie soll ich das je bezahlen?	How am I ever to pay that?
+Hier ist eine Rate von zwanzig Mark.	Here is an instalment of twenty marks.
+Wissen Sie, wo mein Onkel ist?	Do you know where my uncle is?
+Ich muss weiter.	I must be going.
+In Raten. Zwanzig Mark im Monat, die erste am Ende des Monats. Sonst gehört die Werkstatt der Kasse.	In instalments. Twenty marks a month, the first at the end of the month. Otherwise the workshop belongs to the bank.
+Ihr Onkel hat Uhren repariert. Tun Sie es ihm gleich, dann geht das schon.	Your uncle repaired clocks. Do as he did, and it will work out.
+Sehr schön. Ich trage es ins Buch ein.	Very good. I will enter it in the book.
+Fort, einfach fort. Zuletzt sprach er nur noch vom Schloss oben auf dem Berg.	Gone, simply gone. In the end he spoke of nothing but the castle up on the hill.
+Kutscher Lindner	Lindner the coachman
+Sie sind doch der neue Uhrmacher in Haberlands Werkstatt? Meine Taschenuhr steht seit gestern still.	You are the new clockmaker in Haberland's workshop, aren't you? My pocket watch has stopped since yesterday.
+Geben Sie her, ich repariere sie.	Give it here, I will repair it.
+Was ist es Ihnen wert?	What is it worth to you?
+Heute nicht.	Not today.
+Drei Mark fünfzig, wenn sie wieder geht.	Three marks fifty, if it runs again.
+Gut. Ich warte hier am Brunnen.	Good. I will wait here by the fountain.
+Und? Geht sie schon wieder?	Well? Is it running again?
+Noch nicht, ich bin dabei.	Not yet, I am working on it.
+Hier ist Ihre Uhr. Sie geht wieder.	Here is your watch. It runs again.
+Gleich.	In a moment.
+Tatsächlich, sie tickt! Hier, Ihre drei Mark fünfzig. Ich sage es weiter.	It really ticks! Here, your three marks fifty. I will tell the others.
+Die Uhr geht wie neu. Danke noch einmal!	The watch runs like new. Thank you again!
+Sie öffnen den Deckel. Die Zugfeder ist gebrochen.	You open the case. The mainspring is broken.
+Ohne eine neue Zugfeder geht es nicht weiter.	Without a new mainspring you cannot go on.
+Die neue Feder sitzt. Die Uhr tickt wieder.	The new spring is in. The watch ticks again.
+An der Werkbank gibt es gerade nichts zu tun.	There is nothing to do at the workbench just now.
+Eine Zugfeder aus der Schublade „Federn“.	A mainspring from the drawer marked “Springs”.
+Schrauben, Federn, Räder und Zeiger, alles fein sortiert.	Screws, springs, wheels and hands, all neatly sorted.
+Onkel Haberlands Kassenbuch. Schulden bei der Darlehenskasse: {}.	Uncle Haberland's ledger. Debts to the loan bank: {}.
+Maus	Mouse
+Lautstärke	Volume
+Umgebung	Surroundings
+Geräusche	Sounds
+stumm	silent
+Den Zettel lesen	Read the note
+Hand	Hand
+Schraubenzieher	Screwdriver
+Pinzette	Tweezers
+Zange	Pliers
+Pinsel	Brush
+Schubladen	Drawers
+Aufziehen	Wind
+Aufstehen	Get up
+mit der Hand	by hand
+mit dem Schraubenzieher	with the screwdriver
+mit der Pinzette	with the tweezers
+mit der Zange	with the pliers
+mit dem Pinsel	with the brush
+herausnehmen	take out
+einsetzen	put in
+abbürsten	brush off
+Neues Teil aus den Schubladen	A new part from the drawers
+Dieses Teil nehmen	Take this part
+Gesucht: {}	Wanted: {}
+Dafür braucht es: {}	This needs: {}
+Darüber liegt noch: {}	Still on top of it: {}
+Erst gehört an seinen Platz: {}	This has to go in first: {}
+Hier gehört ein neues Teil hin. Es liegt in den Schubladen.	A new part belongs here. It is in the drawers.
+Es fehlt kein neues Teil.	No new part is needed.
+So läuft es nicht an: Es ist noch nicht alles heil und an seinem Platz.	It will not run like this: not everything is whole and in its place yet.
+Alles ist heil und an seinem Platz. Jetzt aufziehen!	Everything is whole and in its place. Now wind it up!
+Dieses Teil passt nicht. Die Maße stehen auf den Zetteln.	This part does not fit. The sizes are on the notes.
+Sauber: {}	Clean: {}
+Es läuft wieder!	It runs again!
+Das Stück steht im Regal, bis es geholt wird.	The piece stands on the shelf until it is fetched.
+{} zahlt die alte Rechnung: {}.	{} pays the old bill: {}.
+Ein Kunde war da: Auf der Ladentheke liegt ein Zettel.	A customer was here: there is a note on the counter.
+{} hat das Stück geholt und zahlt beim nächsten Mal {}.	{} fetched the piece and will pay next time: {}.
+{} hat das Stück geholt und zahlt {}.	{} fetched the piece and pays {}.
+Taschenuhr	Pocket watch
+Kaminuhr	Mantel clock
+Kuckucksuhr	Cuckoo clock
+Spieluhr	Musical box
+Blechkarussell	Tin carousel
+Rückdeckel	Case back
+Schraube	Screw
+Federhausbrücke	Barrel bridge
+Räderbrücke	Train bridge
+Federhaus	Mainspring barrel
+Kleinbodenrad	Third wheel
+Unruh	Balance wheel
+Rückwand	Back panel
+Pendel	Pendulum
+Schraube am Hammer	Hammer screw
+Hintere Platine	Back plate
+Zwischenrad	Intermediate wheel
+Steigrad	Escape wheel
+Linker Blasebalg	Left bellows
+Rechter Blasebalg	Right bellows
+Draht des Vogels	Bird's wire
+Glasdeckel	Glass lid
+Kamm	Comb
+Walze	Cylinder
+Windfang	Air brake
+Seitenblech	Side panel
+Brücke	Bridge
+Blasebalg	Bellows
+Draht	Wire
+Die Zugfeder ist gebrochen.	The mainspring is broken.
+Am Kleinbodenrad sind die Zähne abgenutzt.	The teeth of the third wheel are worn.
+Öl und Staub kleben an der Unruh.	Oil and dust stick to the balance wheel.
+Der Räderbrücke fehlt eine Schraube.	The train bridge lacks a screw.
+Am Zwischenrad sind drei Zähne ausgebrochen.	Three teeth of the intermediate wheel are broken off.
+Dem Hammer fehlt seine Schraube: darum schlägt sie nicht.	The hammer lacks its screw: that is why it does not strike.
+Das Steigrad ist voll Staub und altem Öl.	The escape wheel is full of dust and old oil.
+Das Leder des rechten Blasebalgs ist gerissen: der Kuckuck ruft nur halb.	The leather of the right bellows is torn: the cuckoo calls only half.
+Der Draht, der den Vogel hebt, ist verbogen.	The wire that lifts the bird is bent.
+Am linken Blasebalg fehlt eine Schraube: er klappert.	The left bellows lacks a screw: it rattles.
+Im Kamm sind zwei Zungen gebrochen: der Melodie fehlen Töne.	Two teeth of the comb are broken: the tune lacks notes.
+Der Windfang ist verharzt: die Spieluhr schleicht.	The air brake is gummed up: the musical box crawls.
+Dem Kamm fehlt eine Schraube: er schnarrt.	The comb lacks a screw: it buzzes.
+Die Feder des Karussells ist gebrochen.	The carousel's spring is broken.
+Dem Zwischenrad fehlen Zähne: das Karussell ruckt.	The intermediate wheel lacks teeth: the carousel jerks.
+Am Seitenblech fehlt eine Schraube: es scheppert.	The side panel lacks a screw: it clatters.
+Höhe {} mm, Länge {} mm	height {} mm, length {} mm
+{} Zähne, {} mm	{} teeth, {} mm
+Gewinde {} mm, {} mm lang	thread {} mm, {} mm long
+Pfeife {} mm, Balg {} mm	pipe {} mm, bellows {} mm
+{} mm lang, {} mm stark	{} mm long, {} mm thick
+{} Zungen, {} mm	{} comb teeth, {} mm
+Frau Wendt	Mrs Wendt
+Lehrer Sommer	Mr Sommer the teacher
+Liesel	Liesel
+Der Hirschwirt	The landlord of the Stag
+Der Stationsvorsteher	The stationmaster
+Der Ratsdiener	The town hall usher
+Laufkundschaft	A passing customer
+Frau Wendt, Drogerie am Markt	Mrs Wendt, chemist's on the market
+Lehrer Sommer, Lateinschule	Mr Sommer, grammar school
+Liesel aus der Webergasse	Liesel from Webergasse
+Der Wirt vom Goldenen Hirsch	The landlord of the Golden Stag
+Ein Zettel ohne Namen	A note without a name
+Geehrter Herr Nachbar! Meine Kaminuhr bleibt alle paar Minuten stehen und ruckt dann weiter, als fehlten ihr die Zähne.	Dear neighbour! My mantel clock stops every few minutes and then jerks on, as if its teeth were missing.
+Ihr Onkel nahm immer vier Mark achtzig. Ich lasse sie holen, sobald sie wieder geht.	Your uncle always charged four marks eighty. I shall have it fetched as soon as it runs again.
+Den Auftrag annehmen.	Take the job.
+Später.	Later.
+Sehr geehrter Herr! Die Spieluhr gehörte meiner Mutter. Sie schleicht nur noch, und der Kamm schnarrt.	Dear Sir! The musical box belonged to my mother. It only crawls now, and the comb buzzes.
+Ich biete vier Mark zwanzig, bitte aber um etwas Geduld: Das Gehalt kommt am Ersten.	I offer four marks twenty, but must ask for a little patience: my salary comes on the first.
+Lieber Herr Uhrmacher! Mein Karussell dreht sich nicht mehr. Es hat laut geknackt.	Dear Mr Watchmaker! My carousel does not turn any more. There was a loud crack.
+Ich habe zwei Mark fünfzehn gespart, und Mutter gibt ein Glas Honig dazu. Reicht das?	I have saved two marks fifteen, and Mother adds a jar of honey. Is that enough?
+Das reicht. Annehmen.	That is enough. Take it.
+Werter Meister! Der Kuckuck in meiner Gaststube ruft nur noch halb, und aus dem Türchen kommt er gar nicht mehr.	Good master! The cuckoo in my taproom only half calls, and it does not come out of its little door at all.
+Die Gäste lachen schon. Sechs Mark fünfzig, wenn er wieder ordentlich ruft!	The guests are laughing already. Six marks fifty if it calls properly again!
+Dienstliche Anfrage. Meine Taschenuhr geht am Tag elf Minuten nach. Das ist für die Bahn untragbar.	Official enquiry. My pocket watch loses eleven minutes a day. For the railway that is intolerable.
+Die Kasse zahlt fünf Mark sechzig, nach Prüfung der Rechnung.	The cash office pays five marks sixty, once the bill has been checked.
+Aus dem Sitzungssaal des Rathauses: Die Uhr schlägt nicht mehr, und keiner weiß, wann die Sitzung zu Ende ist.	From the council chamber of the town hall: the clock no longer strikes, and nobody knows when the session is over.
+Der Herr Bürgermeister bewilligt sieben Mark achtzig.	The mayor grants seven marks eighty.
+Bitte nachsehen, was ihm fehlt. Ich komme wieder vorbei und zahle vier Mark.	Please see what is wrong with it. I shall come by again and pay four marks.
+Die Kaminuhr der Frau Wendt	Mrs Wendt's mantel clock
+Repariere die Kaminuhr an der Werkbank.	Repair the mantel clock at the workbench.
+Die Kaminuhr steht im Regal, bis Frau Wendt sie holen lässt.	The mantel clock stands on the shelf until Mrs Wendt has it fetched.
+Die Spieluhr des Lehrers	The teacher's musical box
+Repariere die Spieluhr an der Werkbank.	Repair the musical box at the workbench.
+Die Spieluhr steht im Regal, bis Lehrer Sommer sie holt.	The musical box stands on the shelf until Mr Sommer fetches it.
+Liesels Karussell	Liesel's carousel
+Repariere das Karussell an der Werkbank.	Repair the carousel at the workbench.
+Das Karussell steht im Regal, bis Liesel es holt.	The carousel stands on the shelf until Liesel fetches it.
+Der Kuckuck aus dem Goldenen Hirsch	The cuckoo from the Golden Stag
+Repariere die Kuckucksuhr an der Werkbank.	Repair the cuckoo clock at the workbench.
+Die Kuckucksuhr steht im Regal, bis der Wirt sie holt.	The cuckoo clock stands on the shelf until the landlord fetches it.
+Die Uhr des Stationsvorstehers	The stationmaster's watch
+Repariere die Taschenuhr an der Werkbank.	Repair the pocket watch at the workbench.
+Die Taschenuhr liegt bereit, bis der Stationsvorsteher sie holt.	The pocket watch lies ready until the stationmaster fetches it.
+Die Uhr aus dem Rathaus	The clock from the town hall
+Repariere die Uhr des Rathauses an der Werkbank.	Repair the town hall's clock at the workbench.
+Die Uhr steht im Regal, bis der Ratsdiener sie holt.	The clock stands on the shelf until the usher fetches it.
+Ein Glas Honig	A jar of honey
+Grüßen	Greet
+„Guten Morgen!“	“Good morning!”
+„Morgen! Ich muss weiter, die Werkstatt wartet nicht.“	“Morning! I must be off, the workshop won't wait.”
+„Guten Morgen, der Herr. Ein schöner Tag heute.“	“Good morning, sir. A fine day today.”
+„Guten Morgen! Beim Kranz gibt es noch warme Wecken.“	“Good morning! Kranz still has warm rolls.”
+„Morgen! Die Eier sind schon wieder teurer geworden.“	“Morning! The eggs have gone up again.”
+„Guten Morgen. Früher war es um diese Zeit schon heißer.“	“Good morning. It used to be hotter by this time of day.”
+„Guten Morgen! Wissen Sie, ob heute die Straßenbahn fährt?“	“Good morning! Do you know if the tram runs today?”
+„Guten Morgen. Auf dem Markt ist heute ein Gedränge!“	“Good morning. What a crush on the market today!”
+„Guten Tag!“	“Good day!”
+„Guten Tag. Haben Sie schon die Zeitung gelesen? Der Zeppelin ist wieder unterwegs.“	“Good day. Have you read the paper yet? The Zeppelin is flying again.”
+„Guten Tag. Sie sind der Erbe vom alten Haberland, nicht wahr?“	“Good day. You are old Haberland's heir, aren't you?”
+„Grüß Gott! Sie wohnen jetzt in der Uhrmacherei, sagt man.“	“Good day to you! They say you live at the watchmaker's now.”
+„Guten Tag. Ihr Großonkel hat mir die Standuhr gerichtet. Die geht heute noch.“	“Good day. Your great-uncle mended my grandfather clock. It still goes.”
+„Guten Tag! Ist das Ihr Automobil in der Hafnergasse?“	“Good day! Is that your motor car in the Hafnergasse?”
+„Tag! Keine Zeit, der Meister schaut auf die Uhr.“	“Day! No time, the master is watching the clock.”
+„Meine Uhr geht nach. Ich komme einmal bei Ihnen vorbei.“	“My watch is slow. I shall drop by some day.”
+„Guten Tag. Bei der Tuchhandlung Brandt sind neue Stoffe da.“	“Good day. Brandt the draper has new cloth in.”
+„Ich habe den Zeppelin gesehen! Ganz bestimmt!“	“I have seen the Zeppelin! I really have!”
+„Guten Tag. Passen Sie auf die Straßenbahn auf, die hält für keinen.“	“Good day. Mind the tram, it stops for nobody.”
+„Guten Tag! Das Wasser am Brunnen ist heute schön kalt.“	“Good day! The water at the fountain is nice and cold today.”
+„Guten Tag. Der Haberland fehlt der Stadt. Jede Uhr geht anders.“	“Good day. The town misses Haberland. No two clocks agree.”
+„Guten Abend!“	“Good evening!”
+„'n Abend! Jetzt geht es in den Hirsch.“	“Evening! Off to the Hirsch now.”
+„Guten Abend, der Herr. Eine milde Luft heute.“	“Good evening, sir. A mild air tonight.”
+„Guten Abend. Am Fluss ist es jetzt am schönsten.“	“Good evening. It is loveliest by the river now.”
+„Guten Abend! Nur noch die Wäsche, dann ist Feierabend.“	“Good evening! Just the washing, then the day is done.”
+„Guten Abend. Die Schwalben fliegen tief, morgen regnet es.“	“Good evening. The swallows fly low, it will rain tomorrow.”
+„Guten Abend! Wir dürfen noch bis zum Läuten draußen bleiben.“	“Good evening! We may stay out until the bells ring.”
+„Guten Abend. Im Goldenen Hirsch spielt heute einer Akkordeon.“	“Good evening. Someone plays the accordion at the Goldener Hirsch tonight.”
+„Guten Abend. In der Uhrmacherei brannte lange kein Licht mehr.“	“Good evening. It is long since a light burned at the watchmaker's.”
+„Guten Abend. Kommen Sie gut nach Hause.“	“Good evening. Get home safely.”
+„Habe die Ehre.“	“Your servant, sir.”
+„Grüß Gott!“	“God bless you!”
+„Haben Sie eine Uhr, die Kuckuck ruft?“	“Have you got a clock that calls cuckoo?”

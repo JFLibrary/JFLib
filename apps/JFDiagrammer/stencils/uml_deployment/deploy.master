@@ -1,0 +1,32 @@
+# Bereitstellen: gestrichelte Abhängigkeit (2, offene Spitze 12) mit «deploy».
+master: Deploy
+name.de: Bereitstellen
+name.en: Deploy
+name.es: Desplegar
+name.it: Distribuisci
+name.fr: Déployer
+prompt.de: Bereitstellung: das Artefakt am Anfang läuft auf dem Knoten am Ende («deploy»).
+prompt.en: Deployment: the artifact at the start runs on the node at the end («deploy»).
+prompt.es: Despliegue: el artefacto del inicio se ejecuta en el nodo del extremo («deploy»).
+prompt.it: Distribuzione: l'artefatto all'inizio gira sul nodo alla fine («deploy»).
+prompt.fr: Déploiement : l'artefact du début s'exécute sur le nœud de la fin («deploy»).
+keywords.de: Bereitstellen, deploy, Verteilung, Abhängigkeit, gestrichelt, UML
+keywords.en: deploy, deployment, distribution, dependency, dashed, UML
+keywords.es: desplegar, deploy, despliegue, dependencia, discontinua, UML
+keywords.it: distribuisci, deploy, distribuzione, dipendenza, tratteggiata, UML
+keywords.fr: déployer, deploy, déploiement, dépendance, tirets, UML
+text.de: «deploy»
+text.en: «deploy»
+text.es: «deploy»
+text.it: «deploy»
+text.fr: «deploy»
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 12
+LinePattern = 2
+
+[User]
+msvShapeCategories:  Value = "UML;Relationship"

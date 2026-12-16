@@ -1,0 +1,29 @@
+# Typenvererbung: gestrichelt (2), hohles Dreieck (14) am Obertyp.  Gestrichelt unterscheidet sie von
+# der Tabellenvererbung (durchgezogen): ein benutzerdefinierter Typ erbt von einem anderen Typ
+# (CREATE TYPE … UNDER), keine Tabelle mit Zeilen.  Wie table_inheritance.master.
+master: Type inheritance
+name.de: Typenvererbung
+name.en: Type inheritance
+name.es: Herencia de tipos
+name.it: Ereditarietà di tipi
+name.fr: Héritage de types
+prompt.de: Typenvererbung: gestrichelt mit hohlem Dreieck am Obertyp.
+prompt.en: Type inheritance: dashed with a hollow triangle at the supertype.
+prompt.es: Herencia de tipos: discontinua con triángulo hueco en el supertipo.
+prompt.it: Ereditarietà di tipi: tratteggiata con triangolo vuoto sul supertipo.
+prompt.fr: Héritage de types : en tirets avec un triangle creux vers le supertype.
+keywords.de: Typenvererbung, Vererbung, Obertyp, Datentyp, objektrelational, Datenbank
+keywords.en: type inheritance, inheritance, supertype, data type, object-relational, database
+keywords.es: herencia de tipos, herencia, supertipo, tipo de datos, objeto-relacional, base de datos
+keywords.it: ereditarietà di tipi, ereditarietà, supertipo, tipo di dati, oggetto-relazionale, database
+keywords.fr: héritage de types, héritage, supertype, type de données, objet-relationnel, base de données
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 14
+LinePattern = 2
+
+[User]
+msvShapeCategories:  Value = "Database;DbInheritance"

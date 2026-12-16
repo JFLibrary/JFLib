@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Branch office: a small shop front with an awning and a location pin</title>
+  <rect class="body" x="8" y="16" width="36" height="28" fill="#F7F8FA"/>
+  <rect class="screen" x="12" y="28" width="16" height="10" fill="#CAD4DF" stroke-width="1"/>
+  <rect class="shade" x="32" y="28" width="8" height="16" fill="#DCDFE3" stroke-width="1"/>
+  <path class="tint" d="M5 14H47V21A4.2 3 0 0 1 38.6 21A4.2 3 0 0 1 30.2 21A4.2 3 0 0 1 21.8 21A4.2 3 0 0 1 13.4 21A4.2 3 0 0 1 5 21Z" fill="#4F7396"/>
+  <path class="ink" d="M3 44H59"/>
+  <path class="tint" d="M52 29C48 23.5 45 19.5 45 14A7 7 0 0 1 59 14C59 19.5 56 23.5 52 29Z" fill="#4F7396"/>
+  <circle class="body" cx="52" cy="14" r="2.6" fill="#F7F8FA"/>
+</svg>

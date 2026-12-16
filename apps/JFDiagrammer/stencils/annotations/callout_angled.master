@@ -1,0 +1,103 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Beschriftung winklige Linie (SH-267): die Bezugslinie läuft auf der Höhe des Unterstrichs waagrecht bis über
+# die Spitze und knickt dann senkrecht zu ihr ab; ist der senkrechte Schenkel kürzer als die Pfeilspitze, zeigt
+# sie waagrecht.
+master: Callout angled line
+name.de: Beschriftung winklige Linie
+name.en: Callout angled line
+name.es: Llamada línea angular
+name.it: Richiamo linea angolare
+name.fr: Annotation ligne coudée
+prompt.de: Hinweistext mit rechtwinklig geknickter Zeigerlinie und Pfeil. Ziehen Sie den gelben Punkt auf das Ziel.
+prompt.en: Note with a leader bent at a right angle and an arrow. Drag the yellow handle onto the target.
+prompt.es: Nota con línea guía en ángulo recto y flecha. Arrastre el punto amarillo hasta el destino.
+prompt.it: Nota con linea guida ad angolo retto e freccia. Trascina il punto giallo sulla destinazione.
+prompt.fr: Note avec ligne de repère coudée à angle droit et flèche. Faites glisser la poignée jaune sur la cible.
+keywords.de: Beschriftung, Beschriftung winklige Linie, Hinweis, Knick, Bezugslinie, Zeiger, Anmerkung
+keywords.en: callout, angled line, elbow, note, leader, pointer, annotation
+keywords.es: llamada, línea angular, codo, nota, línea guía, anotación
+keywords.it: richiamo, linea angolare, gomito, nota, linea guida, annotazione
+keywords.fr: annotation, ligne coudée, coude, note, ligne de repère, pointeur
+text.de: Hinweis
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+style: Text Only
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 8 mm
+Height.us = 0.3 in
+VerticalAlign = 2
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 1 mm
+BottomMargin.us = 0.04 in
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+LinePattern = 1
+
+[User]
+msvStructureType: Value = "Callout"
+msvShapeCategories: Value = "Callout"
+msvSDCalloutNoHighlight: Value = FALSE
+Ax: Value = Controls.Association
+Ay: Value = Controls.Association.Y
+Out: Value = OR(User.Ax<0,User.Ax>Width,User.Ay<0,User.Ay>Height)
+# das Ende des Unterstrichs, das der Spitze näher ist
+E: Value = IF(User.Ax<Width*0.5,0,Width)
+# der senkrechte Schenkel trägt die Pfeilspitze
+V: Value = ABS(User.Ay)>=User.A
+Ux: Value = IF(User.V,0,IF(User.Ax<User.E,-1,1))
+Uy: Value = IF(User.V,IF(User.Ay<0,-1,1),0)
+# Länge und halbe Breite der Pfeilspitze
+A: Value = 2.5 mm
+   Value.us = 0.1 in
+Aw: Value = 0.7 mm
+    Value.us = 0.028 in
+
+[Paragraph]
+Row  HorzAlign = IF(User.Ax<Width*0.5,0,2)
+
+# Unterstrich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# Bezugslinie mit dem Knick über der Spitze
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.Out)
+MoveTo  X = User.E; Y = 0
+LineTo  X = User.Ax; Y = 0
+LineTo  X = User.Ax; Y = User.Ay
+
+# Pfeilspitze in Linienfarbe
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.Out)
+MoveTo  X = User.Ax; Y = User.Ay
+LineTo  X = User.Ax-User.Ux*User.A-User.Uy*User.Aw; Y = User.Ay-User.Uy*User.A+User.Ux*User.Aw
+LineTo  X = User.Ax-User.Ux*User.A+User.Uy*User.Aw; Y = User.Ay-User.Uy*User.A-User.Ux*User.Aw
+LineTo  X = User.Ax; Y = User.Ay
+
+[Controls]
+Association: X = -15 mm; Y = -12 mm
+             X.us = -0.6 in
+             Y.us = -0.5 in
+             XDyn = User.E; YDyn = 0
+             XCon = 2; YCon = 2; CanGlue = FALSE
+             Tip.de = "Zeiger auf das Ziel ziehen"
+             Tip.en = "Drag the pointer onto the target"
+             Tip.es = "Arrastre el puntero hasta el destino"
+             Tip.it = "Trascina il puntatore sulla destinazione"
+             Tip.fr = "Faites glisser le pointeur sur la cible"

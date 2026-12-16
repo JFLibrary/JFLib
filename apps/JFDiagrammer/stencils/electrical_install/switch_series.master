@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Serienschalter (SH-E03): Kreis (gefüllt) mit zwei Hebeln unter 20° und 60°, je mit Querstrich.
+master: Two-circuit switch
+name.de: Serienschalter
+name.en: Two-circuit switch
+name.es: Interruptor doble
+name.it: Commutatore
+name.fr: Interrupteur double allumage
+prompt.de: Serienschalter (zwei Stromkreise von einer Stelle) nach DIN EN 60617-11.
+prompt.en: Two-circuit switch (two circuits from one place) after DIN EN 60617-11.
+prompt.es: Interruptor doble (dos circuitos desde un punto) según DIN EN 60617-11.
+prompt.it: Commutatore (due circuiti da un punto) secondo DIN EN 60617-11.
+prompt.fr: Interrupteur double allumage (deux circuits depuis un point) selon DIN EN 60617-11.
+keywords.de: Serienschalter, Doppelschalter, zwei Kreise, Schalter, Lichtschalter, Elektro, Installation
+keywords.en: two-circuit switch, double switch, series switch, switch, light switch, electrical, installation
+keywords.es: interruptor doble, interruptor, eléctrico, instalación
+keywords.it: commutatore, interruttore doppio, interruttore, elettrico, impianto
+keywords.fr: double allumage, interrupteur double, interrupteur, électrique, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kreis (gefüllt)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.12; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.12
+
+# zwei Hebel mit Querstrich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5565; Y = Height*0.59786
+LineTo  X = Width*0.725; Y = Height*0.88971
+LineTo  X = Width*0.84711; Y = Height*0.81921
+MoveTo  X = Width*0.60619; Y = Height*0.53865
+LineTo  X = Width*0.92286; Y = Height*0.65391
+LineTo  X = Width*0.97109; Y = Height*0.52141

@@ -58,7 +58,7 @@ pub enum Anchor {
     Point {
         /// the shape
         shape: ShapeRef,
-        /// IX of its Connection row
+        /// the number of its connection point (glue::ConnPoint::row)
         row: u32,
     },
     /// a point of a shape's box: fractions of Width and Height in its local coordinates

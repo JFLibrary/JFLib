@@ -344,6 +344,8 @@ pub struct Document {
     /// (JD18) external data: connections, recordsets, rows bound to shapes (data.rs; changed
     /// through data::* in transactions)
     pub data: crate::data::DataSets,
+    /// (JD20) the review comments (comments.rs; changed through comments::* in transactions)
+    pub comments: crate::comments::Comments,
     /// every relationship of the package as read (see Relationship)
     pub rels: Vec<Relationship>,
     /// the attributes of the VisioDocument element
@@ -389,6 +391,7 @@ impl Document {
             themes: Vec::new(),
             parts: Vec::new(),
             data: crate::data::DataSets::default(),
+            comments: crate::comments::Comments::default(),
             rels: Vec::new(),
             attrs: Vec::new(),
             extras: Extras::new(),

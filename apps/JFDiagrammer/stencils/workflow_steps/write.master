@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Verfassen (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (write.svg)
+master: Write
+name.de: Verfassen
+name.en: Write
+name.es: Redactar
+name.it: Redigere
+name.fr: Rédiger
+prompt.de: Jemand schreibt einen Text oder ein Dokument.
+prompt.en: Someone writes a text or a document.
+prompt.es: Alguien redacta un texto o un documento.
+prompt.it: Qualcuno scrive un testo o un documento.
+prompt.fr: Quelqu'un rédige un texte ou un document.
+keywords.de: verfassen, schreiben, Autor, entwerfen, Stift
+keywords.en: write, author, draft, compose, pencil
+keywords.es: redactar, escribir, autor, borrador, lápiz
+keywords.it: redigere, scrivere, autore, bozza, matita
+keywords.fr: rédiger, écrire, auteur, brouillon, crayon
+text.de: Verfassen
+text.en: Write
+text.es: Redactar
+text.it: Redigere
+text.fr: Rédiger
+line_style: Connector
+svg: write.svg
+include: ../workflow_common/icon.inc

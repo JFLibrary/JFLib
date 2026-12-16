@@ -1,0 +1,121 @@
+# Spalte des Primärschlüssels einer Datenbank-Entität: eine Gruppe (JD26-Teile), der Text
+# der Gruppe ist der Name samt Typ, das Teil „Key“ die Schlüsselspalte links (10 mm) mit „PK“ bzw. leer
+# für „FK“; das Teil „KeyLine“ die Linie rechts davon (Verbinder-Liste, in Kontrast weiß wie die
+# Trennlinien).  Höhe nach dem Text, Fläche durchsichtig wie bei den
+# UML-Zeilen (uml_common/row.inc), Verbindungspunkte links und rechts für Beziehungen auf Spaltenebene.
+master: Primary Key Attribute
+name.de: Primärschlüsselattribut
+name.en: Primary key attribute
+name.es: Atributo de clave principal
+name.it: Attributo chiave primaria
+name.fr: Attribut de clé primaire
+prompt.de: Spalte des Primärschlüssels: „PK“ in der Schlüsselspalte, der Name daneben. Ziehen Sie sie in eine Entität.
+prompt.en: Primary key column: "PK" in the key column, the name beside it. Drag it into an entity.
+prompt.es: Columna de clave principal: «PK» en la columna de claves, el nombre al lado. Arrástrela a una entidad.
+prompt.it: Colonna della chiave primaria: «PK» nella colonna delle chiavi, il nome accanto. Trascinala in un'entità.
+prompt.fr: Colonne de clé primaire : « PK » dans la colonne des clés, le nom à côté. Faites-la glisser dans une entité.
+keywords.de: Primärschlüssel, PK, Schlüssel, Spalte, Attribut, Datenbank
+keywords.en: primary key, PK, key, column, attribute, database
+keywords.es: clave principal, PK, clave, columna, atributo, base de datos
+keywords.it: chiave primaria, PK, chiave, colonna, attributo, database
+keywords.fr: clé primaire, PK, clé, colonne, attribut, base de données
+text.de: id : INTEGER
+text.en: id : INTEGER
+text.es: id : INTEGER
+text.it: id : INTEGER
+text.fr: id : INTEGER
+
+[Shape]
+Width = 70 mm
+Width.us = 2.75 in
+Height = GUARD(MAX(6 mm,TEXTHEIGHT(TheText,TxtWidth)))
+Height.us = GUARD(MAX(0.25 in,TEXTHEIGHT(TheText,TxtWidth)))
+LockHeight = 1
+FillForegndTrans = 100%
+FillBkgndTrans = 100%
+TxtWidth = Width-User.KeyW
+TxtHeight = Height
+TxtPinX = User.KeyW+TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 2 mm
+LeftMargin.us = 0.08 in
+RightMargin = 1 mm
+RightMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+
+[User]
+msvShapeCategories:  Value = "Database;DbAttribute;DbListItem"
+KeyW:                Value = 10 mm
+                     Value.us = 0.4 in
+
+# die Fläche (nur für den Klick)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Key]
+text.de: PK
+text.en: PK
+text.es: PK
+text.it: PK
+text.fr: PK
+
+[Shape]
+Width = GUARD(Sheet.1!User.KeyW)
+PinX = GUARD(Sheet.1!User.KeyW*0.5)
+FillForegndTrans = 100%
+FillBkgndTrans = 100%
+LeftMargin = 0.5 mm
+LeftMargin.us = 0.02 in
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Character]
+Row  Style = 1
+
+[Part KeyLine]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(Sheet.1!User.KeyW)
+PinX = GUARD(Sheet.1!User.KeyW*0.5)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+# die Linie rechts der Schlüsselspalte
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height

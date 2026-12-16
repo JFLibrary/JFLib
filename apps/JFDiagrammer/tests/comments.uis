@@ -1,0 +1,127 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, JD20: comments (HL-04, AB-10, UI-33, RU-05) -- Neuer Kommentar on the selected
+# shape and on the page, the pane Kommentare (author, text, what it is on), Antworten,
+# Bearbeiten, Erledigt, Löschen (one entry), each one undo step; the tag on the shape opens the
+# pane; a copied shape takes its comments along, a deleted one too; a thread is what stands on the
+# same target (as Visio keeps it); saved and opened again the comments are there; Tags
+# anzeigen and the button Kommentare in the register row
+# who writes: Datei › Optionen › Allgemein
+click tab:"Datei"
+click button:"Optionen"
+click #199697268
+type "Anna Berg"
+click #189446466
+type "AB"
+click button:"Zurück"
+# a rectangle, selected: Neuer Kommentar opens the pane with a box for it
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+click 570,375
+expect listitem:"Sheet.4" selected
+cmd 5640
+expect tab:"Kommentare" exists
+expect text:"Neuer Kommentar zu Sheet.4" exists
+type "Größer machen?"
+click button:"Hinzufügen"
+expect text:"Neuer Kommentar zu Sheet.4" missing
+expect text:"Anna Berg" exists
+expect text:"Größer machen?" exists
+expect link:"Sheet.4" exists
+# a comment on the page: nothing selected
+click 900,650
+cmd 5640
+expect text:"Neuer Kommentar zu Seite „Seite-1“" exists
+type "Seite passt so"
+click button:"Hinzufügen"
+expect text:"Seite passt so" exists
+# Abbrechen leaves nothing behind
+cmd 5640
+type "verworfen"
+click button:"Abbrechen"
+expect text:"verworfen" missing
+# a reply to the first comment (its buttons: #2132803589 Antworten, #2132803590 Bearbeiten ...)
+click #2132803589
+type "Ja, doppelt"
+click #2132803595
+expect text:"Ja, doppelt" exists
+# edited (the first comment's box #2132803586, Speichern #2132803587)
+click #2132803590
+key ctrl+a
+type "Doppelt so groß?"
+click #2132803587
+expect text:"Doppelt so groß?" exists
+expect text:"Größer machen?" missing
+# the page comment (third in the list) marked done, then open again
+click #2132803624
+expect text:"Erledigt" exists
+expect link:"Wieder öffnen" exists
+click link:"Wieder öffnen"
+expect text:"Erledigt" missing
+# the reply deleted; undo brings it back
+click #2132803607
+expect text:"Ja, doppelt" missing
+key ctrl+z
+expect text:"Ja, doppelt" exists
+# the pane hidden (the page moves to the middle), a click on the shape's tag shows it again
+cmd 7808
+expect tab:"Kommentare" missing
+click 661,313
+expect tab:"Kommentare" exists
+# the first entry deleted: its reply stays
+click #2132803591
+expect text:"Doppelt so groß?" missing
+expect text:"Ja, doppelt" exists
+key ctrl+z
+expect text:"Doppelt so groß?" exists
+# the shape duplicated: the copy has the thread too
+click 430,375
+cmd 4355
+expect link:"Sheet.5" exists
+key ctrl+z
+expect link:"Sheet.5" missing
+# the shape deleted (the pane is back, the page moved again): its comments go along, undo
+# brings them back (the wait: no double click with the one before)
+wait 600
+click 430,375
+expect listitem:"Sheet.4" selected
+key delete
+expect text:"Doppelt so groß?" missing
+expect text:"Seite passt so" exists
+key ctrl+z
+expect text:"Doppelt so groß?" exists
+# saved and opened again
+key ctrl+s
+click #28940
+key ctrl+a
+type "jd20-kommentare.vsdx"
+click button:"Speichern"
+expect text:"jd20-kommentare – JFDiagrammer" exists
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+expect text:"Doppelt so groß?" missing
+cmd 4098
+click button:"jd20-kommentare.vsdx"
+expect text:"jd20-kommentare – JFDiagrammer" exists
+expect text:"Doppelt so groß?" exists
+expect text:"Ja, doppelt" exists
+expect text:"Seite passt so" exists
+# the reply is still one: one thread on the shape, one on the page
+expect link:"Sheet.4" exists
+expect link:"Seite „Seite-1“" exists
+# Tags anzeigen off and on
+cmd 7809
+expect checkbox:"Tags anzeigen" unchecked
+cmd 7809
+expect checkbox:"Tags anzeigen" checked
+# the file keeps it: one undo step
+click checkbox:"Tags anzeigen"
+expect checkbox:"Tags anzeigen" unchecked
+key ctrl+z
+expect checkbox:"Tags anzeigen" checked
+# the button Kommentare in the register row hides and shows the pane
+click button:"Kommentare"
+expect tab:"Kommentare" missing
+click button:"Kommentare"
+expect tab:"Kommentare" exists

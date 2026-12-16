@@ -1,0 +1,355 @@
+// Dächer der Stadt (Spiel 2, Welle 3b): Satteldächer mit Giebeln, Walmen und Krüppelwalmen an den Enden, Mansarddächer,
+// Gauben.  Gedeckt wie die Stilprobe (ht.satteldach): Reihen von Biberschwänzen zu 15 cm, jede um ihre Dicke gekippt auf
+// der darunter, Firstziegel als Halbschalen; dazu Gratziegel über den Graten der Walme.  Eine Dachfläche ist ein
+// konvexes Vieleck in ihrem eigenen Bezug (u entlang der Traufe, s die Dachfläche hinauf); jede Reihe ist das Stück des
+// Vielecks zwischen zwei Höhen, als Prisma gebaut (keine Boolesche Operation), so enden die Reihen genau an den Graten.
+// Alles im Bezug des Dachs wie ht.satteldach: der First entlang x, mittig über dem Ursprung, die Traufe auf y = 0 an
+// der Außenseite der Wände (z = ±D/2).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+
+let C = 0.15            // Abstand der Reihen
+let DICKE = 0.025       // ihre Dicke
+let UEBER = 0.12        // so weit liegt eine Reihe auf der darüber
+let HEBEN = 0.02        // die Reihen beginnen so weit über der Ebene der Mauerkrone (wie ht.satteldach)
+
+// ---- die Regeln der Passung: Gratziegel liegen auf den Reihen und dem Dachraum wie der First; die Kastenrinne liegt in
+// der Traufe auf der Mauerkrone, unter den Reihen; Mansarden: die Reihen der unteren Fläche enden unter der oberen
+model.allow("grat", ["dachseite", "first", "grat", "dachraum", "ortgang"])
+model.allow("kastenrinne", ["dachseite", "dachraum", "geschoss", "gefach", "fachwerk", "giebel", "giebelfachwerk", "fallrohr", "first", "grat"])
+model.allow("gaube *", ["dachseite", "first", "dachraum", "grat"])
+// eine Gaube steht im Dachraum, ihr Giebel auf ihr (wie die Gaube des Ladens der Stilprobe, ladenhaus_bau.jfs)
+model.allow(["gaube", "gaube giebel"], ["dachraum", "gaube giebel", "gaube"])
+// das Gesims unter der Traufe eines Mauerhauses steckt in der Krone, die Reihen liegen auf ihm
+model.allow("traufgesims", ["geschoss", "dachraum", "dachseite", "gesims", "rinne", "fallrohr", "lisene"])
+
+/// ein konvexes Vieleck [[u, s], ..] auf das Band s0 <= s <= s1 beschnitten
+fn _band(poly, s0, s1) {
+  let p = _halb(poly, s0, true)
+  if len(p) < 3 { return [] }
+  return _halb(p, s1, false)
+}
+
+fn _halb(poly, s0, oben) {
+  let out = []
+  let n = len(poly)
+  for i in 0..n {
+    let p = poly[i]
+    let q = poly[(i + 1) % n]
+    let pin = oben ? p[1] >= s0 : p[1] <= s0
+    let qin = oben ? q[1] >= s0 : q[1] <= s0
+    if pin { out.push(p) }
+    if pin != qin {
+      let t = (s0 - p[1]) / (q[1] - p[1])
+      out.push([p[0] + (q[0] - p[0]) * t, s0])
+    }
+  }
+  // Punkte, die zusammenfallen, nur einmal
+  let r = []
+  for p in out {
+    if len(r) == 0 || math.abs(p[0] - r[len(r) - 1][0]) > 1e-6 || math.abs(p[1] - r[len(r) - 1][1]) > 1e-6 {
+      r.push(p)
+    }
+  }
+  if len(r) > 1 && math.abs(r[0][0] - r[len(r) - 1][0]) < 1e-6 && math.abs(r[0][1] - r[len(r) - 1][1]) < 1e-6 { r.pop() }
+  return r
+}
+
+fn _flaeche_von(p) {
+  let a = 0.0
+  let n = len(p)
+  for i in 0..n {
+    let q = p[(i + 1) % n]
+    a += p[i][0] * q[1] - q[0] * p[i][1]
+  }
+  return math.abs(a) / 2
+}
+
+/// Die Reihen einer Dachfläche: das konvexe Vieleck poly [[u, s], ..] (s = 0 die Traufe), Neigung in Grad.  Das Mesh
+/// im Bezug der Fläche: die Traufe entlang x durch den Ursprung, die Fläche steigt nach -z (gekippt um die Neigung).
+/// Die oberste Kante (der First) reicht 2 cm weiter, unter die Firstziegel.
+fn reihen(poly, neigung) {
+  let smax = 0.0
+  for p in poly { smax = math.max(smax, p[1]) }
+  let pp = [[p[0], p[1] >= smax - 1e-9 ? smax + 0.02 : p[1]] for p in poly]
+  let n = int(math.ceil(smax / C))
+  let kipp = math.atan(DICKE / (C + UEBER)) * 180 / math.pi * 0.9
+  let rs = []
+  for j in 0..n {
+    let s0 = j * C
+    let s1 = math.min(s0 + C + UEBER, smax + 0.02)
+    let b = _band(pp, s0, s1)
+    if len(b) >= 3 && _flaeche_von(b) > 0.002 {
+      // im Bezug der Reihe: die Unterkante bei z = 0, nach oben -z; um 0,37 je Reihe in u verschoben, wenn die UV kommt
+      let off = 0.37 * j
+      let fuss = [[q[0] + off, -(q[1] - s0)] for q in b]
+      let m = geom.prism(fuss, DICKE).uv(1).move(-off, 0, 0)
+      rs.push(m.rotate_x(-kipp).move(0, 0, -s0))
+    }
+  }
+  return geom.merge(rs).rotate_x(neigung)
+}
+
+/// Halbschalen entlang einer Strecke von a nach b ([x, y, z]), die Enden je eine halbe Schale innerhalb.  Am First
+/// ganze Zylinder wie in der Stilprobe (die untere Hälfte im Dachraum); auf einem Grat (halb) nur die obere Hälfte, unten
+/// flach auf den Reihen: ein ganzer reichte an der Traufe in die Ecke der Mauer
+fn _schalen(a, b, halb = false) {
+  let d = vec.sub(b, a)
+  let L = vec.len(d)
+  let fz = geom.cylinder(0.11, 0.38, 12).rotate_z(90).scale(1, 0.75, 1).move(0.19, 0, 0)
+  if halb {
+    let bogen = [[0.11 * math.cos_deg(15 * k), 0.0825 * math.sin_deg(15 * k)] for k in 0..13]
+    fz = geom.extrude(bogen, 0.38).rotate_y(90)
+  }
+  if L < 0.4 {
+    return geom.along(fz, [a, b], 1)
+  }
+  let u = vec.mul(d, 1 / L)
+  let p0 = vec.add(a, vec.mul(u, 0.19))
+  let p1 = vec.sub(b, vec.mul(u, 0.19))
+  let n = int(math.ceil((L - 0.38) / 0.33)) + 1
+  return geom.along(fz, [p0, p1], n)
+}
+
+/// Ein Dach über dem Grundriss L x D (mittig, First entlang x), Neigung in Grad, Überstand ue_t an den Traufen vorn
+/// und hinten.  enden: [links (-x), rechts (+x)], jedes {art: "giebel", ue} (ue 0 an einem Nachbarn: kein Ortgang),
+/// {art: "walm"} (die Traufe läuft herum, mit dem Überstand ue_t) oder {art: "kruppel", ue, h} (ein Giebel bis zur Höhe
+/// h über der Traufe, darüber ein kleiner Walm).  Gibt {teile, first, raum, giebel}: raum ist der Körper unter dem Dach
+/// (ein Mesh, Material des Hauses), giebel je Ende mit einem Giebel {seite: -1 | 1, h: Höhe des Giebels an der Wand,
+/// kruppel: die Höhe, ab der der Walm beginnt, oder nil}.  ab: [links, rechts] so weit endet der Körper unter dem Dach
+/// vor den Enden (vor einer Giebelwand ihre Stärke; ohne: 1 cm)
+fn dach(L, D, neigung, ue_t, enden, mat = "dach", ab = [0.01, 0.01]) {
+  let t = []
+  let tn = math.tan_deg(neigung)
+  let cs = math.cos_deg(neigung)
+  let sn = math.sin_deg(neigung)
+  let first = D / 2 * tn
+  // der Überstand der Traufe vorn (+z) und hinten (-z): eine Zahl oder [vorn, hinten]
+  let ut = type(ue_t) == "list" ? ue_t : [ue_t, ue_t]
+  for e in enden {
+    assert(e.art != "walm" || math.abs(ut[0] - ut[1]) < 1e-9, "Walm: die Traufen brauchen denselben Überstand")
+  }
+  // die Enden des Firsts; ein Krüppelwalm beginnt in der Höhe e.h über der Traufe (seine eigene Traufe dort, am Rand des
+  // Ortgangs), seine Grate laufen von dort um lauf nach innen zum First
+  let firstende = []
+  let i = 0
+  for e in enden {
+    let sg = i == 0 ? -1 : 1
+    if e.art == "walm" {
+      firstende.push(sg * (L / 2 - D / 2))
+    } else if e.art == "kruppel" {
+      assert(e.h > 0.4 && e.h < first - 0.5, "Krüppelwalm: die Höhe ${e.h} liegt nicht im Dach (First ${first})")
+      firstende.push(sg * (L / 2 + e.ue - (first - e.h) / tn))
+    } else {
+      firstende.push(sg * (L / 2 + e.ue))
+    }
+    i += 1
+  }
+  assert(firstende[1] - firstende[0] > 0.3, "Dach ${L} x ${D}: der First wäre ${firstende[1] - firstende[0]} m lang")
+  // die langen Flächen, je mit ihrem Überstand: das Vieleck gegen den Uhrzeigersinn (unten von links nach rechts, rechts
+  // hinauf, oben zurück, links hinunter)
+  for k in [0, 1] {
+    let ue = ut[k]
+    let sr = (D / 2 + ue) / cs                     // die Länge der Fläche von der Traufe bis zum First
+    let rand = []
+    i = 0
+    for e in enden {
+      let sg = i == 0 ? -1 : 1
+      if e.art == "walm" {
+        rand.push([[sg * (L / 2 + ue), 0], [firstende[i], sr]])
+      } else if e.art == "kruppel" {
+        let u0 = sg * (L / 2 + e.ue)
+        rand.push([[u0, 0], [u0, (e.h + ue * tn) / sn], [firstende[i], sr]])
+      } else {
+        rand.push([[sg * (L / 2 + e.ue), 0], [sg * (L / 2 + e.ue), sr]])
+      }
+      i += 1
+    }
+    let poly = [rand[0][0], rand[1][0]]
+    for q in 1..len(rand[1]) { poly.push(rand[1][q]) }
+    let q2 = len(rand[0]) - 1
+    while q2 >= 1 {
+      poly.push(rand[0][q2])
+      q2 -= 1
+    }
+    let f = reihen(poly, neigung).move(0, -ue * tn + HEBEN, D / 2 + ue)
+    t.push(ht.teil(k == 0 ? f : f.mirror("z"), mat, "dachseite"))
+  }
+  // die Enden: Walme (Dreiecke bis zum First), Krüppelwalme (kleine Dreiecke über dem Giebel)
+  let ue = ut[0]
+  let sr = (D / 2 + ue) / cs
+  let y0 = -ue * tn + HEBEN
+  let giebel = []
+  i = 0
+  for e in enden {
+    let sg = i == 0 ? -1 : 1
+    let dreh = fn(m, x, y) { return m.rotate_y(sg * 90).move(x, y, 0) }
+    if e.art == "walm" {
+      let w = D / 2 + ue
+      t.push(ht.teil(dreh(reihen([[-w, 0], [w, 0], [0, sr]], neigung), sg * (L / 2 + ue), y0), mat, "dachseite"))
+      // die Grate: von der Ecke der Traufe zum Ende des Firsts
+      for sz in [-1, 1] {
+        let a = [sg * (L / 2 + ue), y0 + 0.03, sz * (D / 2 + ue)]
+        let b = [firstende[i], first + HEBEN + 0.03, 0]
+        t.push(ht.teil(_schalen(a, b, true).uv(1), mat, "grat"))
+      }
+    } else if e.art == "kruppel" {
+      let w = D / 2 - e.h / tn
+      let sl = (first - e.h) / sn
+      t.push(ht.teil(dreh(reihen([[-w, 0], [w, 0], [0, sl]], neigung), sg * (L / 2 + e.ue), e.h + HEBEN), mat, "dachseite"))
+      for sz in [-1, 1] {
+        let a = [sg * (L / 2 + e.ue), e.h + HEBEN + 0.03, sz * w]
+        let b = [firstende[i], first + HEBEN + 0.03, 0]
+        t.push(ht.teil(_schalen(a, b, true).uv(1), mat, "grat"))
+      }
+      giebel.push({seite: sg, kruppel: e.h + e.ue * tn, ue: e.ue})
+    } else {
+      giebel.push({seite: sg, kruppel: nil, ue: e.ue})
+    }
+    i += 1
+  }
+  // die Firstziegel zwischen den Enden des Firsts
+  t.push(ht.teil(_schalen([firstende[0], first + HEBEN + 0.04, 0], [firstende[1], first + HEBEN + 0.04, 0]).uv(1), mat, "first"))
+  // Ortgang: Bretter an den Giebelkanten mit Überstand, von der Traufe bis zum First (oder bis zum Krüppelwalm)
+  i = 0
+  for e in enden {
+    let sg = i == 0 ? -1 : 1
+    if e.art != "walm" && e.ue > 0.05 {
+      let x = sg * (L / 2 + e.ue) - sg * 0.02
+      for kz in [0, 1] {
+        // ein Brett entlang der Fläche von ihrer Traufe bis zum First (Krüppelwalm: bis zu ihm), 22 cm hoch, 3,5 cm dick
+        let uk = ut[kz]
+        // an einer Traufe ohne Überstand (ein Nachbar) so viel kürzer, dass seine Oberkante nicht über die Wand reicht
+        let kurz = uk < 0.05 ? 0.1 * sn / cs : 0.0
+        let sl = e.art == "kruppel" ? (e.h + uk * tn) / sn - kurz : (D / 2 + uk) / cs - kurz
+        let s0 = kurz
+        if sl > 0.3 {
+          let brett = ht.holz(sl, 0.22, 0.035).move(sl / 2 + s0, -0.12, 0).rotate_y(90)
+          let m = brett.rotate_x(neigung).move(x, -uk * tn + HEBEN, D / 2 + uk)
+          t.push(ht.teil(kz == 0 ? m : m.mirror("z"), "eiche", "ortgang"))
+        }
+      }
+    }
+    i += 1
+  }
+  // der Körper unter dem Dach: das Dreieck entlang x, an Walmen und Krüppelwalmen von deren Ebenen geschnitten
+  let tri = geom.extrude([[-D / 2, 0], [D / 2, 0], [0, first]], L - ab[0] - ab[1]).rotate_y(90).move((ab[0] - ab[1]) / 2, 0, 0)
+  let schnitt = []
+  let oben = first + 0.2
+  i = 0
+  for e in enden {
+    let sg = i == 0 ? -1 : 1
+    if e.art == "walm" {
+      schnitt.push([[sg * (L / 2 + 0.2 / tn), -0.2], [sg * (L / 2 - oben / tn), oben]])
+    } else if e.art == "kruppel" {
+      let yw = e.h + e.ue * tn                 // die Höhe, in der der Walm die Wand erreicht
+      schnitt.push([[sg * (L / 2 - ab[i]), -0.2], [sg * (L / 2 - ab[i]), yw + ab[i] * tn], [sg * (L / 2 - (oben - yw) / tn), oben]])
+    } else {
+      schnitt.push([[sg * (L / 2 - ab[i]), -0.2], [sg * (L / 2 - ab[i]), oben]])
+    }
+    i += 1
+  }
+  let raum = tri
+  if enden[0].art != "giebel" || enden[1].art != "giebel" {
+    let sp = [schnitt[0][0], schnitt[1][0]]
+    for k2 in 1..len(schnitt[1]) { sp.push(schnitt[1][k2]) }
+    let k3 = len(schnitt[0]) - 1
+    while k3 >= 1 {
+      sp.push(schnitt[0][k3])
+      k3 -= 1
+    }
+    raum = geom.intersection(tri, geom.extrude(sp, D + 1.0))
+  }
+  return {teile: t, first: first, raum: raum, giebel: giebel}
+}
+
+/// Ein Mansarddach über L x D (mittig, First entlang x): unten eine steile Fläche (n1 Grad) bis zur Höhe h1 über der
+/// Traufe, darüber eine flache (n2 Grad) bis zum First; die obere Fläche steht 8 cm über die untere vor.  enden: wie
+/// dach(), nur Giebel ({art: "giebel", ue}); ab wie dort.  Gibt {teile, first, raum, knick: {y, z}, profil: [[z, y], ..]}
+fn mansarde(L, D, n1, n2, h1, ue_t, enden, mat = "dach", ab = [0.01, 0.01]) {
+  let t = []
+  let t1 = math.tan_deg(n1)
+  let t2 = math.tan_deg(n2)
+  let zk = D / 2 - h1 / t1                         // der Knick: so weit von der Mitte
+  assert(zk > 0.8, "Mansarde: der Knick liegt ${zk} m von der Mitte")
+  let first = h1 + zk * t2
+  for e in enden { assert(e.art == "giebel", "Mansarde: nur Giebel an den Enden") }
+  let uL = -L / 2 - enden[0].ue
+  let uR = L / 2 + enden[1].ue
+  // unten: von der Traufe (Überstand ue_t, eine Aufschiebung flacher? nein: gerade) bis zum Knick
+  let s1 = (h1 + ue_t * t1) / math.sin_deg(n1)
+  let unten = reihen([[uL, 0], [uR, 0], [uR, s1], [uL, s1]], n1).move(0, -ue_t * t1 + HEBEN, D / 2 + ue_t)
+  t.push(ht.teil(unten, mat, "dachseite"))
+  t.push(ht.teil(unten.mirror("z"), mat, "dachseite"))
+  // oben: vom Knick (8 cm vor ihm) bis zum First
+  let v = 0.08
+  let s2 = (zk + v) / math.cos_deg(n2)
+  let ob = reihen([[uL, 0], [uR, 0], [uR, s2], [uL, s2]], n2).move(0, h1 - v * t2 + HEBEN + DICKE, zk + v)
+  t.push(ht.teil(ob, mat, "dachseite"))
+  t.push(ht.teil(ob.mirror("z"), mat, "dachseite"))
+  t.push(ht.teil(_schalen([uL, first + HEBEN + DICKE + 0.04, 0], [uR, first + HEBEN + DICKE + 0.04, 0]).uv(1), mat, "first"))
+  // Ortgang an freien Giebeln: je Fläche ein Brett
+  let i = 0
+  for e in enden {
+    let sg = i == 0 ? -1 : 1
+    if e.ue > 0.05 {
+      let x = sg * (L / 2 + e.ue) - sg * 0.02
+      for f in [{s: s1, n: n1, y: -ue_t * t1 + HEBEN, z: D / 2 + ue_t}, {s: s2, n: n2, y: h1 - v * t2 + HEBEN + DICKE, z: zk + v}] {
+        let brett = ht.holz(f.s, 0.2, 0.035).move(f.s / 2, -0.1, 0).rotate_y(90)
+        let m = brett.rotate_x(f.n).move(x, f.y, f.z)
+        t.push(ht.teil(m, "eiche", "ortgang"))
+        t.push(ht.teil(m.mirror("z"), "eiche", "ortgang"))
+      }
+    }
+    i += 1
+  }
+  let profil = [[-D / 2, 0], [D / 2, 0], [zk, h1], [0, first], [-zk, h1]]
+  let raum = geom.extrude([[p[0], p[1]] for p in profil], L - ab[0] - ab[1]).rotate_y(90).move((ab[0] - ab[1]) / 2, 0, 0)
+  return {teile: t, first: first, raum: raum, knick: {y: h1, z: zk}, profil: profil}
+}
+
+/// die Höhe der Dachfläche eines Satteldachs (dach()) über der Traufe an der Stelle z (von der Mitte), Neigung n
+fn hoehe(D, neigung, z) {
+  return (D / 2 - math.abs(z)) * math.tan_deg(neigung)
+}
+
+/// Eine Gaube auf einer Dachfläche, die nach +z abfällt: ihre Vorderwand (gw breit, gh hoch über der Dachfläche dort)
+/// bei z = gz, ihre Mitte bei x = gx; die Dachfläche dort auf der Höhe gy.  Ein Körper aus Putz bis 2,6 m in das Dach,
+/// vorn eine Wand mit einem Fenster (fachwerk: mit Balken), ein kleines Satteldach mit dem First entlang z, der Giebel
+/// darüber.  m: {putz, balken (nil: kein Fachwerk), rahmen, dach, bruest (die Brüstung über der Dachfläche, ohne: 0,35;
+/// auf einer steilen Fläche höher, sonst reichen Bank und Dunkel des Fensters in die Reihen dahinter)}.  Teile
+fn gaube(gx, gy, gz, gw, gh, m) {
+  let t = []
+  let br = m.bruest ?? 0.35
+  let fh = gh - 0.25 - br
+  let gfw = ht.fachwerk(gw, gh, [{w: gw, art: "fenster"}], {bruest: br, fh: fh})
+  let koerper = [geom.box(gw, gh, 2.6).move(gx, gy, gz - 1.3)]
+  for c in ht.loecher(gfw.oeffnungen, -ht.PUTZ, 0.05) { koerper.push(c.move(gx - gw / 2, gy, gz)) }
+  t.push(ht.teil(geom.difference(koerper), m.putz, "gaube"))
+  if m.balken != nil {
+    for b in gfw.balken {
+      t.push(ht.teil(b.move(gx - gw / 2, gy, gz), m.balken, "gaube fachwerk"))
+    }
+  }
+  for o in gfw.oeffnungen {
+    for p in ht.fenster(o.w, o.h, {bank: "eiche", rahmen: m.rahmen}) {
+      t.push(ht.teil(p.m.move(gx - gw / 2 + o.x, gy + o.y, gz), p.mat, p.name))
+    }
+  }
+  let gd = ht.satteldach(3.0, gw, 50, 0.25, 0.25, m.dach)
+  for p in gd.teile {
+    t.push(ht.teil(p.m.rotate_y(90).move(gx, gy + gh, gz - 1.3 + 0.2), p.mat, "gaube ${p.name}"))
+  }
+  let ggh = gw / 2 * math.tan_deg(50)
+  t.push(ht.teil(geom.extrude([[0, 0], [gw, 0], [gw / 2, ggh]], 2.8).move(gx - gw / 2, gy + gh, gz - 1.4), m.putz, "gaube giebel"))
+  return t
+}
+
+/// Eine Kastenrinne der Länge L entlang z auf der Mauerkrone an einem Nachbarn (Traufe eines Giebelhauses): ein Kasten
+/// aus Zink, 16 cm breit, 9 cm tief, die Oberkante bei y = 0, die Mitte bei x = 0
+fn kastenrinne(L) {
+  let boden = ht.kiste(-0.08, -0.09, -L / 2, 0.08, -0.07, L / 2)
+  let a = ht.kiste(-0.08, -0.07, -L / 2, -0.065, 0.0, L / 2)
+  let b = ht.kiste(0.065, -0.07, -L / 2, 0.08, 0.0, L / 2)
+  return geom.merge(boden, a, b)
+}

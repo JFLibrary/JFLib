@@ -1,0 +1,159 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Verzögerungsglied: Rechteck 10 x 8 mm mit Δt (als Linien), verbreitete Darstellung; einstellbar (im
+# Kontextmenü) mit dem Pfeil der Einstellbarkeit, steil zwischen Δ und t hindurch.  Unsicher: die
+# genaue Form in IEC 60617; Visios Arten (koaxial, Quecksilber ...) und Ein-/Ausgangszahl entfallen.
+master: Delay element
+name.de: Verzögerungsglied
+name.en: Delay element
+name.es: Elemento de retardo
+name.it: Elemento di ritardo
+name.fr: Élément de retard
+prompt.de: Verzögerungsglied (Laufzeitglied): ein Rechteck mit Δt; einstellbar mit dem schrägen Pfeil. Varianten im Kontextmenü.
+prompt.en: Delay element (delay line): a rectangle with Δt; variable with the slanted arrow. Variants in the context menu.
+prompt.es: Elemento de retardo (línea de retardo): un rectángulo con Δt; variable con la flecha oblicua. Variantes en el menú contextual.
+prompt.it: Elemento di ritardo (linea di ritardo): un rettangolo con Δt; variabile con la freccia obliqua. Varianti nel menu contestuale.
+prompt.fr: Élément de retard (ligne à retard) : un rectangle avec Δt ; variable avec la flèche oblique. Variantes dans le menu contextuel.
+keywords.de: Verzögerungsglied, Verzögerungsleitung, Laufzeitglied, Verzögerung, Totzeit, Verzögerungselement
+keywords.en: delay element, delay line, delay, time delay, dead time
+keywords.es: elemento de retardo, línea de retardo, retardo, tiempo muerto, tiempo de propagación
+keywords.it: elemento di ritardo, linea di ritardo, ritardo, tempo morto, tempo di propagazione
+keywords.fr: élément de retard, ligne à retard, retard, temps mort, temps de propagation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Variable:  Value = IF(Prop.Variable,1,0)
+
+[Property]
+Variable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Variable"
+        Label.es = "Variable"
+        Label.it = "Variabile"
+        Label.fr = "Variable"
+        Prompt.de = "Mit dem Pfeil der Einstellbarkeit"
+        Prompt.en = "With the arrow of variability"
+        Prompt.es = "Con la flecha de variabilidad"
+        Prompt.it = "Con la freccia di variabilità"
+        Prompt.fr = "Avec la flèche de variabilité"
+        Value = FALSE
+
+[Actions]
+Variable:  Action = SETF(GETREF(Prop.Variable),NOT(Prop.Variable))
+        Checked = User.Variable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Variable"
+        Menu.es = "Variable"
+        Menu.it = "Variabile"
+        Menu.fr = "Variable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Variable=0)
+NoFill = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.325
+LineTo  X = Width*0.5275; Y = Height*0.325
+LineTo  X = Width*0.4487; Y = Height*0.675
+LineTo  X = Width*0.37; Y = Height*0.325
+MoveTo  X = Width*0.5975; Y = Height*0.675
+LineTo  X = Width*0.5975; Y = Height*0.385
+EllipticalArcTo  X = Width*0.6275; Y = Height*0.325; A = Width*0.6065; B = Height*0.343; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.5675; Y = Height*0.565
+LineTo  X = Width*0.6325; Y = Height*0.565
+
+[Geometry]
+NoShow = NOT(User.Variable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.315; Y = Height*0.325
+LineTo  X = Width*0.4725; Y = Height*0.325
+LineTo  X = Width*0.3937; Y = Height*0.675
+LineTo  X = Width*0.315; Y = Height*0.325
+MoveTo  X = Width*0.615; Y = Height*0.675
+LineTo  X = Width*0.615; Y = Height*0.385
+EllipticalArcTo  X = Width*0.645; Y = Height*0.325; A = Width*0.624; B = Height*0.343; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.585; Y = Height*0.565
+LineTo  X = Width*0.65; Y = Height*0.565
+MoveTo  X = Width*0.4375; Y = Height*0.05
+LineTo  X = Width*0.6052; Y = Height*0.7862
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Variable=1)
+MoveTo  X = Width*0.6425; Y = Height*0.95
+LineTo  X = Width*0.5692; Y = Height*0.797
+LineTo  X = Width*0.6329; Y = Height*0.739
+LineTo  X = Width*0.6425; Y = Height*0.95

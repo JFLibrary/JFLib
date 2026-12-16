@@ -1,0 +1,27 @@
+# Kontrollfluss: durchgezogen, offene Spitze (12) am Ende.
+master: Control flow
+name.de: Kontrollfluss
+name.en: Control flow
+name.es: Flujo de control
+name.it: Flusso di controllo
+name.fr: Flux de contrôle
+prompt.de: Kontrollfluss von Knoten zu Knoten, offene Spitze am Ende. Der Text ist die Bedingung [Wächter].
+prompt.en: Control flow from node to node, open arrowhead at the end. The text is the condition [guard].
+prompt.es: Flujo de control de nodo a nodo, punta abierta al final. El texto es la condición [guarda].
+prompt.it: Flusso di controllo da nodo a nodo, punta aperta alla fine. Il testo è la condizione [guardia].
+prompt.fr: Flux de contrôle de nœud à nœud, pointe ouverte à la fin. Le texte est la condition [garde].
+keywords.de: Kontrollfluss, Fluss, Übergang, Pfeil, Bedingung, UML
+keywords.en: control flow, flow, edge, arrow, guard, UML
+keywords.es: flujo de control, flujo, arista, flecha, guarda, UML
+keywords.it: flusso di controllo, flusso, arco, freccia, guardia, UML
+keywords.fr: flux de contrôle, flux, arc, flèche, garde, UML
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 12
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "UML;Relationship"

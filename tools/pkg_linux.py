@@ -541,7 +541,7 @@ def finish_args(perms, extra=()):
                     notes.append(note)
                 if loc:
                     fs[loc] = fs.get(loc, False) or key == "fs.write"
-        elif key in ("net.connect", "net.listen"):
+        elif key in ("net.connect", "net.listen", "net.mdns"):
             if "--share=network" not in args:
                 args.append("--share=network")
         elif key == "secrets":

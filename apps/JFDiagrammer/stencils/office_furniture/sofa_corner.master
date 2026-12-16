@@ -1,0 +1,49 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Sofa-Eckstück (SH-171, Sofaverbindung nach innen): die Lehne als L oben und links, der Sitz innen;
+# rechts schließt ein Sofa an, unten ein um 90° gedrehtes.  Maße wie das Sofa (85 cm tief).
+master: Sofa corner
+name.de: Sofa-Eckstück
+name.en: Sofa corner
+name.es: Esquinero de sofá
+name.it: Angolo del divano
+name.fr: Angle de canapé
+prompt.de: Eckstück mit Lehne an zwei Seiten, das zwei Sofas im rechten Winkel verbindet (Sitz innen), in Draufsicht, maßstäblich.
+prompt.en: Corner piece with a back on two sides that joins two sofas at a right angle (seat inside), in top view, to scale.
+prompt.es: Pieza de esquina con respaldo en dos lados que une dos sofás en ángulo recto (asiento por dentro), en planta, a escala.
+prompt.it: Elemento angolare con schienale su due lati che unisce due divani ad angolo retto (seduta all'interno), in pianta, in scala.
+prompt.fr: Élément d'angle avec dossier sur deux côtés qui relie deux canapés à angle droit (assise à l'intérieur), vu de dessus, à l'échelle.
+keywords.de: Sofaverbindung nach innen, Sofa-Eckstück, Ecksofa, Sofa, Lounge, Möbel
+keywords.en: sofa corner, corner piece, corner sofa, sofa, lounge, furniture
+keywords.es: esquinero de sofá, sofá rinconero, sofá, mueble
+keywords.it: angolo del divano, divano angolare, divano, mobile
+keywords.fr: angle de canapé, canapé d'angle, canapé, mobilier
+scale: 1:50
+
+[Shape]
+Width = 850 mm
+Width.us = 33.46457 in
+Height = 850 mm
+Height.us = 33.46457 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Lehne (L)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.24-User.J*0.5; Y = 0
+LineTo  X = Width*0.24-User.J*0.5; Y = Height*0.76+User.J*0.5
+LineTo  X = Width; Y = Height*0.76+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Sitz
+[Geometry]
+MoveTo  X = Width*0.24+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.76-User.J*0.5
+LineTo  X = Width*0.24+User.J*0.5; Y = Height*0.76-User.J*0.5
+LineTo  X = Width*0.24+User.J*0.5; Y = 0

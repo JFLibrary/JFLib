@@ -1,0 +1,32 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Trapeztisch (SH-171): die lange Seite vorn (unten).
+master: Trapezoidal table
+name.de: Trapeztisch
+name.en: Trapezoidal table
+name.es: Mesa trapezoidal
+name.it: Tavolo trapezoidale
+name.fr: Table trapézoïdale
+prompt.de: Trapeztisch (160/80 x 69 cm, Seiten unter 60°) in Draufsicht, maßstäblich; zwei ergeben ein Sechseck.
+prompt.en: Trapezoidal table (160/80 x 69 cm, sides at 60°) in top view, to scale; two make a hexagon.
+prompt.es: Mesa trapezoidal (160/80 x 69 cm, lados a 60°) en planta, a escala; dos forman un hexágono.
+prompt.it: Tavolo trapezoidale (160/80 x 69 cm, lati a 60°) in pianta, in scala; due formano un esagono.
+prompt.fr: Table trapézoïdale (160/80 x 69 cm, côtés à 60°) vue de dessus, à l'échelle ; deux forment un hexagone.
+keywords.de: Trapeztisch, Trapezförmiger Tisch, Seminartisch, Tisch, Schulung, Büro
+keywords.en: trapezoidal table, trapezoid table, training table, table, seminar, office
+keywords.es: mesa trapezoidal, mesa de formación, mesa, seminario, oficina
+keywords.it: tavolo trapezoidale, tavolo per formazione, tavolo, seminario, ufficio
+keywords.fr: table trapézoïdale, table de formation, table, séminaire, bureau
+scale: 1:50
+
+[Shape]
+Width = 1600 mm
+Width.us = 62.99213 in
+Height = 693 mm
+Height.us = 27.28346 in
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.25; Y = Height
+LineTo  X = 0; Y = 0

@@ -6,6 +6,7 @@
 //   4. the engine on documents: calculate and write, inheritance, Keep, cycles, deep chains,
 //      recalc with undo, user_set, run_action, themed values, defaults
 //   5. Stored::matches, close and Val::stored
+//   6. texts as numbers (text_tests.rs): what Visio 16 takes as one, in formulas and in cells
 //
 // Every document is built here; nothing is read from files.
 
@@ -381,6 +382,11 @@ fn parses_numbers_with_units() {
     assert_near!(constant("1FT 6IN"), 18.0);
     assert_near!(constant("-3"), -3.0);
     assert_near!(constant("12 pt"), 12.0 / 72.0);
+    // the default units stand before internal ones
+    for u in ["DL", "DP", "DT", "DA", "DE"] {
+        assert_near!(constant(&format!("0.5{u}")), 0.5);
+        assert_near!(constant(&format!("2 {u}")), 2.0);
+    }
     // 60% is the postfix operator: 0.6 when evaluated
     let p = parse("60%").unwrap();
     assert!(matches!(root(&p), Node::Pct(_)));
@@ -479,7 +485,8 @@ fn evaluates_by_precedence() {
         ("1<>2", 1.0),
         ("2=2.0", 1.0),
         (r#""a"&1="a1""#, 1.0),
-        (r#""a"<"b""#, 1.0),
+        // a text that is no number compares as 0 (Visio 16)
+        (r#""a"<"b""#, 0.0),
     ];
     for (t, want) in cases {
         assert_near!(f.n(t), want);
@@ -939,6 +946,27 @@ fn substitute_replace_rept() {
     assert_eq!(f.e(r#"REPT("ab",-1)"#), CellError::Value);
 }
 
+// (third review, group 6) a text a formula makes stays within MAX_TEXT, checked before it is
+// built: SUBSTITUTE of a 1 MiB text into each character of one asked for a terabyte
+#[test]
+fn texts_within_max_text() {
+    let f = fx();
+    let mib = r#"REPT("aaaaaaaaaaaaaaaa",65536)"#;
+    assert_eq!(f.n(&format!("LEN({mib})")), 1048576.0);
+    assert_eq!(f.e(&format!(r#"SUBSTITUTE({mib},"a",{mib})"#)), CellError::Value);
+    assert_eq!(f.e(&format!(r#"SUBSTITUTE({mib},"a","bb")"#)), CellError::Value);
+    assert_eq!(f.n(&format!(r#"LEN(SUBSTITUTE({mib},"a","b"))"#)), 1048576.0);
+    assert_eq!(f.e(&format!(r#"{mib}&"x""#)), CellError::Value);
+    assert_eq!(f.n(&format!(r#"LEN({mib}&"")"#)), 1048576.0);
+    assert_eq!(f.e(&format!(r#"REPLACE({mib},1,0,"x")"#)), CellError::Value);
+    assert_eq!(f.e(r#"REPT("aaaaaaaaaaaaaaaaa",65536)"#), CellError::Value);
+    // ΐ (2 bytes) is three characters of 6 bytes in upper case: 640 KB of it are 1.9 MB
+    assert_eq!(f.e(r#"UPPER(REPT("ΐΐΐΐΐΐΐΐ",40000))"#), CellError::Value);
+    assert_eq!(f.n(r#"LEN(UPPER(REPT("ΐ",65536)))"#), 196608.0);
+    // a picture of a million zeros: padded at once (one insert at the front each before)
+    assert_eq!(f.n(r#"LEN(FORMAT(7,REPT("00000000000000000000",50000)))"#), 1000000.0);
+}
+
 #[test]
 fn case_trim_char_concat() {
     let f = fx();
@@ -1189,10 +1217,11 @@ fn text_of_values_and_comparisons() {
     assert_eq!(f.s(r#"RGB(255,0,0)&"""#), "#ff0000");
     assert_eq!(f.s(r#"PNT(1,2.5)&"""#), "1, 2.5");
     assert_eq!(f.s(r#"TRUE&"""#), "1");
-    // colours by value, strings exactly, numbers within a tiny tolerance
+    // colours by value, numbers within a tiny tolerance, texts as numbers (none: 0)
     assert_near!(f.n("RGB(1,2,3)=RGB(1,2,3)"), 1.0);
     assert_near!(f.n("RGB(1,2,3)=RGB(1,2,4)"), 0.0);
-    assert_near!(f.n(r#""a"="A""#), 0.0);
+    assert_near!(f.n(r#""a"="A""#), 1.0);
+    assert_near!(f.n(r#"STRSAME("a","A")"#), 0.0);
     assert_near!(f.n(r#""10"=10"#), 1.0);
     assert_near!(f.n("0.1+0.2=0.3"), 1.0);
 }
@@ -2168,4 +2197,41 @@ fn a_point_read_from_a_cell_is_that_cells_coordinate() {
     assert_eq!(eval_in(&doc, sh, "BeginY*2"), Val::Num(8.0));
     // a point made in the formula itself stays a point until it is stored
     assert_eq!(eval_in(&doc, sh, "PNTY(PNT(BeginX,BeginY))"), Val::Num(4.0));
+}
+
+// (JD33) the date functions as Visio 16 computes them (measured 2026-12-03 with a user cell's
+// formula; 46023 is Thursday, 1 January 2026)
+#[test]
+fn date_functions_as_visio() {
+    let f = fx();
+    let cases: [(&str, f64); 22] = [
+        ("WEEKDAY(DATETIME(46023))", 4.0),
+        ("WEEKDAY(DATETIME(46026))", 7.0),
+        ("WEEKDAY(DATETIME(46027))", 1.0),
+        ("WEEKDAY(46027)", 1.0),
+        ("DAYOFYEAR(DATETIME(46054))", 32.0),
+        ("DAYOFYEAR(DATETIME(46387))", 365.0),
+        ("DATE(2026,13,1)", 46388.0),
+        ("DATE(2026,2,30)", 46083.0),
+        ("DATE(2026,0,1)", 45992.0),
+        ("DATETIME(\"3.12.2026\")", 46359.0),
+        ("DATETIME(\"2026-12-03\")", 46359.0),
+        ("DATEVALUE(DATETIME(46023.75))", 46023.0),
+        ("TIMEVALUE(DATETIME(46023.75))", 0.75),
+        ("YEAR(DATETIME(46023.5104))", 2026.0),
+        ("HOUR(DATETIME(46023.5104))", 12.0),
+        ("MINUTE(DATETIME(46023.5104))", 14.0),
+        ("SECOND(DATETIME(46023.5104))", 59.0),
+        ("TIME(25,0,0)", 1.0 / 24.0),
+        ("DATEVALUE(\"3.12.2026\")", 46359.0),
+        ("DATETIME(46023)+7", 46030.0),
+        ("DATEVALUE(46023.7)", 46023.0),
+        ("DAY(46027.5)", 5.0),
+    ];
+    for (text, want) in cases {
+        let v = eval_in(&f.doc, SheetRef::Shape(f.a), text).num(crate::formula::Axis::X).unwrap_or(f64::NAN);
+        assert!((v - want).abs() < 1e-6, "{text}: {v} want {want}");
+    }
+    let x = eval_in(&f.doc, SheetRef::Shape(f.a), "DATETIME(\"3.12.2026 14:30\")").num(crate::formula::Axis::X).unwrap_or(f64::NAN);
+    assert!((x - 46359.604167).abs() < 1e-5, "{x}");
 }

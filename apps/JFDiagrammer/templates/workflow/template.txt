@@ -1,0 +1,22 @@
+# Arbeitsflussdiagramm (VL-23, JD27): Abläufe zwischen Abteilungen, Personen und Dokumenten als
+# Symbole mit Pfeilen, A4 bzw. Letter quer.  Die 3D-Fassungen (SH-010, SH-024, SH-026) sind P3.
+# Quellformat: ../README.md
+template: Work Flow Diagram
+file: workflow
+name.de: Arbeitsflussdiagramm
+name.en: Work Flow Diagram
+name.es: Diagrama de flujo de trabajo
+name.it: Diagramma del flusso di lavoro
+name.fr: Diagramme de flux de travail
+description.de: Abläufe zwischen Abteilungen, Personen und Dokumenten als anschauliche Symbole mit Pfeilen.
+description.en: Workflows between departments, people and documents as clear symbols with arrows.
+description.es: Flujos de trabajo entre departamentos, personas y documentos como símbolos claros con flechas.
+description.it: Flussi di lavoro tra reparti, persone e documenti come simboli chiari con frecce.
+description.fr: Flux de travail entre services, personnes et documents sous forme de symboles clairs avec des flèches.
+category: flowchart
+order: 48
+stencils: departments, workflow_objects, workflow_steps, arrows, connectors, callouts
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2

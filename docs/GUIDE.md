@@ -560,7 +560,10 @@ with `const RG_SIZE: Range = Range::new(1, 100, 1, 0);` (min, max, step, `RG_*` 
 * Formatted text (bold, lists, links ...) and source code with highlighting: the editors
   `ui.richtext` and `ui.code_editor` (section 28).
 * `number_box(id, &mut i32, &Range)`, `number_box_f(id, &mut f64, &RangeF)` with
-  `RangeF::new(min, max, step, decimals, flags)`; `ui.fmt_f64(v, decimals)` /
+  `RangeF::new(min, max, step, decimals, flags)`. `number_box` only clamps a typed number, the
+  f64 boxes and sliders snap it to the step too: the multiples of the step and the minimum
+  (1 .. 600 by 10: 1, 10, 20 ...; step 0: none). With the flag `RG_FREE` the step is only for the
+  keys and for dragging a slider, a typed 82 stays 82. `ui.fmt_f64(v, decimals)` /
   `ui.parse_f64(s)` use the UI's decimal separator (default `,`; `set_decimal_sep`).
 * `clip_set` / `clip_get` / `clip_set_image` / `clip_get_image` reach the clipboard (headless
   runs use a private one). On Android that is the system's `ClipboardManager`: text and HTML
@@ -592,6 +595,12 @@ ui.spell_language("en-GB");                   // default "": the user's language
 let bad = ui.spell_errors(ID_BODY);           // misspelled byte ranges, as last checked
 if let Some(sp) = ui.speller() { sp.add("JFLib"); } // spell::Speller: check, suggest, add, ignore
 ```
+
+A rich-text editor with `RT_SPELL` checks the same way, each run in its own language
+(`Fmt::lang`, a BCP 47 tag; "" is the UI's): `ui.spell_for(tag)` hands out the checker of a
+language (one per language, loaded as the UI's own), `ui.spell_set_for("de", speller)` gives an
+app's own one, `ui.spell_options(spell::Opts::office())` skips words in UPPER CASE, with digits
+and addresses and marks repeated words; `spell::AutoCorrect` corrects while typing.
 
 * The checker (crate `spell`): the system's own when it knows the language (Windows'
   `ISpellChecker`, macOS' `NSSpellChecker` with `~/Library/Spelling`, iOS' `UITextChecker`), else
@@ -1999,7 +2008,10 @@ if (desc.render)(&args, &mut dst) == 0 {
 * Colours of your own drawing come from the theme tokens: `ui.color(T_TEXT)`, `T_ACCENT`,
   `T_CTRL`, `T_BG`, ... (`ui::consts`), so they work in every style, light and dark.
   `ui.theme_set(0 | 1 | 2)` (light, dark, system), `ui.theme_dark()`, `ui.accent_set(rgb)`;
-  command line `--theme light|dark`, `--accent RRGGBB`.
+  command line `--theme light|dark`, `--accent RRGGBB`. On Windows the windows ask DWM for
+  frames (a system caption, Windows 11's border) as dark as the theme (`plat::set_frame_dark`);
+  the border's colour stays the system's (an accent colour the user chose for title bars and
+  borders wins), and where DWM has no dark frames (before Windows 10 1809) they stay as they are.
 * Fonts: `FONT_REG`, `FONT_SEMI`, `FONT_BOLD`, `FONT_ICON` of the style; icons are `IC_*` code
   points (`ui::keys`), mapped by every style's icon font. `ui.ts_font(TS_*)` selects a text
   style in the text engine `ui.text` (for measuring with `ui.text.width(s)`).
@@ -2165,7 +2177,10 @@ if (desc.render)(&args, &mut dst) == 0 {
   GPU.md "Ausgabe der UI"; `jfgui_GPU_VERIFY=1` reads every presented image back and compares it,
   `jfgui_GPU_TRACE=1` prints its stages, `jfgui_GPU_LAYERS=0` keeps one texture per window,
   `jfgui_GPU_IMAGES=0` keeps images on the CPU, `jfgui_GPU_IMAGE_MB=n` their budget), `jfgui_TEST_NOACTIVATE=1` (a test's window appears without
-  taking the keyboard and without DWM's fade-in),
+  taking the keyboard and without DWM's fade-in; `build_rs.py test` sets it), `jfgui_TEST_MONITOR=N`
+  (Windows: a test's real windows open on `\\.\DISPLAYN` instead of the primary monitor; elsewhere a
+  monitor's name; `plat::screen::test_monitor`, `test_place`; `build_rs.py test --test-monitor N` or
+  `jfgui_SUITE_MONITOR=N` set it for the suite's programs only),
   `jfgui_INSPECT=1` (the inspector's hot keys Ctrl+Shift+I / F12 work), `jfgui_RENDER_PAR=0`
   (every render on one thread), `=1` (row bands for every render, whatever its size), `=2`
   (every render both ways, a `UIWARN` when a byte differs: run the scripts with it after a
@@ -2877,10 +2892,53 @@ crates that any program can use (all `no_std`, no `unsafe`, see [API.md](API.md)
   the adapters' DNS servers with their scope (`plat::net::dns_servers`). `plat::net::ip_scope_parse`,
   `if_index` and `local_addrs` (the computer's own addresses) are the pieces; `SocketAddr::parse`
   and `Display` know `[fe80::1%2]:53`.
-* `datastore::Store` -- JSON collections in a crash-safe journal database with transactions;
-  `Journal` for append-only logs. Secondary indexes in memory (`add_index` with `Index::field`
-  or `Index::by`, `unique()` refusing what breaks it with `StoreError::Conflict`; `find`,
-  `find_one`, `range`), and encryption at rest (`Store::open_encrypted`,
+* `netio::dns::lookup(name, rtype)` / `dns::Resolver` -- records of any type (MX, TXT, SRV, CAA,
+  TLSA, HTTPS ...; `netpkt::dns::TYPE_*`) as `Lookup { name, aliases, records, ttl }`; a
+  `Resolver` keeps answers as long as their TTL says (negative ones by their SOA). DNS over TLS
+  and over HTTPS by `Config::secure` (then the plain servers are not asked):
+
+  ```rust
+  let cfg = dns::Config { secure: vec![dns::Server::tls(SocketAddr::new(IpAddr::V4([1, 1, 1, 1]), 853), "cloudflare-dns.com")],
+                          ..dns::Config::default() };
+  let r = dns::Resolver::new(cfg);
+  for rr in r.lookup("gmail.com", netpkt::dns::TYPE_MX)?.records {
+      plat::write_stdout(format!("{}\n", rr.data.text()).as_bytes());   // "5 gmail-smtp-in.l.google.com"
+  }
+  ```
+  DNSSEC validation is off by default; `Config::dnssec: Some(dns::Dnssec::root())` checks every
+  answer up to the root zone's keys: `Lookup::security` says `Secure` or `Insecure` (an unsigned
+  zone), a bogus answer is an error with `code == dns::BOGUS`. `netio::dane::trust(&r, host,
+  port)` makes a TLS trust of the host's TLSA records when they are secure (`Trust::Dane`,
+  RFC 7671), else the system's CAs:
+
+  ```rust
+  let r = dns::Resolver::new(dns::Config { dnssec: Some(dns::Dnssec::root()), ..dns::Config::system() });
+  let trust = netio::dane::trust(&r, "www.example.org", 443)?;
+  let tcp = plat::net::TcpStream::connect(&r.resolve("www.example.org", 443)?[0], 5000)?;
+  let tls = netio::tls::connect(Box::new(tcp), netio::tls::ClientConfig::new(trust, "www.example.org"));
+  ```
+* `netio::mdns` -- Multicast DNS and DNS-SD on the local link (RFC 6762, 6763): `mdns::resolve`
+  for names under `.local`, `mdns::browse` for the instances of a service type with host, port,
+  TXT and addresses, `mdns::Browser` to watch them come and go, `mdns::Responder` to announce
+  services of one's own (probed, renamed to "Name (2)" when another holds the name, withdrawn
+  with a goodbye when the `Registration` is dropped). Port 5353 is shared with the system's
+  responder. The manifest needs `net.mdns query` (asking) or `net.mdns announce` (a responder);
+  on Linux `dns::resolve` answers `.local` this way too:
+
+  ```rust
+  use netio::mdns;
+  for p in mdns::browse("_ipp._tcp", 1500)? {
+      plat::write_stdout(format!("{} at {}:{}\n", p.instance, p.host, p.port).as_bytes());
+  }
+  let r = mdns::Responder::new()?;
+  let reg = r.register(&mdns::Service::new("Lab server", "_http._tcp", 8080).txt("path", Some(b"/")))?;
+  let name = reg.wait(5000)?;   // "Lab server._http._tcp.local", or "Lab server (2)..." when taken
+  ```
+* `datastore::Store` -- JSON collections in a crash-safe page file on the disk (larger than
+  memory if need be, opened without reading every record) with a write-ahead log and
+  transactions; `Journal` for append-only logs. Secondary indexes stored with the records
+  (`add_index` with `Index::field` or `Index::by`, `unique()` refusing what breaks it with
+  `StoreError::Conflict`; `find`, `find_one`, `range`), and encryption at rest (`Store::open_encrypted`,
   `Journal::open_encrypted` with a 32-byte key, for example from `plat::secret::secret_get`;
   `rekey` encrypts, changes the key or decrypts).
 * `cas::Repo` -- content-addressed, deduplicated, encrypted repositories with signed snapshots:
@@ -4127,6 +4185,32 @@ it writes stays where it put it, the rectangle is ignored). Browser and Android:
 headless runs too. `plat::screen::capture_start` is the same without the UI (the picture as
 B, G, R, x rows or, from the portal, the PNG file's bytes).
 
+**The share sheet.** `plat::share(&Share)` opens the system's sheet that hands a text, a link or
+files to another app (Windows, macOS, iOS, Android and the browser; Linux has none:
+`plat::capabilities().supports(plat::CAP_SHARE)` says whether it is there). `SHARE_PENDING` means it is open; the answer comes
+once from `plat::share_poll()` and wakes the UI. Call it while handling input, the browser asks
+for that.
+
+```rust
+if ui.button(ID_SHARE, "Share") & EV_ACT != 0 {
+    let s = plat::Share { title: "Report".into(), anchor: ui.last_rect(), ..plat::Share::files(&["data://report.pdf"]) };
+    if plat::share(&s) == plat::SHARE_NONE {
+        self.note = "No share sheet here";
+    }
+}
+if let Some(r) = plat::share_poll() {
+    self.shared = r == plat::SHARE_DONE; // or SHARE_CANCELLED, SHARE_FAILED
+}
+```
+
+`anchor` is what the sheet points at where it is a popover (macOS, an iPad). "Done" says that a
+target took the items, not that it delivered them.
+
+**Pictures from a scanner.** `plat::scan::scan_start(title)` opens the system's scan dialog and
+`plat::scan::scan_poll()` answers once with `Scanned { name, data }` (the file as the scanner wrote
+it) or a `ScanError`. So far only macOS has it; elsewhere `scan_available()` is false and the start
+answers `Unavailable`.
+
 Testing: `plattest --test screen` (Windows: the monitors against `GetSystemMetrics`, a pattern
 window captured and picked, `RegisterHotKey` pressed through `SendInput`, a chord another
 process holds; Linux: the same on WSLg's X server with RandR, GetImage, XTEST and `XGrabKey`),
@@ -4239,6 +4323,37 @@ for ev in evs {
   repaint of the store. `apps/diagramtest --frames` shows all of it (a frame around four nodes
   that collapses into one, an area that resizes; `tests/frames.uis`), JFNetworker's groups and
   background picture use it (`src/workspace/canvas/groups.rs`, `backdrop.rs`).
+
+### Editing shapes: `ui.shape_edit` and `ui.ruler`
+
+For drawings made of shapes instead of nodes and ports, `DG_EDIT` makes `ui.diagram` the view only
+(the paint, zoom and pan), and `ui.shape_edit`, called right after it with the same id, takes the
+left button, the keys and the overlays: selection, the eight handles and the rotation handle,
+connection points with glue, guides, and the tools `SE_POINTER`, `SE_CONNECT`, `SE_LINE`, `SE_RECT`,
+`SE_ELLIPSE`, `SE_TEXT`, `SE_PLACE`, `SE_FREEFORM`, `SE_ARC` and `SE_CPOINT`. The app owns the model
+and applies what the user did:
+
+```rust
+ui.next_size(-1, -1);
+ui.diagram(ID_CANVAS, &mut self.dg, &m, DG_EDIT, Some(self.painter.clone()), self.ver);
+for ev in ui.shape_edit(ID_CANVAS, &mut self.se, &mut self.dg, &shapes, self.tool) {
+    match ev {
+        SeEv::Move { keys, total, done } => self.preview_move(&keys, total, done),
+        SeEv::Resize { keys, from, to, done } => self.preview_resize(&keys, from, to, done),
+        SeEv::Connect { a, ga, b, gb, .. } => self.add_connector(a, ga, b, gb),
+        SeEv::Draw { tool, a, b } => self.add_shape(tool, a, b),
+        SeEv::Cancel => self.drop_preview(),
+        _ => {}
+    }
+}
+```
+
+A live gesture reports the whole change from the start of the drag with every step
+(`done = false`) and once more when it ends (`done = true`), so the app replaces its preview each
+time and keeps the last one as the undo step. `ui.shape_edit_sems` names the shapes and handles for
+screen readers and scripts. `ui.ruler(id, &vp, &spec)` is a ruler along the canvas in the
+document's units; dragging out of it makes a guide (`RulerEv::Guide`). The headers of
+`lib/ui/shape_edit.rs` and `lib/ui/ruler.rs` describe every gesture, JFDiagrammer uses both.
 
 ## 23. Consoles: `ui.terminal`
 
@@ -4600,7 +4715,8 @@ let text = self.doc.to_plain();          // with list markers ("• ", "1. ")
   attribute; HTML from browsers and office programs is read (`RichDoc::from_html`).
 * Flags: `RT_READONLY` (select, copy; a click opens a link), `RT_NO_FRAME`, `RT_OPEN_LINKS`
   (the editor calls `open_url` itself), `RT_TAB` (Tab inserts a tab outside lists),
-  `RT_PLAIN_PASTE`. High contrast replaces the document's colours by the scheme's.
+  `RT_PLAIN_PASTE`, `RT_SPELL` (spell checking per run language, above). High contrast replaces
+  the document's colours by the scheme's.
 
 **Code.**
 
@@ -5422,8 +5538,8 @@ sheet: `css_shots.uis` (light, dark, high contrast, mirrored), `css_scale.uis` (
 
 ## 33. Sound: streams, short sounds, the system's sounds
 
-[`plat::audio`](../lib/plat/audio.rs) plays sound on Windows, Linux, Android and in the browser
-(macOS and iOS have no backend yet: `AudioError::Unavailable`): **streams** the app fills
+[`plat::audio`](../lib/plat/audio.rs) plays sound on Windows, Linux, macOS, iOS, Android and in
+the browser: **streams** the app fills
 (a synthesizer, a decoder, a tone generator), **short sounds** from memory or files mixed
 together (`play`, `play_file`), and **the system's own sounds** for events (`sound`). The UI
 side is `ui.beep(kind)` and `ui.dialog_sound(kind)` ([`ui/sound.rs`](../lib/ui/sound.rs)).
@@ -5471,14 +5587,16 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
   thread. This works on every target with sound alike: the browser's sound runs in an AudioWorklet
   that cannot call into the app's WASM instance, so it is fed from a buffer anyway, and the
   ring keeps the app's code (allocation, locks, the UI's pace) off the real-time thread.
-  `fill` runs on Windows / Linux / Android on the audio thread and in the browser in the
-  worker's pump (every 10 ms): it must not block. `write` never blocks either -- it takes what
+  `fill` runs on Windows / Linux / macOS / iOS / Android on the audio thread (on Apple's
+  systems Core Audio's real-time IO thread) and in the browser in the worker's pump (every
+  10 ms): it must not block. `write` never blocks either -- it takes what
   fits (`writable()`); a stream that runs dry plays silence and counts an underrun
   (`underruns()`), not when the app said `finish()`.
 * **Latency**: `Config::latency_ms` (default 40, 10 ..= 1000) is split between the device's
   buffer (half, 10 ..= 100 ms) and the ring (the rest); a fill stream gives all of it to the
   device. `latency_ms()` is what is queued now plus the device's own latency (WASAPI's stream
-  latency, PulseAudio's sink latency, the AudioContext's base and output latency). An app that
+  latency, PulseAudio's sink latency, Core Audio's device latency and safety offset, the
+  AudioContext's base and output latency). An app that
   writes from UI timers (16 ms frames) wants 50 ms or more; a fill stream reaches 20 ms.
   `played()` counts the frames heard so far.
 * **States**: `Starting` (the browser host has not answered yet), `Playing`, `Paused`,
@@ -5506,6 +5624,8 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
 | Linux | the PulseAudio native protocol over its Unix socket (`$PULSE_SERVER`, `$XDG_RUNTIME_DIR/pulse/native`): pipewire-pulse on current desktops, PulseAudio, WSLg's server; a connection and thread per stream, the cookie for auth | the server moves the stream to a new default sink itself (`device()`: the sink's name, `device_changes()` counts the moves); a lost server: `Lost`, reconnected every second | the freedesktop sound theme (`dialog-information`, `-warning`, `-error`, `-question`, `bell`, `message-new-instant`; `.oga` / `.ogg` / `.wav`, `Inherits=`, `.disabled`), the theme and the switch of `org.gnome.desktop.sound` (settings portal); no file: a generated tone |
 | Browser | WebAudio: an AudioWorklet per stream fed from a SharedArrayBuffer ring (cross-origin isolated pages) or posted buffers ([`web/audio.js`](../web/audio.js)) | the browser follows the system's output itself | generated tones |
 | Android | AAudio (shared, low latency) through the host ([`android/audio.c`](../android/audio.c)), its callback renders | a disconnected device reopens the stream on the new default | the notification sound (`SOUND_NOTIFY`), `ToneGenerator` beeps on the system stream |
+| macOS | Core Audio's output unit (AUHAL) on the default output device ([`apple_audio.rs`](../lib/plat/apple_audio.rs)), f32 at the stream's rate and channels (the unit converts to the device's), its render callback renders; an IO buffer of the device's part of the latency; a thread per stream starts, pauses and stops the unit | a listener on the default output device: a new one reopens every stream there (`device_changes()`); `device()` is its name ("Mac mini-Lautsprecher"); none: `Lost`, retried every second | none yet (`false`) |
+| iOS | the same unit as RemoteIO; the app's audio session in the category Ambient (it mixes with other apps' sound and follows the silent switch), active while a stream opens | the system routes the output itself; `device()` is the route's name ("Speaker") | none yet (`false`) |
 
 * **The browser** keeps an AudioContext suspended until the page had a user gesture: a stream
   opened before shows `State::Blocked`; the first pointer or key event resumes it (the host
@@ -5530,7 +5650,10 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
   Flatpak package (`tools/package.py`) reaches the sound server through
   `--socket=pulseaudio`, which also allows recording, and gets it only with `audio.output`;
   MSIX, the setup, .deb, .rpm, AppImage and Android need nothing for playing sound.
-* Not there yet: output without a sound server on Linux (raw ALSA), choosing an output device,
+* Not there yet: the system sounds on macOS and iOS (their alert sounds are AIFF files; `sound()`
+  gives `false` there), the audio session's interruptions on iOS beyond starting a unit again
+  that stopped calling back (after 1.5 s), output without a sound server on Linux (raw ALSA),
+  choosing an output device,
   the stream's name in Windows' volume mixer (it names the program), capture (microphone),
   video.
 
@@ -5538,7 +5661,11 @@ Tests: `apps/audiotest` -- the demo (tone generator, the chime as WAV and Ogg Vo
 system sounds, a dialog with its sound) and `--test play` (push and fill streams, pause / stop,
 volume, a device change, the mixer; Windows: WASAPI loopback must hear the tones at their
 frequency), `--test sounds`, `--test pulse` (Linux: the server lists the stream, corks it,
-reports its latency; WSLg's server), `tests/audio_web.mjs` (Chromium and Firefox: an
+reports its latency; WSLg's server), `--test silent` (the real device with zeros only and every
+volume 0, never heard, so it runs on machines with a speaker in the room: how often and how much
+the device pulls, timed, the end after which it asks no more, pause / start / stop, a device
+change, the mixer closing after 2 s and opening again; Windows, Linux, macOS and the iOS
+simulator), `tests/audio_web.mjs` (Chromium and Firefox: an
 AnalyserNode hears the tone through the ring and through posted buffers, `Blocked` until a
 click), `tests/android_audio.py` (an emulator: audioserver plays the app's AAudio track, the
 self-test passes). `plattest --test audio`: WAV formats and damaged files, the ring, the
@@ -6113,3 +6240,27 @@ platform's scan code for it); `pad connect N xbox NAME`, `pad press N a`, `pad a
 and the pads; its `README.md` has the check list for trying it by hand on each platform, and
 `plattest --test input` and `--test pad` check the tables, the decoding of the raw records and each
 platform's pad backend without real input.
+
+## 40. PDF, tables, drawings and other files
+
+These crates come with `jflib` like the rest, need no window and no GPU to read and write, and
+bound what a crafted file can cost. Each README has examples and lists what is supported.
+
+| Crate | What it does | README |
+| --- | --- | --- |
+| `jflib::pdf` | Vector PDFs page by page (`Document`, `Canvas`), reading, showing, filling in forms, changing and encrypting existing files | [pdf](../lib/pdf/README.md) |
+| `jflib::sheet_io` | Excel workbooks and CSV files, in and out as typed tables; formulas are not evaluated | [sheet_io](../lib/sheet_io/README.md) |
+| `jflib::dxf` | DXF drawings in ASCII, R12 to 2018; `render2d::dxf` puts one into a scene | [dxf](../lib/dxf/README.md) |
+| `jflib::diagram_core`, `diagram_io`, `diagram_view` | Diagrams of the Visio kind: the model with its formulas, the VSDX family in and out, the drawing | [diagram_core](../lib/diagram_core/README.md), [diagram_io](../lib/diagram_io/README.md), [diagram_view](../lib/diagram_view/README.md) |
+| `jflib::formats` | JSON, typed JSON records, a bounded part of XML, the text encodings of the web and of old files | [formats](../lib/formats/README.md) |
+
+```rust
+use jflib::{pdf, plat};
+
+let mut doc = pdf::Document::new();
+let page = doc.add_page(pdf::A4.0, pdf::A4.1); // points, 1/72 inch
+let font = doc.add_font(font_bytes, 0)?;       // a .ttf, .otf or a collection's face
+doc.canvas(page, pdf::Origin::TopLeft).text(font, 12.0, 50.0, 60.0, "Hello");
+let bytes = doc.write()?;
+plat::write_file("documents://hello.pdf", &bytes);
+```

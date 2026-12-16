@@ -1,0 +1,31 @@
+# Erzeugt von templates/make_plan_templates.py (JD31) -- nicht von Hand ändern.
+# Büroplan (VL-60, JD31): wie der Grundriss, mit den Büromöbeln vorn; ohne Startdiagramm.
+template: Office Layout
+file: office_plan
+name.de: Büroplan
+name.en: Office Layout
+name.es: Plano de oficina
+name.it: Layout dell'ufficio
+name.fr: Plan de bureau
+description.de: Büroflächen im Maßstab 1:50 einrichten: Wände, Türen und Fenster, Büromöbel und Konferenztische, Bemaßung.
+description.en: Lay out offices at a scale of 1:50: walls, doors and windows, office furniture and meeting tables, dimensions.
+description.es: Distribuya oficinas a escala 1:50: muros, puertas y ventanas, mobiliario de oficina y mesas de reunión, cotas.
+description.it: Arredare uffici in scala 1:50: muri, porte e finestre, arredi per ufficio e tavoli riunioni, quote.
+description.fr: Aménagez des bureaux à l'échelle 1:50 : murs, portes et fenêtres, mobilier de bureau et tables de réunion, cotes.
+category: maps
+order: 82
+stencils: walls, office_furniture, dimensions, annotations, title_blocks
+active: office_furniture
+
+[PageSheet]
+PageWidth = 21000 mm
+PageHeight = 14850 mm
+PageScale = 1 mm
+DrawingScale = 50 mm
+DrawingScaleType = 4
+PageWidth.us = 816 in
+PageHeight.us = 528 in
+PageScale.us = 0.25 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2

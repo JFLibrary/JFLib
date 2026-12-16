@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Revision (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (audit.svg)
+master: Audit
+name.de: Revision
+name.en: Audit
+name.es: Auditoría
+name.it: Revisione interna
+name.fr: Audit
+prompt.de: Die Revision prüft Abläufe und Zahlen des Unternehmens.
+prompt.en: Audit checks the company's processes and figures.
+prompt.es: La auditoría revisa los procesos y las cuentas de la empresa.
+prompt.it: La revisione interna controlla i processi e i conti dell'azienda.
+prompt.fr: L'audit contrôle les processus et les comptes de l'entreprise.
+keywords.de: Revision, Prüfung, Kontrolle, Überwachung, Compliance, Lupe
+keywords.en: audit, review, control, monitoring, compliance, magnifier
+keywords.es: auditoría, revisión, control, supervisión, cumplimiento, lupa
+keywords.it: revisione, audit, controllo, verifica, conformità, lente
+keywords.fr: audit, contrôle, vérification, surveillance, conformité, loupe
+text.de: Revision
+text.en: Audit
+text.es: Auditoría
+text.it: Revisione interna
+text.fr: Audit
+line_style: Connector
+svg: audit.svg
+include: ../workflow_common/icon.inc

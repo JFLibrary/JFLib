@@ -69,13 +69,14 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `name.<sprache>` | ja, alle fünf | angezeigter Name |
 | `prompt.<sprache>` | ja, alle fünf | QuickInfo |
 | `keywords.<sprache>` | nein | Suchbegriffe, durch Komma getrennt |
-| `text.<sprache>` | nein | Text, den das Shape beim Ablegen trägt |
+| `text.<sprache>` | nein | Text, den das Shape beim Ablegen trägt; (JD29) `\n` ist ein Zeilenumbruch (Stereotyp über dem Namen: `«interface»\nName`) |
 | `style` | nein | Formatvorlage für Linie, Füllung und Text, über ihren NameU; Standard `Normal` |
 | `line_style`, `fill_style`, `text_style` | nein | einzeln statt `style` |
 | `svg` | nein | Grafikdatei im selben Ordner: ihre Pfade werden zu Geometrie (siehe unten) |
 | `hidden` | nein | `true`: verborgener Master (`Hidden="1"`), steht in der `.vssx`, erscheint aber nicht in der Seitenleiste; die App legt ihn per Code ab (z. B. die Listen des funktionsübergreifenden Flussdiagramms). Standard `false` |
 | `include` | nein | (JD13) Dateien mit Abschnitten, die viele Master teilen, durch Komma getrennt, relativ zum Schablonenordner (`../net_common/asset.inc`); siehe „Eingebundene Dateien“ |
 | `scale` | nein | (JD13) Maßstab der Masterseite `1:N` für maßstäbliche Shapes (Rack `1:20`): `DrawingScale` = N, `DrawingScaleType` 4 (metrisch) bzw. 3 (US); die Linienbreiten aus dem SVG gelten auf dem Papier. Standard ohne Maßstab |
+| `line_end` | nein | (JD29) `true`: ein eigenes Linienende (`PatternFlags 1026` wie Visios: Linienende, ungestreckt), das `BeginArrow`/`EndArrow` mit `USE("NameU")` nennen; meist zusammen mit `hidden: true` (siehe „Software und Datenbank“) |
 | `size` | nein | (JD13) `Breite x Höhe` (`482.6 mm x 88.9 mm`, mit `.us`-Fassung): nötig, wenn `Width` oder `Height` eine Formel ist (Höhe aus Höheneinheiten); daraus entstehen Pin und Masterseite |
 
 ### Abschnitte
@@ -185,7 +186,8 @@ Reihenfolge der Datei übereinander (ein späteres oben).
   der aktuellen Sprache, solange es einen der fünf (oder keinen) zeigt. Instanzen erben
   `JFD_Text` vom Master, sie schreiben ihn nicht.
 - **Nicht erlaubt:** Zellen mit Sprachendung in Teilen (übersetzte Zellen wie `Tip` oder Shape-Daten
-  gehören ans Master-Shape), Teile zusammen mit `svg:` und Teile an 1D-Mastern.
+  gehören ans Master-Shape) und Teile zusammen mit `svg:`. (JD33) Teile an 1D-Mastern gehen: sie liegen im
+  gedrehten Kasten des 1D-Shapes (x von 0 bis zur Länge), wie bei Visios eigenen Zeitachsen.
 - Klicken wählt erst die Gruppe, ein zweiter Klick das Teil (Visios `SelectMode` 1, nicht gesetzt).
 
 ### Eingebundene Dateien (`include:`, JD13)
@@ -207,7 +209,9 @@ Masters gemischt:
 Ein Text kann Felder enthalten, die einen berechneten Wert zeigen (TX-06), etwa die Länge einer
 Bemaßung. Im Text (`text.<sprache>`) steht dafür die Marke `{fld N}`; sie zeigt Zeile N (ab 0) des
 Abschnitts `[Field]` (in VSDX `N="Field"`, Visios Textfelder). Jede andere `{`-Folge bleibt Text. Eine
-Marke ohne ihre Zeile ist ein Baufehler. Die Zeilen beginnen wie bei `[Connection]` mit `Row`:
+Marke ohne ihre Zeile ist ein Baufehler. (JD28) Die Marken zählen in der Reihenfolge des Texts 0, 1, 2 …:
+Visio 16 zählt sie und liest ihre Nummer nicht (`{fld 1}` allein zeigt dort Zeile 0). Auch das prüft das
+Werkzeug; die Zeilen stehen deshalb in der Reihenfolge des Texts. Die Zeilen beginnen wie bei `[Connection]` mit `Row`:
 
 ```
 text.de: {fld 0}
@@ -222,7 +226,18 @@ Row  Value = ABS(Width); Unit = mm; Format = "0 u"; Type = 2
   `diagram_core::field`); `Type`: 0 Text, 2 Zahl, 5 Datum oder Uhrzeit, 6 Dauer, 7 Währung.
 - `Unit` ist ein Schlüssel des Werkzeugs, keine Visio-Zelle: die Einheit, in der das Feld den Wert
   zeigt (`U` von `Value`; `mm`, `cm`, `m`, `in`, `ft`, `pt`, `deg` …). Ohne `Unit` zeigt eine Länge
-  in Zoll.
+  in Zoll. (JD22, JD28) `Unit = date`: ein Datum (`U="DATE"`), mit `Format = "ddddd"` (kurz) oder `"{<200>}"` im
+  allgemeinen Datumsformat der Sprache (Visios Code; bei einem leeren Format zeigt Visio 16 gar kein Datum).
+- (JD28) `NOW()` und die Daten des Dokuments (`DOCCREATION()`, `DOCLASTSAVE()` …) rechnet das
+  Werkzeug auf einer festen Uhr (`stencil::BUILD_CLOCK`, 1. Januar 2026), damit gleiche Quellen
+  gleiche Bytes ergeben; die Instanz zeigt nach dem Ablegen die Uhr der App.
+- (JD28) **Weitere Zeilen von `[Character]`** vervollständigt das Werkzeug: Visio 16 liest eine fehlende Zelle
+  ab der zweiten Zeile als 0 (`FontScale` 0 schiebt die Buchstaben übereinander), nicht aus der Formatvorlage.
+  `Font`, `Color` und `Size` folgen der ersten Zeile (`Char.…`), die übrigen bekommen ihren Standardwert.
+- (JD28) **Formatmarke `{cp N}`**: ab hier gilt Zeile N von `[Character]` (Visios `<cp IX='N'/>`; ein Text mit
+  Marken beginnt in der Datei immer mit `<cp IX='0'/>`, sonst verrutschen in Visio 16 die Läufe),
+  etwa ein fetter Name über einem schlichten Titel (`{fld 0}\n{cp 1}{fld 1}`). Eine Marke ohne ihre
+  Zeile ist ein Baufehler.
 - Beim Ablegen bekommt die Instanz den Text mit seinen Feldern; die Feldzeilen erbt sie vom Master,
   der Wert folgt jeder Änderung (`diagram_core::field::marked`, `instance::place`).
 - Im Einsatz: die Bemaßungen der Rack-Schablone (`rack_equipment/dim_*.master`) und die
@@ -331,8 +346,8 @@ Ergänzt mit dem JD26-Probeblatt (vom Nutzer abgenommen, 2026-11-23):
 - **Designs ohne Shape-Linien** (Kontrast): Was nur Linien zeichnet, verschwindet dort. Trennungen
   zwischen Flächen sind deshalb Fugen (1 mm) statt Innenlinien, kleine Innenformen (Augen, Mund)
   Löcher. Reine Linien-Shapes (Achsen, Gräten) nehmen `style: Connector` mit
-  `QuickStyleType = 3` (ausdrücklich: Visio wählt die Verbinder-Liste des Designs sonst nach der
-  Art des Shapes, JFDiagrammer nach dem Namen der Formatvorlage) und `BeginArrow`/`EndArrow 0`,
+  `QuickStyleType = 3` (ausdrücklich: 0 nimmt die Verbinder-Listen des Designs nur bei 1D-Shapes,
+  gleich welche Formatvorlage, in Visio und in JFDiagrammer) und `BeginArrow`/`EndArrow 0`,
   wenn das Shape eigene Spitzen zeichnet. Linien und Flächen in einem Shape: `line_style:
   Connector`, `fill_style`/`text_style: Normal`, `QuickStyleType = 3`, `QuickStyleFillMatrix` und
   `QuickStyleFontMatrix` 100; oder eine Gruppe mit einem Linien- und einem Flächen-Teil.
@@ -344,11 +359,14 @@ Ergänzt mit dem JD26-Probeblatt (vom Nutzer abgenommen, 2026-11-23):
   Flächen wie Normal `100`, und dazu `QuickStyleLineColor = 100` (Variantenfarbe 1): Die
   Formatvorlage `Connector` zeichnet in Variantenfarbe 7 (`QuickStyleLineColor 106`), damit
   Visio die NetLab-Verbinder schiefergrau zeigt. Linie 1 der Verbinder-Liste von NetLab ist
-  `dk2`; aus den Listen eines Themes nimmt Visio aber nur dk1, lt1, die Akzente und den
-  Platzhalter, alles andere (dk2, eine feste Farbe, Transformationen auf dk1) zeichnet es in der
-  Schnellformatfarbe des Shapes. Variantenfarbe 7 ist in NetLab-Variante 1–3 dieses Schiefergrau
-  (Variante 4: Grau). Linie 2 und Schrift 2 der Shape-Liste (`dk2`) zeigt Visio deshalb in der
-  Schnellformatfarbe; kein Master nimmt sie.
+  `dk2`; in den Listen eines Themes kennt Visio aber nur dk1, lt1, die Akzente, feste Farben und
+  den Platzhalter, jeden anderen Namen (dk2, lt2, tx1, bg1 …) zeichnet es in der
+  Schnellformatfarbe des Shapes, JFDiagrammer ebenso (`formula/theme.rs`). Variantenfarbe 7 ist in
+  NetLab-Variante 1–3 dieses Schiefergrau (Variante 4: Grau). Linie 2 und Schrift 2 der
+  Shape-Liste (`dk2`) zeigen deshalb die Schnellformatfarbe; kein Master nimmt sie.
+- **Beschriftungen in `Text Only`** sagen ihre Ausrichtung und ihre Ränder selbst
+  (`VerticalAlign`, vier Ränder, `[Paragraph] HorzAlign`): Die Formatvorlage setzt den Text wie in
+  Visio links oben ohne Ränder.
   Die Pfeilspitze des Designs (`EndArrow` aus Connector) steht am Ende des *letzten* Pfads:
   eine Linie mit Kasten zeichnet den Kasten zuerst (Kategorie-Gräten).
 - **Textblock ganz oder gar nicht:** Visio liest eine fehlende Zelle eines Textblocks, von dem
@@ -375,10 +393,15 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   Eine `NURBSTo`-Zeile ist ein Bézier-Stück: Grad 3, Knoten 0 0 0 0 1 1 1 1, alle Gewichte 1
   (`A = 0`, `B = 1`, `C = 0`, `D = 1`, `E = NURBS(1,3,0,0,x1,y1,0,1,x2,y2,0,1)` mit den
   Kontrollpunkten als Anteil von Breite und Höhe, `U="NURBS"`).
-- Jeder Teilpfad wird ein eigener Geometrieabschnitt. Alle Koordinaten sind Formeln relativ zur
-  Größe (`Width*0.25`, `Height*0.8`), das Shape skaliert also mit. Visio füllt alle Abschnitte
-  eines Shapes zusammen nach der Gerade-Ungerade-Regel; Teilpfade, die sich mit gleicher
-  Richtung überlagern (SVG `nonzero`), werden dort also ausgespart.
+- Jeder gefüllte Teilpfad wird ein eigener Geometrieabschnitt; aufeinanderfolgende ungefüllte
+  Teilpfade gleichen Formats teilen sich einen, jeder mit seinem `MoveTo` (JD13). (JD27) Visio
+  füllt die Figuren eines Abschnitts als eine einzige Figur und verbindet ein späteres `MoveTo`
+  mit einer Linie (die Tasten eines Taschenrechners wurden ein Zickzack); Linien zeichnet es
+  getrennt. Alle Koordinaten sind Formeln relativ zur Größe (`Width*0.25`, `Height*0.8`), das
+  Shape skaliert also mit. Visio füllt alle Abschnitte eines Shapes zusammen nach der
+  Gerade-Ungerade-Regel; Teilpfade, die sich mit gleicher Richtung überlagern (SVG `nonzero`),
+  werden dort also ausgespart. Das gilt auch für eigene Master: eine gefüllte Fläche, ein
+  `MoveTo`, ein Abschnitt.
 - `fill="none"` → `NoFill`, `stroke="none"` → `NoLine`. Ein gefüllter und umrandeter Teilpfad
   ohne `Z` wird zwei Abschnitte: ein geschlossener mit `NoLine` (die Füllung, die SVG
   stillschweigend schließt) und der offene mit `NoFill`.
@@ -390,7 +413,9 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   eine Gruppe mit einem Untershape je Folge gleich formatierter Elemente, in der Reihenfolge der
   Datei (JD13: wie JFNetworkers `vsym.py`; ein Format, das später wiederkommt, wird ein eigenes
   Untershape über allem dazwischen). Jedes Untershape ist so groß wie die Gruppe
-  (`Width = Sheet.N!Width` …) und zeichnet seine Pfade.
+  (`Width = Sheet.N!Width` …) und zeichnet seine Pfade. (JD27) Die Untershapes nehmen die
+  Formatvorlage `Normal`, gleich was der Kopf des Masters sagt: eine Linien-Formatvorlage
+  `Connector` (für den Text unter dem Symbol) gäbe ihren offenen Pfaden Pfeilspitzen.
 - Farben werden als `#RRGGBB` übernommen (`FillForegnd`, `FillBkgnd`, `LineColor`, Deckkraft
   als `…Trans`), die Linienbreite im Verhältnis viewBox zu Shape-Größe (`LineWeight` in pt).
 
@@ -467,6 +492,295 @@ Acht Schablonen: `decorative` (SH-003), `charting` (SH-004), `venn` (SH-007) in 
   `diagramiotest --write-stencil-previews DIR` (`probeblatt-jd26.png`, `<ordner>-alle.png` und
   `<ordner>-alle-kontrast.png`).
 
+## Prozessnotationen (JD27)
+
+Fünf Schablonen: `bpmn` (SH-015, BPMN-Grundelemente) und die drei Arbeitsfluss-Schablonen
+`departments`, `workflow_objects`, `workflow_steps` (SH-009, SH-023, SH-025) in der Kategorie
+`flowchart`, `epc` (SH-036, EPK-Elemente) in `business`. Die Master von `bpmn` und `epc` schreibt
+`make_process.py`, die der Arbeitsfluss-Schablonen `make_workflow.py` (aus Tabellen; nach einer
+Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern).
+
+- **Typwahl im Kontextmenü:** Ereignisart und Auslöser, Aktivitätsart, Aufgabentyp und Schleife,
+  Gateway-Typ, Datenart, Flussart, Richtung und die EPK-Verknüpfung sind Shape-Daten (Liste,
+  `Prop.<Typ>`, `Format` in fünf Sprachen) und zugleich `[Actions]`-Zeilen: eine Zeile mit dem
+  Namen der Liste und darunter je Eintrag eine Zeile mit `FlyoutChild = TRUE` (Visio und
+  JFDiagrammer zeigen sie als Untermenü), `Checked` am gewählten Eintrag, `Disabled` an dem, was
+  BPMN 2.0 für die Art nicht kennt. Eine Zeile schreibt `SETF(GETREF(Prop.X),"INDEX(k,Prop.X.Format)")`:
+  der Typ bleibt beim Sprachwechsel erhalten, `User`-Zellen lesen ihn mit `LOOKUP` zurück, die
+  Geometrie folgt über `NoShow`.
+- **Body und Ink:** Flussobjekte sind Gruppen aus zwei Teilen, `SelectMode 0` (ein Klick nimmt
+  immer das ganze Shape). Body zeichnet Umriss und Füllung aus dem Design (`Normal`), Ink die
+  Ringe, dicken Ränder, Striche und Marken in Linienfarbe und -stärke von Body, gefüllt in dieser
+  Farbe. In Designs ohne Shape-Linien (Kontrast, `Sheet.2!LinePattern = 0`) nimmt Ink die
+  Schriftfarbe von Body (weiß auf der vollen Fläche) und zeichnet dicke Ränder eine Einheit
+  weiter innen (`User.Bare`), sonst verschmölzen sie mit der Seite. Gestrichelte Ränder sind
+  Geometrie (16 Bogenstücke), damit sie in jedem Design gestrichelt sind.
+- **Text unter dem Shape** (Ereignisse, Gateways, Daten, Konnektoren, Arbeitsfluss-Symbole):
+  `line_style: Connector` (Farbe und Pfeile der Verbinder) und `QuickStyleType 3`,
+  `QuickStyleFontMatrix 100` (Visio): dunkle Schrift auf der Seite auch in Kontrast.
+- **Flüsse:** dynamische Verbinder (`ObjType 2`) mit festen Linienenden, weil sie die Norm
+  ausmachen, Nummern wie in Visio 16 (gemessen 2026-11-28): Sequenzfluss 13, bedingt 22 (hohle
+  Raute), Standard 9 (Schrägstrich); Nachrichtenfluss gestrichelt mit 20 (hohler Kreis) und 14;
+  Assoziation gepunktet mit 1.
+- **EPK-Farben:** die üblichen Farben der Elementarten als Variantenfarben
+  (`QuickStyleFillColor`/`LineColor` 100–106): Ereignis Violett (104), Funktion Petrol (101),
+  Organisation Ocker (102), Daten Signalblau (100), System Schiefer (106).
+- **Pool / Bahn** ist eine Kopie von `cff/swimlane.master` mit eigenen Namen: die App baut beim
+  Ablegen das funktionsübergreifende Flussdiagramm darum.
+- **Arbeitsfluss-Symbole:** Grafik im Stil des Symbolsatzes (`symbols/README.md`: Raster 64 x 48,
+  Rollen ink, body, shade, screen, port, ok), je Schablone ein Farbton (`tint`): Abteilungen
+  `#4F7396`, Objekte `#3E8A86`, Schritte `#A0703C`. Größe, Text darunter und vier
+  Verbindungspunkte aus `workflow_common/icon.inc`.
+- Prüfen: `diagramiotest --check --only stencils/process`, Ansicht
+  `diagramiotest --write-jd27-previews DIR` (`probeblatt-jd27*.png`), Visio-Gegenprobe
+  `diagramiotest --write-jd27-gegenprobe DIR`.
+
+## Organigramm (JD28)
+
+Die Schablone `orgchart` (Kategorie `business`, SH-049 Karten mit den Hilfs-Shapes aus SH-045)
+schreibt `make_orgchart.py` aus Tabellen (nach einer Änderung dort aufrufen und das Ergebnis
+committen, die `.master`-Dateien nicht von Hand ändern). Die App liest die Zellen über
+`diagram_core::orgchart` (Baum, Anordnungen, Ablegen auf Vorgesetzte) und `orgchart::data`
+(Organigramm-Assistent, Export). Reihenfolge: sieben Karten (die ersten sechs Schnell-Shapes), drei
+Linien, Teamrahmen, zwei Marken, zwei Titel.
+
+- **Karten** (Führung `Executive`, Leitung `Manager`, Position `Position`, Assistenz `Assistant`,
+  Beratung `Consultant`, Freie Stelle `Vacancy`, Mitarbeitende `Staff`): eine Gruppe. Das
+  Master-Shape zeichnet die Karte neutral (`QuickStyleFillColor`/`LineColor` 106, Variantenfarbe 7),
+  trägt Text, Shape-Daten und die Zellen der App (`DisplayMode 1`, `ObjType 1`: Linien weichen aus);
+  das Teil `Accent` zeichnet den Rand in der Farbe der Art (100–106, `FillForegnd =
+  THEMEGUARD(THEMEVAL(QuickStyleFillColor))`: die Variantenfarbe selbst, auch in Kontrast), das Teil
+  `Photo` Rahmen und Platzhalter des Fotos. Die freie Stelle ist gestrichelt (begründete Ausnahme).
+- **Warum nicht `FillColor2`:** In Visio 16 gemessen (3.12.2026, Formel dort neu gesetzt, NetLab, Kontur, Kontrast und ein
+  Design von Visio): `THEMEVAL(QuickStyleFillColor)` ist genau die Variantenfarbe und folgt der Zelle;
+  `THEMEVAL("FillColor2")` ist bei unseren Designs heller (NetLab 100: `7AACE6` statt `1F5FA8`),
+  `THEMEVAL("FillColor")` ist die Füllvorlage (`D8E7F8`). Beim Öffnen zeigt Visio den gespeicherten
+  Wert der Datei: Ein Bild einer frisch geöffneten Datei belegt die Formel nicht.
+- **Text = Felder:** `{fld 0}\n{cp 1}{fld 1}` zeigt `Prop.Name` (fett, 9 pt) über `Prop.Title`
+  (8 pt); Mitarbeitende: der Titel (hier Feldzeile 0) über einer Zeile je Person (Text). Shape-Daten `Name`, `Title`,
+  `Department`, `Telephone`, `Email` mit Bezeichnung, QuickInfo und Vorgabe in fünf Sprachen.
+  Tippt der Nutzer auf der Karte, schreibt die App die Zeilen zurück in die Shape-Daten
+  (`orgchart::text_edited`).
+
+| Zelle | Inhalt |
+|---|---|
+| `User.JFD_OrgKind` | Art der Karte (`Executive` … `Staff`); woran `orgchart::is_card` eine Karte erkennt |
+| `User.JFD_OrgStyle` | Kartenform: 1 Leiste links, 2 Band oben (Organigramm › Shapes); Text, Foto und Rand folgen |
+| `User.JFD_ShowPhoto` | Foto-Platz links in der Karte (`PL`, `Pad`, `PS`: dort setzt `orgchart::set_photo` das Bild hin) |
+| `User.JFD_OrgLine` | an Linien: `Solid` (Berichtslinie), `Dotted` (fachlich), `Additional` (zweite direkte) |
+| `User.JFD_OrgExpand` | an den Marken: `Three` (Drei Positionen), `Multiple` (Mehrere Shapes) |
+| `User.JFD_OrgLayout`, `JFD_OrgCollapsed`, `JFD_OrgLayers`, Seite `JFD_OrgSpacing` | setzt die App (Anordnung, ausgeblendete Untergebene, Abstand), nicht die Master |
+
+- **Linien** (`Reporting line`, `Dotted-line report`, `Additional direct report`): dynamische
+  Verbinder ohne Spitze (`style: Connector`, `QuickStyleType 3`, `ObjType 2`), der Anfang an der
+  vorgesetzten Karte, das Ende an der untergebenen; `ShapeRouteStyle 0`, also der Stil der Seite
+  (die Vorlage setzt den Organigramm-Stil), das Layout setzt ihn je Linie. Die fachliche ist
+  gepunktet (`LinePattern 3`).
+- **Teamrahmen** (`Team frame`): ein Container (`msvStructureType "Container"`, Kategorien
+  `OrgChart;Team`, Rand 5 mm, wächst mit), dessen Text der fette Name oben links ist
+  (`JFD_HeadingEdge "Top"`, `JFD_HeadingSize` aus `TEXTHEIGHT`). Ein reines Linien-Shape wie die
+  Systemgrenze (Linie 2 der Verbinder-Liste in Variantenfarbe 7), `ObjType 4`.
+- **Titel** (`Title`) und **Titel/Datum** (`Title/Date`): Text ohne Rahmen (`Text Only`, 16 pt fett)
+  mit der Leiste der Karten (Teil `Accent`, Variantenfarbe 1); Titel/Datum mit einem Datumsfeld
+  darunter (`NOW()`, `Unit = date`, allgemeines Datumsformat der Sprache, 9 pt).
+- **Marken** (`Three positions`, `Multiple shapes`): Gruppen ohne Karte (kein `JFD_OrgKind`,
+  `SelectMode 0`), gezeichnet als kleines Organigramm bzw. Stapel aus drei Karten (die hinteren
+  nur ihr sichtbarer Rand mit einer Fuge, Kontrast). Die App ersetzt sie beim Ablegen
+  (`JFD_OrgExpand`): eine Leitung mit drei Positionen und Berichtslinien bzw. mehrere Positionen
+  (Art und Anzahl im Dialog); auf einer Karte abgelegt, unterstellt sie die neuen Karten ihr.
+  Ohne diese App-Seite (oder in Visio) bleibt die Marke als Zeichnung liegen.
+- Vorlage: `templates/orgchart` (VL-30, `registers: orgchart`, Seite mit `RouteStyle 3`).
+- Prüfen: `diagramiotest --check --only stencils/orgchart`; Ansicht
+  `diagramiotest --write-jd28-probe DIR` (`probeblatt-jd28*.png`, `orgchart-alle.png`,
+  `orgchart-alle-kontrast.png`), Visio-Gegenprobe `diagramiotest --write-jd28-gegenprobe DIR`.
+
+## Software und Datenbank (JD29)
+
+Vierzehn Schablonen der Kategorie `software`. UML 2.5: `uml_class` (SH-253), `uml_use_case` (SH-252),
+`uml_activity` (SH-251), `uml_sequence` (SH-256), `uml_state` (SH-257), `uml_component` (SH-255),
+`uml_deployment` (SH-258), `uml_communication` (SH-254). Datenbank: `db_crows_foot` (SH-223), `db_chen`
+(SH-222), `db_idef1x` (SH-225), `db_uml` (SH-227), `db_entity_relationship` (SH-224), `db_object_relational`
+(SH-226). Gemeinsame Abschnitte in `uml_common/` und `db_common/` (per `include:`).
+
+- **Listen wie Visios** (Klasse, Schnittstelle, Aufzählung, Entitäten, Typen, Alternativ-Fragment): eine Liste
+  (JD10) mit `uml_common/classifier.inc` bzw. `db_common/entity_above.inc` (IDEF1X: Name über dem Kasten) und
+  einem Teil `[Part Heading]` mit `msvStructureType "Heading"` und `msvSDContainerHeadingEdge "Bottom"`: Visio
+  misst eine Liste aus ihren Zeilen und diesem Kopf-Teil (ohne ihn rutscht beim Einfügen in Visio die erste
+  Zeile unter den Namen; JFDiagrammer liest den Kopf ebenso, `structure::heading`). Die Linie unter dem Kopf
+  gehört dem Teil. Der Kopf wächst mit dem Text (`JFD_HeadingSize` aus `TEXTHEIGHT`).
+- **Startzeilen:** `User.msvSDListItemMaster1`, `2` … `= USE("NameU")` nennen die Zeilen, die Visio mit seinen
+  eigenen Listen ablegt (Klasse: Mitglied, Trennlinie, Mitglied; Entität: Schlüssel, Trennlinie, Attribute).
+  JFDiagrammer legt sie beim Ablegen aus derselben Schablone an (`structure::add_start_items`, App
+  `stencils_drop.rs`), die Einfügemarken nehmen `msvSDListItemMaster` (`structure::item_master`) aus der
+  Zeichnung oder einer Schablone. `USE()` kennt die Formel-Engine (Wert 254 wie Visio, der Name steht in der
+  Formel); das Bauwerkzeug und `instance::import_master` nehmen die mit `USE` genannten Master mit.
+- **Zeilen** (`uml_common/row.inc`, Datenbankspalten als Gruppe mit den Teilen `Key` und `KeyLine`): Höhe aus
+  `TEXTHEIGHT` (mindestens 6 mm), die Breite gibt die Liste vor, Fläche ganz durchsichtig (`FillForegndTrans
+  100%`, damit ein Klick sie trifft), Kategorien `Member`/`Separator` bzw. `DbListItem`. Ändert sich der Text,
+  layoutet die App die Liste neu (`edit_text.rs` → `structures::changed`).
+- **Beziehungen** sind dynamische Verbinder (`uml_common/link.inc`), ihre Art steht in Linienenden und
+  Linienmuster. Die Nummern sind Visios, gemessen an seiner SVG-Ausgabe (`diagram_core::render::style`): 3 und 12
+  offene Spitzen, 4 gefülltes Dreieck, 14 hohles Dreieck, 22 hohle Raute, 25 bis 30 die Krähenfüße, 42 der
+  IDEF1X-Punkt. Die gefüllte Raute der Komposition hat Visio nicht als Nummer: `BeginArrow = USE("Composite")`
+  nennt den verborgenen Master `composite` (`line_end: true`), den Visio und JFDiagrammer ungestreckt mit
+  seinem LocPin auf dem Linienende zeichnen (`render::Builder::custom_end`). Fläche und Rand des Masters sind
+  schwarz (als Formeln `RGB(0,0,0)`): Visio setzt in einem Linienende nur Schwarz durch die Linienfarbe. Jede
+  Beziehung nennt ihn zusätzlich in `User.JFD_CompositeEnd = USE("Composite")`, denn Visio kopiert beim Ablegen
+  nur Master, die eine Formel nennt, nicht die im Text einer Aktion. Kontextmenüs:
+  `uml_common/class_actions.inc` (Art der UML-Beziehung), `db_common/crows_foot_actions.inc` (Kardinalität je
+  Ende, identifizierend), `db_common/idef1x_actions.inc`.
+- **Kontrast** (Verzierung 3, volle Flächen ohne Linien): Linien auf einer Fläche (Trennlinien, Kopflinie,
+  Schlüsselspalte) kommen aus der Verbinder-Liste und sind dort weiß (`QuickStyleLineColor =
+  IF(THEMEPROP("Embellishment")=3,1,100)`; `THEMEPROP` liest die Schnellformatzellen dafür nicht mit), Rahmen ohne
+  Fläche (Systemgrenze) sind reine Linien-Shapes, Text außerhalb der Fläche nimmt Schriftstil 1
+  (`QuickStyleFontMatrix 1`, `QuickStyleVariation 2`).
+- **Sequenz:** Lebenslinien sind Gruppen aus Kopf und gestrichelter Linie mit 40 Verbindungspunkten alle 5 mm;
+  die Aktivierung ist ein 1D-Shape mit Verbindungspunkten an beiden Längsseiten (begründete Ausnahme,
+  `QuickStyleType 2`); Nachrichten sind gerade 1D-Linien, ihr Text steht aufrecht über der Linie.
+- `ObjType = 1` dort, wo Visios Gegenstück platzierbar ist (Umfrage visio-obst-1); Fragmente und Rahmen 4.
+- Prüfen: `diagramiotest --check --only stencils/software`; Ansicht `diagramiotest --write-jd29-overview DIR`
+  (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `diagramiotest --write-jd29-probe DIR`.
+
+## Elektrotechnik (JD30)
+
+Zwei Schablonen der Kategorie `engineering`: `elec_basic` „Grundlegende Elemente (Elektro)“ (SH-061, dazu Leitung
+und Verbindungsstelle) und `elec_semi` „Halbleiter“ (SH-063). Die Symbole folgen IEC 60617 in der DIN-EN-Fassung
+(F14), neu gezeichnet; keine IEEE-315-/ANSI-Formen. Wo IEC 60617 kein Symbol hat (Zündkapseln), steht im
+Kopfkommentar „eigene Darstellung“. Die Master schreibt `make_electrical.py` aus den Symboltabellen
+`elec_common/sym_*.py` (nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht
+von Hand ändern; `make_electrical.py MODUL` schreibt nur die Master eines Moduls).
+
+- **Raster:** Kästen in Vielfachen von 10 mm (US 0,4 in), Anschlüsse auf dem Rand in Vielfachen von 5 mm (US
+  0,2 in; die US-Fassung rechnet 25 mm je Zoll). Ob ein Symbol mit der Ecke oder der Mitte einrastet, die Anschlüsse
+  liegen auf dem Raster. Zweipole waagrecht 20 x 10 mm mit Anschlüssen links und rechts auf halber Höhe, Transistoren
+  20 x 20 mm (Basis bzw. Gate links, die anderen oben und unten).
+- **Anschlüsse:** ein Verbindungspunkt je Anschluss, die Richtung ins Symbol. Wandert ein Anschluss mit der Variante
+  (Schleifer des Potentiometers, Gate des Thyristors), folgt sein Punkt per Formel; ohne Schleifer liegt der Punkt
+  auf dem linken Anschluss.
+- **Linien aus der Verbinder-Liste** (`line_style: Connector`, `QuickStyleType 3`, `QuickStyleLineMatrix 2`,
+  `QuickStyleLineColor 100`): 1 pt in der Variantenfarbe, auch in Designs ohne Shape-Linien (Kontrast) sichtbar;
+  `BeginArrow`/`EndArrow 0`. Geschlossene Körper (Widerstand, Dreieck der Diode, Gehäusekreis) tragen eine helle
+  Tönung derselben Farbe (`FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))`, Füllstil 1 der
+  Verbinder-Liste). Was die Norm voll zeichnet (Pfeilspitzen, kurze dicke Platte, Punkte), liegt im Teil `Ink`, gefüllt
+  in der Linienfarbe des Symbols (`Sheet.1!LineColor`); solche Master sind Gruppen mit `SelectMode 0` und
+  `DisplayMode 1`. Keine festen Farben, keine Linienstärken.
+- **Beschriftung** (R1, 10 kΩ) neben dem Symbol, nicht darin: `TxtPinX`/`TxtPinY` folgen dem gelben Steuerpunkt
+  `Controls.Row_1`, der Textblock ist so breit wie der Text (`TEXTWIDTH` mit Spielraum für fette Schrift) und
+  bleibt beim Drehen aufrecht (`TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle`, wie Visios Elektro-Shapes);
+  der Steuerpunkt rückt um den halben gedrehten Textblock vom Symbol ab. Die Schrift ist die dunkle Schrift 1
+  der Verbinder-Liste.
+- **Varianten im Kontextmenü**, wo Visios Gegenstück sie anbietet und IEC sie kennt (fest/einstellbar/
+  Potentiometer/Trimmer, Kern der Spule, Spannungs- oder Stromquelle, NPN/PNP, Kanal, Anreicherung/Verarmung, Gate,
+  Licht ein oder aus, Polarität, Gehäuse): Shape-Daten (Liste oder Ja/Nein) und `[Actions]`-Zeilen wie bei BPMN; eine
+  Liste als Untermenü (`FlyoutChild`), ein Ja/Nein-Schalter als Zeile mit Häkchen; die Zeilen schreiben
+  `INDEX(k,Prop.X.Format)` bzw. `NOT(Prop.X)`, `User`-Zellen lesen die Wahl, die Geometrie folgt mit `NoShow`.
+  Visios Add-on-Befehle („… konfigurieren…“) und die „Alternativsymbole“ (IEEE-Formen) gibt es nicht.
+- **Leitung** (`Wire`): ein dynamischer Verbinder wie der aus Verbinder, ohne Linienenden und in der Linie der
+  Symbole; ihre Enden kleben an die Anschlüsse. **Verbindungsstelle** (`Junction`): ein Punkt in der Linienfarbe mit
+  einem Verbindungspunkt in der Mitte, für Abzweige.
+- Vorlage: `templates/electrical` (VL-40 Grundlagen Elektrotechnik, Startdiagramm „Beispiel: Transistorschalter“).
+- Prüfen: `diagramiotest --check --only stencils/electrical` (Raster, Ablegen, jede Kontextmenü-Zeile, wandernde
+  Anschlüsse, aufrechter Text, Leitung); Probeblatt `diagramiotest --write-jd30-probe DIR`, Visio-Gegenprobe
+  `diagramiotest --write-jd30-gegenprobe DIR` (Schablonen, Probeblatt, alle Master in NetLab und Kontrast).
+
+## Pläne und Grundrisse (JD31)
+
+Acht Schablonen: `walls` (SH-213 Wände, Türen und Fenster), `office_furniture` (SH-171), `furniture` (SH-192)
+und `electrical_install` (SH-E03 Elektro-Hausinstallation, eigene Kategorie) in der Kategorie `maps`,
+`annotations` (SH-267), `dimensions` (SH-268), `signs` (SH-274) und `title_blocks` (SH-276) in `extras`. Die
+Master schreiben Generatoren (`make_walls.py`, `make_furniture.py`, `make_install.py`, `make_annotations.py`,
+`make_dimensions.py`, `make_signs.py`, `make_title_blocks.py`, gemeinsame Hilfen in `plans_common.py`; nach einer
+Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand ändern).
+
+- **Maßstab:** Maßstäbliche Dinge (Wände, Türen, Möbel, Bemaßung) in echten Maßen auf Masterseiten 1:50
+  (`scale:`); auf einer Seite eines anderen Maßstabs in Visios Achterbereich behalten sie ihre echte Größe. Symbole,
+  Anmerkungen und Titelblöcke sind Papiermaß (Masterseite 1:1): auf einer Seite 1:50 behalten sie per Achterregel ihre
+  Größe auf dem Papier (`instance::place`). Was im Shape auf dem Papier gleich groß bleiben soll (Pfeile, Überstände,
+  Textblöcke), rechnet `User.S = ThePage!DrawingScale/ThePage!PageScale`. **Textränder sind immer Papiermaß**, nie mit
+  `User.S` multiplizieren.
+- **Wände** sind 1D-Shapes auf ihrer Achse (Anfang und Ende auf der Achse, `Height` = Dicke = `Prop.Thickness`),
+  gezeichnet eine halbe Dicke länger an beiden Enden, damit sich Ecken schließen, gefüllt ohne Umriss in der
+  Designfarbe `Dark` (die geschwärzte Schnittfläche nach DIN 1356-1); schraffiert oder als Umriss über Shape-Daten und
+  Kontextmenü. Räume (Raum, „L“-Raum, „T“-Raum) sind 2D: Width und Height sind das Achsmaß, die Wände liegen eine halbe
+  Dicke außen und innen, der Text zeigt die Fläche innerhalb der Wände (`m²`, US `ft²`).
+- **Achse:** Wände und Räume nennen sie in `User.JFD_WallAxis` (die Nummer eines nicht angezeigten
+  Geometrieabschnitts) und ihre Dicke in `User.JFD_WallThickness`. Die App findet die Achse daran
+  (`diagram_core::plan`), nicht am Master.
+- **Türen, Fenster und Öffnungen** sind 1D-Shapes quer über die Öffnung (`User.JFD_Opening` 1, 2, 3). Abgelegt oder
+  verschoben auf eine Wand klebt die App beide Enden an Verbindungspunkte, die sie auf der Achse anlegt (Visios
+  statisches Kleben `PAR(PNT(…))`; der Punkt hält seinen Abstand vom Anfang des Achsstücks:
+  `GeometryN.Xa + d*(Xb-Xa)/|b-a|`), und setzt `Height = GUARD(Sheet.N!User.JFD_WallThickness)`: sie wandern und drehen
+  mit der Wand und nehmen ihre Dicke an, in JFDiagrammer wie in Visio. Weggezogen lösen sie sich (`plan::loosen`), die
+  Wand behält keine Punkte, an denen nichts klebt (`plan::tidy`); wird die Wand gelöscht, bleibt die Dicke als Wert
+  (`plan::forget` aus `glue::detach`). Tür: Flügel senkrecht zur Wand mit Viertelkreis (DIN 1356-1), Anschlag und
+  Aufschlagseite im Kontextmenü; Fenster: Laibungen, Wandflächen und Glas.
+- **Wände untereinander:** Ein freies Wandende auf einer anderen Wand klebt an deren Endpunkt oder an einem neuen
+  Punkt auf ihrer Achse (T-Stoß, `plan::join`); Kleben im Kreis wird vermieden. Die gekrümmte Wand hat eine Bogenachse:
+  Türen rasten nur in gerade Achsstücke ein.
+- **Bemaßung:** 1D-Shapes, deren Enden auf das Gemessene kleben. Der Wert ist ein Textfeld in der Einheit, mit den
+  Nachkommastellen und mit oder ohne Einheit aus den Shape-Daten (`Prop.Unit`, `Prop.Precision`, `Prop.ShowUnit`);
+  Begrenzung (Pfeil gefüllt/offen, Schrägstrich, Punkt) in Shape-Daten und Kontextmenü (ISO 129-1, DIN 406).
+  Grundlinien- und Ordinaten-Reihen sind Gruppen mit bis zu fünf Punkten (gelbe Punkte, `Prop.Count`) und einem Teil
+  je Wert. „Gewichtetes Trapping“ (Bedeutung unklar, FEATURES 4.13) ist nicht gebaut.
+- **Was Visio anders liest** (Visio-Gegenprobe JD31): Eine User-Zelle mit einer Länge speichert ihren Wert ohne
+  Einheit, Visio liest ihn beim späteren Neurechnen als Zahl. Darum teilt keine Feldformel durch eine User-Länge
+  (`Width/(1 mm)/User.F` mit `User.F` als reiner Zahl). Sonderzeichen in Formatbildern in Anführungszeichen
+  (`"+"0.00;"-"0.00;"±"0.00`), Einheiten außerhalb des Felds (`{fld 0}°`); ein Formatbild aus einer Formel bekommt
+  `U='STR'` (`formula/cellkind.rs`). `⌀` fehlt in den Schriften: `Ø`.
+- **Titelblöcke:** Rahmen nach ISO 5457 (seitengroß über `../pages_common/page.inc`, Achsen gesperrt; `instance::place`
+  lässt einen mit GUARD geschützten Pin des Masters stehen), Schriftfelder nach ISO 7200 als Gruppen
+  (`DisplayMode 1`: die Gruppenfläche hinter den Feldern) mit einem Teil je Feld: kleine Beschriftung über dem Wert, der
+  aus den Dokumenteigenschaften kommt (`TITLE()`, `CREATOR()`, `DOCLASTSAVE()` …), dem Seitenmaßstab und der Blattzahl.
+  Nach Datei › Eigenschaften rechnet die App diese Felder neu (`field::document_fields`).
+- **Symbole (SH-274):** eigene Piktogramme (Entscheidung des Nutzers, keine Nachzeichnung der ISO-7000/7001/7010-Grafiken),
+  Sicherheitszeichen nur als Grundformen und Farben nach ISO 3864-1 (feste Farben = Bedeutung, begründete Ausnahme);
+  „Recycling 1“ ist nicht gebaut.
+- **Elektro (SH-E03):** Installationsschaltzeichen nach DIN EN 60617-11 in Papiergröße; die Wandseite ist unten (der
+  Verbindungspunkt „Wand“), gedreht wird mit der Wand.
+- Vorlagen: `templates/floor_plan`, `home_plan`, `office_plan` (VL-60) und `electrical_plan` (VL-61), geschrieben von
+  `templates/make_plan_templates.py`.
+- Prüfen: `diagramiotest --check --only stencils/plans`; Ansicht `diagramiotest --write-jd31-overview DIR`
+  (`<ordner>-alle.png`, `-alle-kontrast.png`), Probeblatt `--write-jd31-probe DIR`, Visio-Gegenprobe
+  `--write-jd31-gegenprobe DIR`.
+
+## Zeitachse (JD33)
+
+Die Schablone `timeline` (SH-266 Zeitachsen-Shapes, Kategorie `schedule`) schreibt `make_timeline.py` aus
+Tabellen (nach einer Änderung dort aufrufen und das Ergebnis committen, die `.master`-Dateien nicht von Hand
+ändern). Die App liest die Zellen über `diagram_core::timeline`. Reihenfolge: drei Zeitachsen (Block, Linie,
+Röhre), acht Meilensteine, drei Intervalle, Heute-Markierung, vergangene Zeit, erweiterte Zeitachse,
+synchronisierter Meilenstein und synchronisiertes Intervall; der Teilstrich ist verborgen. Schnell-Shapes: die
+ersten sechs.
+
+- **Zellnamen Visios, Formeln eigene** (gemessen in Visio 16, Notiz jd33-zeitachse.md): Daten als Tage seit
+  30.12.1899 in `User.visBeginDate`/`visEndDate` (Shape-Daten `Prop.…` mit `SETATREF`), Skala `User.visTimeScale`
+  (0 Sekunden … 7 Jahre), Formate `User.visBEMask`/`visIntmMask`/`visMask` (FORMAT-Bilder), Kennung
+  `User.visTimeline = "v1.0"` an der Zeitachse, `User.solsh` und `User.visShapeType` (10 Zeitachse, 11 Intervall,
+  12 synchronisiertes Intervall, 13 Meilenstein, 14 synchronisierter Meilenstein, 15 Heute, 16 vergangene Zeit) an
+  allen, `User.visTLShape` (0 Block, 1 Linie, 4 Röhre; eine Zahl, kein Text: Visio vergleicht „1“ und 1 als
+  verschieden). Visios Add-on erkennt daran Zeitachsen und Marker.
+- **Zeitachse:** eine 1D-Gruppe (Enden ziehbar, senkrecht = gedreht); Balken, Linie oder Röhre per `Prop.visType`
+  und Kontextmenü, Pfeilspitzen `User.visArrowhead`. Die Teile zeichnen die Endstriche, Anfangs- und Enddatum
+  (Datumsfelder) und das Röhrenende. `Scratch.X1/Y1` ist der Anfangspunkt auf der Seite (Visios eigene Marker
+  lesen ihn). In Visio abgelegt setzt `EventDrop` die Daten auf diesen Monat und sechs Monate weiter (`SETF`).
+  `User.JFD_TickMaster = USE("Timeline tick")` nimmt den Teilstrich-Master mit.
+- **Teilstriche:** Untershapes der Zeitachse, die die App legt (`timeline::relayout_ticks`); ihr PinX ist eine Formel
+  ihres Datums (`User.JFD_TickDate`), sie folgen also auch in Visio den Daten und verstecken sich außerhalb.
+- **Marker:** die App setzt sie auf eine Zeitachse (`timeline::attach`) und schreibt dabei Formeln: PinX/PinY von den
+  Enden der Zeitachse nach `User.JFD_TLFrac`, Intervallbreite `Sheet.N!Width*User.JFD_TLSpan`, `Angle = Sheet.N!Angle`,
+  `User.JFD_TLHeight = Sheet.N!Height`, `User.visTLShape = Sheet.N!User.visTLShape` (die Verbindung). Lose zeigen sie
+  ihre Daten. Meilensteine: Symbol auf der Oberkante (auf einer Linie mittig), Linie zur Beschriftung am gelben
+  Punkt, Datum fett über der Beschreibung (`Prop.visName`), acht Formen per `Prop.Type`. Intervalle: Block über der
+  Zeitachse (Schrift hell) oder Klammer darüber. Heute: `DATEVALUE(NOW())`. Vergangene Zeit: vom Anfang der
+  Zeitachse bis heute, gleich über der Zeitachse. Synchronisierte Marker: Datum als Formel auf einen anderen Marker;
+  Linie bzw. Rand gestrichelt.
+- **Erweiterte Zeitachse:** `User.visParentTL = Sheet.N!Height` (wie Visio), `visTLType 2`, das Teil `Leaders` zieht
+  gestrichelte Linien von den Enden zu `User.JFD_PB`/`JFD_PE`, den Punkten ihrer Daten auf der anderen Zeitachse.
+- **Farben:** Variantenfarben (Meilensteine 102, Intervalle 101, Heute 103, vergangene Zeit 104), Linien aus den
+  Verbinder-Listen (Kontrast hat keine Shape-Linien).
+- Prüfen: `diagramiotest --check --only stencils/timeline`; Ansicht `diagramiotest --write-jd33-probe DIR`
+  (`probeblatt-jd33*.png`, `timeline-alle.png`), Visio-Gegenprobe `diagramiotest --write-jd33-gegenprobe DIR`.
+
 ## Datengrafiken (JD19)
 
 Die verborgene Schablone `datagraphics` (Kategorie `extras`, in „Weitere Shapes“ nicht angeboten)
@@ -494,6 +808,37 @@ damit er nicht mit Visios Mastern gleichen Namens in einer Datei zusammenfällt.
 - Text-Elemente zeigen ein Textfeld: Bezeichnung und Wert (`FORMAT` im Wertformat) nach
   `LabelPosition`; Rahmen und Füllung nach `Border` und `Fill`.
 - Prüfen: `diagramiotest --check --only datagraphics`, Gegenprobe `diagramiotest --write-dg DIR`.
+
+## Hintergründe und Rahmen (JD22)
+
+Die verborgene Schablone `backgrounds` (Kategorie `extras`, in „Weitere Shapes“ nicht angeboten)
+liefert die Motive der Galerien Entwurf › Hintergründe (PG-09) und Entwurf › Rahmen und Titel
+(PG-10): sieben Hintergründe (`JFD Background - …`: Ton, Kopfband, Seitenleiste, Sockel, Keil,
+Raster, Passepartout) und sieben Rahmen mit Titel (`JFD Border - …`: Schlicht, Kopfleiste,
+Schriftfeld, Eckmarken, Doppellinie, Reiter, Fußzeile). Die Master schreibt `make_pages.py` (nach
+einer Änderung dort aufrufen und das Ergebnis committen); gemeinsame Abschnitte in `pages_common/`.
+Eigene Motive im NetLab-Stil, keine Kopien oder Nachahmungen von Visios Motiven.
+
+- **Seitengröße:** jeder Master ist eine Gruppe so groß wie die Seite, auf der er liegt
+  (`GUARD(ThePage!PageWidth)` …, gesperrt; `pages_common/page.inc`), seine Teile in den Koordinaten
+  der Gruppe. `size: 297 mm x 210 mm` gibt nur der Masterseite ihre Größe. Längen in Papiermaß
+  (`User.JFD_Unit` = 1 mm bzw. 0.04 in mal Zeichnungsmaßstab), Bänder wachsen mit der Seite in
+  Grenzen (`MIN`/`MAX`).
+- **Farben aus dem Design:** `THEMEGUARD` über `THEMEVAL("VariantColor1")` (Hauptfarbe der
+  Variante), `"VariantColor7"` (Schiefer), `"Light"`, `"Dark"`, Abstufungen mit `MSOTINT`. Design
+  und Variante färben die Motive um; keine festen Farben.
+- **Hintergründe:** der erste Teil (`Base`) füllt die Seite (Hintergrundfarbe färbt ihn), die
+  übrigen Teile liegen darüber.
+- **Rahmen und Titel:** Linien und Flächen in Teilen, ein Titel (Platzhalter in fünf Sprachen),
+  das Datum (`[Field]` `NOW()`, `Unit = date`) und die Seitenzahl (`PAGENUMBER()`). Auf einer
+  Hintergrundseite zeigt die Seitenzahl die Vordergrundseite, unter der sie gezeichnet wird
+  (`diagram_core::field::shown_under`, wie Visio 16). Das Datum braucht ein `Format` (Formatbild): ohne
+  eines zeigt Visio „0“.
+- **Kennung:** `User.Background` 0 (Hintergrund) bzw. 2 (Rahmen und Titel) und `User.msvShapeCategories`
+  `"DoNotContain"`, wie Visio 16 sie an seinen eigenen Motiven hat (`pages_common/background.inc`,
+  `border.inc`; Gegenprobe 2026-12-02).
+- Ansehen: `diagramiotest --write-jd22-pages-probe DIR` (`probeblatt-1.png` Hintergründe,
+  `probeblatt-2.png` Rahmen, je NetLab und Kontrast · Ziegel).
 
 ## Was in der `.vssx` steht
 

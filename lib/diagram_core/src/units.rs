@@ -13,7 +13,7 @@
 // Cell_Type).  A text size of 8 pt is V="0.1111" U="PT", an angle of 270 degrees
 // V="4.7124" U="DEG".  DL, DP, DT, DA and DE are "the page's drawing, page, text, angle and
 // duration unit": without the page they convert like inches, inches, points, radians and days.
-// Ciceros and didots use the Didot point of 0.376065 mm (1157 dd = 1238 pt of 1/72.27 in).
+// A didot is 0.375 mm and a cicero 12 of them, as Visio 16 computes "1d" and "1c" (measured 2026-12-03).
 
 use crate::strings::Sym;
 
@@ -134,8 +134,8 @@ pub enum Dimension {
 }
 
 const MM: f64 = 1.0 / 25.4;
-// the Didot point in inches: 1238 / 1157 TeX points of 1/72.27 in
-const DIDOT: f64 = 1238.0 / (1157.0 * 72.27);
+// the didot in inches (Visio's, not the 0.376065 mm of print)
+const DIDOT: f64 = 0.375 * MM;
 
 const CODES: &[(&str, Unit)] = &[
     ("IN", Unit::Inches), ("IN_F", Unit::InchesFrac), ("FT", Unit::Feet), ("F_I", Unit::FeetInches),
@@ -214,6 +214,16 @@ impl Unit {
     /// a value given in this unit -> the internal value V stores (unchanged without a factor)
     pub fn to_internal(self, value: f64) -> f64 {
         self.factor().map_or(value, |f| value * f)
+    }
+
+    /// a number as a formula writes it before the unit's code -> the internal value (unchanged without
+    /// a factor).  As to_internal, but DL, DP, DT, DA and DE all stand before internal units there:
+    /// Visio writes 0.75 pt as 0.010416666666667DT, where the cell's U='DT' shows it in points
+    pub fn from_formula(self, value: f64) -> f64 {
+        match self {
+            Unit::TextLength => value,
+            u => u.to_internal(value),
+        }
     }
 
     /// an internal value -> the value in this unit (unchanged without a factor)

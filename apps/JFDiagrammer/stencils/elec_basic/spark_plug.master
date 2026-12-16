@@ -1,0 +1,111 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Zündkerze: eigene Darstellung (IEC 60617 kennt kein Symbol), aus IEC-Grundelementen: Anschluss oben, die Funkenstrecke (IEC 60617-7)
+# senkrecht, die untere Elektrode an Masse (Gehäuse, IEC 60617-2) wie das Symbol „Chassis“.
+master: Spark plug
+name.de: Zündkerze
+name.en: Spark plug
+name.es: Bujía
+name.it: Candela di accensione
+name.fr: Bougie d'allumage
+prompt.de: Zündkerze: eine Funkenstrecke nach IEC 60617 gegen Masse, der Anschluss oben.
+prompt.en: Spark plug (igniter plug): a spark gap to IEC 60617 to the frame, the terminal at the top.
+prompt.es: Bujía: un explosor según IEC 60617 contra masa, el terminal arriba.
+prompt.it: Candela di accensione: uno spinterometro secondo IEC 60617 verso massa, il terminale in alto.
+prompt.fr: Bougie d'allumage : un éclateur selon la CEI 60617 vers la masse, la borne en haut.
+keywords.de: Zündkerze, Zündung, Motor, Funke, Funkenstrecke, Masse
+keywords.en: spark plug, igniter plug, ignition, engine, spark, spark gap, frame
+keywords.es: bujía, encendido, motor, chispa, explosor, masa
+keywords.it: candela di accensione, candela, accensione, motore, scintilla, massa
+keywords.fr: bougie d'allumage, bougie, allumage, moteur, étincelle, masse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.725
+MoveTo  X = Width*0.5; Y = Height*0.425
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.2; Y = Height*0.3
+LineTo  X = Width*0.8; Y = Height*0.3
+MoveTo  X = Width*0.2; Y = Height*0.3
+LineTo  X = Width*0.05; Y = Height*0.175
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.35; Y = Height*0.175
+MoveTo  X = Width*0.8; Y = Height*0.3
+LineTo  X = Width*0.65; Y = Height*0.175
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.6125
+LineTo  X = Width*0.61; Y = Height*0.725
+LineTo  X = Width*0.39; Y = Height*0.725
+LineTo  X = Width*0.5; Y = Height*0.6125
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.5375
+LineTo  X = Width*0.39; Y = Height*0.425
+LineTo  X = Width*0.61; Y = Height*0.425
+LineTo  X = Width*0.5; Y = Height*0.5375

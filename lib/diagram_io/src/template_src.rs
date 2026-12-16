@@ -14,7 +14,8 @@
 // * a row of a named section is headed by a name up to its colon that may hold '-', spaces and
 //   brackets (`Page-2:`, `Background-1:`, `start:`), a row of an indexed section by `Row`;
 // * a cell name may start with Char. or Para. (row 0 of Character and Paragraph in a style):
-//   `Char.Size = 8 pt`, `Para.HorzAlign.us = 0`.
+//   `Char.Size = 8 pt`, `Para.HorzAlign.us = 0`; (JD28) or with Prop. or User. (a starter
+//   shape's shape data and User cells): `Prop.Title.de = "Leitung"`, `User.JFD_OrgLayout = 4`.
 // Nothing here panics, nothing recurses.
 
 use alloc::format;
@@ -85,8 +86,9 @@ fn head_ok(h: &str) -> bool {
     !h.is_empty() && !h.chars().any(|c| c.is_control() || matches!(c, ':' | ';' | '=' | '"' | '#' | '[' | ']' | '|'))
 }
 
-// the prefixes of a style's row 0 of Character and Paragraph
-const ROW_PREFIXES: [&str; 2] = ["Char.", "Para."];
+// the prefixes of a style's row 0 of Character and Paragraph, (JD28) of a starter shape's shape
+// data and User rows (the row name follows)
+const ROW_PREFIXES: [&str; 4] = ["Char.", "Para.", "Prop.", "User."];
 
 /// `a = 1; Char.Size.us = 8 pt` -> entries
 fn parse_cells(file: &str, line: u32, s: &str, out: &mut Vec<Entry>) -> Result<(), SourceError> {
@@ -106,9 +108,18 @@ fn parse_cells(file: &str, line: u32, s: &str, out: &mut Vec<Entry>) -> Result<(
         if value.is_empty() {
             return Err(err(file, line, format!("{name}: Wert fehlt")));
         }
-        let (prefix, rest) = match ROW_PREFIXES.iter().find(|p| name.starts_with(**p)) {
-            Some(p) => (*p, &name[p.len()..]),
-            None => ("", name),
+        // (JD31) a starter shape's control point: Controls.<Row>.X / .Y (the row name, then the cell)
+        let ctl;
+        let (prefix, rest) = match (ROW_PREFIXES.iter().find(|p| name.starts_with(**p)), name.strip_prefix("Controls.")) {
+            (Some(p), _) => (*p, &name[p.len()..]),
+            (None, Some(r)) => match r.split_once('.') {
+                Some((row, cell)) => {
+                    ctl = format!("Controls.{row}.");
+                    (ctl.as_str(), cell)
+                }
+                None => return Err(err(file, line, format!("{name}: erwartet Controls.<Zeile>.X oder .Y"))),
+            },
+            (None, None) => ("", name),
         };
         let (n, lang, variant) = stencil_src::suffixes(file, line, rest)?;
         if out.len() >= MAX_ITEMS {
@@ -257,6 +268,11 @@ mod tests {
         assert_eq!(layer.rows[0].cells.len(), 3, "the continuation line belongs to the row");
         let pages = &src.sections[3];
         assert_eq!(pages.rows[0].head, "Page-2");
+        // (JD28) shape data and User rows of a starter shape
+        let src2 = parse("s.starter", "starter: s\n[Pages]\na: Prop.Title.de = \"Leitung\"; User.JFD_OrgLayout.us = 4\n", SECS).unwrap();
+        let c = &src2.sections[0].rows[0].cells;
+        assert_eq!((c[0].name.as_str(), c[0].lang), ("Prop.Title", Some(0)));
+        assert_eq!((c[1].name.as_str(), c[1].variant), ("User.JFD_OrgLayout", Some(Measure::Us)));
         assert_eq!(pages.rows[1].head, "Background 1");
         let r = stencil_src::resolve("template.txt", &src.sections[0].cells, Measure::Us).unwrap();
         assert_eq!(r[0].value, "11 in");

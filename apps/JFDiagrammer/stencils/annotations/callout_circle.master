@@ -1,0 +1,95 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Beschriftung Kreis (SH-267): wie die gerade, die Bezugslinie endet an einem offenen Kreis (Radius 3 mm) um
+# die Spitze.
+master: Callout circle
+name.de: Beschriftung Kreis
+name.en: Callout circle
+name.es: Llamada círculo
+name.it: Richiamo cerchio
+name.fr: Annotation cercle
+prompt.de: Hinweistext mit Zeigerlinie, die in einem Kreis um das Ziel endet. Ziehen Sie den gelben Punkt auf das Ziel.
+prompt.en: Note with a leader that ends in a circle around the target. Drag the yellow handle onto the target.
+prompt.es: Nota con línea guía que termina en un círculo alrededor del destino. Arrastre el punto amarillo hasta el destino.
+prompt.it: Nota con linea guida che termina in un cerchio attorno alla destinazione. Trascina il punto giallo sulla destinazione.
+prompt.fr: Note avec ligne de repère terminée par un cercle autour de la cible. Faites glisser la poignée jaune sur la cible.
+keywords.de: Beschriftung, Beschriftung Kreis, Hinweis, Kreis, Markierung, Bezugslinie, Anmerkung
+keywords.en: callout, circle, note, mark, leader, annotation
+keywords.es: llamada, círculo, nota, marca, línea guía, anotación
+keywords.it: richiamo, cerchio, nota, segno, linea guida, annotazione
+keywords.fr: annotation, cercle, note, repère, ligne de repère
+text.de: Hinweis
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+style: Text Only
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 8 mm
+Height.us = 0.3 in
+VerticalAlign = 2
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 1 mm
+BottomMargin.us = 0.04 in
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+LinePattern = 1
+
+[User]
+msvStructureType: Value = "Callout"
+msvShapeCategories: Value = "Callout"
+msvSDCalloutNoHighlight: Value = FALSE
+Ax: Value = Controls.Association
+Ay: Value = Controls.Association.Y
+Out: Value = OR(User.Ax<0,User.Ax>Width,User.Ay<0,User.Ay>Height)
+# das Ende des Unterstrichs, das der Spitze näher ist
+E: Value = IF(User.Ax<Width*0.5,0,Width)
+L: Value = SQRT((User.Ax-User.E)^2+User.Ay^2)
+Ux: Value = IF(User.L>0,(User.Ax-User.E)/User.L,1)
+Uy: Value = IF(User.L>0,User.Ay/User.L,0)
+# Radius des Kreises um das Ziel
+R: Value = 3 mm
+   Value.us = 0.12 in
+
+[Paragraph]
+Row  HorzAlign = IF(User.Ax<Width*0.5,0,2)
+
+# Unterstrich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# Bezugslinie bis zum Kreis
+[Geometry]
+NoFill = TRUE
+NoShow = OR(NOT(User.Out),User.L<=User.R)
+MoveTo  X = User.E; Y = 0
+LineTo  X = User.Ax-User.Ux*User.R; Y = User.Ay-User.Uy*User.R
+
+# Kreis um das Ziel
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.Out)
+Ellipse  X = User.Ax; Y = User.Ay; A = User.Ax+User.R; B = User.Ay; C = User.Ax; D = User.Ay+User.R
+
+[Controls]
+Association: X = -15 mm; Y = -12 mm
+             X.us = -0.6 in
+             Y.us = -0.5 in
+             XDyn = User.E; YDyn = 0
+             XCon = 2; YCon = 2; CanGlue = FALSE
+             Tip.de = "Zeiger auf das Ziel ziehen"
+             Tip.en = "Drag the pointer onto the target"
+             Tip.es = "Arrastre el puntero hasta el destino"
+             Tip.it = "Trascina il puntatore sulla destinazione"
+             Tip.fr = "Faites glisser le pointeur sur la cible"

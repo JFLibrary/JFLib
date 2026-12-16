@@ -1,0 +1,32 @@
+# Manifestieren: gestrichelte Abhängigkeit (2, offene Spitze 12) mit «manifest», wie Bereitstellen.
+master: Manifest
+name.de: Manifestieren
+name.en: Manifest
+name.es: Manifestar
+name.it: Manifesta
+name.fr: Manifester
+prompt.de: Manifestation: das Artefakt am Anfang verkörpert die Komponente am Ende («manifest»).
+prompt.en: Manifestation: the artifact at the start embodies the component at the end («manifest»).
+prompt.es: Manifestación: el artefacto del inicio materializa el componente del extremo («manifest»).
+prompt.it: Manifestazione: l'artefatto all'inizio concretizza il componente alla fine («manifest»).
+prompt.fr: Manifestation : l'artefact du début concrétise le composant de la fin («manifest»).
+keywords.de: Manifestieren, manifest, Manifestation, Artefakt, Komponente, Abhängigkeit, UML
+keywords.en: manifest, manifestation, artifact, component, dependency, dashed, UML
+keywords.es: manifestar, manifest, manifestación, artefacto, componente, dependencia, UML
+keywords.it: manifesta, manifest, manifestazione, artefatto, componente, dipendenza, UML
+keywords.fr: manifester, manifest, manifestation, artefact, composant, dépendance, UML
+text.de: «manifest»
+text.en: «manifest»
+text.es: «manifest»
+text.it: «manifest»
+text.fr: «manifest»
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 12
+LinePattern = 2
+
+[User]
+msvShapeCategories:  Value = "UML;Relationship"

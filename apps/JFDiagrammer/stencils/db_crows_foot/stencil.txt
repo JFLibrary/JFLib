@@ -1,0 +1,12 @@
+# Krähenfuß-Datenbanknotation (SH-223, JD29): Entitäten als Listen mit Spalten (Primärschlüssel,
+# Trennlinie, Attribute), Beziehung mit wählbarer Kardinalität.
+stencil: Crow's Foot Database
+file: db_crows_foot
+name.de: Krähenfuß-Datenbanknotation
+name.en: Crow's foot database notation
+name.es: Notación de base de datos pata de gallo
+name.it: Notazione database a zampa di gallina
+name.fr: Notation de base de données pattes de corbeau
+category: software
+masters: entity, entity_with_attributes, attribute, primary_key_attribute, primary_key_separator, foreign_key_attribute, relationship
+quick: 2

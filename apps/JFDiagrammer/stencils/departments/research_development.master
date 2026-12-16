@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Forschung und Entwicklung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (research_development.svg)
+master: Research and development
+name.de: Forschung und Entwicklung
+name.en: Research and development
+name.es: Investigación y desarrollo
+name.it: Ricerca e sviluppo
+name.fr: Recherche et développement
+prompt.de: Forschung und Entwicklung erarbeitet neue Produkte und Verfahren.
+prompt.en: Research and development creates new products and methods.
+prompt.es: El departamento de investigación y desarrollo crea nuevos productos y procesos.
+prompt.it: Il reparto ricerca e sviluppo crea nuovi prodotti e processi.
+prompt.fr: Le service recherche et développement crée de nouveaux produits et procédés.
+keywords.de: Forschung, Entwicklung, Labor, Innovation, Erlenmeyerkolben
+keywords.en: research, development, laboratory, innovation, flask
+keywords.es: investigación, desarrollo, I+D, laboratorio, innovación, matraz
+keywords.it: ricerca, sviluppo, laboratorio, innovazione, beuta
+keywords.fr: recherche, développement, laboratoire, innovation, fiole
+text.de: Forschung und Entwicklung
+text.en: Research and development
+text.es: Investigación y desarrollo
+text.it: Ricerca e sviluppo
+text.fr: Recherche et développement
+line_style: Connector
+svg: research_development.svg
+include: ../workflow_common/icon.inc

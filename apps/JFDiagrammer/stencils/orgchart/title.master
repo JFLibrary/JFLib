@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Titel (SH-045, JD28): die Überschrift eines Organigramms, Text ohne Rahmen (Text Only)
+# mit der Leiste der Karten (Teil Accent, Variantenfarbe 1) links.
+master: Title
+name.de: Titel
+name.en: Title
+name.es: Título
+name.it: Titolo
+name.fr: Titre
+prompt.de: Überschrift des Organigramms mit der farbigen Leiste der Karten.
+prompt.en: The heading of the organization chart with the cards' coloured edge.
+prompt.es: El título del organigrama con el borde de color de las tarjetas.
+prompt.it: Il titolo dell'organigramma con il bordo colorato delle schede.
+prompt.fr: Le titre de l'organigramme avec le bord coloré des cartes.
+keywords.de: Titel, Überschrift, Kopf, Name, Organigramm
+keywords.en: title, heading, header, name, organization chart
+keywords.es: título, encabezado, cabecera, nombre, organigrama
+keywords.it: titolo, intestazione, testata, nome, organigramma
+keywords.fr: titre, en-tête, intitulé, nom, organigramme
+text.de: Titel
+text.en: Title
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+style: Text Only
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 12 mm
+Height.us = 0.5 in
+DisplayMode = 1
+TxtWidth = MAX(Width-User.TL,0.04 in)
+TxtHeight = Height
+TxtPinX = User.TL+TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+# Breite der Leiste, Abstand des Texts zu ihr, der linke Rand des Texts
+S:  Value = 3 mm
+    Value.us = 0.12 in
+Pad:  Value = 3 mm
+      Value.us = 0.12 in
+TL:  Value = User.S+User.Pad
+
+[Character]
+Row  Style = 1; Size = 16 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Kasten: ohne Linie und Fläche, ein Ziel für den Klick
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Leiste links
+[Part Accent]
+
+[Shape]
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Sheet.1!User.S; Y = 0
+LineTo  X = Sheet.1!User.S; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

@@ -142,6 +142,9 @@ pub(crate) enum Op {
     PartInsert { pos: u32, part: Box<Part> },
     PartRemove { pos: u32 },
     Data { data: Box<crate::data::DataSets> },
+    Comments { comments: Box<crate::comments::Comments> },
+    /// (JD22) the unknown items of the VisioDocument element (HeaderFooter ...)
+    DocExtras { extras: Box<crate::sheet::Extras> },
 }
 
 fn cells_mut(doc: &mut Document, sheet: SheetRef, scope: Scope) -> Option<&mut Vec<Cell>> {
@@ -371,6 +374,8 @@ impl Op {
             Op::Settings { settings } => Op::Settings { settings: Box::new(mem::replace(&mut doc.settings, *settings)) },
             Op::Themes { themes } => Op::Themes { themes: Box::new(mem::replace(&mut doc.themes, *themes)) },
             Op::Data { data } => Op::Data { data: Box::new(mem::replace(&mut doc.data, *data)) },
+            Op::Comments { comments } => Op::Comments { comments: Box::new(mem::replace(&mut doc.comments, *comments)) },
+            Op::DocExtras { extras } => Op::DocExtras { extras: Box::new(mem::replace(&mut doc.extras, *extras)) },
             Op::PartInsert { pos, part } => {
                 if pos as usize > doc.parts.len() {
                     fail!(Op::PartInsert { pos, part })
@@ -430,7 +435,13 @@ impl Op {
             Op::StyleHeader { style, .. } => {
                 out.insert(SheetRef::Style(*style));
             }
-            Op::Settings { .. } | Op::Themes { .. } | Op::PartInsert { .. } | Op::PartRemove { .. } | Op::Data { .. } => {
+            Op::Settings { .. }
+            | Op::Themes { .. }
+            | Op::PartInsert { .. }
+            | Op::PartRemove { .. }
+            | Op::Data { .. }
+            | Op::Comments { .. }
+            | Op::DocExtras { .. } => {
                 out.insert(SheetRef::Document);
             }
         }
@@ -538,11 +549,6 @@ impl Change {
     /// the merge key (0: none)
     pub fn merge_key(&self) -> u32 {
         self.key
-    }
-
-    // (effects.rs) the steps it holds: those that take its last run back
-    pub(crate) fn ops(&self) -> &[Op] {
-        &self.ops
     }
 
     /// take the following change into this one when both have the same non-zero key and
@@ -793,6 +799,13 @@ impl<'d> Transaction<'d> {
         self.write_cell(sheet, addr, |_| Cell::constant(addr.cell, value, unit))
     }
 
+    /// (JD22) a value of the sheet's own without formula (F="No Formula": the Prompt cell Visio
+    /// writes into the User rows it adds itself, visNavOrder, visAltText)
+    pub fn set_no_formula(&mut self, sheet: SheetRef, addr: &CellAddr, value: Value, unit: Option<Unit>) -> Result<(), EditError> {
+        self.check_guard(sheet, addr)?;
+        self.write_cell(sheet, addr, |_| Cell { name: addr.cell, value, formula: Formula::NoFormula, unit, error: None, stale: false })
+    }
+
     /// set a length or angle given in `unit` (converted to internal units, shown in `unit`)
     pub fn set_length(&mut self, sheet: SheetRef, addr: &CellAddr, value: f64, unit: Unit) -> Result<(), EditError> {
         self.set_constant(sheet, addr, Value::Num(unit.to_internal(value)), Some(unit))
@@ -890,6 +903,15 @@ impl<'d> Transaction<'d> {
             }
             Ok(())
         })
+    }
+
+    /// take what the sheet itself has of a section out (own rows, overrides, Del="1" marks): an
+    /// inherited one is as the parent has it again
+    pub(crate) fn drop_section(&mut self, sheet: SheetRef, sk: SecKey) -> Result<(), EditError> {
+        match self.doc.sheet(sheet).ok_or(EditError::NoSheet)?.section_pos(sk) {
+            Some(p) => self.run(Op::SecRemove { sheet, pos: p as u32 }),
+            None => Ok(()),
+        }
     }
 
     /// remove the Del="1" mark of an inherited section: it is inherited again
@@ -1253,7 +1275,19 @@ impl<'d> Transaction<'d> {
             let sib = t.siblings(parent);
             order.extend(sib.iter().rev().map(|&slot| ShapeRef { owner, slot }).filter(|r| outer_set.contains(r)));
         }
+        // (JD20) the comments of the deleted shapes (and their replies) go with them
+        let mut comments = self.doc.comments.clone();
+        let mut comments_changed = false;
+        for owner in roots.iter().map(|r| r.owner).collect::<BTreeSet<Owner>>() {
+            let Owner::Page(p) = owner else { continue };
+            let Some(page_id) = self.doc.page(p).map(|x| x.header.id) else { continue };
+            let on: BTreeSet<u32> = ids.iter().filter(|(o, _)| *o == owner).map(|(_, id)| *id).collect();
+            comments_changed |= comments.drop_for(page_id, Some(&on));
+        }
         self.atomic(|tx| {
+            if comments_changed {
+                tx.set_comments(comments)?;
+            }
             for (shape, h) in marks {
                 tx.put_header(shape, h)?;
             }
@@ -1431,6 +1465,11 @@ impl<'d> Transaction<'d> {
         self.run(Op::Data { data: Box::new(data) })
     }
 
+    /// (JD20) replace the document's comments (comments.rs builds the new value)
+    pub fn set_comments(&mut self, comments: crate::comments::Comments) -> Result<(), EditError> {
+        self.run(Op::Comments { comments: Box::new(comments) })
+    }
+
     /// set the picture data of a Foreign shape
     pub fn set_foreign(&mut self, shape: ShapeRef, foreign: Option<ForeignData>) -> Result<(), EditError> {
         self.doc.shape(shape).ok_or(EditError::NoShape)?;
@@ -1473,7 +1512,13 @@ impl<'d> Transaction<'d> {
     pub fn delete_page(&mut self, page: PageRef) -> Result<(), EditError> {
         let id = self.doc.page(page).ok_or(EditError::NoPage)?.header.id;
         let users: Vec<PageRef> = self.doc.pages().filter(|&p| p != page && self.doc.page(p).is_some_and(|x| x.header.back_page == Some(id))).collect();
+        // (JD20) the page's comments go with it
+        let mut comments = self.doc.comments.clone();
+        let comments_changed = comments.drop_for(id, None);
         self.atomic(|tx| {
+            if comments_changed {
+                tx.set_comments(comments)?;
+            }
             for p in users {
                 let mut h = tx.doc.page(p).ok_or(EditError::NoPage)?.header.clone();
                 h.back_page = None;
@@ -1598,8 +1643,17 @@ impl<'d> Transaction<'d> {
         copy.header.is_custom_name = None;
         copy.header.is_custom_name_u = None;
         let pos = pos.unwrap_or(at).min(len) as u32;
-        self.run(Op::PageInsert { slot, pos, page: Box::new(copy) })?;
-        Ok(PageRef(slot))
+        // (JD20) the comments of the page and its shapes are copied too, as Visio does
+        let from = self.doc.page(page).map_or(id, |p| p.header.id);
+        let mut comments = self.doc.comments.clone();
+        let commented = comments.insert_copies(id, &self.doc.comments.with_authors(|c| c.page == from), Some);
+        self.atomic(|tx| {
+            tx.run(Op::PageInsert { slot, pos, page: Box::new(copy) })?;
+            if commented {
+                tx.set_comments(comments)?;
+            }
+            Ok(PageRef(slot))
+        })
     }
 
     // ---- masters
@@ -1707,6 +1761,15 @@ impl<'d> Transaction<'d> {
         self.run(Op::Settings { settings: Box::new(s) })
     }
 
+    /// (JD22) replace the unknown items of the VisioDocument element (doc.extras: HeaderFooter,
+    /// EventList, PublishSettings ... as XML; diagram_io::header_footer types HeaderFooter)
+    pub fn set_doc_extras(&mut self, extras: crate::sheet::Extras) -> Result<(), EditError> {
+        if extras == self.doc.extras {
+            return Ok(());
+        }
+        self.run(Op::DocExtras { extras: Box::new(extras) })
+    }
+
     /// replace the document's theme parts (JD11: a design applied brings its part); pages
     /// keep their Page::theme indices, so a caller that removes a part fixes those first
     pub fn set_themes(&mut self, themes: Vec<Theme>) -> Result<(), EditError> {
@@ -1732,6 +1795,16 @@ impl<'d> Transaction<'d> {
 // another master row's.  Formulas of the master that name other shapes by Sheet.N (mapped to
 // the instance's subshapes while inherited) are copied as written.  Changed formulas keep their
 // old values (stale) until the engine recomputes the sheet (Engine::recalc with it; ops does).
+
+// the order of a section's rows: indexed ones by rising index, named ones after them as they stand
+// (for a stable sort)
+fn row_order(r: &Row) -> (bool, u32) {
+    match r.key {
+        RowKey::Index(i) => (false, i),
+        RowKey::Named(_) => (true, 0),
+    }
+}
+
 impl Transaction<'_> {
     /// insert a row of the sheet's own into an indexed section at `at` (an Index; past the
     /// last row: after it): the rows from there on move one down (IX + 1) and the references
@@ -1782,15 +1855,29 @@ impl Transaction<'_> {
 
     /// take a row out of an indexed section: the rows after it move one up (IX - 1), the
     /// references to them follow and references to the row itself become its values; an
-    /// inherited section is made the sheet's own first
+    /// inherited section is made the sheet's own first.  A named row of such a section (a named
+    /// connection point) goes as delete_row does it (the others keep their names), references to
+    /// it become its values too
     pub fn remove_row(&mut self, sheet: SheetRef, sk: SecKey, key: RowKey) -> Result<(), EditError> {
-        let RowKey::Index(k) = key else { return Err(EditError::Invalid) };
         if names::named_rows(self.doc.str(sk.name)) {
             return Err(EditError::Invalid);
         }
         if !self.doc.has_row(sheet, sk, key) {
             return Err(EditError::NoRow);
         }
+        let k = match key {
+            RowKey::Index(k) => k,
+            RowKey::Named(n) => {
+                let texts = self.without_named(sheet, sk, n);
+                return self.atomic(|tx| {
+                    tx.delete_row(sheet, sk, key)?;
+                    for (addr, text) in &texts {
+                        tx.force_formula(sheet, addr, text)?;
+                    }
+                    Ok(())
+                });
+            }
+        };
         let (rows, parent_keys) = self.full_rows(sheet, sk);
         let texts = self.renumbered(sheet, sk, &|x| match x {
             x if x == k => None,
@@ -1816,6 +1903,79 @@ impl Transaction<'_> {
             }
             Ok(())
         })
+    }
+
+    /// put the rows of a shape's indexed section that counts from 0 (Field) into the order `order`
+    /// names them by IX: they get IX 0, 1, 2 ...; a row named twice is copied, one not named is
+    /// taken out.  As with insert_row an inherited section is made the sheet's own and the
+    /// sheet's formulas follow; so do the own formulas of the other shapes of its page or master
+    /// and of the page (Sheet.5!Fields.Value[2]), as in Visio 16.  Formulas of other shapes that
+    /// are inherited stay (Visio leaves them too)
+    pub(crate) fn arrange_rows(&mut self, sheet: SheetRef, sk: SecKey, order: &[u32]) -> Result<(), EditError> {
+        self.doc.sheet(sheet).ok_or(EditError::NoSheet)?;
+        let (rows, parent_keys) = self.full_rows(sheet, sk);
+        let map = |x: u32| order.iter().position(|&o| o == x).map(|p| p as u32);
+        // the formulas of the rows themselves go with the rows (a copied row has them twice)
+        let mut texts = self.renumbered(sheet, sk, &map);
+        texts.retain(|(a, _)| a.section != Some(sk));
+        let outside = self.renumbered_outside(sheet, sk, &map);
+        let inside: Vec<Vec<(usize, String)>> = rows.iter().map(|r| self.renumbered_cells(sheet, sk, &r.cells, &map)).collect();
+        let mut new_rows = Vec::with_capacity(order.len());
+        for (n, ix) in order.iter().enumerate() {
+            let p = rows.iter().position(|r| r.key == RowKey::Index(*ix)).ok_or(EditError::NoRow)?;
+            let mut row = rows[p].clone();
+            row.key = RowKey::Index(n as u32);
+            for (c, text) in &inside[p] {
+                row.cells[*c].formula = Formula::Expr(self.intern(text));
+                row.cells[*c].stale = true;
+            }
+            new_rows.push(row);
+        }
+        self.atomic(|tx| {
+            tx.replace_rows(sheet, sk, new_rows, &parent_keys)?;
+            for (addr, text) in &texts {
+                tx.force_formula(sheet, addr, text)?;
+            }
+            for (s, addr, text) in &outside {
+                tx.force_formula(*s, addr, text)?;
+            }
+            Ok(())
+        })
+    }
+
+    /// the rows section `sk` really has for `from`, with every cell as that sheet sees it, as the
+    /// rows of the sheet `to` instead of those it has
+    pub(crate) fn take_rows(&mut self, from: SheetRef, to: SheetRef, sk: SecKey) -> Result<(), EditError> {
+        self.doc.sheet(to).ok_or(EditError::NoSheet)?;
+        let (rows, _) = self.full_rows(from, sk);
+        let (_, parent_keys) = self.full_rows(to, sk);
+        self.atomic(|tx| tx.replace_rows(to, sk, rows, &parent_keys))
+    }
+
+    /// the rows of an indexed section that formulas name: the sheet's own formulas (`inherited`:
+    /// also those it inherits), and the own formulas of the other shapes of its page or master
+    /// and of the page
+    pub(crate) fn rows_read(&self, sheet: SheetRef, sk: SecKey, inherited: bool) -> BTreeSet<u32> {
+        let doc = &*self.doc;
+        let out = core::cell::RefCell::new(BTreeSet::new());
+        let note = |x: u32| {
+            out.borrow_mut().insert(x);
+            Some(x)
+        };
+        if let Some((prefix, form)) = crate::ops::text::row_form(doc.str(sk.name), sk.index) {
+            let look = |f: &str, own: Option<u32>, outside: bool| {
+                crate::ops::text::renumber_rows(f, own, outside, &prefix, form, &note, &mut |_, _| String::new());
+            };
+            let own = own_id(doc, sheet);
+            for key in crate::formula::sheet_formula_cells(doc, sheet) {
+                let r = doc.resolve(sheet, &key.addr());
+                if let (Formula::Expr(f), true) = (r.formula(), inherited || r.source == Some(sheet)) {
+                    look(doc.str(f), own, false);
+                }
+            }
+            each_outside(doc, sheet, &prefix, |_, _, f| look(f, own, true));
+        }
+        out.into_inner()
     }
 
     /// change the type (T) of a row the sheet has (Geometry: "MoveTo", "LineTo" ...); an
@@ -1886,7 +2046,7 @@ impl Transaction<'_> {
             }
             out.push(row);
         }
-        out.sort_by_key(|r| r.key);
+        out.sort_by_key(row_order);
         (out, parent_keys)
     }
 
@@ -1900,6 +2060,18 @@ impl Transaction<'_> {
         }
         let keys: BTreeSet<RowKey> = rows.iter().map(|r| r.key).collect();
         let mut all = rows;
+        // a Field row that lies over another one of the parent's: the cells it lacks are not the
+        // parent row's (its Calendar, what Visio's field dialog shows for it) but Visio's defaults
+        if sk.name == names::FIELD {
+            for row in all.iter_mut().filter(|r| parent_keys.contains(&r.key)) {
+                for (name, v) in FIELD_DEFAULTS {
+                    let Some(n) = self.doc.sym(name) else { continue };
+                    if row.cell(n).is_none() && self.doc.resolve(sheet, &CellAddr::row(sk, row.key, n)).exists() {
+                        row.cells.push(Cell { name: n, value: Value::Num(*v), formula: Formula::Absent, unit: None, error: None, stale: false });
+                    }
+                }
+            }
+        }
         for &k in parent_keys {
             if !keys.contains(&k) {
                 let mut mark = Row::new(k);
@@ -1907,11 +2079,43 @@ impl Transaction<'_> {
                 all.push(mark);
             }
         }
-        all.sort_by_key(|r| r.key);
+        all.sort_by_key(row_order);
         for (i, row) in all.into_iter().enumerate() {
             self.run(Op::RowInsert { sheet, sec: sp, pos: i as u32, row: Box::new(row) })?;
         }
         Ok(())
+    }
+
+    // the formulas of `sheet` (own and inherited) that name a cell of row `name` of `sk`, with the
+    // references replaced by the values of the cells
+    fn without_named(&self, sheet: SheetRef, sk: SecKey, name: Sym) -> Vec<(CellAddr, String)> {
+        let doc = &*self.doc;
+        let Some((prefix, _)) = crate::ops::text::row_form(doc.str(sk.name), sk.index) else { return Vec::new() };
+        let own = match sheet {
+            SheetRef::Shape(r) => doc.shape(r).map(|s| s.id()),
+            _ => None,
+        };
+        let rk = RowKey::Named(name);
+        let mut out = Vec::new();
+        for key in crate::formula::sheet_formula_cells(doc, sheet) {
+            let addr = key.addr();
+            if addr.section == Some(sk) && addr.row == Some(rk) {
+                continue;
+            }
+            let Formula::Expr(f) = doc.resolve(sheet, &addr).formula() else { continue };
+            let text = doc.str(f);
+            let mut gone = |cell: &str| -> String {
+                match doc.sym(cell).and_then(|c| doc.resolve(sheet, &CellAddr::row(sk, rk, c)).num()) {
+                    Some(x) => crate::ops::text::num(x),
+                    None => String::from("#REF!"),
+                }
+            };
+            let new = crate::ops::text::without_named_row(text, own, &prefix, doc.str(name), &mut gone);
+            if new != text {
+                out.push((addr, new));
+            }
+        }
+        out
     }
 
     // the formulas of `sheet` (own and inherited) whose references to rows of `sk` change when
@@ -1920,23 +2124,13 @@ impl Transaction<'_> {
     fn renumbered(&self, sheet: SheetRef, sk: SecKey, map: &dyn Fn(u32) -> Option<u32>) -> Vec<(CellAddr, String)> {
         let doc = &*self.doc;
         let Some((prefix, form)) = crate::ops::text::row_form(doc.str(sk.name), sk.index) else { return Vec::new() };
-        let own = match sheet {
-            SheetRef::Shape(r) => doc.shape(r).map(|s| s.id()),
-            _ => None,
-        };
+        let own = own_id(doc, sheet);
         let mut out = Vec::new();
         for key in crate::formula::sheet_formula_cells(doc, sheet) {
             let addr = key.addr();
             let Formula::Expr(f) = doc.resolve(sheet, &addr).formula() else { continue };
             let text = doc.str(f);
-            let mut gone = |cell: &str, ix: u32| -> String {
-                let v = doc.sym(cell).and_then(|c| doc.resolve(sheet, &CellAddr::row(sk, RowKey::Index(ix), c)).num());
-                match v {
-                    Some(x) => crate::ops::text::num(x),
-                    None => String::from("#REF!"),
-                }
-            };
-            let new = crate::ops::text::renumber_rows(text, own, &prefix, form, map, &mut gone);
+            let new = crate::ops::text::renumber_rows(text, own, false, &prefix, form, map, &mut |c, ix| gone_value(doc, sheet, sk, c, ix));
             if new == text {
                 continue;
             }
@@ -1950,5 +2144,81 @@ impl Transaction<'_> {
             out.push((new_addr, new));
         }
         out
+    }
+
+    // the same for the own formulas of the other shapes of the sheet's page or master and of the
+    // page itself, which name the rows by Sheet.<ID>!
+    fn renumbered_outside(&self, sheet: SheetRef, sk: SecKey, map: &dyn Fn(u32) -> Option<u32>) -> Vec<(SheetRef, CellAddr, String)> {
+        let doc = &*self.doc;
+        let Some((prefix, form)) = crate::ops::text::row_form(doc.str(sk.name), sk.index) else { return Vec::new() };
+        let own = own_id(doc, sheet);
+        let mut out = Vec::new();
+        each_outside(doc, sheet, &prefix, |s, a, f| {
+            let new = crate::ops::text::renumber_rows(f, own, true, &prefix, form, map, &mut |c, ix| gone_value(doc, sheet, sk, c, ix));
+            if new != f {
+                out.push((s, a, new));
+            }
+        });
+        out
+    }
+
+    // the same for a row's own cells: their positions and new texts
+    fn renumbered_cells(&self, sheet: SheetRef, sk: SecKey, cells: &[Cell], map: &dyn Fn(u32) -> Option<u32>) -> Vec<(usize, String)> {
+        let doc = &*self.doc;
+        let Some((prefix, form)) = crate::ops::text::row_form(doc.str(sk.name), sk.index) else { return Vec::new() };
+        let own = own_id(doc, sheet);
+        let mut out = Vec::new();
+        for (i, c) in cells.iter().enumerate() {
+            let Formula::Expr(f) = c.formula else { continue };
+            let f = doc.str(f);
+            let new = crate::ops::text::renumber_rows(f, own, false, &prefix, form, map, &mut |c, ix| gone_value(doc, sheet, sk, c, ix));
+            if new != f {
+                out.push((i, new));
+            }
+        }
+        out
+    }
+}
+
+// Visio's values of the Field cells the app does not write (a custom formula's)
+const FIELD_DEFAULTS: &[(&str, f64)] = &[("Calendar", 0.0), ("ObjectKind", 0.0), ("UICat", 0.0), ("UICod", 255.0), ("UIFmt", 0.0)];
+
+// the ID formulas name a shape by (Sheet.<ID>!)
+fn own_id(doc: &Document, sheet: SheetRef) -> Option<u32> {
+    match sheet {
+        SheetRef::Shape(r) => doc.shape(r).map(|s| s.id()),
+        _ => None,
+    }
+}
+
+// what a reference to a row that is gone becomes: the cell's value (a text in quotes)
+fn gone_value(doc: &Document, sheet: SheetRef, sk: SecKey, cell: &str, ix: u32) -> String {
+    match doc.sym(cell).map(|c| doc.resolve(sheet, &CellAddr::row(sk, RowKey::Index(ix), c)).value()) {
+        Some(Value::Text(t)) => alloc::format!("\"{}\"", doc.str(t).replace('"', "\"\"")),
+        Some(v) => v.num().map_or_else(|| String::from("#REF!"), crate::ops::text::num),
+        None => String::from("#REF!"),
+    }
+}
+
+// the own formulas outside shape `sheet` that may name its rows of the section formulas call
+// `prefix`: those of the other shapes of its page or master, and of the page
+fn each_outside(doc: &Document, sheet: SheetRef, prefix: &str, mut f: impl FnMut(SheetRef, CellAddr, &str)) {
+    let (SheetRef::Shape(me), Some(id)) = (sheet, own_id(doc, sheet)) else { return };
+    let want = alloc::format!("Sheet.{id}!{prefix}.");
+    let page = match me.owner {
+        Owner::Page(p) => SheetRef::Page(p),
+        Owner::Master(m) => SheetRef::Master(m),
+    };
+    let others = doc.all_shapes(me.owner).filter(|&s| s != me).map(SheetRef::Shape);
+    for s in others.chain(core::iter::once(page)) {
+        let Some(sh) = doc.sheet(s) else { continue };
+        crate::formula::walk_cells(sh, |a, c| {
+            if let Formula::Expr(t) = c.formula {
+                let t = doc.str(t);
+                if t.contains(want.as_str()) {
+                    f(s, a, t);
+                }
+            }
+        });
     }
 }

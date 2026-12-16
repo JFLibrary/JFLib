@@ -1,0 +1,94 @@
+# Paket: ein Container mit Reiter oben links (UML 2.5), der Name im Reiter.  Kopie aus
+# uml_component (gleicher NameU "Package", dort das erweiterte Paket aus uml_class).
+master: Package
+name.de: Paket
+name.en: Package
+name.es: Paquete
+name.it: Pacchetto
+name.fr: Package
+prompt.de: Paket: legen Sie Elemente hinein, das Paket wächst mit. Der Name steht im Reiter.
+prompt.en: Package: drop elements into it and it grows with them. The name is in the tab.
+prompt.es: Paquete: coloque elementos dentro y crece con ellos. El nombre está en la pestaña.
+prompt.it: Pacchetto: rilascia gli elementi al suo interno e cresce con essi. Il nome è nella linguetta.
+prompt.fr: Package : déposez-y des éléments, il s'agrandit avec eux. Le nom est dans l'onglet.
+keywords.de: Paket, Namensraum, Modul, Container, UML, Gruppe
+keywords.en: package, namespace, module, container, UML, group
+keywords.es: paquete, espacio de nombres, módulo, contenedor, UML, grupo
+keywords.it: pacchetto, spazio dei nomi, modulo, contenitore, UML, gruppo
+keywords.fr: package, espace de noms, module, conteneur, UML, groupe
+text.de: Paket
+text.en: Package
+text.es: Paquete
+text.it: Pacchetto
+text.fr: Package
+
+[Shape]
+Width = 80 mm
+Width.us = 3 in
+Height = 60 mm
+Height.us = 2.25 in
+TxtWidth = User.TabW
+TxtHeight = User.TabH
+TxtPinX = User.TabW*0.5
+TxtPinY = Height-User.TabH*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 2 mm
+LeftMargin.us = 0.08 in
+RightMargin = 2 mm
+RightMargin.us = 0.08 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "UML;Package"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = User.TabH
+# der Reiter: so breit wie der Name, mindestens 25 mm
+TabH:                             Value = GUARD(MAX(7 mm,TEXTHEIGHT(TheText,User.TabW)))
+                                  Value.us = GUARD(MAX(0.28 in,TEXTHEIGHT(TheText,User.TabW)))
+TabW:                             Value = MIN(Width,MAX(25 mm,TEXTWIDTH(TheText)))
+                                  Value.us = MIN(Width,MAX(1 in,TEXTWIDTH(TheText)))
+
+# 1 der Körper mit dem Reiter, ein Umriss
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-User.TabH
+LineTo  X = User.TabW; Y = Height-User.TabH
+LineTo  X = User.TabW; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+# 2 die Kante unter dem Reiter
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.TabH
+LineTo  X = User.TabW; Y = Geometry2.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = (Height-User.TabH)*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height-User.TabH; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0

@@ -1,0 +1,7 @@
+#!args --test fuzz
+# spelltest --test fuzz (U25e, fuzz.rs): spell's readers fuzzed with a fixed seed: the test
+# dictionaries of app://hunspell and app://hyphen and small ones written in the test (FLAG long,
+# num and UTF-8, compounding, REP, MAP, ICONV, BREAK) changed line by line and in bytes, loaded,
+# words checked, suggestions asked for, words hyphenated; no panic, every call in time, the peak
+# memory bounded. The whole test runs before the window opens; the exit code is the number of
+# failures.

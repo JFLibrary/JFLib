@@ -1,0 +1,96 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Rauchverbot (SH-274, ISO 3864-1): Gruppe; weiße Scheibe (Gruppe), Teil Cigarette (schwarz: Filter links,
+# Zigarette, Rauch über dem glühenden Ende rechts, je eine Fläche), Teil Ring (rot: Ring und Balken wie das
+# Verbotsschild) darüber; feste Farben.
+master: No smoking
+name.de: Rauchverbot
+name.en: No smoking
+name.es: Prohibido fumar
+name.it: Vietato fumare
+name.fr: Interdiction de fumer
+prompt.de: Verbotszeichen nach ISO 3864-1 mit einer Zigarette: roter Ring und Balken über schwarzem Piktogramm auf Weiß.
+prompt.en: Prohibition sign after ISO 3864-1 with a cigarette: red ring and bar over a black pictogram on white.
+prompt.es: Señal de prohibición según ISO 3864-1 con un cigarrillo: anillo y barra rojos sobre pictograma negro en blanco.
+prompt.it: Segnale di divieto secondo ISO 3864-1 con una sigaretta: anello e barra rossi su pittogramma nero in bianco.
+prompt.fr: Panneau d'interdiction selon ISO 3864-1 avec une cigarette : anneau et barre rouges sur pictogramme noir sur blanc.
+keywords.de: Rauchverbot, Rauchen verboten, Nichtraucher, Zigarette, Verbot, Schild
+keywords.en: no smoking, smoking prohibited, cigarette, prohibition, sign
+keywords.es: prohibido fumar, no fumar, cigarrillo, prohibición, señal
+keywords.it: vietato fumare, sigaretta, divieto, segnale
+keywords.fr: interdiction de fumer, défense de fumer, cigarette, interdiction, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+FillForegnd = #FFFFFF
+LinePattern = 0
+FillPattern = 1
+SelectMode = 0
+DisplayMode = 1
+
+# weißer Grund
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Cigarette]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+# Filter
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.43
+LineTo  X = Width*0.31; Y = Height*0.43
+LineTo  X = Width*0.31; Y = Height*0.51
+LineTo  X = Width*0.2; Y = Height*0.51
+LineTo  X = Width*0.2; Y = Height*0.43
+
+# Zigarette
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.335; Y = Height*0.43
+LineTo  X = Width*0.8; Y = Height*0.43
+LineTo  X = Width*0.8; Y = Height*0.51
+LineTo  X = Width*0.335; Y = Height*0.51
+LineTo  X = Width*0.335; Y = Height*0.43
+
+# Rauch
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.725; Y = Height*0.555
+LineTo  X = Width*0.76; Y = Height*0.615
+LineTo  X = Width*0.725; Y = Height*0.675
+LineTo  X = Width*0.76; Y = Height*0.735
+LineTo  X = Width*0.795; Y = Height*0.735
+LineTo  X = Width*0.76; Y = Height*0.675
+LineTo  X = Width*0.795; Y = Height*0.615
+LineTo  X = Width*0.76; Y = Height*0.555
+LineTo  X = Width*0.725; Y = Height*0.555
+
+[Part Ring]
+
+[Shape]
+FillForegnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+# Ring
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.4; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.4
+
+# Balken
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.17716; Y = Height*0.74284
+LineTo  X = Width*0.25716; Y = Height*0.82284
+LineTo  X = Width*0.82284; Y = Height*0.25716
+LineTo  X = Width*0.74284; Y = Height*0.17716
+LineTo  X = Width*0.17716; Y = Height*0.74284

@@ -1,0 +1,5 @@
+#!args --test stufen
+#!timeout 1800
+# (follow-up of wave 4b) levels of detail as modeltool --szene, --zellen --stufen and --park make them: thresholds at least
+# 5 % apart (push_level), every chain one Renderer::set_lods takes (chain_ok): every group of the market quarter and of
+# town 2's dense cell -3,-1 (where two thresholds were one in f32 and --szene stopped), every part's chain of the market.

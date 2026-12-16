@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Sonne (SH-274): Scheibe und acht Strahlen als getrennte Flächen; Farben aus dem Design.
+master: Sun
+name.de: Sonne
+name.en: Sun
+name.es: Sol
+name.it: Sole
+name.fr: Soleil
+prompt.de: Wettersymbol Sonne.
+prompt.en: Weather symbol sun.
+prompt.es: Símbolo meteorológico sol.
+prompt.it: Simbolo meteo sole.
+prompt.fr: Symbole météo soleil.
+keywords.de: Sonne, Wetter, sonnig, Symbol
+keywords.en: sun, weather, sunny, symbol
+keywords.es: sol, tiempo, soleado
+keywords.it: sole, meteo, soleggiato
+keywords.fr: soleil, météo, ensoleillé
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+
+# Scheibe
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.25; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.25
+
+# Strahlen
+[Geometry]
+MoveTo  X = Width*0.82; Y = Height*0.545
+LineTo  X = Width*1; Y = Height*0.5
+LineTo  X = Width*0.82; Y = Height*0.455
+LineTo  X = Width*0.82; Y = Height*0.545
+
+[Geometry]
+MoveTo  X = Width*0.69445; Y = Height*0.75809
+LineTo  X = Width*0.85355; Y = Height*0.85355
+LineTo  X = Width*0.75809; Y = Height*0.69445
+LineTo  X = Width*0.69445; Y = Height*0.75809
+
+[Geometry]
+MoveTo  X = Width*0.455; Y = Height*0.82
+LineTo  X = Width*0.5; Y = Height*1
+LineTo  X = Width*0.545; Y = Height*0.82
+LineTo  X = Width*0.455; Y = Height*0.82
+
+[Geometry]
+MoveTo  X = Width*0.24191; Y = Height*0.69445
+LineTo  X = Width*0.14645; Y = Height*0.85355
+LineTo  X = Width*0.30555; Y = Height*0.75809
+LineTo  X = Width*0.24191; Y = Height*0.69445
+
+[Geometry]
+MoveTo  X = Width*0.18; Y = Height*0.455
+LineTo  X = Width*0; Y = Height*0.5
+LineTo  X = Width*0.18; Y = Height*0.545
+LineTo  X = Width*0.18; Y = Height*0.455
+
+[Geometry]
+MoveTo  X = Width*0.30555; Y = Height*0.24191
+LineTo  X = Width*0.14645; Y = Height*0.14645
+LineTo  X = Width*0.24191; Y = Height*0.30555
+LineTo  X = Width*0.30555; Y = Height*0.24191
+
+[Geometry]
+MoveTo  X = Width*0.545; Y = Height*0.18
+LineTo  X = Width*0.5; Y = Height*0
+LineTo  X = Width*0.455; Y = Height*0.18
+LineTo  X = Width*0.545; Y = Height*0.18
+
+[Geometry]
+MoveTo  X = Width*0.75809; Y = Height*0.30555
+LineTo  X = Width*0.85355; Y = Height*0.14645
+LineTo  X = Width*0.69445; Y = Height*0.24191
+LineTo  X = Width*0.75809; Y = Height*0.30555

@@ -11,6 +11,7 @@
 //   templates/cells      the JFD_ cells: template, names, description, category, order, starter,
 //                        default (exactly one form a template), registers
 //   templates/page       page size, orientation and unit: A4 landscape in mm, Letter landscape in in
+//                        ((JD27) or upright)
 //   templates/flowchart  Char.Size 8 pt in Normal, the rule set's part (well-formed, its rules)
 //   templates/cff        the starters: a flowchart with pool, both lists, two lanes, one phase,
 //                        the right orientation, relationships on both sides
@@ -195,12 +196,19 @@ fn check_forms(h: &mut H, folder: &'static str, m: Measure, forms: &[(BuiltTempl
             let ps = SheetRef::Page(p);
             let (w, hh) = (num(&doc, ps, "PageWidth").unwrap_or(0.0), num(&doc, ps, "PageHeight").unwrap_or(0.0));
             let unit = doc.sym("PageWidth").and_then(|c| doc.page(p).and_then(|pg| pg.sheet.cell(c)).and_then(|c| c.unit));
-            let (want_w, want_h, want_u) = if m == Measure::Us { (11.0, 8.5, Unit::Inches) } else { (297.0 / 25.4, 210.0 / 25.4, Unit::Millimeters) };
+            let (mut want_w, mut want_h, want_u) = if m == Measure::Us { (11.0, 8.5, Unit::Inches) } else { (297.0 / 25.4, 210.0 / 25.4, Unit::Millimeters) };
+            // (JD31) plans (category maps) are A3 or Tabloid on paper: a plan at 1:50 and its title block
+            if i.category == "maps" {
+                (want_w, want_h) = if m == Measure::Us { (17.0, 11.0) } else { (420.0 / 25.4, 297.0 / 25.4) };
+            }
             let orient = num(&doc, ps, "PrintPageOrientation");
             // (JD13) on paper: a page drawn to scale (the rack, 1:20) is A4 or Letter there
             let paper = num(&doc, ps, "PageScale").zip(num(&doc, ps, "DrawingScale")).filter(|(a, d)| *a > 0.0 && *d > 0.0).map_or(1.0, |(a, d)| a / d);
             let (w, hh) = (w * paper, hh * paper);
-            let ok = (w - want_w).abs() < 1e-9 && (hh - want_h).abs() < 1e-9 && unit == Some(want_u) && orient == Some(2.0);
+            // (JD27) or upright (the EPK diagram: process chains run down the page)
+            let landscape = (w - want_w).abs() < 1e-9 && (hh - want_h).abs() < 1e-9 && orient == Some(2.0);
+            let upright = (w - want_h).abs() < 1e-9 && (hh - want_w).abs() < 1e-9 && orient == Some(1.0);
+            let ok = (landscape || upright) && unit == Some(want_u);
             let pname = doc.page(p).and_then(|pg| pg.header.name).map(|n| String::from(doc.str(n))).unwrap_or_default();
             h.check("templates/page", ok, format!("{name}: „{pname}“ {:.1} x {:.1} mm on paper (1:{}), unit {unit:?}, orientation {orient:?}", w * 25.4, hh * 25.4, 1.0 / paper));
             let page_names = user(&doc, ps, "JFD_Name").is_some_and(|t| t.split('|').count() == 5);
@@ -311,7 +319,8 @@ fn check_starter(h: &mut H, b: &BuiltTemplate) {
     let tips = shapes.iter().filter(|&&s| user(doc, SheetRef::Shape(s), "JFD_Tip").as_deref() == Some("1")).count();
     h.check("templates/starter", tips == 1, format!("{name}: {} shapes, {tips} tip shape", shapes.len()));
     let connectors: Vec<ShapeRef> = shapes.iter().copied().filter(|&s| glue::is_connector(doc, s)).collect();
-    let glued = connectors.iter().all(|&c| glue::glued(doc, c).iter().all(|t| matches!(t, Target::Shape(_))));
+    // dynamic glue (From / To), (JD27) or to connection points (BeginOn / EndOn: BPMN's flows)
+    let glued = connectors.iter().all(|&c| glue::glued(doc, c).iter().all(|t| !matches!(t, Target::None)));
     h.check("templates/starter", glued, format!("{name}: {} connectors glued at both ends", connectors.len()));
     // (JD26) 1-D masters glued to connection points by the starter (BeginOn / EndOn): the arrows
     // of the block diagram, the bones and causes of the fishbone

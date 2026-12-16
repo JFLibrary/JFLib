@@ -1,0 +1,178 @@
+# Erzeugt von stencils/make_walls.py (JD31) -- nicht von Hand ändern.
+# „T“-Raum (SH-213): ein Balken oben über die ganze Breite und ein Stiel in der Mitte nach unten; der
+# gelbe Punkt ist die rechte obere Ecke des Stiels (halbe Stielbreite S, Stiellänge Cy).
+master: T-shaped room
+name.de: „T“-Raum
+name.en: T-shaped room
+name.es: Habitación en T
+name.it: Stanza a T
+name.fr: Pièce en T
+prompt.de: Raum in T-Form; der gelbe Punkt setzt Breite und Länge des Stiels, der Text zeigt die Fläche innerhalb der Wände.
+prompt.en: T-shaped room; the yellow handle sets the stem's width and length, the text shows the floor area inside the walls.
+prompt.es: Habitación en T; el punto amarillo fija la anchura y la longitud del pie, el texto muestra la superficie interior.
+prompt.it: Stanza a T; il punto giallo fissa larghezza e lunghezza del gambo, il testo mostra la superficie interna.
+prompt.fr: Pièce en T ; la poignée jaune fixe la largeur et la longueur du pied, le texte montre la surface intérieure.
+keywords.de: T-Raum, Raum, Zimmer, Wände, Fläche, Grundriss
+keywords.en: T-shaped room, room, walls, area, floor plan
+keywords.es: habitación en T, habitación, muros, superficie, plano
+keywords.it: stanza a T, stanza, muri, superficie, pianta
+keywords.fr: pièce en T, pièce, murs, surface, plan
+text.de: Raum\n{fld 0}
+text.en: Room\n{fld 0}
+text.es: Habitación\n{fld 0}
+text.it: Stanza\n{fld 0}
+text.fr: Pièce\n{fld 0}
+scale: 1:50
+
+[Shape]
+Width = 6000 mm
+Width.us = 240 in
+Height = 5000 mm
+Height.us = 200 in
+FillForegnd = THEMEGUARD(IF(User.Mode=2,THEMEVAL("Light"),THEMEVAL("Dark")))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = IF(User.Mode=1,2,1)
+ShdwPattern = 0
+TxtWidth = 3000 mm
+TxtWidth.us = 120 in
+TxtHeight = 1000 mm
+TxtHeight.us = 40 in
+TxtPinX = Width*0.5
+TxtPinY = (User.Cy+Height)*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[User]
+JFD_WallThickness: Value = Prop.Thickness
+# Geometry2 ist die Achse
+JFD_WallAxis: Value = 2
+# 0 gefüllt, 1 schraffiert, 2 Umriss (Prop.Display, in der Sprache der Liste)
+Mode: Value = MAX(0,LOOKUP(Prop.Display,Prop.Display.Format))
+S: Value = MIN(MAX(Controls.Stem-Width*0.5,Prop.Thickness),Width*0.5-Prop.Thickness)
+Cy: Value = MIN(MAX(Controls.Stem.Y,Prop.Thickness),Height-Prop.Thickness)
+
+[Property]
+Thickness: Type = 2
+           Label.de = "Wanddicke"
+           Label.en = "Wall thickness"
+           Label.es = "Espesor del muro"
+           Label.it = "Spessore del muro"
+           Label.fr = "Épaisseur du mur"
+           Prompt.de = "Dicke der Wand"
+           Prompt.en = "Thickness of the wall"
+           Prompt.es = "Espesor del muro"
+           Prompt.it = "Spessore del muro"
+           Prompt.fr = "Épaisseur du mur"
+           Format = "0 u"
+           Format.us = "0.## u"
+           Value = 240 mm
+           Value.us = 6 in
+Display: Type = 1
+         Label.de = "Darstellung"
+         Label.en = "Display"
+         Label.es = "Representación"
+         Label.it = "Rappresentazione"
+         Label.fr = "Représentation"
+         Prompt.de = "Wie die Wand gezeichnet wird: gefüllt, schraffiert oder als Umriss"
+         Prompt.en = "How the wall is drawn: filled, hatched or as an outline"
+         Prompt.es = "Cómo se dibuja el muro: relleno, rayado o como contorno"
+         Prompt.it = "Come viene disegnato il muro: pieno, tratteggiato o come contorno"
+         Prompt.fr = "Comment le mur est dessiné : plein, hachuré ou en contour"
+         Format.de = "Gefüllt;Schraffiert;Umriss"
+         Format.en = "Filled;Hatched;Outline"
+         Format.es = "Relleno;Rayado;Contorno"
+         Format.it = "Pieno;Tratteggiato;Contorno"
+         Format.fr = "Plein;Hachuré;Contour"
+         Value = INDEX(0,Prop.Display.Format)
+
+[Actions]
+Display: Action = 0
+         Menu.de = "Darstellung"
+         Menu.en = "Display"
+         Menu.es = "Representación"
+         Menu.it = "Rappresentazione"
+         Menu.fr = "Représentation"
+Display0: Action = SETF(GETREF(Prop.Display),"INDEX(0,Prop.Display.Format)")
+          Checked = User.Mode=0; FlyoutChild = TRUE
+          Menu.de = "Gefüllt"
+          Menu.en = "Filled"
+          Menu.es = "Relleno"
+          Menu.it = "Pieno"
+          Menu.fr = "Plein"
+Display1: Action = SETF(GETREF(Prop.Display),"INDEX(1,Prop.Display.Format)")
+          Checked = User.Mode=1; FlyoutChild = TRUE
+          Menu.de = "Schraffiert"
+          Menu.en = "Hatched"
+          Menu.es = "Rayado"
+          Menu.it = "Tratteggiato"
+          Menu.fr = "Hachuré"
+Display2: Action = SETF(GETREF(Prop.Display),"INDEX(2,Prop.Display.Format)")
+          Checked = User.Mode=2; FlyoutChild = TRUE
+          Menu.de = "Umriss"
+          Menu.en = "Outline"
+          Menu.es = "Contorno"
+          Menu.it = "Contorno"
+          Menu.fr = "Contour"
+
+[Field]
+Row  Value = ((MIN(MAX(Controls.Stem-Width*0.5,Prop.Thickness),Width*0.5-Prop.Thickness))*2-Prop.Thickness)/(1000 mm)*(MIN(MAX(Controls.Stem.Y,Prop.Thickness),Height-Prop.Thickness))/(1000 mm)+(Width-Prop.Thickness)/(1000 mm)*(Height-(MIN(MAX(Controls.Stem.Y,Prop.Thickness),Height-Prop.Thickness))-Prop.Thickness)/(1000 mm); Format = "0.00 ""m²"""; Type = 2
+     Value.us = ((MIN(MAX(Controls.Stem-Width*0.5,Prop.Thickness),Width*0.5-Prop.Thickness))*2-Prop.Thickness)/(12 in)*(MIN(MAX(Controls.Stem.Y,Prop.Thickness),Height-Prop.Thickness))/(12 in)+(Width-Prop.Thickness)/(12 in)*(Height-(MIN(MAX(Controls.Stem.Y,Prop.Thickness),Height-Prop.Thickness))-Prop.Thickness)/(12 in)
+     Format.us = "0.0 ""ft²"""
+
+[Controls]
+Stem: X = Width*0.7; Y = Height*0.5
+      XDyn = Controls.Stem; YDyn = Controls.Stem.Y
+      XCon = 0; YCon = 0; CanGlue = FALSE
+      Tip.de = "Stiel des T ändern"
+      Tip.en = "Change the stem of the T"
+      Tip.es = "Cambiar el pie de la T"
+      Tip.it = "Modifica il gambo della T"
+      Tip.fr = "Modifier le pied du T"
+
+[Connection]
+Row  X = Width*0.5-User.S; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.5+User.S; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.5+User.S; Y = User.Cy; DirX = 0; DirY = 0
+Row  X = Width; Y = User.Cy; DirX = 0; DirY = 0
+Row  X = Width; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = User.Cy; DirX = 0; DirY = 0
+Row  X = Width*0.5-User.S; Y = User.Cy; DirX = 0; DirY = 0
+
+# die Wände: außen und innen, gefüllt dazwischen
+[Geometry]
+NoLine = User.Mode=0
+MoveTo  X = Width*0.5-User.S-Prop.Thickness*0.5; Y = -Prop.Thickness*0.5
+LineTo  X = Width*0.5+User.S+Prop.Thickness*0.5; Y = -Prop.Thickness*0.5
+LineTo  X = Width*0.5+User.S+Prop.Thickness*0.5; Y = User.Cy-Prop.Thickness*0.5
+LineTo  X = Width+Prop.Thickness*0.5; Y = User.Cy-Prop.Thickness*0.5
+LineTo  X = Width+Prop.Thickness*0.5; Y = Height+Prop.Thickness*0.5
+LineTo  X = -Prop.Thickness*0.5; Y = Height+Prop.Thickness*0.5
+LineTo  X = -Prop.Thickness*0.5; Y = User.Cy-Prop.Thickness*0.5
+LineTo  X = Width*0.5-User.S-Prop.Thickness*0.5; Y = User.Cy-Prop.Thickness*0.5
+LineTo  X = Width*0.5-User.S-Prop.Thickness*0.5; Y = -Prop.Thickness*0.5
+MoveTo  X = Width*0.5-User.S+Prop.Thickness*0.5; Y = Prop.Thickness*0.5
+LineTo  X = Width*0.5+User.S-Prop.Thickness*0.5; Y = Prop.Thickness*0.5
+LineTo  X = Width*0.5+User.S-Prop.Thickness*0.5; Y = User.Cy+Prop.Thickness*0.5
+LineTo  X = Width-Prop.Thickness*0.5; Y = User.Cy+Prop.Thickness*0.5
+LineTo  X = Width-Prop.Thickness*0.5; Y = Height-Prop.Thickness*0.5
+LineTo  X = Prop.Thickness*0.5; Y = Height-Prop.Thickness*0.5
+LineTo  X = Prop.Thickness*0.5; Y = User.Cy+Prop.Thickness*0.5
+LineTo  X = Width*0.5-User.S+Prop.Thickness*0.5; Y = User.Cy+Prop.Thickness*0.5
+LineTo  X = Width*0.5-User.S+Prop.Thickness*0.5; Y = Prop.Thickness*0.5
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = Width*0.5-User.S; Y = 0
+LineTo  X = Width*0.5+User.S; Y = 0
+LineTo  X = Width*0.5+User.S; Y = User.Cy
+LineTo  X = Width; Y = User.Cy
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = User.Cy
+LineTo  X = Width*0.5-User.S; Y = User.Cy
+LineTo  X = Width*0.5-User.S; Y = 0

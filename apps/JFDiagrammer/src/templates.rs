@@ -8,7 +8,9 @@
 //                               starter diagrams), read once from the embedded files; the own
 //                               templates are read again whenever Neu opens
 //   catalog(app, ui)            the entries in catalogue order (built-in by order, own by name)
-//   create(app, ui, entry, form)  a new, unnamed drawing from a form in the units chosen
+//   create(app, ui, entry, form)  a new, unnamed drawing from a form in the units chosen; (JD28)
+//                               the template Organigramm-Assistent opens the organization chart
+//                               assistant on it (VL-30)
 //   create_from(app, ui, doc, dir)  ... from a template document (an own .vstx, Backstage ›
 //                               Öffnen, the command line: DF-05, VL-03)
 //   own_dir(app, ui)            the folder of the own templates: the option Speicherort für
@@ -353,10 +355,18 @@ pub(crate) fn create(app: &mut Diagrammer, ui: &mut Ui, k: usize, f: usize) -> b
         ui.repass();
         return false;
     };
+    // (JD28, VL-30) the template Organigramm-Assistent: the assistant on the new drawing
+    let wizard = matches!(form.source, Source::Builtin(i) if BUILTIN.get(i).is_some_and(|b| b.template == WIZARD_TEMPLATE));
     app.template = None;
     create_from(app, ui, doc, dir.as_deref());
+    if wizard {
+        crate::orgchart_wizard::open(app, ui);
+    }
     true
 }
+
+/// (JD28) the universal name of the template that opens the organization chart assistant
+const WIZARD_TEMPLATE: &str = "Organization Chart Wizard";
 
 /// a new, unnamed drawing from a template document (DF-05); `dir` is the template's folder, where
 /// stencils it names by a bare file name are looked for too

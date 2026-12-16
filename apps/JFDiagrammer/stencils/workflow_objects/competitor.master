@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Wettbewerber (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (competitor.svg)
+master: Competitor
+name.de: Wettbewerber
+name.en: Competitor
+name.es: Competidor
+name.it: Concorrente
+name.fr: Concurrent
+prompt.de: Ein Mitbewerber, der um dieselben Kunden wirbt.
+prompt.en: A rival competing for the same customers.
+prompt.es: Un rival que compite por los mismos clientes.
+prompt.it: Un rivale che compete per gli stessi clienti.
+prompt.fr: Un rival qui cherche à gagner les mêmes clients.
+keywords.de: Wettbewerber, Mitbewerber, Konkurrent, Rivale, Markt
+keywords.en: competitor, rival, competition, market
+keywords.es: competidor, rival, competencia, mercado
+keywords.it: concorrente, rivale, concorrenza, mercato
+keywords.fr: concurrent, rival, concurrence, marché
+text.de: Wettbewerber
+text.en: Competitor
+text.es: Competidor
+text.it: Concorrente
+text.fr: Concurrent
+line_style: Connector
+svg: competitor.svg
+include: ../workflow_common/icon.inc

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Namen, 16 px</title>
+  <path class="body" fill="#DCDEE1" d="M1.5 4.5H10.5L13.5 8L10.5 11.5H1.5Z" stroke="#1D2228"/>
+  <path class="tint" stroke="#1F5FA8" d="M4 10L6 6L8 10M5 8.5H7"/>
+</svg>

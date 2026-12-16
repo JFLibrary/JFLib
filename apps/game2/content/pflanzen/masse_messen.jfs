@@ -1,0 +1,30 @@
+// Die Maße der gebauten Bäume (Spiel 2, Runde nach Welle 4): je Art der Scheitel und der weiteste Punkt der Krone waagrecht
+// vom Fuß, im Mittel und höchstens über die Samen 1 bis n; daraus m_hoehe und m_krone in arten.jfs (pflanzen.masse).
+//   modeltool masse_messen.jfs --no-images --force --param n=16
+let arten = import("arten.jfs")
+let baum = import("baum.jfs")
+arten.materialien()
+for art in arten.NAMEN {
+  let hs = 0.0
+  let rs = 0.0
+  let hmax = 0.0
+  let rmax = 0.0
+  let n = int(params.get("n", 10))
+  for s in 1..(n + 1) {
+    let lo = vec(1e9, 1e9, 1e9)
+    let hi = vec(-1e9, -1e9, -1e9)
+    for t in baum.bauen(art, s) {
+      let b = t.m.bounds()
+      lo = vec(math.min(lo.x, b.min.x), math.min(lo.y, b.min.y), math.min(lo.z, b.min.z))
+      hi = vec(math.max(hi.x, b.max.x), math.max(hi.y, b.max.y), math.max(hi.z, b.max.z))
+    }
+    let r = math.max(math.max(-lo.x, hi.x), math.max(-lo.z, hi.z))
+    hs += hi.y
+    rs += r
+    hmax = math.max(hmax, hi.y)
+    rmax = math.max(rmax, r)
+  }
+  print("${art}: hoehe ${hs / n} (max ${hmax}), krone_r ${rs / n} (max ${rmax})")
+}
+// (ein Modell braucht einen Teil)
+model.add(geom.box(1, 1, 1), "gras", "messen")

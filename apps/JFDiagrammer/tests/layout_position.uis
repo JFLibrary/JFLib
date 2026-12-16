@@ -102,7 +102,9 @@ expect listitem:"Links" rect 550 399 101 50
 expect listitem:"Rechts" rect 752 424 100 25
 key ctrl+z
 click 1100,700
-# a page larger than its paper (A3 on A4): the shape across the break moves right off it
+# a page larger than its paper (A3 on A4): the shape across the break moves right off it; (JD22
+# view) the grid runs through the page's bottom left corner (XGridOrigin), so the 297 mm high page
+# puts the drawn shape 5 px higher than a grid from the top did
 click tab:"Entwurf"
 cmd 6150
 cmd 5121
@@ -110,15 +112,15 @@ cmd 4404
 drag 870,600 950,640
 cmd 4400
 click 1100,650
-expect listitem:"Sheet.11" rect 862 607 89 35
+expect listitem:"Sheet.11" rect 862 602 89 35
 click tab:"Start"
 click button:"Positionieren"
 expect menuitem:"Von Seitenumbrüchen verschieben" enabled
 click menuitem:"Von Seitenumbrüchen verschieben"
-expect listitem:"Sheet.11" rect 911 607 89 35
+expect listitem:"Sheet.11" rect 911 602 89 35
 shot build/JFDiagrammer-layout-breaks.png
 key ctrl+z
-expect listitem:"Sheet.11" rect 862 607 89 35
+expect listitem:"Sheet.11" rect 862 602 89 35
 # Seitenumbrüche vermeiden is a toggle
 cmd 7253
 click button:"Positionieren"

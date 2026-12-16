@@ -1331,6 +1331,62 @@ Das Shape lässt sich nicht ändern.	The shape cannot be changed.	No se puede ca
 „{}“ kann die ausgewählten Shapes nicht ersetzen.	“{}” cannot replace the selected shapes.	«{}» no puede reemplazar las formas seleccionadas.	«{}» non può sostituire le forme selezionate.	« {} » ne peut pas remplacer les formes sélectionnées.
 Segment verschieben	Move Segment	Mover el segmento	Sposta il segmento	Déplacer le segment
 Organigramm|Routing	Organization Chart	Organigrama	Organigramma	Organigramme hiérarchique
+Organigramm|Register	Org Chart	Organigrama	Organigramma	Organigramme
+Organigramm-Tools	Org Chart Tools	Herramientas de organigrama	Strumenti organigramma	Outils d'organigramme
+Layout|Organigramm	Layout	Diseño	Layout	Disposition
+Horizontal, zentriert	Horizontal, centered	Horizontal, centrado	Orizzontale, centrato	Horizontal, centré
+Horizontal, linksbündig	Horizontal, left-aligned	Horizontal, alineado a la izquierda	Orizzontale, allineato a sinistra	Horizontal, aligné à gauche
+Horizontal, rechtsbündig	Horizontal, right-aligned	Horizontal, alineado a la derecha	Orizzontale, allineato a destra	Horizontal, aligné à droite
+Vertikal, rechts	Vertical, right	Vertical, a la derecha	Verticale, a destra	Vertical, à droite
+Vertikal, links	Vertical, left	Vertical, a la izquierda	Verticale, a sinistra	Vertical, à gauche
+Vertikal, beidseitig	Vertical, both sides	Vertical, a ambos lados	Verticale, su entrambi i lati	Vertical, des deux côtés
+Neu layouten	Re-Layout	Volver a diseñar	Ridisponi	Redisposer
+Optimal an Seite anpassen	Best Fit to Page	Ajuste óptimo a la página	Adatta in modo ottimale alla pagina	Ajustement optimal à la page
+Abstand vergrößern	Increase Spacing	Aumentar espaciado	Aumenta spaziatura	Augmenter l'espacement
+Abstand verkleinern	Decrease Spacing	Reducir espaciado	Riduci spaziatura	Réduire l'espacement
+Nach links/oben verschieben	Move Left/Up	Mover a la izquierda/arriba	Sposta a sinistra/in alto	Déplacer à gauche/vers le haut
+Nach rechts/unten verschieben	Move Right/Down	Mover a la derecha/abajo	Sposta a destra/in basso	Déplacer à droite/vers le bas
+Untergeordnete ein-/ausblenden	Show/Hide Subordinates	Mostrar u ocultar subordinados	Mostra/nascondi subordinati	Afficher/masquer les subordonnés
+Untergeordnete anordnen	Arrange Subordinates	Organizar subordinados	Disponi subordinati	Disposer les subordonnés
+Karte mit Leiste	Card with Bar	Tarjeta con barra	Scheda con barra	Carte avec barre
+Karte mit Band	Card with Band	Tarjeta con banda	Scheda con fascia	Carte avec bandeau
+Positionstyp ändern	Change Position Type	Cambiar tipo de puesto	Cambia tipo di posizione	Modifier le type de poste
+Positionstyp	Position type	Tipo de puesto	Tipo di posizione	Type de poste
+Führung	Executive	Dirección	Direzione	Direction
+Leitung	Manager	Responsable	Responsabile	Responsable
+Position|Organigramm	Position	Puesto	Posizione	Poste
+Assistenz	Assistant	Asistente	Assistente	Assistant
+Beratung	Consultant	Consultor	Consulente	Consultant
+Freie Stelle	Vacancy	Vacante	Posto vacante	Poste vacant
+Mitarbeitende	Staff	Personal	Personale	Personnel
+Höhe vergrößern	Increase Height	Aumentar alto	Aumenta altezza	Augmenter la hauteur
+Höhe verkleinern	Decrease Height	Reducir alto	Riduci altezza	Réduire la hauteur
+Breite vergrößern	Increase Width	Aumentar ancho	Aumenta larghezza	Augmenter la largeur
+Breite verkleinern	Decrease Width	Reducir ancho	Riduci larghezza	Réduire la largeur
+Mehrere Bilder	Multiple Pictures	Varias imágenes	Più immagini	Plusieurs images
+Bilder in {} von {} Karten eingefügt	Pictures inserted into {} of {} cards	Imágenes insertadas en {} de {} tarjetas	Immagini inserite in {} di {} schede	Images insérées dans {} cartes sur {}
+In „{}“ ist kein Bild, das wie eine Karte heißt.	There is no picture in “{}” named like a card.	En «{}» no hay ninguna imagen con el nombre de una tarjeta.	In «{}» non c'è nessuna immagine con il nome di una scheda.	Dans « {} », aucune image ne porte le nom d'une carte.
+Die Bilder lassen sich nicht einfügen.	The pictures cannot be inserted.	No se pueden insertar las imágenes.	Impossibile inserire le immagini.	Impossible d'insérer les images.
+Bild	Picture	Imagen	Immagine	Image
+Bild löschen	Delete Picture	Eliminar imagen	Elimina immagine	Supprimer l'image
+Bild ein-/ausblenden	Show/Hide Picture	Mostrar u ocultar imagen	Mostra/nascondi immagine	Afficher/masquer l'image
+Organisationsdaten	Organization Data	Datos de la organización	Dati dell'organizzazione	Données de l'organisation
+Exportieren|Organigramm	Export	Exportar	Esporta	Exporter
+Vergleichen	Compare	Comparar	Confronta	Comparer
+Synchronisieren	Synchronize	Sincronizar	Sincronizza	Synchroniser
+Das Organigramm lässt sich nicht ändern.	The organization chart cannot be changed.	No se puede cambiar el organigrama.	Impossibile modificare l'organigramma.	Impossible de modifier l'organigramme.
+Der Positionstyp lässt sich nicht ändern.	The position type cannot be changed.	No se puede cambiar el tipo de puesto.	Impossibile cambiare il tipo di posizione.	Impossible de modifier le type de poste.
+Für „{}“ gibt es kein Master-Shape.	There is no master shape for “{}”.	No hay ninguna forma maestra para «{}».	Non esiste una forma master per «{}».	Il n'existe aucune forme maître pour « {} ».
+Positionstyp geändert in „{}“	Position type changed to “{}”	Tipo de puesto cambiado a «{}»	Tipo di posizione cambiato in «{}»	Type de poste changé en « {} »
+Mehrere Shapes	Multiple Shapes	Varias formas	Più forme	Plusieurs formes
+Die Shapes werden „{}“ unterstellt.	The shapes will report to “{}”.	Las formas dependerán de «{}».	Le forme dipenderanno da «{}».	Les formes seront rattachées à « {} ».
+Die Shapes werden einer neuen Leitung unterstellt.	The shapes will report to a new manager.	Las formas dependerán de un nuevo responsable.	Le forme dipenderanno da un nuovo responsabile.	Les formes seront rattachées à un nouveau responsable.
+Die Shapes lassen sich nicht ablegen.	The shapes cannot be dropped.	No se pueden colocar las formas.	Impossibile rilasciare le forme.	Impossible de déposer les formes.
+png;jpg;jpeg;gif=Bilder	png;jpg;jpeg;gif=Pictures	png;jpg;jpeg;gif=Imágenes	png;jpg;jpeg;gif=Immagini	png;jpg;jpeg;gif=Images
+Das Bild hat kein bekanntes Format (PNG, JPEG, GIF).	The picture is in no known format (PNG, JPEG, GIF).	La imagen no tiene un formato conocido (PNG, JPEG, GIF).	L'immagine non ha un formato noto (PNG, JPEG, GIF).	L'image n'a pas de format connu (PNG, JPEG, GIF).
+Bild in „{}“ eingefügt	Picture inserted into “{}”	Imagen insertada en «{}»	Immagine inserita in «{}»	Image insérée dans « {} »
+Organisationsdaten exportiert	Organization data exported	Datos de la organización exportados	Dati dell'organizzazione esportati	Données de l'organisation exportées
+Die Organisationsdaten lassen sich nicht exportieren.	The organization data cannot be exported.	No se pueden exportar los datos de la organización.	Impossibile esportare i dati dell'organizzazione.	Impossible d'exporter les données de l'organisation.
 Baum|Routing	Tree	Árbol	Albero	Arborescence
 Einfach|Routing	Simple	Simple	Semplice	Simple
 Einfach waagerecht-senkrecht	Simple Horizontal-Vertical	Simple horizontal-vertical	Semplice orizzontale-verticale	Simple horizontal-vertical
@@ -1636,150 +1692,372 @@ xlsx=Excel-Arbeitsmappe	xlsx=Excel workbook	xlsx=Libro de Excel	xlsx=Cartella di
 „{}“ wurde aus der Zeichnung entfernt.	“{}” was removed from the drawing.	«{}» se quitó del dibujo.	«{}» è stato rimosso dal disegno.	« {} » a été supprimé du dessin.
 Teilergebnisse je Spalte	Subtotals per column	Subtotales por columna	Subtotali per colonna	Sous-totaux par colonne
 Eine Formatvorlage hat diesen Namen; Visio würde die Seite umbenennen.	A style has this name; Visio would rename the page.	Un estilo tiene este nombre; Visio cambiaría el nombre de la página.	Uno stile ha questo nome; Visio rinominerebbe la pagina.	Un style porte ce nom ; Visio renommerait la page.
-# (S6) the script object model: its description (script_api.rs), the host's messages (script_host.rs), a drawing's scripts (script_store.rs)
-Ein Shape ist dazugekommen; der Handler bekommt es.	A shape was added; the handler gets it.	Se agregó una forma; el controlador la recibe.	È stata aggiunta una forma; il gestore la riceve.	Une forme a été ajoutée ; le gestionnaire la reçoit.
-Ein Shape wurde gelöscht; der Handler bekommt seine ID, seinen Namen und die Seite.	A shape was deleted; the handler gets its ID, its name and the page.	Se eliminó una forma; el controlador recibe su ID, su nombre y la página.	È stata eliminata una forma; il gestore riceve il suo ID, il suo nome e la pagina.	Une forme a été supprimée ; le gestionnaire reçoit son ID, son nom et la page.
-Der universelle Name (gleich in jeder Sprache).	The universal name (the same in every language).	El nombre universal (igual en todos los idiomas).	Il nome universale (uguale in ogni lingua).	Le nom universel (le même dans toutes les langues).
-Die offene Zeichnung von JFDiagrammer: Seiten, Shapes und ihre Zellen. Längen in Millimetern, Winkel in Grad gegen den Uhrzeigersinn, y nach oben vom linken unteren Rand der Seite.	JFDiagrammer's open drawing: pages, shapes and their cells. Lengths in millimetres, angles in degrees counter-clockwise, y upwards from the bottom left corner of the page.	El dibujo abierto de JFDiagrammer: páginas, formas y sus celdas. Longitudes en milímetros, ángulos en grados en sentido antihorario, y hacia arriba desde la esquina inferior izquierda de la página.	Il disegno aperto di JFDiagrammer: pagine, forme e le loro celle. Lunghezze in millimetri, angoli in gradi in senso antiorario, y verso l'alto dall'angolo inferiore sinistro della pagina.	Le dessin ouvert de JFDiagrammer : pages, formes et leurs cellules. Longueurs en millimètres, angles en degrés dans le sens antihoraire, y vers le haut depuis le coin inférieur gauche de la page.
-Die offene Zeichnung.	The open drawing.	El dibujo abierto.	Il disegno aperto.	Le dessin ouvert.
-Die geöffneten Schablonen des Shapes-Bereichs.	The stencils open in the Shapes pane.	Las colecciones de formas abiertas en el panel Formas.	Le raccolte di forme aperte nel riquadro Forme.	Les bibliothèques de formes ouvertes dans le volet Formes.
-Die geöffnete Schablone dieses Namens.	The open stencil of this name.	La colección de formas abierta con este nombre.	La raccolta di forme aperta con questo nome.	La bibliothèque de formes ouverte portant ce nom.
-Eine Zeichnung.	A drawing.	Un dibujo.	Un disegno.	Un dessin.
-Der Name der Zeichnung ohne Ordner und Endung.	The drawing's name without folder and extension.	El nombre del dibujo sin carpeta ni extensión.	Il nome del disegno senza cartella ed estensione.	Le nom du dessin sans dossier ni extension.
-Die Datei der Zeichnung; nil bei einer neuen.	The drawing's file; nil for a new one.	El archivo del dibujo; nil si es nuevo.	Il file del disegno; nil per uno nuovo.	Le fichier du dessin ; nil pour un nouveau dessin.
-Alle Seiten in ihrer Reihenfolge, Hintergrundseiten eingeschlossen.	Every page in order, background pages included.	Todas las páginas en su orden, incluidas las páginas de fondo.	Tutte le pagine nel loro ordine, comprese le pagine di sfondo.	Toutes les pages dans leur ordre, pages d'arrière-plan comprises.
-Die Seite, die die Zeichenfläche zeigt.	The page the drawing canvas shows.	La página que muestra el lienzo de dibujo.	La pagina mostrata nell'area di disegno.	La page que montre la zone de dessin.
-Die markierten Shapes der aktiven Seite; eine Zuweisung markiert andere.	The selected shapes of the active page; assigning selects others.	Las formas seleccionadas de la página activa; una asignación selecciona otras.	Le forme selezionate della pagina attiva; un'assegnazione ne seleziona altre.	Les formes sélectionnées de la page active ; une affectation en sélectionne d'autres.
-Die Master-Shapes der Zeichnung.	The drawing's master shapes.	Las formas maestras del dibujo.	Le forme master del disegno.	Les formes maîtres du dessin.
-Die Seite dieses Namens (angezeigt oder universell).	The page of this name (shown or universal).	La página con este nombre (visible o universal).	La pagina con questo nome (visualizzato o universale).	La page portant ce nom (affiché ou universel).
-Eine Zelle des Formelblatts des Dokuments.	A cell of the document's formula sheet.	Una celda de la hoja de fórmulas del documento.	Una cella del foglio formule del documento.	Une cellule de la feuille de formules du document.
-Die Markierung hat sich geändert; der Handler bekommt die Seite.	The selection changed; the handler gets the page.	La selección cambió; el controlador recibe la página.	La selezione è cambiata; il gestore riceve la pagina.	La sélection a changé ; le gestionnaire reçoit la page.
-Eine Zelle hat sich geändert; der Handler bekommt den Besitzer der Zelle und ihren Namen.	A cell changed; the handler gets the cell's owner and its name.	Una celda cambió; el controlador recibe el propietario de la celda y su nombre.	Una cella è cambiata; il gestore riceve il proprietario della cella e il suo nome.	Une cellule a changé ; le gestionnaire reçoit le propriétaire de la cellule et son nom.
-Die Zeichenfläche zeigt eine andere Seite; der Handler bekommt sie und die vorige.	The drawing canvas shows another page; the handler gets it and the previous one.	El lienzo de dibujo muestra otra página; el controlador recibe esa y la anterior.	L'area di disegno mostra un'altra pagina; il gestore riceve quella e la precedente.	La zone de dessin montre une autre page ; le gestionnaire reçoit celle-ci et la précédente.
-Die Zeichnung wurde gespeichert; der Handler bekommt die Datei.	The drawing was saved; the handler gets the file.	Se guardó el dibujo; el controlador recibe el archivo.	Il disegno è stato salvato; il gestore riceve il file.	Le dessin a été enregistré ; le gestionnaire reçoit le fichier.
-Eine Seite der Zeichnung.	A page of the drawing.	Una página del dibujo.	Una pagina del disegno.	Une page du dessin.
-Die ID der Seite in der Datei.	The page's ID in the file.	El ID de la página en el archivo.	L'ID della pagina nel file.	L'ID de la page dans le fichier.
-Der angezeigte Name.	The shown name.	El nombre visible.	Il nome visualizzato.	Le nom affiché.
-Ob es eine Hintergrundseite ist.	Whether it is a background page.	Si es una página de fondo.	Se è una pagina di sfondo.	S'il s'agit d'une page d'arrière-plan.
-Die Shapes der obersten Ebene, das unterste zuerst.	The top-level shapes, the bottom one first.	Las formas del nivel superior, la de más abajo primero.	Le forme del livello superiore, quella più in basso per prima.	Les formes du premier niveau, celle du dessous en premier.
-Eine Zelle des Formelblatts der Seite (PageWidth, DrawingScale …).	A cell of the page's formula sheet (PageWidth, DrawingScale …).	Una celda de la hoja de fórmulas de la página (PageWidth, DrawingScale …).	Una cella del foglio formule della pagina (PageWidth, DrawingScale …).	Une cellule de la feuille de formules de la page (PageWidth, DrawingScale …).
-Das Shape dieser ID, auch in Gruppen.	The shape of this ID, also inside groups.	La forma con este ID, también dentro de grupos.	La forma con questo ID, anche nei gruppi.	La forme portant cet ID, aussi dans les groupes.
-Das erste Shape dieses Namens (angezeigt oder universell), auch in Gruppen.	The first shape of this name (shown or universal), also inside groups.	La primera forma con este nombre (visible o universal), también dentro de grupos.	La prima forma con questo nome (visualizzato o universale), anche nei gruppi.	La première forme portant ce nom (affiché ou universel), aussi dans les groupes.
-Ein neues Rechteck; x und y sind seine Mitte.	A new rectangle; x and y are its centre.	Un rectángulo nuevo; x e y son su centro.	Un nuovo rettangolo; x e y sono il suo centro.	Un nouveau rectangle ; x et y sont son centre.
-Eine neue Ellipse; x und y sind ihre Mitte.	A new ellipse; x and y are its centre.	Una elipse nueva; x e y son su centro.	Una nuova ellisse; x e y sono il suo centro.	Une nouvelle ellipse ; x et y sont son centre.
-Ein neues Textfeld; x und y sind seine Mitte, seine Höhe folgt dem Text.	A new text box; x and y are its centre, its height follows the text.	Un cuadro de texto nuevo; x e y son su centro, su altura sigue al texto.	Una nuova casella di testo; x e y sono il suo centro, l'altezza segue il testo.	Une nouvelle zone de texte ; x et y sont son centre, sa hauteur suit le texte.
-Eine neue Linie von x1, y1 nach x2, y2.	A new line from x1, y1 to x2, y2.	Una línea nueva de x1, y1 a x2, y2.	Una nuova linea da x1, y1 a x2, y2.	Une nouvelle ligne de x1, y1 à x2, y2.
-Ein Shape aus einem Master-Shape, mit seinem Drehpunkt bei x, y.	A shape from a master shape, with its rotation pin at x, y.	Una forma a partir de una forma maestra, con su centro de giro en x, y.	Una forma da una forma master, con il centro di rotazione in x, y.	Une forme à partir d'une forme maître, avec son centre de rotation en x, y.
-Ein Shape aus dem Master-Shape dieses Namens: zuerst aus denen der Zeichnung, dann aus den geöffneten Schablonen.	A shape from the master shape of this name: first the drawing's, then those of the open stencils.	Una forma a partir de la forma maestra con este nombre: primero las del dibujo, luego las de las colecciones de formas abiertas.	Una forma dalla forma master con questo nome: prima quelle del disegno, poi quelle delle raccolte di forme aperte.	Une forme à partir de la forme maître portant ce nom : d'abord celles du dessin, puis celles des bibliothèques de formes ouvertes.
-Eine Zelle der Seite oder eines ihrer Shapes hat sich geändert; der Handler bekommt den Besitzer und den Namen.	A cell of the page or of one of its shapes changed; the handler gets the owner and the name.	Cambió una celda de la página o de una de sus formas; el controlador recibe el propietario y el nombre.	È cambiata una cella della pagina o di una delle sue forme; il gestore riceve il proprietario e il nome.	Une cellule de la page ou de l'une de ses formes a changé ; le gestionnaire reçoit le propriétaire et le nom.
-Ein Shape auf einer Seite.	A shape on a page.	Una forma en una página.	Una forma su una pagina.	Une forme sur une page.
-Die ID des Shapes auf seiner Seite.	The shape's ID on its page.	El ID de la forma en su página.	L'ID della forma nella sua pagina.	L'ID de la forme sur sa page.
-Der Text ohne Felder; eine Zuweisung ersetzt ihn samt seiner Formatierung.	The text without fields; assigning replaces it and its formatting.	El texto sin campos; una asignación lo reemplaza junto con su formato.	Il testo senza campi; un'assegnazione lo sostituisce insieme alla formattazione.	Le texte sans champs ; une affectation le remplace avec sa mise en forme.
-Die Seite des Shapes.	The shape's page.	La página de la forma.	La pagina della forma.	La page de la forme.
-Die Gruppe, zu der es gehört.	The group it belongs to.	El grupo al que pertenece.	Il gruppo a cui appartiene.	Le groupe auquel elle appartient.
-Die Shapes der Gruppe.	The shapes of the group.	Las formas del grupo.	Le forme del gruppo.	Les formes du groupe.
-Das Master-Shape, von dem es stammt.	The master shape it comes from.	La forma maestra de la que procede.	La forma master da cui deriva.	La forme maître dont elle provient.
-Ob es ein 1-D-Shape ist (eine Linie, ein Verbinder).	Whether it is a 1-D shape (a line, a connector).	Si es una forma 1-D (una línea, un conector).	Se è una forma 1-D (una linea, un connettore).	S'il s'agit d'une forme 1-D (une ligne, un connecteur).
-Wo der Drehpunkt auf der Seite liegt: waagerecht, in mm.	Where the rotation pin is on the page: horizontally, in mm.	Dónde está el centro de giro en la página: en horizontal, en mm.	Dove si trova il centro di rotazione sulla pagina: in orizzontale, in mm.	Où se trouve le centre de rotation sur la page : horizontalement, en mm.
-Wo der Drehpunkt auf der Seite liegt: senkrecht nach oben, in mm.	Where the rotation pin is on the page: vertically upwards, in mm.	Dónde está el centro de giro en la página: en vertical hacia arriba, en mm.	Dove si trova il centro di rotazione sulla pagina: in verticale verso l'alto, in mm.	Où se trouve le centre de rotation sur la page : verticalement vers le haut, en mm.
-Die Breite in mm.	The width in mm.	El ancho en mm.	La larghezza in mm.	La largeur en mm.
-Die Höhe in mm.	The height in mm.	El alto en mm.	L'altezza in mm.	La hauteur en mm.
-Der Drehwinkel in Grad, gegen den Uhrzeigersinn.	The rotation angle in degrees, counter-clockwise.	El ángulo de giro en grados, en sentido antihorario.	L'angolo di rotazione in gradi, in senso antiorario.	L'angle de rotation en degrés, dans le sens antihoraire.
-Woran der Anfang eines 1-D-Shapes klebt.	What the begin point of a 1-D shape is glued to.	A qué está pegado el punto inicial de una forma 1-D.	A cosa è incollato il punto iniziale di una forma 1-D.	Ce à quoi le point de début d'une forme 1-D est collé.
-Woran das Ende eines 1-D-Shapes klebt.	What the end point of a 1-D shape is glued to.	A qué está pegado el punto final de una forma 1-D.	A cosa è incollato il punto finale di una forma 1-D.	Ce à quoi le point de fin d'une forme 1-D est collé.
-Die 1-D-Shapes, die an diesem Shape kleben.	The 1-D shapes glued to this shape.	Las formas 1-D pegadas a esta forma.	Le forme 1-D incollate a questa forma.	Les formes 1-D collées à cette forme.
-Eine Zelle des Formelblatts: PinX, FillForegnd, User.Name, Prop.Name …	A cell of the formula sheet: PinX, FillForegnd, User.Name, Prop.Name …	Una celda de la hoja de fórmulas: PinX, FillForegnd, User.Name, Prop.Name …	Una cella del foglio formule: PinX, FillForegnd, User.Name, Prop.Name …	Une cellule de la feuille de formules : PinX, FillForegnd, User.Name, Prop.Name …
-Löscht das Shape mit seinen Mitgliedern und Beschriftungen; Verbinder daran bleiben stehen.	Deletes the shape with its members and callouts; connectors glued to it stay.	Elimina la forma con sus miembros y llamadas; los conectores pegados a ella se quedan.	Elimina la forma con i suoi membri e richiami; i connettori incollati restano.	Supprime la forme avec ses membres et bulles d'annotation ; les connecteurs collés restent.
-Verbindet mit einem anderen Shape: ein dynamischer Verbinder, mit master einer aus diesem Master-Shape.	Connects to another shape: a dynamic connector, with master one from this master shape.	Conecta con otra forma: un conector dinámico, con master uno de esta forma maestra.	Collega a un'altra forma: un connettore dinamico, con master uno da questa forma master.	Relie à une autre forme : un connecteur dynamique, avec master un connecteur issu de cette forme maître.
-Klebt den Anfang ("begin") oder das Ende ("end") eines 1-D-Shapes an ein Shape, mit point an dessen Verbindungspunkt (ab 1); nil löst es.	Glues the begin ("begin") or the end ("end") of a 1-D shape to a shape, with point to its connection point (from 1); nil frees it.	Pega el inicio ("begin") o el final ("end") de una forma 1-D a una forma, con point a su punto de conexión (desde 1); nil lo suelta.	Incolla l'inizio ("begin") o la fine ("end") di una forma 1-D a una forma, con point al suo punto di connessione (da 1); nil lo stacca.	Colle le début ("begin") ou la fin ("end") d'une forme 1-D à une forme, avec point à son point de connexion (à partir de 1) ; nil le détache.
-Eine Zelle des Shapes hat sich geändert; der Handler bekommt das Shape und den Namen der Zelle.	A cell of the shape changed; the handler gets the shape and the cell's name.	Cambió una celda de la forma; el controlador recibe la forma y el nombre de la celda.	È cambiata una cella della forma; il gestore riceve la forma e il nome della cella.	Une cellule de la forme a changé ; le gestionnaire reçoit la forme et le nom de la cellule.
-Eine Zelle eines Formelblatts: Formel und Wert. == vergleicht Besitzer und Namen.	A cell of a formula sheet: formula and value. == compares owner and name.	Una celda de una hoja de fórmulas: fórmula y valor. == compara propietario y nombre.	Una cella di un foglio formule: formula e valore. == confronta proprietario e nome.	Une cellule d'une feuille de formules : formule et valeur. == compare propriétaire et nom.
-Der Name der Zelle.	The cell's name.	El nombre de la celda.	Il nome della cella.	Le nom de la cellule.
-Die Formel; nil, wenn der Wert eine Konstante ist. Eine Zuweisung geht durch die Formel-Engine (GUARD, Neuberechnung).	The formula; nil when the value is a constant. Assigning goes through the formula engine (GUARD, recalculation).	La fórmula; nil si el valor es una constante. Una asignación pasa por el motor de fórmulas (GUARD, recálculo).	La formula; nil se il valore è una costante. Un'assegnazione passa dal motore delle formule (GUARD, ricalcolo).	La formule ; nil si la valeur est une constante. Une affectation passe par le moteur de formules (GUARD, recalcul).
-Der Wert in der Einheit der Zelle; eine Zuweisung setzt eine Konstante in dieser Einheit.	The value in the cell's unit; assigning sets a constant in that unit.	El valor en la unidad de la celda; una asignación establece una constante en esa unidad.	Il valore nell'unità della cella; un'assegnazione imposta una costante in quell'unità.	La valeur dans l'unité de la cellule ; une affectation définit une constante dans cette unité.
-Die Einheit, in der die Zelle ihren Wert zeigt ("MM", "DEG" …; "" ohne Einheit).	The unit the cell shows its value in ("MM", "DEG" …; "" without a unit).	La unidad en la que la celda muestra su valor ("MM", "DEG" …; "" sin unidad).	L'unità in cui la cella mostra il suo valore ("MM", "DEG" …; "" senza unità).	L'unité dans laquelle la cellule affiche sa valeur ("MM", "DEG" … ; "" sans unité).
-Der gespeicherte Wert in internen Einheiten (Zoll, Bogenmaß, Tage).	The stored value in internal units (inches, radians, days).	El valor guardado en unidades internas (pulgadas, radianes, días).	Il valore salvato in unità interne (pollici, radianti, giorni).	La valeur enregistrée en unités internes (pouces, radians, jours).
-Woher die Formel kommt: "local", "master", "style", "default" oder "deleted".	Where the formula comes from: "local", "master", "style", "default" or "deleted".	De dónde viene la fórmula: "local", "master", "style", "default" o "deleted".	Da dove viene la formula: "local", "master", "style", "default" o "deleted".	D'où vient la formule : "local", "master", "style", "default" ou "deleted".
-Der Fehler der Zelle ("#REF!" …) oder nil.	The cell's error ("#REF!" …) or nil.	El error de la celda ("#REF!" …) o nil.	L'errore della cella ("#REF!" …) o nil.	L'erreur de la cellule ("#REF!" …) ou nil.
-Setzt einen Wert in einer Einheit: "mm", "cm", "m", "in", "pt", "deg", "rad" …	Sets a value in a unit: "mm", "cm", "m", "in", "pt", "deg", "rad" …	Establece un valor en una unidad: "mm", "cm", "m", "in", "pt", "deg", "rad" …	Imposta un valore in un'unità: "mm", "cm", "m", "in", "pt", "deg", "rad" …	Définit une valeur dans une unité : "mm", "cm", "m", "in", "pt", "deg", "rad" …
-Nimmt die eigene Formel weg; die Zelle erbt wieder vom Master-Shape oder der Formatvorlage.	Removes the cell's own formula; it inherits again from the master shape or the style.	Quita la fórmula propia; la celda vuelve a heredar de la forma maestra o del estilo.	Rimuove la formula propria; la cella eredita di nuovo dalla forma master o dallo stile.	Retire la formule propre ; la cellule hérite de nouveau de la forme maître ou du style.
-Ein Master-Shape einer Schablone oder der Zeichnung.	A master shape of a stencil or of the drawing.	Una forma maestra de una colección de formas o del dibujo.	Una forma master di una raccolta di forme o del disegno.	Une forme maître d'une bibliothèque de formes ou du dessin.
-Der angezeigte Name in der Sprache der Oberfläche.	The shown name in the language of the user interface.	El nombre visible en el idioma de la interfaz.	Il nome visualizzato nella lingua dell'interfaccia.	Le nom affiché dans la langue de l'interface.
-Die Schablone; nil für ein Master-Shape der Zeichnung.	The stencil; nil for a master shape of the drawing.	La colección de formas; nil para una forma maestra del dibujo.	La raccolta di forme; nil per una forma master del disegno.	La bibliothèque de formes ; nil pour une forme maître du dessin.
-Eine geöffnete Schablone.	An open stencil.	Una colección de formas abierta.	Una raccolta di forme aperta.	Une bibliothèque de formes ouverte.
-Der Name der Schablone.	The stencil's name.	El nombre de la colección de formas.	Il nome della raccolta di forme.	Le nom de la bibliothèque de formes.
-Ihre Master-Shapes.	Its master shapes.	Sus formas maestras.	Le sue forme master.	Ses formes maîtres.
-Das Master-Shape dieses Namens, in einer der fünf Sprachen oder universell.	The master shape of this name, in one of the five languages or universal.	La forma maestra con este nombre, en uno de los cinco idiomas o universal.	La forma master con questo nome, in una delle cinque lingue o universale.	La forme maître portant ce nom, dans l'une des cinq langues ou universel.
-Skript	Script	Script	Script	Script
-{} ist nur lesbar	{} is read-only	{} es de solo lectura	{} è di sola lettura	{} est en lecture seule
-die Formel ist mit GUARD geschützt	the formula is protected by GUARD	la fórmula está protegida con GUARD	la formula è protetta da GUARD	la formule est protégée par GUARD
-die Zeile gibt es nicht	the row does not exist	la fila no existe	la riga non esiste	la ligne n'existe pas
-das Shape gibt es nicht mehr	the shape no longer exists	la forma ya no existe	la forma non esiste più	la forme n'existe plus
-die Seite gibt es nicht mehr	the page no longer exists	la página ya no existe	la pagina non esiste più	la page n'existe plus
-die Zeichnung lehnt die Änderung ab ({})	the drawing refuses the change ({})	el dibujo rechaza el cambio ({})	il disegno rifiuta la modifica ({})	le dessin refuse la modification ({})
-kein Zellname: {}	not a cell name: {}	no es un nombre de celda: {}	non è un nome di cella: {}	pas un nom de cellule : {}
-die Formel lässt sich nicht lesen: {}	the formula cannot be read: {}	no se puede leer la fórmula: {}	impossibile leggere la formula: {}	la formule est illisible : {}
-unbekannte Zelle {}	unknown cell {}	celda desconocida {}	cella sconosciuta {}	cellule inconnue {}
-erwartet einen Text	expects a text	espera un texto	si aspetta un testo	attend un texte
-erwartet eine Zahl oder einen Text	expects a number or a text	espera un número o un texto	si aspetta un numero o un testo	attend un nombre ou un texte
-das Shape ist gesperrt ({})	the shape is locked ({})	la forma está bloqueada ({})	la forma è bloccata ({})	la forme est verrouillée ({})
-erwartet eine Zahl	expects a number	espera un número	si aspetta un numero	attend un nombre
-ein Name darf nicht leer sein	a name must not be empty	un nombre no puede estar vacío	un nome non può essere vuoto	un nom ne peut pas être vide
-Breite und Höhe müssen größer als 0 sein	width and height must be greater than 0	el ancho y el alto deben ser mayores que 0	larghezza e altezza devono essere maggiori di 0	la largeur et la hauteur doivent être supérieures à 0
-die Schablone ist nicht mehr geöffnet	the stencil is no longer open	la colección de formas ya no está abierta	la raccolta di forme non è più aperta	la bibliothèque de formes n'est plus ouverte
-ein Shape lässt sich nicht mit sich selbst verbinden	a shape cannot be connected to itself	una forma no se puede conectar consigo misma	una forma non può essere collegata a se stessa	une forme ne peut pas être reliée à elle-même
-beide Shapes müssen auf derselben Seite liegen	both shapes must be on the same page	ambas formas deben estar en la misma página	entrambe le forme devono trovarsi sulla stessa pagina	les deux formes doivent se trouver sur la même page
-nur ein 1-D-Shape hat Enden	only a 1-D shape has ends	solo una forma 1-D tiene extremos	solo una forma 1-D ha estremità	seule une forme 1-D a des extrémités
-das Shape hat keinen Verbindungspunkt {}	the shape has no connection point {}	la forma no tiene el punto de conexión {}	la forma non ha il punto di connessione {}	la forme n'a pas de point de connexion {}
-das Master-Shape gibt es nicht mehr	the master shape no longer exists	la forma maestra ya no existe	la forma master non esiste più	la forme maître n'existe plus
-erwartet eine Seite dieser Zeichnung	expects a page of this drawing	espera una página de este dibujo	si aspetta una pagina di questo disegno	attend une page de ce dessin
-erwartet ein Shape oder eine Liste von Shapes	expects a shape or a list of shapes	espera una forma o una lista de formas	si aspetta una forma o un elenco di forme	attend une forme ou une liste de formes
-nur Shapes der aktiven Seite lassen sich markieren	only shapes of the active page can be selected	solo se pueden seleccionar formas de la página activa	si possono selezionare solo forme della pagina attiva	seules les formes de la page active peuvent être sélectionnées
-erwartet eine ID oder einen Namen	expects an ID or a name	espera un ID o un nombre	si aspetta un ID o un nome	attend un ID ou un nom
-x, y, width und height sind Zahlen	x, y, width and height are numbers	x, y, width y height son números	x, y, width e height sono numeri	x, y, width et height sont des nombres
-x und y sind Zahlen	x and y are numbers	x e y son números	x e y sono numeri	x et y sont des nombres
-x1, y1, x2 und y2 sind Zahlen	x1, y1, x2 and y2 are numbers	x1, y1, x2 e y2 son números	x1, y1, x2 e y2 sono numeri	x1, y1, x2 et y2 sont des nombres
-kein Master-Shape dieses Namens: {}	no master shape of this name: {}	no hay ninguna forma maestra con este nombre: {}	nessuna forma master con questo nome: {}	aucune forme maître portant ce nom : {}
-erwartet ein Shape dieser Zeichnung	expects a shape of this drawing	espera una forma de este dibujo	si aspetta una forma di questo disegno	attend une forme de ce dessin
-erwartet ein Master-Shape	expects a master shape	espera una forma maestra	si aspetta una forma master	attend une forme maître
-erwartet "begin" oder "end"	expects "begin" or "end"	espera "begin" o "end"	si aspetta "begin" o "end"	attend "begin" ou "end"
-point ist eine ganze Zahl ab 1	point is a whole number from 1	point es un número entero desde 1	point è un numero intero da 1	point est un nombre entier à partir de 1
-erwartet eine Einheit	expects a unit	espera una unidad	si aspetta un'unità	attend une unité
-unbekannte Einheit {}	unknown unit {}	unidad desconocida {}	unità sconosciuta {}	unité inconnue {}
-gelöscht	deleted	eliminada	eliminata	supprimée
-Das Skript „{}“ hat keinen gültigen Namen.	The script “{}” has no valid name.	El script «{}» no tiene un nombre válido.	Lo script «{}» non ha un nome valido.	Le script « {} » n'a pas de nom valide.
-Das Skript „{}“ ist kein UTF-8-Text.	The script “{}” is not UTF-8 text.	El script «{}» no es texto UTF-8.	Lo script «{}» non è testo UTF-8.	Le script « {} » n'est pas du texte UTF-8.
-Das Skript „{}“ ist größer als 1 MiB.	The script “{}” is larger than 1 MiB.	El script «{}» ocupa más de 1 MiB.	Lo script «{}» è più grande di 1 MiB.	Le script « {} » dépasse 1 Mio.
-Mehr als 256 Skripte: „{}“ und die folgenden fehlen.	More than 256 scripts: “{}” and the ones after it are missing.	Más de 256 scripts: faltan «{}» y los siguientes.	Più di 256 script: mancano «{}» e i successivi.	Plus de 256 scripts : « {} » et les suivants manquent.
-Zwei Skripte heißen „{}“.	Two scripts are called “{}”.	Dos scripts se llaman «{}».	Due script si chiamano «{}».	Deux scripts s'appellent « {} ».
-Die Zeichnung lässt die Skripte nicht ändern ({}).	The drawing does not let its scripts be changed ({}).	El dibujo no permite cambiar los scripts ({}).	Il disegno non consente di modificare gli script ({}).	Le dessin ne permet pas de modifier les scripts ({}).
-# (S6 wave 2) jfscript-ide in the app: Entwicklertools › Skripte, the pane Skripte, a drawing's scripts (script_ui.rs, script_events.rs)
-Entwicklertools	Developer	Programador	Sviluppo	Développeur
-Skripte	Scripts	Scripts	Script	Scripts
-Ausführen|Skript	Run	Ejecutar	Esegui	Exécuter
-Stopp|Skript	Stop	Detener	Arresta	Arrêter
-Stopp	Stop	Detener	Arresta	Arrêter
-Konsole	Console	Consola	Console	Console
-Debugger	Debugger	Depurador	Debugger	Débogueur
-Objektkatalog	Object catalogue	Catálogo de objetos	Catalogo oggetti	Catalogue d'objets
-Neues Skript	New script	Nuevo script	Nuovo script	Nouveau script
-Skript umbenennen	Rename script	Cambiar nombre del script	Rinomina script	Renommer le script
-Skript löschen	Delete script	Eliminar script	Elimina script	Supprimer le script
-Skript speichern	Save script	Guardar script	Salva script	Enregistrer le script
-Skript bearbeiten	Edit script	Editar script	Modifica script	Modifier le script
-Skript hinzufügen	Add script	Agregar script	Aggiungi script	Ajouter un script
-Skript:	Script:	Script:	Script:	Script :
-skript	script	script	script	script
-Eigene Skripte	My scripts	Mis scripts	I miei script	Mes scripts
-Eigene Skripte: laufen mit Ausführen, mit den Rechten der App.	My scripts: they run with Run, with the app's rights.	Mis scripts: se ejecutan con Ejecutar, con los permisos de la aplicación.	I miei script: vengono eseguiti con Esegui, con i diritti dell'app.	Mes scripts : ils s'exécutent avec Exécuter, avec les droits de l'application.
-Das Skript im Editor: Ihre eigenen Skripte oder eines der Zeichnung	The script in the editor: your own scripts or one of the drawing's	El script del editor: sus propios scripts o uno del dibujo	Lo script nell'editor: i propri script o uno del disegno	Le script de l'éditeur : vos propres scripts ou l'un de ceux du dessin
-Die Skripte der Zeichnung neu laden und ausführen (F5 im Editor)	Reload and run the drawing's scripts (F5 in the editor)	Volver a cargar y ejecutar los scripts del dibujo (F5 en el editor)	Ricarica ed esegui gli script del disegno (F5 nell'editor)	Recharger et exécuter les scripts du dessin (F5 dans l'éditeur)
-Skripte der Zeichnung: {}	Drawing's scripts: {}	Scripts del dibujo: {}	Script del disegno: {}	Scripts du dessin : {}
-nicht geladen	not loaded	no cargados	non caricati	non chargés
-Die Skripte von „{}“ laufen.	The scripts of “{}” are running.	Los scripts de «{}» se están ejecutando.	Gli script di «{}» sono in esecuzione.	Les scripts de « {} » s'exécutent.
-{}: ein Skript der Zeichnung; läuft, wenn ihren Skripten vertraut wird, und mit Ausführen.	{}: a script of the drawing; it runs when its scripts are trusted, and with Run.	{}: un script del dibujo; se ejecuta cuando se confía en sus scripts y con Ejecutar.	{}: uno script del disegno; viene eseguito quando i suoi script sono attendibili e con Esegui.	{} : un script du dessin ; il s'exécute quand on fait confiance à ses scripts, et avec Exécuter.
-Neuer Name des Skripts	New name of the script	Nuevo nombre del script	Nuovo nome dello script	Nouveau nom du script
-Ein Skriptname hat 1 bis 128 Zeichen ohne Schrägstriche und Steuerzeichen.	A script name has 1 to 128 characters without slashes or control characters.	Un nombre de script tiene de 1 a 128 caracteres sin barras ni caracteres de control.	Un nome di script ha da 1 a 128 caratteri senza barre né caratteri di controllo.	Un nom de script comporte de 1 à 128 caractères sans barres obliques ni caractères de contrôle.
-Die Zeichnung hat schon ein Skript „{}“.	The drawing already has a script “{}”.	El dibujo ya tiene un script «{}».	Il disegno ha già uno script «{}».	Le dessin contient déjà un script « {} ».
-keine Zeichnung geöffnet	no drawing open	no hay ningún dibujo abierto	nessun disegno aperto	aucun dessin ouvert
-{} Ereignisse verworfen: Ereignis-Handler lösen einander mehr als {} Runden lang aus	{} events dropped: event handlers keep triggering each other for more than {} rounds	{} eventos descartados: los controladores de eventos se desencadenan entre sí durante más de {} rondas	{} eventi scartati: i gestori di eventi si attivano a vicenda per più di {} cicli	{} événements abandonnés : des gestionnaires d'événements se déclenchent mutuellement pendant plus de {} tours
+# (JD28) the organization chart assistant (orgchart_wizard.rs, orgchart_wizard_build.rs)
+Organigramm-Assistent	Organization Chart Assistant	Asistente de organigramas	Assistente organigramma	Assistant d'organigramme
+Quelle|Organigramm-Assistent	Source	Origen	Origine	Source
+Datei|Organigramm-Assistent	File	Archivo	File	Fichier
+Felder zuordnen	Map Fields	Asignar campos	Assegna campi	Associer les champs
+Bilder|Organigramm-Assistent	Pictures	Imágenes	Immagini	Images
+Seiten|Organigramm-Assistent	Pages	Páginas	Pagine	Pages
+Prüfen und fertigstellen	Check and Finish	Comprobar y finalizar	Verifica e completa	Vérifier et terminer
+Organigramm.csv	OrgChart.csv	Organigrama.csv	Organigramma.csv	Organigramme.csv
+Woher kommen die Daten des Organigramms?	Where does the organization chart's data come from?	¿De dónde proceden los datos del organigrama?	Da dove provengono i dati dell'organigramma?	D'où viennent les données de l'organigramme ?
+Aus einer vorhandenen Datei (Excel-Arbeitsmappe, CSV- oder Textdatei)	From an existing file (Excel workbook, CSV or text file)	De un archivo existente (libro de Excel, archivo CSV o de texto)	Da un file esistente (cartella di lavoro di Excel, file CSV o di testo)	À partir d'un fichier existant (classeur Excel, fichier CSV ou texte)
+Neue Tabelle anlegen	Create a new table	Crear una tabla nueva	Crea una nuova tabella	Créer un nouveau tableau
+Eine Zeile je Person: ihr Name, der Name (oder die ID) ihres Vorgesetzten und weitere Angaben wie Titel und Abteilung.	One row per person: their name, the name (or ID) of their superior and further details such as title and department.	Una fila por persona: su nombre, el nombre (o el ID) de su superior y otros datos como el cargo y el departamento.	Una riga per persona: il nome, il nome (o l'ID) del responsabile e altri dati come qualifica e reparto.	Une ligne par personne : son nom, le nom (ou l'ID) de son supérieur et d'autres informations comme la fonction et le service.
+Der Assistent legt eine Beispieltabelle (CSV) an. Füllen Sie sie aus und lesen Sie sie dann hier ein.	The assistant creates a sample table (CSV). Fill it in, then read it in here.	El asistente crea una tabla de ejemplo (CSV). Rellénela y luego impórtela aquí.	L'assistente crea una tabella di esempio (CSV). Compilarla e poi importarla qui.	L'assistant crée un tableau d'exemple (CSV). Remplissez-le, puis importez-le ici.
+Welche Datei enthält die Personen?	Which file contains the people?	¿Qué archivo contiene las personas?	Quale file contiene le persone?	Quel fichier contient les personnes ?
+Welche Spalte enthält was?	Which column contains what?	¿Qué contiene cada columna?	Cosa contiene ogni colonna?	Que contient chaque colonne ?
+ID|Organigramm	ID	ID	ID	ID
+Name|Organigramm	Name	Nombre	Nome	Nom
+Vorname|Organigramm	First Name	Nombre de pila	Nome proprio	Prénom
+Vorgesetzter|Organigramm	Reports To	Superior	Responsabile	Supérieur
+Titel|Organigramm	Title	Cargo	Qualifica	Fonction
+Abteilung|Organigramm	Department	Departamento	Reparto	Service
+Telefon|Organigramm	Telephone	Teléfono	Telefono	Téléphone
+E-Mail|Organigramm	Email	Correo electrónico	E-mail	Courriel
+Positionstyp|Organigramm	Position Type	Tipo de puesto	Tipo di posizione	Type de poste
+Foto|Organigramm	Photo	Foto	Foto	Photo
+* Pflichtfeld. Der Vorgesetzte ist sein Name oder, mit einer Spalte ID, seine ID; ein Vorname kommt vor den Namen.	* Required. The superior is given by name or, with an ID column, by ID; a first name is put before the name.	* Obligatorio. El superior se indica por su nombre o, con una columna ID, por su ID; el nombre de pila se coloca delante del nombre.	* Obbligatorio. Il responsabile è indicato dal nome o, con una colonna ID, dal suo ID; il nome proprio viene anteposto al nome.	* Obligatoire. Le supérieur est indiqué par son nom ou, avec une colonne ID, par son ID ; le prénom est placé devant le nom.
+Weitere Spalten als Shape-Daten	Further columns as shape data	Otras columnas como datos de forma	Altre colonne come dati forma	Autres colonnes comme données de forme
+Keine weiteren Spalten.	No further columns.	No hay más columnas.	Nessun'altra colonna.	Aucune autre colonne.
+Sollen die Karten Fotos zeigen?	Should the cards show photos?	¿Deben las tarjetas mostrar fotos?	Le schede devono mostrare foto?	Les cartes doivent-elles afficher des photos ?
+Fotos aus einem Ordner einfügen	Insert photos from a folder	Insertar fotos de una carpeta	Inserisci foto da una cartella	Insérer des photos d'un dossier
+Ordner|Organigramm-Assistent	Folder	Carpeta	Cartella	Dossier
+Das Foto einer Person ist die Datei, die die Spalte Foto nennt, sonst eine Datei mit ihrem Namen, z. B. „Anna Berger.jpg“ (JPEG, PNG oder GIF).	A person's photo is the file the Photo column names, else a file with their name, e.g. “Anna Berger.jpg” (JPEG, PNG or GIF).	La foto de una persona es el archivo que indica la columna Foto o, si no, un archivo con su nombre, p. ej., «Anna Berger.jpg» (JPEG, PNG o GIF).	La foto di una persona è il file indicato nella colonna Foto, altrimenti un file con il suo nome, ad es. «Anna Berger.jpg» (JPEG, PNG o GIF).	La photo d'une personne est le fichier indiqué dans la colonne Photo, sinon un fichier portant son nom, par ex. « Anna Berger.jpg » (JPEG, PNG ou GIF).
+Fotos gefunden: {} von {} Personen	Photos found: {} of {} people	Fotos encontradas: {} de {} personas	Foto trovate: {} di {} persone	Photos trouvées : {} sur {} personnes
+Wie soll das Organigramm auf die Seiten verteilt werden?	How should the organization chart be spread over the pages?	¿Cómo debe repartirse el organigrama entre las páginas?	Come distribuire l'organigramma sulle pagine?	Comment répartir l'organigramme sur les pages ?
+Alles auf einer Seite	Everything on one page	Todo en una página	Tutto su una pagina	Tout sur une page
+Je Leitung ab einer Hierarchiestufe eine eigene Seite	A page of its own for each manager from a hierarchy level on	Una página propia para cada responsable a partir de un nivel jerárquico	Una pagina propria per ogni responsabile a partire da un livello gerarchico	Une page à part pour chaque responsable à partir d'un niveau hiérarchique
+Stufe|Organigramm-Assistent	Level	Nivel	Livello gerarchico	Niveau
+Stufe 1 sind die direkt Unterstellten der obersten Person. Wer auf dieser Stufe Mitarbeiter hat, bekommt mit ihnen eine eigene Seite; dort steht oben eine Kopie seiner Karte, und beide Karten sind miteinander verlinkt.	Level 1 are the direct reports of the top person. Whoever on this level has staff gets a page of their own with them; a copy of their card stands at its top, and the two cards are linked.	El nivel 1 son los subordinados directos de la persona superior. Quien tenga personal a su cargo en este nivel obtiene con él una página propia; arriba aparece una copia de su tarjeta, y ambas tarjetas están vinculadas.	Il livello 1 sono i diretti subordinati della persona al vertice. Chi su questo livello ha collaboratori ottiene con loro una pagina propria; in alto compare una copia della sua scheda e le due schede sono collegate.	Le niveau 1 correspond aux subordonnés directs de la personne au sommet. Toute personne de ce niveau qui a des collaborateurs obtient avec eux une page à part ; une copie de sa carte figure en haut, et les deux cartes sont liées.
+Seiten: {}	Pages: {}	Páginas: {}	Pagine: {}	Pages : {}
+Personen: {}, Berichtslinien: {}, Seiten: {}	People: {}, reporting lines: {}, pages: {}	Personas: {}, líneas jerárquicas: {}, páginas: {}	Persone: {}, linee di riporto: {}, pagine: {}	Personnes : {}, liens hiérarchiques : {}, pages : {}
+Die Daten sind in Ordnung.	The data is fine.	Los datos son correctos.	I dati sono corretti.	Les données sont correctes.
+Korrigieren Sie die Fehler in der Tabelle und starten Sie den Assistenten erneut.	Fix the errors in the table and run the assistant again.	Corrija los errores de la tabla y vuelva a iniciar el asistente.	Correggere gli errori nella tabella e riavviare l'assistente.	Corrigez les erreurs du tableau et relancez l'assistant.
+Das Organigramm kommt auf die angezeigte Seite.	The organization chart goes onto the page shown.	El organigrama se colocará en la página mostrada.	L'organigramma verrà inserito nella pagina visualizzata.	L'organigramme sera placé sur la page affichée.
+Die angezeigte Seite ist nicht leer: das Organigramm kommt auf eine neue Seite.	The page shown is not empty: the organization chart goes onto a new page.	La página mostrada no está vacía: el organigrama se colocará en una página nueva.	La pagina visualizzata non è vuota: l'organigramma verrà inserito in una nuova pagina.	La page affichée n'est pas vide : l'organigramme sera placé sur une nouvelle page.
+Die Beispieltabelle „{}“ ist angelegt.	The sample table “{}” has been created.	Se ha creado la tabla de ejemplo «{}».	La tabella di esempio «{}» è stata creata.	Le tableau d'exemple « {} » a été créé.
+Tragen Sie Ihre Personen ein, eine Zeile je Person und beim Vorgesetzten dessen Namen. Speichern Sie die Datei und starten Sie dann den Organigramm-Assistenten erneut.	Enter your people, one row per person with the name of their superior. Save the file, then run the organization chart assistant again.	Introduzca sus personas, una fila por persona con el nombre de su superior. Guarde el archivo y vuelva a iniciar el asistente de organigramas.	Inserire le persone, una riga per persona con il nome del responsabile. Salvare il file e riavviare l'assistente organigramma.	Saisissez vos personnes, une ligne par personne avec le nom de son supérieur. Enregistrez le fichier, puis relancez l'assistant d'organigramme.
+Im Ordner anzeigen	Show in Folder	Mostrar en la carpeta	Mostra nella cartella	Afficher dans le dossier
+Mit der Beispieltabelle fortfahren	Continue with the sample table	Continuar con la tabla de ejemplo	Continua con la tabella di esempio	Continuer avec le tableau d'exemple
+Wählen Sie die Spalte mit den Namen.	Choose the column with the names.	Elija la columna con los nombres.	Scegliere la colonna con i nomi.	Choisissez la colonne contenant les noms.
+Wählen Sie einen Ordner mit Fotos aus.	Choose a folder with photos.	Elija una carpeta con fotos.	Scegliere una cartella con foto.	Choisissez un dossier contenant des photos.
+Die Tabelle hat nur eine Spalte: fehlen die Trennzeichen (Semikolon oder Komma)?	The table has only one column: are the delimiters (semicolon or comma) missing?	La tabla solo tiene una columna: ¿faltan los delimitadores (punto y coma o coma)?	La tabella ha una sola colonna: mancano i delimitatori (punto e virgola o virgola)?	Le tableau n'a qu'une colonne : manque-t-il les séparateurs (point-virgule ou virgule) ?
+Geschäftsführerin|Beispiel	Managing Director	Directora general	Amministratrice delegata	Directrice générale
+Assistenz der Geschäftsführung|Beispiel	Executive Assistant	Asistente de dirección	Assistente di direzione	Assistant de direction
+Leiter Vertrieb|Beispiel	Head of Sales	Jefe de ventas	Responsabile vendite	Responsable des ventes
+Vertrieb Innendienst|Beispiel	Inside Sales	Ventas internas	Vendite interne	Ventes sédentaires
+Leiter Entwicklung|Beispiel	Head of Development	Jefe de desarrollo	Responsabile sviluppo	Responsable du développement
+Softwareentwicklerin|Beispiel	Software Developer	Desarrolladora de software	Sviluppatrice software	Développeuse logicielle
+Geschäftsleitung|Beispiel	Management	Dirección	Direzione	Direction
+Vertrieb|Beispiel	Sales	Ventas	Vendite	Ventes
+Entwicklung|Beispiel	Development	Desarrollo	Sviluppo	Développement
+Die Tabelle enthält keine Personen.	The table contains no people.	La tabla no contiene personas.	La tabella non contiene persone.	Le tableau ne contient aucune personne.
+Zeile {}: die Zeile hat keinen Namen.	Row {}: the row has no name.	Fila {}: la fila no tiene nombre.	Riga {}: la riga non ha un nome.	Ligne {} : la ligne n'a pas de nom.
+Zeilen {}: die ID „{}“ steht mehrfach in der Tabelle.	Rows {}: the ID “{}” appears more than once in the table.	Filas {}: el ID «{}» aparece varias veces en la tabla.	Righe {}: l'ID «{}» compare più volte nella tabella.	Lignes {} : l'ID « {} » figure plusieurs fois dans le tableau.
+Zeilen {}: der Name „{}“ steht mehrfach in der Tabelle; als Vorgesetzter ist er nicht eindeutig.	Rows {}: the name “{}” appears more than once in the table; as a superior it is ambiguous.	Filas {}: el nombre «{}» aparece varias veces en la tabla; como superior es ambiguo.	Righe {}: il nome «{}» compare più volte nella tabella; come responsabile è ambiguo.	Lignes {} : le nom « {} » figure plusieurs fois dans le tableau ; comme supérieur, il est ambigu.
+Zeile {}: der Vorgesetzte „{}“ steht nicht in der Tabelle.	Row {}: the superior “{}” is not in the table.	Fila {}: el superior «{}» no está en la tabla.	Riga {}: il responsabile «{}» non è nella tabella.	Ligne {} : le supérieur « {} » ne figure pas dans le tableau.
+Zirkelbezug: {} (jede Person berichtet an die nächste).	Circular reference: {} (each person reports to the next).	Referencia circular: {} (cada persona depende de la siguiente).	Riferimento circolare: {} (ogni persona riporta alla successiva).	Référence circulaire : {} (chaque personne rend compte à la suivante).
+Hinweis: {} Personen haben keinen Vorgesetzten ({}); das Organigramm bekommt mehrere Bäume.	Note: {} people have no superior ({}); the organization chart gets several trees.	Nota: {} personas no tienen superior ({}); el organigrama tendrá varios árboles.	Nota: {} persone non hanno un responsabile ({}); l'organigramma avrà più alberi.	Remarque : {} personnes n'ont pas de supérieur ({}) ; l'organigramme aura plusieurs arbres.
+Dieser Ordner darf nicht gelesen werden: wählen Sie ihn über „Durchsuchen...“ aus.	This folder may not be read: select it with “Browse...”.	Esta carpeta no se puede leer: selecciónela con «Examinar...».	Questa cartella non può essere letta: selezionarla con “Sfoglia...”.	Ce dossier ne peut pas être lu : sélectionnez-le avec « Parcourir... ».
+Der Ordner ist nicht vorhanden.	The folder does not exist.	La carpeta no existe.	La cartella non esiste.	Le dossier n'existe pas.
+Organigramm|Seitenname	Org Chart	Organigrama	Organigramma	Organigramme
+Die Tabelle hat Fehler: so lässt sich das Organigramm nicht erstellen.	The table has errors: the organization chart cannot be created like this.	La tabla tiene errores: así no se puede crear el organigrama.	La tabella contiene errori: così non è possibile creare l'organigramma.	Le tableau contient des erreurs : impossible de créer l'organigramme ainsi.
+Die Schablone „Organigramm“ fehlt.	The stencil “Organization Chart” is missing.	Falta la colección de formas «Organigrama».	Manca la raccolta di forme «Organigramma».	La bibliothèque de formes « Organigramme » est manquante.
+Organigramm erstellen	Create Organization Chart	Crear organigrama	Crea organigramma	Créer l'organigramme
+Weiter auf Seite „{}“	Continued on page “{}”	Continúa en la página «{}»	Continua alla pagina «{}»	Suite à la page « {} »
+Zurück zu Seite „{}“	Back to page “{}”	Volver a la página «{}»	Torna alla pagina «{}»	Retour à la page « {} »
+Organigramm erstellt (Karten: {}, Berichtslinien: {}, Seiten: {})	Organization chart created (cards: {}, reporting lines: {}, pages: {})	Organigrama creado (tarjetas: {}, líneas jerárquicas: {}, páginas: {})	Organigramma creato (schede: {}, linee di riporto: {}, pagine: {})	Organigramme créé (cartes : {}, liens hiérarchiques : {}, pages : {})
+Das Organigramm lässt sich nicht erstellen: {}	The organization chart cannot be created: {}	No se puede crear el organigrama: {}	Impossibile creare l'organigramma: {}	Impossible de créer l'organigramme : {}
+Kommentarbereich	Comments Pane	Panel Comentarios	Riquadro Commenti	Volet Commentaires
+Tags anzeigen	Show Tags	Mostrar etiquetas	Mostra tag	Afficher les balises
+Unbekannter Autor	Unknown author	Autor desconocido	Autore sconosciuto	Auteur inconnu
+Gelöschtes Shape	Deleted shape	Forma eliminada	Forma eliminata	Forme supprimée
+Seite „{}“	Page “{}”	Página «{}»	Pagina «{}»	Page « {} »
+Neuer Kommentar zu {}	New comment on {}	Nuevo comentario en {}	Nuovo commento su {}	Nouveau commentaire sur {}
+Kommentar eingeben	Type a comment	Escriba un comentario	Digitare un commento	Tapez un commentaire
+Diese Zeichnung kann keine Kommentare aufnehmen.	This drawing cannot take comments.	Este dibujo no admite comentarios.	Questo disegno non può contenere commenti.	Ce dessin ne peut pas recevoir de commentaires.
+Wählen Sie ein Shape aus, und klicken Sie auf Neuer Kommentar.	Select a shape and click New Comment.	Seleccione una forma y haga clic en Nuevo comentario.	Selezionare una forma e fare clic su Nuovo commento.	Sélectionnez une forme, puis cliquez sur Nouveau commentaire.
+Keine Kommentare auf dieser Seite	No comments on this page	No hay comentarios en esta página	Nessun commento in questa pagina	Aucun commentaire sur cette page
+Erledigt	Done	Hecho	Completato	Terminé
+Antworten	Reply	Responder	Rispondi	Répondre
+Antworten|Senden	Reply	Responder	Rispondi	Répondre
+Kommentar bearbeiten	Edit Comment	Editar comentario	Modifica commento	Modifier le commentaire
+Kommentar löschen	Delete Comment	Eliminar comentario	Elimina commento	Supprimer le commentaire
+Als erledigt markieren	Mark as Done	Marcar como hecho	Segna come completato	Marquer comme terminé
+Wieder öffnen	Reopen	Volver a abrir	Riapri	Rouvrir
+{} Kommentare	{} comments	{} comentarios	{} commenti	{} commentaires
+Kommentarbereich ein- oder ausblenden	Show or hide the Comments pane	Mostrar u ocultar el panel Comentarios	Mostra o nascondi il riquadro Commenti	Afficher ou masquer le volet Commentaires
+Anmerkungen aus älteren Visio-Versionen	Annotations from older Visio versions	Anotaciones de versiones anteriores de Visio	Annotazioni di versioni precedenti di Visio	Annotations des versions antérieures de Visio
+Sie bleiben in der Zeichnung, wie sie sind, und lassen sich hier nicht ändern.	They stay in the drawing as they are and cannot be changed here.	Se conservan en el dibujo tal como están y no se pueden cambiar aquí.	Restano nel disegno così come sono e non si possono modificare qui.	Elles restent dans le dessin telles quelles et ne peuvent pas être modifiées ici.
+Barrierefreiheit	Accessibility	Accesibilidad	Accessibilità	Accessibilité
+Barrierefreiheit überprüfen	Check Accessibility	Comprobar accesibilidad	Verifica accessibilità	Vérifier l'accessibilité
+Alternativtext	Alt Text	Texto alternativo	Testo alternativo	Texte de remplacement
+Alternativtext bearbeiten...	Edit Alt Text...	Editar texto alternativo...	Modifica testo alternativo...	Modifier le texte de remplacement...
+Alternativtext hinzufügen...	Add Alt Text...	Agregar texto alternativo...	Aggiungi testo alternativo...	Ajouter un texte de remplacement...
+Zurück|Link	Back	Atrás	Indietro	Précédent
+Vorwärts|Link	Forward	Adelante	Avanti	Suivant
+Prüfergebnisse	Inspection results	Resultados de la inspección	Risultati della verifica	Résultats de l'inspection
+Fehlender Alternativtext	Missing alt text	Falta el texto alternativo	Testo alternativo mancante	Texte de remplacement manquant
+Schwer lesbarer Textkontrast	Hard-to-read text contrast	Contraste de texto difícil de leer	Contrasto del testo difficile da leggere	Contraste du texte difficile à lire
+Standardname der Seite	Default page name	Nombre de página predeterminado	Nome predefinito della pagina	Nom de page par défaut
+Doppelte Lesereihenfolge	Duplicate reading order	Orden de lectura duplicado	Ordine di lettura duplicato	Ordre de lecture en double
+Unvollständige Lesereihenfolge	Incomplete reading order	Orden de lectura incompleto	Ordine di lettura incompleto	Ordre de lecture incomplet
+Bildschirmleser lesen den Alternativtext vor. Ohne ihn erfährt niemand, was das Shape zeigt.	Screen readers read the alt text aloud. Without it, nobody learns what the shape shows.	Los lectores de pantalla leen el texto alternativo en voz alta. Sin él, nadie sabe qué muestra la forma.	Le utilità per la lettura dello schermo leggono il testo alternativo. Senza, nessuno sa cosa mostra la forma.	Les lecteurs d'écran lisent le texte de remplacement. Sans lui, personne ne sait ce que montre la forme.
+Der Text hebt sich mit {} : 1 zu wenig von seinem Hintergrund ab; nötig sind {} : 1.	At {} : 1 the text stands out too little from its background; {} : 1 is needed.	Con {} : 1 el texto destaca demasiado poco de su fondo; se necesita {} : 1.	Con {} : 1 il testo si distingue troppo poco dallo sfondo; serve {} : 1.	Avec {} : 1, le texte se détache trop peu de son arrière-plan ; il faut {} : 1.
+Bildschirmleser nennen Seiten beim Namen. Ein sprechender Name hilft, sich in der Zeichnung zurechtzufinden.	Screen readers announce pages by name. A meaningful name helps to find one's way in the drawing.	Los lectores de pantalla anuncian las páginas por su nombre. Un nombre descriptivo ayuda a orientarse en el dibujo.	Le utilità per la lettura dello schermo annunciano le pagine per nome. Un nome significativo aiuta a orientarsi nel disegno.	Les lecteurs d'écran annoncent les pages par leur nom. Un nom parlant aide à s'orienter dans le dessin.
+{} Shapes haben dieselbe Lesereihenfolge. Bildschirmleser lesen sie dann in beliebiger Folge vor.	{} shapes have the same reading order. Screen readers then read them in any order.	{} formas tienen el mismo orden de lectura. Los lectores de pantalla las leen entonces en cualquier orden.	{} forme hanno lo stesso ordine di lettura. Le utilità per la lettura dello schermo le leggono quindi in un ordine qualsiasi.	{} formes ont le même ordre de lecture. Les lecteurs d'écran les lisent alors dans un ordre quelconque.
+{} Shapes haben keine Lesereihenfolge, die übrigen schon. Wo sie gelesen werden, bleibt offen.	{} shapes have no reading order while the others have one. Where they are read is left open.	{} formas no tienen orden de lectura y las demás sí. No está claro dónde se leen.	{} forme non hanno un ordine di lettura, le altre sì. Non è chiaro dove vengano lette.	{} formes n'ont pas d'ordre de lecture, les autres si. On ne sait pas où elles sont lues.
+Textfarbe anpassen	Adjust text color	Ajustar el color del texto	Regola il colore del testo	Ajuster la couleur du texte
+Seite umbenennen...	Rename Page...	Cambiar nombre de página...	Rinomina pagina...	Renommer la page...
+Lesereihenfolge festlegen	Set reading order	Establecer orden de lectura	Imposta ordine di lettura	Définir l'ordre de lecture
+Keine Probleme gefunden	No issues found	No se encontraron problemas	Nessun problema trovato	Aucun problème trouvé
+Die Prüfung findet nichts, was Bildschirmlesern oder dem Lesen im Weg steht.	The check finds nothing that stands in the way of screen readers or of reading.	La comprobación no encuentra nada que dificulte la lectura o el uso de lectores de pantalla.	La verifica non trova nulla che ostacoli la lettura o le utilità per la lettura dello schermo.	La vérification ne trouve rien qui gêne la lecture ou les lecteurs d'écran.
+Tipps	Tips	Sugerencias	Suggerimenti	Conseils
+Warnungen	Warnings	Advertencias	Avvisi	Avertissements
+Zusätzliche Informationen	Additional information	Información adicional	Informazioni aggiuntive	Informations supplémentaires
+Warum korrigieren?	Why fix?	¿Por qué corregirlo?	Perché correggere?	Pourquoi corriger ?
+Barrierefreiheitsprüfung beim Arbeiten weiter ausführen	Keep the accessibility check running while working	Mantener la comprobación de accesibilidad activa al trabajar	Mantieni attiva la verifica accessibilità durante il lavoro	Laisser la vérification de l'accessibilité active pendant le travail
+Barrierefreiheit: Keine Probleme	Accessibility: No issues	Accesibilidad: sin problemas	Accessibilità: nessun problema	Accessibilité : aucun problème
+Barrierefreiheit: Untersuchen	Accessibility: Investigate	Accesibilidad: investigar	Accessibilità: da verificare	Accessibilité : à examiner
+Anzeige	Display	Mostrar	Visualizzazione	Affichage
+QuickInfo-Format	ScreenTip style	Estilo de información en pantalla	Stile descrizione comando	Style d'info-bulle
+Tastenkombinationen in QuickInfos anzeigen	Show shortcut keys in ScreenTips	Mostrar teclas de método abreviado en la información en pantalla	Mostra tasti di scelta rapida nelle descrizioni comandi	Afficher les raccourcis clavier dans les info-bulles
+Die Statusleiste zeigt, ob die Prüfung etwas findet.	The status bar shows whether the check finds anything.	La barra de estado muestra si la comprobación encuentra algo.	La barra di stato mostra se la verifica trova qualcosa.	La barre d'état indique si la vérification trouve quelque chose.
+Bildschirmleser lesen den Titel und die Beschreibung vor, wenn sie das Shape erreichen.	Screen readers read the title and the description aloud when they reach the shape.	Los lectores de pantalla leen el título y la descripción en voz alta al llegar a la forma.	Le utilità per la lettura dello schermo leggono il titolo e la descrizione quando raggiungono la forma.	Les lecteurs d'écran lisent le titre et la description lorsqu'ils atteignent la forme.
+Shape-QuickInfo	Shape ScreenTip	Información en pantalla de la forma	Descrizione comando della forma	Info-bulle de la forme
+Der Text erscheint, wenn der Mauszeiger auf dem Shape ruht.	The text appears when the mouse pointer rests on the shape.	El texto aparece cuando el puntero del mouse se detiene sobre la forma.	Il testo appare quando il puntatore del mouse si ferma sulla forma.	Le texte apparaît lorsque le pointeur de la souris s'arrête sur la forme.
+QuickInfo-Text	ScreenTip text	Texto de la información en pantalla	Testo descrizione comando	Texte de l'info-bulle
+Relativen Pfad für Hyperlink verwenden	Use relative path for hyperlink	Usar ruta de acceso relativa para el vínculo	Usa percorso relativo per il collegamento	Utiliser un chemin relatif pour le lien
+Der Link-Verlauf führt zu einer Zeichnung, die nicht mehr geöffnet ist.	The link history leads to a drawing that is no longer open.	El historial de vínculos lleva a un dibujo que ya no está abierto.	La cronologia dei collegamenti porta a un disegno che non è più aperto.	L'historique des liens mène à un dessin qui n'est plus ouvert.
+Sie wurde nie gespeichert.	It was never saved.	Nunca se guardó.	Non è mai stato salvato.	Il n'a jamais été enregistré.
+Beim Arbeiten weiter prüfen	Keep checking while working	Seguir comprobando al trabajar	Continua la verifica durante il lavoro	Continuer à vérifier pendant le travail
+Rechtschreibung	Spelling	Ortografía	Controllo ortografia	Orthographe
+Sprache für die Korrekturhilfen festlegen…	Set Proofing Language…	Establecer idioma de corrección…	Imposta lingua di correzione…	Définir la langue de vérification…
+Spracheinstellungen	Language Preferences	Preferencias de idioma	Preferenze lingua	Préférences linguistiques
+Dokumentprüfung	Proofing	Revisión	Strumenti di correzione	Vérification
+AutoKorrektur	AutoCorrect	Autocorrección	Correzione automatica	Correction automatique
+Bearbeitungssprache	Editing language	Idioma de edición	Lingua di modifica	Langue d'édition
+Für Texte ohne eigene Sprache: Rechtschreibung und AutoKorrektur.	For texts without a language of their own: spelling and AutoCorrect.	Para textos sin idioma propio: ortografía y autocorrección.	Per i testi senza una lingua propria: ortografia e correzione automatica.	Pour les textes sans langue propre : orthographe et correction automatique.
+Rechtschreibung während der Eingabe überprüfen	Check spelling as you type	Revisar ortografía mientras escribe	Controlla ortografia durante la digitazione	Vérifier l'orthographe en cours de frappe
+Wörter in GROSSBUCHSTABEN ignorieren	Ignore words in UPPERCASE	Omitir palabras en MAYÚSCULAS	Ignora parole in MAIUSCOLO	Ignorer les mots en MAJUSCULES
+Wörter mit Zahlen ignorieren	Ignore words that contain numbers	Omitir palabras que contienen números	Ignora parole contenenti numeri	Ignorer les mots qui contiennent des chiffres
+Internet- und Dateiadressen ignorieren	Ignore Internet and file addresses	Omitir archivos y direcciones de Internet	Ignora indirizzi Internet e di file	Ignorer les adresses Internet et de fichiers
+Wiederholte Wörter kennzeichnen	Flag repeated words	Marcar palabras repetidas	Segnala parole ripetute	Indicateur de mots répétés
+Während der Eingabe ersetzen	Replace text as you type	Reemplazar texto mientras escribe	Sostituisci il testo durante la digitazione	Correction en cours de frappe
+Jeden Satz mit einem Großbuchstaben beginnen	Capitalize first letter of sentences	Poner en mayúscula la primera letra de una oración	Prima lettera della frase maiuscola	Majuscule en début de phrase
+ZWei GRoßbuchstaben am WOrtanfang korrigieren	Correct TWo INitial CApitals	Corregir DOs MAyúsculas SEguidas	Correggi DUe INiziali MAiuscole	Corriger DEux MAjuscules EN début de mot
+Wochentage immer großschreiben	Capitalize names of days	Poner en mayúscula los nombres de días	Iniziale maiuscola nei nomi dei giorni	Majuscule aux jours de la semaine
+Deutsch (Deutschland)	German (Germany)	Alemán (Alemania)	Tedesco (Germania)	Allemand (Allemagne)
+Deutsch (Österreich)	German (Austria)	Alemán (Austria)	Tedesco (Austria)	Allemand (Autriche)
+Deutsch (Schweiz)	German (Switzerland)	Alemán (Suiza)	Tedesco (Svizzera)	Allemand (Suisse)
+Englisch (USA)	English (United States)	Inglés (Estados Unidos)	Inglese (Stati Uniti)	Anglais (États-Unis)
+Englisch (Großbritannien)	English (United Kingdom)	Inglés (Reino Unido)	Inglese (Regno Unito)	Anglais (Royaume-Uni)
+Englisch (Australien)	English (Australia)	Inglés (Australia)	Inglese (Australia)	Anglais (Australie)
+Englisch (Kanada)	English (Canada)	Inglés (Canadá)	Inglese (Canada)	Anglais (Canada)
+Spanisch (Spanien)	Spanish (Spain)	Español (España)	Spagnolo (Spagna)	Espagnol (Espagne)
+Spanisch (Mexiko)	Spanish (Mexico)	Español (México)	Spagnolo (Messico)	Espagnol (Mexique)
+Italienisch (Italien)	Italian (Italy)	Italiano (Italia)	Italiano (Italia)	Italien (Italie)
+Italienisch (Schweiz)	Italian (Switzerland)	Italiano (Suiza)	Italiano (Svizzera)	Italien (Suisse)
+Französisch (Frankreich)	French (France)	Francés (Francia)	Francese (Francia)	Français (France)
+Französisch (Belgien)	French (Belgium)	Francés (Bélgica)	Francese (Belgio)	Français (Belgique)
+Französisch (Kanada)	French (Canada)	Francés (Canadá)	Francese (Canada)	Français (Canada)
+Französisch (Schweiz)	French (Switzerland)	Francés (Suiza)	Francese (Svizzera)	Français (Suisse)
+Niederländisch (Niederlande)	Dutch (Netherlands)	Neerlandés (Países Bajos)	Olandese (Paesi Bassi)	Néerlandais (Pays-Bas)
+Polnisch (Polen)	Polish (Poland)	Polaco (Polonia)	Polacco (Polonia)	Polonais (Pologne)
+Testwörterbuch	Test dictionary	Diccionario de prueba	Dizionario di prova	Dictionnaire de test
+System	System	Sistema	Sistema	Système
+Benutzer	User	Usuario	Utente	Utilisateur
+App	App	Aplicación	App	Application
+keiner	none	ninguno	nessuno	aucun
+Bearbeitungssprache:	Editing language:	Idioma de edición:	Lingua di modifica:	Langue d'édition :
+Markierten Text markieren als:	Mark selected text as:	Marcar el texto seleccionado como:	Contrassegna il testo selezionato come:	Marquer le texte sélectionné comme :
+Die Rechtschreibung wird mit dem Wörterbuch dieser Sprache geprüft.	Spelling is checked with this language's dictionary.	La ortografía se revisa con el diccionario de este idioma.	L'ortografia viene controllata con il dizionario di questa lingua.	L'orthographe est vérifiée avec le dictionnaire de cette langue.
+Für diese Sprache ist keine Rechtschreibprüfung vorhanden.	There is no spelling checker for this language.	No hay corrector ortográfico para este idioma.	Non è disponibile alcun controllo ortografico per questa lingua.	Aucun vérificateur d'orthographe n'est disponible pour cette langue.
+Rechtschreibung nicht prüfen	Do not check spelling	No revisar la ortografía	Non controllare l'ortografia	Ne pas vérifier l'orthographe
+Sprache: {}	Language: {}	Idioma: {}	Lingua: {}	Langue : {}
+Rechtschreibung: {}	Spelling: {}	Ortografía: {}	Controllo ortografia: {}	Orthographe : {}
+Die Rechtschreibprüfung ist abgeschlossen.	The spelling check is complete.	La revisión ortográfica ha finalizado.	Il controllo ortografico è stato completato.	La vérification orthographique est terminée.
+Für diese Sprachen ist keine Rechtschreibprüfung vorhanden: {}	There is no spelling checker for these languages: {}	No hay corrector ortográfico para estos idiomas: {}	Non è disponibile alcun controllo ortografico per queste lingue: {}	Aucun vérificateur d'orthographe n'est disponible pour ces langues : {}
+Das Wörterbuch wird geladen …	Loading the dictionary…	Cargando el diccionario…	Caricamento del dizionario…	Chargement du dictionnaire…
+Nicht im Wörterbuch:	Not in Dictionary:	No se encontró:	Non nel dizionario:	Absent du dictionnaire :
+Wiederholtes Wort:	Repeated Word:	Palabra repetida:	Parola ripetuta:	Mot répété :
+Ändern in:	Change to:	Cambiar a:	Cambia in:	Remplacer par :
+Vorschläge:	Suggestions:	Sugerencias:	Suggerimenti:	Suggestions :
+(Keine Vorschläge)	(No suggestions)	(No hay sugerencias)	(Nessun suggerimento)	(Aucune suggestion)
+Wörterbuchsprache: {}	Dictionary language: {}	Idioma del diccionario: {}	Lingua del dizionario: {}	Langue du dictionnaire : {}
+Einmal ignorieren	Ignore Once	Omitir una vez	Ignora	Ignorer
+Alle ignorieren	Ignore All	Omitir todas	Ignora tutto	Ignorer tout
+Ändern|Rechtschreibung	Change	Cambiar	Cambia	Modifier
+Alle ändern	Change All	Cambiar todas	Cambia tutto	Remplacer tout
+Optionen…	Options…	Opciones…	Opzioni…	Options…
+Das Benutzerwörterbuch ließ sich nicht schreiben.	The custom dictionary could not be written.	No se pudo escribir el diccionario personalizado.	Impossibile scrivere il dizionario personalizzato.	Le dictionnaire personnel n'a pas pu être écrit.
+Das Wort lässt sich hier nicht ändern.	The word cannot be changed here.	La palabra no se puede cambiar aquí.	La parola non può essere modificata qui.	Le mot ne peut pas être modifié ici.
+AutoKorrektur-Optionen	AutoCorrect options	Opciones de Autocorrección	Opzioni correzione automatica	Options de correction automatique
+Ändern Sie, wie JFDiagrammer Text während der Eingabe korrigiert.	Change how JFDiagrammer corrects text as you type.	Cambie cómo JFDiagrammer corrige el texto mientras escribe.	Modifica il modo in cui JFDiagrammer corregge il testo durante la digitazione.	Modifiez la façon dont JFDiagrammer corrige le texte en cours de frappe.
+AutoKorrektur-Optionen…	AutoCorrect Options…	Opciones de Autocorrección…	Opzioni correzione automatica…	Options de correction automatique…
+Benutzerwörterbücher	Custom dictionaries	Diccionarios personalizados	Dizionari personalizzati	Dictionnaires personnels
+Benutzerwörterbücher…	Custom Dictionaries…	Diccionarios personalizados…	Dizionari personalizzati…	Dictionnaires personnels…
+Rechtschreibprüfung je Sprache	Spelling checker by language	Corrector ortográfico por idioma	Controllo ortografico per lingua	Vérificateur d'orthographe par langue
+AutoKorrektur: {}	AutoCorrect: {}	Autocorrección: {}	Correzione automatica: {}	Correction automatique : {}
+Ersetzen:	Replace:	Reemplazar:	Sostituisci:	Remplacer :
+Durch:	With:	Con:	Con:	Par :
+Rechtschreibprüfung: {}	Spelling checker: {}	Corrector ortográfico: {}	Controllo ortografico: {}	Vérificateur d'orthographe : {}
+Wörter:	Words:	Palabras:	Parole:	Mots :
+Zeichnungsexplorer	Drawing Explorer	Explorador de dibujos	Esplora disegno	Explorateur de dessins
+Ebenen|Bereich	Layers	Capas	Livelli	Calques
+Kopf- und Fußzeile	Header & Footer	Encabezado y pie de página	Intestazione e piè di pagina	En-tête et pied de page
+Löschen|Zeichnungsexplorer	Delete	Eliminar	Elimina	Supprimer
+Vordergrundseiten	Foreground Pages	Páginas de primer plano	Pagine in primo piano	Pages de premier plan
+Hintergrundseiten	Background Pages	Páginas de fondo	Pagine di sfondo	Pages d'arrière-plan
+Master-Shapes	Master Shapes	Formas maestras	Forme master	Formes maîtres
+Füllmuster	Fill Patterns	Tramas de relleno	Motivi riempimento	Motifs de remplissage
+Linienmuster	Line Patterns	Tramas de línea	Motivi linea	Motifs de trait
+Linienenden	Line Ends	Extremos de línea	Estremità linea	Extrémités de trait
+Formatvorlagen	Styles	Estilos	Stili	Styles
+Öffnen Sie eine Zeichnung, um ihre Seiten, Shapes und Formatvorlagen hier zu sehen.	Open a drawing to see its pages, shapes and styles here.	Abra un dibujo para ver aquí sus páginas, formas y estilos.	Apri un disegno per vederne qui le pagine, le forme e gli stili.	Ouvrez un dessin pour voir ici ses pages, formes et styles.
+Gesamtzahl gedruckter Seiten	Total Printed Pages	Total de páginas impresas	Totale pagine stampate	Nombre total de pages imprimées
+Seitenname	Page Name	Nombre de página	Nome pagina	Nom de la page
+Dateierweiterung	File Extension	Extensión de archivo	Estensione file	Extension de fichier
+Datum (kurz)	Date (short)	Fecha (corta)	Data (breve)	Date (courte)
+Datum (lang)	Date (long)	Fecha (larga)	Data (estesa)	Date (longue)
+Uhrzeit	Time	Hora	Ora	Heure
+Links|Kopf- und Fußzeile	Left	Izquierda	Sinistra	Gauche
+Mitte|Kopf- und Fußzeile	Center	Centro	Centro	Centre
+Rechts|Kopf- und Fußzeile	Right	Derecha	Destra	Droite
+Kopfzeile {}	Header {}	Encabezado {}	Intestazione {}	En-tête {}
+Fußzeile {}	Footer {}	Pie de página {}	Piè di pagina {}	Pied de page {}
+Feld einfügen: {}	Insert field: {}	Insertar campo: {}	Inserisci campo: {}	Insérer un champ : {}
+Kopfzeile	Header	Encabezado	Intestazione	En-tête
+Fußzeile	Footer	Pie de página	Piè di pagina	Pied de page
+Rand	Margin	Margen	Margine	Marge
+Formatierung	Formatting	Formato	Formattazione	Mise en forme
+Öffnen Sie eine Zeichnung, um die Ebenen ihrer Seiten hier zu sehen.	Open a drawing to see the layers of its pages here.	Abra un dibujo para ver aquí las capas de sus páginas.	Apri un disegno per vederne qui i livelli delle pagine.	Ouvrez un dessin pour voir ici les calques de ses pages.
+Eigenschaften…	Properties…	Propiedades…	Proprietà…	Propriétés…
+Nach Ebene auswählen	Select by Layer	Seleccionar por capa	Seleziona per livello	Sélectionner par calque
+Alle Shapes der gewählten Ebene auswählen	Select all shapes on the chosen layer	Seleccionar todas las formas de la capa elegida	Seleziona tutte le forme del livello scelto	Sélectionner toutes les formes du calque choisi
+Öffnen Sie eine Zeichnung, um ihre Shapes hier zu sehen.	Open a drawing to see its shapes here.	Abra un dibujo para ver aquí sus formas.	Apri un disegno per vederne qui le forme.	Ouvrez un dessin pour voir ici ses formes.
+Keine Shapes	No shapes	Sin formas	Nessuna forma	Aucune forme
+Die Shapes dieser Seite erscheinen hier in ihrer Lesereihenfolge.	The shapes of this page appear here in their reading order.	Las formas de esta página aparecen aquí en su orden de lectura.	Le forme di questa pagina compaiono qui nel loro ordine di lettura.	Les formes de cette page apparaissent ici dans leur ordre de lecture.
+Bildschirmleser lesen die Shapes in dieser Reihenfolge. Ziehen oder die Pfeile ändern sie.	Screen readers read the shapes in this order. Drag them or use the arrows to change it.	Los lectores de pantalla leen las formas en este orden. Arrástrelas o use las flechas para cambiarlo.	Le utilità per la lettura dello schermo leggono le forme in quest'ordine. Trascinale o usa le frecce per cambiarlo.	Les lecteurs d'écran lisent les formes dans cet ordre. Faites-les glisser ou utilisez les flèches pour le modifier.
+Lesereihenfolge ändern	Change Reading Order	Cambiar orden de lectura	Modifica ordine di lettura	Modifier l'ordre de lecture
+Kopf- und Fußzeile bearbeiten	Edit Header & Footer	Editar encabezado y pie de página	Modifica intestazione e piè di pagina	Modifier l'en-tête et le pied de page
+Shapes auf dieser Ebene: {}	Shapes on this layer: {}	Formas en esta capa: {}	Forme su questo livello: {}	Formes sur ce calque : {}
+Präsentationsmodus	Presentation Mode	Modo de presentación	Modalità presentazione	Mode Présentation
+Stempel	Stamp	Sello	Timbro	Tampon
+Zeichnung zentrieren	Center Drawing	Centrar dibujo	Centra disegno	Centrer le dessin
+Lineal und Gitternetz	Ruler & Grid	Regla y cuadrícula	Righello e griglia	Règle et grille
+Die Zeichnung lässt sich nicht zentrieren.	The drawing cannot be centered.	No se puede centrar el dibujo.	Impossibile centrare il disegno.	Impossible de centrer le dessin.
+Präsentationsmodus. Esc beendet ihn.	Presentation mode. Esc ends it.	Modo de presentación. Esc lo termina.	Modalità presentazione. Esc la termina.	Mode Présentation. Échap le termine.
+Strg+Ziehen verschiebt den Nullpunkt der Lineale, ein Doppelklick setzt ihn zurück.	Ctrl+drag moves the rulers' zero point, a double-click resets it.	Ctrl+arrastrar mueve el punto cero de las reglas; un doble clic lo restablece.	Ctrl+trascinamento sposta lo zero dei righelli; un doppio clic lo reimposta.	Ctrl+glisser déplace le zéro des règles ; un double-clic le rétablit.
+Nullpunkt der Lineale	Ruler zero point	Punto cero de las reglas	Zero dei righelli	Zéro des règles
+Lineal und Gitternetz lassen sich nicht ändern.	The ruler and grid cannot be changed.	No se pueden cambiar la regla y la cuadrícula.	Impossibile modificare righello e griglia.	Impossible de modifier la règle et la grille.
+Fein	Fine	Fina	Fine	Fine
+Grob	Coarse	Gruesa	Grossolana	Grossière
+Fest	Fixed	Fija	Fissa	Fixe
+Unterteilungen	Subdivisions	Subdivisiones	Suddivisioni	Subdivisions
+Nullpunkt	Ruler zero	Cero de la regla	Zero del righello	Zéro de la règle
+Rasterabstand	Grid spacing	Espaciado de cuadrícula	Spaziatura griglia	Espacement de la grille
+Mindestabstand	Minimum spacing	Espaciado mínimo	Spaziatura minima	Espacement minimal
+Ursprung	Grid origin	Origen de la cuadrícula	Origine della griglia	Origine de la grille
+Ein Wert ist keine Länge.	A value is not a length.	Un valor no es una longitud.	Un valore non è una lunghezza.	Une valeur n'est pas une longueur.
+Text ausrichten	Align Text	Alinear texto	Allinea testo	Aligner le texte
+Minisymbolleiste für die Auswahl anzeigen	Show Mini Toolbar on selection	Mostrar minibarra de herramientas al seleccionar	Mostra barra di formattazione rapida per la selezione	Afficher la mini barre d'outils lors de la sélection
+Text automatisch zoomen beim Bearbeiten unter (Punkt)	Automatically zoom text when editing below (points)	Zoom automático del texto al editar por debajo de (puntos)	Zoom automatico del testo durante la modifica sotto (punti)	Zoom automatique du texte en modification en dessous de (points)
+0: nie.	0: never.	0: nunca.	0: mai.	0 : jamais.
+Ansichten	Views	Vistas	Visualizzazioni	Affichages
+Format wiederholen	Repeat Formatting	Repetir formato	Ripeti formattazione	Répéter la mise en forme
+Effekte|Formenarten	Effects	Efectos	Effetti	Effets
+Tabstopps	Tabs	Tabulaciones	Tabulazioni	Tabulations
+Versatz diagonal unten rechts	Offset: Bottom Right	Desplazamiento: abajo a la derecha	Offset: in basso a destra	Décalage : en bas à droite
+Versatz unten	Offset: Bottom	Desplazamiento: abajo	Offset: in basso	Décalage : en bas
+Versatz diagonal unten links	Offset: Bottom Left	Desplazamiento: abajo a la izquierda	Offset: in basso a sinistra	Décalage : en bas à gauche
+Versatz rechts	Offset: Right	Desplazamiento: derecha	Offset: a destra	Décalage : à droite
+Versatz Mitte	Offset: Center	Desplazamiento: centro	Offset: al centro	Décalage : centre
+Versatz links	Offset: Left	Desplazamiento: izquierda	Offset: a sinistra	Décalage : à gauche
+Versatz diagonal oben rechts	Offset: Top Right	Desplazamiento: arriba a la derecha	Offset: in alto a destra	Décalage : en haut à droite
+Versatz oben	Offset: Top	Desplazamiento: arriba	Offset: in alto	Décalage : en haut
+Versatz diagonal oben links	Offset: Top Left	Desplazamiento: arriba a la izquierda	Offset: in alto a sinistra	Décalage : en haut à gauche
+Perspektive diagonal oben links	Perspective: Upper Left	Perspectiva: superior izquierda	Prospettiva: in alto a sinistra	Perspective : en haut à gauche
+Perspektive diagonal oben rechts	Perspective: Upper Right	Perspectiva: superior derecha	Prospettiva: in alto a destra	Perspective : en haut à droite
+Perspektive unten	Perspective: Below	Perspectiva: debajo	Prospettiva: sotto	Perspective : en dessous
+Perspektive diagonal unten links	Perspective: Lower Left	Perspectiva: inferior izquierda	Prospettiva: in basso a sinistra	Perspective : en bas à gauche
+Perspektive diagonal unten rechts	Perspective: Lower Right	Perspectiva: inferior derecha	Prospettiva: in basso a destra	Perspective : en bas à droite
+Perspektive	Perspective	Perspectiva	Prospettiva	Perspective
+Voreinstellungen	Presets	Preestablecidos	Set di impostazioni	Présélections
+Weichzeichnen	Blur	Desenfoque	Sfocatura	Flou
+Einfach	Simple	Simple	Semplice	Simple
+Schräg	Oblique	Oblicua	Obliqua	Oblique
+Seitenstandard	Page default	Predeterminado de la página	Predefinito della pagina	Par défaut de la page
+Schrägwinkel	Oblique angle	Ángulo oblicuo	Angolo obliquo	Angle oblique
+Der Standardschatten der Seite: Shapes, deren Schattenart „Seitenstandard“ ist, werfen ihn.	The page's default shadow: shapes whose shadow type is “Page default” cast it.	La sombra predeterminada de la página: la proyectan las formas cuyo tipo de sombra es «Predeterminado de la página».	L'ombreggiatura predefinita della pagina: la proiettano le forme il cui tipo di ombreggiatura è «Predefinito della pagina».	L'ombre par défaut de la page : les formes dont le type d'ombre est « Par défaut de la page » la projettent.
+Innen	Inner	Interior	Interna	Intérieure
+Vergrößerung	Magnification	Ampliación	Ingrandimento	Agrandissement
+Dezimal	Decimal	Decimal	Decimale	Décimal
+Tabstopppositionen	Tab stop positions	Posiciones de tabulación	Posizioni delle tabulazioni	Positions des tabulations
+Tabstoppposition	Tab stop position	Posición de tabulación	Posizione della tabulazione	Position de la tabulation
+Alle entfernen	Remove All	Quitar todo	Rimuovi tutto	Supprimer tout
+Ändern	Modify	Modificar	Modifica	Modifier
+Standard-Tabstopp	Default tab stop	Tabulación predeterminada	Tabulazione predefinita	Tabulation par défaut
+Abschrägung	Bevel	Bisel	Smussatura	Biseau
+Art	Type	Tipo	Tipo	Type
+Neue Designfarben erstellen...	Create New Theme Colors...	Crear nuevos colores del tema...	Crea nuovi colori tema...	Créer de nouvelles couleurs de thème...
+Automatisch|Verzierung	Automatic	Automático	Automatico	Automatique
+Niedrig|Verzierung	Low	Bajo	Basso	Faible
+Mittel|Verzierung	Medium	Medio	Medio	Moyen
+Hoch|Verzierung	High	Alto	Alto	Élevé
+Bearbeiten ...|Designfarben	Edit ...	Editar ...	Modifica ...	Modifier ...
+Löschen|Designfarben	Delete	Eliminar	Elimina	Supprimer
+Designfarben anwenden	Apply Theme Colors	Aplicar colores del tema	Applica colori tema	Appliquer les couleurs du thème
+Designeffekte anwenden	Apply Theme Effects	Aplicar efectos del tema	Applica effetti tema	Appliquer les effets du thème
+Designverbinder anwenden	Apply Theme Connectors	Aplicar conectores del tema	Applica connettori tema	Appliquer les connecteurs du thème
+Designschriftarten anwenden	Apply Theme Fonts	Aplicar fuentes del tema	Applica tipi di carattere tema	Appliquer les polices du thème
+Benutzerdefiniert {}	Custom {}	Personalizado {}	Personalizzato {}	Personnalisé {}
+Designfarben bearbeiten	Edit Theme Colors	Editar colores del tema	Modifica colori tema	Modifier les couleurs du thème
+Neue Designfarben erstellen	Create New Theme Colors	Crear nuevos colores del tema	Crea nuovi colori tema	Créer de nouvelles couleurs de thème
+Hintergründe	Backgrounds	Fondos	Sfondi	Arrière-plans
+Rahmen und Titel	Borders & Titles	Bordes y títulos	Bordi e titoli	Bordures et titres
+Kein Hintergrund	No Background	Sin fondo	Nessuno sfondo	Aucun arrière-plan
+Kein Rahmen und Titel	No Border and Title	Sin borde ni título	Nessun bordo e titolo	Aucune bordure ni titre
+VHintergrund-{}	VBackground-{}	VFondo-{}	VSfondo-{}	VArrière-plan-{}
+Seitenschatten anzeigen	Show page shadow	Mostrar sombra de página	Mostra ombreggiatura pagina	Afficher l'ombre de la page
+Shape-Daten der Seite	Page shape data	Datos de forma de la página	Dati forma della pagina	Données de forme de la page
+Die Seite hat keine Shape-Daten. Wählen Sie ein Shape aus, um seine Daten zu sehen.	The page has no shape data. Select a shape to see its data.	La página no tiene datos de forma. Seleccione una forma para ver sus datos.	La pagina non ha dati forma. Selezionare una forma per visualizzarne i dati.	La page n'a pas de données de forme. Sélectionnez une forme pour afficher ses données.
+# (JD33) timelines: the register Zeitachse, its dialogs (timeline_ui.rs, commands.rs, ribbon.rs)
+Zeitachse konfigurieren...	Configure Timeline...	Configurar escala de tiempo...	Configura sequenza temporale...	Configurer la chronologie...
+Meilenstein einfügen	Insert Milestone	Insertar hito	Inserisci milestone	Insérer un jalon
+Intervall einfügen	Insert Interval	Insertar intervalo	Inserisci intervallo	Insérer un intervalle
+Zeitachse erweitern...	Expand Timeline...	Ampliar escala de tiempo...	Espandi sequenza temporale...	Agrandir la chronologie...
+Synchronisieren...|Zeitachse	Synchronize...	Sincronizar...	Sincronizza...	Synchroniser...
+Datum und Beschreibung...	Date and Description...	Fecha y descripción...	Data e descrizione...	Date et description...
+Zeitachsen-Tools	Timeline Tools	Herramientas de escala de tiempo	Strumenti sequenza temporale	Outils de chronologie
+Zeitachse|Register	Timeline	Escala de tiempo	Sequenza temporale	Chronologie
+Zeitachse	Timeline	Escala de tiempo	Sequenza temporale	Chronologie
+Marker	Markers	Marcadores	Indicatori	Repères
+Sekunden	Seconds	Segundos	Secondi	Secondes
+Stunden	Hours	Horas	Ore	Heures
+Tage	Days	Días	Giorni	Jours
+Wochen	Weeks	Semanas	Settimane	Semaines
+Monate	Months	Meses	Mesi	Mois
+Quartale	Quarters	Trimestres	Trimestri	Trimestres
+Jahre	Years	Años	Anni	Années
+Zeitachse konfigurieren	Configure Timeline	Configurar escala de tiempo	Configura sequenza temporale	Configurer la chronologie
+Anfang	Begin	Inicio	Inizio	Début
+Skala	Scale	Escala	Scala	Échelle
+Datumsformat Anfang/Ende	Date format of begin and end	Formato de fecha de inicio y fin	Formato data di inizio e fine	Format de date du début et de la fin
+Datumsformat Teilstriche	Date format of ticks	Formato de fecha de las marcas	Formato data delle tacche	Format de date des graduations
+Anfangs- und Enddatum anzeigen	Show begin and end dates	Mostrar fechas de inicio y fin	Mostra date di inizio e fine	Afficher les dates de début et de fin
+Teilstriche anzeigen	Show ticks	Mostrar marcas	Mostra tacche	Afficher les graduations
+Datum an Teilstrichen anzeigen	Show dates at ticks	Mostrar fechas en las marcas	Mostra date sulle tacche	Afficher les dates aux graduations
+Woche beginnt am Montag	Week starts on Monday	La semana empieza el lunes	La settimana inizia di lunedì	La semaine commence le lundi
+Anfang und Ende bitte als Datum schreiben, etwa 3.12.2026.	Please enter begin and end as dates, for example 12/3/2026.	Introduzca el inicio y el fin como fechas, por ejemplo 3.12.2026.	Inserire inizio e fine come date, per esempio 3.12.2026.	Saisissez le début et la fin comme dates, par exemple 3.12.2026.
+Das Ende muss nach dem Anfang liegen.	The end must come after the begin.	El fin debe ser posterior al inicio.	La fine deve venire dopo l'inizio.	La fin doit être postérieure au début.
+Intervall konfigurieren	Configure Interval	Configurar intervalo	Configura intervallo	Configurer l'intervalle
+Meilenstein konfigurieren	Configure Milestone	Configurar hito	Configura milestone	Configurer le jalon
+Datumsformat	Date format	Formato de fecha	Formato data	Format de date
+Das Datum bitte so schreiben: 3.12.2026.	Please enter a date, for example 12/3/2026.	Introduzca una fecha, por ejemplo 3.12.2026.	Inserire una data, per esempio 3.12.2026.	Saisissez une date, par exemple 3.12.2026.
+Zeitachse erweitern	Expand Timeline	Ampliar escala de tiempo	Espandi sequenza temporale	Agrandir la chronologie
+Die erweiterte Zeitachse zeigt diesen Abschnitt vergrößert unter der Zeitachse.	The expanded timeline shows this part enlarged below the timeline.	La escala de tiempo ampliada muestra esta parte aumentada debajo de la escala de tiempo.	La sequenza temporale espansa mostra questa parte ingrandita sotto la sequenza temporale.	La chronologie agrandie montre cette partie agrandie sous la chronologie.
+Das Datum folgt dem gewählten Meilenstein oder Intervall.	The date follows the chosen milestone or interval.	La fecha sigue al hito o intervalo elegido.	La data segue la milestone o l'intervallo scelto.	La date suit le jalon ou l'intervalle choisi.
+Folgt	Follows	Sigue a	Segue	Suit

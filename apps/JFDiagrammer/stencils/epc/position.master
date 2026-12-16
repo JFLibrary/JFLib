@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Stelle der EPK (SH-036): eine Ellipse mit je einem senkrechten Strich links und rechts, 36 x 20 mm,
+# in Ocker (Variantenfarbe 3).
+master: Position
+name.de: Stelle
+name.en: Position
+name.es: Puesto
+name.it: Posizione
+name.fr: Poste
+prompt.de: Eine Stelle oder Rolle, die eine Funktion ausführt.
+prompt.en: A position or role that performs a function.
+prompt.es: Un puesto o rol que realiza una función.
+prompt.it: Una posizione o un ruolo che esegue una funzione.
+prompt.fr: Un poste ou un rôle qui exécute une fonction.
+keywords.de: Stelle, Rolle, Person, Zuständigkeit, EPK
+keywords.en: position, role, person, responsibility, EPC
+keywords.es: puesto, rol, persona, responsabilidad, EPC
+keywords.it: posizione, ruolo, persona, responsabilità, EPC
+keywords.fr: poste, rôle, personne, responsabilité, CPE
+text.de: Stelle
+text.en: Position
+text.es: Puesto
+text.it: Posizione
+text.fr: Poste
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.8 in
+TxtWidth = Width*0.86
+TxtHeight = Height*0.86
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ObjType = 1
+ShapeSplit = 1
+
+[User]
+msvShapeCategories:  Value = "EPC;Position"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Shape]
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+
+# die Ellipse
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# die Striche links und rechts
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.17; Y = Height*0.12
+LineTo  X = Width*0.17; Y = Height*0.88
+MoveTo  X = Width*0.83; Y = Height*0.12
+LineTo  X = Width*0.83; Y = Height*0.88

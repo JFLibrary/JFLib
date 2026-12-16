@@ -1,0 +1,102 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Rechteckige Beschriftung (SH-267): Gruppe wie die ovale; die Bezugslinie beginnt am nächsten Punkt
+# des Kastens.
+master: Rectangular callout
+name.de: Rechteckige Beschriftung
+name.en: Rectangular callout
+name.es: Llamada rectangular
+name.it: Richiamo rettangolare
+name.fr: Annotation rectangulaire
+prompt.de: Hinweistext in einem Rechteck mit Zeigerlinie und Pfeil. Ziehen Sie den gelben Punkt auf das Ziel.
+prompt.en: Note in a rectangle with a leader and arrow. Drag the yellow handle onto the target.
+prompt.es: Nota en un rectángulo con línea guía y flecha. Arrastre el punto amarillo hasta el destino.
+prompt.it: Nota in un rettangolo con linea guida e freccia. Trascina il punto giallo sulla destinazione.
+prompt.fr: Note dans un rectangle avec ligne de repère et flèche. Faites glisser la poignée jaune sur la cible.
+keywords.de: Beschriftung, Rechteckige Beschriftung, Rechteck, Kasten, Hinweis, Zeiger, Anmerkung
+keywords.en: callout, rectangle, box, note, pointer, annotation
+keywords.es: llamada, rectángulo, recuadro, nota, puntero, anotación
+keywords.it: richiamo, rettangolo, riquadro, nota, puntatore, annotazione
+keywords.fr: annotation, rectangle, cadre, note, pointeur
+text.de: Hinweis
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 12 mm
+Height.us = 0.5 in
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvStructureType: Value = "Callout"
+msvShapeCategories: Value = "Callout"
+msvSDCalloutNoHighlight: Value = FALSE
+Ax: Value = Controls.Association
+Ay: Value = Controls.Association.Y
+Out: Value = OR(User.Ax<0,User.Ax>Width,User.Ay<0,User.Ay>Height)
+# der nächste Punkt des Kastens
+Px: Value = MIN(MAX(User.Ax,0),Width)
+Py: Value = MIN(MAX(User.Ay,0),Height)
+L: Value = SQRT((User.Ax-User.Px)^2+(User.Ay-User.Py)^2)
+Ux: Value = IF(User.L>0,(User.Ax-User.Px)/User.L,1)
+Uy: Value = IF(User.L>0,(User.Ay-User.Py)/User.L,0)
+# Länge und halbe Breite der Pfeilspitze
+A: Value = 2.5 mm
+   Value.us = 0.1 in
+Aw: Value = 0.7 mm
+    Value.us = 0.028 in
+
+# der Kasten
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Controls]
+Association: X = -15 mm; Y = -12 mm
+             X.us = -0.6 in
+             Y.us = -0.5 in
+             XDyn = User.Px; YDyn = User.Py
+             XCon = 2; YCon = 2; CanGlue = FALSE
+             Tip.de = "Zeiger auf das Ziel ziehen"
+             Tip.en = "Drag the pointer onto the target"
+             Tip.es = "Arrastre el puntero hasta el destino"
+             Tip.it = "Trascina il puntatore sulla destinazione"
+             Tip.fr = "Faites glisser le pointeur sur la cible"
+
+[Part Leader]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+
+# die Bezugslinie vom Rand zur Spitze
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.Out)
+MoveTo  X = Sheet.1!User.Px; Y = Sheet.1!User.Py
+LineTo  X = Sheet.1!User.Ax; Y = Sheet.1!User.Ay
+
+# die Pfeilspitze
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Sheet.1!User.Out)
+MoveTo  X = Sheet.1!User.Ax; Y = Sheet.1!User.Ay
+LineTo  X = Sheet.1!User.Ax-Sheet.1!User.Ux*Sheet.1!User.A-Sheet.1!User.Uy*Sheet.1!User.Aw; Y = Sheet.1!User.Ay-Sheet.1!User.Uy*Sheet.1!User.A+Sheet.1!User.Ux*Sheet.1!User.Aw
+LineTo  X = Sheet.1!User.Ax-Sheet.1!User.Ux*Sheet.1!User.A+Sheet.1!User.Uy*Sheet.1!User.Aw; Y = Sheet.1!User.Ay-Sheet.1!User.Uy*Sheet.1!User.A-Sheet.1!User.Ux*Sheet.1!User.Aw
+LineTo  X = Sheet.1!User.Ax; Y = Sheet.1!User.Ay

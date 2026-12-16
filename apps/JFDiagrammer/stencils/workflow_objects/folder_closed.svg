@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Closed folder: a file folder with a tab and a label</title>
+  <path class="tint" d="M5 10A2 2 0 0 1 7 8H21L25 12H57A2 2 0 0 1 59 14V42A2 2 0 0 1 57 44H7A2 2 0 0 1 5 42Z" fill="#3E8A86"/>
+  <path class="ink" d="M5 18H59"/>
+  <rect class="body" x="22" y="26" width="20" height="9" rx="1" fill="#F7F8FA"/>
+  <path class="port" d="M26 30.5H38" stroke="#4F555D" stroke-width="1.25"/>
+</svg>

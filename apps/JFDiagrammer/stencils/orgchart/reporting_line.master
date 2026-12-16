@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Berichtslinie (JD28): ein dynamischer Verbinder ohne Pfeilspitze; der Anfang klebt an der
+# vorgesetzten Position, das Ende an der untergebenen.  Verlauf: Routing-Stil der Seite (die
+# Vorlage Organigramm setzt den Organigramm-Stil), das Layout des Organigramms setzt ihn je Linie.
+master: Reporting line
+name.de: Berichtslinie
+name.en: Reporting line
+name.es: Línea jerárquica
+name.it: Linea gerarchica
+name.fr: Lien hiérarchique
+prompt.de: Verbindet eine Position mit ihrer vorgesetzten Position: Anfang an der Vorgesetzten, Ende an der Untergebenen.
+prompt.en: Connects a position to the one it reports to: begin at the superior, end at the subordinate.
+prompt.es: Une un puesto con su superior: el inicio en el superior, el final en el subordinado.
+prompt.it: Collega una posizione al suo superiore: inizio sul superiore, fine sul sottoposto.
+prompt.fr: Relie un poste à son supérieur : le début au supérieur, la fin au subordonné.
+keywords.de: Berichtslinie, Verbinder, Vorgesetzte, unterstellt, Hierarchie, Organigramm
+keywords.en: reporting line, connector, superior, reports to, hierarchy, organization chart
+keywords.es: línea jerárquica, conector, superior, depende de, jerarquía, organigrama
+keywords.it: linea gerarchica, connettore, superiore, dipende da, gerarchia, organigramma
+keywords.fr: lien hiérarchique, connecteur, supérieur, rattaché à, hiérarchie, organigramme
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+JFD_OrgLine:  Value = "Solid"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

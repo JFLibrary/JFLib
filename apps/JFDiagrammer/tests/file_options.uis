@@ -23,7 +23,7 @@ expect text:"Zeigertool (Strg+1)" missing
 # the folder for new drawings: Speichern unter starts there
 click tab:"Datei"
 click button:"Optionen"
-click #24849
+click #24850
 click #152374785
 type "build"
 key tab

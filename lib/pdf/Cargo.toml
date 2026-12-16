@@ -1,6 +1,6 @@
 [package]
 name = "jflib-pdf"
-description = "PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)"
+description = "PDF writer (vector pages, font subsets, links, outlines, forms, encryption) and reader (encryption, text, outlines, forms, attachments, drawing pages)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -22,6 +22,8 @@ rt.workspace = true
 gfx.workspace = true
 compress.workspace = true
 crypto.workspace = true
+# signing and checking signatures: CMS, time stamps, PKCS #12, certificate paths
+x509.workspace = true
 text_shape.workspace = true
 # drawing pages: glyph outlines (TrueType, CFF), the system's fonts, JPEG, JPEG 2000 and JBIG2 images
 text.workspace = true

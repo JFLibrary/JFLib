@@ -1,0 +1,56 @@
+#!args --no-system-fonts --data-dir apps/JFDiagrammer/tests
+# JFDiagrammer, JD28: the organization chart assistant's check (AS-01) -- orgchart_ohne_trenner.csv
+# has no delimiters (one column: page 2 says so); orgchart_fehler.csv (own content) has a superior
+# not in the table, a name twice (a superior by name is then not clear), a ring of two, a row
+# without a name and several persons without a superior.  The last page lists them in sentences
+# with the line of the file (the header is line 1); the errors keep Fertig stellen disabled,
+# several trees are a note.  Nothing reaches the drawing.
+cmd 7472
+click button:"Weiter >"
+click button:"Durchsuchen..."
+click #2134638604
+key ctrl+a
+type "orgchart_ohne_trenner.csv"
+click button:"Öffnen"
+click button:"Weiter >"
+expect text:"Die Tabelle hat nur eine Spalte: fehlen die Trennzeichen (Semikolon oder Komma)?" exists
+expect text:"Schritt 2 von 6: Datei" exists
+# another file
+click button:"Durchsuchen..."
+click #2134638604
+key ctrl+a
+type "orgchart_fehler.csv"
+click button:"Öffnen"
+expect text:"Die Tabelle hat nur eine Spalte: fehlen die Trennzeichen (Semikolon oder Komma)?" missing
+click button:"Weiter >"
+expect #2134376705 text "Name"
+expect #2134376707 text "Vorgesetzter"
+expect #2134376708 text "Titel"
+# without a name column it does not go on
+click #2134376705
+click "(keine)"
+click button:"Weiter >"
+expect text:"Wählen Sie die Spalte mit den Namen." exists
+click #2134376705
+click "Name"
+click button:"Weiter >"
+click button:"Weiter >"
+click button:"Weiter >"
+expect text:"Schritt 6 von 6: Prüfen und fertigstellen" exists
+expect text:"Personen: 7, Berichtslinien: 3, Seiten: 1" exists
+expect text:"Zeile 8: die Zeile hat keinen Namen." exists
+expect text:"Zeilen 3, 5: der Name „Jonas Weber“ steht mehrfach in der Tabelle; als Vorgesetzter ist er nicht eindeutig." exists
+expect text:"Zeile 4: der Vorgesetzte „Nobody“ steht nicht in der Tabelle." exists
+expect text:"Zirkelbezug: Dora Dreher → Emil Ernst → Dora Dreher (jede Person berichtet an die nächste)." exists
+expect text:"Hinweis: 4 Personen haben keinen Vorgesetzten (Anna Berger, Lea Schmidt, Emil Ernst, Max Solo); das Organigramm bekommt mehrere Bäume." exists
+expect text:"Korrigieren Sie die Fehler in der Tabelle und starten Sie den Assistenten erneut." exists
+expect button:"Fertig stellen" disabled
+shot build/JFDiagrammer-orgchart-errors.png
+click button:"Fertig stellen"
+expect dialog:"Organigramm-Assistent" exists
+# back, and closed: the page stays empty
+click button:"< Zurück"
+expect text:"Schritt 5 von 6: Seiten" exists
+click button:"Abbrechen"
+expect dialog:"Organigramm-Assistent" missing
+expect listitem:"Anna Berger" missing

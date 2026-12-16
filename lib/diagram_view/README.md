@@ -5,8 +5,8 @@ and its display list come from [`jflib-diagram-core`](https://crates.io/crates/j
 a page as fills, lines, line ends, texts laid out and pictures in painter's order, in paper
 inches. This crate puts that list on a scene of
 [`jflib-render2d`](https://crates.io/crates/jflib-render2d) and draws what the scene cannot hold
--- gradient fills and pictures -- with [`jflib-gfx`](https://crates.io/crates/jflib-gfx) between
-the scene's layers. It is plain Rust, without the standard library and without `unsafe` code.
+-- gradient fills, pictures and blurred shadows -- with [`jflib-gfx`](https://crates.io/crates/jflib-gfx)
+between the scene's layers. It is plain Rust, without the standard library and without `unsafe` code.
 
 ## Why a crate of its own
 
@@ -39,7 +39,9 @@ serif, monospaced), stretched so that a sample line is as wide as in the missing
 without their own face lean. `PageView::substitutions` names what was substituted.
 
 Pictures of foreign shapes: PNG and JPEG are decoded, EMF, WMF and other formats show a
-placeholder. A picture larger than 8192 pixels on a side is not decoded.
+placeholder. A picture larger than 8192 pixels on a side is not decoded. Each picture is decoded
+once however many shapes show it, and a view holds at most `PIC_BUDGET` pixels of pictures
+(256 MB); past it a picture shows a placeholder.
 
 ## Exports
 
@@ -58,20 +60,25 @@ let png = raster::render(&mut view, &opts).and_then(|sf| raster::png(&sf, 300.0)
 ```
 
 - PDF through [`jflib-pdf`](https://crates.io/crates/jflib-pdf): vector paths, gradients as
-  shadings, hatches, pictures (JPEG passed through), text as text in embedded font subsets
+  shadings, hatches, pictures (JPEG passed through), blurred shadows as pictures (PDF has no
+  blur), text as text in embedded font subsets
   (each run as wide as the layout measured it), the shapes' hyperlinks (addresses and pages of
   the export), a bookmark per page, pages in the drawing's size. `pdf::Sheets` places drawings
-  on sheets of paper (margins, scale, tiles) for printing.
+  on sheets of paper (margins, scale, tiles) for printing; `Sheets::overlay` puts a second
+  drawing over a sheet, unclipped (headers and footers), and `PageView::from_drawing` draws such
+  a display list of the app's own on the CPU.
 - SVG: points with y down, paths, `<text>` with the measured width, gradients, hatch patterns,
-  pictures as data URIs, links, optionally shape data as `data-prop-*` attributes.
+  blurred shadows with `feGaussianBlur`, pictures as data URIs (each once, the shapes using it), links, optionally shape data as
+  `data-prop-*` attributes.
 - PNG and JPEG: any resolution, a part of the page, the page's colour, another colour or a
   transparent background.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-The crate is new: it draws the viewer stage (JD4) of
-[JFDiagrammer](https://github.com/JFLibrary/JFLib/blob/main/apps/JFDiagrammer/PLAN.md) and
-exports pages as PDF, SVG, PNG and JPEG (JD12).
+The crate is new: it draws a page's display list on a `jflib-render2d` scene and exports pages as
+PDF, SVG, PNG and JPEG. The crate grows with JFDiagrammer, so later 0.x releases may change its API.
+Everything is in the
+[changelog](https://docs.rs/crate/jflib-diagram-view/latest/source/CHANGELOG.md).
 
 ## Documentation
 

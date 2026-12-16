@@ -77,11 +77,11 @@ version and are released together. It runs on every platform JFLib supports. Bes
 parts it holds the shaders of JFLib's GPU benchmark scene with their data layout and CPU
 references (`bench`) and small sample shaders for tests (`samples`).
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-shader/latest/source/CHANGELOG.md) says the
-same.
+The validator refuses a composite type that names itself or a later one, and
+`reflect::constant_values` has a limit; both overflowed or ran for long on crafted modules.
+Everything is in the [changelog](https://docs.rs/crate/jflib-shader/latest/source/CHANGELOG.md).
 
 ## Documentation
 

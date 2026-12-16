@@ -11,11 +11,13 @@ repositories and its updater build on them, and any program can use them directl
   output length).
 - **Authentication and key derivation:** HMAC, HKDF and PBKDF2 over the SHA-2 and SHA-3 hashes (or
   any type that implements `crypto::Hash`), Poly1305.
-- **Passwords:** Argon2id, with PHC strings to store and `argon2::verify` to check them.
+- **Passwords:** Argon2id, with PHC strings to store and `argon2::verify` to check them; Blowfish
+  and OpenBSD's `bcrypt_pbkdf` for OpenSSH's encrypted key files (not constant time: meant for a
+  passphrase on this machine).
 - **Encryption:** ChaCha20-Poly1305 and XChaCha20-Poly1305, AES-128, AES-192 and AES-256 with
   AES-GCM, and sealed boxes (`sealbox`): anyone with a recipient's X25519 public key can seal,
   only the secret key opens.
-- **Key exchange and signatures:** X25519, Ed25519, Diffie-Hellman on P-256 and P-384, RSA
+- **Key exchange and signatures:** X25519, Ed25519, Ed448, Diffie-Hellman on P-256 and P-384, RSA
   signatures (PKCS #1 v1.5 and PSS, verification and signing, key generation) and ECDSA on P-256
   and P-384: verification, and signing with deterministic nonces (RFC 6979) that random bytes can
   hedge; signatures as r || s (IEEE P1363: JOSE, COSE, WebCrypto) or in DER.
@@ -52,7 +54,8 @@ the same branches for all of them and, under valgrind's memcheck, neither branch
 makes an address of it, at five optimization levels on x86-64 and ARM64, and for the wasm the
 compiler makes. It allows two exceptions by design, each only where it happens: Argon2id addresses
 its memory by the password (RFC 9106), and ML-KEM's key generation samples its matrix from rho,
-which the public key carries. A test with a few secrets is a strong check, not a proof for all of
+which the public key carries. Blowfish (bcrypt_pbkdf) is outside this rule: its S-boxes are
+looked up by secret indices by design, so it is only for OpenSSH's key files. A test with a few secrets is a strong check, not a proof for all of
 them. ML-KEM reduces and compresses without dividing (KyberSlash). Ed25519 verifies
 strictly (canonical points, no cofactor), so a signature is valid or not the same way everywhere.
 Operations on public data, such as RSA and ECDSA verification, are allowed to take variable time;
@@ -69,11 +72,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::crypto`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-`eappwd::pwe` always runs at least 40 hunting-and-pecking rounds and picks the point without
-branching, so its time no longer shows how many rounds a password needs (Dragonblood,
-CVE-2019-9494); the element it computes is unchanged. Everything is in the
+New are Ed448, SHA-224, SHA-3 and SHAKE, AES-192, ML-KEM, Diffie-Hellman on P-384 and signing with
+ECDSA and RSA-PSS. Selects that depend on secrets pass an optimization barrier, Base64, hex and
+EAP-PWD no longer branch on secret values, and `argon2::verify` bounds the work a PHC string can ask
+for (`VERIFY_WORK`). Everything is in the
 [changelog](https://docs.rs/crate/jflib-crypto/latest/source/CHANGELOG.md).
 
 ## Documentation

@@ -1,0 +1,117 @@
+# Objektlebenslinie: eine Gruppe aus Kopf (Kasten) und gestrichelter Linie (Teile, JD26); der Text der
+# Gruppe ist der Name im Kopf.  Die Lebenslinie wächst mit der Höhe (Ziehen am Griff unten).  Auf der
+# Linie alle 5 mm ein Verbindungspunkt (40 Stück, darunter fallen sie aufs Ende) für Nachrichten und
+# Aktivierungen.  Die Linie: style Connector mit QuickStyleType 3, gestrichelt (LinePattern 2, die
+# Bedeutung).
+master: Object lifeline
+name.de: Objektlebenslinie
+name.en: Object lifeline
+name.es: Línea de vida de objeto
+name.it: Linea di vita dell'oggetto
+name.fr: Ligne de vie d'objet
+prompt.de: Lebenslinie eines Objekts: Kopf mit dem Namen, darunter die gestrichelte Linie. Ziehen Sie den Griff unten, um sie zu verlängern.
+prompt.en: Lifeline of an object: a head with the name and the dashed line below. Drag the handle at the bottom to make it longer.
+prompt.es: Línea de vida de un objeto: cabecera con el nombre y la línea discontinua debajo. Arrastre el controlador inferior para alargarla.
+prompt.it: Linea di vita di un oggetto: testa con il nome e la linea tratteggiata sotto. Trascina la maniglia in basso per allungarla.
+prompt.fr: Ligne de vie d'un objet : tête avec le nom et la ligne en tirets dessous. Faites glisser la poignée du bas pour l'allonger.
+keywords.de: Lebenslinie, Objekt, Sequenz, Teilnehmer, Instanz, UML
+keywords.en: lifeline, object, sequence, participant, instance, UML
+keywords.es: línea de vida, objeto, secuencia, participante, instancia, UML
+keywords.it: linea di vita, oggetto, sequenza, partecipante, istanza, UML
+keywords.fr: ligne de vie, objet, séquence, participant, instance, UML
+text.de: :Objekt
+text.en: :Object
+text.es: :Objeto
+text.it: :Oggetto
+text.fr: :Objet
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 80 mm
+Height.us = 3 in
+ObjType = 1
+TxtWidth = Width
+TxtHeight = User.Head
+TxtPinX = Width*0.5
+TxtPinY = Height-User.Head*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "UML;Lifeline"
+Head:                Value = 10 mm
+                     Value.us = 0.4 in
+
+[Connection]
+Row  X = Width*0.5; Y = MAX(Height-User.Head-5 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-10 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-15 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-20 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-25 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-30 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-35 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-40 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-45 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-50 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-55 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-60 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-65 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-70 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-75 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-80 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-85 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-90 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-95 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-100 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-105 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-110 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-115 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-120 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-125 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-130 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-135 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-140 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-145 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-150 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-155 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-160 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-165 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-170 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-175 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-180 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-185 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-190 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-195 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-200 mm,0); DirX = 0; DirY = 0
+
+[Part Head]
+
+[Shape]
+Height = GUARD(Sheet.1!User.Head)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Head*0.5)
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Part Line]
+style: Connector
+
+[Shape]
+Height = GUARD(Sheet.1!Height-Sheet.1!User.Head)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.Head)*0.5)
+LinePattern = 2
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height

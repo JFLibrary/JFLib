@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Unterkunft (SH-274): Bett von der Seite (Kopfteil, Füße, Liegefläche eine Fläche), Kopf und Decke darüber mit Fuge.
+master: Accommodation
+name.de: Unterkunft
+name.en: Accommodation
+name.es: Alojamiento
+name.it: Alloggio
+name.fr: Hébergement
+prompt.de: Piktogramm „Unterkunft“: eine Person im Bett auf quadratischem Feld; Farben aus dem Design.
+prompt.en: Pictogram “Accommodation”: a person in bed on a square field; colours from the design.
+prompt.es: Pictograma «Alojamiento»: una persona en la cama sobre un campo cuadrado; colores del tema.
+prompt.it: Pittogramma «Alloggio»: una persona a letto su un campo quadrato; colori del tema.
+prompt.fr: Pictogramme « Hébergement » : une personne au lit sur un champ carré ; couleurs du thème.
+keywords.de: Unterkunft, Hotel, Übernachtung, Bett, Schlafen, Piktogramm, Schild
+keywords.en: accommodation, hotel, lodging, bed, sleep, pictogram, sign
+keywords.es: alojamiento, hotel, cama, dormir, pictograma, señal
+keywords.it: alloggio, albergo, hotel, letto, pittogramma, segnale
+keywords.fr: hébergement, hôtel, lit, nuitée, pictogramme, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+# das Feld in der Variantenfarbe (voll, auch in Kontrast)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Bett
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.16; Y = Height*0.22
+LineTo  X = Width*0.22; Y = Height*0.22
+LineTo  X = Width*0.22; Y = Height*0.3
+LineTo  X = Width*0.78; Y = Height*0.3
+LineTo  X = Width*0.78; Y = Height*0.22
+LineTo  X = Width*0.84; Y = Height*0.22
+LineTo  X = Width*0.84; Y = Height*0.42
+LineTo  X = Width*0.22; Y = Height*0.42
+LineTo  X = Width*0.22; Y = Height*0.62
+LineTo  X = Width*0.16; Y = Height*0.62
+LineTo  X = Width*0.16; Y = Height*0.22
+
+# Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.33; Y = Height*0.505; A = Width*0.33+Width*0.055; B = Height*0.505; C = Width*0.33; D = Height*0.505+Width*0.055
+
+# Decke
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.41; Y = Height*0.45
+LineTo  X = Width*0.82; Y = Height*0.45
+LineTo  X = Width*0.82; Y = Height*0.57
+LineTo  X = Width*0.41; Y = Height*0.57
+LineTo  X = Width*0.41; Y = Height*0.45

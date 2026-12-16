@@ -1,0 +1,33 @@
+// Präzisionsgewehr: die Fernwaffe von Spiel 1 -- lang und schlank, hinten ein offener Schaft, oben ein Rohr mit
+// leuchtender Linse, vorn ein Ring um die Mündung.  In den Koordinaten der Figur (figur.jfs) wie der Streuer.
+// Eigener Entwurf, gebacken von apps/game1/tools/content.py.
+
+model.name("Präzisionsgewehr")
+model.material("schaft", {color: "#34508a", roughness: 0.6})
+model.material("stahl", {color: "#39404d", roughness: 0.5})
+model.material("akzent", {color: "#8ee04a", roughness: 0.4})
+
+let wx = -0.12
+
+// Gehäuse, Griff, Schaft mit Öffnung, Vorderschaft unter dem Lauf
+let kasten = geom.box(0.09, 0.12, 0.34).bevel(0.015).move(wx, 1.14, 0.47)
+let griff = geom.box(0.07, 0.15, 0.08).rotate_x(12).move(wx, 1.0, 0.39)
+let kolben = geom.difference(geom.box(0.07, 0.15, 0.17).move(wx, 1.09, 0.225), geom.box(0.2, 0.06, 0.08).move(wx, 1.135, 0.225))
+let vorn = geom.box(0.075, 0.07, 0.2).bevel(0.015).move(wx, 1.15, 0.72)
+model.add(geom.merge(kasten, griff, kolben, vorn), "schaft", "waffe")
+
+// der Lauf und der Ring vorn
+let lauf = geom.cylinder(0.022, 0.46, 16).rotate_x(90).move(wx, 1.225, 0.62)
+let kopf = geom.cylinder(0.036, 0.09, 16).rotate_x(90).move(wx, 1.225, 1.0)
+model.add(geom.merge(lauf, kopf), "stahl", "lauf")
+// das Zielrohr auf zwei Stützen
+let rohr = geom.lathe([[0, 0], [0.04, 0], [0.04, 0.05], [0.028, 0.08], [0.028, 0.2], [0.046, 0.25], [0.046, 0.31], [0, 0.31]], 20).rotate_x(90).move(wx, 1.335, 0.38)
+let stuetze = geom.box(0.03, 0.06, 0.03)
+model.add(geom.merge(rohr, stuetze.move(wx, 1.255, 0.46), stuetze.move(wx, 1.255, 0.58)), "stahl", "zielrohr")
+// Linsen vorn und hinten, ein Streifen am Gehäuse
+let linse = geom.cylinder(0.034, 0.006, 20).rotate_x(90)
+let streifen = geom.box(0.096, 0.02, 0.2).move(wx, 1.2, 0.47)
+model.add(geom.merge(linse.move(wx, 1.335, 0.69), linse.move(wx, 1.335, 0.375), streifen), "akzent", "linsen")
+
+model.add(geom.box(0.02, 0.02, 0.02).move(wx, 1.215, 1.11), "akzent", "@muendung")
+model.budget(1800)

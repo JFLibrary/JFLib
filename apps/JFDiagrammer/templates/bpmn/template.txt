@@ -1,0 +1,28 @@
+# BPMN-Diagramm (VL-22, JD27): Geschäftsprozesse in BPMN 2.0, A4 bzw. Letter quer.  Die Typen
+# der Ereignisse, Aufgaben und Gateways wählt das Kontextmenü der Shapes; Pools und Bahnen bringen
+# das Register „Funktionsübergreifendes Flussdiagramm“ mit; ein Regelsatz prüft die Abläufe.
+# Quellformat: ../README.md
+template: BPMN Diagram
+file: bpmn
+name.de: BPMN-Diagramm
+name.en: BPMN Diagram
+name.es: Diagrama BPMN
+name.it: Diagramma BPMN
+name.fr: Diagramme BPMN
+description.de: Geschäftsprozesse in der Notation BPMN 2.0, mit Pools und Bahnen und Regeln zur Diagrammprüfung. Den Typ eines Ereignisses, einer Aufgabe oder eines Gateways wählen Sie mit einem Rechtsklick.
+description.en: Business processes in the BPMN 2.0 notation, with pools and lanes and rules for checking the diagram. Right-click an event, task or gateway to choose its type.
+description.es: Procesos de negocio en la notación BPMN 2.0, con piscinas y carriles y reglas para comprobar el diagrama. Haga clic con el botón derecho en un evento, una tarea o una compuerta para elegir su tipo.
+description.it: Processi aziendali nella notazione BPMN 2.0, con pool e corsie e regole per verificare il diagramma. Fare clic con il pulsante destro su un evento, un task o un gateway per sceglierne il tipo.
+description.fr: Processus métier dans la notation BPMN 2.0, avec bassins et couloirs et règles de vérification du diagramme. Cliquez avec le bouton droit sur un événement, une tâche ou une passerelle pour choisir son type.
+category: flowchart
+order: 45
+stencils: bpmn, cff, callouts
+registers: cff
+rules: rules.txt
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2
+
+[Style Normal]
+Char.Size = 8 pt

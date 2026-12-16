@@ -1,0 +1,41 @@
+# Attribut (Chen): eine Ellipse.
+master: Attribute
+name.de: Attribut
+name.en: Attribute
+name.es: Atributo
+name.it: Attributo
+name.fr: Attribut
+prompt.de: Attribut einer Entität: eine Ellipse, mit einer Linie an der Entität.
+prompt.en: Attribute of an entity: an ellipse, linked to the entity by a line.
+prompt.es: Atributo de una entidad: una elipse, unida a la entidad con una línea.
+prompt.it: Attributo di un'entità: un'ellisse, collegata all'entità con una linea.
+prompt.fr: Attribut d'une entité : une ellipse, reliée à l'entité par une ligne.
+keywords.de: Attribut, Eigenschaft, Ellipse, Chen, Datenbank
+keywords.en: attribute, property, ellipse, Chen, database
+keywords.es: atributo, propiedad, elipse, Chen, base de datos
+keywords.it: attributo, proprietà, ellisse, Chen, database
+keywords.fr: attribut, propriété, ellipse, Chen, base de données
+text.de: Attribut
+text.en: Attribute
+text.es: Atributo
+text.it: Attributo
+text.fr: Attribut
+
+[Shape]
+Width = 35 mm
+Height = 15 mm
+Width.us = 1.5 in
+Height.us = 0.625 in
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "Database;Chen"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

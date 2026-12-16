@@ -69,9 +69,12 @@ fn cluster_carets(l: &mut Line, text: &str, a: usize, b: usize, left: i32, right
     l.carets.push((a, begin));
     let chars: Vec<usize> = text[a..b].char_indices().map(|(o, _)| a + o).collect();
     let n = chars.len().max(1) as i64;
+    // in i64: a font's advances and kerning can put the ends anywhere in i32 (U25: end - begin
+    // overflowed); every point lies between them, so it fits again
+    let span = end as i64 - begin as i64;
     for (k, &index) in chars.iter().enumerate() {
-        let x0 = begin + ((end - begin) as i64 * k as i64 / n) as i32;
-        let x1 = begin + ((end - begin) as i64 * (k as i64 + 1) / n) as i32;
+        let x0 = (begin as i64 + span * k as i64 / n) as i32;
+        let x1 = (begin as i64 + span * (k as i64 + 1) / n) as i32;
         l.segments.push((index, chars.get(k + 1).copied().unwrap_or(b), x0.min(x1), x0.max(x1)));
         if k > 0 {
             l.carets.push((index, x0));
@@ -237,11 +240,11 @@ impl Text {
                         {
                             let k = self.kern(cf, pg, g);
                             if k != 0 {
-                                pen = pen.wrapping_add(spacing(self.units_fx_of(cf, k)));
+                                pen = pen.saturating_add(spacing(self.units_fx_of(cf, k)));
                             }
                         }
                         l.glyphs.push(Placed { font: cf, id: g, x: pen, y: 0 });
-                        pen = pen.wrapping_add(spacing(self.units_fx_of(cf, self.adv(cf, g))));
+                        pen = pen.saturating_add(spacing(self.units_fx_of(cf, self.adv(cf, g))));
                         prev = Some((cf, g));
                     }
                     cluster_carets(&mut l, text, ca, cb, left, pen, rtl);

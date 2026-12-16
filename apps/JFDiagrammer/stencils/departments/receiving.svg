@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Receiving: an open carton with an arrow pointing down into it</title>
+  <g class="shade" fill="#DCDFE3">
+    <path d="M12 26L4 19L10 15L18 22Z"/>
+    <path d="M52 26L60 19L54 15L46 22Z"/>
+  </g>
+  <rect class="body" x="12" y="24" width="40" height="20" fill="#F7F8FA"/>
+  <path class="tint" d="M27 3H37V17H44L32 31L20 17H27Z" fill="#4F7396"/>
+</svg>

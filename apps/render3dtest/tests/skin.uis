@@ -1,0 +1,8 @@
+#!args --test skin
+#!timeout 1200
+# (GAME2 wave 2a) skinning on the GPU against linear blend skinning in f64 and the ray caster: a limb of four joints (up to
+# four weights per vertex, given unnormalised) in five poses (bent, twisted, a joint scaled unevenly), the vertices the pass
+# wrote read back; its shadow against exact shadow rays; the joints' bounds over a swing of 120 frames holding every vertex,
+# and a sphere too small (the bind pose's) cutting the limb out of a view of its hand; 300 posed meshes in poses of their own;
+# the same image at 1e7; the occlusion test; frames in flight; refusals; JOINTS_n and WEIGHTS_n of glTF files made here
+# (three forms of them, broken files, cut and changed bytes), drawn through render3d::gltf::upload_skins; Voll and Basis

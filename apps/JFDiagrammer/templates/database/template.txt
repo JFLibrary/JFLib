@@ -1,0 +1,18 @@
+# Datenbankmodell (VL-71, JD29): die sechs Datenbank-Schablonen, A4 bzw. Letter quer.  Drei
+# Startdiagramme: Krähenfuß (vier Tabellen mit Spalten und Beziehungen), Chen und IDEF1X.
+template: Database Model
+file: database
+name.de: Datenbankmodell
+name.en: Database model
+name.es: Modelo de base de datos
+name.it: Modello di database
+name.fr: Modèle de base de données
+description.de: Tabellen, Spalten und Beziehungen in Krähenfuß-, Chen-, IDEF1X-, UML- und objektrelationaler Notation.
+description.en: Tables, columns and relationships in crow's foot, Chen, IDEF1X, UML and object-relational notation.
+description.es: Tablas, columnas y relaciones en notación pata de gallo, Chen, IDEF1X, UML y objeto-relacional.
+description.it: Tabelle, colonne e relazioni in notazione a zampa di gallina, Chen, IDEF1X, UML e oggetto-relazionale.
+description.fr: Tables, colonnes et relations en notation pattes de corbeau, Chen, IDEF1X, UML et objet-relationnelle.
+category: software
+order: 91
+stencils: db_crows_foot, db_chen, db_idef1x, db_uml, db_entity_relationship, db_object_relational
+starters: crows_foot, chen, idef1x

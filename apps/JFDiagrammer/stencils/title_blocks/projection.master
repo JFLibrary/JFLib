@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Projektionsmethode (SH-276, ISO 5456-2): Kegelstumpf in der Seitenansicht und als zwei Kreise;
+# Methode 1: Kreise rechts, das große Ende des Kegels zu ihnen; Methode 3 (Prop.Third): Kreise links.
+master: Projection method
+name.de: Projektionsmethode
+name.en: Projection method
+name.es: Método de proyección
+name.it: Metodo di proiezione
+name.fr: Méthode de projection
+prompt.de: Symbol der Projektionsmethode nach ISO 5456-2: Projektionsmethode 1 (Europa); Methode 3 in den Shape-Daten.
+prompt.en: Projection method symbol after ISO 5456-2: first angle (Europe); third angle in the shape data.
+prompt.es: Símbolo del método de proyección según ISO 5456-2: primer diedro; tercer diedro en los datos de la forma.
+prompt.it: Simbolo del metodo di proiezione secondo ISO 5456-2: primo diedro; terzo diedro nei dati della forma.
+prompt.fr: Symbole de la méthode de projection selon ISO 5456-2 : premier dièdre ; troisième dièdre dans les données.
+keywords.de: Projektion, Projektionsmethode, Kegelstumpf, ISO 5456, Ansicht
+keywords.en: projection, first angle, third angle, ISO 5456
+keywords.es: proyección, diedro, ISO 5456
+keywords.it: proiezione, diedro, ISO 5456
+keywords.fr: projection, dièdre, ISO 5456
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 26 mm
+Width.us = 1 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Third: Type = 3
+       Label.de = "Methode 3"
+       Label.en = "Third angle"
+       Label.es = "Tercer diedro"
+       Label.it = "Terzo diedro"
+       Label.fr = "Troisième dièdre"
+       Prompt.de = "Ja: Projektionsmethode 3 (USA)"
+       Prompt.en = "Yes: third angle projection (USA)"
+       Prompt.es = "Sí: tercer diedro (EE. UU.)"
+       Prompt.it = "Sì: terzo diedro (USA)"
+       Prompt.fr = "Oui : troisième dièdre (États-Unis)"
+       Value = FALSE
+       Value.us = TRUE
+
+[User]
+# Mitte der Kreise
+C: Value = IF(Prop.Third,Width*0.19,Width*0.81)
+# die Seitenansicht: von T0 bis T1, das kleine Ende links
+T0: Value = IF(Prop.Third,Width*0.45,0)
+T1: Value = IF(Prop.Third,Width,Width*0.55)
+
+# Kegelstumpf von der Seite
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.T0; Y = Height*0.32
+LineTo  X = User.T1; Y = 0
+LineTo  X = User.T1; Y = Height
+LineTo  X = User.T0; Y = Height*0.68
+LineTo  X = User.T0; Y = Height*0.32
+
+# großer Kreis
+[Geometry]
+NoFill = TRUE
+Ellipse  X = User.C; Y = Height*0.5; A = User.C+Height*0.5; B = Height*0.5; C = User.C; D = Height*0.5+Height*0.5
+
+# kleiner Kreis
+[Geometry]
+NoFill = TRUE
+Ellipse  X = User.C; Y = Height*0.5; A = User.C+Height*0.18; B = Height*0.5; C = User.C; D = Height*0.5+Height*0.18
+
+# Mittellinien
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.T0-Width*0.03; Y = Height*0.5
+LineTo  X = User.T1+Width*0.03; Y = Height*0.5
+MoveTo  X = User.C-Height*0.6; Y = Height*0.5
+LineTo  X = User.C+Height*0.6; Y = Height*0.5
+MoveTo  X = User.C; Y = -Height*0.1
+LineTo  X = User.C; Y = Height*1.1

@@ -82,6 +82,7 @@ pub(crate) fn run() -> i32 {
         crate::style_checks::run(),
         crate::character_checks::run_checks(),
         crate::checks::tab_checks::run(),
+        crate::checks::fuzz_checks::run(),
     ] {
         passed += p;
         failed += f;

@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Anwendungssystem der EPK (SH-036): ein Rechteck mit je einem senkrechten Strich innen links und
+# rechts, 36 x 20 mm, in Schiefer (Variantenfarbe 7).
+master: Application system
+name.de: Anwendungssystem
+name.en: Application system
+name.es: Sistema de aplicación
+name.it: Sistema applicativo
+name.fr: Système applicatif
+prompt.de: Die Software, die eine Funktion unterstützt.
+prompt.en: The software that supports a function.
+prompt.es: El software que da soporte a una función.
+prompt.it: Il software che supporta una funzione.
+prompt.fr: Le logiciel qui prend en charge une fonction.
+keywords.de: Anwendungssystem, Software, Programm, IT-System, EPK
+keywords.en: application system, software, program, IT system, EPC
+keywords.es: sistema de aplicación, software, programa, sistema informático, EPC
+keywords.it: sistema applicativo, software, programma, sistema IT, EPC
+keywords.fr: système applicatif, logiciel, programme, système informatique, CPE
+text.de: System
+text.en: System
+text.es: Sistema
+text.it: Sistema
+text.fr: Système
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.8 in
+TxtWidth = Width*0.8
+TxtHeight = Height*0.86
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ObjType = 1
+ShapeSplit = 1
+
+[User]
+msvShapeCategories:  Value = "EPC;Application"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Shape]
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# das Rechteck
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# die Striche innen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.08; Y = 0
+LineTo  X = Width*0.08; Y = Height
+MoveTo  X = Width*0.92; Y = 0
+LineTo  X = Width*0.92; Y = Height

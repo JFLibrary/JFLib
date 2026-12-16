@@ -6,7 +6,10 @@
 // 256 KiB is a little larger than compress() makes it; one of at most 256 KiB, given before
 // Flush::Finish, is the same bytes as compress(), zlib::compress() and gzip::compress().
 // Flush::Sync compresses what is there and adds an empty stored block (00 00 FF FF), after
-// which a decoder can give back everything so far.
+// which a decoder can give back everything so far.  with_window keeps a smaller window (2^bits
+// bytes) and no match reaches farther, for decoders with less memory (RFC 7692).  The output
+// buffer grows with the largest piece compressed so far, so short messages in a stream that
+// syncs after each (a WebSocket's) keep the state small.
 
 use alloc::boxed::Box;
 use alloc::vec;
@@ -32,6 +35,7 @@ pub(crate) struct Core {
     wrap: Wrap,
     buf: Vec<u8>, // the window (earlier input) and new input from `start` on
     start: usize,
+    hist: usize,  // the window: HIST, or 2^bits of with_window
     out: Vec<u8>, // compressed bytes, out[from..n] wait for the caller
     from: usize,
     n: usize,
@@ -50,7 +54,8 @@ impl Core {
             wrap,
             buf: Vec::new(),
             start: 0,
-            out: vec![0u8; deflate_bound(PIECE) + 64],
+            hist: HIST,
+            out: vec![0u8; 64],
             from: 0,
             n: 0,
             head: false,
@@ -59,6 +64,13 @@ impl Core {
             sum: if wrap == Wrap::Zlib { 1 } else { 0 },
             size: 0,
         }
+    }
+
+    /// matches reach at most 2^bits bytes back (8..=15), and only that much input is kept
+    pub(crate) fn set_window(&mut self, bits: u32) {
+        let bits = bits.clamp(8, 15);
+        self.st.set_window(bits);
+        self.hist = 1 << bits;
     }
 
     pub(crate) fn reset(&mut self) {
@@ -116,6 +128,12 @@ impl Core {
             Wrap::Raw => {}
         }
         let had = !new.is_empty();
+        // room for the piece's blocks, a sync mark and a trailer (deflate_bound has the slack
+        // of the 8-byte stores)
+        let need = base + deflate_bound(new.len()) + 64;
+        if self.out.len() < need {
+            self.out.resize(need, 0);
+        }
         let mut k = base;
         if had || fin {
             k += self.st.piece(&self.buf, self.start, self.level, fin, &mut self.out[base..]);
@@ -141,12 +159,12 @@ impl Core {
             self.done = true;
         }
         self.n = k;
-        // keep the last 32 KiB as the window of the next piece
+        // keep the last 32 KiB (or the smaller window) as the window of the next piece
         self.start = self.buf.len();
-        if self.buf.len() > HIST {
-            let drop = self.buf.len() - HIST;
+        if self.buf.len() > self.hist {
+            let drop = self.buf.len() - self.hist;
             self.buf.drain(..drop);
-            self.start = HIST;
+            self.start = self.hist;
             self.st.slid(drop);
         }
     }

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Qualitätssicherung (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (quality_assurance.svg)
+master: Quality assurance
+name.de: Qualitätssicherung
+name.en: Quality assurance
+name.es: Control de calidad
+name.it: Controllo qualità
+name.fr: Assurance qualité
+prompt.de: Die Qualitätssicherung prüft, ob Produkte und Abläufe den Anforderungen entsprechen.
+prompt.en: Quality assurance checks that products and processes meet the requirements.
+prompt.es: El control de calidad comprueba que los productos y procesos cumplen los requisitos.
+prompt.it: Il controllo qualità verifica che prodotti e processi rispettino i requisiti.
+prompt.fr: L'assurance qualité vérifie que les produits et les processus respectent les exigences.
+keywords.de: Qualität, Qualitätssicherung, Prüfung, Norm, Siegel, Freigabe
+keywords.en: quality, quality assurance, QA, inspection, standards, seal
+keywords.es: calidad, control de calidad, inspección, normas, sello
+keywords.it: qualità, controllo qualità, ispezione, norme, certificazione
+keywords.fr: qualité, assurance qualité, contrôle, normes, label
+text.de: Qualitätssicherung
+text.en: Quality assurance
+text.es: Control de calidad
+text.it: Controllo qualità
+text.fr: Assurance qualité
+line_style: Connector
+svg: quality_assurance.svg
+include: ../workflow_common/icon.inc

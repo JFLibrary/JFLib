@@ -1,0 +1,28 @@
+#!args --no-gpu --camera 0 0 0.5 --save-dir build
+# unsaved changes: a new plan asks first; "Speichern" opens the save dialog (the plan has no file yet), and once it is
+# saved the new plan comes
+size 1280 800
+wait 300
+key p
+click 477,465
+wait 200
+expect "1 Befunde (veraltet)" exists
+key ctrl+n
+wait 200
+expect dialog:"Änderungen speichern?" exists
+click button:"Abbrechen"
+wait 200
+expect dialog:"Änderungen speichern?" missing
+expect "1 Befunde (veraltet)" exists
+key ctrl+n
+wait 200
+click button:"Speichern"
+wait 200
+expect dialog:"Speichern unter" exists
+click #1048588
+key ctrl+a
+type "gamecad-ask.citymap"
+click button:"Speichern"
+wait 300
+expect dialog:"Speichern unter" missing
+expect text:"0 Objekte, keine Auswahl" exists

@@ -403,7 +403,9 @@ impl<'d> Xml<'d> {
         match c.value {
             Value::Absent => {}
             Value::Num(x) => {
-                let t = number(x);
+                // (JD22) a date as Visio writes it (a number there is 30 December 1899 to Visio)
+                let date = (c.unit == Some(diagram_core::Unit::Date)).then(|| diagram_core::field::date_iso(x)).flatten();
+                let t = date.unwrap_or_else(|| number(x));
                 self.attr("V", &t);
             }
             Value::Text(t) => {

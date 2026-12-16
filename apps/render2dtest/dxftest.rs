@@ -2,6 +2,7 @@
 //
 //   render2dtest --test dxf              the reader and the mapping on drawings written here (FIXTURE and friends: every
 //                                        entity kind, tables, blocks, code pages, line ends, broken and crafted files,
+//                                        (U25e) drawings changed a group pair at a time,
 //                                        limits, pieces of one byte), the GPU against the CPU path on them
 //   render2dtest --test dxfcorpus        every file of the corpus outside the repository ($JFLIB_DXF_CORPUS, else
 //                                        Documents/JFLib-dxf-korpus in the home folder; SKIP without it) but Zürich: no
@@ -879,6 +880,7 @@ pub fn dxf(t: &mut T) {
     reader(t);
     mapping(t);
     crafted(t);
+    pairs_mutated(t);
     ezdxf_files(t);
     gpu_cpu(t);
 }
@@ -1070,6 +1072,12 @@ fn reader(t: &mut T) {
     let b5 = cp("AC1015", "BIG5", &[0xA4, 0xA4, 0xA4, 0xE5]);
     let jo = cp("AC1015", "ANSI_1361", &[0x41, 0x88, 0x61]);
     t.ok(sj == "ソフトｱ" && gb == "中文" && kr == "한똠" && b5 == "中文" && jo == "A\u{FFFD}a", &format!("code pages: ANSI_932 {sj:?}, ANSI_936 {gb:?}, ANSI_949 {kr:?}, BIG5 {b5:?}, ANSI_1361 (no table) {jo:?}"));
+    // (third review: a multi-byte page before UTF-8; GBK's C7 BD and EUC-KR's C3 A2 are valid UTF-8 too ("ǽ", "â"); UTF-8
+    // the page finds malformed (three bytes of "中" in a GBK file) stays UTF-8)
+    let wall = cp("AC1015", "ANSI_936", &[0xC7, 0xBD]);
+    let win = cp("AC1015", "ANSI_949", &[0xC3, 0xA2]);
+    let u8_in_gbk = cp("AC1015", "ANSI_936", "中".as_bytes());
+    t.ok(wall == "墙" && win == "창" && u8_in_gbk == "中", &format!("a multi-byte page before UTF-8: ANSI_936 C7 BD {wall:?}, ANSI_949 C3 A2 {win:?}, UTF-8 the page finds malformed {u8_in_gbk:?}"));
     let m = cp("AC1015", "ANSI_1252", b"x\\M+182A0\\M+2A4A4\\M+3C7D1\\M+5D6D0\\M+48861\\M+18120\\M+14142\\M+1B141\\M+28862y");
     let mt = dxf::mtext::parse("\\M+182A0\\M+5CEC4", 1.0);
     let mt_text: String = mt.paragraphs.iter().flat_map(|p| p.items.iter()).filter_map(|i| match i { dxf::mtext::Item::Text(s, _) => Some(s.clone()), _ => None }).collect();
@@ -1263,6 +1271,70 @@ fn crafted(t: &mut T) {
     }
     let ms = (plat::time_us() - t0) / 1000;
     t.ok(oks + errs == 600, &format!("600 damaged files (every third through the mapping): {oks} read, {errs} errors, no panic, {ms} ms"));
+}
+
+// (U25e) the drawings changed a group pair at a time: a value set to a boundary number, a group
+// code changed, a pair removed, doubled or moved, an entity's type swapped, a section marker put in
+const CODES: [&str; 14] = ["0", "2", "8", "10", "20", "40", "42", "50", "62", "66", "70", "72", "90", "1001"];
+const VALUES: [&str; 16] = ["1e308", "-1e308", "NaN", "inf", "-0", "999999999", "-2147483649", "", "SECTION", "ENDSEC", "LWPOLYLINE", "SPLINE", "HATCH", "INSERT", "BLOCK", "EOF"];
+
+fn pairs_mutated(t: &mut T) {
+    let fixture = dxf_text(FIXTURE, "\n");
+    let r12 = dxf_text(R12, "\r\n");
+    let bases: [&[u8]; 5] = [fixture.as_bytes(), r12.as_bytes(), EZ_CW_HATCH, EZ_CARET, EZ_MTEXT];
+    let mut seed = 0xD8F0_25E0_u64;
+    let (mut oks, mut worst, mut all) = (0u32, 0u64, 0u64);
+    let rounds = 400u32;
+    for round in 0..rounds {
+        let base = bases[round as usize % bases.len()];
+        let text = String::from_utf8_lossy(base);
+        let mut lines: Vec<String> = text.lines().map(String::from).collect();
+        for _ in 0..1 + rng_next(&mut seed) % 3 {
+            let pairs = lines.len() / 2;
+            if pairs == 0 {
+                break;
+            }
+            let p = (rng_next(&mut seed) % pairs as u64) as usize * 2;
+            let pick = |seed: &mut u64, of: &[&str]| String::from(of[(rng_next(seed) % of.len() as u64) as usize]);
+            match rng_next(&mut seed) % 6 {
+                0 => lines[p + 1] = pick(&mut seed, &VALUES),
+                1 => lines[p] = pick(&mut seed, &CODES),
+                2 => {
+                    lines.drain(p..p + 2);
+                }
+                3 => {
+                    let pair = [lines[p].clone(), lines[p + 1].clone()];
+                    for _ in 0..1 + rng_next(&mut seed) % 100 {
+                        lines.splice(p..p, pair.iter().cloned());
+                    }
+                }
+                4 => {
+                    let q = (rng_next(&mut seed) % pairs as u64) as usize * 2;
+                    let pair: Vec<String> = lines.drain(p..p + 2).collect();
+                    let q = q.min(lines.len());
+                    lines.splice(q..q, pair);
+                }
+                _ => {
+                    let kind = pick(&mut seed, &["SECTION", "ENDSEC", "TABLE", "ENDTAB", "BLOCK", "ENDBLK", "SEQEND", "VERTEX", "LINE", "ARC", "CIRCLE", "TEXT", "MTEXT", "DIMENSION"]);
+                    lines.splice(p..p, [String::from("0"), kind]);
+                }
+            }
+        }
+        let v = lines.join(if round % 2 == 0 { "\n" } else { "\r\n" }).into_bytes();
+        let t0 = plat::time_us();
+        // every third one through the whole mapping as well
+        let r = if round % 3 == 0 {
+            let mut s = Scene::new_cpu();
+            render2d::dxf::load(&mut s, &v, &options(BG, round % 2 == 0)).map(|_| ())
+        } else {
+            dxf::load(&v, &dxf::Limits::DEFAULT).map(|_| ())
+        };
+        let us = plat::time_us() - t0;
+        all += us;
+        worst = worst.max(us);
+        oks += r.is_ok() as u32;
+    }
+    t.ok(worst < 2_000_000, &format!("{rounds} drawings changed a group pair at a time (FIXTURE, R12, three of ezdxf; every third through the mapping): {oks} read, the slowest {} ms, all {} ms", worst / 1000, all / 1000));
 }
 
 /// how far the GPU may be from the CPU path on a drawing: G6e1's loosest bounds of a category (the share of pixels beyond 2

@@ -157,7 +157,7 @@ fn checks(h: &mut H, name: &str, doc: &Document, page: PageRef, v: &PageView) {
     match name {
         "geometry" => {
             h.check("render/geometry/all", (1..=12).all(|id| !n(id).is_empty()), format!("every shape draws something: {:?}", (1..=12).map(|id| n(id).len()).collect::<Vec<_>>()));
-            h.check("render/geometry/open-not-filled", !n(10).iter().any(|i| matches!(i.kind, ItemKind::Fill { .. })), String::from("an open path with a fill colour has no fill"));
+            h.check("render/geometry/open-filled", n(10).iter().any(|i| matches!(i.kind, ItemKind::Fill { .. })), String::from("an open path without NoFill is filled (Visio 16)"));
             let frame = n(9);
             let fill_subs = frame.iter().find_map(|i| if let ItemKind::Fill { path, .. } = &i.kind { Some(path.subs.len()) } else { None });
             let bb = frame.iter().map(|i| i.bbox).reduce(|a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]);
@@ -210,8 +210,9 @@ fn checks(h: &mut H, name: &str, doc: &Document, page: PageRef, v: &PageView) {
         "fills" => {
             h.check("render/fills/hidden-layer", n(16).is_empty(), format!("a shape on a hidden layer is not drawn: {} items", n(16).len()));
             h.check("render/fills/two-layers", !n(18).is_empty(), String::from("a shape on a visible and a hidden layer is drawn"));
-            let red = fill_color(&n(17));
-            h.check("render/fills/layer-colour", red == Some(0xFFFF_0000), format!("the layer's colour: {red:08x?}"));
+            // as Visio 16: the line and the text in the layer's colour, the fill white
+            let look = (fill_color(&n(17)), stroke_of(&n(17)).map(|s| s.color));
+            h.check("render/fills/layer-colour", look == (Some(0xFFFF_FFFF), Some(0xFFFF_0000)), format!("a red layer's fill and line: {look:08x?}"));
             let grads: Vec<bool> = v.drawing().items.iter().filter_map(|i| if let ItemKind::Fill { paint: Paint::Gradient(g), .. } = &i.kind { Some(g.radial) } else { None }).collect();
             h.check("render/fills/gradients", grads.len() == 5 && grads.iter().filter(|r| **r).count() == 2, format!("three old and two new gradients, two radial: {grads:?}"));
             let hatched = (3..=8).filter(|&id| n(id).iter().any(|i| matches!(&i.kind, ItemKind::Fill { paint: Paint::Hatch { .. }, .. }))).count();
@@ -318,6 +319,44 @@ pub fn run(h: &mut H) {
             h.check(&format!("render/{name}-{}/golden", k + 1), what.0, what.1);
         }
     }
+    cpu_passes(h, &mut fonts);
+}
+
+// 300 gradients between 300 plain boxes, the view (1920 x 1080) on the plain ones (third
+// review, group 6): items gfx draws outside the view neither cost a pass of the CPU drawing nor
+// split the layers into passes (300 passes a frame before, about 2 ms more); the frame is the
+// same, pixel for pixel, as the same view of the plain boxes alone
+fn cpu_passes(h: &mut H, fonts: &mut FontSet) {
+    let (w, hh) = (1920u32, 1080u32);
+    let mut frames = Vec::new();
+    for with in [true, false] {
+        let Some(doc) = load(&drawings::gradients(300, with).bytes()) else {
+            h.check("render/cpu-passes/load", false, String::from("the drawing loads"));
+            return;
+        };
+        let Some(page) = foreground(&doc).first().copied() else { return };
+        let mut v = PageView::new(&doc, page, fonts, &Options::default());
+        // the upper part (y 13 to 32: the plain boxes, none of the gradients below 12.3)
+        let mut cam = v.fit((w, hh), 0.0);
+        cam.center = [20.0, 22.5];
+        cam.scale = 19.0 / hh as f64;
+        let mut sf = Surface::new(w as i32, hh as i32, gfx::FMT_XRGB);
+        let mut dc = gfx::Dc::new(w as i32, hh as i32);
+        dc.begin(&sf);
+        dc.clear(&mut sf, 0xFFFF_FFFF);
+        let t0 = plat::time_us();
+        v.draw(&mut dc, &mut sf, [0, 0, w as i32, hh as i32], &cam);
+        let us = plat::time_us().wrapping_sub(t0);
+        frames.push((v.drawing().items.len(), us, sf));
+    }
+    let same = frames[0].2.px == frames[1].2.px;
+    let inked = frames[0].2.px.chunks_exact(4).filter(|p| p[..3] != [0xFF, 0xFF, 0xFF]).count();
+    h.check(
+        "render/cpu-passes/outside",
+        // (the time only as a bound: 5 ms alone, 64 ms beside the parallel suite)
+        same && inked > 100_000 && frames[0].1 < crate::QUICK_US,
+        format!("{} items in {} ms, the same {inked} inked pixels as {} items without the gradients: {same}", frames[0].0, frames[0].1 / 1000, frames[1].0),
+    );
 }
 
 /// --write-golden DIR

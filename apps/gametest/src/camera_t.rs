@@ -114,6 +114,13 @@ fn follow(c: &mut Ctx) {
     c.check(z.distance == z.min_distance, || "min".into());
     z.zoom(-1000.0);
     c.check(z.distance == z.max_distance, || "max".into());
+    // (third review) a bind's scale of 1e300 (a settings file): at once, not a loop over the notches (for ever from 2^53)
+    let t0 = plat::time_us();
+    z.zoom(1e300);
+    let closest = z.distance;
+    z.zoom(-1e18);
+    let us = plat::time_us().wrapping_sub(t0);
+    c.check(closest == z.min_distance && z.distance == z.max_distance && us < 100_000, || format!("1e300 notches: {closest}, then {} ({us} us)", z.distance));
     c.check(Follow::new(target, 1000.0).distance == 50.0 && Follow::new(target, 0.0).distance == 0.5, || "new keeps the distance".into());
     // a wall between the target and the eye: the eye comes in front of it
     let mut world = PhysicsWorld::new();

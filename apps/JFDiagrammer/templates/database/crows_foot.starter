@@ -1,0 +1,87 @@
+# Startdiagramm „Beispiel: Krähenfuß“: Tabellen als Listen mit Spalten (List = "…"), Beziehungen vom
+# abhängigen Ende (null oder viele) zur Bezugstabelle (genau eins).
+starter: crows_foot
+name.de: Beispiel: Krähenfuß
+name.en: Sample: crow's foot
+name.es: Ejemplo: pata de gallo
+name.it: Esempio: zampa di gallina
+name.fr: Exemple : pattes de corbeau
+description.de: Kunden, Bestellungen, Positionen und Artikel mit Schlüsseln und Beziehungen, zum Abwandeln.
+description.en: Customers, orders, order lines and items with keys and relationships, to adapt.
+description.es: Clientes, pedidos, líneas y artículos con claves y relaciones, para adaptar.
+description.it: Clienti, ordini, righe e articoli con chiavi e relazioni, da adattare.
+description.fr: Clients, commandes, lignes et articles avec clés et relations, à adapter.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 148 mm; PinY = 195 mm; PinX.us = 5.5 in; PinY.us = 7.7 in
+        Width = 200 mm; Height = 12 mm; Width.us = 7.4 in; Height.us = 0.45 in
+        Text.de = "Datenmodell: Bestellungen"; Text.en = "Data model: orders"; Text.es = "Modelo de datos: pedidos"
+        Text.it = "Modello dati: ordini"; Text.fr = "Modèle de données : commandes"
+kun:    Stencil = "db_crows_foot"; Master = "Entity"
+        PinX = 55 mm; PinY = 145 mm; PinX.us = 2.05 in; PinY.us = 5.7 in
+        Text.de = "Kunde"; Text.en = "Customer"; Text.es = "Cliente"
+        Text.it = "Cliente"; Text.fr = "Client"
+kun0:   Stencil = "db_crows_foot"; Master = "Primary Key Attribute"; List = "kun"
+        Text.de = "kunden_id : INTEGER"; Text.en = "kunden_id : INTEGER"; Text.es = "kunden_id : INTEGER"
+        Text.it = "kunden_id : INTEGER"; Text.fr = "kunden_id : INTEGER"
+kun1:   Stencil = "db_crows_foot"; Master = "Primary Key Separator"; List = "kun"
+kun2:   Stencil = "db_crows_foot"; Master = "Attribute"; List = "kun"
+        Text.de = "name : VARCHAR(80)"; Text.en = "name : VARCHAR(80)"; Text.es = "name : VARCHAR(80)"
+        Text.it = "name : VARCHAR(80)"; Text.fr = "name : VARCHAR(80)"
+kun3:   Stencil = "db_crows_foot"; Master = "Attribute"; List = "kun"
+        Text.de = "email : VARCHAR(120)"; Text.en = "email : VARCHAR(120)"; Text.es = "email : VARCHAR(120)"
+        Text.it = "email : VARCHAR(120)"; Text.fr = "email : VARCHAR(120)"
+bes:    Stencil = "db_crows_foot"; Master = "Entity"
+        PinX = 150 mm; PinY = 145 mm; PinX.us = 5.55 in; PinY.us = 5.7 in
+        Text.de = "Bestellung"; Text.en = "Order"; Text.es = "Pedido"
+        Text.it = "Ordine"; Text.fr = "Commande"
+bes0:   Stencil = "db_crows_foot"; Master = "Primary Key Attribute"; List = "bes"
+        Text.de = "bestell_id : INTEGER"; Text.en = "bestell_id : INTEGER"; Text.es = "bestell_id : INTEGER"
+        Text.it = "bestell_id : INTEGER"; Text.fr = "bestell_id : INTEGER"
+bes1:   Stencil = "db_crows_foot"; Master = "Primary Key Separator"; List = "bes"
+bes2:   Stencil = "db_crows_foot"; Master = "Foreign Key Attribute"; List = "bes"
+        Text.de = "kunden_id : INTEGER"; Text.en = "kunden_id : INTEGER"; Text.es = "kunden_id : INTEGER"
+        Text.it = "kunden_id : INTEGER"; Text.fr = "kunden_id : INTEGER"
+bes3:   Stencil = "db_crows_foot"; Master = "Attribute"; List = "bes"
+        Text.de = "datum : DATE"; Text.en = "datum : DATE"; Text.es = "datum : DATE"
+        Text.it = "datum : DATE"; Text.fr = "datum : DATE"
+pos:    Stencil = "db_crows_foot"; Master = "Entity"
+        PinX = 150 mm; PinY = 75 mm; PinX.us = 5.55 in; PinY.us = 2.95 in
+        Text.de = "Position"; Text.en = "OrderLine"; Text.es = "Linea"
+        Text.it = "Riga"; Text.fr = "Ligne"
+pos0:   Stencil = "db_crows_foot"; Master = "Primary Key Attribute"; List = "pos"
+        Text.de = "bestell_id : INTEGER"; Text.en = "bestell_id : INTEGER"; Text.es = "bestell_id : INTEGER"
+        Text.it = "bestell_id : INTEGER"; Text.fr = "bestell_id : INTEGER"
+pos1:   Stencil = "db_crows_foot"; Master = "Primary Key Attribute"; List = "pos"
+        Text.de = "artikel_id : INTEGER"; Text.en = "artikel_id : INTEGER"; Text.es = "artikel_id : INTEGER"
+        Text.it = "artikel_id : INTEGER"; Text.fr = "artikel_id : INTEGER"
+pos2:   Stencil = "db_crows_foot"; Master = "Primary Key Separator"; List = "pos"
+pos3:   Stencil = "db_crows_foot"; Master = "Attribute"; List = "pos"
+        Text.de = "menge : INTEGER"; Text.en = "menge : INTEGER"; Text.es = "menge : INTEGER"
+        Text.it = "menge : INTEGER"; Text.fr = "menge : INTEGER"
+art:    Stencil = "db_crows_foot"; Master = "Entity"
+        PinX = 245 mm; PinY = 75 mm; PinX.us = 9.05 in; PinY.us = 2.95 in
+        Text.de = "Artikel"; Text.en = "Item"; Text.es = "Articulo"
+        Text.it = "Articolo"; Text.fr = "Article"
+art0:   Stencil = "db_crows_foot"; Master = "Primary Key Attribute"; List = "art"
+        Text.de = "artikel_id : INTEGER"; Text.en = "artikel_id : INTEGER"; Text.es = "artikel_id : INTEGER"
+        Text.it = "artikel_id : INTEGER"; Text.fr = "artikel_id : INTEGER"
+art1:   Stencil = "db_crows_foot"; Master = "Primary Key Separator"; List = "art"
+art2:   Stencil = "db_crows_foot"; Master = "Attribute"; List = "art"
+        Text.de = "bezeichnung : VARCHAR(80)"; Text.en = "bezeichnung : VARCHAR(80)"; Text.es = "bezeichnung : VARCHAR(80)"
+        Text.it = "bezeichnung : VARCHAR(80)"; Text.fr = "bezeichnung : VARCHAR(80)"
+art3:   Stencil = "db_crows_foot"; Master = "Attribute"; List = "art"
+        Text.de = "preis : DECIMAL(10,2)"; Text.en = "preis : DECIMAL(10,2)"; Text.es = "preis : DECIMAL(10,2)"
+        Text.it = "preis : DECIMAL(10,2)"; Text.fr = "preis : DECIMAL(10,2)"
+r1:     Stencil = "db_crows_foot"; Master = "Relationship"; From = "bes"; To = "kun"
+r2:     Stencil = "db_crows_foot"; Master = "Relationship"; From = "pos"; To = "bes"
+r3:     Stencil = "db_crows_foot"; Master = "Relationship"; From = "pos"; To = "art"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 245 mm; PinY = 135 mm; Width = 90 mm; Height = 32 mm
+        PinX.us = 9.05 in; PinY.us = 5.3 in; Width.us = 3.4 in; Height.us = 1.3 in
+        Text.de = "Tipp: Weitere Spalten über die Einfügemarken links an einer Tabelle; die Kardinalität einer Beziehung wählen Sie im Kontextmenü. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: Add columns with the insert marks on the left edge of a table; choose the cardinality of a relationship in its context menu. You can delete this note."
+        Text.es = "Consejo: añada columnas con las marcas de inserción del borde izquierdo de una tabla; la cardinalidad de una relación se elige en su menú contextual. Puede eliminar esta nota."
+        Text.it = "Suggerimento: aggiungere colonne con i segni d'inserimento sul bordo sinistro di una tabella; la cardinalità di una relazione si sceglie nel menu contestuale. È possibile eliminare questa nota."
+        Text.fr = "Conseil : ajoutez des colonnes avec les repères d'insertion du bord gauche d'une table ; la cardinalité d'une relation se choisit dans son menu contextuel. Vous pouvez supprimer cette note."

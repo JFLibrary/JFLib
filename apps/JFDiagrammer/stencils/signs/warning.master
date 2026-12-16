@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Warnschild (SH-274, ISO 3864-1): schwarzes Dreieck, gelbes Innendreieck, Ausrufezeichen (Strich und
+# Punkt); feste Farben.
+master: Warning sign
+name.de: Warnschild
+name.en: Warning sign
+name.es: Señal de advertencia
+name.it: Segnale di avvertimento
+name.fr: Panneau d'avertissement
+prompt.de: Warnzeichen nach ISO 3864-1: gelbes Dreieck mit schwarzem Rand, Ausrufezeichen.
+prompt.en: Warning sign after ISO 3864-1: yellow triangle with a black border, exclamation mark.
+prompt.es: Señal de advertencia según ISO 3864-1: triángulo amarillo con borde negro.
+prompt.it: Segnale di avvertimento secondo ISO 3864-1: triangolo giallo con bordo nero.
+prompt.fr: Panneau d'avertissement selon ISO 3864-1 : triangle jaune à bord noir.
+keywords.de: Warnung, Warnzeichen, Achtung, Gefahr, Schild
+keywords.en: warning, caution, danger, sign
+keywords.es: advertencia, peligro, señal
+keywords.it: avvertimento, pericolo, segnale
+keywords.fr: avertissement, danger, panneau
+
+[Shape]
+Width = 22 mm
+Width.us = 0.88 in
+Height = 19.5 mm
+Height.us = 0.78 in
+FillForegnd = #1E1E1E
+LinePattern = 0
+FillPattern = 1
+SelectMode = 0
+DisplayMode = 1
+
+# schwarzer Rand (Loch innen)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.12; Y = Height*0.065
+LineTo  X = Width*0.88; Y = Height*0.065
+LineTo  X = Width*0.5; Y = Height*0.84
+LineTo  X = Width*0.12; Y = Height*0.065
+
+[Part Field]
+
+[Shape]
+FillForegnd = #F9A800
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.065
+LineTo  X = Width*0.88; Y = Height*0.065
+LineTo  X = Width*0.5; Y = Height*0.84
+LineTo  X = Width*0.12; Y = Height*0.065
+
+[Part Mark]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.46; Y = Height*0.62
+LineTo  X = Width*0.54; Y = Height*0.62
+LineTo  X = Width*0.52; Y = Height*0.3
+LineTo  X = Width*0.48; Y = Height*0.3
+LineTo  X = Width*0.46; Y = Height*0.62
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.2; A = Width*0.5+Width*0.04; B = Height*0.2; C = Width*0.5; D = Height*0.2+Width*0.04

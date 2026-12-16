@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Vertrieb (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (sales.svg)
+master: Sales
+name.de: Vertrieb
+name.en: Sales
+name.es: Ventas
+name.it: Vendite
+name.fr: Ventes
+prompt.de: Der Vertrieb verkauft die Produkte an Kunden.
+prompt.en: Sales sells the products to customers.
+prompt.es: El departamento de ventas vende los productos a los clientes.
+prompt.it: L'ufficio vendite vende i prodotti ai clienti.
+prompt.fr: Le service commercial vend les produits aux clients.
+keywords.de: Vertrieb, Verkauf, Kunden, Angebot, Preis, Preisschild
+keywords.en: sales, selling, customers, offers, price, price tag
+keywords.es: ventas, comercial, clientes, ofertas, precio, etiqueta
+keywords.it: vendite, commerciale, clienti, offerte, prezzo, cartellino
+keywords.fr: ventes, commercial, clients, offres, prix, étiquette
+text.de: Vertrieb
+text.en: Sales
+text.es: Ventas
+text.it: Vendite
+text.fr: Ventes
+line_style: Connector
+svg: sales.svg
+include: ../workflow_common/icon.inc

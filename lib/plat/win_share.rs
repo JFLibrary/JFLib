@@ -12,7 +12,9 @@
 // (the sheet requires one: the title, else the app's id), the text (SetText), the link (SetWebLink
 // through Windows.Foundation.Uri), the files (SetStorageItems with an IIterable of our own), and
 // registers ShareCompleted (IDataPackage3: SHARE_DONE) and ShareCanceled (IDataPackage4, Windows 10
-// 2004: SHARE_CANCELLED).  The handlers are small COM objects of ours (IUnknown + Invoke, agile).
+// 2004: SHARE_CANCELLED).  Before 2004 a sheet closed without a target says nothing: there the answer is
+// SHARE_DONE at once, when the sheet has its items (waiting for it held every later share() at
+// SHARE_NONE for good).  The handlers are small COM objects of ours (IUnknown + Invoke, agile).
 // A failure inside DataRequested answers SHARE_FAILED (the sheet then says it cannot share).
 
 use alloc::boxed::Box;
@@ -299,7 +301,11 @@ fn fill(args: usize, p: &Pending) -> Result<(), i32> {
             return Err(hr);
         }
     }
-    // the answers: ShareCompleted (Windows 10 1709), ShareCanceled (2004)
+    // the answers: ShareCompleted (Windows 10 1709), ShareCanceled (2004); before 2004 at once
+    if package.query(&IID_DATA_PACKAGE4).is_none() {
+        answer(SHARE_DONE);
+        return Ok(());
+    }
     for (iid, slot, handler_iid, f) in [
         (&IID_DATA_PACKAGE3, PACKAGE3_ADD_COMPLETED, &IID_ON_COMPLETED, on_completed as fn(usize, usize) -> i32),
         (&IID_DATA_PACKAGE4, PACKAGE4_ADD_CANCELED, &IID_ON_CANCELED, on_canceled as fn(usize, usize) -> i32),

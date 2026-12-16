@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Present: a person pointing at a board with a chart</title>
+  <path class="ink" d="M12 31L8 45M30 31L34 45M21 31V39"/>
+  <rect class="body" x="3" y="4" width="36" height="27" rx="1" fill="#F7F8FA"/>
+  <polyline class="port" points="8,25 16,18 23,21 33,10" stroke="#4F555D" stroke-width="2.25"/>
+  <path class="ink" d="M44 31L35 21" stroke-width="2"/>
+  <path class="tint" d="M40 45V37.5C40 31.5 44.5 27.5 51 27.5C57.5 27.5 62 31.5 62 37.5V45Z" fill="#A0703C"/>
+  <circle class="body" cx="51" cy="17.5" r="6.5" fill="#F7F8FA"/>
+</svg>

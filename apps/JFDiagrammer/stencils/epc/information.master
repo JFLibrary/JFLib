@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Informationsobjekt der EPK (SH-036): ein Rechteck mit einer Kopflinie, 36 x 20 mm, in Signalblau
+# (Variantenfarbe 1).
+master: Information object
+name.de: Informationsobjekt
+name.en: Information object
+name.es: Objeto de información
+name.it: Oggetto informativo
+name.fr: Objet d'information
+prompt.de: Daten, die eine Funktion liest oder schreibt.
+prompt.en: Data a function reads or writes.
+prompt.es: Datos que una función lee o escribe.
+prompt.it: Dati che una funzione legge o scrive.
+prompt.fr: Données qu'une fonction lit ou écrit.
+keywords.de: Informationsobjekt, Daten, Information, Datei, EPK
+keywords.en: information object, data, information, file, EPC
+keywords.es: objeto de información, datos, información, archivo, EPC
+keywords.it: oggetto informativo, dati, informazione, file, EPC
+keywords.fr: objet d'information, données, information, fichier, CPE
+text.de: Daten
+text.en: Data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.8 in
+TxtWidth = Width*0.9
+TxtHeight = Height*0.75
+TxtPinX = Width*0.5
+TxtPinY = Height*0.4
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ObjType = 1
+ShapeSplit = 1
+
+[User]
+msvShapeCategories:  Value = "EPC;Information"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Shape]
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+# das Rechteck
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# die Kopflinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.8
+LineTo  X = Width; Y = Height*0.8

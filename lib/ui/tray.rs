@@ -74,12 +74,32 @@ impl Ui {
                 }
                 Mi::Item(id, label, _) => out.push(TrayItem { id, label: String::from(label), flags: 0, sub: Vec::new() }),
                 Mi::List(base, max, placeholder) => {
-                    let rows: Vec<String> = self.m.popup.lists.iter().find(|e| e.0 == base).map(|e| e.1.clone()).unwrap_or_default();
-                    if rows.is_empty() && !placeholder.is_empty() {
+                    // (JD27) ML_SEP / ML_CHILD of menu_list_flags: separators, submenus (popup.rs list_rows)
+                    let (rows, lrows) = self.list_rows(base, max);
+                    if lrows.is_empty() && !placeholder.is_empty() {
                         out.push(TrayItem { id: 0, label: String::from(placeholder), flags: TI_DISABLED, sub: Vec::new() });
                     }
-                    for (k, r) in rows.iter().take(max as usize).enumerate() {
-                        out.push(TrayItem { id: base + k as u32, label: r.replace('&', "&&"), flags: 0, sub: Vec::new() });
+                    let row = |k: usize| TrayItem {
+                        id: base.wrapping_add(k as u32),
+                        label: rows.get(k).map_or(String::new(), |r| r.replace('&', "&&")),
+                        flags: 0,
+                        sub: Vec::new(),
+                    };
+                    for r in lrows.iter() {
+                        if r.sep {
+                            out.push(TrayItem { flags: TI_SEPARATOR, ..TrayItem::default() });
+                        }
+                        let mut it = row(r.k);
+                        for &(j, sep) in r.kids.iter() {
+                            if sep {
+                                it.sub.push(TrayItem { flags: TI_SEPARATOR, ..TrayItem::default() });
+                            }
+                            it.sub.push(row(j));
+                        }
+                        if !it.sub.is_empty() {
+                            it.id = 0;
+                        }
+                        out.push(it);
                     }
                 }
             }

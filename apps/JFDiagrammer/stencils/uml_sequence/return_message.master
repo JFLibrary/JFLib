@@ -1,0 +1,66 @@
+# Antwortnachricht: gestrichelt (2), offene Spitze (3).
+# Eine gerade Linie (kein dynamischer Verbinder: Nachrichten laufen waagerecht von Lebenslinie zu
+# Lebenslinie), die Enden kleben an den Punkten der Lebenslinien und Aktivierungen; der Text steht
+# über der Linie (1 mm Abstand, damit der Texthintergrund sie nicht verdeckt), aufrecht in jeder
+# Richtung.  style Connector mit QuickStyleType 3, die Spitze ist die Bedeutung.
+master: Return Message
+name.de: Antwortnachricht
+name.en: Return message
+name.es: Mensaje de respuesta
+name.it: Messaggio di risposta
+name.fr: Message de retour
+prompt.de: Antwort auf eine Nachricht: gestrichelt mit offener Spitze.
+prompt.en: Reply to a message: dashed with an open arrowhead.
+prompt.es: Respuesta a un mensaje: discontinua con punta abierta.
+prompt.it: Risposta a un messaggio: tratteggiata con punta aperta.
+prompt.fr: Réponse à un message : en tirets avec une pointe ouverte.
+keywords.de: Antwort, Rückgabe, Antwortnachricht, gestrichelt, Sequenz, UML
+keywords.en: reply, return, return message, dashed, sequence, UML
+keywords.es: respuesta, retorno, mensaje de respuesta, discontinua, secuencia, UML
+keywords.it: risposta, ritorno, messaggio di risposta, tratteggiata, sequenza, UML
+keywords.fr: réponse, retour, message de retour, tirets, séquence, UML
+text.de: ergebnis
+text.en: result
+text.es: resultado
+text.it: risultato
+text.fr: résultat
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 4 mm
+EndX = 50 mm
+EndY = 4 mm
+BeginY.us = 0.15 in
+EndX.us = 2 in
+EndY.us = 0.15 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 3
+LinePattern = 2
+TxtWidth = MAX(Width,20 mm)
+TxtWidth.us = MAX(Width,0.75 in)
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = Width*0.5
+TxtPinY = IF(ABS(Angle)>90 deg,Height*0.5-TxtHeight*0.5-1 mm,Height*0.5+TxtHeight*0.5+1 mm)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90 deg,180 deg,0 deg)
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+VerticalAlign = 2
+
+[User]
+msvShapeCategories:  Value = "UML;Message"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

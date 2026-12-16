@@ -68,11 +68,24 @@ impl Decoder {
     }
 
     /// bytes as text: valid UTF-8 stays UTF-8 in any version (writers put UTF-8 into older files: GDAL's utf-8.dxf), the
-    /// rest through the code page; invalid UTF-8 of a UTF-8 file becomes U+FFFD
+    /// rest through the code page; invalid UTF-8 of a UTF-8 file becomes U+FFFD.  A multi-byte page goes first: short
+    /// runs of its bytes are often valid UTF-8 too (GBK's "墙" C7 BD read as "ǽ", EUC-KR's "창" C3 A2 as "â"), so UTF-8
+    /// is taken there only where the page finds the bytes malformed
     pub fn text(&self, b: &[u8]) -> String {
         if b.is_ascii() {
             // (ASCII is ASCII in every page)
             return String::from(core::str::from_utf8(b).unwrap_or(""));
+        }
+        if let (false, Some(m)) = (self.utf8, self.multi) {
+            let mut d = encoding::Decoder::new(Label::Multi(m));
+            let mut out = String::with_capacity(b.len() + b.len() / 2);
+            d.decode(b, true, &mut out);
+            if d.malformed() {
+                if let Ok(s) = core::str::from_utf8(b) {
+                    return String::from(s);
+                }
+            }
+            return out;
         }
         if let Ok(s) = core::str::from_utf8(b) {
             return String::from(s);
@@ -81,9 +94,6 @@ impl Decoder {
         if self.utf8 {
             lossy(b, &mut out);
             return out;
-        }
-        if let Some(m) = self.multi {
-            return m.decode(b);
         }
         if !self.unknown {
             return self.charset.decode(b);

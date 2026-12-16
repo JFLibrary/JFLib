@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Titelblöcke (SH-276, JD31): Zeichnungsrahmen nach ISO 5457 und Schriftfelder nach ISO 7200, deren Felder
+# sich aus den Dokumenteigenschaften füllen.  Erzeugt von make_title_blocks.py.  Reihenfolge: die vier
+# Schnell-Shapes, dann wie die Liste in FEATURES.md.
+stencil: Title Blocks
+file: title_blocks
+name.de: Titelblöcke
+name.en: Title Blocks
+name.es: Cuadros de rotulación
+name.it: Cartigli
+name.fr: Cartouches
+category: extras
+masters: title_block_small, frame, title_block_large, revision_block, zones_4, zones_8, projection, text_column_5, text_column_15, si_symbol, parts_list, section_overview, block_text_side, block_text_top, date_field, description_field, creator_field, file_name_field, file_path_field, sheet_field, revised_field, scale_field, title_field, continuation_large, continuation_small, revision_large_1, revision_large_2, revision_small_1, revision_small_2
+quick: 4

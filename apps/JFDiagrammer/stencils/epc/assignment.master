@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Zuordnung der EPK (SH-036): ein dynamischer Verbinder ohne Spitzen.
+master: Assignment
+name.de: Zuordnung
+name.en: Assignment
+name.es: Asignación
+name.it: Assegnazione
+name.fr: Affectation
+prompt.de: Ordnet einer Funktion eine Organisationseinheit, Stelle oder ein System zu.
+prompt.en: Assigns an organizational unit, position or system to a function.
+prompt.es: Asigna una unidad organizativa, un puesto o un sistema a una función.
+prompt.it: Assegna un'unità organizzativa, una posizione o un sistema a una funzione.
+prompt.fr: Affecte une unité organisationnelle, un poste ou un système à une fonction.
+keywords.de: Zuordnung, Verbindung, Linie, Zuständigkeit, EPK
+keywords.en: assignment, link, line, responsibility, EPC
+keywords.es: asignación, vínculo, línea, responsabilidad, EPC
+keywords.it: assegnazione, collegamento, linea, responsabilità, EPC
+keywords.fr: affectation, lien, ligne, responsabilité, CPE
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.5 in
+EndY = 20 mm
+EndY.us = 0.75 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+ShapeSplittable = 1
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleType = 3
+LinePattern = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories:  Value = "EPC;Flow;Assignment"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

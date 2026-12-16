@@ -313,6 +313,12 @@ pub fn time_us() -> u64 {
     ts.tv_sec as u64 * 1_000_000 + ts.tv_nsec as u64 / 1000
 }
 
+/// microseconds since boot, the time the machine slept included: Darwin's CLOCK_MONOTONIC goes
+/// on while it sleeps (CLOCK_UPTIME_RAW would not), so this is time_us
+pub fn boot_time_us() -> u64 {
+    time_us()
+}
+
 /// wall-clock time: nanoseconds since 1970-01-01 00:00 UTC (CLOCK_REALTIME)
 pub fn unix_time_ns() -> i64 {
     let mut ts = ffi::Timespec::default();

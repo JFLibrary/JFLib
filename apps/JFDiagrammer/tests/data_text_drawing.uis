@@ -64,7 +64,9 @@ click button:"Weiter"
 click button:"Fertigstellen"
 expect dialog:"Zeichnung aus Text" missing
 a11y expect announced "6 Shapes und 4 Verbinder erstellt"
-# the organisation chart in layers, Archiv where X and Y put it, the connectors between them
+# the organisation chart in layers, Archiv where X and Y put it, the connectors between them; their ends walk
+# to the connection points of the Standard-Shapes, as Visio 16 does (route_walk.rs): out of the bottom of
+# Technik, between the ellipses into the left side of Labor
 expect listitem:"Geschäftsleitung" rect 488 223 100 50
 expect listitem:"Einkauf" rect 425 311 100 50
 expect listitem:"Technik" rect 550 311 101 50
@@ -74,14 +76,14 @@ expect listitem:"Archiv" rect 978 600 100 51
 expect listitem:"leitet" exists
 expect listitem:"Sheet.10" exists
 expect listitem:"Sheet.12" exists
-expect listitem:"Sheet.13" rect 629 361 6 42
+expect listitem:"Sheet.13" rect 601 361 12 66
 shot build/JFDiagrammer-data-text-drawing-3.png
 # the connectors are glued: Labor moved down, its connector follows
 drag 651,424 651,474
 expect listitem:"Labor" rect 613 449 76 51
-expect listitem:"Sheet.13" rect 629 361 6 92
+expect listitem:"Sheet.13" rect 601 361 12 117
 key ctrl+z
-expect listitem:"Sheet.13" rect 629 361 6 42
+expect listitem:"Sheet.13" rect 601 361 12 66
 # the shape data of a shape
 click listitem:"Labor"
 cmd 5139

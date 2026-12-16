@@ -1,0 +1,108 @@
+# Knoteninstanz: ein bestimmter Knoten, wie der Knoten (Quader, Container, Innenkanten als Teil
+# „Edges“), der Text „knoten : Typ“ unterstrichen (UML-Instanzen, [Character] Style 4).
+# DisplayMode 1: die Gruppe zeichnet ihre Fläche hinter dem Teil.
+master: Node Instance
+name.de: Knoteninstanz
+name.en: Node instance
+name.es: Instancia de nodo
+name.it: Istanza di nodo
+name.fr: Instance de nœud
+prompt.de: Knoteninstanz: ein bestimmter Rechner, Name und Typ unterstrichen. Legen Sie Artefakte hinein, er wächst mit.
+prompt.en: Node instance: a particular computer, name and type underlined. Drop artifacts into it and it grows with them.
+prompt.es: Instancia de nodo: un equipo concreto, nombre y tipo subrayados. Coloque artefactos dentro y crece con ellos.
+prompt.it: Istanza di nodo: un computer specifico, nome e tipo sottolineati. Rilascia gli artefatti al suo interno e cresce con essi.
+prompt.fr: Instance de nœud : un ordinateur précis, nom et type soulignés. Déposez-y des artefacts, il s'agrandit avec eux.
+keywords.de: Knoteninstanz, Instanz, Knoten, Server, Rechner, Gerät, UML
+keywords.en: node instance, instance, node, server, computer, device, UML
+keywords.es: instancia de nodo, instancia, nodo, servidor, equipo, dispositivo, UML
+keywords.it: istanza di nodo, istanza, nodo, server, computer, dispositivo, UML
+keywords.fr: instance de nœud, instance, nœud, serveur, ordinateur, appareil, UML
+text.de: knoten : Typ
+text.en: node : Type
+text.es: nodo : Tipo
+text.it: nodo : Tipo
+text.fr: nœud : Type
+
+[Shape]
+Width = 70 mm
+Width.us = 2.75 in
+Height = 45 mm
+Height.us = 1.75 in
+ObjType = 1
+DisplayMode = 1
+TxtWidth = Width-User.D
+TxtHeight = User.JFD_HeadingSize
+TxtPinX = (Width-User.D)*0.5
+TxtPinY = Height-User.D-User.JFD_HeadingSize*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "UML;Node"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = GUARD(User.D+MAX(8 mm,TEXTHEIGHT(TheText,Width-User.D)))
+                                  Value.us = GUARD(User.D+MAX(0.3 in,TEXTHEIGHT(TheText,Width-User.D)))
+D:                                Value = MIN(5 mm,Width*0.2,Height*0.2)
+                                  Value.us = MIN(0.2 in,Width*0.2,Height*0.2)
+
+# der Umriss
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width-User.D; Y = 0
+LineTo  X = Width; Y = User.D
+LineTo  X = Width; Y = Height
+LineTo  X = User.D; Y = Height
+LineTo  X = 0; Y = Height-User.D
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = (Width-User.D)*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = (Width+User.D)*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 4
+
+
+# die Innenkanten: die Unterkante der Deckfläche bis zur hinteren Ecke, die Kante zur Seitenfläche
+[Part Edges]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+D:  Value = GUARD(Sheet.1!User.D)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.D
+LineTo  X = Width-User.D; Y = Height-User.D
+LineTo  X = Width; Y = Height
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.D; Y = Height-User.D
+LineTo  X = Width-User.D; Y = 0

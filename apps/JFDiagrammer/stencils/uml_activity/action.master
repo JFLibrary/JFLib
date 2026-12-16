@@ -1,0 +1,51 @@
+# Aktion: ein Kasten mit gerundeten Ecken (UML 2.5 verlangt die Rundung: Bögen im Master).
+master: Action
+name.de: Aktion
+name.en: Action
+name.es: Acción
+name.it: Azione
+name.fr: Action
+prompt.de: Aktion: ein Schritt der Aktivität. Der Name steht im Kasten.
+prompt.en: Action: one step of the activity. The name is in the box.
+prompt.es: Acción: un paso de la actividad. El nombre está en el cuadro.
+prompt.it: Azione: un passo dell'attività. Il nome è nel riquadro.
+prompt.fr: Action : une étape de l'activité. Le nom est dans la boîte.
+keywords.de: Aktion, Schritt, Tätigkeit, Aktivität, Ablauf, UML
+keywords.en: action, step, task, activity, flow, UML
+keywords.es: acción, paso, tarea, actividad, flujo, UML
+keywords.it: azione, passo, compito, attività, flusso, UML
+keywords.fr: action, étape, tâche, activité, flux, UML
+text.de: Aktion
+text.en: Action
+text.es: Acción
+text.it: Azione
+text.fr: Action
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.75 in
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "UML;Action"
+R:                   Value = MIN(4 mm,Width*0.25,Height*0.25)
+                     Value.us = MIN(0.15 in,Width*0.25,Height*0.25)
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo   X = Width; Y = User.R; A = User.R*0.29289322
+LineTo  X = Width; Y = Height-User.R
+ArcTo   X = Width-User.R; Y = Height; A = User.R*0.29289322
+LineTo  X = User.R; Y = Height
+ArcTo   X = 0; Y = Height-User.R; A = User.R*0.29289322
+LineTo  X = 0; Y = User.R
+ArcTo   X = Geometry1.X1; Y = Geometry1.Y1; A = User.R*0.29289322
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

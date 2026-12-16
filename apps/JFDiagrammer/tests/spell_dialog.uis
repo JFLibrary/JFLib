@@ -1,0 +1,68 @@
+#!args --no-system-fonts --spell-dir apps/JFDiagrammer/tests/spell
+# JFDiagrammer, JD20 (RU-01): Überprüfen › Rechtschreibung (F7) over every shape -- the dialog
+# shows the word in its line, the suggestions of its language; Alle ändern changes this word and
+# every later one, Zum Wörterbuch hinzufügen, a repeated word is deleted; each change is one undo
+# step; Einmal / Alle ignorieren; the selected shape is checked first; at the end "Die
+# Rechtschreibprüfung ist abgeschlossen."  The test dictionaries of tests/spell (--spell-dir);
+# texts without LangID are in the editing language (German)
+cmd 4404
+drag 500,330 640,420
+drag 760,330 900,420
+drag 500,500 640,590
+cmd 4400
+click 570,375
+type "Der Fehlr ist hier."
+click 1000,680
+click 830,375
+type "Das Hasu und Fehlr."
+click 1000,680
+click 570,545
+type "Das Haus Haus ist groß."
+click 1000,680
+expect listitem:"Der Fehlr ist hier." exists
+key f7
+expect dialog:"Rechtschreibung: Deutsch (Deutschland)" exists
+expect text:"Der »Fehlr« ist hier." exists
+expect listitem:"Fehler" exists
+expect text:"Wörterbuchsprache: Deutsch (Deutschland)" exists
+shot build/JFDiagrammer-spell-dialog.png
+# Alle ändern: here and later (the second shape's "Fehlr" without asking)
+click button:"Alle ändern"
+expect text:"Das »Hasu« und Fehlr." exists
+click button:"Zum Wörterbuch hinzufügen"
+# the repeated word
+expect text:"Wiederholtes Wort:" exists
+expect text:"Das Haus »Haus« ist groß." exists
+expect button:"Ändern" missing
+click button:"Löschen"
+expect text:"Die Rechtschreibprüfung ist abgeschlossen." exists
+click button:"OK"
+expect dialog:"Rechtschreibung" missing
+expect listitem:"Der Fehler ist hier." exists
+expect listitem:"Das Hasu und Fehler." exists
+expect listitem:"Das Haus ist groß." exists
+# every change one undo step
+key ctrl+z
+expect listitem:"Das Haus Haus ist groß." exists
+key ctrl+z
+expect listitem:"Das Hasu und Fehlr." exists
+key ctrl+z
+expect listitem:"Der Fehlr ist hier." exists
+# once more (nothing selected: from the page's first shape): "Hasu" is in the personal word list
+# now; ignoring
+click 1000,680
+key f7
+expect text:"Der »Fehlr« ist hier." exists
+click button:"Einmal ignorieren"
+expect text:"Das Hasu und »Fehlr«." exists
+click button:"Alle ignorieren"
+expect text:"Wiederholtes Wort:" exists
+click button:"Einmal ignorieren"
+expect text:"Die Rechtschreibprüfung ist abgeschlossen." exists
+click button:"OK"
+# the selection first
+click 570,545
+key f7
+expect text:"Das Haus »Haus« ist groß." exists
+click button:"Schließen"
+expect dialog:"Rechtschreibung" missing

@@ -1,0 +1,112 @@
+# Erzeugt von stencils/make_walls.py (JD31) -- nicht von Hand ändern.
+# Tür (SH-213): 1D quer über die Öffnung (Rohbaurichtmaß 885 mm, DIN 18100), Height = Wanddicke;
+# Flügel senkrecht zur Wand mit Viertelkreis bis zur anderen Laibung (DIN 1356-1).
+master: Door
+name.de: Tür
+name.en: Door
+name.es: Puerta
+name.it: Porta
+name.fr: Porte
+prompt.de: Drehflügeltür nach DIN 1356; rastet in eine Wand ein. Anschlag und Aufschlagseite im Kontextmenü.
+prompt.en: Hinged door after DIN 1356; snaps into a wall. Hinges and swing side in the context menu.
+prompt.es: Puerta batiente según DIN 1356; encaja en un muro. Bisagras y lado de apertura en el menú contextual.
+prompt.it: Porta a battente secondo DIN 1356; si inserisce in un muro. Cerniere e lato di apertura nel menu contestuale.
+prompt.fr: Porte battante selon DIN 1356 ; s'insère dans un mur. Charnières et côté d'ouverture dans le menu contextuel.
+keywords.de: Tür, Drehflügeltür, Aufschlag, Grundriss, Öffnung, DIN 1356
+keywords.en: door, hinged door, swing, floor plan, opening
+keywords.es: puerta, puerta batiente, apertura, plano, hueco
+keywords.it: porta, porta a battente, apertura, pianta, vano
+keywords.fr: porte, porte battante, ouverture, plan, baie
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1005 mm
+EndX.us = 38 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# Bänder am Ende (rechts) oder am Anfang; die Seite, zu der die Tür aufschlägt, und die Richtung dorthin
+Hx: Value = IF(Prop.HingeRight,Width,0)
+Sx: Value = IF(Prop.HingeRight,-1,1)
+F:  Value = IF(Prop.OtherSide,0,Height)
+D:  Value = IF(Prop.OtherSide,-1,1)
+
+[Property]
+HingeRight: Type = 3
+            Label.de = "Anschlag rechts"
+            Label.en = "Hinges on the right"
+            Label.es = "Bisagras a la derecha"
+            Label.it = "Cerniere a destra"
+            Label.fr = "Charnières à droite"
+            Prompt.de = "Ja: die Bänder sitzen am Ende der Öffnung, sonst am Anfang"
+            Prompt.en = "Yes: the hinges sit at the end of the opening, else at its start"
+            Prompt.es = "Sí: las bisagras están al final de la abertura, si no al principio"
+            Prompt.it = "Sì: le cerniere sono alla fine dell'apertura, altrimenti all'inizio"
+            Prompt.fr = "Oui : les charnières sont à la fin de l'ouverture, sinon au début"
+            Value = FALSE
+OtherSide: Type = 3
+           Label.de = "Aufschlag gegenüber"
+           Label.en = "Opens to the other side"
+           Label.es = "Abre al otro lado"
+           Label.it = "Apre dall'altro lato"
+           Label.fr = "Ouvre de l'autre côté"
+           Prompt.de = "Ja: die Tür schlägt zur anderen Seite der Wand auf"
+           Prompt.en = "Yes: the door swings to the other side of the wall"
+           Prompt.es = "Sí: la puerta abre hacia el otro lado del muro"
+           Prompt.it = "Sì: la porta si apre verso l'altro lato del muro"
+           Prompt.fr = "Oui : la porte s'ouvre vers l'autre côté du mur"
+           Value = FALSE
+
+[Actions]
+HingeRight: Action = SETF(GETREF(Prop.HingeRight),NOT(Prop.HingeRight))
+            Checked = Prop.HingeRight
+            Menu.de = "Anschlag wechseln"
+            Menu.en = "Flip hinges"
+            Menu.es = "Cambiar bisagras"
+            Menu.it = "Inverti cerniere"
+            Menu.fr = "Inverser les charnières"
+OtherSide: Action = SETF(GETREF(Prop.OtherSide),NOT(Prop.OtherSide))
+           Checked = Prop.OtherSide
+           Menu.de = "Aufschlagseite wechseln"
+           Menu.en = "Swing to the other side"
+           Menu.es = "Abrir hacia el otro lado"
+           Menu.it = "Apri dall'altro lato"
+           Menu.fr = "Ouvrir de l'autre côté"
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# Flügel und Aufschlag (Viertelkreis)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.Hx; Y = User.F
+LineTo  X = User.Hx; Y = User.F+User.D*Width
+EllipticalArcTo  X = Width-User.Hx; Y = User.F; A = User.Hx+User.Sx*Width*0.70711; B = User.F+User.D*Width*0.70711; C = 0 deg; D = 1

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Geschlossener Ordner (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (folder_closed.svg)
+master: Closed folder
+name.de: Geschlossener Ordner
+name.en: Closed folder
+name.es: Carpeta cerrada
+name.it: Cartella chiusa
+name.fr: Dossier fermé
+prompt.de: Eine abgeschlossene Akte, die abgelegt ist.
+prompt.en: A finished file that has been put away.
+prompt.es: Un expediente terminado y archivado.
+prompt.it: Una pratica conclusa e archiviata.
+prompt.fr: Un dossier terminé et classé.
+keywords.de: Ordner, Akte, Mappe, Ablage, Archiv, geschlossen
+keywords.en: folder, file, archive, closed, records
+keywords.es: carpeta, expediente, archivo, cerrada
+keywords.it: cartella, pratica, archivio, fascicolo, chiusa
+keywords.fr: dossier, chemise, archive, classement, fermé
+text.de: Geschlossener Ordner
+text.en: Closed folder
+text.es: Carpeta cerrada
+text.it: Cartella chiusa
+text.fr: Dossier fermé
+line_style: Connector
+svg: folder_closed.svg
+include: ../workflow_common/icon.inc

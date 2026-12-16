@@ -1,0 +1,50 @@
+# Beziehung (Chen): eine Raute, die Ecken in der Mitte der Seiten, dort die Verbindungspunkte.
+master: Relationship
+name.de: Beziehung
+name.en: Relationship
+name.es: Relación
+name.it: Relazione
+name.fr: Relation
+prompt.de: Beziehung zwischen Entitäten: eine Raute mit dem Namen.
+prompt.en: Relationship between entities: a diamond with the name.
+prompt.es: Relación entre entidades: un rombo con el nombre.
+prompt.it: Relazione tra entità: un rombo con il nome.
+prompt.fr: Relation entre entités : un losange avec le nom.
+keywords.de: Beziehung, Relation, Raute, Chen, Datenbank
+keywords.en: relationship, relation, diamond, Chen, database
+keywords.es: relación, rombo, Chen, base de datos, vínculo
+keywords.it: relazione, rombo, Chen, database, legame
+keywords.fr: relation, losange, Chen, base de données, lien
+text.de: Beziehung
+text.en: Relationship
+text.es: Relación
+text.it: Relazione
+text.fr: Relation
+
+[Shape]
+Width = 40 mm
+Height = 25 mm
+Width.us = 1.5 in
+Height.us = 1.0 in
+ObjType = 1
+TxtWidth = Width*0.6
+TxtHeight = Height*0.6
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+[User]
+msvShapeCategories:  Value = "Database;Chen"
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

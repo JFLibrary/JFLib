@@ -1,0 +1,139 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Bauteil allgemein, Objekt (IEC 60617-2, Grundsymbol Objekt): Rechteck 10 x 8 mm oder (Form im
+# Kontextmenü) Kreis 8 mm; der Text steht mittig darin (Kennbuchstabe wie Z, A1), der gelbe
+# Steuerpunkt verschiebt ihn.  Visios Name „Allgem. Komponente“.
+master: Generic component
+name.de: Bauteil, allgemein
+name.en: Generic component
+name.es: Componente genérico
+name.it: Componente generico
+name.fr: Composant générique
+prompt.de: Bauteil allgemein (Objekt) nach IEC 60617: ein Rechteck oder ein Kreis, der Text (Kennbuchstabe) steht darin. Varianten im Kontextmenü.
+prompt.en: Generic component (object) to IEC 60617: a rectangle or a circle with the text (a letter code) inside. Variants in the context menu.
+prompt.es: Componente genérico (objeto) según IEC 60617: un rectángulo o un círculo con el texto (letra de código) dentro. Variantes en el menú contextual.
+prompt.it: Componente generico (oggetto) secondo IEC 60617: un rettangolo o un cerchio con il testo (lettera di codice) all'interno. Varianti nel menu contestuale.
+prompt.fr: Composant générique (objet) selon la CEI 60617 : un rectangle ou un cercle avec le texte (lettre repère) à l'intérieur. Variantes dans le menu contextuel.
+keywords.de: Bauteil, Bauelement, allgemein, Objekt, Komponente, Kennbuchstabe, Allgemeine Komponente, IEC 60617
+keywords.en: component, generic, general, object, device, letter code, IEC 60617
+keywords.es: componente, genérico, general, objeto, dispositivo, letra de código, IEC 60617
+keywords.it: componente, generico, generale, oggetto, dispositivo, lettera di codice, IEC 60617
+keywords.fr: composant, générique, général, objet, appareil, lettre repère, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Shape"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Rechteck oder Kreis"
+        Prompt.en = "Rectangle or circle"
+        Prompt.es = "Rectángulo o círculo"
+        Prompt.it = "Rettangolo o cerchio"
+        Prompt.fr = "Rectangle ou cercle"
+        Format.de = "Rechteck;Kreis"
+        Format.en = "Rectangle;Circle"
+        Format.es = "Rectángulo;Círculo"
+        Format.it = "Rettangolo;Cerchio"
+        Format.fr = "Rectangle;Cercle"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Shape"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Rechteck"
+        Menu.en = "Rectangle"
+        Menu.es = "Rectángulo"
+        Menu.it = "Rettangolo"
+        Menu.fr = "Rectangle"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Kreis"
+        Menu.en = "Circle"
+        Menu.es = "Círculo"
+        Menu.it = "Cerchio"
+        Menu.fr = "Cercle"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+MoveTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.1
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.7; B = Height*0.5; C = Width*0.5; D = Height*0.9
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

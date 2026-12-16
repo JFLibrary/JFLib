@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Ereignis der EPK (SH-036): ein Sechseck, 36 x 20 mm, in Violett (Variantenfarbe 5).
+master: Event
+name.de: Ereignis
+name.en: Event
+name.es: Evento
+name.it: Evento
+name.fr: Événement
+prompt.de: Ein Zustand, der eine Funktion auslöst oder aus ihr folgt.
+prompt.en: A state that triggers a function or results from it.
+prompt.es: Un estado que desencadena una función o resulta de ella.
+prompt.it: Uno stato che innesca una funzione o ne deriva.
+prompt.fr: Un état qui déclenche une fonction ou en résulte.
+keywords.de: Ereignis, Zustand, EPK, Prozesskette, Sechseck
+keywords.en: event, state, EPC, process chain, hexagon
+keywords.es: evento, estado, EPC, cadena de procesos, hexágono
+keywords.it: evento, stato, EPC, catena di processo, esagono
+keywords.fr: événement, état, CPE, chaîne de processus, hexagone
+text.de: Ereignis
+text.en: Event
+text.es: Evento
+text.it: Evento
+text.fr: Événement
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.8 in
+TxtWidth = Width*0.86
+TxtHeight = Height*0.86
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleFillColor = 104
+QuickStyleLineColor = 104
+ObjType = 1
+ShapeSplit = 1
+
+[User]
+msvShapeCategories:  Value = "EPC;Event"
+
+# das Sechseck
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.12; Y = 0
+LineTo  X = Width*0.88; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.88; Y = Height
+LineTo  X = Width*0.12; Y = Height
+LineTo  X = 0; Y = Height*0.5
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

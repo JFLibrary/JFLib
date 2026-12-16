@@ -1,0 +1,64 @@
+# Paket (reduziert): Reiter und Körper ohne Inhalt, der Name im Körper.
+master: Package (collapsed)
+name.de: Paket (reduziert)
+name.en: Package (collapsed)
+name.es: Paquete (contraído)
+name.it: Pacchetto (compresso)
+name.fr: Package (réduit)
+prompt.de: Paket ohne gezeigten Inhalt, nur mit Namen.
+prompt.en: Package without its contents shown, with its name only.
+prompt.es: Paquete sin mostrar su contenido, solo con su nombre.
+prompt.it: Pacchetto senza contenuto visibile, solo con il nome.
+prompt.fr: Package sans contenu affiché, avec son nom seulement.
+keywords.de: Paket, Namensraum, Modul, reduziert, UML
+keywords.en: package, namespace, module, collapsed, UML
+keywords.es: paquete, espacio de nombres, módulo, contraído, UML
+keywords.it: pacchetto, spazio dei nomi, modulo, compresso, UML
+keywords.fr: package, espace de noms, module, réduit, UML
+text.de: Paket
+text.en: Package
+text.es: Paquete
+text.it: Pacchetto
+text.fr: Package
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 25 mm
+Height.us = 1 in
+ObjType = 1
+TxtWidth = Width
+TxtHeight = Height-User.TabH
+TxtPinX = Width*0.5
+TxtPinY = (Height-User.TabH)*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "UML;Package"
+TabH:                Value = MIN(5 mm,Height*0.3)
+                     Value.us = MIN(0.2 in,Height*0.3)
+TabW:                Value = Width*0.4
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-User.TabH
+LineTo  X = User.TabW; Y = Height-User.TabH
+LineTo  X = User.TabW; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.TabH
+LineTo  X = User.TabW; Y = Geometry2.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = (Height-User.TabH)*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height-User.TabH; DirX = 0; DirY = -1
+Row  X = 0; Y = (Height-User.TabH)*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 1

@@ -66,9 +66,9 @@ for `img_core::io` to know `.pdn`, call `img_all::use_all_codecs()` once, since 
 only PNG, JPEG, BMP, GIF and SVG by itself. All of JFLib's crates share one version and are
 released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.2 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-img-pdn/latest/source/CHANGELOG.md) says the
 same.
 

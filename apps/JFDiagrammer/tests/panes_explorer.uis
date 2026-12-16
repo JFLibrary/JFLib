@@ -1,0 +1,69 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 panes: the task pane Zeichnungsexplorer (AB-08) -- the drawing as a tree:
+# Vordergrundseiten and Hintergrundseiten with their pages, each page with Ebenen and Shapes (a
+# group with its members), Master-Shapes, Füllmuster, Linienmuster, Linienenden,
+# Formatvorlagen, Designs; a node chosen selects on the page (a member: its group), the menus of
+# a shape (Shape-Name, Löschen, Größe und Position) and a page (Seite umbenennen ...).  The
+# tree's rows are #214958081 + i (0x0CD0_0001 + i), their chevrons #1288699905 + i; the canvas'
+# records of Sheet.4 and of the group Sheet.7 the ids below.
+cmd 8961
+expect tab:"Zeichnungsexplorer" selected
+cmd 4404
+drag 450,250 550,300
+drag 600,250 700,300
+drag 600,400 700,450
+cmd 4400
+click 650,275
+click 650,425 shift
+cmd 4453
+click 900,700
+expect listitem:"Zeichnung1" exists
+expect listitem:"Vordergrundseiten" exists
+expect listitem:"Hintergrundseiten" exists
+expect listitem:"Master-Shapes" exists
+expect listitem:"Füllmuster" exists
+expect listitem:"Linienmuster" exists
+expect listitem:"Linienenden" exists
+# the page: Ebenen (none yet) and Shapes; the group with its members
+click #1288699907
+expect #214958084 text "Ebenen"
+expect #214958085 text "Shapes"
+click #1288699909
+expect #214958086 text "Sheet.4"
+expect #214958087 text "Sheet.7"
+click #1288699911
+expect #214958088 text "Sheet.5"
+expect #214958089 text "Sheet.6"
+# a node chosen selects on the page; a member selects its group
+click #214958086
+expect #1417855388 selected
+click #214958089
+expect #1505263375 selected
+expect #1417855388 unselected
+shot build/JFDiagrammer-panes-explorer.png
+# the shape's menu: Löschen (one undo step)
+rclick #214958086
+expect menuitem:"Shape-Name" exists
+expect menuitem:"Größe und Position" exists
+click menuitem:"Löschen"
+expect #1417855388 missing
+expect #214958086 text "Sheet.7"
+key ctrl+z
+expect #1417855388 exists
+expect #214958086 text "Sheet.4"
+# the page's menu
+rclick listitem:"Seite-1"
+expect menuitem:"Seite einrichten" exists
+click menuitem:"Seite umbenennen"
+expect dialog:"Seite umbenennen" exists
+click button:"Abbrechen"
+# styles and designs
+dblclick listitem:"Formatvorlagen"
+expect listitem:"Normal" exists
+expect listitem:"Connector" exists
+dblclick listitem:"Designs"
+expect listitem:"NetLab" exists
+# a background page appears in its folder
+cmd 4610
+dblclick listitem:"Hintergrundseiten"
+expect listitem:"Hintergrund-1" exists

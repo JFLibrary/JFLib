@@ -1,7 +1,7 @@
 """ct_check.py -- lib/crypto's secret-dependent operations take the same way for every secret.
     python tools/ct_check.py [--opt release,dev,o3,s,z] [--only T,..] [--seeds N] [--crypto DIR] [--step] [--wasm]
 Builds tools/ct_check/probe.rs against lib/crypto (or the crate in DIR) at each optimization level
-below and lets it run every operation of its list (X25519, Ed25519, P-256, P-384, ECDSA signing,
+below and lets it run every operation of its list (X25519, Ed25519, Ed448, P-256, P-384, ECDSA signing,
 ML-KEM, EAP-PWD, the RSA / DH exponentiation, the AEADs, AES, MACs, SHA-3 and SHAKE, KDFs,
 Argon2id, Base64 and hex, and with this
 repository's crypto the key files of netio: PEM / PKCS #8 and OpenSSH) with SEEDS different secrets under
@@ -131,9 +131,11 @@ DECLASSIFIED = [
     ("netio/pem.rs", r"match body\.as_mut\(\)", "the body's tag lives in its capacity, which grows by the characters' UTF-8 length: 1, ASCII by construction"),
     ("netio/pem.rs", r".", "PEM's layout (markers, line ends) is public; Base64 characters are none of them"),
     ("netio/ssh.rs", r".", "the OpenSSH key file's layout and fields other than the key are public"),
+    # netio::ssh's key files are read by netpkt::ssh's parser (the probe runs only that part of it)
+    ("netpkt/ssh.rs", r".", "the OpenSSH key file's layout and fields other than the key are public"),
 ]
 # own frames whose declassification holds only for errors raised inside std's text handling
-TEXT_FILES = ("crypto/b64.rs", "netio/pem.rs", "netio/ssh.rs")
+TEXT_FILES = ("crypto/b64.rs", "netio/pem.rs", "netio/ssh.rs", "netpkt/ssh.rs")
 # operations whose way may depend on the secret by design, from this fraction of it on
 # (a share of the first secret's trace: a parting of any secret before it is a difference), and
 # with a third entry only where the paths part there: in one of these functions (a frame at the

@@ -7,9 +7,11 @@ model.glb, its pictures and report) and game1 --bake (model.glb -> NAME.g1m, the
                                                 with the checked-in files (exit code 1 when one differs)
   python apps/game1/tools/content.py --build    build modeltool and game1 first, also when they exist
 
-The pictures of each model land in build/game1-content/NAME/ (sheet.png: front, side, top, three-quarter).  The
-content is deterministic: modeltool runs JFScript with software floats, the bake reads the glTF's f32 as they are
-(docs/GAME1.md, "Karte")."""
+The pictures of each model land in build/game1-content/NAME/ (sheet.png: front, side, top, three-quarter), drawn as
+the game draws it: modeltool runs the script with --param bild=true, and a map leaves out its invisible parts
+("#unsichtbar": the barriers above its walls) then.  The bake takes a second run with every part
+(build/game1-content/NAME/bake/model.glb).  The content is deterministic: modeltool runs JFScript with software floats,
+the bake reads the glTF's f32 as they are (docs/GAME1.md, "Karte")."""
 import subprocess
 import sys
 from pathlib import Path
@@ -41,10 +43,11 @@ def main():
     bad = []
     for jfs in sorted(CONTENT.glob("*.jfs")):
         out = OUT / jfs.stem
-        run([program("modeltool"), jfs, "--out", out, "--force"])
+        run([program("modeltool"), jfs, "--out", out, "--force", "--param", "bild=true"])
+        run([program("modeltool"), jfs, "--out", out / "bake", "--force", "--no-images"])
         target = (OUT / "check" / (jfs.stem + ".g1m")) if check else (CONTENT / (jfs.stem + ".g1m"))
         target.parent.mkdir(parents=True, exist_ok=True)
-        run([program("game1"), "--bake", out / "model.glb", target])
+        run([program("game1"), "--bake", out / "bake" / "model.glb", target])
         if check:
             have = CONTENT / (jfs.stem + ".g1m")
             same = have.exists() and have.read_bytes() == target.read_bytes()

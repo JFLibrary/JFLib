@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Treasury (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (treasury.svg)
+master: Treasury
+name.de: Treasury
+name.en: Treasury
+name.es: Tesorería
+name.it: Tesoreria
+name.fr: Trésorerie
+prompt.de: Das Treasury verwaltet Liquidität, Konten und Geldanlagen.
+prompt.en: Treasury manages cash, accounts and investments.
+prompt.es: La tesorería gestiona la liquidez, las cuentas y las inversiones.
+prompt.it: La tesoreria gestisce liquidità, conti e investimenti.
+prompt.fr: La trésorerie gère les liquidités, les comptes et les placements.
+keywords.de: Treasury, Liquidität, Finanzverwaltung, Geldanlage, Tresor
+keywords.en: treasury, cash management, liquidity, investments, safe
+keywords.es: tesorería, liquidez, gestión de efectivo, inversiones, caja fuerte
+keywords.it: tesoreria, liquidità, gestione della cassa, investimenti, cassaforte
+keywords.fr: trésorerie, liquidités, gestion de trésorerie, placements, coffre-fort
+text.de: Treasury
+text.en: Treasury
+text.es: Tesorería
+text.it: Tesoreria
+text.fr: Trésorerie
+line_style: Connector
+svg: treasury.svg
+include: ../workflow_common/icon.inc

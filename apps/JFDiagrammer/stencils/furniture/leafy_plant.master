@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Blattpflanze (SH-192, Blatt): sieben Blätter (je zwei Kreisbögen) strahlenförmig um den runden Topf,
+# nebeneinander ohne Überlappung.
+master: Leafy plant
+name.de: Blattpflanze
+name.en: Leafy plant
+name.es: Planta de hojas
+name.it: Pianta da foglia
+name.fr: Plante verte
+prompt.de: Topfpflanze mit breiten Blättern in Draufsicht.
+prompt.en: Pot plant with broad leaves in top view.
+prompt.es: Planta en maceta con hojas anchas en planta.
+prompt.it: Pianta in vaso con foglie larghe in pianta.
+prompt.fr: Plante en pot à larges feuilles vue de dessus.
+keywords.de: Blatt, Blattpflanze, Pflanze, Topfpflanze, Grün, Dekoration
+keywords.en: leaf, leafy plant, plant, pot plant, green, decoration
+keywords.es: hoja, planta de hojas, planta, maceta, decoración
+keywords.it: foglia, pianta da foglia, pianta, pianta in vaso, decorazione
+keywords.fr: feuille, plante verte, plante, plante en pot, décoration
+scale: 1:50
+
+[Shape]
+Width = 700 mm
+Width.us = 27.55906 in
+Height = 700 mm
+Height.us = 27.55906 in
+
+# Blätter
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.66
+EllipticalArcTo  X = Width*0.5; Y = Height; A = Width*0.585; B = Height*0.83; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5; Y = Height*0.66; A = Width*0.415; B = Height*0.83; C = 0 deg; D = 1
+
+[Geometry]
+MoveTo  X = Width*0.37491; Y = Height*0.59976
+EllipticalArcTo  X = Width*0.10908; Y = Height*0.81174; A = Width*0.29499; B = Height*0.77221; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.37491; Y = Height*0.59976; A = Width*0.189; B = Height*0.6393; C = 0 deg; D = 1
+
+[Geometry]
+MoveTo  X = Width*0.34401; Y = Height*0.4644
+EllipticalArcTo  X = Width*0.01254; Y = Height*0.38874; A = Width*0.15936; B = Height*0.50944; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.34401; Y = Height*0.4644; A = Width*0.19719; B = Height*0.3437; C = 0 deg; D = 1
+
+[Geometry]
+MoveTo  X = Width*0.43058; Y = Height*0.35584
+EllipticalArcTo  X = Width*0.28306; Y = Height*0.04952; A = Width*0.28024; B = Height*0.23956; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.43058; Y = Height*0.35584; A = Width*0.4334; B = Height*0.1658; C = 0 deg; D = 1
+
+[Geometry]
+MoveTo  X = Width*0.56942; Y = Height*0.35584
+EllipticalArcTo  X = Width*0.71694; Y = Height*0.04952; A = Width*0.5666; B = Height*0.1658; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.56942; Y = Height*0.35584; A = Width*0.71976; B = Height*0.23956; C = 0 deg; D = 1
+
+[Geometry]
+MoveTo  X = Width*0.65599; Y = Height*0.4644
+EllipticalArcTo  X = Width*0.98746; Y = Height*0.38874; A = Width*0.80281; B = Height*0.3437; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.65599; Y = Height*0.4644; A = Width*0.84064; B = Height*0.50944; C = 0 deg; D = 1
+
+[Geometry]
+MoveTo  X = Width*0.62509; Y = Height*0.59976
+EllipticalArcTo  X = Width*0.89092; Y = Height*0.81174; A = Width*0.811; B = Height*0.6393; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.62509; Y = Height*0.59976; A = Width*0.70501; B = Height*0.77221; C = 0 deg; D = 1
+
+# Topf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.12; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.12

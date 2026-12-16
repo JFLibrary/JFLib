@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_timeline.py (JD33) -- nicht von Hand ändern.
+# Heute-Markierung (SH-266, JD33): ein roter Strich quer über die Zeitachse am heutigen Tag (DATEVALUE(NOW())).
+master: Today marker
+name.de: Heute-Markierung
+name.en: Today marker
+name.es: Marcador de hoy
+name.it: Indicatore di oggi
+name.fr: Repère du jour
+prompt.de: Zeigt den heutigen Tag auf der Zeitachse; jeden Tag rückt er weiter.
+prompt.en: Shows today on the timeline; it moves on every day.
+prompt.es: Muestra el día de hoy en la escala de tiempo; avanza cada día.
+prompt.it: Mostra il giorno di oggi sulla sequenza temporale; avanza ogni giorno.
+prompt.fr: Montre le jour même sur la chronologie ; il avance chaque jour.
+keywords.de: heute, Stichtag, jetzt, Datum, Zeitachse
+keywords.en: today, now, current date, date, timeline
+keywords.es: hoy, ahora, fecha actual, fecha, escala de tiempo
+keywords.it: oggi, adesso, data corrente, data, sequenza temporale
+keywords.fr: aujourd'hui, maintenant, date du jour, date, chronologie
+text.de: Heute
+text.en: Today
+text.es: Hoy
+text.it: Oggi
+text.fr: Aujourd'hui
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 4 mm
+Width.us = 0.16 in
+Height = 18 mm
+Height.us = 0.72 in
+LocPinX = Width*0.5
+LocPinY = User.Ax
+QuickStyleType = 3
+QuickStyleLineMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = 103
+QuickStyleFillColor = 103
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+LinePattern = 0
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+TxtPinX = Width*0.5
+TxtPinY = User.Ax+User.JFD_TLHeight*0.5+User.U*6.5
+TxtWidth = User.U*24
+TxtHeight = User.U*5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = 0
+TxtAngle = -Angle
+VerticalAlign = 2
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+# die Längeneinheit (1 mm); die Dicke der Zeitachse (attach schreibt Sheet.N!Height) und ihre Art (visTLShape)
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_TLHeight:  Value = 10 mm
+    Value.us = 0.4 in
+solsh:  Value = "{C3EB9826-CDD3-4823-9E1B-0C6D073C3B20}"
+visShapeType:  Value = 15
+visTLShape:  Value = 0
+visMask:  Value.de = "{{d.M.yyyy}}"
+        Value.en = "{{M/d/yyyy}}"
+        Value.es = "{{d/M/yyyy}}"
+        Value.it = "{{d/M/yyyy}}"
+        Value.fr = "{{d/M/yyyy}}"
+visAutoUpdate:  Value = 1
+# die Achse: so tief im Kasten, dass der Strich 3 mm unter und 6 mm über die Zeitachse reicht
+Ax:  Value = User.U*3+User.JFD_TLHeight*0.5
+visMilestoneDate:  Value = DATEVALUE(NOW())
+
+[Character]
+Row  Style = 1; Size = 8 pt; Color = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# der Strich und das Dreieck oben
+[Geometry]
+MoveTo  X = Width*0.5-User.U*0.4; Y = User.Ax-User.JFD_TLHeight*0.5-User.U*3
+LineTo  X = Width*0.5+User.U*0.4; Y = User.Ax-User.JFD_TLHeight*0.5-User.U*3
+LineTo  X = Width*0.5+User.U*0.4; Y = User.Ax+User.JFD_TLHeight*0.5+User.U*6-User.U*2
+LineTo  X = Width; Y = User.Ax+User.JFD_TLHeight*0.5+User.U*6
+LineTo  X = 0; Y = User.Ax+User.JFD_TLHeight*0.5+User.U*6
+LineTo  X = Width*0.5-User.U*0.4; Y = User.Ax+User.JFD_TLHeight*0.5+User.U*6-User.U*2
+LineTo  X = Width*0.5-User.U*0.4; Y = User.Ax-User.JFD_TLHeight*0.5-User.U*3

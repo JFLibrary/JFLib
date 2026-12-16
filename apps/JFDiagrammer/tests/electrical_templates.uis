@@ -1,0 +1,39 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD30: the template Grundlagen Elektrotechnik (VL-40) in Datei › Neu -- the category
+# Konstruktion shows it; "Beispiel: Transistorschalter" opens with the two electrical stencils and the
+# circuit; the transistor's context menu offers its type (NPN checked) and the envelope (checked);
+# choosing PNP checks that row, undo brings NPN back
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Konstruktion"
+expect button:"Grundlagen Elektrotechnik" exists
+click button:"Grundlagen Elektrotechnik"
+expect button:"Beispiel: Transistorschalter" exists
+click button:"Beispiel: Transistorschalter"
+click button:"Erstellen"
+expect tab:"Start" selected
+expect tab:"Grundlegende Elemente (Elektro)" selected
+expect tab:"Halbleiter" exists
+expect listitem:"Q1" exists
+shot build/JFDiagrammer-electrical-sample.png
+# the transistor's type and envelope in its context menu
+rclick listitem:"Q1"
+expect menuitem:"Gehäuse anzeigen" checked
+expect menuitem:"Typ" exists
+move menuitem:"Typ"
+expect menuitem:"NPN" checked
+expect menuitem:"PNP" unchecked
+click menuitem:"PNP"
+move 900,650
+rclick listitem:"Q1"
+move menuitem:"Typ"
+expect menuitem:"PNP" checked
+expect menuitem:"NPN" unchecked
+key esc
+key esc
+key ctrl+z
+rclick listitem:"Q1"
+move menuitem:"Typ"
+expect menuitem:"NPN" checked
+key esc
+key esc

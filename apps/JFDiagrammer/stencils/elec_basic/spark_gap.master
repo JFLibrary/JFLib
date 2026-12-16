@@ -1,0 +1,190 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Funkenstrecke (Visios „Überspannungsschutz 2“; IEC 60617-7): zwei Pfeilspitzen 2,25 mm, Abstand 1,5 mm.
+# Doppelfunkenstrecke (Kontextmenü): zwei Strecken in Reihe mit einer Mittelelektrode.  Unsicherheit:
+# die Form der Doppelfunkenstrecke ist nicht nachgeprüft.  Visios Kohleblock, Kugel- und
+# Hörnerfunkenstrecke sind IEEE-Formen und entfallen; der Gasableiter ist eine Art des
+# Überspannungsableiters.
+master: Spark gap
+name.de: Funkenstrecke
+name.en: Spark gap
+name.es: Explosor
+name.it: Spinterometro
+name.fr: Éclateur
+prompt.de: Funkenstrecke nach IEC 60617: zwei Pfeilspitzen, die sich gegenüberstehen; auch als Doppelfunkenstrecke. Varianten im Kontextmenü.
+prompt.en: Spark gap to IEC 60617: two arrowheads facing each other; also as a double spark gap. Variants in the context menu.
+prompt.es: Explosor (vía de chispas) según IEC 60617: dos puntas de flecha enfrentadas; también doble. Variantes en el menú contextual.
+prompt.it: Spinterometro secondo IEC 60617: due punte di freccia una di fronte all'altra; anche doppio. Varianti nel menu contestuale.
+prompt.fr: Éclateur selon la CEI 60617 : deux pointes de flèche face à face ; aussi éclateur double. Variantes dans le menu contextuel.
+keywords.de: Funkenstrecke, Schutzfunkenstrecke, Doppelfunkenstrecke, Überspannungsschutz 2, Ableiter, IEC 60617
+keywords.en: spark gap, protective gap, double spark gap, surge protector 2, arrester, IEC 60617
+keywords.es: explosor, vía de chispas, explosor doble, protección contra sobretensiones, IEC 60617
+keywords.it: spinterometro, spinterometro di protezione, spinterometro doppio, protezione da sovratensioni, IEC 60617
+keywords.fr: éclateur, éclateur de protection, éclateur double, protection contre les surtensions, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Einfache Funkenstrecke oder Doppelfunkenstrecke (zwei Strecken in Reihe)"
+        Prompt.en = "Single spark gap or double spark gap (two gaps in series)"
+        Prompt.es = "Explosor simple o doble (dos vías en serie)"
+        Prompt.it = "Spinterometro singolo o doppio (due intervalli in serie)"
+        Prompt.fr = "Éclateur simple ou double (deux intervalles en série)"
+        Format.de = "Einfach;Doppelt"
+        Format.en = "Single;Double"
+        Format.es = "Simple;Doble"
+        Format.it = "Singolo;Doppio"
+        Format.fr = "Simple;Double"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Einfach"
+        Menu.en = "Single"
+        Menu.es = "Simple"
+        Menu.it = "Singolo"
+        Menu.fr = "Simple"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Doppelt"
+        Menu.en = "Double"
+        Menu.es = "Doble"
+        Menu.it = "Doppio"
+        Menu.fr = "Double"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Type=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.175; Y = Height*0.5
+MoveTo  X = Width*0.825; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.4625; Y = Height*0.5
+LineTo  X = Width*0.5375; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=0)
+MoveTo  X = Width*0.4625; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.61
+LineTo  X = Width*0.35; Y = Height*0.39
+LineTo  X = Width*0.4625; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=0)
+MoveTo  X = Width*0.5375; Y = Height*0.5
+LineTo  X = Width*0.65; Y = Height*0.39
+LineTo  X = Width*0.65; Y = Height*0.61
+LineTo  X = Width*0.5375; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.2875; Y = Height*0.5
+LineTo  X = Width*0.175; Y = Height*0.61
+LineTo  X = Width*0.175; Y = Height*0.39
+LineTo  X = Width*0.2875; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.35; Y = Height*0.5
+LineTo  X = Width*0.4625; Y = Height*0.39
+LineTo  X = Width*0.4625; Y = Height*0.61
+LineTo  X = Width*0.35; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width*0.5375; Y = Height*0.61
+LineTo  X = Width*0.5375; Y = Height*0.39
+LineTo  X = Width*0.65; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.7125; Y = Height*0.5
+LineTo  X = Width*0.825; Y = Height*0.39
+LineTo  X = Width*0.825; Y = Height*0.61
+LineTo  X = Width*0.7125; Y = Height*0.5

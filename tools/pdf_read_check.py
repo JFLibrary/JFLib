@@ -189,8 +189,10 @@ def hash6(pw, salt, udata, r):
             return k[:32]
 
 
-def encrypt_doc(p, root, info, r, user, owner, aes, meta=True, seed=b"jflib"):
-    """encrypt the strings and streams of Pdf p with the standard handler, revision r"""
+def encrypt_doc(p, root, info, r, user, owner, aes, meta=True, seed=b"jflib", streams=True):
+    """encrypt the strings and streams of Pdf p with the standard handler, revision r (streams
+    False, revisions 4 to 6: /StmF /Identity, the streams stay clear)"""
+    stmf = b"/StmF /StdCF" if streams else b"/StmF /Identity"
     rnd = lambda n, tag: hashlib.sha512(seed + tag).digest()[:n]
     id0 = rnd(16, b"id")
     perms = -1340  # print, copy, no modify (bits 3, 5 set; 4 cleared ...)
@@ -203,7 +205,7 @@ def encrypt_doc(p, root, info, r, user, owner, aes, meta=True, seed=b"jflib"):
         O = hash6(owner, ov, U, r) + ov + ok
         OE = aes_cbc(hash6(owner, ok, U, r), b"\0" * 16, key)
         Perms = aes_ecb(key, P + b"\xff\xff\xff\xff" + (b"T" if meta else b"F") + b"adb" + rnd(4, b"pr"))
-        enc = (b"<< /Filter /Standard /V 5 /R %d /Length 256 /CF << /StdCF << /CFM /AESV3 /AuthEvent /DocOpen /Length 32 >> >> /StmF /StdCF /StrF /StdCF " % r
+        enc = (b"<< /Filter /Standard /V 5 /R %d /Length 256 /CF << /StdCF << /CFM /AESV3 /AuthEvent /DocOpen /Length 32 >> >> " % r + stmf + b" /StrF /StdCF "
                + b"/O <" + O.hex().encode() + b"> /U <" + U.hex().encode() + b"> /OE <" + OE.hex().encode() + b"> /UE <" + UE.hex().encode()
                + b"> /Perms <" + Perms.hex().encode() + b"> /P %d" % perms + (b"" if meta else b" /EncryptMetadata false") + b" >>")
         objkey = lambda num: key
@@ -238,7 +240,7 @@ def encrypt_doc(p, root, info, r, user, owner, aes, meta=True, seed=b"jflib"):
             enc = b"<< /Filter /Standard /V 2 /R 3 /Length 128 /O <%s> /U <%s> /P %d >>" % (O.hex().encode(), U.hex().encode(), perms)
         else:
             cfm = b"/AESV2" if aes else b"/V2"
-            enc = (b"<< /Filter /Standard /V 4 /R 4 /Length 128 /CF << /StdCF << /CFM " + cfm + b" /AuthEvent /DocOpen /Length 16 >> >> /StmF /StdCF /StrF /StdCF"
+            enc = (b"<< /Filter /Standard /V 4 /R 4 /Length 128 /CF << /StdCF << /CFM " + cfm + b" /AuthEvent /DocOpen /Length 16 >> >> " + stmf + b" /StrF /StdCF"
                    + b" /O <%s> /U <%s> /P %d" % (O.hex().encode(), U.hex().encode(), perms) + (b"" if meta else b" /EncryptMetadata false") + b" >>")
 
         def objkey(num):
@@ -266,7 +268,8 @@ def encrypt_doc(p, root, info, r, user, owner, aes, meta=True, seed=b"jflib"):
         if b"stream\n" in body:
             head, rest = body.split(b"stream\n", 1)
             data = rest[: rest.rindex(b"\nendstream")]
-            if not meta and b"/Type /Metadata" in head:
+            if (not meta and b"/Type /Metadata" in head) or not streams:
+                p.objs[num] = esc_strings(num, head) + b"stream\n" + data + b"\nendstream"
                 continue
             e = crypt(num, data)
             head = re.sub(rb"/Length \d+", b"/Length %d" % len(e), head)

@@ -1,0 +1,185 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Transistor mit Querfeld-Basis, quer vorgespannter Basis (IEC 60617-5, NPN-Transistor mit quer
+# vorgespannter Basis): wie der Bipolartransistor, der Basisstrich 12 mm mit zwei rechtwinkligen
+# Basisanschlüssen links (0, 5) und (0, 15) nahe seinen Enden; NPN oder PNP und Gehäuse im Kontextmenü.  Die Norm
+# zeichnet die Basisanschlüsse zwischen Emitter und Kollektor; hier liegen sie außen, damit beide auf
+# dem 5-mm-Raster bleiben (Bedeutung unverändert).
+master: Transverse-biased transistor
+name.de: Transistor mit Querfeld-Basis
+name.en: Transverse-biased transistor
+name.es: Transistor de base transversal
+name.it: Transistor a base trasversale
+name.fr: Transistor à base transversale
+prompt.de: Transistor mit Querfeld-Basis nach IEC 60617: zwei Basisanschlüsse links an den Enden des Basisstrichs, Kollektor oben, Emitter unten mit Pfeil (NPN oder PNP). Varianten im Kontextmenü.
+prompt.en: Transistor with a transverse-biased base to IEC 60617: two base terminals on the left at the ends of the base bar, collector at the top, emitter at the bottom with its arrow (NPN or PNP). Variants in the context menu.
+prompt.es: Transistor con base polarizada transversalmente según IEC 60617: dos terminales de base a la izquierda en los extremos de la barra de base, colector arriba, emisor abajo con flecha (NPN o PNP). Variantes en el menú contextual.
+prompt.it: Transistor a base polarizzata trasversalmente secondo IEC 60617: due terminali di base a sinistra alle estremità della barra di base, collettore in alto, emettitore in basso con freccia (NPN o PNP). Varianti nel menu contestuale.
+prompt.fr: Transistor à base polarisée transversalement selon la CEI 60617 : deux bornes de base à gauche aux extrémités de la barre de base, collecteur en haut, émetteur en bas avec flèche (NPN ou PNP). Variantes dans le menu contextuel.
+keywords.de: Transistor, Querfeld-Basis, quer vorgespannte Basis, zwei Basisanschlüsse, NPN, PNP, Transvers, IEC 60617
+keywords.en: transistor, transverse-biased base, two base terminals, NPN, PNP, transverse, IEC 60617
+keywords.es: transistor, base polarizada transversalmente, dos bases, NPN, PNP, transversal, IEC 60617
+keywords.it: transistor, base polarizzata trasversalmente, due basi, NPN, PNP, trasversale, IEC 60617
+keywords.fr: transistor, base polarisée transversalement, deux bases, NPN, PNP, transversal, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+Envelope:  Value = IF(Prop.Envelope,1,0)
+
+[Property]
+Type:  Type = 1
+        Label.de = "Typ"
+        Label.en = "Type"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "NPN- oder PNP-Transistor"
+        Prompt.en = "NPN or PNP transistor"
+        Prompt.es = "Transistor NPN o PNP"
+        Prompt.it = "Transistor NPN o PNP"
+        Prompt.fr = "Transistor NPN ou PNP"
+        Format.de = "NPN;PNP"
+        Format.en = "NPN;PNP"
+        Format.es = "NPN;PNP"
+        Format.it = "NPN;PNP"
+        Format.fr = "NPN;PNP"
+        Value = INDEX(0,Prop.Type.Format)
+Envelope:  Type = 3
+        Label.de = "Gehäuse"
+        Label.en = "Envelope"
+        Label.es = "Envolvente"
+        Label.it = "Involucro"
+        Label.fr = "Enveloppe"
+        Prompt.de = "Der Kreis um das Bauelement (IEC 60617: darf entfallen)"
+        Prompt.en = "The circle around the device (IEC 60617: may be left out)"
+        Prompt.es = "El círculo alrededor del dispositivo (IEC 60617: puede omitirse)"
+        Prompt.it = "Il cerchio intorno al dispositivo (IEC 60617: può essere omesso)"
+        Prompt.fr = "Le cercle autour du composant (CEI 60617 : peut être omis)"
+        Value = TRUE
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Typ"
+        Menu.en = "Type"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "NPN"
+        Menu.en = "NPN"
+        Menu.es = "NPN"
+        Menu.it = "NPN"
+        Menu.fr = "NPN"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "PNP"
+        Menu.en = "PNP"
+        Menu.es = "PNP"
+        Menu.it = "PNP"
+        Menu.fr = "PNP"
+Envelope:  Action = SETF(GETREF(Prop.Envelope),NOT(Prop.Envelope))
+        Checked = User.Envelope=1
+        Menu.de = "Gehäuse anzeigen"
+        Menu.en = "Show envelope"
+        Menu.es = "Mostrar envolvente"
+        Menu.it = "Mostra involucro"
+        Menu.fr = "Afficher l'enveloppe"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Envelope=1)
+Ellipse  X = Width*0.525; Y = Height*0.5; A = Width*0.9; B = Height*0.5; C = Width*0.525; D = Height*0.875
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.2
+LineTo  X = Width*0.35; Y = Height*0.8
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.35; Y = Height*0.25
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width*0.35; Y = Height*0.75
+MoveTo  X = Width*0.35; Y = Height*0.6
+LineTo  X = Width*0.75; Y = Height*0.8
+LineTo  X = Width*0.75; Y = Height
+MoveTo  X = Width*0.35; Y = Height*0.4
+LineTo  X = Width*0.75; Y = Height*0.2
+LineTo  X = Width*0.75; Y = 0
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=0)
+MoveTo  X = Width*0.63; Y = Height*0.26
+LineTo  X = Width*0.5562; Y = Height*0.336
+LineTo  X = Width*0.5249; Y = Height*0.2734
+LineTo  X = Width*0.63; Y = Height*0.26
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Type=1)
+MoveTo  X = Width*0.47; Y = Height*0.34
+LineTo  X = Width*0.5438; Y = Height*0.264
+LineTo  X = Width*0.5751; Y = Height*0.3266
+LineTo  X = Width*0.47; Y = Height*0.34

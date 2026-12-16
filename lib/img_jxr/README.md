@@ -61,9 +61,9 @@ Like all of JFLib, the crate comes through the one dependency
 GIF and SVG at start-up by itself; JPEG XR needs `img_all::use_all_codecs()` once. All of JFLib's
 crates share one version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.2 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-img-jxr/latest/source/CHANGELOG.md) says the
 same.
 

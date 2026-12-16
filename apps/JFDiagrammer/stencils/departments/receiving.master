@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Warenannahme (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (receiving.svg)
+master: Receiving
+name.de: Warenannahme
+name.en: Receiving
+name.es: Recepción de mercancías
+name.it: Ricevimento merci
+name.fr: Réception des marchandises
+prompt.de: Die Warenannahme nimmt gelieferte Waren entgegen und prüft sie.
+prompt.en: Receiving takes in delivered goods and checks them.
+prompt.es: La recepción de mercancías recibe y revisa los productos entregados.
+prompt.it: Il ricevimento merci accetta e controlla la merce consegnata.
+prompt.fr: La réception des marchandises accueille et contrôle les livraisons.
+keywords.de: Warenannahme, Wareneingang, Anlieferung, Lieferung, Karton
+keywords.en: receiving, incoming goods, goods receipt, deliveries, carton
+keywords.es: recepción, entrada de mercancías, entregas, mercancía, caja
+keywords.it: ricevimento merci, merce in entrata, consegne, accettazione, scatola
+keywords.fr: réception, arrivée des marchandises, livraisons, quai, carton
+text.de: Warenannahme
+text.en: Receiving
+text.es: Recepción de mercancías
+text.it: Ricevimento merci
+text.fr: Réception des marchandises
+line_style: Connector
+svg: receiving.svg
+include: ../workflow_common/icon.inc

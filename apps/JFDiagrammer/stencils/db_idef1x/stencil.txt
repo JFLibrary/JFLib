@@ -1,0 +1,12 @@
+# IDEF1X-Datenbanknotation (SH-225, JD29): Entität mit Namen über dem Kasten, Schlüssel- und
+# Nichtschlüsselspalten, Beziehung mit Punkt.
+stencil: IDEF1X Database
+file: db_idef1x
+name.de: IDEF1X-Datenbanknotation
+name.en: IDEF1X database notation
+name.es: Notación de base de datos IDEF1X
+name.it: Notazione database IDEF1X
+name.fr: Notation de base de données IDEF1X
+category: software
+masters: entity, dependent_entity, primary_key_attribute, primary_key_separator, attribute, relationship
+quick: 1

@@ -1,0 +1,63 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Kaktus (SH-192, Kaktuspflanze): der Topf als Ring, darin der Kaktus mit zwölf Rippen (eckiger Stern), eine Fuge.
+master: Cactus
+name.de: Kaktus
+name.en: Cactus
+name.es: Cactus
+name.it: Cactus
+name.fr: Cactus
+prompt.de: Kaktus im Topf in Draufsicht.
+prompt.en: Cactus in a pot in top view.
+prompt.es: Cactus en maceta en planta.
+prompt.it: Cactus in vaso in pianta.
+prompt.fr: Cactus en pot vu de dessus.
+keywords.de: Kaktuspflanze, Kaktus, Sukkulente, Pflanze, Topfpflanze, Dekoration
+keywords.en: cactus, succulent, plant, pot plant, decoration
+keywords.es: cactus, suculenta, planta, maceta, decoración
+keywords.it: cactus, pianta grassa, pianta, pianta in vaso, decorazione
+keywords.fr: cactus, plante grasse, plante, plante en pot, décoration
+scale: 1:50
+
+[Shape]
+Width = 400 mm
+Width.us = 15.74803 in
+Height = 400 mm
+Height.us = 15.74803 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Topf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.42; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.42
+
+# Kaktus
+[Geometry]
+MoveTo  X = Width*0.5+(Width*0.42-User.J)*0; Y = Height*0.5+(Height*0.42-User.J)*1
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-0.22258; Y = Height*0.5+(Height*0.42-User.J)*0.8307
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-0.5; Y = Height*0.5+(Height*0.42-User.J)*0.86603
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-0.60811; Y = Height*0.5+(Height*0.42-User.J)*0.60811
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-0.86603; Y = Height*0.5+(Height*0.42-User.J)*0.5
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-0.8307; Y = Height*0.5+(Height*0.42-User.J)*0.22258
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-1; Y = Height*0.5+(Height*0.42-User.J)*0
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-0.8307; Y = Height*0.5+(Height*0.42-User.J)*-0.22258
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-0.86603; Y = Height*0.5+(Height*0.42-User.J)*-0.5
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-0.60811; Y = Height*0.5+(Height*0.42-User.J)*-0.60811
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-0.5; Y = Height*0.5+(Height*0.42-User.J)*-0.86603
+LineTo  X = Width*0.5+(Width*0.42-User.J)*-0.22258; Y = Height*0.5+(Height*0.42-User.J)*-0.8307
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0; Y = Height*0.5+(Height*0.42-User.J)*-1
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0.22258; Y = Height*0.5+(Height*0.42-User.J)*-0.8307
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0.5; Y = Height*0.5+(Height*0.42-User.J)*-0.86603
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0.60811; Y = Height*0.5+(Height*0.42-User.J)*-0.60811
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0.86603; Y = Height*0.5+(Height*0.42-User.J)*-0.5
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0.8307; Y = Height*0.5+(Height*0.42-User.J)*-0.22258
+LineTo  X = Width*0.5+(Width*0.42-User.J)*1; Y = Height*0.5+(Height*0.42-User.J)*0
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0.8307; Y = Height*0.5+(Height*0.42-User.J)*0.22258
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0.86603; Y = Height*0.5+(Height*0.42-User.J)*0.5
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0.60811; Y = Height*0.5+(Height*0.42-User.J)*0.60811
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0.5; Y = Height*0.5+(Height*0.42-User.J)*0.86603
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0.22258; Y = Height*0.5+(Height*0.42-User.J)*0.8307
+LineTo  X = Width*0.5+(Width*0.42-User.J)*0; Y = Height*0.5+(Height*0.42-User.J)*1

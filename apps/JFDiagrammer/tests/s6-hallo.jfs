@@ -1,2 +1,0 @@
-// S6 wave 2 (scripts_pane.uis): the user's script, run with Ausführen or F5 in the pane
-print("Hallo aus", doc.name)

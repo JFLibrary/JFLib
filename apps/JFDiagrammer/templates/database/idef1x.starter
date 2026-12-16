@@ -1,0 +1,58 @@
+# Startdiagramm „Beispiel: IDEF1X“: unabhängige und abhängige Entität (gerundet), Beziehung mit Punkt am Kind.
+starter: idef1x
+name.de: Beispiel: IDEF1X
+name.en: Sample: IDEF1X
+name.es: Ejemplo: IDEF1X
+name.it: Esempio: IDEF1X
+name.fr: Exemple : IDEF1X
+description.de: Eine unabhängige und eine abhängige Entität mit identifizierender Beziehung nach IDEF1X, zum Abwandeln.
+description.en: An independent and a dependent entity with an identifying relationship in IDEF1X, to adapt.
+description.es: Una entidad independiente y una dependiente con relación de identificación en IDEF1X, para adaptar.
+description.it: Un'entità indipendente e una dipendente con relazione identificante in IDEF1X, da adattare.
+description.fr: Une entité indépendante et une entité dépendante avec relation identifiante en IDEF1X, à adapter.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 148 mm; PinY = 195 mm; PinX.us = 5.5 in; PinY.us = 7.7 in
+        Width = 200 mm; Height = 12 mm; Width.us = 7.4 in; Height.us = 0.45 in
+        Text.de = "IDEF1X-Modell: Bestellungen"; Text.en = "IDEF1X model: orders"; Text.es = "Modelo IDEF1X: pedidos"
+        Text.it = "Modello IDEF1X: ordini"; Text.fr = "Modèle IDEF1X : commandes"
+kun:    Stencil = "db_idef1x"; Master = "Entity"
+        PinX = 75 mm; PinY = 140 mm; PinX.us = 2.8 in; PinY.us = 5.5 in
+        Text.de = "Kunde"; Text.en = "Customer"; Text.es = "Cliente"
+        Text.it = "Cliente"; Text.fr = "Client"
+kun0:   Stencil = "db_idef1x"; Master = "Primary Key Attribute"; List = "kun"
+        Text.de = "kunden_id"; Text.en = "kunden_id"; Text.es = "kunden_id"
+        Text.it = "kunden_id"; Text.fr = "kunden_id"
+kun1:   Stencil = "db_idef1x"; Master = "Primary Key Separator"; List = "kun"
+kun2:   Stencil = "db_idef1x"; Master = "Attribute"; List = "kun"
+        Text.de = "name"; Text.en = "name"; Text.es = "name"
+        Text.it = "name"; Text.fr = "name"
+kun3:   Stencil = "db_idef1x"; Master = "Attribute"; List = "kun"
+        Text.de = "email"; Text.en = "email"; Text.es = "email"
+        Text.it = "email"; Text.fr = "email"
+bes:    Stencil = "db_idef1x"; Master = "Dependent entity"
+        PinX = 195 mm; PinY = 140 mm; PinX.us = 7.2 in; PinY.us = 5.5 in
+        Text.de = "Bestellung"; Text.en = "Order"; Text.es = "Pedido"
+        Text.it = "Ordine"; Text.fr = "Commande"
+bes0:   Stencil = "db_idef1x"; Master = "Primary Key Attribute"; List = "bes"
+        Text.de = "kunden_id (FK)"; Text.en = "kunden_id (FK)"; Text.es = "kunden_id (FK)"
+        Text.it = "kunden_id (FK)"; Text.fr = "kunden_id (FK)"
+bes1:   Stencil = "db_idef1x"; Master = "Primary Key Attribute"; List = "bes"
+        Text.de = "bestell_nr"; Text.en = "bestell_nr"; Text.es = "bestell_nr"
+        Text.it = "bestell_nr"; Text.fr = "bestell_nr"
+bes2:   Stencil = "db_idef1x"; Master = "Primary Key Separator"; List = "bes"
+bes3:   Stencil = "db_idef1x"; Master = "Attribute"; List = "bes"
+        Text.de = "datum"; Text.en = "datum"; Text.es = "datum"
+        Text.it = "datum"; Text.fr = "datum"
+r1:     Stencil = "db_idef1x"; Master = "Relationship"; From = "bes"; To = "kun"
+        Text.de = "gehört zu"; Text.en = "belongs to"; Text.es = "pertenece a"
+        Text.it = "appartiene a"; Text.fr = "appartient à"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 245 mm; PinY = 40 mm; Width = 90 mm; Height = 32 mm
+        PinX.us = 9.05 in; PinY.us = 1.55 in; Width.us = 3.4 in; Height.us = 1.3 in
+        Text.de = "Tipp: Eine Entität wird über ihr Kontextmenü abhängig (gerundete Ecken); identifizierend und optional wählen Sie im Kontextmenü der Beziehung. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: An entity becomes dependent (rounded corners) through its context menu; choose identifying and optional in the context menu of the relationship. You can delete this note."
+        Text.es = "Consejo: una entidad se vuelve dependiente (esquinas redondeadas) con su menú contextual; de identificación y opcional se eligen en el menú contextual de la relación. Puede eliminar esta nota."
+        Text.it = "Suggerimento: un'entità diventa dipendente (angoli arrotondati) dal suo menu contestuale; identificante e facoltativa si scelgono nel menu contestuale della relazione. È possibile eliminare questa nota."
+        Text.fr = "Conseil : une entité devient dépendante (coins arrondis) par son menu contextuel ; identifiante et facultative se choisissent dans le menu contextuel de la relation. Vous pouvez supprimer cette note."

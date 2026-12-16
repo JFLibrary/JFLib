@@ -14,6 +14,13 @@
 //        language(), backend(), revision() (changes when the word lists change);
 //        suggester() -> Suggester: suggest(word, max) on another thread (Hunspell only)
 //   tokens(text, wordchars) -> Token   the words of a text worth checking (token.rs)
+//   (JD20) Opts { ignore_upper, ignore_digits, ignore_addresses, repeated }   the exceptions of
+//        an office suite's proofing options: tokens_with(text, wordchars, &opts),
+//        repeated(text, &tokens) (a word written twice), Speller::set_options(opts) /
+//        tokens(text) / errors(text) -> Mark { start, end, repeated }
+//   (JD20) AutoCorrect::new(lang)   corrections while typing (autocorrect.rs): a replacement
+//        list (small start lists of our own for de, en, es, it, fr), sentence starts, two
+//        initial capitals, the names of the days; correct(text before the caret) -> Fix
 //   personal_path(lang)                "config://spell/<language>.dic"
 //   Hyphenator::from_dic(bytes) / from_tex(text) / load(path), hyphenate(word)   hyphenation
 //        (Liang's patterns: libhyphen's hyph_xx_YY.dic, TeX's \patterns; hyphen.rs);
@@ -60,6 +67,7 @@
 extern crate alloc;
 
 mod aff;
+mod autocorrect;
 mod check;
 mod dic;
 mod hyphen;
@@ -70,9 +78,10 @@ mod token;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+pub use autocorrect::{AutoCorrect, Fix};
 pub use hyphen::{find_hyphen, hyphen_languages, Hyphenator};
-pub use speller::{find, languages, personal_path, Source, Speller, Suggester, SRC_ALL, SRC_APP, SRC_SYSTEM, SRC_USER};
-pub use token::{tokens, Token};
+pub use speller::{find, languages, personal_path, Mark, Source, Speller, Suggester, SRC_ALL, SRC_APP, SRC_SYSTEM, SRC_USER};
+pub use token::{repeated, tokens, tokens_with, Opts, Token};
 
 use check::{Ctx, Look, CHECK};
 
@@ -209,3 +218,11 @@ impl Dictionary {
 pub(crate) fn is_number(w: &str) -> bool {
     w.chars().any(|c| c.is_ascii_digit()) && w.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | '-' | '/' | ':' | '%'))
 }
+
+// the test binary of the unit tests (cargo test -p jflib-spell --lib): plat's start of a std
+// program refers to the jfgui_main a program defines
+#[cfg(test)]
+rt::test_main!();
+
+#[cfg(test)]
+mod tests;

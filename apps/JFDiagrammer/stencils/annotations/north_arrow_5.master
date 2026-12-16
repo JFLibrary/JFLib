@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Nordpfeil 5 (SH-267): senkrechter Strich mit Querstrich am Fuß, rechts oben eine halbe Pfeilspitze
+# (gefüllt), N darüber.
+master: North arrow 5
+name.de: Nordpfeil 5
+name.en: North arrow 5
+name.es: Flecha norte 5
+name.it: Freccia nord 5
+name.fr: Flèche nord 5
+prompt.de: Nordpfeil: Strich mit halber Pfeilspitze und N. Drehen Sie das Shape nach Norden.
+prompt.en: North arrow: line with a half arrowhead and N. Rotate the shape to point north.
+prompt.es: Flecha norte: línea con media punta de flecha y N. Gire la forma hacia el norte.
+prompt.it: Freccia nord: linea con mezza punta di freccia e N. Ruota la forma verso nord.
+prompt.fr: Flèche nord : trait avec une demi-pointe de flèche et N. Faites pivoter la forme vers le nord.
+keywords.de: Nordpfeil, Norden, Himmelsrichtung, Lageplan, Grundriss
+keywords.en: north arrow, north, orientation, site plan, floor plan
+keywords.es: flecha norte, norte, orientación, plano
+keywords.it: freccia nord, nord, orientamento, pianta
+keywords.fr: flèche nord, nord, orientation, plan
+text.de: N
+text.en: N
+text.es: N
+text.it: N
+text.fr: N
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 12 mm
+Width.us = 0.45 in
+Height = 22 mm
+Height.us = 0.85 in
+FillForegnd = LineColor
+QuickStyleFillMatrix = 100
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+TxtPinX = Width*0.5
+TxtPinY = Height*0.9
+TxtWidth = Width
+TxtHeight = Height*0.2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+BeginArrow = 0
+EndArrow = 0
+
+[Character]
+Row  Style = 1
+
+# Strich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.75; Y = 0
+
+# halbe Pfeilspitze
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.8
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.95; Y = Height*0.45
+LineTo  X = Width*0.5; Y = Height*0.8

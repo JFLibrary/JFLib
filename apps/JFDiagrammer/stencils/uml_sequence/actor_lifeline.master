@@ -1,0 +1,156 @@
+# Akteur-Lebenslinie: eine Gruppe (Teile, JD26) wie die Objektlebenslinie, der Kopf ist ein
+# Strichmännchen (wie uml_use_case/actor.master) mit dem Namen darunter (der Text der Gruppe), darunter
+# die gestrichelte Linie.  Die Lebenslinie wächst mit der Höhe (Ziehen am Griff unten).  Auf der
+# Linie alle 5 mm ein Verbindungspunkt (40 Stück, darunter fallen sie aufs Ende) für Nachrichten und
+# Aktivierungen.  Der Name steht außerhalb einer Fläche: dunkle Schrift in jedem Design
+# (QuickStyleFontMatrix 1, QuickStyleVariation 2).  Das Strichmännchen: Linien und Fläche in einem
+# Shape (Stilregeln, JD26), Linie aus der Verbinder-Liste wie beim Akteur.  Die Linie: style Connector
+# mit QuickStyleType 3, gestrichelt (LinePattern 2, die Bedeutung).
+master: Actor lifeline
+name.de: Akteur-Lebenslinie
+name.en: Actor lifeline
+name.es: Línea de vida de actor
+name.it: Linea di vita dell'attore
+name.fr: Ligne de vie d'acteur
+prompt.de: Lebenslinie eines Akteurs: Strichmännchen mit dem Namen, darunter die gestrichelte Linie. Ziehen Sie den Griff unten, um sie zu verlängern.
+prompt.en: Lifeline of an actor: a stick figure with the name and the dashed line below. Drag the handle at the bottom to make it longer.
+prompt.es: Línea de vida de un actor: figura de palitos con el nombre y la línea discontinua debajo. Arrastre el controlador inferior para alargarla.
+prompt.it: Linea di vita di un attore: omino stilizzato con il nome e la linea tratteggiata sotto. Trascina la maniglia in basso per allungarla.
+prompt.fr: Ligne de vie d'un acteur : bonhomme avec le nom et la ligne en tirets dessous. Faites glisser la poignée du bas pour l'allonger.
+keywords.de: Lebenslinie, Akteur, Strichmännchen, Benutzer, Sequenz, Teilnehmer, UML
+keywords.en: lifeline, actor, stick figure, user, sequence, participant, UML
+keywords.es: línea de vida, actor, figura, usuario, secuencia, participante, UML
+keywords.it: linea di vita, attore, omino, utente, sequenza, partecipante, UML
+keywords.fr: ligne de vie, acteur, bonhomme, utilisateur, séquence, participant, UML
+text.de: Akteur
+text.en: Actor
+text.es: Actor
+text.it: Attore
+text.fr: Acteur
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 100 mm
+Height.us = 4 in
+ObjType = 1
+TxtWidth = Width
+TxtHeight = User.Head-User.Fig
+TxtPinX = Width*0.5
+TxtPinY = Height-User.Fig-TxtHeight*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+VerticalAlign = 0
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[User]
+msvShapeCategories:  Value = "UML;Lifeline"
+Head:                Value = 30 mm
+                     Value.us = 1.25 in
+Fig:                 Value = 20 mm
+                     Value.us = 0.8 in
+FigW:                Value = 10 mm
+                     Value.us = 0.4 in
+
+[Connection]
+Row  X = Width*0.5; Y = MAX(Height-User.Head-5 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-10 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-15 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-20 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-25 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-30 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-35 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-40 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-45 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-50 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-55 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-60 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-65 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-70 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-75 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-80 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-85 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-90 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-95 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-100 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-105 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-110 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-115 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-120 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-125 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-130 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-135 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-140 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-145 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-150 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-155 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-160 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-165 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-170 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-175 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-180 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-185 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-190 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-195 mm,0); DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = MAX(Height-User.Head-200 mm,0); DirX = 0; DirY = 0
+
+[Part Figure]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(Sheet.1!User.FigW)
+Height = GUARD(Sheet.1!User.Fig)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Fig*0.5)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+# der Kopf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.88; A = Width*0.5+Height*0.12; B = Height*0.88; C = Width*0.5; D = Height
+
+# Rumpf, Arme, Beine
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.76
+LineTo  X = Width*0.5; Y = Height*0.4
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.62
+LineTo  X = Width; Y = Height*0.62
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.4
+LineTo  X = Width; Y = 0
+
+[Part Line]
+style: Connector
+
+[Shape]
+Height = GUARD(Sheet.1!Height-Sheet.1!User.Head)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.Head)*0.5)
+LockTextEdit = 1
+LinePattern = 2
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height

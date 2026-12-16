@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Sicherheit (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (security.svg)
+master: Security
+name.de: Sicherheit
+name.en: Security
+name.es: Seguridad
+name.it: Sicurezza
+name.fr: Sécurité
+prompt.de: Der Sicherheitsdienst schützt Gelände, Gebäude und Zugänge.
+prompt.en: Security protects the site, buildings and entrances.
+prompt.es: El servicio de seguridad protege las instalaciones, los edificios y los accesos.
+prompt.it: La sicurezza protegge l'area, gli edifici e gli accessi.
+prompt.fr: La sécurité protège le site, les bâtiments et les accès.
+keywords.de: Sicherheit, Werkschutz, Wachdienst, Zugang, Schutz, Schild
+keywords.en: security, guards, site security, access control, protection, shield
+keywords.es: seguridad, vigilancia, control de acceso, protección, escudo
+keywords.it: sicurezza, vigilanza, controllo accessi, protezione, scudo
+keywords.fr: sécurité, gardiennage, contrôle d'accès, protection, bouclier
+text.de: Sicherheit
+text.en: Security
+text.es: Seguridad
+text.it: Sicurezza
+text.fr: Sécurité
+line_style: Connector
+svg: security.svg
+include: ../workflow_common/icon.inc

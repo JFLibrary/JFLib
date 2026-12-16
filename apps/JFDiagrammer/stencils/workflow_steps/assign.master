@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Zuweisen (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (assign.svg)
+master: Assign
+name.de: Zuweisen
+name.en: Assign
+name.es: Asignar
+name.it: Assegnare
+name.fr: Attribuer
+prompt.de: Eine Aufgabe wird einer Person zugewiesen.
+prompt.en: A task is assigned to a person.
+prompt.es: Se asigna una tarea a una persona.
+prompt.it: Un'attività viene assegnata a una persona.
+prompt.fr: Une tâche est attribuée à une personne.
+keywords.de: zuweisen, zuteilen, delegieren, beauftragen, Person, Pfeil
+keywords.en: assign, allocate, delegate, person, arrow
+keywords.es: asignar, encargar, delegar, persona, flecha
+keywords.it: assegnare, affidare, delegare, persona, freccia
+keywords.fr: attribuer, affecter, confier, déléguer, personne, flèche
+text.de: Zuweisen
+text.en: Assign
+text.es: Asignar
+text.it: Assegnare
+text.fr: Attribuer
+line_style: Connector
+svg: assign.svg
+include: ../workflow_common/icon.inc

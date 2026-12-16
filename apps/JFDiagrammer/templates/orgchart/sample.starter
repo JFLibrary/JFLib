@@ -1,0 +1,97 @@
+# Startdiagramm „Beispiel“ (VL-30, JD28): eine Geschäftsführerin mit Assistenz, drei Leitungen mit
+# Positionen (Vertrieb nebeneinander, Entwicklung untereinander mit einer freien Stelle), eine
+# Beratung an einer fachlichen (gepunkteten) Berichtslinie.  Die Karten zeigen Name und Titel aus
+# ihren Shape-Daten (Prop.Name, Prop.Title).  layout: orgchart ordnet nach dem Anlegen jedes
+# Organigramm unter seiner Wurzel an wie Organigramm › Neu layouten (Wurzeln bleiben stehen; die
+# Positionen hier sind die des Layouts, diagramiotest prüft es); die Beratung ist eine eigene Wurzel
+# neben der Geschäftsführerin.
+starter: sample
+layout: orgchart
+name.de: Beispiel
+name.en: Sample
+name.es: Ejemplo
+name.it: Esempio
+name.fr: Exemple
+description.de: Ein kleines Organigramm mit Geschäftsführung, Assistenz, drei Abteilungen, einer freien Stelle und einer Beratung, zum Abwandeln.
+description.en: A small organization chart with an executive, an assistant, three departments, a vacancy and a consultant, to adapt.
+description.es: Un pequeño organigrama con dirección, asistente, tres departamentos, una vacante y una consultora, para adaptar.
+description.it: Un piccolo organigramma con direzione, assistente, tre reparti, un posto vacante e una consulente, da adattare.
+description.fr: Un petit organigramme avec une direction, un assistant, trois services, un poste vacant et une consultante, à adapter.
+
+[Shapes]
+title:  Stencil = "orgchart"; Master = "Title"
+        PinX = 84 mm; PinY = 195 mm; PinX.us = 2.9 in; PinY.us = 7.85 in
+        Text.de = "Organigramm"; Text.en = "Organization chart"; Text.es = "Organigrama"
+        Text.it = "Organigramma"; Text.fr = "Organigramme"
+ceo:    Stencil = "orgchart"; Master = "Executive"
+        PinX = 162.5 mm; PinY = 168 mm; PinX.us = 6.06 in; PinY.us = 6.9 in
+        Prop.Name = "Dr. Anna Berger"
+        Prop.Title.de = "Geschäftsführerin"; Prop.Title.en = "Chief executive officer"; Prop.Title.es = "Directora general"
+        Prop.Title.it = "Amministratrice delegata"; Prop.Title.fr = "Directrice générale"
+asst:   Stencil = "orgchart"; Master = "Assistant"
+        PinX = 193.5 mm; PinY = 138 mm; PinX.us = 7.3 in; PinY.us = 5.71 in
+        Prop.Name = "Paul Krüger"
+        Prop.Title.de = "Assistenz der Geschäftsführung"; Prop.Title.en = "Executive assistant"; Prop.Title.es = "Asistente de dirección"
+        Prop.Title.it = "Assistente di direzione"; Prop.Title.fr = "Assistant de direction"
+sales:  Stencil = "orgchart"; Master = "Manager"
+        PinX = 77 mm; PinY = 108 mm; PinX.us = 2.65 in; PinY.us = 4.51 in
+        Prop.Name = "Jonas Weber"
+        Prop.Title.de = "Leitung Vertrieb"; Prop.Title.en = "Head of sales"; Prop.Title.es = "Jefe de ventas"
+        Prop.Title.it = "Responsabile vendite"; Prop.Title.fr = "Responsable des ventes"
+dev:    Stencil = "orgchart"; Master = "Manager"
+        PinX = 161 mm; PinY = 108 mm; PinX.us = 6 in; PinY.us = 4.51 in
+        Prop.Name = "Sara Novak"; User.JFD_OrgLayout = 4
+        Prop.Title.de = "Leitung Entwicklung"; Prop.Title.en = "Head of development"; Prop.Title.es = "Jefa de desarrollo"
+        Prop.Title.it = "Responsabile sviluppo"; Prop.Title.fr = "Responsable du développement"
+admin:  Stencil = "orgchart"; Master = "Manager"
+        PinX = 248 mm; PinY = 108 mm; PinX.us = 9.47 in; PinY.us = 4.51 in
+        Prop.Name = "Tom Fischer"
+        Prop.Title.de = "Leitung Verwaltung"; Prop.Title.en = "Head of administration"; Prop.Title.es = "Jefe de administración"
+        Prop.Title.it = "Responsabile amministrazione"; Prop.Title.fr = "Responsable de l'administration"
+in:     Stencil = "orgchart"; Master = "Position"
+        PinX = 49 mm; PinY = 78 mm; PinX.us = 1.53 in; PinY.us = 3.32 in
+        Prop.Name = "Lea Schmidt"
+        Prop.Title.de = "Vertrieb Innendienst"; Prop.Title.en = "Inside sales"; Prop.Title.es = "Ventas internas"
+        Prop.Title.it = "Vendite interne"; Prop.Title.fr = "Ventes sédentaires"
+out:    Stencil = "orgchart"; Master = "Position"
+        PinX = 105 mm; PinY = 78 mm; PinX.us = 3.76 in; PinY.us = 3.32 in
+        Prop.Name = "Mehmet Yilmaz"
+        Prop.Title.de = "Vertrieb Außendienst"; Prop.Title.en = "Field sales"; Prop.Title.es = "Ventas externas"
+        Prop.Title.it = "Vendite esterne"; Prop.Title.fr = "Ventes terrain"
+sw:     Stencil = "orgchart"; Master = "Position"
+        PinX = 192 mm; PinY = 78 mm; PinX.us = 7.24 in; PinY.us = 3.32 in
+        Prop.Name = "Nina Hoffmann"
+        Prop.Title.de = "Softwareentwicklung"; Prop.Title.en = "Software development"; Prop.Title.es = "Desarrollo de software"
+        Prop.Title.it = "Sviluppo software"; Prop.Title.fr = "Développement logiciel"
+test:   Stencil = "orgchart"; Master = "Vacancy"
+        PinX = 192 mm; PinY = 54 mm; PinX.us = 7.24 in; PinY.us = 2.36 in
+        Prop.Title.de = "Testmanagement"; Prop.Title.en = "Test management"; Prop.Title.es = "Gestión de pruebas"
+        Prop.Title.it = "Gestione dei test"; Prop.Title.fr = "Gestion des tests"
+acct:   Stencil = "orgchart"; Master = "Position"
+        PinX = 248 mm; PinY = 78 mm; PinX.us = 9.47 in; PinY.us = 3.32 in
+        Prop.Name = "Jan Wolf"
+        Prop.Title.de = "Buchhaltung"; Prop.Title.en = "Accounting"; Prop.Title.es = "Contabilidad"
+        Prop.Title.it = "Contabilità"; Prop.Title.fr = "Comptabilité"
+cons:   Stencil = "orgchart"; Master = "Consultant"
+        PinX = 242.5 mm; PinY = 168 mm; PinX.us = 9.25 in; PinY.us = 6.9 in
+        Prop.Name = "Clara Meier"
+        Prop.Title.de = "Datenschutzberatung"; Prop.Title.en = "Data protection advisor"; Prop.Title.es = "Asesora de protección de datos"
+        Prop.Title.it = "Consulente privacy"; Prop.Title.fr = "Conseillère en protection des données"
+l1:     Stencil = "orgchart"; Master = "Reporting line"; From = "ceo"; To = "asst"
+l2:     Stencil = "orgchart"; Master = "Reporting line"; From = "ceo"; To = "sales"
+l3:     Stencil = "orgchart"; Master = "Reporting line"; From = "ceo"; To = "dev"
+l4:     Stencil = "orgchart"; Master = "Reporting line"; From = "ceo"; To = "admin"
+l5:     Stencil = "orgchart"; Master = "Reporting line"; From = "sales"; To = "in"
+l6:     Stencil = "orgchart"; Master = "Reporting line"; From = "sales"; To = "out"
+l7:     Stencil = "orgchart"; Master = "Reporting line"; From = "dev"; To = "sw"
+l8:     Stencil = "orgchart"; Master = "Reporting line"; From = "dev"; To = "test"
+l9:     Stencil = "orgchart"; Master = "Reporting line"; From = "admin"; To = "acct"
+l10:    Stencil = "orgchart"; Master = "Dotted-line report"; From = "ceo"; To = "cons"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 69 mm; PinY = 32 mm; Width = 90 mm; Height = 28 mm
+        PinX.us = 2.3 in; PinY.us = 1.15 in; Width.us = 3.6 in; Height.us = 1.1 in
+        Text.de = "Tipp: Legen Sie eine Karte auf einer anderen ab, um sie ihr zu unterstellen. Das Register Organigramm ordnet die Karten an. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: Drop a card on another one to make it report there. The Org Chart tab arranges the cards. You can delete this note."
+        Text.es = "Consejo: suelte una tarjeta sobre otra para subordinarla. La pestaña Organigrama ordena las tarjetas. Puede eliminar esta nota."
+        Text.it = "Suggerimento: rilasciare una scheda su un'altra per subordinarla. La scheda Organigramma dispone le schede. È possibile eliminare questa nota."
+        Text.fr = "Astuce : déposez une carte sur une autre pour la lui rattacher. L'onglet Organigramme dispose les cartes. Vous pouvez supprimer cette note."

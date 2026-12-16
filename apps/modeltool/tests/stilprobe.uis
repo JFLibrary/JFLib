@@ -1,0 +1,6 @@
+#!args --test subdiv,skin,textures,stilprobe
+# (GAME2 wave 2c) Subdivision surfaces against the B-spline limits of regular grids, the cube's corner, crease rings
+# on their curve and semi-sharp blends; skin weights (partition of unity, blends, symmetry, visibility, rules,
+# transfer, deform); the texture generator (determinism, periodicity, seams); the assets of game 2's style sample
+# (apps/game2/content/stilprobe: checks, budgets, sizes, skins, the figure's glTF against the CPU skinning).
+# The checksum of the style sample (--checksum, second line) is compared across the targets by hand.

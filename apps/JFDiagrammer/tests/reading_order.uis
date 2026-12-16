@@ -1,0 +1,91 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD20 and JD22 (ZF-18, AB-07, RU-03): one reading order everywhere
+# (diagram_core::navorder) -- the pane Navigation, the canvas' screen reader records, its Tab key and
+# Barrierefreiheit überprüfen show the same one: numbers, a shape without a number (it counts with
+# its place in z-order), equal numbers, a group and an open group.  The pane's rows are
+# #213909505 + i; the canvas' records of Sheet.4 .. Sheet.7 the ids below (their value is their place).
+cmd 4404
+drag 450,250 550,300
+drag 600,250 700,300
+drag 450,450 550,500
+cmd 4400
+click 1000,700
+click tab:"Ansicht"
+click button:"Aufgabenbereiche"
+click "Navigation"
+# Sheet.6 to the front: 500, 1000, 2000
+click #213909507
+click button:"Nach oben"
+click button:"Nach oben"
+# a new shape has no number: the last in z-order, the last in the reading order
+cmd 4404
+drag 600,450 700,500
+cmd 4400
+expect #213909505 text "Sheet.6"
+expect #213909506 text "Sheet.4"
+expect #213909507 text "Sheet.5"
+expect #213909508 text "Sheet.7"
+# to the back of the z-order it counts 1000, the same as Sheet.4, and stands under it: before it
+cmd 4450
+expect #213909505 text "Sheet.6"
+expect #213909506 text "Sheet.7"
+expect #213909507 text "Sheet.4"
+expect #213909508 text "Sheet.5"
+# the canvas' records in the same order (6, 7, 4, 5)
+expect #1400851020 value 0
+expect #1505263375 value 1
+expect #1417855388 value 2
+expect #1365334356 value 3
+# the Tab key too
+click 1000,700
+click 700,600
+key tab
+expect #1400851020 selected
+key tab
+expect #1505263375 selected
+key tab
+expect #1417855388 selected
+key tab
+expect #1365334356 selected
+key shift+tab
+expect #1417855388 selected
+# the check finds the shape without a number and numbers the shapes in this order
+cmd 7744
+expect listitem:"Unvollständige Lesereihenfolge: Seite-1" exists
+click listitem:"Unvollständige Lesereihenfolge: Seite-1"
+click button:"Lesereihenfolge festlegen"
+expect listitem:"Unvollständige Lesereihenfolge: Seite-1" missing
+cmd 7744
+expect #1400851020 value 0
+expect #1505263375 value 1
+expect #1417855388 value 2
+expect #1365334356 value 3
+# a group has one place, moved to the front here: the pane and the records agree
+click 360,275
+click 510,275 shift
+cmd 4453
+expect #213909507 text "Sheet.8"
+expect #213909507 selected
+click button:"Nach oben"
+click button:"Nach oben"
+expect #213909505 text "Sheet.8"
+expect #213909506 text "Sheet.6"
+expect #213909507 text "Sheet.7"
+# (the closed group's members count as 1 and 2, without records of their own)
+expect #1605127205 value 0
+expect #1400851020 value 3
+expect #1505263375 value 4
+# the open group's members stand in its place, before the others; Tab goes through them first
+cmd 7299
+expect #1605127205 missing
+expect #1417855388 value 0
+expect #1365334356 value 1
+expect #1400851020 value 2
+expect #1505263375 value 3
+click 700,600
+key tab
+expect #1417855388 selected
+key tab
+expect #1365334356 selected
+key tab
+expect #1400851020 selected

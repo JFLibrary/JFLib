@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Management: a person in a suit and tie</title>
+  <path class="tint" d="M14 44V37C14 29.5 21.5 25 32 25C42.5 25 50 29.5 50 37V44Z" fill="#4F7396"/>
+  <path class="body" d="M26.2 25.9L32 35.5L37.8 25.9C36 25.3 34.1 25 32 25C29.9 25 28 25.3 26.2 25.9Z" fill="#F7F8FA"/>
+  <path class="port" d="M30.6 26.5H33.4L34.6 34L32 37.5L29.4 34Z" fill="#4F555D" stroke-width="1"/>
+  <circle class="body" cx="32" cy="13.5" r="8.5" fill="#F7F8FA"/>
+</svg>

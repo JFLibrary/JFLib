@@ -18,6 +18,9 @@
 //   catalog::all()              -> JFDiagrammer's own designs, NetLab first
 //   catalog::by_id(id)
 //   apply::*                    -> a design or a variant on a page or the document (apply.rs)
+//   parts::*                    -> (JD22) one component of another design (colours, effects,
+//                                  connectors, fonts), an own colour set (custom colour scheme
+//                                  65535 + USE("{GUID}")), the embellishment level (parts.rs)
 //
 // How a shape uses a design (formula/theme.rs evaluates it): its QuickStyle colour cells pick
 // a colour (0 dark 1, 1 light 1, 2..7 accent 1..6, 8 the background, 100..106 the colours of
@@ -26,12 +29,13 @@
 // style's colour placeholder (Clr::ph) is the colour picked.
 //
 // Scheme numbers: [MS-VSDX] CT_SchemeID calls schemeEnum the one-based index of a built-in
-// component, 65535 a custom colour scheme found by GUID.  Visio's own designs use small
+// component, 65535 a custom colour scheme found by GUID (parts.rs).  Visio's own designs use small
 // numbers; JFLib's designs use numbers from FIRST_ID on, so that no page of ours names one of
 // Visio's designs by mistake.
 
 pub mod apply;
 pub mod catalog;
+pub mod parts;
 mod xml;
 
 #[cfg(test)]

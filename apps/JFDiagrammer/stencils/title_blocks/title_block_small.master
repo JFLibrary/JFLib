@@ -1,0 +1,276 @@
+# Erzeugt von stencils/make_title_blocks.py (JD31) -- nicht von Hand ändern.
+# Titelblock klein (SH-276, ISO 7200): 180 x 27 mm, sechs Felder.
+master: Title block small
+name.de: Titelblock klein
+name.en: Title block small
+name.es: Cuadro de rotulación pequeño
+name.it: Cartiglio piccolo
+name.fr: Cartouche petit
+prompt.de: Schriftfeld nach ISO 7200 (180 mm breit); die Felder zeigen die Dokumenteigenschaften, Seite und Maßstab.
+prompt.en: Title block after ISO 7200 (180 mm wide); its fields show the document properties, page and scale.
+prompt.es: Cuadro de rotulación según ISO 7200 (180 mm); los campos muestran las propiedades del documento, la página y la escala.
+prompt.it: Cartiglio secondo ISO 7200 (180 mm); i campi mostrano le proprietà del documento, la pagina e la scala.
+prompt.fr: Cartouche selon ISO 7200 (180 mm) ; les champs affichent les propriétés du document, la page et l'échelle.
+keywords.de: Titelblock, Schriftfeld, Zeichnungskopf, ISO 7200, Plankopf
+keywords.en: title block, drawing header, ISO 7200
+keywords.es: cuadro de rotulación, cajetín, ISO 7200
+keywords.it: cartiglio, intestazione, ISO 7200
+keywords.fr: cartouche, ISO 7200
+
+[Shape]
+Width = 180 mm
+Width.us = 7.08661 in
+Height = 27 mm
+Height.us = 1.06299 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = 0.7 mm
+SelectMode = 1
+DisplayMode = 1
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleType = 3
+
+# Rahmen des Schriftfelds (0,7 mm, ISO 7200)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Teilungslinien
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0; Y = Height*0.5
+LineTo  X = Width*1; Y = Height*0.5
+MoveTo  X = Width*0.72; Y = Height*0.5
+LineTo  X = Width*0.72; Y = Height*1
+MoveTo  X = Width*0.36; Y = Height*0
+LineTo  X = Width*0.36; Y = Height*0.5
+MoveTo  X = Width*0.58; Y = Height*0
+LineTo  X = Width*0.58; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0
+LineTo  X = Width*0.8; Y = Height*0.5
+
+[Part Title]
+text.de: Titel\n{cp 1}{fld 0}
+text.en: Title\n{cp 1}{fld 0}
+text.es: Título\n{cp 1}{fld 0}
+text.it: Titolo\n{cp 1}{fld 0}
+text.fr: Titre\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.72)
+Height = GUARD(Sheet.1!Height*0.5)
+PinX = GUARD(Sheet.1!Width*0.36)
+PinY = GUARD(Sheet.1!Height*0.75)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = TITLE(); Format = "@"; Type = 0
+
+[Part Number]
+text.de: Sachnummer\n{cp 1}{fld 0}
+text.en: Identification number\n{cp 1}{fld 0}
+text.es: Número de identificación\n{cp 1}{fld 0}
+text.it: Numero di identificazione\n{cp 1}{fld 0}
+text.fr: Numéro d'identification\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.28)
+Height = GUARD(Sheet.1!Height*0.5)
+PinX = GUARD(Sheet.1!Width*0.86)
+PinY = GUARD(Sheet.1!Height*0.75)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = SUBJECT(); Format = "@"; Type = 0
+
+[Part Creator]
+text.de: Erstellt von\n{cp 1}{fld 0}
+text.en: Created by\n{cp 1}{fld 0}
+text.es: Creado por\n{cp 1}{fld 0}
+text.it: Creato da\n{cp 1}{fld 0}
+text.fr: Créé par\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.36)
+Height = GUARD(Sheet.1!Height*0.5)
+PinX = GUARD(Sheet.1!Width*0.18)
+PinY = GUARD(Sheet.1!Height*0.25)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = CREATOR(); Format = "@"; Type = 0
+
+[Part Date]
+text.de: Datum\n{cp 1}{fld 0}
+text.en: Date\n{cp 1}{fld 0}
+text.es: Fecha\n{cp 1}{fld 0}
+text.it: Data\n{cp 1}{fld 0}
+text.fr: Date\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.22)
+Height = GUARD(Sheet.1!Height*0.5)
+PinX = GUARD(Sheet.1!Width*0.47)
+PinY = GUARD(Sheet.1!Height*0.25)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = DOCLASTSAVE(); Unit = date; Format = "ddddd"; Type = 5
+
+[Part Scale]
+text.de: Maßstab\n{cp 1}{fld 0}
+text.en: Scale\n{cp 1}{fld 0}
+text.es: Escala\n{cp 1}{fld 0}
+text.it: Scala\n{cp 1}{fld 0}
+text.fr: Échelle\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.22)
+Height = GUARD(Sheet.1!Height*0.5)
+PinX = GUARD(Sheet.1!Width*0.69)
+PinY = GUARD(Sheet.1!Height*0.25)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = ThePage!DrawingScale/ThePage!PageScale; Format = """1:""0.##"; Type = 2
+
+[Part Sheet]
+text.de: Blatt\n{cp 1}{fld 0}
+text.en: Sheet\n{cp 1}{fld 0}
+text.es: Hoja\n{cp 1}{fld 0}
+text.it: Foglio\n{cp 1}{fld 0}
+text.fr: Feuille\n{cp 1}{fld 0}
+
+[Shape]
+Width = GUARD(Sheet.1!Width*0.2)
+Height = GUARD(Sheet.1!Height*0.5)
+PinX = GUARD(Sheet.1!Width*0.9)
+PinY = GUARD(Sheet.1!Height*0.25)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+VerticalAlign = 0
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+BottomMargin = 0 mm
+FillPattern = 0
+LinePattern = 0
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 9 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = PAGENUMBER()&"/"&PAGECOUNT(); Format = "@"; Type = 0

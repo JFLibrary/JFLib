@@ -1,0 +1,216 @@
+// Teile von Uhrwerken (Spiel 2, Welle 5): Zahnräder, die wirklich ineinander greifen, Triebe, Platinen, Schrauben, Federn,
+// und die Räderwerke aus geraete.jfs mit ihren Drehzahlen und der Stellung, in der Zahn in Lücke steht.
+//
+// Alles liegt flach: die Achse ist y, ein Teil steht auf y = 0 um den Ursprung; stehend() stellt es auf (die Achse nach z,
+// zum Spieler), quer() legt die Achse nach x.  Ein Winkel zählt um die Achse wie rotate_y: 0 zeigt nach +x, positiv dreht nach
+// -z.  Umrisse sind Listen [x, y] mit y = -z (die Ansicht von oben, wie geom.region sie nimmt).
+//
+// Die Zähne sind Evolventen mit 20 Grad Eingriff: zwei Räder mit demselben Modul m im Abstand m (z1 + z2) / 2 wälzen sich in
+// jeder Stellung aneinander ab, ohne sich zu durchdringen (die Prüfung der Passung sieht jedes Gerät in acht Stellungen eines
+// Zahns: geraet_probe.jfs).  Die Triebe haben zehn Zähne, ihre Flanken gehen unter dem Grundkreis gerade nach innen.
+
+/// ein Punkt auf einem Kreis
+fn auf(r, grad) { return [r * math.cos_deg(grad), r * math.sin_deg(grad)] }
+
+/// ein Kreis als Umriss
+fn kreis(r, n = 32, x = 0.0, y = 0.0, ab = 0.0) {
+  let p = []
+  for i in 0..n { let q = auf(r, ab + i * 360.0 / n)
+    p.push([x + q[0], y + q[1]]) }
+  return p
+}
+
+/// ein Rechteck als Umriss, zwischen Orten (x, z)
+fn eck(x0, z0, x1, z1) { return [[x0, -z1], [x1, -z1], [x1, -z0], [x0, -z0]] }
+
+/// ein Bogen um den Ursprung, von a0 bis a1 Grad
+fn bogen(r, a0, a1, n = 24) {
+  let p = []
+  for i in 0..n + 1 { p.push(auf(r, a0 + (a1 - a0) * i / n)) }
+  return p
+}
+
+/// ein Umriss mit gerundeten Ecken (r: so weit vor der Ecke beginnt die Rundung)
+fn rund(p, r, n = 4) {
+  let out = []
+  let k = len(p)
+  for i in 0..k {
+    let a = p[(i + k - 1) % k]
+    let b = p[i]
+    let c = p[(i + 1) % k]
+    let la = vec.dist(a, b)
+    let lc = vec.dist(b, c)
+    let u = vec.lerp(b, a, math.min(r, 0.45 * la) / la)
+    let v = vec.lerp(b, c, math.min(r, 0.45 * lc) / lc)
+    // (wo die Punkte eines Bogens dicht liegen, bleibt der Bogen)
+    if la < r || lc < r { out.push(b) } else {
+      for j in 0..n + 1 { let t = float(j) / n
+        out.push(vec.lerp(vec.lerp(u, b, t), vec.lerp(b, v, t), t)) }
+    }
+  }
+  return out
+}
+
+/// ein Umriss in der anderen Richtung (ein Loch in platte(.., {rule: "nonzero"}))
+fn loch(p) {
+  let out = []
+  for i in 0..len(p) { out.push(p[len(p) - 1 - i]) }
+  return out
+}
+
+/// eine Platte der Höhe h aus Umrissen, auf y = 0
+fn platte(umrisse, h, opt = {}) { return geom.region(umrisse, h, opt).rotate_x(-90) }
+
+/// die Achse nach z (zum Spieler), nach x
+fn stehend(m) { return m.rotate_x(90) }
+fn quer(m) { return m.rotate_z(-90) }
+
+fn zylinder(r, h, y = 0.0, n = 24) { return geom.cylinder(r, h, n).move(0, y, 0) }
+
+/// die Evolventenfunktion in Grad: tan(a) - a
+fn inv(a) { return math.tan(a * math.pi / 180) * 180 / math.pi - a }
+
+/// der Umriss eines Zahnrads: z Zähne, Modul m, der erste Zahn zeigt in Richtung drehung.  luft: das Spiel am Teilkreis;
+/// stumpf: die Nummern abgenutzter Zähne
+fn zahnkranz(z, m, drehung = 0.0, kopf = 0.95, fuss = 1.2, luft = 0.12, stumpf = []) {
+  let r0 = z * m / 2
+  let rb = r0 * math.cos_deg(20)
+  let ra = r0 + kopf * m
+  let rf = r0 - fuss * m
+  // der halbe Winkel eines Zahns am Teilkreis
+  let halb = 90.0 / z - luft * m / r0 * 90 / math.pi
+  let breit = fn(r) {
+    if r <= rb { return halb + inv(20) }
+    return halb + inv(20) - inv(math.acos(rb / r) * 180 / math.pi)
+  }
+  let von = math.max(rb, rf + 0.15 * m)
+  let radien = [rf, von]
+  for i in 1..5 { radien.push(von + (ra - von) * i / 4) }
+  let p = []
+  for k in 0..z {
+    let a = drehung + k * 360.0 / z
+    let ab = false
+    for x in stumpf { if x == k { ab = true } }
+    // (abgenutzt: der Zahn ist bis unter den Teilkreis weg)
+    if ab {
+      for r in [rf, von] { p.push(auf(r, a - breit(r))) }
+      for r in [von, rf] { p.push(auf(r, a + breit(r))) }
+      continue
+    }
+    // die eine Flanke hinauf, die andere hinab; dazwischen der Grund
+    for r in radien { p.push(auf(r, a - breit(r))) }
+    for i in 0..len(radien) { let r = radien[len(radien) - 1 - i]
+      p.push(auf(r, a + breit(r))) }
+  }
+  return p
+}
+
+/// Aussparungen zwischen Nabe und Kranz: n Schenkel der Breite b
+fn schenkel(innen, aussen, n, b, drehung = 0.0) {
+  let out = []
+  for k in 0..n {
+    let a0 = drehung + k * 360.0 / n
+    let a1 = a0 + 360.0 / n
+    let p = []
+    let schritte = 8
+    let wi = b / innen * 90 / math.pi
+    let wa = b / aussen * 90 / math.pi
+    for i in 0..schritte + 1 { p.push(auf(aussen, a0 + wa + (a1 - a0 - 2 * wa) * i / schritte)) }
+    for i in 0..schritte + 1 { p.push(auf(innen, a1 - wi - (a1 - a0 - 2 * wi) * i / schritte)) }
+    out.push(p)
+  }
+  return out
+}
+
+/// ein Rad mit Schenkeln: z Zähne, Modul m, Stärke b, auf y = 0
+fn rad(z, m, b, drehung = 0.0, arme = 5, nabe = 0.0, stumpf = []) {
+  let r0 = z * m / 2
+  let rn = nabe > 0 ? nabe : math.max(0.22 * r0, 0.008)
+  let rk = r0 - 3.4 * m
+  let u = [zahnkranz(z, m, drehung, stumpf: stumpf)]
+  if arme > 0 && rk > rn + 0.006 {
+    for s in schenkel(rn, rk, arme, math.max(0.11 * r0, 0.0045), drehung) { u.push(s) }
+  }
+  return platte(u, b)
+}
+
+/// ein Trieb: z Zähne, so lang wie h
+fn trieb(z, m, h, drehung = 0.0) { return platte([zahnkranz(z, m, drehung, 0.8, 1.15, 0.2)], h) }
+
+/// ein Steigrad: z spitze, vorgeneigte Zähne
+fn steigrad(z, r, b, drehung = 0.0, arme = 4) {
+  let p = []
+  for k in 0..z {
+    let a = drehung + k * 360.0 / z
+    p.push(auf(0.76 * r, a - 180.0 / z * 0.95))
+    p.push(auf(0.8 * r, a - 180.0 / z * 0.35))
+    p.push(auf(r, a + 180.0 / z * 0.12))
+    p.push(auf(0.985 * r, a + 180.0 / z * 0.24))
+    p.push(auf(0.78 * r, a + 180.0 / z * 0.3))
+  }
+  let u = [p]
+  if arme > 0 { for s in schenkel(0.26 * r, 0.64 * r, arme, 0.12 * r, drehung) { u.push(s) } }
+  return platte(u, b)
+}
+
+/// eine Schraube: der Kopf mit Schlitz auf y = 0, der Schaft darunter
+fn schraube(r, kopf, schaft, schaft_r, schlitz = 25.0) {
+  let k = geom.difference(geom.cylinder(r, kopf, 20).bevel(0.18 * kopf, 1), geom.box(2.4 * r, kopf, 0.24 * r).move(0, 0.55 * kopf, 0).rotate_y(schlitz))
+  return geom.merge(k, geom.cylinder(schaft_r, schaft, 12).move(0, -schaft, 0))
+}
+
+/// ein Band entlang einer Spirale: von r0 nach r1 in so vielen Windungen, b stark, h hoch
+fn spirale(r0, r1, windungen, b, h, ab = 0.0, n = 20) {
+  let pf = []
+  let k = int(math.floor(windungen * n))
+  for i in 0..k + 1 { let u = float(i) / k
+    let q = auf(r0 + (r1 - r0) * u, ab + 360 * windungen * u)
+    pf.push([q[0], 0, -q[1]]) }
+  return geom.sweep([[-b / 2, 0], [b / 2, 0], [b / 2, h], [-b / 2, h]], pf, false, 60)
+}
+
+/// eine Platine: ein Umriss mit runden Löchern {x, z, r}, h stark
+fn platine(umriss, loecher, h) {
+  let u = [umriss]
+  for l in loecher { u.push(kreis(l.r, 16, l.x, -l.z)) }
+  return platte(u, h)
+}
+
+// ---- die Räderwerke aus geraete.jfs
+
+/// die Maße eines Rads auf seinem Platz
+fn finde(g, id) {
+  for r in g.raeder { if r.id == id { return r } }
+  return nil
+}
+
+/// je Rad: der Faktor seiner Drehung (das erste 1), und der Winkel seines ersten Zahns und des ersten Zahns seines Triebs in
+/// der Ruhe, so dass Zahn in Lücke steht.  In der Ebene der Räder: flach(p) = [x, y] eines Orts (y = -z bei Achsen nach y)
+fn werk(g, flach) {
+  let w = {}
+  for r in g.raeder {
+    if r.an == "" {
+      w[r.id] = {mal: 1.0, rad: 0.0, trieb: 0.0}
+    } else {
+      let v = finde(g, r.an)
+      let a = w[r.an]
+      let p = flach(v.ort)
+      let q = flach(r.ort)
+      // die Richtung vom treibenden Rad zu diesem, wie weit dort der nächste Zahn neben der Mitte steht (in Teilungen)
+      let phi = math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / math.pi
+      let zv = v.z > 0 ? v.z : 1
+      let t = (phi - a.rad) * zv / 360
+      let rest = t - math.floor(t)
+      w[r.id] = {mal: -a.mal * zv / r.trieb, rad: 0.0, trieb: phi + 180 + (rest - 0.5) * 360 / r.trieb}
+    }
+  }
+  return w
+}
+
+/// die Drehzahlen in Grad je Schlag (stetig: je Sekunde), auf das Bezugsrad gerechnet
+fn drehzahlen(g, w) {
+  let k = g.grad / w[g.bezug].mal
+  let out = {}
+  for r in g.raeder { out[r.id] = w[r.id].mal * k }
+  return out
+}

@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Nordpfeil 3 (SH-267): Windrose mit vier Spitzen (Umriss), die Nordspitze gefüllt (Viereck aus Mitte, den
+# inneren Ecken und der Spitze), N darüber.
+master: North arrow 3
+name.de: Nordpfeil 3
+name.en: North arrow 3
+name.es: Flecha norte 3
+name.it: Freccia nord 3
+name.fr: Flèche nord 3
+prompt.de: Nordpfeil als Windrose mit vier Spitzen, die Nordspitze gefüllt. Drehen Sie das Shape nach Norden.
+prompt.en: North arrow as a compass rose with four points, the north point filled. Rotate the shape to point north.
+prompt.es: Flecha norte como rosa de los vientos de cuatro puntas, la del norte rellena. Gire la forma hacia el norte.
+prompt.it: Freccia nord come rosa dei venti a quattro punte, quella a nord piena. Ruota la forma verso nord.
+prompt.fr: Flèche nord en rose des vents à quatre pointes, la pointe nord pleine. Faites pivoter la forme vers le nord.
+keywords.de: Nordpfeil, Norden, Himmelsrichtung, Lageplan, Grundriss
+keywords.en: north arrow, north, orientation, site plan, floor plan
+keywords.es: flecha norte, norte, orientación, plano
+keywords.it: freccia nord, nord, orientamento, pianta
+keywords.fr: flèche nord, nord, orientation, plan
+text.de: N
+text.en: N
+text.es: N
+text.it: N
+text.fr: N
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 24 mm
+Height.us = 0.95 in
+FillForegnd = LineColor
+QuickStyleFillMatrix = 100
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+TxtPinX = Width*0.5
+TxtPinY = Height*0.9
+TxtWidth = Width
+TxtHeight = Height*0.2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+BeginArrow = 0
+EndArrow = 0
+
+[Character]
+Row  Style = 1
+
+# Nordspitze, gefüllt
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.42
+LineTo  X = Width*0.5-Width*0.07778; Y = Height*0.42+Width*0.07778
+LineTo  X = Width*0.5+Width*0; Y = Height*0.42+Width*0.45
+LineTo  X = Width*0.5+Width*0.07778; Y = Height*0.42+Width*0.07778
+LineTo  X = Width*0.5; Y = Height*0.42
+
+# Umriss der Windrose
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5+Width*0; Y = Height*0.42+Width*0.45
+LineTo  X = Width*0.5+Width*0.07778; Y = Height*0.42+Width*0.07778
+LineTo  X = Width*0.5+Width*0.45; Y = Height*0.42+Width*0
+LineTo  X = Width*0.5+Width*0.07778; Y = Height*0.42-Width*0.07778
+LineTo  X = Width*0.5+Width*0; Y = Height*0.42-Width*0.45
+LineTo  X = Width*0.5-Width*0.07778; Y = Height*0.42-Width*0.07778
+LineTo  X = Width*0.5-Width*0.45; Y = Height*0.42+Width*0
+LineTo  X = Width*0.5-Width*0.07778; Y = Height*0.42+Width*0.07778
+LineTo  X = Width*0.5+Width*0; Y = Height*0.42+Width*0.45
+
+# Achsen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-Width*0.2475; Y = Height*0.42+Width*0
+LineTo  X = Width*0.5+Width*0.2475; Y = Height*0.42+Width*0
+MoveTo  X = Width*0.5+Width*0; Y = Height*0.42-Width*0.2475
+LineTo  X = Width*0.5; Y = Height*0.42

@@ -339,7 +339,7 @@ pub(crate) fn tab(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
     // vertical lines; the direction they rise to
     ui.box_begin(0, BOX_H | BOX_XCENTER, 8);
     row(ui, t("Größe der Linienübergänge (waagerecht, senkrecht)"));
-    let factor = RangeF::new(0.0, 10.0, 0.05, 2, 0);
+    let factor = RangeF::new(0.0, 10.0, 0.05, 2, RG_FREE);
     ui.next_size(90, 0);
     ui.number_box_f(id + 12, &mut st.jump_size[0], &factor);
     ui.next_size(90, 0);

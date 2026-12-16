@@ -40,9 +40,9 @@ version and are released together.
 
 Windows and Linux, on x86-64 and ARM64: the systems where JFLib's programs load modules.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
+Nothing in this crate. It is released again as 0.2.2 only because all of JFLib's crates move
 together. The [changelog](https://docs.rs/crate/jflib-modplat/latest/source/CHANGELOG.md) says the
 same.
 

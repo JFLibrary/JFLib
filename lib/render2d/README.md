@@ -108,13 +108,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::render2d`. All of JFLib's crates share one
 version and are released together.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Text and picking. Fonts from TrueType or OpenType bytes, text styles like DXF's STYLE, single-line
-texts with DXF's alignments and the basics of MTEXT, drawn from an atlas of multi-channel signed
-distance fields (G6c). `Scene::pick`, `Scene::select` and `Scene::snap` on a spatial index of its
-own, highlighting of selected and hovered entities, and an overlay made anew every frame (G6d).
-Everything is in the [changelog](https://docs.rs/crate/jflib-render2d/latest/source/CHANGELOG.md).
+A scene draws without a GPU too (`Scene::draw_cpu`), and `render2d::dxf` puts a DXF drawing into a
+scene. Fixes for Firefox's lost precision, for frames with more than four million changed records,
+and for dash patterns and joins on Intel GPUs. Everything is in the
+[changelog](https://docs.rs/crate/jflib-render2d/latest/source/CHANGELOG.md).
 
 ## Documentation
 

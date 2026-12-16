@@ -1,0 +1,95 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Triac, Zweirichtungs-Thyristortriode (IEC 60617 05-04-11): zwei gegensinnige Dreiecke wie beim Diac
+# (ohne Querstrich), das Gate schräg vom rechten Strich (Hauptanschluss 1) nach unten (15, 0).
+master: Triac
+name.de: Triac
+name.en: Triac
+name.es: Triac
+name.it: Triac
+name.fr: Triac
+prompt.de: Triac (Zweirichtungs-Thyristortriode) nach IEC 60617: zwei gegensinnige Dreiecke zwischen zwei Strichen, Gate-Anschluss unten.
+prompt.en: Triac (bidirectional triode thyristor) to IEC 60617: two opposed triangles between two bars, the gate terminal at the bottom.
+prompt.es: Triac (tiristor triodo bidireccional) según IEC 60617: dos triángulos opuestos entre dos barras, terminal de puerta abajo.
+prompt.it: Triac (tiristore triodo bidirezionale) secondo IEC 60617: due triangoli contrapposti tra due barre, terminale di gate in basso.
+prompt.fr: Triac (thyristor triode bidirectionnel) selon la CEI 60617 : deux triangles opposés entre deux barres, gâchette en bas.
+keywords.de: Triac, Zweirichtungs-Thyristortriode, Wechselstromschalter, Dimmer, Phasenanschnitt, Gate, IEC 60617
+keywords.en: triac, bidirectional triode thyristor, AC switch, dimmer, phase control, gate, IEC 60617
+keywords.es: triac, tiristor triodo bidireccional, interruptor de CA, regulador, control de fase, puerta, IEC 60617
+keywords.it: triac, tiristore triodo bidirezionale, interruttore CA, dimmer, controllo di fase, gate, IEC 60617
+keywords.fr: triac, thyristor triode bidirectionnel, interrupteur alternatif, gradateur, variateur, gâchette, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.37; Y = Height*0.45
+LineTo  X = Width*0.37; Y = Height*0.75
+LineTo  X = Width*0.63; Y = Height*0.6
+LineTo  X = Width*0.37; Y = Height*0.45
+
+[Geometry]
+MoveTo  X = Width*0.63; Y = Height*0.25
+LineTo  X = Width*0.63; Y = Height*0.55
+LineTo  X = Width*0.37; Y = Height*0.4
+LineTo  X = Width*0.63; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.25
+LineTo  X = Width*0.37; Y = Height*0.75
+MoveTo  X = Width*0.63; Y = Height*0.25
+LineTo  X = Width*0.63; Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.37; Y = Height*0.5
+MoveTo  X = Width*0.63; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.63; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.18
+LineTo  X = Width*0.75; Y = 0

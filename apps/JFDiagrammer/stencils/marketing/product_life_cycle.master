@@ -201,6 +201,7 @@ TxtHeight = Width
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
 TxtAngle = 90 deg
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -210,6 +211,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part XT]
 text.de: Zeit
@@ -232,6 +236,7 @@ TopMargin = 0.5 mm
 TopMargin.us = 0.02 in
 BottomMargin = 0.5 mm
 BottomMargin.us = 0.02 in
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -241,6 +246,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part P1]
 text.de: Einführung
@@ -263,6 +271,7 @@ TopMargin = 0.5 mm
 TopMargin.us = 0.02 in
 BottomMargin = 0.5 mm
 BottomMargin.us = 0.02 in
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -272,6 +281,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part P2]
 text.de: Wachstum
@@ -294,6 +306,7 @@ TopMargin = 0.5 mm
 TopMargin.us = 0.02 in
 BottomMargin = 0.5 mm
 BottomMargin.us = 0.02 in
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -303,6 +316,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part P3]
 text.de: Reife
@@ -325,6 +341,7 @@ TopMargin = 0.5 mm
 TopMargin.us = 0.02 in
 BottomMargin = 0.5 mm
 BottomMargin.us = 0.02 in
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -334,6 +351,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part P4]
 text.de: Rückgang
@@ -356,6 +376,7 @@ TopMargin = 0.5 mm
 TopMargin.us = 0.02 in
 BottomMargin = 0.5 mm
 BottomMargin.us = 0.02 in
+VerticalAlign = 1
 
 [Geometry]
 NoFill = TRUE
@@ -365,3 +386,6 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1

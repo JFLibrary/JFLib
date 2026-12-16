@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_walls.py (JD31) -- nicht von Hand ändern.
+# Fenster (SH-213): 1D quer über die Öffnung, Height = Wanddicke; Laibungen, die beiden
+# Wandflächen durchgezogen und die Verglasung als Doppellinie auf der Achse.
+master: Window
+name.de: Fenster
+name.en: Window
+name.es: Ventana
+name.it: Finestra
+name.fr: Fenêtre
+prompt.de: Fenster nach DIN 1356; rastet in eine Wand ein und nimmt ihre Dicke an.
+prompt.en: Window after DIN 1356; snaps into a wall and takes its thickness.
+prompt.es: Ventana según DIN 1356; encaja en un muro y toma su espesor.
+prompt.it: Finestra secondo DIN 1356; si inserisce in un muro e ne assume lo spessore.
+prompt.fr: Fenêtre selon DIN 1356 ; s'insère dans un mur et en prend l'épaisseur.
+keywords.de: Fenster, Verglasung, Öffnung, Grundriss, Wand, DIN 1356
+keywords.en: window, glazing, opening, floor plan, wall
+keywords.es: ventana, acristalamiento, hueco, plano, muro
+keywords.it: finestra, vetrata, apertura, pianta, muro
+keywords.fr: fenêtre, vitrage, baie, plan, mur
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1380 mm
+EndX.us = 54 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 2
+# halber Abstand der Glaslinien, auf dem Papier 0,4 mm
+G:  Value = 0.4 mm*ThePage!DrawingScale/ThePage!PageScale
+    Value.us = 0.016 in*ThePage!DrawingScale/ThePage!PageScale
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen, Wandflächen, Verglasung
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = Height*0.5+User.G
+LineTo  X = Width; Y = Height*0.5+User.G
+MoveTo  X = 0; Y = Height*0.5-User.G
+LineTo  X = Width; Y = Height*0.5-User.G

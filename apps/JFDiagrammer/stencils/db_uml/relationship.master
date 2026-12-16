@@ -1,0 +1,27 @@
+# Beziehung (UML-Datenbanknotation): Assoziation, durchgezogen ohne Enden.
+master: Relationship
+name.de: Beziehung
+name.en: Relationship
+name.es: Relación
+name.it: Relazione
+name.fr: Relation
+prompt.de: Beziehung als UML-Assoziation; der Text ist die Multiplizität oder der Name.
+prompt.en: Relationship as a UML association; the text is the multiplicity or the name.
+prompt.es: Relación como asociación UML; el texto es la multiplicidad o el nombre.
+prompt.it: Relazione come associazione UML; il testo è la molteplicità o il nome.
+prompt.fr: Relation comme association UML ; le texte est la multiplicité ou le nom.
+keywords.de: Beziehung, Assoziation, Multiplizität, UML, Datenbank
+keywords.en: relationship, association, multiplicity, UML, database
+keywords.es: relación, asociación, multiplicidad, UML, base de datos
+keywords.it: relazione, associazione, molteplicità, UML, database
+keywords.fr: relation, association, multiplicité, UML, base de données
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "Database;DbRelationship"

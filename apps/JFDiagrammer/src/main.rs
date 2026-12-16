@@ -103,31 +103,48 @@
 //                     (Externe Daten), data_refresh (aktualisieren, Intervall, Konflikte),
 //                     data_link (Daten verknüpfen), data_ask (Abfrage beim Ablegen),
 //                     data_textdraw (Zeichnung aus Text)
+//   src/spell_*.rs, dlg_spell.rs, dlg_lang.rs  (JD20 spell) proofing: spell_setup (the options
+//                     to the library's checkers, the editing language, the AutoCorrect lists,
+//                     --spell-dir), spell_text (the shape text's languages in the editor,
+//                     RT_SPELL, AutoCorrect while typing), dlg_spell (Rechtschreibung, F7),
+//                     dlg_lang (Sprache für die Korrekturhilfen festlegen, the status bar's
+//                     language), spell_opts (Optionen › Dokumentprüfung, AutoKorrektur,
+//                     Benutzerwörterbücher)
 //   src/shapeops_cmds.rs  (JD21) the shape operations and Ausrichtungsfeld aktualisieren
 //                     (Start › Anordnen › Gruppieren › Vorgänge until JD23)
 //   src/groups_cmds.rs, groups_view.rs, change_shape.rs  (JD21) Zu Gruppe hinzufügen, Aus Gruppe
 //                     entfernen, Gruppe öffnen (an isolated view on the canvas), the ungroup
 //                     warning, Verhalten, SelectMode and the other group cells on the canvas;
 //                     Start › Bearbeiten › Shape ändern
+//   src/owned_cmds.rs (JD22) the modules that run commands of their own: backgrounds.rs (Entwurf ›
+//                     Hintergründe, Rahmen und Titel, the page's colour, shadow, size at its edge and
+//                     view state), format_more.rs (shadows, Format wiederholen, tab stops, the text
+//                     ruler), theme_parts.rs (Varianten › Farben, Effekte, Verbinder, Schriftarten,
+//                     Verzierung), view_more.rs (Präsentationsmodus, mini toolbar, text zoom, stamp,
+//                     Zeichnung zentrieren, the rulers' origin, Lineal und Gitternetz), panes_more.rs
+//                     (the panes Navigation, Zeichnungsexplorer, Ebenen; print headers and footers)
 //   src/data_graphics*.rs  (JD19) data graphics (diagram_core::datagraphic, the callout masters of
 //                     stencils/datagraphics): data_graphics (the commands, the shapes and fields
 //                     they work on, changes in one undo step), data_graphics_gallery (Daten ›
 //                     Datengrafiken and Erweiterte Datengrafiken with rendered tiles),
 //                     data_graphics_pane (Datengrafikfelder), data_graphics_dlg (Datengrafik
 //                     bearbeiten, Element bearbeiten, Umbenennen)
-//   src/script_*.rs   (S6, JFScript's stage S6 wave 1) the object model for scripts (SCRIPTS.md):
-//                     script_host (script::Host over the drawing: document, pages, shapes, cells,
-//                     masters, stencils, the selection, events, one undo step per invocation),
-//                     script_api (its script::Api description, texts through the catalogue),
-//                     script_store (a drawing's scripts as parts of its package), script_check
-//                     (--check-scripts: the model without a window; --bench-scripts [N]: G6);
-//                     (wave 2) script_ui (jfscript-ide in the app: the pane Skripte, Entwicklertools
-//                     › Skripte, the trust bar, a drawing's scripts edited, the runner's ticks),
-//                     script_events (the app's changes as the scripts' events, their rounds)
+//   src/orgchart_*.rs (JD28) organization charts (diagram_core::orgchart): orgchart_ui (the
+//                     register Organigramm-Tools › Organigramm, cards dropped or moved onto a
+//                     superior, the markers, typed text into Name and Title, the dialogs),
+//                     orgchart_cmds (the register's commands, a card's menu rows),
+//                     orgchart_wizard (the organization chart assistant)
+//   src/timeline_ui.rs (JD33) timelines (diagram_core::timeline): the register Zeitachsen-Tools ›
+//                     Zeitachse and its dialogs, markers dropped or moved onto a timeline, a dropped
+//                     timeline's dates and ticks
 //   build.rs, build_steps.rs, stencils/   (JD9) the stencil sources and their build into .vssx
 //                     when the app is built (README there; build_rs.py's derived builds for the
 //                     browser and Android run build_steps.rs too); templates/ (JD13) the
 //                     template sources, built into .vstx after the stencils
+//   src/a11y_check.rs, dlg_alt_text.rs, dlg_screen_tip.rs, link_nav.rs   (JD20 a11y) Überprüfen ›
+//                     Barrierefreiheit with its pane and quick fixes (RU-03), Alternativtext
+//                     (ZF-18), Optionen › Barrierefreiheit (UI-17); QuickInfo am Shape (HL-03);
+//                     the Hyperlinkbasis (HL-02) and the link history Zurück / Vorwärts (HL-06)
 //   lang/shortcuts.tsv   the shortcuts of each language (Office conventions, LG-08)
 //   lang/glossary.tsv    the binding terms in five languages (LG-06)
 //   check_lang.py        the language check (LG-11): catalogue, glossary, shortcuts
@@ -151,12 +168,8 @@
 // --check-commands shows which commands still lack a function as the notice (JD8 rest,
 // cmds_later.rs).
 // (JD18) --data-dir DIR is where Benutzerdefinierter Import's file dialog starts (scripts).
-// (S6) --check-scripts runs the script object model's checks without a window and ends (exit code
-// 1 when one fails; tests/script_model.uis), --bench-scripts [N] the G6 measurement over N shapes;
-// (wave 2) --scripts DIR is the user's scripts folder (default: "scripts" in the app's data folder,
-// a test run: in memory), --ide-config DIR where jfscript-ide keeps its trust store and bindings
-// (default config://, a test run: in memory), --user-script FILE the editor's script at start,
-// --write-script-files DIR writes the drawings with scripts for visio_check and ends.
+// (JD20 spell) --spell-dir DIR: the dictionaries of DIR are the checkers of their languages
+// (tests/spell: small test dictionaries, never an asset of the app).
 //
 //   python build_rs.py run JFDiagrammer
 //   python build_rs.py test JFDiagrammer          tests/*.uis
@@ -246,6 +259,22 @@ mod glue_tools;
 // (JD13) the legend of a network plan counts its devices
 mod legend;
 mod options;
+// (JD28) organization charts: the register Organigramm, a card dropped on its superior, the
+// organization chart assistant (diagram_core::orgchart)
+mod orgchart_cmds;
+mod orgchart_ui;
+mod orgchart_wizard;
+// (JD28) the assistant's work: the sample table, the problems, the photos, the chart built
+mod orgchart_wizard_build;
+// (JD33) timelines: the register Zeitachse, markers set onto timelines (diagram_core::timeline)
+mod timeline_ui;
+// (JD22) the modules with commands of their own (owned_cmds.rs)
+mod backgrounds;
+mod format_more;
+mod owned_cmds;
+mod panes_more;
+mod theme_parts;
+mod view_more;
 mod pane_data;
 mod pane_panzoom;
 mod pane_sizepos;
@@ -262,20 +291,20 @@ mod reports_export;
 mod reports_wizard;
 // (JD13) equipment snaps onto the units of a rack
 mod rack;
+// (JD31) walls, doors and windows
+mod plan_ui;
 mod ribbon;
 mod select_type;
-// (S6) the object model for JFScript: host, description, a drawing's scripts, the checks
-mod script_api;
-mod script_check;
-mod script_check2;
-mod script_events;
-mod script_host;
-mod script_store;
-mod script_ui;
 // (JD21) Vorgänge: Gesamtmenge, Kombinieren, In Einzelmengen zerlegen, Schnittmenge bilden,
 // Subtrahieren, Ausrichtungsfeld aktualisieren
 mod shapeops_cmds;
 mod shell;
+// (JD20 spell) proofing: options, the editor's languages, Rechtschreibung, Sprache
+mod dlg_lang;
+mod dlg_spell;
+mod spell_opts;
+mod spell_setup;
+mod spell_text;
 mod stencils;
 mod stencils_drop;
 mod stencils_panel;
@@ -285,6 +314,13 @@ mod structures_cmds;
 mod templates;
 mod templates_ui;
 mod viewer;
+// (JD20) comments
+mod comments_ui;
+// (JD20 a11y) Barrierefreiheit, Alternativtext, QuickInfo am Shape, Hyperlinkbasis, Link-Verlauf
+mod a11y_check;
+mod dlg_alt_text;
+mod dlg_screen_tip;
+mod link_nav;
 
 use base::settings::Settings;
 use ui::i18n::{self, Catalog};
@@ -431,6 +467,12 @@ pub(crate) struct Diagrammer {
     pub autoconn: autoconn::AutoConn,
     /// (JD21 tools) Add-Ons' dialogs, the container styles' galleries (addons.rs)
     pub addons: addons::Addons,
+    /// (JD28) the register Organigramm and its dialogs (orgchart_ui.rs)
+    pub org: orgchart_ui::OrgState,
+    /// (JD33) the register Zeitachse and its dialogs (timeline_ui.rs)
+    pub tl: timeline_ui::TlState,
+    /// (JD28) the organization chart assistant (orgchart_wizard.rs)
+    pub owiz: orgchart_wizard::WizardState,
     /// (JD21 groups) the open group, the ungroup warning, Verhalten, Shape ändern's gallery
     pub groups: groups_cmds::GroupsState,
     /// (JD21 route) the routing rows of Verbinder-Verhalten, Layout-Verhalten and Seite
@@ -442,8 +484,15 @@ pub(crate) struct Diagrammer {
     pub dg: data_graphics::DgState,
     /// (JD19) the dialog Berichte, the wizard, running reports, Daten exportieren (reports*.rs)
     pub reports: reports::ReportsState,
-    /// (S6 wave 2) jfscript-ide: the user's scripts and the drawing's, the pane Skripte
-    pub scripts: script_ui::Scripts,
+    /// (JD20) the pane Kommentare, the comment tags (comments_ui.rs)
+    pub comments: comments_ui::CommentsState,
+    /// (JD20 a11y) the accessibility check, Alternativtext, Shape-QuickInfo; the link history
+    pub a11y: a11y_check::A11yState,
+    pub links: link_nav::LinkNav,
+    /// (JD20 spell) proofing: AutoCorrect, the editor's languages, the dialogs
+    pub spell: spell_setup::SpellState,
+    /// (JD22) pages, formats, design parts, view, panes (owned_cmds.rs)
+    pub more: owned_cmds::State,
 }
 
 impl Diagrammer {
@@ -521,14 +570,21 @@ impl Diagrammer {
             jumps: jumps_ui::JumpsState::default(),
             autoconn: autoconn::AutoConn::default(),
             addons: addons::Addons::default(),
+            org: orgchart_ui::OrgState::default(),
+            tl: timeline_ui::TlState::default(),
+            owiz: orgchart_wizard::WizardState::default(),
             groups: groups_cmds::GroupsState::default(),
             route: route_ui::RouteState::default(),
             glue: glue_tools::GlueState::default(),
             dg: data_graphics::DgState::default(),
             reports: reports::ReportsState::default(),
-            scripts: script_ui::Scripts::default(),
+            comments: comments_ui::CommentsState::default(),
+            spell: spell_setup::SpellState::default(),
+            more: owned_cmds::State::default(),
             page_views: alloc::vec::Vec::new(),
             view_page: None,
+            a11y: a11y_check::A11yState::default(),
+            links: link_nav::LinkNav::default(),
         }
     }
 
@@ -634,8 +690,8 @@ impl App for Diagrammer {
             _ => ribbon::SEL_NONE,
         };
         self.apply_language(ui);
-        // (S6 wave 2) jfscript-ide (its texts follow the language set just now)
-        script_ui::init(self);
+        // (JD20 spell) the options to the library's checkers, --spell-dir
+        spell_setup::init(self, ui);
         let theme = self.opts.get(&options::THEME);
         if theme != 0 && !ui.headless() {
             ui.theme_set(options::theme_mode(theme));
@@ -672,9 +728,6 @@ impl App for Diagrammer {
         }
         // (JD8 rest) the page tabs follow the pages (also after undo and redo)
         pages::sync(self);
-        // (S6 wave 2) the scripts: the description's language, the drawing as their document, the
-        // IDE's keys and timer
-        script_ui::frame(self, ui);
         // (JD8 rest) what the system's clipboard offers (Einfügen, Inhalte einfügen)
         cmds_paste::poll(self, ui);
         commands::states(self, ui);
@@ -682,6 +735,8 @@ impl App for Diagrammer {
         structures_cff::menu_states(self, ui);
         // (JD21 jumps) Verbinder-Verhalten in a connector's menu only
         jumps_ui::menu_states(self, ui);
+        // (JD33) the timeline entries in a timeline's or marker's menu only
+        timeline_ui::menu_states(self, ui);
         // (JD19) Bericht aktualisieren in a report table's menu only (DA-13)
         reports::menu_states(self, ui);
         ui.tooltips_set(self.opts.get(&options::TIPS) != 2);
@@ -735,17 +790,26 @@ impl App for Diagrammer {
         data_graphics_dlg::dialogs(self, ui);
         // (JD19) Berichte, the wizard, Bericht ausführen, Daten exportieren
         reports::dialog(self, ui);
-        // (S6 wave 2) the scripts: what the editor of a drawing's script changed into the drawing,
-        // the canvas' page and selection and the app's changes as events
-        script_ui::after_frame(self, ui);
+        // (JD28) the Organigramm dialogs, the organization chart assistant
+        orgchart_ui::dialogs(self, ui);
+        orgchart_wizard::dialog(self, ui);
+        // (JD33) the register Zeitachse's dialogs, a dropped timeline's
+        timeline_ui::dialogs(self, ui);
+        // (JD20 a11y) the check while its pane or the status bar shows it, Alternativtext,
+        // Shape-QuickInfo; a link's drawing opened (its page, the place of Zurück / Vorwärts)
+        a11y_check::frame(self, ui);
+        link_nav::frame(self, ui);
+        // (JD20 spell) the options applied when they changed; Rechtschreibung, Sprache,
+        // AutoKorrektur, Benutzerwörterbücher
+        spell_setup::init(self, ui);
+        dlg_spell::dialog(self, ui);
+        dlg_lang::dialog(self, ui);
+        spell_opts::dialogs(self, ui);
+        // (JD22) pages, formats, design parts, view, panes: dialogs, overlays
+        owned_cmds::frame(self, ui);
     }
 
-    fn command(&mut self, ui: &mut Ui, id: u32, arg: u32) -> bool {
-        // (S6 wave 2) the scripts' tick; before any other command a drawing's script edited goes
-        // into the drawing
-        if script_ui::command(self, ui, id, arg) {
-            return true;
-        }
+    fn command(&mut self, ui: &mut Ui, id: u32, _arg: u32) -> bool {
         // (JD15, SP-12) a row of the shape's Actions section
         if cmds_actions::command(self, ui, id) {
             return true;
@@ -784,17 +848,5 @@ ui::main!({
         return if written.len() == 2 * templates::BUILTIN.len() { 0 } else { 1 };
     }
     i18n::set_catalog(Catalog::from_tsv(include_str!("../locales/ui.tsv")));
-    // (S6) the script object model without a window: its checks, the G6 measurement
-    if plat::args().iter().any(|a| a == "--check-scripts") {
-        return script_check::check();
-    }
-    // (S6 wave 2) the drawings with scripts for visio_check
-    if let Some(dir) = plat::arg_value("--write-script-files") {
-        return script_check2::write_files(&dir);
-    }
-    if plat::args().iter().any(|a| a == "--bench-scripts") {
-        let n = plat::arg_value("--bench-scripts").and_then(|v| v.parse::<usize>().ok()).unwrap_or(10_000);
-        return script_check::bench(n);
-    }
     ui::launch(&DESC.translated(), Diagrammer::new(), &style::STYLE)
 });

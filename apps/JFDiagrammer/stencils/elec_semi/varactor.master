@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Kapazitätsdiode, Varaktor (IEC 60617 05-03-04): die Diode, darüber parallel ein kleiner
+# Kondensator (Platten 3 mm, Abstand 1 mm) als Kennzeichen; Kasten 20 x 20 mm wie die Fotodiode.
+master: Varactor
+name.de: Kapazitätsdiode
+name.en: Varactor
+name.es: Diodo varicap
+name.it: Diodo varicap
+name.fr: Diode varicap
+prompt.de: Kapazitätsdiode (Varaktor) nach IEC 60617: Diode mit einem kleinen Kondensatorzeichen daneben.
+prompt.en: Variable capacitance diode (varactor) to IEC 60617: a diode with a small capacitor symbol beside it.
+prompt.es: Diodo de capacidad variable (varicap) según IEC 60617: un diodo con un pequeño símbolo de condensador al lado.
+prompt.it: Diodo a capacità variabile (varicap) secondo IEC 60617: un diodo con accanto un piccolo simbolo di condensatore.
+prompt.fr: Diode à capacité variable (varicap) selon la CEI 60617 : une diode avec un petit symbole de condensateur à côté.
+keywords.de: Kapazitätsdiode, Varaktor, Varicap, Abstimmdiode, Sperrschichtkapazität, Abstimmung, IEC 60617
+keywords.en: varactor, varicap, variable capacitance diode, tuning diode, junction capacitance, tuning, IEC 60617
+keywords.es: varicap, varactor, diodo de capacidad variable, diodo de sintonía, sintonización, IEC 60617
+keywords.it: varicap, varactor, diodo a capacità variabile, diodo di sintonia, sintonizzazione, IEC 60617
+keywords.fr: varicap, varactor, diode à capacité variable, diode d'accord, accord, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Semiconductor"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.65
+LineTo  X = Width*0.61; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.35
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.35
+LineTo  X = Width*0.61; Y = Height*0.65
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.355; Y = Height*0.775
+LineTo  X = Width*0.455; Y = Height*0.775
+MoveTo  X = Width*0.455; Y = Height*0.7
+LineTo  X = Width*0.455; Y = Height*0.85
+MoveTo  X = Width*0.505; Y = Height*0.7
+LineTo  X = Width*0.505; Y = Height*0.85
+MoveTo  X = Width*0.505; Y = Height*0.775
+LineTo  X = Width*0.605; Y = Height*0.775

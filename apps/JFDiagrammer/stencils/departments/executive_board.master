@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Vorstand (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (executive_board.svg)
+master: Executive board
+name.de: Vorstand
+name.en: Executive board
+name.es: Comité de dirección
+name.it: Comitato di direzione
+name.fr: Comité de direction
+prompt.de: Der Vorstand ist das Gremium, das das Unternehmen leitet.
+prompt.en: The executive board is the body that runs the company.
+prompt.es: El comité de dirección es el órgano que dirige la empresa.
+prompt.it: Il comitato di direzione è l'organo che guida l'azienda.
+prompt.fr: Le comité de direction est l'instance qui dirige l'entreprise.
+keywords.de: Vorstand, Geschäftsleitung, Gremium, Sitzung, Konferenztisch
+keywords.en: executive board, board, directors, committee, boardroom
+keywords.es: comité de dirección, consejo, directivos, reunión, sala de juntas
+keywords.it: comitato di direzione, consiglio, dirigenti, riunione, sala riunioni
+keywords.fr: comité de direction, conseil, dirigeants, réunion, salle du conseil
+text.de: Vorstand
+text.en: Executive board
+text.es: Comité de dirección
+text.it: Comitato di direzione
+text.fr: Comité de direction
+line_style: Connector
+svg: executive_board.svg
+include: ../workflow_common/icon.inc

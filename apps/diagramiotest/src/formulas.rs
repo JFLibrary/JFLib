@@ -29,7 +29,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use diagram_core::formula::{parse, Engine, Keep, Outcome};
+use diagram_core::formula::{parse, store_result, Engine, Keep, Outcome};
 use diagram_core::{CellAddr, Document, Formula, SheetRef, Value};
 use diagram_io::vsdx::{self, Limits};
 
@@ -168,7 +168,7 @@ fn oracle(doc: &Document, show: usize) -> Report {
                 *rep.marks.entry(keep_name(k)).or_default() += 1;
             }
             Outcome::Value(v) => {
-                let st = v.stored(&cell);
+                let st = store_result(doc, addr, v, r.unit()).0;
                 let ok = st.matches(r.value(), r.error().map(|e| doc.str(e)), doc.strings(), TOL);
                 if ok {
                     tally.hit += 1;

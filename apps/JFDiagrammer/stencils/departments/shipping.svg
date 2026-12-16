@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Shipping: a delivery truck with an arrow on its box</title>
+  <rect class="tint" x="3" y="9" width="35" height="26" rx="1.5" fill="#4F7396"/>
+  <path class="body" d="M12 22H28M23 17L28 22L23 27" stroke="#F7F8FA" stroke-width="2.25"/>
+  <path class="body" d="M38 16H50L59 26V35H38Z" fill="#F7F8FA"/>
+  <path class="screen" d="M41 19H49L54.5 26H41Z" fill="#CAD4DF" stroke-width="1"/>
+  <g class="port" fill="#4F555D">
+    <circle cx="14" cy="37" r="5"/><circle cx="49" cy="37" r="5"/>
+  </g>
+  <g class="body" fill="#F7F8FA" stroke="none">
+    <circle cx="14" cy="37" r="1.75"/><circle cx="49" cy="37" r="1.75"/>
+  </g>
+</svg>

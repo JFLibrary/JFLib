@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Web page: a browser window with an address bar and page content</title>
+  <rect class="body" x="5" y="5" width="54" height="38" rx="2.5" fill="#F7F8FA" stroke="none"/>
+  <path class="tint" d="M5 13V7.5A2.5 2.5 0 0 1 7.5 5H56.5A2.5 2.5 0 0 1 59 7.5V13Z" fill="#3E8A86" stroke="none"/>
+  <g class="body" fill="#F7F8FA" stroke="none">
+    <circle cx="10" cy="9" r="1.6"/><circle cx="15" cy="9" r="1.6"/>
+    <rect x="21" y="7" width="34" height="4" rx="2"/>
+  </g>
+  <rect class="screen" x="10" y="17" width="17" height="13" fill="#CAD4DF" stroke-width="1"/>
+  <path class="port" d="M32 18.5H54M32 23.5H54M32 28.5H47M10 35H54M10 39H40" stroke="#4F555D" stroke-width="1.25"/>
+  <path class="ink" d="M5 13H59"/>
+  <rect class="ink" x="5" y="5" width="54" height="38" rx="2.5"/>
+</svg>

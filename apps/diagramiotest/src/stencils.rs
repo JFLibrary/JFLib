@@ -610,8 +610,9 @@ fn svg(h: &mut H) {
             let wf = w.and_then(|c| c.formula.expr()).map(|f| String::from(doc.str(f))).unwrap_or_default();
             let wv = w.and_then(|c| c.value.num()).unwrap_or(-1.0);
             let fill = cell(&doc, SheetRef::Shape(sub), None, None, "FillForegnd").map(|c| sym_text(&doc, c.value)).unwrap_or_default();
-            // (JD13) the seven details are sub-paths of one Geometry section (each starts with MoveTo)
-            let want = if k == 0 { (1, 4, "#2E3A46") } else { (1, 4 * 2 + 5, "#6FA3E0") };
+            // (JD13) the seven details are sub-paths; (JD27) filled, each in a Geometry section of
+            // its own (Visio fills the figures of one section as one, joined by lines)
+            let want = if k == 0 { (1, 4, "#2E3A46") } else { (7, 4 * 2 + 5, "#6FA3E0") };
             ok &= sections == want.0 && nurbs >= want.1 && nok && wf.starts_with("Sheet.") && wf.ends_with("!Width") && (wv - gw).abs() < 1e-12 && fill == want.2;
             what.push(format!("sub {k}: {sections} sections, {nurbs} NURBSTo, Width {wf} = {wv}, fill {fill}"));
         }

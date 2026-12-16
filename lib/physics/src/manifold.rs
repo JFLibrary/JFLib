@@ -26,6 +26,9 @@ use alloc::vec::Vec;
 
 /// at most this many points in a manifold
 pub(crate) const MAX_POINTS: usize = 4;
+/// the manifolds of a convex against a mesh, at most: the deepest (a box on a dense, uneven mesh made hundreds, one
+/// per normal, and each new point was matched against every manifold of the pair)
+pub(crate) const MAX_GROUPS: usize = 16;
 
 /// the vertices of a face beyond which a hull's face falls back to its triangle
 const MAXF: usize = 64;
@@ -565,6 +568,13 @@ pub(crate) fn mesh_pair(sa: &Shape, ia: &Iso, mesh: &TriMesh, ib: &Iso, spec: f6
                 used += 1;
             }
         }
+    }
+    if used > MAX_GROUPS {
+        let depth = |g: &(Vec3, u32, Vec<Raw>)| g.2.iter().map(|r| r.s).fold(f64::INFINITY, f64::min);
+        groups[..used].sort_by(|x, y| depth(x).total_cmp(&depth(y)));
+        // (the kept ones by their lowest triangle again: the order the matching of the next step expects)
+        groups[..MAX_GROUPS].sort_by_key(|g| g.1);
+        used = MAX_GROUPS;
     }
     for g in &mut groups[..used] {
         reduce(&mut g.2, g.0);

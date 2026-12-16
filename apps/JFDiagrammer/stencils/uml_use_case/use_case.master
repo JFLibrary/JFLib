@@ -1,0 +1,47 @@
+# Anwendungsfall: eine Ellipse mit dem Namen.
+master: Use Case
+name.de: Anwendungsfall
+name.en: Use case
+name.es: Caso de uso
+name.it: Caso d'uso
+name.fr: Cas d'utilisation
+prompt.de: Anwendungsfall: was das System für einen Akteur leistet. Der Name steht in der Ellipse.
+prompt.en: Use case: what the system does for an actor. The name is in the ellipse.
+prompt.es: Caso de uso: lo que el sistema hace para un actor. El nombre está en la elipse.
+prompt.it: Caso d'uso: ciò che il sistema fa per un attore. Il nome è nell'ellisse.
+prompt.fr: Cas d'utilisation : ce que le système fait pour un acteur. Le nom est dans l'ellipse.
+keywords.de: Anwendungsfall, Use Case, Ellipse, Funktion, Szenario, UML
+keywords.en: use case, ellipse, function, scenario, goal, UML
+keywords.es: caso de uso, elipse, función, escenario, objetivo, UML
+keywords.it: caso d'uso, ellisse, funzione, scenario, obiettivo, UML
+keywords.fr: cas d'utilisation, ellipse, fonction, scénario, objectif, UML
+text.de: Anwendungsfall
+text.en: Use case
+text.es: Caso de uso
+text.it: Caso d'uso
+text.fr: Cas d'utilisation
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.75 in
+ObjType = 1
+TxtWidth = Width*0.8
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "UML;UseCase"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

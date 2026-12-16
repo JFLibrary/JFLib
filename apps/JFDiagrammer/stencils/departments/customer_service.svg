@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Customer service: a headset with a microphone</title>
+  <path class="ink" d="M13 25V24A19 19 0 0 1 51 24V25" stroke-width="5.5"/>
+  <path class="shade" d="M13 25V24A19 19 0 0 1 51 24V25" stroke="#DCDFE3" stroke-width="2.5"/>
+  <path class="ink" d="M13 36C13 40.5 18 42.75 24.5 42.75" stroke-width="2.25"/>
+  <g class="tint" fill="#4F7396">
+    <rect x="7.5" y="19" width="11" height="18" rx="4.5"/><rect x="45.5" y="19" width="11" height="18" rx="4.5"/>
+  </g>
+  <rect class="port" x="23.5" y="40.5" width="10" height="4.5" rx="2.25" fill="#4F555D"/>
+</svg>

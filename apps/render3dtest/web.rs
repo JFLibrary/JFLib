@@ -152,9 +152,10 @@ impl Probe {
         }
         // G5c; (G7f) double-sided, blended, after removals; (G7f part 2) orthographic, the cartoon look, outlines, FXAA,
         // particles, the viewmodel
-        for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()) {
+        // (GAME2 wave 1c) the terrain; (GAME2 wave 2a) skinned limbs; (wave 2b) the picture of style 1
+        for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()) {
             let mut r = Renderer::new(dev, &linear_desc(Format::Rgba8Unorm))?;
-            let mut s = later_gallery_in(name, &mut r, Format::Rgba8Unorm)?;
+            let mut s = crate::terraintest::gallery_in(name, &mut r, Format::Rgba8Unorm)?;
             let mut off = Off::new(dev, GALLERY_W, GALLERY_H, Format::Rgba8Unorm)?;
             off.submit(&mut r, &mut s)?;
             self.keep.push((name, off));
@@ -187,7 +188,7 @@ impl Probe {
             }
             "tex" => tex_gallery(&mut r)?,
             "gltf" => gltf_gallery(&mut r)?,
-            _ => later_gallery_in(name, &mut r, format)?,
+            _ => crate::terraintest::gallery_in(name, &mut r, format)?,
         };
         let mut off = Off::new(dev, GALLERY_W, GALLERY_H, format)?;
         off.submit(&mut r, &mut s)?;
@@ -224,6 +225,12 @@ impl Probe {
                 let dev = a.create_device(&DeviceDesc::DEFAULT)?;
                 let (i, l, f) = (a.info(), dev.limits(), dev.features());
                 say(&format!("adapter: {} ({}), level {:?}, storage binding {} MiB, indirect-first-instance {}", i.name, i.backend, dev.level(), l.max_storage_binding >> 20, f.draw_indirect_first_instance));
+                // (G7h) render3d::Quality: the table, and the browser's own adapter on its level Basis
+                let q = render3d::Quality::of(&dev);
+                say(&format!("quality: {} ({}, arch \"{}\"): {:?}, shadows {:?}, scale {}", i.name, i.vendor, i.driver_info, q.class, q.shadows.map(|s| (s.cascades, s.size)), q.scale));
+                crate::qualitytest::table(&mut |c, w| self.yes(c, w));
+                crate::qualitytest::device(&dev, "the browser", &mut |c, w| self.yes(c, w));
+                self.yes(dev.level() != Level::Basis || q.shadows.is_none_or(|s| s.cascades <= 2 && s.size <= 1024), "the browser's level Basis: no more than 2 x 1024");
                 self.gallery(&dev)?;
                 self.dev = Some(dev);
                 self.step = 2;
@@ -315,6 +322,10 @@ impl plat::web::WebApplication for Probe {
 }
 
 pub fn start() -> i32 {
+    // (GAME2 wave 1c) --landscape: the test landscapes' checksums, no GPU (tests/landscape_node.mjs runs it in Node)
+    if plat::args().iter().any(|a| a == "--landscape") {
+        return crate::terraintest::landscape_sums();
+    }
     let t0 = plat::time_us();
     let p = Probe { step: 0, inst: None, dev: None, keep: Vec::new(), floats: Vec::new(), encoded: Vec::new(), scenes: Vec::new(), renderer: None, more: Vec::new(), counts: Vec::new(), ok: 0, bad: 0, t0 };
     if !plat::web::install(Box::new(p)) {

@@ -8,6 +8,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - The setup speaks the user's language: German, English, French, Spanish, Italian, Dutch, Polish, Arabic and Hebrew (lib/installer/setup.tsv, an i18n::Catalog), otherwise English; --lang CODE chooses. The styles' names and descriptions follow when the manifest has them (label_<style>.<lang>, desc_<style>.<lang>, from styles/S/INFO). Arabic and Hebrew mirror the window, but their text is drawn without bidi reordering, backwards, as in all of the library's controls (ROADMAP section 13, U7)
@@ -70,7 +72,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

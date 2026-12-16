@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Rahmenantenne (IEC 60617-10): Quadrat 15 mm als Schleife, unten offen; die Enden führen zu den
+# Anschlüssen unten (5 und 15 mm).  Unsicherheit: die Lücke ist wegen des 5-mm-Rasters breiter als in
+# der Norm gezeichnet.
+master: Loop antenna
+name.de: Rahmenantenne
+name.en: Loop antenna
+name.es: Antena de cuadro
+name.it: Antenna a telaio
+name.fr: Antenne cadre
+prompt.de: Rahmenantenne nach IEC 60617: ein Quadrat als Schleife, die beiden Anschlüsse unten.
+prompt.en: Loop antenna to IEC 60617: a square loop with both terminals at the bottom.
+prompt.es: Antena de cuadro según IEC 60617: un bucle cuadrado con ambos terminales abajo.
+prompt.it: Antenna a telaio secondo IEC 60617: un anello quadrato con entrambi i terminali in basso.
+prompt.fr: Antenne cadre selon la CEI 60617 : une boucle carrée avec les deux bornes en bas.
+keywords.de: Rahmenantenne, Schleifenantenne, Loop, Peilantenne, Antenne, Funk, IEC 60617
+keywords.en: loop antenna, frame antenna, loop aerial, direction finding, antenna, radio, IEC 60617
+keywords.es: antena de cuadro, antena de bucle, radiogoniometría, antena, radio, IEC 60617
+keywords.it: antenna a telaio, antenna a spira, radiogoniometria, antenna, radio, IEC 60617
+keywords.fr: antenne cadre, antenne boucle, radiogoniométrie, antenne, radio, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.25; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.25; Y = Height*0.225
+LineTo  X = Width*0.125; Y = Height*0.225
+LineTo  X = Width*0.125; Y = Height*0.975
+LineTo  X = Width*0.875; Y = Height*0.975
+LineTo  X = Width*0.875; Y = Height*0.225
+LineTo  X = Width*0.75; Y = Height*0.225
+LineTo  X = Width*0.75; Y = 0

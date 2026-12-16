@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Hausanschlusskasten (SH-E03): Rechteck mit der Diagonale, die Hälfte rechts unten gefüllt, Text „HAK“ links oben.
+master: Service connection box
+name.de: Hausanschlusskasten
+name.en: Service connection box
+name.es: Caja general de protección
+name.it: Cassetta di allacciamento
+name.fr: Coffret de branchement
+prompt.de: Hausanschlusskasten (Übergabe vom Netz ins Haus) nach DIN EN 60617-11; der Text nennt ihn.
+prompt.en: Service connection box (where the supply enters the house) after DIN EN 60617-11; the text names it.
+prompt.es: Caja general de protección (entrada de la acometida) según DIN EN 60617-11; el texto la identifica.
+prompt.it: Cassetta di allacciamento (ingresso della fornitura) secondo DIN EN 60617-11; il testo la identifica.
+prompt.fr: Coffret de branchement (arrivée du réseau) selon DIN EN 60617-11 ; le texte le désigne.
+keywords.de: Hausanschlusskasten, HAK, Hausanschluss, Zählerplatz, Netzanschluss, Elektro, Verteilung, Installation
+keywords.en: service connection box, service entrance, supply, electrical, distribution, installation
+keywords.es: caja general de protección, acometida, eléctrico, distribución, instalación
+keywords.it: cassetta di allacciamento, fornitura, elettrico, distribuzione, impianto
+keywords.fr: coffret de branchement, branchement, électrique, distribution, installation
+text.de: HAK
+text.en: HAK
+text.es: HAK
+text.it: HAK
+text.fr: HAK
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+TxtWidth = Width*0.56
+TxtPinX = Width*0.28
+TxtHeight = Height*0.5
+TxtPinY = Height*0.75
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# gefüllte Hälfte unter der Diagonale
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = 0

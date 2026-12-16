@@ -34,7 +34,7 @@ struct Built {
 }
 
 // a control row Row_1 of a shape that glues (X = Width*0.25, Y = Height+0.5 in)
-fn add_control(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) -> Result<RowKey, EditError> {
+pub(crate) fn add_control(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) -> Result<RowKey, EditError> {
     let sheet = SheetRef::Shape(s);
     let sec = SecKey::one(tx.intern("Control"));
     let rk = RowKey::Named(tx.intern("Row_1"));
@@ -96,7 +96,7 @@ fn build() -> Result<Built, String> {
 }
 
 // the page's Connect entries as text, sorted
-fn connects(doc: &Document) -> Vec<String> {
+pub(crate) fn connects(doc: &Document) -> Vec<String> {
     let Some(p) = doc.pages().next().and_then(|p| doc.page(p)) else { return Vec::new() };
     let s = |x: Option<diagram_core::Sym>| String::from(x.map_or("", |x| doc.str(x)));
     let mut v: Vec<String> = p.connects.iter().map(|c| format!("{} {} {} -> {} {} {}", c.from_sheet, s(c.from_cell), c.from_part.unwrap_or(-1), c.to_sheet, s(c.to_cell), c.to_part.unwrap_or(-1))).collect();
@@ -105,7 +105,7 @@ fn connects(doc: &Document) -> Vec<String> {
 }
 
 // a shape's Connection and Control rows as text: formulas (else values) and Type
-fn rows(doc: &Document, s: ShapeRef) -> String {
+pub(crate) fn rows(doc: &Document, s: ShapeRef) -> String {
     let sheet = SheetRef::Shape(s);
     let mut out = String::new();
     for name in ["Connection", "Control"] {
@@ -148,7 +148,7 @@ fn same_shape(doc: &Document, back: &Document, s: ShapeRef) -> Option<ShapeRef> 
     back.shape_by_id(Owner::Page(p), id)
 }
 
-fn close(a: [f64; 2], b: [f64; 2]) -> bool {
+pub(crate) fn close(a: [f64; 2], b: [f64; 2]) -> bool {
     (a[0] - b[0]).abs() < 1e-6 && (a[1] - b[1]).abs() < 1e-6
 }
 

@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Datensteckdose (SH-E03): Fernmeldesteckdose mit „RJ45“ darüber (Kennung frei wählbar, etwa EDV).
+master: Data outlet
+name.de: Datensteckdose
+name.en: Data outlet
+name.es: Toma de datos
+name.it: Presa dati
+name.fr: Prise de données
+prompt.de: Datensteckdose (Netzwerk), Fernmeldesteckdose mit der Kennung RJ45.
+prompt.en: Data outlet (network), telecommunication outlet marked RJ45.
+prompt.es: Toma de datos (red), toma de telecomunicaciones con la marca RJ45.
+prompt.it: Presa dati (rete), presa di telecomunicazione con la sigla RJ45.
+prompt.fr: Prise de données (réseau), prise de télécommunication marquée RJ45.
+keywords.de: Datensteckdose, Netzwerkdose, RJ45, LAN, EDV, Fernmeldesteckdose, Kommunikation, Elektro, Installation
+keywords.en: data outlet, network outlet, RJ45, LAN, Ethernet, telecommunication outlet, communication, electrical, installation
+keywords.es: toma de datos, toma de red, RJ45, toma de telecomunicaciones, comunicación, instalación
+keywords.it: presa dati, presa di rete, RJ45, presa di telecomunicazione, comunicazione, impianto
+keywords.fr: prise de données, prise réseau, RJ45, prise de télécommunication, communication, installation
+text.de: RJ45
+text.en: RJ45
+text.es: RJ45
+text.it: RJ45
+text.fr: RJ45
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 9 mm
+Height.us = 0.36 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+TxtPinX = Width*0.5
+TxtPinY = Height*0.7333
+TxtWidth = Width*2
+TxtHeight = Height*0.5333
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+QuickStyleVariation = 2
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Bügel, zur Wand offen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.1; Y = Height*0.4667
+LineTo  X = Width*0.9; Y = Height*0.4667
+LineTo  X = Width*0.9; Y = Height*0.2
+
+# Anschluss von der Wand bis zum Bügel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.4667

@@ -19,6 +19,11 @@
 //                                   walk them after the nodes, st.name names the canvas
 //   Viewport::{scale, to_screen, to_world, world_rect, rect_to_screen, zoom_at, step, fit}
 //   dg_paint_grid(g, vp, step, minor, major)   grid lines inside the clip (render time)
+//   dg_paint_grid_xy(g, vp, [sx, sy], origin, minor, major)   (JD22) steps of their own across
+//                                   and down, the lines through a world point
+//   DiagramState::grid_y, grid_origin   (JD22, opt-in) the vertical step (0: grid's) and a
+//                                   point the grid runs through: drawing and snapping follow;
+//                                   grid_steps() / grid_snap(p)
 //   dg_edge_points(m, i, &mut out)  the route of edge i (world polyline) without a state
 //   dg_stroke_edge(g, vp, pts, width, argb, cap0, cap1, dash)   stroke a route (gfx::dash
 //                                   caps LCAP_* and patterns DASH_*), culled by the clip
@@ -231,11 +236,21 @@ impl Viewport {
 
     /// show the world rectangle b (x0, y0, x1, y1) with `margin` DIP around it, at most 100 %
     pub fn fit(&mut self, b: [f32; 4], margin: i32) {
+        self.fit_up_to(b, margin, 1.0);
+    }
+
+    /// show the world rectangle b as large as the canvas holds it, up to ZOOM_MAX (a zoom
+    /// rectangle drawn at 400 %: further in, not out to 100 % as fit would)
+    pub fn zoom_to(&mut self, b: [f32; 4]) {
+        self.fit_up_to(b, 0, Self::ZOOM_MAX as f64);
+    }
+
+    fn fit_up_to(&mut self, b: [f32; 4], margin: i32, max: f64) {
         let m = dp_at(margin, self.dpi) as f64 * 2.0;
         let (w, h) = ((b[2] - b[0]) as f64, (b[3] - b[1]) as f64);
         let (vw, vh) = (self.rect[2] as f64 - m, self.rect[3] as f64 - m);
         let d = self.dpi.max(1) as f64 / 96.0;
-        let mut z = 1.0f64;
+        let mut z = max;
         if w > 0.0 && vw > 0.0 {
             z = z.min(vw / (w * d));
         }
@@ -250,6 +265,28 @@ impl Viewport {
 
 pub(crate) fn clampz(z: f32) -> f32 {
     if z > 0.0 { z.clamp(Viewport::ZOOM_MIN, Viewport::ZOOM_MAX) } else { 1.0 }
+}
+
+// the part of the segment a..b inside the rectangle r (x0, y0, x1, y1) as parameters ta <= tb
+// in 0..1 (Liang-Barsky); None: it misses r
+pub(crate) fn clip_segment(a: [f32; 2], b: [f32; 2], r: [f32; 4]) -> Option<(f32, f32)> {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let (mut t0, mut t1) = (0.0f32, 1.0f32);
+    for (p, q) in [(-dx, a[0] - r[0]), (dx, r[2] - a[0]), (-dy, a[1] - r[1]), (dy, r[3] - a[1])] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return None;
+            }
+        } else {
+            let t = q / p;
+            if p < 0.0 {
+                t0 = t0.max(t);
+            } else {
+                t1 = t1.min(t);
+            }
+        }
+    }
+    (t0 <= t1 && t0.is_finite() && t1.is_finite()).then_some((t0, t1))
 }
 
 // ------------------------------------------------------------------ model and events
@@ -508,6 +545,10 @@ pub struct DiagramState {
     pub focus: u64,
     /// grid step in world units (0 = no grid)
     pub grid: f32,
+    /// (JD22, opt-in) the vertical grid step in world units (0: the same as `grid`)
+    pub grid_y: f32,
+    /// (JD22, opt-in) a world point the grid lines run through (0, 0 by default)
+    pub grid_origin: [f32; 2],
     /// moves, waypoints and DG_PLACE clicks snap to the grid (Alt held: free)
     pub snap: bool,
     /// the grid's lines are drawn (false: the grid only snaps, Visio's hidden grid)
@@ -570,6 +611,8 @@ impl DiagramState {
             sel: BTreeSet::new(),
             focus: 0,
             grid: 16.0,
+            grid_y: 0.0,
+            grid_origin: [0.0; 2],
             snap: true,
             grid_lines: true,
             hover: DHit::None,
@@ -605,6 +648,11 @@ impl DiagramState {
         self.fit_req = true;
     }
 
+    /// a fit asked for with request_fit is still to come (the view is not settled yet)
+    pub fn fit_pending(&self) -> bool {
+        self.fit_req
+    }
+
     /// a gesture (drag, marquee, connection, pan) is in progress
     pub fn busy(&self) -> bool {
         !matches!(self.g, Gesture::Idle | Gesture::Hold)
@@ -636,7 +684,23 @@ impl DiagramState {
     }
 
     fn snap_pt(&self, p: [f32; 2], mods: u32) -> [f32; 2] {
-        if self.snaps(mods) { [snapv(p[0], self.grid), snapv(p[1], self.grid)] } else { p }
+        if self.snaps(mods) { self.grid_snap(p) } else { p }
+    }
+
+    /// (JD22) the grid's steps across and down (grid_y 0: the same as grid)
+    pub fn grid_steps(&self) -> [f32; 2] {
+        [self.grid, if self.grid_y > 0.0 { self.grid_y } else { self.grid }]
+    }
+
+    /// (JD22) a world point on the nearest grid crossing (its steps and origin), whatever
+    /// `snap` says (a grid of 0 leaves it)
+    pub fn grid_snap(&self, p: [f32; 2]) -> [f32; 2] {
+        let [gx, gy] = self.grid_steps();
+        if !(gx > 0.0) {
+            return p;
+        }
+        let o = self.grid_origin;
+        [snapv(p[0] - o[0], gx) + o[0], snapv(p[1] - o[1], gy) + o[1]]
     }
 
     // the node index of a node or port key
@@ -1072,9 +1136,11 @@ impl DiagramState {
             Gesture::Move { keys, start, anchor, sent, step } => {
                 let raw = [i.p[0] - start[0], i.p[1] - start[1]];
                 let tot = if self.snaps(i.mods) && step {
-                    [snapv(raw[0], self.grid), snapv(raw[1], self.grid)]
+                    let [gx, gy] = self.grid_steps();
+                    [snapv(raw[0], gx), snapv(raw[1], gy)]
                 } else if self.snaps(i.mods) {
-                    [snapv(anchor[0] + raw[0], self.grid) - anchor[0], snapv(anchor[1] + raw[1], self.grid) - anchor[1]]
+                    let q = self.grid_snap([anchor[0] + raw[0], anchor[1] + raw[1]]);
+                    [q[0] - anchor[0], q[1] - anchor[1]]
                 } else {
                     raw
                 };
@@ -1767,16 +1833,26 @@ pub fn dg_edge_points(m: &DModel, i: usize, out: &mut Vec<[f32; 2]>) {
 /// grid lines every `step` world units (every fifth in `major`) inside the clip and the
 /// canvas; steps closer than 8 px are widened five times
 pub fn dg_paint_grid(g: &mut Gfx, vp: &Viewport, step: f32, minor: u32, major: u32) {
-    if !(step > 0.0) {
+    dg_paint_grid_xy(g, vp, [step, step], [0.0, 0.0], minor, major);
+}
+
+/// (JD22) dg_paint_grid with steps of their own across and down and the lines running through
+/// the world point `origin` (every fifth line from it in `major`)
+pub fn dg_paint_grid_xy(g: &mut Gfx, vp: &Viewport, step: [f32; 2], origin: [f32; 2], minor: u32, major: u32) {
+    if !(step[0] > 0.0 && step[1] > 0.0) {
         return;
     }
     let s = vp.scale() as f32;
-    let mut st = step;
-    let mut k = 0;
-    while st * s < 8.0 && k < 12 {
-        st *= 5.0;
-        k += 1;
-    }
+    let widen = |step: f32| {
+        let mut st = step;
+        let mut k = 0;
+        while st * s < 8.0 && k < 12 {
+            st *= 5.0;
+            k += 1;
+        }
+        st
+    };
+    let (sx, sy) = (widen(step[0]), widen(step[1]));
     let r = vp.rect;
     let c = g.dc.clip;
     let (x0, y0) = (c[0].max(r[0]), c[1].max(r[1]));
@@ -1787,8 +1863,9 @@ pub fn dg_paint_grid(g: &mut Gfx, vp: &Viewport, step: f32, minor: u32, major: u
     let a = vp.to_world(x0 as f32, y0 as f32);
     let b = vp.to_world(x1 as f32, y1 as f32);
     let hair = ((vp.dpi + 24) / 96).max(1);
-    let (i0, i1) = (fl(a[0] / st), fl(b[0] / st) + 1);
-    let (j0, j1) = (fl(a[1] / st), fl(b[1] / st) + 1);
+    let o = origin;
+    let (i0, i1) = (fl((a[0] - o[0]) / sx), fl((b[0] - o[0]) / sx) + 1);
+    let (j0, j1) = (fl((a[1] - o[1]) / sy), fl((b[1] - o[1]) / sy) + 1);
     if i1 as i64 - i0 as i64 > 4000 || j1 as i64 - j0 as i64 > 4000 {
         return;
     }
@@ -1800,14 +1877,14 @@ pub fn dg_paint_grid(g: &mut Gfx, vp: &Viewport, step: f32, minor: u32, major: u
             if (i.rem_euclid(5) == 0) != want {
                 continue;
             }
-            let x = fl(vp.to_screen([i as f32 * st, 0.0])[0]);
+            let x = fl(vp.to_screen([o[0] + i as f32 * sx, 0.0])[0]);
             g.dc.fill(g.sf, x, y0, hair, y1 - y0);
         }
         for j in j0..=j1 {
             if (j.rem_euclid(5) == 0) != want {
                 continue;
             }
-            let y = fl(vp.to_screen([0.0, j as f32 * st])[1]);
+            let y = fl(vp.to_screen([0.0, o[1] + j as f32 * sy])[1]);
             g.dc.fill(g.sf, x0, y, x1 - x0, hair);
         }
     }
@@ -1944,6 +2021,9 @@ struct Wrap {
     theme: [u32; THEME_N],
     fonts: [(u32, i32); 7],
     grid: f32,
+    // (JD22) the vertical step, the grid's origin
+    grid_y: f32,
+    grid_o: [f32; 2],
     dark: bool,
     moving: bool,
     // the view or nodes move now: a small part is painted directly, the store stays
@@ -2096,7 +2176,7 @@ impl Wrap {
         if self.grid > 0.0 {
             let div = self.theme[(T_DIVIDER / 4) as usize];
             let minor = over(bg, (div & 0x00FF_FFFF) | ((div >> 25) << 24));
-            dg_paint_grid(g, vp, self.grid, minor, over(bg, div));
+            dg_paint_grid_xy(g, vp, [self.grid, if self.grid_y > 0.0 { self.grid_y } else { self.grid }], self.grid_o, minor, over(bg, div));
         }
         if let Some(p) = &self.paint {
             p.paint(g, &f);
@@ -2270,7 +2350,10 @@ impl Ui {
         // a notch: the system's lines of WHEEL_LINE_DIP (a page: the view), sideways its characters
         let line = self.dp(WHEEL_LINE_DIP);
         let notch = [self.wheel_notch_px(line, r[3], false), self.wheel_notch_px(line, r[2], true)];
-        let ev = self.behave(id, HB_FOCUS | HB_MOVES | HB_GRAB_H | HB_GRAB_V | cur << HB_CURSOR_SHIFT);
+        // DG_EDIT: Enter and Space are the edit layer's (Enter edits the text of the selection,
+        // se_keys): behave must not take them as a click
+        let own = if tool == DG_EDIT { HB_OWNKEYS } else { 0 };
+        let ev = self.behave(id, HB_FOCUS | own | HB_MOVES | HB_GRAB_H | HB_GRAB_V | cur << HB_CURSOR_SHIFT);
         let state = self.wp.ctx.last_state;
         let c = &self.wp.ctx;
         let (now, dbl) = (self.now_ms, self.dbl_ms);
@@ -2516,6 +2599,9 @@ impl Ui {
             paint.as_ref().map_or(0, |p| Rc::as_ptr(p) as *const () as usize as u64),
             vp.dpi as u64,
             st.grid.to_bits() as u64 | (self.theme_dark as u64) << 32 | (st.grid_lines as u64) << 33,
+            // (JD22) the vertical step and the origin
+            st.grid_y.to_bits() as u64 | (st.grid_origin[0].to_bits() as u64) << 32,
+            st.grid_origin[1].to_bits() as u64,
         ] {
             h.u64(x);
             hb.u64(x);
@@ -2550,7 +2636,7 @@ impl Ui {
                 return (hash, d.clone(), content);
             }
         }
-        let d = Rc::new(Wrap { paint, vp, geo: st.ix.geo.clone(), theme: self.theme, fonts, grid: if st.grid_lines { st.grid } else { 0.0 }, dark: self.theme_dark, moving, direct, hash, content, base, ver, store: st.store.clone() });
+        let d = Rc::new(Wrap { paint, vp, geo: st.ix.geo.clone(), theme: self.theme, fonts, grid: if st.grid_lines { st.grid } else { 0.0 }, grid_y: st.grid_y, grid_o: st.grid_origin, dark: self.theme_dark, moving, direct, hash, content, base, ver, store: st.store.clone() });
         st.paint_obj = Some((hash, d.clone()));
         (hash, d, content)
     }
@@ -2576,16 +2662,23 @@ impl Ui {
         }
     }
 
-    // a dashed line between two px points
+    // a dashed line between two px points; only its part in the window is drawn, the dashes
+    // in their phase from a (at most 400 of them counted from the window's edge: from a, a
+    // long edge of a container zoomed far in showed no frame where it was in view)
     pub(crate) fn dg_dashed(&mut self, a: [f32; 2], b: [f32; 2], w: f32, c: u32) {
         let len = dist(a, b);
         if !(len > 0.5) {
             return;
         }
+        let (cw, ch) = self.client_size();
+        let pad = w + 2.0;
+        let Some((ta, tb)) = clip_segment(a, b, [-pad, -pad, cw as f32 + pad, ch as f32 + pad]) else { return };
         self.draw_color(c);
         let (on, off) = (self.dp(6) as f32, self.dp(4) as f32);
-        let n = ((len / (on + off)) as i32 + 1).min(400);
-        for k in 0..n {
+        let step = on + off;
+        let k0 = (ta * len / step).max(0.0) as i32; // (truncation: the floor of a value >= 0)
+        let n = (((tb - ta) * len / step) as i32 + 2).min(400);
+        for k in k0..k0 + n {
             let t0 = k as f32 * (on + off) / len;
             if t0 >= 1.0 {
                 break;

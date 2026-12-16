@@ -1,0 +1,114 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Rund-Modultische (SH-171, Modulare Rundtische): Prop.Tables 1 bis 8 Ringsegmente zu 45° (außen Ø 320 cm,
+# 75 cm tief), der Bogen mittig oben; acht schließen den Ring.  Der Kasten ist der ganze Ring.
+# Die Fuge liegt quer zum Ring (eine halbe je Seite, tangential verschoben).
+master: Modular round tables
+name.de: Rund-Modultische
+name.en: Modular round tables
+name.es: Mesas modulares redondas
+name.it: Tavoli modulari circolari
+name.fr: Tables modulaires rondes
+prompt.de: Bogentische (je 45°), die sich zu einem Bogen oder Ring fügen; die Zahl der Tische steht in den Shape-Daten.
+prompt.en: Curved tables (45° each) that join into an arc or a ring; the number of tables is in the shape data.
+prompt.es: Mesas curvas (45° cada una) que forman un arco o un anillo; el número de mesas está en los datos de la forma.
+prompt.it: Tavoli curvi (45° ciascuno) che formano un arco o un anello; il numero di tavoli è nei dati della forma.
+prompt.fr: Tables courbes (45° chacune) qui forment un arc ou un anneau ; le nombre de tables est dans les données de la forme.
+keywords.de: Modulare Rundtische, Bogentisch, Ringtisch, Segment, Konferenz, Büro
+keywords.en: modular round tables, curved table, ring table, segment, conference, office
+keywords.es: mesas modulares redondas, mesa curva, mesa en anillo, segmento, conferencia, oficina
+keywords.it: tavoli modulari circolari, tavolo curvo, tavolo ad anello, segmento, conferenza, ufficio
+keywords.fr: tables modulaires rondes, table courbe, table en anneau, segment, conférence, bureau
+scale: 1:50
+
+[Shape]
+Width = 3200 mm
+Width.us = 125.98425 in
+Height = 3200 mm
+Height.us = 125.98425 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+# Tische 1 bis 8
+N: Value = INT(MAX(1,MIN(8,Prop.Tables)))
+
+[Property]
+Tables: Type = 2
+        Label.de = "Tische"
+        Label.en = "Tables"
+        Label.es = "Mesas"
+        Label.it = "Tavoli"
+        Label.fr = "Tables"
+        Prompt.de = "Anzahl der Tische (1 bis 8)"
+        Prompt.en = "Number of tables (1 to 8)"
+        Prompt.es = "Número de mesas (de 1 a 8)"
+        Prompt.it = "Numero di tavoli (da 1 a 8)"
+        Prompt.fr = "Nombre de tables (de 1 à 8)"
+        Format = "0"
+        Value = 4
+
+# Ringsegmente zu 45°, von links nach rechts
+[Geometry]
+NoShow = User.N<1
+MoveTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-0)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-0)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-0)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-0)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-1)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-1)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-1)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-1)*45 deg)); A = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-0.5)*45 deg)); B = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-0.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-1)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-1)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-1)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-1)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-0)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-0)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-0)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-0)*45 deg)); A = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-0.5)*45 deg)); B = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-0.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-0)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-0)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-0)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-0)*45 deg))
+
+[Geometry]
+NoShow = User.N<2
+MoveTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-1)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-1)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-1)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-1)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-2)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-2)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-2)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-2)*45 deg)); A = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-1.5)*45 deg)); B = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-1.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-2)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-2)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-2)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-2)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-1)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-1)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-1)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-1)*45 deg)); A = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-1.5)*45 deg)); B = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-1.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-1)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-1)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-1)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-1)*45 deg))
+
+[Geometry]
+NoShow = User.N<3
+MoveTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-2)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-2)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-2)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-2)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-3)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-3)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-3)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-3)*45 deg)); A = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-2.5)*45 deg)); B = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-2.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-3)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-3)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-3)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-3)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-2)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-2)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-2)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-2)*45 deg)); A = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-2.5)*45 deg)); B = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-2.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-2)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-2)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-2)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-2)*45 deg))
+
+[Geometry]
+NoShow = User.N<4
+MoveTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-3)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-3)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-3)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-3)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-4)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-4)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-4)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-4)*45 deg)); A = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-3.5)*45 deg)); B = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-3.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-4)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-4)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-4)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-4)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-3)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-3)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-3)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-3)*45 deg)); A = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-3.5)*45 deg)); B = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-3.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-3)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-3)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-3)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-3)*45 deg))
+
+[Geometry]
+NoShow = User.N<5
+MoveTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-4)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-4)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-4)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-4)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-5)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-5)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-5)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-5)*45 deg)); A = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-4.5)*45 deg)); B = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-4.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-5)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-5)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-5)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-5)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-4)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-4)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-4)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-4)*45 deg)); A = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-4.5)*45 deg)); B = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-4.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-4)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-4)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-4)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-4)*45 deg))
+
+[Geometry]
+NoShow = User.N<6
+MoveTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-5)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-5)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-5)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-5)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-6)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-6)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-6)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-6)*45 deg)); A = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-5.5)*45 deg)); B = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-5.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-6)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-6)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-6)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-6)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-5)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-5)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-5)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-5)*45 deg)); A = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-5.5)*45 deg)); B = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-5.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-5)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-5)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-5)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-5)*45 deg))
+
+[Geometry]
+NoShow = User.N<7
+MoveTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-6)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-6)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-6)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-6)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-7)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-7)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-7)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-7)*45 deg)); A = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-6.5)*45 deg)); B = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-6.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-7)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-7)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-7)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-7)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-6)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-6)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-6)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-6)*45 deg)); A = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-6.5)*45 deg)); B = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-6.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-6)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-6)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-6)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-6)*45 deg))
+
+[Geometry]
+NoShow = User.N<8
+MoveTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-7)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-7)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-7)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-7)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-8)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-8)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-8)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-8)*45 deg)); A = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-7.5)*45 deg)); B = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-7.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-8)*45 deg))-User.J*0.5*SIN((90 deg+(User.N*0.5-8)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-8)*45 deg))+User.J*0.5*COS((90 deg+(User.N*0.5-8)*45 deg))
+EllipticalArcTo  X = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-7)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-7)*45 deg)); Y = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-7)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-7)*45 deg)); A = Width*0.5+Width*0.26563*COS((90 deg+(User.N*0.5-7.5)*45 deg)); B = Height*0.5+Height*0.26563*SIN((90 deg+(User.N*0.5-7.5)*45 deg)); C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5+Width*0.5*COS((90 deg+(User.N*0.5-7)*45 deg))+User.J*0.5*SIN((90 deg+(User.N*0.5-7)*45 deg)); Y = Height*0.5+Height*0.5*SIN((90 deg+(User.N*0.5-7)*45 deg))-User.J*0.5*COS((90 deg+(User.N*0.5-7)*45 deg))

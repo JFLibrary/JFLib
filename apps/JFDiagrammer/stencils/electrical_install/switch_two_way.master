@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Wechselschalter (SH-E03): Kreis, je ein Strich mit Querstrich schräg nach oben rechts und unten links.
+master: Two-way switch
+name.de: Wechselschalter
+name.en: Two-way switch
+name.es: Conmutador
+name.it: Deviatore
+name.fr: Va-et-vient
+prompt.de: Wechselschalter nach DIN EN 60617-11.
+prompt.en: Two-way switch after DIN EN 60617-11.
+prompt.es: Conmutador según DIN EN 60617-11.
+prompt.it: Deviatore secondo DIN EN 60617-11.
+prompt.fr: Interrupteur va-et-vient selon DIN EN 60617-11.
+keywords.de: Schalter, Lichtschalter, Elektro, Installation
+keywords.en: switch, light switch, electrical, installation
+keywords.es: interruptor, eléctrico, instalación
+keywords.it: interruttore, elettrico, impianto
+keywords.fr: interrupteur, électrique, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kreis (gefüllt)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.12; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.12
+
+# Hebel mit Querstrich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.58; Y = Height*0.58
+LineTo  X = Width*0.88; Y = Height*0.88
+MoveTo  X = Width*0.88; Y = Height*0.88
+LineTo  X = Width*0.98; Y = Height*0.78
+MoveTo  X = Width*0.42; Y = Height*0.42
+LineTo  X = Width*0.12; Y = Height*0.12
+MoveTo  X = Width*0.12; Y = Height*0.12
+LineTo  X = Width*0.02; Y = Height*0.22

@@ -1,0 +1,98 @@
+# Bereitstellungsspezifikation (UML 2.5, ein besonderes Artefakt): ein Kasten mit «deployment spec»
+# über dem Namen und dem Dokumentsymbol oben rechts, wie das Artefakt.  Eine Gruppe (JD26-Teile): das
+# Dokumentsymbol ist das Teil „Icon“, Linien auf der Fläche nach der Kontrast-Regel (Verbinder-Liste,
+# in Designs mit Verzierung 3 weiß).  DisplayMode 1: die Gruppe zeichnet ihre Fläche hinter dem Teil.
+master: Deployment Spec
+name.de: Bereitstellungsspezifikation
+name.en: Deployment specification
+name.es: Especificación de despliegue
+name.it: Specifica di distribuzione
+name.fr: Spécification de déploiement
+prompt.de: Bereitstellungsspezifikation: Einstellungen, mit denen ein Artefakt auf dem Knoten läuft (z. B. eine Konfigurationsdatei).
+prompt.en: Deployment specification: the settings an artifact runs with on the node (such as a configuration file).
+prompt.es: Especificación de despliegue: los ajustes con los que un artefacto se ejecuta en el nodo (p. ej., un archivo de configuración).
+prompt.it: Specifica di distribuzione: le impostazioni con cui un artefatto gira sul nodo (ad es. un file di configurazione).
+prompt.fr: Spécification de déploiement : les paramètres avec lesquels un artefact s'exécute sur le nœud (par ex. un fichier de configuration).
+keywords.de: Bereitstellungsspezifikation, deployment spec, Konfiguration, Einstellungen, Artefakt, UML
+keywords.en: deployment specification, deployment spec, configuration, settings, artifact, UML
+keywords.es: especificación de despliegue, deployment spec, configuración, ajustes, artefacto, UML
+keywords.it: specifica di distribuzione, deployment spec, configurazione, impostazioni, artefatto, UML
+keywords.fr: spécification de déploiement, deployment spec, configuration, paramètres, artefact, UML
+text.de: «deployment spec»\nkonfiguration.xml
+text.en: «deployment spec»\nconfiguration.xml
+text.es: «deployment spec»\nconfiguracion.xml
+text.it: «deployment spec»\nconfigurazione.xml
+text.fr: «deployment spec»\nconfiguration.xml
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 20 mm
+Height.us = 0.75 in
+ObjType = 1
+DisplayMode = 1
+TxtWidth = Width-User.Icon-4 mm
+TxtWidth.us = Width-User.Icon-0.16 in
+TxtHeight = Height
+TxtPinX = TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "UML;Artifact;DeploymentSpec"
+# das Dokumentsymbol: 5 x 6 mm, 2 mm vom Rand oben rechts; (Ix, Iy) die linke untere Ecke
+Icon:                Value = 5 mm
+                     Value.us = 0.2 in
+Ix:                  Value = Width-User.Icon-2 mm
+                     Value.us = Width-User.Icon-0.08 in
+Iy:                  Value = Height-User.Icon*1.2-2 mm
+                     Value.us = Height-User.Icon*1.2-0.08 in
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+
+# das Dokumentsymbol mit Eselsohr wie beim Artefakt
+[Part Icon]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(Sheet.1!User.Icon)
+Height = GUARD(Sheet.1!User.Icon*1.2)
+PinX = GUARD(Sheet.1!User.Ix+Sheet.1!User.Icon*0.5)
+PinY = GUARD(Sheet.1!User.Iy+Sheet.1!User.Icon*0.6)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-Width*0.4
+LineTo  X = Width*0.6; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.6; Y = Height
+LineTo  X = Width*0.6; Y = Height-Width*0.4
+LineTo  X = Width; Y = Geometry2.Y2

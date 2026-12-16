@@ -7,6 +7,7 @@
 //                               changed: udev sets them after the node appears); a node that says
 //                               ENODEV or ends is a pad that went
 //   evdev_test_attach(..)       (tests) a pad whose node is a pipe the test writes into
+//   evdev_test_rescan_due()     (tests) whether the next poll looks at the folder again
 //
 // A node is a pad when evdev_is_pad says so of its bitmaps (EVIOCGBIT): keys with BTN_SOUTH,
 // absolute axes with ABS_X and ABS_Y.  udev's uaccess rule gives the user of the seat its game
@@ -244,7 +245,10 @@ pub(crate) fn poll(now: u64, focused: bool, full: bool) -> u64 {
         if l.ino >= 0 {
             inotify_read(&mut l);
         } else {
-            l.rescan = true; // no inotify: look at the folder now and then
+            // no inotify: look at the folder now and then, every node again (one refused, EACCES before
+            // udev gave the seat its rights, stayed skipped for good)
+            l.rescan = true;
+            l.skip.clear();
         }
         if l.rescan || full {
             l.rescan = false;
@@ -292,6 +296,9 @@ pub(crate) fn poll(now: u64, focused: bool, full: bool) -> u64 {
         let d = l.devs.remove(k);
         close(d.fd);
         pad_disconnect(d.slot);
+        // its number may already be back (a pad plugged in again between two polls, Bluetooth after a
+        // suspend): the scan before these reads passed it by as open, so the next one looks again
+        l.rescan = true;
     }
     if l.devs.is_empty() { l.next_scan } else { (now + POLL_US).min(l.next_scan) }
 }
@@ -313,6 +320,11 @@ impl Drop for EvdevTestNode {
     fn drop(&mut self) {
         close(self.0);
     }
+}
+
+/// (test aid) whether the next poll looks at /dev/input again
+pub fn evdev_test_rescan_due() -> bool {
+    LP.lock().rescan
 }
 
 /// (test aid) a pad with these keys and axes (EvdevPad::new) whose node is a pipe of the test's: it

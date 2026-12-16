@@ -10,10 +10,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-02
+
 ### Added
 
 - `netio` on Android too (it needed plat's sockets, docs/ANDROID.md AN2); `update` still not there
 - `jflib::cas` and `jflib::datastore` on Android too (`plat::fs` there since AN3, docs/ANDROID.md); docs.rs builds them for `aarch64-linux-android`
+
+### Changed
+
+- 0.2.2 has incompatible changes although its number does not say so (docs/VERSIONING.md would ask for 0.3.0): `netio::tls::Identity::key` is an `x509::PrivateKey` and `netio::tls::keysched` takes the hash; `netio::roots::verify_system` and `plat::certs::verify_tls_server` take more arguments and answer `Refused`; `netpkt::x509` is the crate `jflib-x509` (`CertSpec` is `CertBuilder`, `Cert::key` a `PubKey`, `Cert::fingerprint` a text); `netpkt::dns::RData` is `#[non_exhaustive]`; the tables of `img_core::inflate` are gone; `plat::gpu_thread_spawn` takes a boxed closure. `jflib = "=0.2.1"` stays on the release before
 
 ## [0.2.1] - 2026-11-16
 
@@ -125,7 +131,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

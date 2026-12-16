@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Post (SH-274): Briefumschlag, Klappe und Umschlag getrennt durch eine V-förmige Fuge.
+master: Post
+name.de: Post
+name.en: Post
+name.es: Correos
+name.it: Posta
+name.fr: Poste
+prompt.de: Piktogramm „Post“: ein Briefumschlag auf quadratischem Feld; Farben aus dem Design.
+prompt.en: Pictogram “Post”: an envelope on a square field; colours from the design.
+prompt.es: Pictograma «Correos»: un sobre sobre un campo cuadrado; colores del tema.
+prompt.it: Pittogramma «Posta»: una busta su un campo quadrato; colori del tema.
+prompt.fr: Pictogramme « Poste » : une enveloppe sur un champ carré ; couleurs du thème.
+keywords.de: Post, Brief, Briefumschlag, Postamt, Dienste, Piktogramm, Schild
+keywords.en: post, mail, letter, envelope, post office, services, pictogram, sign
+keywords.es: correos, carta, sobre, servicios, pictograma, señal
+keywords.it: posta, lettera, busta, servizi, pittogramma, segnale
+keywords.fr: poste, courrier, lettre, enveloppe, services, pictogramme, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+# das Feld in der Variantenfarbe (voll, auch in Kontrast)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Klappe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.18; Y = Height*0.72
+LineTo  X = Width*0.82; Y = Height*0.72
+LineTo  X = Width*0.5; Y = Height*0.48
+LineTo  X = Width*0.18; Y = Height*0.72
+
+# Umschlag
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.18; Y = Height*0.28
+LineTo  X = Width*0.82; Y = Height*0.28
+LineTo  X = Width*0.82; Y = Height*0.67
+LineTo  X = Width*0.5; Y = Height*0.43
+LineTo  X = Width*0.18; Y = Height*0.67
+LineTo  X = Width*0.18; Y = Height*0.28

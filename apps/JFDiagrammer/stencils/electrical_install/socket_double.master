@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Steckdose (SH-E03): Halbkreis über der Wand, Querstrich des Schutzkontakts auf der Wandseite,
+# Anschlussstrich zur Wand; die Zweifachsteckdose mit zwei Strichen am Anschluss.
+master: Double socket outlet
+name.de: Doppelsteckdose mit Schutzkontakt
+name.en: Double socket outlet with protective contact
+name.es: Toma doble con contacto de protección
+name.it: Presa doppia con contatto di terra
+name.fr: Prise double avec contact de terre
+prompt.de: Zweifach-Schutzkontaktsteckdose nach DIN EN 60617-11 (zwei Striche); die flache Seite zur Wand.
+prompt.en: Double socket outlet with protective contact after DIN EN 60617-11 (two strokes); the flat side towards the wall.
+prompt.es: Toma doble con contacto de protección según DIN EN 60617-11 (dos trazos); el lado plano hacia la pared.
+prompt.it: Presa doppia con contatto di terra secondo DIN EN 60617-11 (due tratti); il lato piatto verso la parete.
+prompt.fr: Prise double avec contact de terre selon DIN EN 60617-11 (deux traits) ; le côté plat vers le mur.
+keywords.de: Steckdose, Schuko, Schutzkontakt, Elektro, Installation, DIN EN 60617-11
+keywords.en: socket outlet, protective contact, earthing, electrical, installation
+keywords.es: toma de corriente, enchufe, toma de tierra, eléctrico, instalación
+keywords.it: presa, presa schuko, contatto di terra, elettrico, impianto
+keywords.fr: prise de courant, prise de terre, électrique, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Halbkreis und Schutzkontakt (Querstrich auf der flachen Seite)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-Width*0.4; Y = Height*0.3
+EllipticalArcTo  X = Width*0.5+Width*0.4; Y = Height*0.3; A = Width*0.5; B = Height*0.3+Width*0.4; C = 0 deg; D = 1
+MoveTo  X = Width*0.5-Width*0.4; Y = Height*0.3
+LineTo  X = Width*0.5+Width*0.4; Y = Height*0.3
+
+# Anschluss zur Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+
+# zwei Striche: zweifach
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.05
+LineTo  X = Width*0.45; Y = Height*0.25
+MoveTo  X = Width*0.55; Y = Height*0.05
+LineTo  X = Width*0.7; Y = Height*0.25

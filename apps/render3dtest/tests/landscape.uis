@@ -1,0 +1,4 @@
+#!args --test landscape
+# (GAME2 wave 1c) lib/geom's heightfields without a GPU: the bilinear height, weights and normal against references of
+# their own, the triangles' surface against the mesh of a region, the halving against a tent filter; the test landscape's
+# features and its two checksums (the same on Windows, Linux, macOS, in the browser and in Node)

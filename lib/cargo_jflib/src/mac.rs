@@ -127,9 +127,11 @@ pub(crate) fn bundle(dir: &Path, version: &str, exe: &Path, out: &Path) -> Resul
         fs::create_dir_all(&res).map_err(|e| e.to_string())?;
         fs::write(res.join(format!("{name}.icns")), i).map_err(|e| e.to_string())?;
     }
-    fs::write(contents.join("Info.plist"), info_plist(&meta, &name, version, icns.is_some(), &languages(dir))?).map_err(|e| e.to_string())?;
+    let perms = pkgmeta::permissions(dir);
+    fs::write(contents.join("Info.plist"), info_plist(&meta, &name, version, icns.is_some(), &languages(dir), local_network(perms.as_deref()))?)
+        .map_err(|e| e.to_string())?;
     fs::write(contents.join("PkgInfo"), "APPL????").map_err(|e| e.to_string())?;
-    let ent = entitlements(pkgmeta::permissions(dir).as_deref());
+    let ent = entitlements(perms.as_deref());
     let ent_file = out.join(format!("{name}.entitlements"));
     if let Some(e) = &ent {
         fs::write(&ent_file, e).map_err(|e| e.to_string())?;
@@ -330,7 +332,16 @@ fn web_uti(mime: &str) -> Option<(&'static str, bool)> {
 
 /// Info.plist from PACKAGE (see the file header); `langs` the bundle's localizations, English its
 /// development region where the app has it (the UI falls back to English, ui::i18n)
-fn info_plist(meta: &Meta, name: &str, version: &str, icon: bool, langs: &[String]) -> Result<String, String> {
+/// the text of macOS 15's local network question (an app whose PERMISSIONS name net.mdns;
+/// tools/apple.py LOCAL_NETWORK_TEXT)
+const LOCAL_NETWORK_TEXT: &str = "Die App findet Geräte und Dienste im lokalen Netz und bietet ihre eigenen dort an.";
+
+/// whether PERMISSIONS name net.mdns (its own or after `ask`)
+fn local_network(perms: Option<&[(String, Vec<String>)]>) -> bool {
+    perms.is_some_and(|p| p.iter().any(|(k, _)| k == "net.mdns"))
+}
+
+fn info_plist(meta: &Meta, name: &str, version: &str, icon: bool, langs: &[String], local_net: bool) -> Result<String, String> {
     let browser = pkgmeta::browser(meta)?;
     let aid = pkgmeta::app_id(meta, name)?;
     let display = meta.or("display", name);
@@ -354,6 +365,9 @@ fn info_plist(meta: &Meta, name: &str, version: &str, icon: bool, langs: &[Strin
     }
     if icon {
         d.push_str(&string("CFBundleIconFile", name));
+    }
+    if local_net {
+        d.push_str(&string("NSLocalNetworkUsageDescription", LOCAL_NETWORK_TEXT));
     }
     let types = pkgmeta::filetypes(meta)?;
     if !types.is_empty() {
@@ -423,6 +437,8 @@ fn entitlements(perms: Option<&[(String, Vec<String>)]>) -> Option<String> {
         match key.as_str() {
             "net.connect" => keys.push("com.apple.security.network.client".into()),
             "net.listen" => keys.push("com.apple.security.network.server".into()),
+            // queries go out, answers and announcements come in on port 5353
+            "net.mdns" => keys.extend(["com.apple.security.network.client".into(), "com.apple.security.network.server".into()]),
             "fs.user" => keys.push("com.apple.security.files.user-selected.read-write".into()),
             "print" => keys.push("com.apple.security.print".into()),
             "location" => keys.push("com.apple.security.personal-information.location".into()),
@@ -482,12 +498,12 @@ mod tests {
         let m = Meta::read(Path::new("/nonexistent"));
         let langs = languages(Path::new("/nonexistent"));
         assert_eq!(langs, ["de", "en"]);
-        let p = info_plist(&m, "hallo", "1.2.3", true, &langs).unwrap();
+        let p = info_plist(&m, "hallo", "1.2.3", true, &langs, false).unwrap();
         assert!(p.contains("<key>CFBundleIdentifier</key>\n\t<string>org.example.hallo</string>")
             && p.contains("<key>CFBundleShortVersionString</key>\n\t<string>1.2.3</string>") && p.contains("<key>CFBundleIconFile</key>"));
         assert!(p.contains("<key>CFBundleDevelopmentRegion</key>\n\t<string>en</string>")
             && p.contains("<key>CFBundleLocalizations</key>\n\t<array><string>de</string><string>en</string></array>"));
-        let fr = info_plist(&m, "hallo", "1.2.3", false, &["de".into(), "fr".into()]).unwrap();
+        let fr = info_plist(&m, "hallo", "1.2.3", false, &["de".into(), "fr".into()], false).unwrap();
         assert!(fr.contains("<key>CFBundleDevelopmentRegion</key>\n\t<string>de</string>"));
         // the template's catalogue
         assert_eq!(languages(&Path::new(env!("CARGO_MANIFEST_DIR")).join("template")), ["de", "en"]);
@@ -497,13 +513,20 @@ mod tests {
         assert!(e.contains("com.apple.security.app-sandbox") && e.contains("network.client") && e.contains("files.downloads.read-write"));
         assert!(e.contains("home-relative-path.read-only</key>\n\t<array><string>/Projekte/</string></array>") && !e.contains("$TEMP"));
         assert!(entitlements(Some(&[("net.connect".into(), vec![])])).is_none() && entitlements(None).is_none());
+        // net.mdns: both network entitlements once, the local network text
+        let mdns = vec![("sandbox".to_string(), vec![]), ("net.connect".into(), vec!["*".into()]), ("net.mdns".into(), vec!["query".into()])];
+        let e = entitlements(Some(&mdns)).unwrap();
+        assert!(e.matches("network.client").count() == 1 && e.contains("network.server"));
+        assert!(local_network(Some(&mdns)) && !local_network(Some(&perms)) && !local_network(None));
+        assert!(info_plist(&m, "hallo", "1.2.3", false, &langs, true).unwrap().contains("<key>NSLocalNetworkUsageDescription</key>"));
+        assert!(!p.contains("NSLocalNetworkUsageDescription"));
     }
 
     #[test]
     fn a_browser_plist() {
         let types = "html,htm|text/html|HTML-Dokument; pdf|application/pdf|PDF-Dokument";
         let m = Meta(vec![("schemes".into(), "http https narsil".into()), ("filetypes".into(), types.into()), ("browser".into(), "1".into())]);
-        let p = info_plist(&m, "netz", "1.0.0", false, &[]).unwrap();
+        let p = info_plist(&m, "netz", "1.0.0", false, &[], false).unwrap();
         assert!(p.contains("<dict><key>CFBundleURLName</key><string>Web site URL</string><key>CFBundleTypeRole</key><string>Viewer</string>\
                             <key>CFBundleURLSchemes</key><array><string>http</string><string>https</string></array></dict>"), "{p}");
         assert!(p.contains("<key>CFBundleURLSchemes</key><array><string>narsil</string></array>"), "{p}");
@@ -513,7 +536,7 @@ mod tests {
         assert!(p.contains("<key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.adobe.pdf</string></array>"), "{p}");
         // without browser=1: one URL type, editors, no system types
         let m = Meta(vec![("schemes".into(), "http https".into()), ("filetypes".into(), types.into())]);
-        let p = info_plist(&m, "netz", "1.0.0", false, &[]).unwrap();
+        let p = info_plist(&m, "netz", "1.0.0", false, &[], false).unwrap();
         assert!(!p.contains("Web site URL") && !p.contains("public.html") && p.contains("<string>Editor</string>"), "{p}");
     }
 }

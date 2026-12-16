@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Mikrofon (IEC 60617-9): Kreis 8 mm, oben der Strich 9 mm als Tangente (die Membran liegt parallel
+# zur Anschlussrichtung), Anschlüsse links und rechts.  Visios Gegentaktmikrofon entfällt (keine sichere
+# IEC-Form); das Kondensatormikrofon ist „Condenser microphone“ (Mikrofon 2).
+master: Microphone
+name.de: Mikrofon
+name.en: Microphone
+name.es: Micrófono
+name.it: Microfono
+name.fr: Microphone
+prompt.de: Mikrofon nach IEC 60617: ein Kreis mit einem Strich (Membran) als Tangente.
+prompt.en: Microphone to IEC 60617: a circle with a bar (the diaphragm) as a tangent.
+prompt.es: Micrófono según IEC 60617: un círculo con una barra (la membrana) tangente.
+prompt.it: Microfono secondo IEC 60617: un cerchio con una barra (la membrana) tangente.
+prompt.fr: Microphone selon la CEI 60617 : un cercle avec un trait (la membrane) tangent.
+keywords.de: Mikrofon, Mikro, Schallwandler, Membran, Audio, Aufnahme, IEC 60617
+keywords.en: microphone, mic, electroacoustic transducer, diaphragm, audio, recording, IEC 60617
+keywords.es: micrófono, transductor electroacústico, membrana, audio, grabación, IEC 60617
+keywords.it: microfono, trasduttore elettroacustico, membrana, audio, registrazione, IEC 60617
+keywords.fr: microphone, micro, transducteur électroacoustique, membrane, audio, enregistrement, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.7; B = Height*0.5; C = Width*0.5; D = Height*0.9
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.275; Y = Height*0.9
+LineTo  X = Width*0.725; Y = Height*0.9

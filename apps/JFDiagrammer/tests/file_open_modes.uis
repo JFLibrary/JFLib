@@ -24,7 +24,7 @@ click checkbox:"Schreibgeschützt öffnen"
 expect checkbox:"Schreibgeschützt öffnen" unchecked
 click button:"Als Kopie öffnen…"
 expect dialog:"Öffnen" exists
-expect text:"rack_page.vsdx" exists
+expect text:"broken.vsdx" exists
 click #28684
 type "viewer.vsdx"
 click button:"Öffnen"

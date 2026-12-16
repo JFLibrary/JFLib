@@ -276,6 +276,11 @@ impl Console {
         self.net.reset_session();
         self.logged_in = false;
         self.wizard = None;
+        self.settings = views::settings::State::default();
+        self.dlg.reset_session();
+        self.login.password.clear();
+        self.login.password2.clear();
+        self.login.token.clear();
         if let Some(r) = reason {
             self.login.error = String::from(r);
         }
@@ -330,6 +335,8 @@ impl Console {
                 Event::Unauthorized => {
                     if self.logged_in {
                         self.logout(ui, Some(t("Die Anmeldung ist abgelaufen. Bitte erneut anmelden.")));
+                        // (the events after it came in under the old sign-in too)
+                        break;
                     }
                 }
             }

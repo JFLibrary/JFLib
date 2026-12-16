@@ -36,10 +36,26 @@ use alloc::vec::Vec;
 
 use geom::{Affine, Axis, Mesh, Solid, Vec3};
 use script::api::{Api, GlobalKind, Sig, Type};
+use crate::again::{Again, Key, Made};
 use script::{Cx, Fail, Host, Object, Operator, Position, Value, Vm};
 
-/// the most triangles of all meshes a run makes, intermediate ones included (also those freed since)
-pub const ARENA_TRIANGLES: usize = 4_000_000;
+/// (GAME2 wave 2c) cages, skeletons, skins, poses, cameras, textured materials
+mod cage;
+pub use cage::{CameraDef, LightDef, PartSkin, PoseDef, PoseRot, SkelObj, SkinMode, SkinReq, parts_named};
+/// (GAME2 quality round 2) the motion check's rules (model.expect_motion, motion_pose, joint_range, motion_allow)
+mod motion_api;
+/// (GAME2 lettering) geom.text, geom.text_size: lines of text as solids from real font outlines
+mod lettering;
+/// (GAME2 wave 5) geom.paving, m.uv_path
+mod paving;
+/// (GAME2 lettering) the fonts geom.text knows: name and file (the checks of group schrift)
+pub fn lettering_fonts() -> &'static [(&'static str, &'static [u8])] {
+    lettering::FONTS
+}
+
+/// the most triangles of all meshes a run makes, intermediate ones included (also those freed since); (GAME2 wave 3b) 24
+/// million since a quarter of the town (35 houses, the streets, the furniture) makes about 6 million on the way (4 before)
+pub const ARENA_TRIANGLES: usize = 24_000_000;
 
 /// The script's interface: every function, value and type with its members, signatures in TypeScript's form and
 /// what each does (German); a function or method that takes several forms has one signature per form, in the
@@ -73,10 +89,26 @@ pub fn api() -> Api {
         .method("bounds(): map | nil", "{min, max, size, center} in Metern, jedes ein vec; nil bei einem leeren Mesh")
         .method("area(): float", "Oberfläche in m²")
         .method("volume(): float", "Volumen in m³ (bei geschlossenen Meshes)")
-        .method("check(): map", "{ok, closed, outward, open_edges, flipped_edges, degenerate, triangles}");
+        .method("check(): map", "{ok, closed, outward, open_edges, flipped_edges, degenerate, triangles}")
+        // (GAME2 wave 2c)
+        .method("soft_move(center: vec | list, radius: float, offset: vec | list): mesh", "die Ecken nahe center um offset verschoben, weich auslaufend bis radius ((1 - (d/r)²)²): ein durchhängender First, eine schiefe Wand")
+        .method("jitter(amount: float, seed: int = 1): mesh", "jeder Punkt zufällig (aus seed) um bis zu amount Meter je Achse verschoben: behauene Steine, krumme Balken")
+        .method("bend(radius: float): mesh", "um die Z-Achse gebogen: x läuft als Bogen mit diesem Radius um (0, radius, 0); negativ hängt durch")
+        .method("uv(meters: float = 1): mesh", "UV jetzt per Box-Projektion an dieser Stelle (meters je Einheit) und behalten: die Maserung folgt dem Teil, wenn es danach gedreht wird")
+        // (GAME2 wave 5) host/paving.rs
+        .method("uv_path(path: list, options: map = {}): mesh", "UV entlang eines Wegs [[x, z], ...] statt der Box-Projektion (ein Bordstein, eine Rinne aus geom.sweep): u läuft mit dem Weg, an jeder Biegung mit; waagrechte Flächen nehmen den Abstand quer zum Weg, die anderen ihre Höhe (plus turn); options {tile: Meter je Wiederholung des Materials (1), rows: true: v läuft mit dem Weg, across, along: Meter Boden je Meter Textur quer und längs (1), turn}")
+        // (GAME2 wave 4b)
+        .method("normals_from(center: vec | list, amount: float = 1): mesh", "die Normalen zur Richtung von center weg gedreht (amount 0: wie sie sind, 1: ganz): eine Krone aus Laubballen schattiert wie ein Körper statt wie einzelne Kugeln")
+        .method("closest(points: list): list", "je Punkt der Liste der nächste Punkt der Oberfläche: {point, normal (des Dreiecks, nach außen), distance}; so sitzt etwas sicher auf einer verbeulten Fläche (eine Blattkarte auf ihrem Laubballen)")
+        // (GAME2 before wave 5, S23)
+        .method("transform(steps: list): mesh", "die Schritte der Reihe nach in einem Schritt, ohne Zwischenstände (die Grenze eines Laufs zählt ein Mesh statt eines je Schritt): [[\"move\", x, y, z] oder [\"move\", v], [\"rotate_x\" | \"rotate_y\" | \"rotate_z\", Grad], [\"rotate\", Grad, Achse], [\"scale\", s] oder [\"scale\", sx, sy, sz], [\"mirror\", \"x\" | \"y\" | \"z\"]]; m.transform([[\"rotate_y\", 90], [\"move\", 2, 0, 0]]) ist m.rotate_y(90).move(2, 0, 0)");
     // (S2) a mesh's methods no longer go as functions geom.NAME(m, ..) (undocumented until then): what to take
     let mut gone: Vec<String> = Vec::new();
     for m in &mesh.methods {
+        // (GAME2 wave 2c: methods added since never were functions)
+        if ["soft_move", "jitter", "bend", "uv", "uv_path", "normals_from", "closest", "transform"].contains(&m.name.as_str()) {
+            continue;
+        }
         if !gone.contains(&m.name) {
             gone.push(m.name.clone());
         }
@@ -103,6 +135,13 @@ pub fn api() -> Api {
         .func("geom.difference(meshes: list<mesh>): mesh", "dasselbe mit einer Liste [m, cut1, ...]")
         .func("geom.intersection(...meshes: mesh): mesh", "was in allen liegt")
         .func("geom.intersection(meshes: list<mesh>): mesh", "dasselbe mit einer Liste [m1, m2, ...]")
+        .func("geom.along(m: mesh, path: list, count: int, up: vec | list = [0, 1, 0]): mesh", "count Kopien von m in gleichen Abständen entlang des Pfads (Punkte), +X entlang des Pfads, +Y möglichst nach up: Ziegel am First, Speichen, Geländer")
+        // (GAME2 lettering) host/lettering.rs
+        .func("geom.text(text: str, font: str, cap: float, depth: float, options: map = {}): map", "eine Zeile Text als Körper aus den Umrissen einer Schrift (font \"DejaVu Serif Bold\" oder \"Inter SemiBold\"), gesetzt mit Unterschneidung, gleichmäßig so skaliert, dass die Versalhöhe cap Meter ist: die Grundlinie auf y = 0, der Anfang der Zeile bei x = 0, die Rückseite auf z = 0, die Vorderseite bei z = depth; options {tracking: Sperrung in Tausendstel des Gevierts (0), tolerance: so weit weichen die Kanten höchstens von den Kurven ab (Meter, cap / 400), bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}; gibt {m, w (Vorschub der Zeile), cap, xh (x-Höhe), asc, desc, ink {x0, y0, x1, y1} (die Box der Umrisse), glyphs, bevel (die genommene Fase: kleiner, wo die gewünschte nicht passt)}")
+        .func("geom.text_size(text: str, font: str, cap: float, tracking: float = 0): map", "die Maße einer Zeile wie geom.text, ohne Körper: {w, cap, xh, asc, desc, ink, glyphs}")
+        .func("geom.region(contours: list, depth: float, options: map = {}): mesh", "eine Fläche aus Umrissen [[[x, y], ...], ...] (Ansicht von vorn; äußere Umrisse und Löcher in beliebiger Richtung) als Körper von z = 0 bis depth: ein Rahmen, ein Ring, eine Platte mit Öffnungen; options {rule: \"evenodd\" (ein Umriss in einem anderen ist ein Loch) oder \"nonzero\", bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}")
+        // (GAME2 wave 5) host/paving.rs
+        .func("geom.paving(contours: list, ways: list, y: float, options: map = {}): mesh", "eine Fläche des Bodens [[[x, z], ...], ...] (gerade oder ungerade: ein Umriss in einem anderen ist ein Loch) als Pflaster auf der Höhe y, nur die Oberseite: ihre UV laufen mit den Wegen ways, einer Liste von {points: [[x, z], ...], half: halbe Breite, on: true: über die Enden hinaus gerade weiter}; jeder Weg nimmt seinen Streifen, der erste zuerst (an einer Kreuzung läuft er durch), der letzte auch, was übrig bleibt; an jeder Biegung drehen sich die Reihen mit; options {tile: Meter je Wiederholung des Materials (1), rows: true: u quer zum Weg (Reihen von Bordstein zu Bordstein), sonst längs, across, along: Meter Boden je Meter Textur quer und längs (1), without: Wege, deren Streifen frei bleibt (dort liegt ein anderer Stein), only: true: nur die Streifen der Wege}")
         .namespace("profile", "Profile: Listen von Punkten [x, y]")
         .func("profile.rect(w: float, h: float): list", "Rechteck um den Ursprung")
         .func("profile.circle(r: float, n: int = 32): list", "Vieleck mit n Ecken auf einem Kreis um den Ursprung")
@@ -112,6 +151,7 @@ pub fn api() -> Api {
         .func("profile.scale(p: list, sx: float, sy: float = sx): list", "skaliert um den Ursprung")
         .func("profile.rotate(p: list, deg: float): list", "gedreht um den Ursprung")
         .func("profile.area(p: list): float", "Fläche (positiv gegen den Uhrzeigersinn)")
+        .func("profile.ellipse(rx: float, ry: float, n: int = 32): list", "Ellipse mit den Halbachsen rx, ry um den Ursprung")
         .func("vec(x: float, y: float, z: float): vec", "ein Vektor oder Punkt (x, y, z); rechnet mit + - * /, liest v.x, v.y, v.z")
         .func("vec(v: vec | list): vec", "ein Vektor aus einem vec oder einer Liste [x, y, z]")
         .func("vec.add(a: vec | list, b: vec | list): vec", "a + b; ein vec oder eine Liste [x, y, z] je Seite")
@@ -136,8 +176,80 @@ pub fn api() -> Api {
         .func("model.expect_size(x?: float, y?: float, z?: float, tolerance: float = 0.001): nil", "erwartete Maße der Box in Metern (Prüfung im Bericht, mit der Zeile der Regel); eine Achse ohne Wert (nil) wird nicht geprüft")
         .func("model.expect_size(size: vec | list, tolerance: float = 0.001): nil", "dasselbe mit einem vec oder einer Liste [x, y, z] (nil darin: diese Achse nicht prüfen)")
         .func("model.uv_scale(meters: float): nil", "Meter je UV-Einheit der Box-Projektion (ohne Aufruf 1)")
+        .func("model.skin(skeleton: skeleton, parts: list<str>, options: map = {}): nil", "Gewichte der Teile (Namen) für das Skelett, nach dem Lauf gerechnet: die Teile zusammen als eine Fläche (Wärme der Knochen); options: {heat, influences, rules: [{min, max} oder {center, radius}, only: [Knochen], bone: Knochen]}, oder {from: [Teile]} (vom nächsten Punkt dieser Teile übernommen) oder {bone: Name} (starr)")
+        .func("model.pose(skeleton: skeleton, rotations: map, root?: vec | list): nil", "eine Pose für die Bilder: {knochen: [x, y, z]} Grad um die Achsen der Figur relativ zum Elternknochen (erst x, dann y, dann z), oder {knochen: {aim: Richtung, twist: Grad}}: der Knochen zeigt in diese Richtung der Figur; root verschiebt die Wurzel")
+        .func("model.camera(name: str, eye: vec | list, target: vec | list, fov: float = 40, width: int = 1600, height: int = 1000): nil", "eine Kamera der Schaubilder (--beauty): von eye auf target, fov Grad senkrecht")
+        .func("model.sun(direction: vec | list, strength: float = 1, sky: float = 1): nil", "die Sonne der Schaubilder (zur Sonne hin), ihre Stärke und die des Himmelslichts")
+        .func("model.write_data(name: str, value: any): nil", "Daten des Laufs für einen anderen: value (Zahlen, Texte, Listen, Maps) als JSON unter name (a-z, 0-9, _, -); modeltool --lauf --daten-nach ORDNER schreibt sie als ORDNER/name.json")
+        .func("model.read_data(name: str): any", "die Daten, die der Lauf mit --daten name=DATEI bekam (JSON, wie model.write_data sie schreibt)")
+        .func("model.surface(parts: list<str>): nil", "diese Teile sind zusammen eine geschlossene Fläche (ein Körper, nach Kleidung geteilt): die Prüfungen nehmen sie verschweißt als ein Teil")
+        // (GAME2 wave 5)
+        .func("model.sheet(parts: list<str>): nil", "diese Teile (Namen mit * als Platzhalter) sind ein Blatt ohne Rückseite, das auf einem anderen Teil liegt (das Pflaster aus geom.paving): die Prüfungen verlangen nicht, dass sie geschlossen sind, alles andere schon")
+        // (GAME2 quality round) the fit check (fit.rs): what is meant, and the check as a rule of the model
+        .func("model.allow(a: str | list<str>, b: str | list<str>, depth?: float): nil", "Passung: Stücke der Teile a und b dürfen ineinander stecken, bis depth Meter tief (ohne depth beliebig tief: Balken im Putz, Ziegel aufeinander); Namen mit * als Platzhalter, @name für ein Material; a und b dürfen gleich sein (die Stücke eines Teils untereinander)")
+        .func("model.exempt(parts: str | list<str>, kinds: str | list<str>): nil", "Passung: diese Teile dürfen das zeigen: \"floats\" (schwebt), \"hidden\" (liegt ganz in einem anderen), \"coincident\" (liegt genau auf einem anderen), \"free_end\" (ein Stab, dessen Ende nichts berührt), \"open\" (eine Öffnung ohne Füllung), \"penetrates\" (steckt beliebig tief in allem)")
+        .func("model.expect_fit(gap: float = 0.002, depth: float = 0.002): nil", "die Passung als Prüfung des Modells (Exit-Code 3 bei einem Befund): nichts schwebt (Abstand über gap zu allem), nichts steckt tiefer als depth in einem anderen Stück, ohne dass model.allow es erlaubt, nichts liegt verdeckt, kein Stab endet frei, keine Öffnung bleibt leer")
+        // (GAME2 quality round 2) the motion check (motion.rs): the test poses, the joints' ranges, what a region may show
+        .func("model.expect_motion(drift: float = 0.003, falloff: float = 2.5, collapse: float = 0.3, stretch: float = 0.5, poses?: list<str>): nil", "die Bewegungsprüfung als Prüfung des Modells (Exit-Code 3 bei einem Befund): jede Figur mit Skelett durch die Testposen (Arme vorn, seitlich, oben, Ellbogen, Unterarm gedreht, Handgelenk, Faust, Finger gespreizt, Daumen über die Hand, Kopf, Rumpf, Sitzen, Schritt, die Pose des Modells, model.motion_pose); drift: so weit darf sich ein Bereich bewegen, den die Pose nicht bewegt (Meter); falloff: um ein gedrehtes Gelenk darf sich alles bewegen, so viele Dicken seines Glieds weit; collapse: so viel seines Querschnitts darf ein Gelenk verlieren; stretch: so weit dürfen Kanten gedehnt oder gestaucht werden; poses: nur diese Posen (Namen mit *)")
+        .func("model.motion_pose(name: str, skeleton: skeleton, rotations: map, root?: vec | list): nil", "eine eigene Testpose der Bewegungsprüfung, wie model.pose: {knochen: [x, y, z]} Grad relativ zum Elternknochen oder {knochen: {aim, twist}}; geprüft wie die Standardposen und gegen die Bereiche der Gelenke")
+        .func("model.joint_range(bones: str | list<str>, bend: float, back?: float, side?: float, twist?: float): nil", "der Bereich dieser Gelenke (Namen mit *) in Grad: so weit beugen sie sich zu ihrer Vorderseite (Finger und Hand zur Handfläche, der Ellbogen nach vorn, das Knie nach hinten), nach hinten (back), zur Seite (side) und um sich (twist); Standardposen darüber werden darauf begrenzt, die Pose des Modells und eigene Posen darüber sind ein Befund")
+        .func("model.motion_allow(bones: str | list<str>, kinds: str | list<str>, amount?: float): nil", "Bewegungsprüfung: die Bereiche dieser Knochen (Namen mit *) dürfen das zeigen, bis amount (ohne: beliebig): \"drift\", \"lag\", \"self\", \"joint\", \"bone\" (Meter), \"leak\", \"collapse\", \"twist\", \"stretch\" (Anteil), \"flip\" (Dreiecke), \"range\" (Grad); die Teile, die in einer Pose ineinander stecken dürfen, sagt model.allow")
+        .namespace("cage", "Käfige für Unterteilungsflächen (Catmull-Clark): Vierecke, Ringe, Kanten mit Schärfe; c.mesh(2) macht daraus ein glattes Mesh")
+        .func("cage.box(w: float, h: float, d: float, nx: int = 1, ny: int = 1, nz: int = 1): cage", "Quader aus nx x ny x nz Vierecken je Seite, steht auf y = 0, mittig")
+        .func("cage.sheet(w: float, d: float, nx: int = 1, nz: int = 1): cage", "eine offene Platte auf y = 0 (Normale +Y) aus nx x nz Vierecken")
+        .func("cage.loft(rings: list, loops: bool = true, start: str | map = \"none\", end: str | map = \"none\"): cage", "Vierecke zwischen Ringen (Listen gleich vieler Punkte); loops: jeder Ring geschlossen; Enden: \"none\", \"pole\", \"ngon\", {pole: Wölbung}, {grid: a, bulge: Wölbung} (Ring aus 2 (a + b) Punkten), {point: p}")
+        .func("cage.lathe(profile: list, segments: int = 16): cage", "Drehkörper aus Vierecken: Profil [[radius, y], ...] um die Y-Achse; Punkte auf der Achse am Anfang oder Ende werden Pole")
+        .func("cage.merge(cages: list<cage>): cage", "Käfige zu einem (getrennt, bis weld sie verbindet)")
+        .func("cage.ring(center: vec | list, rx: float, rz: float, n: int = 8, normal: vec | list = [0, 1, 0], square: float = 0, turn: float = 0): list", "n Punkte um center quer zu normal (rx entlang der ersten Achse: X, oder Z wenn normal fast X ist; rz entlang der zweiten), gegen den Uhrzeigersinn um normal; square 0 bis 1 macht den Kreis eckig; turn dreht den ersten Punkt")
+        .namespace("rig", "Skelette aus Knochen (Strecken mit Eltern) für Gewichte und Posen")
+        .func("rig.skeleton(bones: list<map>): skeleton", "ein Skelett aus [{name, parent, head, tail, deform = true}, ...] (Eltern vor Kindern; Punkte im Bezug der Figur)")
         .value("params: map", "die Parameter von --param NAME=WERT (Zahlen, true und false, sonst Text): params.get(\"b\", 0.8)")
         .typ(mesh)
+        .typ(
+            Type::new("cage", "Ein Käfig einer Unterteilungsfläche: Punkte, Flächen (Vielecke), Namen der Flächen, Kanten mit Schärfe. Unveränderlich wie ein Mesh.")
+                .prop("readonly faces: int", "die Zahl der Flächen")
+                .prop("readonly points: int", "die Zahl der Punkte")
+                .method("move(x: float, y: float, z: float): cage", "verschoben")
+                .method("move(v: vec | list): cage", "verschoben um v")
+                .method("rotate_x(deg: float): cage", "um die X-Achse gedreht")
+                .method("rotate_y(deg: float): cage", "um die Y-Achse gedreht")
+                .method("rotate_z(deg: float): cage", "um die Z-Achse gedreht")
+                .method("rotate(deg: float, axis: vec | list): cage", "um eine Achse durch den Ursprung gedreht")
+                .method("scale(s: float): cage", "skaliert")
+                .method("scale(sx: float, sy: float, sz: float): cage", "je Achse skaliert")
+                .method("scale(v: vec | list): cage", "je Achse skaliert")
+                .method("mirror(axis: str): cage", "gespiegelt (Flächen bleiben außen)")
+                .method("flip(): cage", "innen nach außen")
+                .method("weld(tolerance: float = 0): cage", "Punkte an derselben Stelle verbunden (eine Hälfte und ihr Spiegelbild)")
+                .method("subdivide(levels: int = 1): cage", "levels Stufen Catmull-Clark")
+                .method("mesh(levels: int = 0, tag?: str): mesh", "unterteilt, auf die Grenzfläche gesetzt, als Dreiecke; mit tag nur diese Flächen (Normalen über die ganze Fläche); UV in Metern, behalten")
+                .method("faces_in(min: vec | list, max: vec | list): list<int>", "die Flächen, deren Mitte in der Box liegt")
+                .method("faces_tagged(tag: str): list<int>", "die Flächen mit diesem Namen")
+                .method("tag(faces: list<int>, tag: str): cage", "den Flächen einen Namen geben (ein Material, ein Kleidungsstück)")
+                .method("tag_in(min: vec | list, max: vec | list, tag: str): cage", "den Flächen in der Box einen Namen geben")
+                .method("crease(min: vec | list, max: vec | list, sharpness: float): cage", "Kanten mit beiden Punkten in der Box scharf: 1, 2, 3 Stufen, ab 10 immer (Normalen getrennt); 0 entfernt")
+                .method("crease_border(tag: str, sharpness: float): cage", "die Kanten am Rand der Flächen mit diesem Namen scharf (Saum, Kante eines Kleidungsstücks)")
+                .method("extrude(faces: list<int>, steps: list<map>, tag?: str, cap?: str | map): cage", "die Flächen herausziehen: je Schritt {offset: vec (von der Mitte des Rands), scale: Zahl oder [sx, sy, sz] (Weltachsen), twist: Grad} ein Ring; die Flächen wandern ans Ende, oder cap {grid: a} macht dort ein neues Gitter (Finger aus einer Hand)")
+                .method("solidify(thickness: float, rim: float = 0): cage", "eine Platte mit Stärke: die Flächen nach innen versetzt, ein Rand an jeder offenen Kante (rim: dessen Schärfe)")
+                .method("keep(faces: list<int>): cage", "nur diese Flächen (ein Stück der Oberfläche: Haar von einem Kopf, ein Kleidungsstück von einem Körper)")
+                .method("offset(distance: float): cage", "jeder Punkt um distance entlang seiner Normale verschoben (eine Schicht über einer Fläche)")
+                .method("soft_move(center: vec | list, radius: float, offset: vec | list): cage", "Punkte nahe center weich verschoben (Nase, Wangen, Falten)")
+                .method("soft_scale(center: vec | list, radius: float, scale: float | vec | list): cage", "Punkte nahe center weich um center skaliert")
+                .method("point(i: int): vec", "der Punkt i")
+                .method("face_center(i: int): vec", "die Mitte der Fläche i")
+                .method("bounds(): map | nil", "{min, max, size, center}"),
+        )
+        .typ(
+            Type::new("skeleton", "Ein Skelett: Knochen im Bezug der Figur und wo sie steht.")
+                .prop("readonly bones: int", "die Zahl der Knochen")
+                .method("move(x: float, y: float, z: float): skeleton", "die Figur verschoben")
+                .method("move(v: vec | list): skeleton", "die Figur verschoben")
+                .method("rotate_y(deg: float): skeleton", "die Figur um die Y-Achse gedreht")
+                .method("head(name: str): vec", "der Anfang des Knochens in der Welt")
+                .method("tail(name: str): vec", "das Ende des Knochens in der Welt")
+                .method("has(name: str): bool", "ob es den Knochen gibt")
+                .method("names(): list<str>", "die Namen der Knochen"),
+        )
         .typ(
             Type::new("vec", "Ein Vektor oder Punkt (x, y, z) in Metern, unveränderlich: + und - zwischen Vektoren, * und / mit einer Zahl, -v; == vergleicht die Zahlen genau. Statt v[0] heißt es v.x. Wo ein Punkt oder Vektor verlangt ist, geht ein vec wie eine Liste [x, y, z].")
                 .value()
@@ -189,6 +301,10 @@ pub struct MaterialDef {
     pub color: [f64; 3],
     pub roughness: f64,
     pub metallic: f64,
+    /// (GAME2 wave 2c) a generated texture (texgen.rs)
+    pub texture: Option<crate::texgen::TexSpec>,
+    /// (GAME2 wave 2c) opacity: below 1 the material is blended (glass of a windscreen or a lantern)
+    pub alpha: f64,
 }
 
 /// a part: a mesh with a material
@@ -197,6 +313,10 @@ pub struct Part {
     pub name: String,
     pub mesh: Mesh,
     pub material: usize,
+    /// (GAME2 wave 2c) the mesh has its own UV in metres (a cage's, m.uv): kept, only divided by the texture's tile
+    pub own_uv: bool,
+    /// (GAME2 wave 2c) its skin, computed after the run (model.skin)
+    pub skin: Option<PartSkin>,
 }
 
 /// a rule the script stated (model.expect_size); an axis of NaN is not checked
@@ -221,6 +341,49 @@ pub struct Model {
     pub expects: Vec<Expect>,
     /// metres per UV unit (1)
     pub uv_scale: f64,
+    /// (GAME2 quality round) what the script says about the fit of the parts (model.allow, exempt, expect_fit)
+    pub fit: crate::fit::Rules,
+    /// (GAME2 quality round 2) what the script says about the motion of its figures (model.expect_motion,
+    /// motion_pose, joint_range, motion_allow)
+    pub motion: crate::motion::Rules,
+    /// (GAME2 wave 2c) the skeletons of model.skin and model.pose, what they asked for, the beauty pictures' cameras
+    /// and sun
+    pub skeletons: Vec<SkelObj>,
+    pub skins: Vec<SkinReq>,
+    pub poses: Vec<PoseDef>,
+    pub cameras: Vec<CameraDef>,
+    pub light: Option<LightDef>,
+    /// (GAME2 wave 2c) parts that are one closed surface together (a body split by garments): checked welded
+    pub surfaces: Vec<Vec<String>>,
+    /// (GAME2 wave 5) model.sheet: parts that are a sheet without a back, names with *
+    pub sheets: Vec<String>,
+    /// (GAME2 before wave 5, S33) model.write_data: (name, JSON)
+    pub data: Vec<(String, String)>,
+}
+
+/// (--bench, bench.rs) what the host did in a run: its functions and the methods of a mesh or a vec by name with
+/// their calls and microseconds; the operators of a vec and the properties only counted (not timed, as in host_us);
+/// the meshes the collector freed (Host::drop) with the time it took (outside host_us: in the VM's share)
+#[derive(Clone, Debug, Default)]
+pub struct Prof {
+    /// (type, name, calls, microseconds): ("", "geom.box", ..) for a function, ("mesh", "move", ..) for a method
+    pub calls: Vec<(&'static str, String, u64, u64)>,
+    pub ops: u64,
+    pub gets: u64,
+    pub drops: u64,
+    pub drop_us: u64,
+}
+
+impl Prof {
+    fn note(&mut self, ty: &'static str, name: &str, us: u64) {
+        match self.calls.iter_mut().find(|c| c.0 == ty && c.1 == name) {
+            Some(c) => {
+                c.2 += 1;
+                c.3 += us;
+            }
+            None => self.calls.push((ty, String::from(name), 1, us)),
+        }
+    }
 }
 
 /// the host of one run
@@ -231,10 +394,12 @@ pub struct ModelHost<'a> {
     live: Vec<bool>,
     /// the convex cells of a mesh made by a Boolean operation (moved with it), by mesh id
     solids: Vec<Option<Rc<Solid>>>,
+    /// (GAME2 before wave 5, S33) the bevels and Boolean operations made so far, by what they were made of
+    again: Again,
     /// the ids Host::drop gave back, used again last in, first out
     free: Vec<usize>,
-    /// the triangles of every mesh made so far (ARENA_TRIANGLES)
-    arena: usize,
+    /// the triangles of every mesh made so far (ARENA_TRIANGLES); (GAME2 before wave 5) read by the run's report
+    pub arena: usize,
     /// how many meshes the run made, and the most that lived at once
     pub made: u64,
     pub peak: usize,
@@ -250,6 +415,22 @@ pub struct ModelHost<'a> {
     pub imports: Vec<(String, String)>,
     /// microseconds spent in host functions and the methods of a mesh or a vec (the geometry)
     pub host_us: u64,
+    /// (--bench) the calls by name; None in every other run (counting costs time outside host_us)
+    pub prof: Option<Prof>,
+    /// (GAME2 wave 2c) per mesh id: it has its own UV (kept to the end)
+    own: Vec<bool>,
+    pending_own: bool,
+    /// cages by id like the meshes, the faces of every cage made (the limit of a run), skeletons by id, tag names
+    cages: Vec<geom::subdiv::Cage>,
+    cage_live: Vec<bool>,
+    cage_free: Vec<usize>,
+    cage_faces: usize,
+    skels: Vec<SkelObj>,
+    tags: Vec<String>,
+    /// (GAME2 lettering) the fonts of geom.text, opened when first used
+    fonts: lettering::Fonts,
+    /// (GAME2 before wave 5, S33) what model.read_data gives: (name, JSON)
+    pub given: &'a [(String, String)],
 }
 
 impl<'a> ModelHost<'a> {
@@ -259,6 +440,7 @@ impl<'a> ModelHost<'a> {
             meshes: Vec::new(),
             live: Vec::new(),
             solids: Vec::new(),
+            again: Again::default(),
             free: Vec::new(),
             arena: 0,
             made: 0,
@@ -271,21 +453,36 @@ impl<'a> ModelHost<'a> {
             loader,
             imports: Vec::new(),
             host_us: 0,
+            prof: None,
+            own: Vec::new(),
+            pending_own: false,
+            cages: Vec::new(),
+            cage_live: Vec::new(),
+            cage_free: Vec::new(),
+            cage_faces: 0,
+            skels: Vec::new(),
+            tags: Vec::new(),
+            fonts: lettering::Fonts::default(),
+            given: &[],
         }
     }
 
-    /// f with the time it takes counted as geometry
-    fn timed<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+    /// f with the time it takes counted as geometry (and, with --bench, under the type and name of the call)
+    fn timed<T>(&mut self, ty: &'static str, name: &str, f: impl FnOnce(&mut Self) -> T) -> T {
         let t0 = plat::time_us();
         let r = f(self);
-        self.host_us += plat::time_us().saturating_sub(t0);
+        let us = plat::time_us().saturating_sub(t0);
+        self.host_us += us;
+        if let Some(p) = self.prof.as_mut() {
+            p.note(ty, name, us);
+        }
         r
     }
 }
 
 impl Host for ModelHost<'_> {
     fn call(&mut self, cx: &mut Cx, name: &str, args: &[Value]) -> Result<Value, Fail> {
-        self.timed(|h| {
+        self.timed("", name, |h| {
             let r = h.dispatch(cx, name, args);
             if r.is_ok() {
                 extra_arguments(cx, &h.api.sigs(name), name, args.len());
@@ -309,8 +506,15 @@ impl Host for ModelHost<'_> {
 
     // m.tris, v.x (not timed, as the operators)
     fn get(&mut self, cx: &mut Cx, obj: Object, name: &str) -> Result<Value, Fail> {
+        if let Some(p) = self.prof.as_mut() {
+            p.gets += 1;
+        }
         match (obj.ty, name) {
             ("mesh", "tris") => Ok(Value::Int(self.meshes.get(obj.id as usize).map_or(0, |m| m.triangle_count()) as i64)),
+            ("cage", "faces") => Ok(Value::Int(self.cages.get(obj.id as usize).map_or(0, |c| c.face_count()) as i64)),
+            ("cage", "points") => Ok(Value::Int(self.cages.get(obj.id as usize).map_or(0, |c| c.points.len()) as i64)),
+            ("skeleton", "bones") => Ok(Value::Int(self.skels.get(obj.id as usize).map_or(0, |s| s.local.bones.len()) as i64)),
+            ("cage" | "skeleton", _) => Err(self.no_member(cx, obj.ty, name, false)),
             ("vec", "x" | "y" | "z") => {
                 let i = match name {
                     "x" => 0,
@@ -335,10 +539,12 @@ impl Host for ModelHost<'_> {
     }
 
     fn method(&mut self, cx: &mut Cx, obj: Object, name: &str, args: &[Value]) -> Result<Value, Fail> {
-        self.timed(|h| {
+        self.timed(obj.ty, name, |h| {
             let r = match obj.ty {
                 "mesh" => h.mesh_method(cx, obj.id as usize, name, args),
                 "vec" => h.vec_method(cx, obj.value, name, args),
+                "cage" => h.cage_method(cx, obj.id as usize, name, args),
+                "skeleton" if (obj.id as usize) < h.skels.len() => h.skel_method(cx, obj.id as usize, name, args),
                 _ => Err(Fail::Unknown),
             };
             if r.is_ok() {
@@ -352,6 +558,9 @@ impl Host for ModelHost<'_> {
     // the operators of vec: + - between vectors, * / with a number (also 2 * v), the minus (not timed as geometry:
     // the clock would cost more than the sum)
     fn op(&mut self, cx: &mut Cx, op: Operator, a: Value, b: Value) -> Result<Value, Fail> {
+        if let Some(p) = self.prof.as_mut() {
+            p.ops += 1;
+        }
         let (va, vb) = (vec_data(cx, a), vec_data(cx, b));
         let (sa, sb) = (number_of(a), number_of(b));
         let r: [f64; 3] = match (op, va, vb) {
@@ -381,19 +590,32 @@ impl Host for ModelHost<'_> {
     }
 
     fn to_str(&self, _vm: &Vm, obj: Object) -> Option<String> {
-        (obj.ty == "mesh").then(|| format!("mesh({} Dreiecke)", self.meshes.get(obj.id as usize).map_or(0, |m| m.triangle_count())))
+        match obj.ty {
+            "mesh" => Some(format!("mesh({} Dreiecke)", self.meshes.get(obj.id as usize).map_or(0, |m| m.triangle_count()))),
+            "cage" => Some(format!("cage({} Flächen)", self.cages.get(obj.id as usize).map_or(0, |c| c.face_count()))),
+            "skeleton" => Some(format!("skeleton({} Knochen)", self.skels.get(obj.id as usize).map_or(0, |s| s.local.bones.len()))),
+            _ => None,
+        }
     }
 
     // the script holds this mesh no more: its vertices and cells go, the id is used again (a part of the model has
     // its own copy)
     fn drop(&mut self, obj: Object) {
+        let t0 = if self.prof.is_some() { plat::time_us() } else { 0 };
         let id = obj.id as usize;
+        if obj.ty == "cage" {
+            self.drop_cage(id);
+        }
         if obj.ty == "mesh" && self.live.get(id) == Some(&true) {
             self.meshes[id] = Mesh::default();
             self.solids[id] = None;
             self.live[id] = false;
             self.alive -= 1;
             self.free.push(id);
+        }
+        if let Some(p) = self.prof.as_mut() {
+            p.drops += 1;
+            p.drop_us += plat::time_us().saturating_sub(t0);
         }
     }
 }
@@ -435,6 +657,11 @@ pub fn api_text() -> String {
     s.push_str(&PALETTE.iter().map(|p| p.0).collect::<Vec<_>>().join(", "));
     s.push('\n');
     s
+}
+
+/// (S33) a name of model.write_data: it becomes a file's
+pub fn data_name_ok(n: &str) -> bool {
+    !n.is_empty() && n.len() <= 60 && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
 }
 
 /// "haus.jfs:71" (the line alone when the file is not known)
@@ -599,6 +826,83 @@ fn vec3(cx: &mut Cx, f: &str, args: &[Value], i: usize, what: &str) -> Result<Ve
     Ok(Vec3::new(num(cx, f, args, i, what)?, num(cx, f, args, i + 1, what)?, num(cx, f, args, i + 2, what)?))
 }
 
+/// (GAME2 before wave 5, S23) The steps of m.transform([[name, values..], ..]) as one map, the first step first: move,
+/// rotate_x / rotate_y / rotate_z, rotate (degrees and an axis), scale, mirror, with the values their methods take.
+/// Each map is the method's own (Affine::translation, rotation, ...), so a turn and a move put the points where
+/// m.rotate_y(..).move(..) puts them, bit for bit, without the mesh between them (the normals are normalized once
+/// instead of once per step); a step with more values than it takes is an error.
+fn steps_map(cx: &mut Cx, f: &str, v: Value) -> Result<Affine, Fail> {
+    let Some(steps) = cx.list(v).map(|l| l.to_vec()) else {
+        let s = shown(cx, v);
+        return Err(throw(cx, f, &format!("steps muss eine Liste von Schritten [Name, Werte..] sein, nicht {}", s)));
+    };
+    let mut a = Affine::IDENTITY;
+    for (k, &st) in steps.iter().enumerate() {
+        let Some(p) = cx.list(st).map(|l| l.to_vec()) else {
+            let s = shown(cx, st);
+            return Err(throw(cx, f, &format!("Schritt {} muss eine Liste [Name, Werte..] sein, nicht {}", k + 1, s)));
+        };
+        let op = cx.str(arg(&p, 0)).map(String::from).unwrap_or_default();
+        let vals = if p.is_empty() { &p[..] } else { &p[1..] };
+        let what = format!("Schritt {} ({})", k + 1, op);
+        // the values the step takes: a vector as one value (vec or list) or as three numbers
+        let one_or_three = |cx: &Cx| if point_of(cx, arg(vals, 0)).is_some() { 1 } else { 3 };
+        let (m, takes) = match op.as_str() {
+            "move" => (Affine::translation(vec3(cx, f, vals, 0, &what)?), one_or_three(cx)),
+            "rotate_x" | "rotate_y" | "rotate_z" => {
+                let axis = match op.as_str() {
+                    "rotate_x" => Axis::X,
+                    "rotate_y" => Axis::Y,
+                    _ => Axis::Z,
+                };
+                (Affine::rotation(axis, num(cx, f, vals, 0, &what)?), 1)
+            }
+            "rotate" => {
+                let deg = num(cx, f, vals, 0, &what)?;
+                let axis = vec3(cx, f, vals, 1, &what)?;
+                let n = if point_of(cx, arg(vals, 1)).is_some() { 2 } else { 4 };
+                match Affine::rotation_about(axis, deg) {
+                    Some(r) => (r, n),
+                    None => return Err(throw(cx, f, &format!("{}: die Achse darf nicht (0, 0, 0) sein", what))),
+                }
+            }
+            "scale" => {
+                let (s, n) = if vals.len() == 1 && number_of(arg(vals, 0)).is_some() {
+                    let s = num(cx, f, vals, 0, &what)?;
+                    (Vec3::new(s, s, s), 1)
+                } else {
+                    (vec3(cx, f, vals, 0, &what)?, one_or_three(cx))
+                };
+                if s.x == 0.0 || s.y == 0.0 || s.z == 0.0 {
+                    return Err(throw(cx, f, &format!("{}: ein Faktor 0 macht das Mesh flach", what)));
+                }
+                (Affine::scale(s), n)
+            }
+            "mirror" => {
+                let axis = match cx.str(arg(vals, 0)) {
+                    Some("x") | Some("X") => Axis::X,
+                    Some("y") | Some("Y") => Axis::Y,
+                    Some("z") | Some("Z") => Axis::Z,
+                    _ => {
+                        let s = shown(cx, arg(vals, 0));
+                        return Err(throw(cx, f, &format!("{}: die Achse muss \"x\", \"y\" oder \"z\" sein, nicht {}", what, s)));
+                    }
+                };
+                (Affine::mirror(axis), 1)
+            }
+            _ => {
+                let s = shown(cx, arg(&p, 0));
+                return Err(throw(cx, f, &format!("Schritt {}: {} ist kein Schritt (es gibt: move, rotate_x, rotate_y, rotate_z, rotate, scale, mirror)", k + 1, s)));
+            }
+        };
+        if vals.len() > takes {
+            return Err(throw(cx, f, &format!("{}: {} Werte, der Schritt nimmt {}", what, vals.len(), takes)));
+        }
+        a = m.then_after(&a);
+    }
+    Ok(a)
+}
+
 /// a list of 2D points [[x, y], ...]
 fn points2(cx: &mut Cx, f: &str, v: Value, what: &str) -> Result<Vec<[f64; 2]>, Fail> {
     let items: Option<Vec<Value>> = cx.list(v).map(|l| l.to_vec());
@@ -721,8 +1025,14 @@ impl ModelHost<'_> {
                 }
                 "merge" => self.merge(cx, name, args),
                 "union" | "difference" | "intersection" => self.boolean(cx, name, f, args),
+                "along" => self.along(cx, name, args),
+                "text" | "text_size" => self.text_fn(cx, name, f, args),
+                "region" => self.region_fn(cx, name, args),
+                "paving" => self.paving_fn(cx, name, args),
                 _ => Err(Fail::Unknown),
             },
+            "cage" => self.cage_fn(cx, name, f, args),
+            "rig" => self.rig_fn(cx, name, f, args),
             "profile" => self.profile(cx, name, f, args),
             "vec" => vector(cx, name, f, args),
             "model" => self.model_fn(cx, name, f, args),
@@ -790,8 +1100,20 @@ impl ModelHost<'_> {
         self.handle_with(cx, f, m, None)
     }
 
+    /// (GAME2 wave 2c) keep a mesh that has its own UV (or not)
+    fn handle_own(&mut self, cx: &mut Cx, f: &str, m: Mesh, own: bool) -> Result<Value, Fail> {
+        self.next_own(own);
+        self.handle_with(cx, f, m, None)
+    }
+
+    /// the own-UV flag the next kept mesh gets (it is taken by handle_with)
+    fn next_own(&mut self, own: bool) {
+        self.pending_own = own;
+    }
+
     /// keep a mesh with its convex cells
     fn handle_with(&mut self, cx: &mut Cx, f: &str, m: Mesh, solid: Option<Rc<Solid>>) -> Result<Value, Fail> {
+        let own = core::mem::take(&mut self.pending_own);
         let tris = m.triangle_count();
         if self.arena + tris > ARENA_TRIANGLES {
             return Err(throw(cx, f, &format!(
@@ -806,12 +1128,14 @@ impl ModelHost<'_> {
                 self.meshes[i] = m;
                 self.solids[i] = solid;
                 self.live[i] = true;
+                self.own[i] = own;
                 i
             }
             None => {
                 self.meshes.push(m);
                 self.solids.push(solid);
                 self.live.push(true);
+                self.own.push(own);
                 self.meshes.len() - 1
             }
         };
@@ -923,9 +1247,12 @@ impl ModelHost<'_> {
         if ids.is_empty() {
             return Err(throw(cx, name, "braucht mindestens ein Mesh"));
         }
-        let refs: Vec<&Mesh> = ids.iter().map(|&i| &self.meshes[i]).collect();
+        // (GAME2 wave 2c) one with its own UV: the others get theirs now, where they are, in metres
+        let any_own = ids.iter().any(|&i| self.own[i]);
+        let projected: Vec<Mesh> = if any_own { ids.iter().map(|&i| if self.own[i] { self.meshes[i].clone() } else { self.meshes[i].uv_box(1.0) }).collect() } else { Vec::new() };
+        let refs: Vec<&Mesh> = if any_own { projected.iter().collect() } else { ids.iter().map(|&i| &self.meshes[i]).collect() };
         match Mesh::merge(&refs) {
-            Ok(m) => self.handle(cx, name, m),
+            Ok(m) => self.handle_own(cx, name, m, any_own),
             Err(e) => Err(throw(cx, name, e.message())),
         }
     }
@@ -953,6 +1280,19 @@ impl ModelHost<'_> {
             return Err(throw(cx, name, &format!("braucht mindestens {} Meshes", least)));
         }
         let ids = self.mesh_items(cx, name, args)?;
+        // ((GAME2 before wave 5, S33) the same bodies the same way again: what they gave the first time)
+        let op = match f {
+            "union" => 1,
+            "difference" => 2,
+            _ => 3,
+        };
+        let key = ids.iter().all(|&i| self.solids[i].is_none()).then(|| Key::of(&[op], ids.iter().map(|&i| &self.meshes[i])));
+        if let Some(b) = key.as_ref().and_then(|q| self.again.get(q)) {
+            cx.spend(b.cost)?;
+            return self.handle_with(cx, name, (*b.mesh).clone(), Some(b.solid.clone()));
+        }
+        // (what solid_of takes for each)
+        let mut cost: u64 = ids.iter().map(|&i| 1 + self.meshes[i].triangle_count() as u64 / 16).sum();
         let mut acc = (*self.solid_of(cx, name, ids[0], "Teil 1")?).clone();
         for (k, &id) in ids.iter().enumerate().skip(1) {
             let o = self.solid_of(cx, name, id, &format!("Teil {}", k + 1))?;
@@ -965,13 +1305,21 @@ impl ModelHost<'_> {
                 Ok(s) => s,
                 Err(e) => return Err(throw(cx, name, e.message())),
             };
-            cx.spend(1 + acc.cell_count() as u64 * 4)?;
+            let c = 1 + acc.cell_count() as u64 * 4;
+            cx.spend(c)?;
+            cost += c;
         }
         if acc.is_empty() {
             return Err(throw(cx, name, "das Ergebnis ist leer (nichts übrig)"));
         }
         match acc.to_mesh(geom::DEFAULT_SMOOTH_DEG) {
-            Ok(m) => self.handle_with(cx, name, m, Some(Rc::new(acc))),
+            Ok(m) => {
+                let s = Rc::new(acc);
+                if let Some(q) = key {
+                    self.again.put(q, Made { cost, solid: s.clone(), mesh: Rc::new(m.clone()) });
+                }
+                self.handle_with(cx, name, m, Some(s))
+            }
             Err(e) => Err(throw(cx, name, e.message())),
         }
     }
@@ -1038,12 +1386,18 @@ impl ModelHost<'_> {
                 };
                 Some(Affine::mirror(axis))
             }
+            // (GAME2 before wave 5, S23) the steps as one map: one mesh instead of one per step
+            "transform" => Some(steps_map(cx, name, arg(rest, 0))?),
             _ => None,
         };
         if let Some(a) = map {
             let out = self.meshes[id].transformed(&a);
             let solid = self.solids[id].as_ref().map(|s| Rc::new(s.transformed(&a)));
+            self.next_own(self.own[id]);
             return self.handle_with(cx, name, out, solid);
+        }
+        if let Some(v) = self.mesh_extra(cx, id, f, rest)? {
+            return Ok(v);
         }
         let m = &self.meshes[id];
         // the same geometry (normals only): the cells stay
@@ -1093,10 +1447,24 @@ impl ModelHost<'_> {
                         }
                     },
                 };
+                // ((GAME2 before wave 5, S33) the same body bevelled the same way again: what it gave the first time)
+                let how = [0, r.to_bits(), k as u64, only.map_or(0, |a| 1 + a as u64)];
+                let key = self.solids[id].is_none().then(|| Key::of(&how, core::iter::once(&self.meshes[id])));
+                if let Some(b) = key.as_ref().and_then(|q| self.again.get(q)) {
+                    cx.spend(b.cost)?;
+                    return self.handle_with(cx, name, (*b.mesh).clone(), Some(b.solid.clone()));
+                }
                 let solid = self.solid_of(cx, name, id, "das Mesh")?;
-                cx.spend(1 + (k * k) as u64 * solid.plane_count() as u64 / 4)?;
+                let cost = 1 + (k * k) as u64 * solid.plane_count() as u64 / 4;
+                cx.spend(cost)?;
                 return match solid.bevel(r, k, only) {
-                    Ok((s, m)) => self.handle_with(cx, name, m, Some(Rc::new(s))),
+                    Ok((s, m)) => {
+                        let s = Rc::new(s);
+                        if let Some(q) = key {
+                            self.again.put(q, Made { cost: 1 + self.meshes[id].triangle_count() as u64 / 16 + cost, solid: s.clone(), mesh: Rc::new(m.clone()) });
+                        }
+                        self.handle_with(cx, name, m, Some(s))
+                    }
                     Err(e) => Err(throw(cx, name, e.message())),
                 };
             }
@@ -1111,6 +1479,23 @@ impl ModelHost<'_> {
             }
             "area" => return Ok(Value::Float(m.area())),
             "volume" => return Ok(Value::Float(m.volume())),
+            // (GAME2 wave 4b, follow-up) the closest points of the surface to a list of points: one tree of the triangles
+            // for all of them (geom::Bvh; ties to the lower triangle: deterministic)
+            "closest" => {
+                let pts = points3(cx, name, arg(rest, 0), "points")?;
+                cx.spend(1 + m.triangle_count() as u64 / 32 + pts.len() as u64 * 4)?;
+                let found = m.closest_points(&pts);
+                if found.len() != pts.len() {
+                    return Err(throw(cx, name, "das Mesh hat keine Dreiecke"));
+                }
+                let mut out = Vec::with_capacity(found.len());
+                for (q, n, d) in found {
+                    let point = new_vec(cx, &[q.x, q.y, q.z])?;
+                    let normal = new_vec(cx, &[n.x, n.y, n.z])?;
+                    out.push(map_of(cx, &[("point", point), ("normal", normal), ("distance", Value::Float(d))])?);
+                }
+                return cx.new_list(out);
+            }
             "check" => {
                 let r = m.check();
                 cx.spend(1 + r.triangles as u64 / 64)?;
@@ -1127,6 +1512,8 @@ impl ModelHost<'_> {
             _ => return Err(self.no_member(cx, "mesh", f, true)),
         };
         let solid = if keep { self.solids[id].clone() } else { None };
+        // (the same vertices with their UV: flip, weld, array, radial, flat, smooth keep an own UV)
+        self.next_own(self.own[id]);
         self.handle_with(cx, name, out, solid)
     }
 
@@ -1222,6 +1609,14 @@ impl ModelHost<'_> {
                 let p = points2(cx, name, arg(args, 0), "p")?;
                 return Ok(Value::Float(geom::poly::area(&p)));
             }
+            "ellipse" => {
+                let (rx, ry) = (num(cx, name, args, 0, "rx")?, num(cx, name, args, 1, "ry")?);
+                let n = count_or(cx, name, args, 2, Some(32), "n")?;
+                if !(3..=geom::MAX_SEGMENTS).contains(&n) {
+                    return Err(throw(cx, name, &format!("n muss zwischen 3 und {} liegen", geom::MAX_SEGMENTS)));
+                }
+                geom::shape::ellipse(rx, ry, n)
+            }
             _ => return Err(Fail::Unknown),
         };
         point_list(cx, &pts)
@@ -1255,7 +1650,7 @@ impl ModelHost<'_> {
             return Ok(m.clone());
         }
         if let Some(&(name, color, roughness, metallic)) = PALETTE.iter().find(|p| p.0 == n) {
-            return Ok(MaterialDef { name: String::from(name), color, roughness, metallic });
+            return Ok(MaterialDef { name: String::from(name), color, roughness, metallic, texture: None, alpha: 1.0 });
         }
         let mut names: Vec<&str> = self.defined.iter().map(|(m, _)| m.name.as_str()).collect();
         names.extend(PALETTE.iter().map(|p| p.0));
@@ -1275,7 +1670,7 @@ impl ModelHost<'_> {
                     return Err(throw(cx, name, "das Mesh hat keine Dreiecke"));
                 }
                 // (a copy: the part stays when the script drops the mesh)
-                self.model.parts.push(Part { name: part_name, mesh: self.meshes[id].clone(), material });
+                self.model.parts.push(Part { name: part_name, mesh: self.meshes[id].clone(), material, own_uv: self.own[id], skin: None });
                 Ok(Value::Int(self.model.parts.len() as i64))
             }
             "material" => {
@@ -1298,6 +1693,26 @@ impl ModelHost<'_> {
                 self.defined.retain(|(m, _)| m.name != n);
                 self.defined.push((def, here));
                 cx.new_str(&n)
+            }
+            // (S33) data from one run to another (the town's plan read once, its cells built from what it says: stadt_planen.jfs)
+            "write_data" => {
+                let Some(n) = cx.str(arg(args, 0)).map(String::from).filter(|n| data_name_ok(n)) else {
+                    return Err(throw(cx, name, "name: 1 bis 60 Zeichen a-z, 0-9, _ und -"));
+                };
+                if self.model.data.iter().any(|d| d.0 == n) {
+                    return Err(throw(cx, name, &format!("\"{n}\" ist schon geschrieben")));
+                }
+                let text = cx.json_encode(arg(args, 1), 0)?;
+                self.model.data.push((n, text));
+                Ok(Value::Nil)
+            }
+            "read_data" => {
+                let given = self.given;
+                let n = cx.str(arg(args, 0)).map(String::from).unwrap_or_default();
+                match given.iter().find(|d| d.0 == n) {
+                    Some(d) => cx.json_decode(&d.1),
+                    None => Err(throw(cx, name, &format!("der Lauf hat keine Daten \"{n}\" (modeltool --lauf --daten {n}=DATEI)"))),
+                }
             }
             "name" => {
                 let n = cx.display_with(arg(args, 0), &*self);
@@ -1350,6 +1765,9 @@ impl ModelHost<'_> {
                 self.model.expects.push(Expect { size, tolerance: tol, at: cx.position() });
                 Ok(Value::Nil)
             }
+            "skin" | "pose" | "camera" | "sun" | "surface" | "sheet" => self.model_extra(cx, name, f, args),
+            "allow" | "exempt" | "expect_fit" => self.model_fit(cx, name, f, args),
+            "expect_motion" | "motion_pose" | "joint_range" | "motion_allow" => self.model_motion(cx, name, f, args),
             "uv_scale" => {
                 let s = num(cx, name, args, 0, "meters")?;
                 if !(s > 0.0) {
@@ -1371,6 +1789,79 @@ impl ModelHost<'_> {
     }
 }
 
+impl ModelHost<'_> {
+    /// (GAME2 quality round) model.allow, model.exempt, model.expect_fit
+    fn model_fit(&mut self, cx: &mut Cx, name: &str, f: &str, args: &[Value]) -> Result<Value, Fail> {
+        match f {
+            "allow" => {
+                let a = names_or_name(cx, name, arg(args, 0), "a")?;
+                let b = names_or_name(cx, name, arg(args, 1), "b")?;
+                let depth = match arg(args, 2) {
+                    Value::Nil => f64::INFINITY,
+                    _ => num(cx, name, args, 2, "depth")?,
+                };
+                if !(depth >= 0.0) {
+                    return Err(throw(cx, name, "depth darf nicht negativ sein"));
+                }
+                self.model.fit.allows.push(crate::fit::Allow { a, b, depth, at: cx.position() });
+                Ok(Value::Nil)
+            }
+            "exempt" => {
+                let parts = names_or_name(cx, name, arg(args, 0), "parts")?;
+                let kinds = names_or_name(cx, name, arg(args, 1), "kinds")?;
+                let mut bits = 0u8;
+                for k in &kinds {
+                    match crate::fit::Kind::from_key(k) {
+                        Some(kind) => bits |= kind.bit(),
+                        None => {
+                            let all: Vec<&str> = crate::fit::KINDS.iter().map(|k| k.key()).collect();
+                            return Err(throw(cx, name, &format!("eine Art \"{}\" gibt es nicht (es gibt: {})", k, all.join(", "))));
+                        }
+                    }
+                }
+                // (penetrates: as model.allow(parts, "*"))
+                if bits & crate::fit::Kind::Penetrates.bit() != 0 {
+                    self.model.fit.allows.push(crate::fit::Allow { a: parts.clone(), b: alloc::vec![String::from("*")], depth: f64::INFINITY, at: cx.position() });
+                }
+                self.model.fit.exempts.push(crate::fit::Exempt { parts, kinds: bits, at: cx.position() });
+                Ok(Value::Nil)
+            }
+            _ => {
+                let gap = num_or(cx, name, args, 0, crate::fit::GAP, "gap")?;
+                let depth = num_or(cx, name, args, 1, crate::fit::DEPTH, "depth")?;
+                if !(gap > 0.0 && gap < 1.0 && depth > 0.0 && depth < 1.0) {
+                    return Err(throw(cx, name, "gap und depth zwischen 0 und 1 Meter (ohne 0)"));
+                }
+                self.model.fit.expect = Some(crate::fit::Expect { gap, depth, at: cx.position() });
+                Ok(Value::Nil)
+            }
+        }
+    }
+}
+
+/// a name or a list of names (patterns of model.allow and model.exempt)
+fn names_or_name(cx: &mut Cx, f: &str, v: Value, what: &str) -> Result<Vec<String>, Fail> {
+    if let Some(s) = cx.str(v) {
+        return Ok(alloc::vec![String::from(s)]);
+    }
+    let items: Option<Vec<Value>> = cx.list(v).map(|l| l.to_vec());
+    let Some(items) = items.filter(|l| !l.is_empty()) else {
+        let s = shown(cx, v);
+        return Err(throw(cx, f, &format!("{} muss ein Name oder eine Liste von Namen sein, nicht {}", what, s)));
+    };
+    let mut out = Vec::with_capacity(items.len());
+    for it in items {
+        match cx.str(it) {
+            Some(s) => out.push(String::from(s)),
+            None => {
+                let s = shown(cx, it);
+                return Err(throw(cx, f, &format!("{} muss Namen enthalten, nicht {}", what, s)));
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// a material from {color, roughness, metallic}
 fn material_from_map(cx: &mut Cx, f: &str, name: &str, v: Value) -> Result<MaterialDef, Fail> {
     if !matches!(v, Value::Map(_)) {
@@ -1382,6 +1873,9 @@ fn material_from_map(cx: &mut Cx, f: &str, name: &str, v: Value) -> Result<Mater
         [c[0], c[1], c[2]]
     } else if let Some(hex) = cx.str(color_v).and_then(parse_hex) {
         hex
+    } else if matches!(color_v, Value::Nil) && !matches!(cx.map_get_str(v, "texture"), None | Some(Value::Nil)) {
+        // (GAME2 wave 2c) a texture without a colour: the texture's own colours, white as the factor
+        [1.0, 1.0, 1.0]
     } else {
         let s = shown(cx, color_v);
         return Err(throw(cx, f, &format!("color muss \"#rrggbb\" oder [r, g, b] (0 bis 1) sein, nicht {}", s)));
@@ -1403,7 +1897,14 @@ fn material_from_map(cx: &mut Cx, f: &str, name: &str, v: Value) -> Result<Mater
     };
     let roughness = get(cx, "roughness", 0.8)?;
     let metallic = get(cx, "metallic", 0.0)?;
-    Ok(MaterialDef { name: String::from(name), color, roughness, metallic })
+    // (GAME2 wave 2c) a generated texture and an opacity
+    let rough_given = match cx.map_get_str(v, "roughness") {
+        None | Some(Value::Nil) => None,
+        Some(_) => Some(roughness),
+    };
+    let texture = cage::tex_of(cx, f, v, color, !matches!(color_v, Value::Nil), rough_given)?;
+    let alpha = get(cx, "alpha", 1.0)?;
+    Ok(MaterialDef { name: String::from(name), color, roughness, metallic, texture, alpha })
 }
 
 /// "#rrggbb" (or "rrggbb") as sRGB 0 ..= 1

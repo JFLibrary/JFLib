@@ -1,0 +1,45 @@
+# Entität (Chen-Notation): ein Rechteck.
+master: Entity
+name.de: Entität
+name.en: Entity
+name.es: Entidad
+name.it: Entità
+name.fr: Entité
+prompt.de: Entität (Chen): ein Rechteck mit dem Namen.
+prompt.en: Entity (Chen): a rectangle with the name.
+prompt.es: Entidad (Chen): un rectángulo con el nombre.
+prompt.it: Entità (Chen): un rettangolo con il nome.
+prompt.fr: Entité (Chen) : un rectangle avec le nom.
+keywords.de: Entität, Tabelle, Datenbank, Relation, Datenmodell, ER
+keywords.en: entity, table, database, relation, data model, ER
+keywords.es: entidad, tabla, base de datos, relación, modelo de datos, ER
+keywords.it: entità, tabella, database, relazione, modello dati, ER
+keywords.fr: entité, table, base de données, relation, modèle de données, ER
+text.de: Entität
+text.en: Entity
+text.es: Entidad
+text.it: Entità
+text.fr: Entité
+
+[Shape]
+Width = 40 mm
+Height = 20 mm
+Width.us = 1.5 in
+Height.us = 0.75 in
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "Database;Chen"
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

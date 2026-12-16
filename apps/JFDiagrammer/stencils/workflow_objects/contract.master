@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Vertrag (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (contract.svg)
+master: Contract
+name.de: Vertrag
+name.en: Contract
+name.es: Contrato
+name.it: Contratto
+name.fr: Contrat
+prompt.de: Eine unterschriebene Vereinbarung zwischen zwei Parteien.
+prompt.en: A signed agreement between two parties.
+prompt.es: Un acuerdo firmado entre dos partes.
+prompt.it: Un accordo firmato tra due parti.
+prompt.fr: Un accord signé entre deux parties.
+keywords.de: Vertrag, Vereinbarung, Unterschrift, Abkommen, Auftrag
+keywords.en: contract, agreement, signature, deal, terms
+keywords.es: contrato, acuerdo, firma, convenio, condiciones
+keywords.it: contratto, accordo, firma, intesa, condizioni
+keywords.fr: contrat, accord, signature, convention, conditions
+text.de: Vertrag
+text.en: Contract
+text.es: Contrato
+text.it: Contratto
+text.fr: Contrat
+line_style: Connector
+svg: contract.svg
+include: ../workflow_common/icon.inc

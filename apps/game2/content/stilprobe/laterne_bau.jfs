@@ -1,0 +1,118 @@
+// Die Gaslaterne der Stilprobe: ein Mast aus Gusseisen mit gestuftem, profiliertem Fuß, einem kannelierten Schaft, Ringen,
+// einem Leiterbügel für den Laternenanzünder und Ranken unter dem Kopf; der Laternenkopf sechseckig mit Glasscheiben
+// in einem Rahmen, Gasglühstrümpfen darin, einem Dach mit Krone, Abzug und Spitze.  bauen() gibt die Teile, der Fuß
+// mittig auf y = 0.
+
+let ht = import("haus_teile.jfs")
+
+let HOCH = 3.9         // Oberkante des Schafts
+let K = 0.7            // Höhe des Laternenkopfs
+
+// ---- die Regeln der Passung (modeltool --pruefen, model.expect_fit): Fuß, Schaft, Ringe und der Kopf aus Stücken, die
+// ineinander stecken; die Ranken stecken im Schaft und im Boden des Kopfs, die Glühstrümpfe hängen im Kopf (ihr Gasrohr
+// kreuzt ihren Steg)
+let _MAST = ["fuss", "schaft", "ringe", "leiterbuegel", "kopf boden", "kopf ring", "kopf rahmen", "helm", "krone", "abzug", "spitze"]
+model.allow(_MAST, _MAST)
+model.allow(_MAST, "scheiben")
+model.allow("ranken", ["schaft", "kopf boden"])
+model.allow("gluehstrumpf", ["scheiben", "kopf boden", "gluehstrumpf"])
+
+fn masse() {
+  return {h: HOCH + K + 0.62, w: 0.62}
+}
+
+/// ein Stern aus n Spitzen: der Querschnitt eines kannelierten Schafts (r außen, ri in den Kehlen)
+fn _kanneliert(r, ri, n) {
+  let p = []
+  for k in 0..(2 * n) {
+    let a = 180.0 * k / n
+    let rr = k % 2 == 0 ? r : ri
+    p.push([rr * math.cos_deg(a), rr * math.sin_deg(a)])
+  }
+  return p
+}
+
+fn bauen() {
+  let t = []
+  // der Fuß: ein Drehkörper mit Plinthe, Wulst, Kehle und einem schlanken Hals
+  let fuss = [
+    [0, 0], [0.26, 0], [0.26, 0.08], [0.23, 0.1], [0.23, 0.16], [0.2, 0.2], [0.19, 0.28],
+    [0.15, 0.33], [0.13, 0.42], [0.16, 0.46], [0.16, 0.5], [0.12, 0.54], [0.1, 0.75],
+    [0.085, 0.95], [0.11, 0.98], [0.11, 1.03], [0.075, 1.06], [0, 1.06],
+  ]
+  t.push(ht.teil(geom.lathe(fuss, 32, 35).uv(0.5), "gusseisen", "fuss"))
+  // der Schaft: 16 Kehlen, oben schlanker (zwei Stücke), Ringe dazwischen
+  let s1 = geom.prism(_kanneliert(0.068, 0.058, 16), 1.7).move(0, 1.04, 0)
+  // (das obere Stück beginnt im Bund bei 2,7 bis 2,8, sonst klafft über dem Ring eine Fuge)
+  let s2 = geom.prism(_kanneliert(0.056, 0.048, 16), HOCH - 2.78).move(0, 2.78, 0)
+  t.push(ht.teil(geom.merge(s1, s2).uv(0.5), "gusseisen", "schaft"))
+  let ringe = []
+  for y in [1.04, 2.7, 2.78, HOCH - 0.06] {
+    ringe.push(geom.torus(0.075, 0.022, 24, 8).move(0, y, 0))
+  }
+  ringe.push(geom.lathe([[0, 0], [0.07, 0], [0.09, 0.05], [0.07, 0.1], [0, 0.1]], 24, 35).move(0, 2.7, 0))
+  t.push(ht.teil(geom.merge(ringe).uv(0.5), "gusseisen", "ringe"))
+  // der Leiterbügel: ein Querarm unter dem Kopf mit Kugeln an den Enden
+  let yb = HOCH - 0.45
+  let bug = [geom.cylinder(0.018, 0.9, 12).rotate_z(90).move(0.45, yb, 0)]
+  for x in [-0.45, 0.45] {
+    bug.push(geom.sphere(0.035, 12).move(x, yb - 0.035, 0))
+  }
+  t.push(ht.teil(geom.merge(bug).uv(0.5), "gusseisen", "leiterbuegel"))
+  // vier Ranken vom Schaft zum Kopf: ein geschwungener dünner Rundstab, der im Schaft beginnt, nach außen ausholt und im
+  // Boden des Kopfs endet (beide Enden stecken in ihren Teilen)
+  let ranke = []
+  let k = 0
+  while k <= 16 {
+    let a = k / 16.0
+    let r = 0.03 + 0.1 * a + 0.09 * math.sin_deg(180 * a)
+    ranke.push([r, HOCH - 0.38 + 0.46 * a + 0.04 * math.sin_deg(360 * a), 0.05 * math.sin_deg(180 * a)])
+    k += 1
+  }
+  let rk = geom.sweep(profile.circle(0.012, 8), ranke, false, 45)
+  t.push(ht.teil(rk.radial(4, 90).rotate_y(45).uv(0.5), "gusseisen", "ranken"))
+  // der Kopf: ein sechseckiger Boden, sechs Scheiben in Rahmen, ein Kranz, das Dach
+  let y0 = HOCH
+  let rk0 = 0.2
+  t.push(ht.teil(geom.cone(0.11, 0.12, 6, rk0 + 0.02).rotate_y(30).move(0, y0, 0).uv(0.5), "gusseisen", "kopf boden"))
+  t.push(ht.teil(geom.cylinder(rk0 + 0.03, 0.04, 6).rotate_y(30).move(0, y0 + 0.12, 0).uv(0.5), "gusseisen", "kopf ring"))
+  // die Scheiben: ein sechseckiger Kegelstumpf aus Glas, oben weiter
+  let ys = y0 + 0.16
+  let hs = K - 0.16
+  t.push(ht.teil(geom.cone(rk0, hs, 6, rk0 + 0.07).rotate_y(30).move(0, ys, 0), "laternenglas", "scheiben"))
+  // die Sprossen an den Kanten und ein Ring oben
+  let spr = []
+  k = 0
+  while k < 6 {
+    // an den Ecken der Scheiben (das Sechseck ist um 30° gedreht)
+    let a = 30.0 + 60.0 * k
+    let p0 = [rk0 * math.cos_deg(a), ys, rk0 * math.sin_deg(a)]
+    let p1 = [(rk0 + 0.07) * math.cos_deg(a), ys + hs, (rk0 + 0.07) * math.sin_deg(a)]
+    spr.push(geom.sweep(profile.rect(0.025, 0.025), [p0, p1], false, 0))
+    k += 1
+  }
+  spr.push(geom.cylinder(rk0 + 0.1, 0.05, 6).rotate_y(30).move(0, ys + hs, 0))
+  t.push(ht.teil(geom.merge(spr).uv(0.5), "gusseisen", "kopf rahmen"))
+  // drinnen: zwei Gasglühstrümpfe an einem Rohr
+  let glueh = [geom.cylinder(0.008, 0.2, 8).move(0, ys, 0), ht.kiste(-0.05, ys + 0.12, -0.006, 0.05, ys + 0.14, 0.006)]
+  for x in [-0.045, 0.045] {
+    glueh.push(geom.sphere(0.028, 12).scale(1, 1.4, 1).move(x, ys + 0.14, 0))
+  }
+  t.push(ht.teil(geom.merge(glueh), "gluehstrumpf", "gluehstrumpf"))
+  // das Dach: ein geschwungener sechseckiger Helm (Drehkörper mit 6 Segmenten), eine Krone aus Zacken, Abzug, Spitze
+  let yd = ys + hs + 0.05
+  let helm = [[0, 0], [0.31, 0], [0.31, 0.025], [0.26, 0.06], [0.17, 0.13], [0.1, 0.2], [0.075, 0.26], [0, 0.26]]
+  t.push(ht.teil(geom.lathe(helm, 6, 0).rotate_y(30).move(0, yd, 0).uv(0.5), "gusseisen", "helm"))
+  let krone = []
+  k = 0
+  while k < 6 {
+    let a = 30.0 + 60.0 * k
+    krone.push(geom.cone(0.025, 0.08, 6).move(0.28 * math.cos_deg(a), yd + 0.02, 0.28 * math.sin_deg(a)))
+    k += 1
+  }
+  t.push(ht.teil(geom.merge(krone).uv(0.5), "gusseisen", "krone"))
+  let abzug = geom.lathe([[0, 0], [0.06, 0], [0.06, 0.06], [0.09, 0.08], [0.09, 0.1], [0.03, 0.13], [0, 0.13]], 16, 35)
+  t.push(ht.teil(abzug.move(0, yd + 0.25, 0).uv(0.5), "gusseisen", "abzug"))
+  t.push(ht.teil(geom.merge(geom.sphere(0.03, 12).move(0, yd + 0.37, 0), geom.cone(0.012, 0.1, 8).move(0, yd + 0.42, 0)), "messing", "spitze"))
+  return t
+}

@@ -1,0 +1,69 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, JD20 (HL-03, RE-11): QuickInfo am Shape -- Einfügen › Text › QuickInfo opens the
+# dialog Shape-QuickInfo for the selected shape; its text goes into the shape's Comment cell (one
+# undo step) and shows when the pointer rests on the shape; a link adds its own lines below it;
+# saved and opened again the QuickInfo is there; an empty text takes it away
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+click 570,375
+click tab:"Einfügen"
+expect button:"QuickInfo" enabled
+click button:"QuickInfo"
+expect dialog:"Shape-QuickInfo" exists
+type "Steht im Keller"
+click button:"OK"
+expect dialog:"Shape-QuickInfo" missing
+# the pointer rests on the shape: its QuickInfo
+move 900,650
+wait 100
+move listitem:"Sheet.4"
+wait 700
+expect text:"Steht im Keller" exists
+move 900,650
+wait 100
+expect text:"Steht im Keller" missing
+# undo takes it away, redo brings it back
+key ctrl+z
+move listitem:"Sheet.4"
+wait 700
+expect text:"Steht im Keller" missing
+move 900,650
+key ctrl+y
+# the dialog shows the shape's text; nothing selected: the command is grey
+click 570,375
+cmd 5170
+expect textbox:"Steht im Keller" exists
+click button:"Abbrechen"
+click 900,650
+expect button:"QuickInfo" disabled
+# saved and opened again
+key ctrl+s
+click #28940
+key ctrl+a
+type "jd20-quickinfo.vsdx"
+click button:"Speichern"
+expect text:"jd20-quickinfo – JFDiagrammer" exists
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+cmd 4098
+click button:"jd20-quickinfo.vsdx"
+expect text:"jd20-quickinfo – JFDiagrammer" exists
+move 900,650
+wait 100
+move listitem:"Sheet.4"
+wait 700
+expect text:"Steht im Keller" exists
+move 900,650
+# an empty text: the QuickInfo goes
+click listitem:"Sheet.4"
+cmd 5170
+key ctrl+a
+key delete
+click button:"OK"
+move 900,650
+wait 100
+move listitem:"Sheet.4"
+wait 700
+expect text:"Steht im Keller" missing

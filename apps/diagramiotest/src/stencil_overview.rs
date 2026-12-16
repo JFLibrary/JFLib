@@ -54,7 +54,7 @@ pub fn write_all(dir: &str) -> i32 {
     if ok { 0 } else { 1 }
 }
 
-fn write(dir: &str, folder: &'static str) -> bool {
+pub(crate) fn write(dir: &str, folder: &'static str) -> bool {
     let files = files_of("stencils", folder);
     if files("stencil.txt").is_none() {
         return true;

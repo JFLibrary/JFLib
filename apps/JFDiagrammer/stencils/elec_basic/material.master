@@ -1,0 +1,306 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Material (IEC 60617-2, Materialarten): Rechteck 10 x 8 mm mit Anschlüssen links und rechts, darin das
+# Kennzeichen (Kontextmenü): fest Schraffur 45 Grad, flüssig Wellenlinien, gasförmig Punkte, Elektret
+# Plus oben und Minus unten, halbleitend Kreuzschraffur, isolierend waagrechte Striche.  Unsicherheit:
+# die Kennzeichen sind nicht gegen IEC 60617-2 nachgeprüft (Quelle nicht zugänglich); gewählt sind die
+# verbreiteten Darstellungen.  Visio hat vier Verbindungspunkte, hier zwei wie bei allen Zweipolen.
+master: Material
+name.de: Material
+name.en: Material
+name.es: Material
+name.it: Materiale
+name.fr: Matériau
+prompt.de: Materialart nach IEC 60617: ein Rechteck mit dem Kennzeichen für fest, flüssig, gasförmig, Elektret, halbleitend oder isolierend. Varianten im Kontextmenü.
+prompt.en: Kind of material to IEC 60617: a rectangle with the mark for solid, liquid, gas, electret, semiconducting or insulating. Variants in the context menu.
+prompt.es: Tipo de material según IEC 60617: un rectángulo con la marca de sólido, líquido, gas, electreto, semiconductor o aislante. Variantes en el menú contextual.
+prompt.it: Tipo di materiale secondo IEC 60617: un rettangolo con il segno di solido, liquido, gas, elettrete, semiconduttore o isolante. Varianti nel menu contestuale.
+prompt.fr: Nature du matériau selon la CEI 60617 : un rectangle avec la marque solide, liquide, gaz, électret, semi-conducteur ou isolant. Variantes dans le menu contextuel.
+keywords.de: Material, Werkstoff, fest, flüssig, gasförmig, Elektret, Halbleiter, Isolierstoff, IEC 60617
+keywords.en: material, solid, liquid, gas, electret, semiconducting, insulating, IEC 60617
+keywords.es: material, sólido, líquido, gas, electreto, semiconductor, aislante, IEC 60617
+keywords.it: materiale, solido, liquido, gas, elettrete, semiconduttore, isolante, IEC 60617
+keywords.fr: matériau, solide, liquide, gaz, électret, semi-conducteur, isolant, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Material:  Value = MAX(0,LOOKUP(Prop.Material,Prop.Material.Format))
+
+[Property]
+Material:  Type = 1
+        Label.de = "Material"
+        Label.en = "Material"
+        Label.es = "Material"
+        Label.it = "Materiale"
+        Label.fr = "Matériau"
+        Prompt.de = "Die Art des Materials"
+        Prompt.en = "The kind of material"
+        Prompt.es = "El tipo de material"
+        Prompt.it = "Il tipo di materiale"
+        Prompt.fr = "La nature du matériau"
+        Format.de = "Nicht angegeben;Fest;Flüssig;Gasförmig;Elektret;Halbleitend;Isolierend"
+        Format.en = "Unspecified;Solid;Liquid;Gas;Electret;Semiconducting;Insulating"
+        Format.es = "No especificado;Sólido;Líquido;Gas;Electreto;Semiconductor;Aislante"
+        Format.it = "Non specificato;Solido;Liquido;Gas;Elettrete;Semiconduttore;Isolante"
+        Format.fr = "Non spécifié;Solide;Liquide;Gaz;Électret;Semi-conducteur;Isolant"
+        Value = INDEX(0,Prop.Material.Format)
+
+[Actions]
+Material:  Action = 0
+        Menu.de = "Material"
+        Menu.en = "Material"
+        Menu.es = "Material"
+        Menu.it = "Materiale"
+        Menu.fr = "Matériau"
+Material0:  Action = SETF(GETREF(Prop.Material),"INDEX(0,Prop.Material.Format)")
+        Checked = User.Material=0; FlyoutChild = TRUE
+        Menu.de = "Nicht angegeben"
+        Menu.en = "Unspecified"
+        Menu.es = "No especificado"
+        Menu.it = "Non specificato"
+        Menu.fr = "Non spécifié"
+Material1:  Action = SETF(GETREF(Prop.Material),"INDEX(1,Prop.Material.Format)")
+        Checked = User.Material=1; FlyoutChild = TRUE
+        Menu.de = "Fest"
+        Menu.en = "Solid"
+        Menu.es = "Sólido"
+        Menu.it = "Solido"
+        Menu.fr = "Solide"
+Material2:  Action = SETF(GETREF(Prop.Material),"INDEX(2,Prop.Material.Format)")
+        Checked = User.Material=2; FlyoutChild = TRUE
+        Menu.de = "Flüssig"
+        Menu.en = "Liquid"
+        Menu.es = "Líquido"
+        Menu.it = "Liquido"
+        Menu.fr = "Liquide"
+Material3:  Action = SETF(GETREF(Prop.Material),"INDEX(3,Prop.Material.Format)")
+        Checked = User.Material=3; FlyoutChild = TRUE
+        Menu.de = "Gasförmig"
+        Menu.en = "Gas"
+        Menu.es = "Gas"
+        Menu.it = "Gas"
+        Menu.fr = "Gaz"
+Material4:  Action = SETF(GETREF(Prop.Material),"INDEX(4,Prop.Material.Format)")
+        Checked = User.Material=4; FlyoutChild = TRUE
+        Menu.de = "Elektret"
+        Menu.en = "Electret"
+        Menu.es = "Electreto"
+        Menu.it = "Elettrete"
+        Menu.fr = "Électret"
+Material5:  Action = SETF(GETREF(Prop.Material),"INDEX(5,Prop.Material.Format)")
+        Checked = User.Material=5; FlyoutChild = TRUE
+        Menu.de = "Halbleitend"
+        Menu.en = "Semiconducting"
+        Menu.es = "Semiconductor"
+        Menu.it = "Semiconduttore"
+        Menu.fr = "Semi-conducteur"
+Material6:  Action = SETF(GETREF(Prop.Material),"INDEX(6,Prop.Material.Format)")
+        Checked = User.Material=6; FlyoutChild = TRUE
+        Menu.de = "Isolierend"
+        Menu.en = "Insulating"
+        Menu.es = "Aislante"
+        Menu.it = "Isolante"
+        Menu.fr = "Isolant"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Material=1)
+NoFill = TRUE
+MoveTo  X = Width*0.7242; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1515
+MoveTo  X = Width*0.5828; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.4343
+MoveTo  X = Width*0.4414; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.7172
+MoveTo  X = Width*0.3; Y = Height*0.1
+LineTo  X = Width*0.7; Y = Height*0.9
+MoveTo  X = Width*0.25; Y = Height*0.2828
+LineTo  X = Width*0.5586; Y = Height*0.9
+MoveTo  X = Width*0.25; Y = Height*0.5657
+LineTo  X = Width*0.4172; Y = Height*0.9
+MoveTo  X = Width*0.25; Y = Height*0.8485
+LineTo  X = Width*0.2757; Y = Height*0.9
+
+[Geometry]
+NoShow = NOT(User.Material=2)
+NoFill = TRUE
+MoveTo  X = Width*0.325; Y = Height*0.3
+EllipticalArcTo  X = Width*0.4125; Y = Height*0.3; A = Width*0.3688; B = Height*0.355; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.3; A = Width*0.4562; B = Height*0.245; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5875; Y = Height*0.3; A = Width*0.5437; B = Height*0.355; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.675; Y = Height*0.3; A = Width*0.6312; B = Height*0.245; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.325; Y = Height*0.5
+EllipticalArcTo  X = Width*0.4125; Y = Height*0.5; A = Width*0.3688; B = Height*0.555; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.4562; B = Height*0.445; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5875; Y = Height*0.5; A = Width*0.5437; B = Height*0.555; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.675; Y = Height*0.5; A = Width*0.6312; B = Height*0.445; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.325; Y = Height*0.7
+EllipticalArcTo  X = Width*0.4125; Y = Height*0.7; A = Width*0.3688; B = Height*0.755; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.7; A = Width*0.4562; B = Height*0.645; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5875; Y = Height*0.7; A = Width*0.5437; B = Height*0.755; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.675; Y = Height*0.7; A = Width*0.6312; B = Height*0.645; C = 0 deg; D = Width/Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Material=4)
+NoFill = TRUE
+MoveTo  X = Width*0.335; Y = Height*0.7
+LineTo  X = Width*0.415; Y = Height*0.7
+MoveTo  X = Width*0.375; Y = Height*0.62
+LineTo  X = Width*0.375; Y = Height*0.78
+MoveTo  X = Width*0.335; Y = Height*0.3
+LineTo  X = Width*0.415; Y = Height*0.3
+MoveTo  X = Width*0.46; Y = Height*0.7
+LineTo  X = Width*0.54; Y = Height*0.7
+MoveTo  X = Width*0.5; Y = Height*0.62
+LineTo  X = Width*0.5; Y = Height*0.78
+MoveTo  X = Width*0.46; Y = Height*0.3
+LineTo  X = Width*0.54; Y = Height*0.3
+MoveTo  X = Width*0.585; Y = Height*0.7
+LineTo  X = Width*0.665; Y = Height*0.7
+MoveTo  X = Width*0.625; Y = Height*0.62
+LineTo  X = Width*0.625; Y = Height*0.78
+MoveTo  X = Width*0.585; Y = Height*0.3
+LineTo  X = Width*0.665; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Material=5)
+NoFill = TRUE
+MoveTo  X = Width*0.6535; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.2929
+MoveTo  X = Width*0.4768; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.6464
+MoveTo  X = Width*0.3; Y = Height*0.1
+LineTo  X = Width*0.7; Y = Height*0.9
+MoveTo  X = Width*0.25; Y = Height*0.3536
+LineTo  X = Width*0.5232; Y = Height*0.9
+MoveTo  X = Width*0.25; Y = Height*0.7071
+LineTo  X = Width*0.3465; Y = Height*0.9
+MoveTo  X = Width*0.25; Y = Height*0.2929
+LineTo  X = Width*0.3465; Y = Height*0.1
+MoveTo  X = Width*0.25; Y = Height*0.6464
+LineTo  X = Width*0.5232; Y = Height*0.1
+MoveTo  X = Width*0.3; Y = Height*0.9
+LineTo  X = Width*0.7; Y = Height*0.1
+MoveTo  X = Width*0.4768; Y = Height*0.9
+LineTo  X = Width*0.75; Y = Height*0.3536
+MoveTo  X = Width*0.6535; Y = Height*0.9
+LineTo  X = Width*0.75; Y = Height*0.7071
+
+[Geometry]
+NoShow = NOT(User.Material=6)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.26
+LineTo  X = Width*0.7; Y = Height*0.26
+MoveTo  X = Width*0.3; Y = Height*0.42
+LineTo  X = Width*0.7; Y = Height*0.42
+MoveTo  X = Width*0.3; Y = Height*0.58
+LineTo  X = Width*0.7; Y = Height*0.58
+MoveTo  X = Width*0.3; Y = Height*0.74
+LineTo  X = Width*0.7; Y = Height*0.74
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Material=3)
+Ellipse  X = Width*0.35; Y = Height*0.3; A = Width*0.37; B = Height*0.3; C = Width*0.35; D = Height*0.34
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Material=3)
+Ellipse  X = Width*0.5; Y = Height*0.3; A = Width*0.52; B = Height*0.3; C = Width*0.5; D = Height*0.34
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Material=3)
+Ellipse  X = Width*0.65; Y = Height*0.3; A = Width*0.67; B = Height*0.3; C = Width*0.65; D = Height*0.34
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Material=3)
+Ellipse  X = Width*0.425; Y = Height*0.5; A = Width*0.445; B = Height*0.5; C = Width*0.425; D = Height*0.54
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Material=3)
+Ellipse  X = Width*0.575; Y = Height*0.5; A = Width*0.595; B = Height*0.5; C = Width*0.575; D = Height*0.54
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Material=3)
+Ellipse  X = Width*0.35; Y = Height*0.7; A = Width*0.37; B = Height*0.7; C = Width*0.35; D = Height*0.74
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Material=3)
+Ellipse  X = Width*0.5; Y = Height*0.7; A = Width*0.52; B = Height*0.7; C = Width*0.5; D = Height*0.74
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Material=3)
+Ellipse  X = Width*0.65; Y = Height*0.7; A = Width*0.67; B = Height*0.7; C = Width*0.65; D = Height*0.74

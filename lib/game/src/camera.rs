@@ -196,7 +196,9 @@ impl Follow {
         if notches.is_finite() {
             let mut d = self.distance;
             let k = if notches > 0.0 { 0.9 } else { 1.0 / 0.9 };
-            let mut n = notches.abs();
+            // (at most 1000 notches: 0.9^1000 is 2e-46, every distance limit lies within; a bind's scale of
+            // 1e300 ran this loop for ever: from 2^53 on, n -= 1 changes nothing)
+            let mut n = notches.abs().min(1000.0);
             while n >= 1.0 {
                 d *= k;
                 n -= 1.0;

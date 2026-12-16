@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Zone (SH-274, ISO 3864-1): der rote Ring des Verbotsschilds ohne Balken (Breite 10 % des Durchmessers), innen
+# offen; feste Farbe.
+master: Zone
+name.de: Zone
+name.en: Zone
+name.es: Zona
+name.it: Zona
+name.fr: Zone
+prompt.de: Roter Kreisrahmen in der Sicherheitsfarbe nach ISO 3864-1, innen frei für ein Piktogramm oder eine Zahl.
+prompt.en: Red circular frame in the safety colour after ISO 3864-1, free inside for a pictogram or a number.
+prompt.es: Marco circular rojo en el color de seguridad según ISO 3864-1, libre por dentro para un pictograma o un número.
+prompt.it: Cornice circolare rossa nel colore di sicurezza secondo ISO 3864-1, libera all'interno per un pittogramma o un numero.
+prompt.fr: Cadre circulaire rouge dans la couleur de sécurité selon ISO 3864-1, libre à l'intérieur pour un pictogramme ou un nombre.
+keywords.de: Zone, Kreisrahmen, Ring, Schild, Sicherheitszeichen, ISO 3864
+keywords.en: zone, circular frame, ring, sign, safety sign, ISO 3864
+keywords.es: zona, marco circular, anillo, señal, ISO 3864
+keywords.it: zona, cornice circolare, anello, segnale, ISO 3864
+keywords.fr: zone, cadre circulaire, anneau, panneau, ISO 3864
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+FillForegnd = #C1121C
+LinePattern = 0
+FillPattern = 1
+
+# Ring
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.4; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.4

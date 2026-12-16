@@ -1,0 +1,29 @@
+# Kategorie zu Untertyp: durchgezogen, ohne Enden.
+# Kopie von db_entity_relationship/category_to_child.master (gleicher NameU; Objektrelational ist Entitätsbeziehung
+# mit Typen, FEATURES SH-226): nur dieser Kommentar weicht ab.
+master: Category to child
+name.de: Kategorie zu Untertyp
+name.en: Category to child
+name.es: Categoría a subtipo
+name.it: Categoria a sottotipo
+name.fr: Catégorie vers sous-type
+prompt.de: Linie von der Kategorie zu einem Untertyp, ohne Spitze.
+prompt.en: Line from the category to a subtype, without an arrowhead.
+prompt.es: Línea de la categoría a un subtipo, sin punta.
+prompt.it: Linea dalla categoria a un sottotipo, senza punta.
+prompt.fr: Ligne de la catégorie vers un sous-type, sans pointe.
+keywords.de: Untertyp, Kategorie, Generalisierung, Linie, Datenbank
+keywords.en: subtype, category, generalization, line, database
+keywords.es: subtipo, categoría, generalización, línea, base de datos
+keywords.it: sottotipo, categoria, generalizzazione, linea, database
+keywords.fr: sous-type, catégorie, généralisation, ligne, base de données
+style: Connector
+include: ../uml_common/link.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "Database;DbCategoryLine"

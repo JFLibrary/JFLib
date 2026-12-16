@@ -1,0 +1,548 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Startereignis (BPMN 2.0, SH-015): ein Kreis, 12 mm, der Text darunter.  Ereignisart und Auslöser
+# sind Shape-Daten (Listen) und stehen im Kontextmenü (Ereignisart, Auslöser), so wird aus diesem Shape jedes
+# andere Ereignis: Start dünner Rand, Zwischenereignis doppelter Rand, Ende dicker Rand, nicht
+# unterbrechend gestrichelt; eintretende Auslöser als Umriss, auslösende gefüllt.  Gesperrt ist,
+# was BPMN für die Art nicht kennt.  Teile: Body (Kreis aus dem Design), Ink (Ringe und Marke in
+# der Linienfarbe von Body, in Designs ohne Shape-Linien in seiner Schriftfarbe).
+master: Start event
+name.de: Startereignis
+name.en: Start event
+name.es: Evento de inicio
+name.it: Evento di inizio
+name.fr: Événement de début
+prompt.de: Hier beginnt der Prozess. Art und Auslöser wählen Sie im Kontextmenü.
+prompt.en: The process starts here. Choose the type and trigger in the context menu.
+prompt.es: Aquí empieza el proceso. Elija el tipo y el desencadenante en el menú contextual.
+prompt.it: Qui inizia il processo. Scegli il tipo e l'innesco nel menu contestuale.
+prompt.fr: Le processus commence ici. Choisissez le type et le déclencheur dans le menu contextuel.
+keywords.de: Startereignis, Start, Beginn, Ereignis, Nachricht, Zeitgeber, BPMN
+keywords.en: start event, start, begin, event, message, timer, BPMN
+keywords.es: evento de inicio, inicio, comienzo, evento, mensaje, temporizador, BPMN
+keywords.it: evento di inizio, inizio, avvio, evento, messaggio, timer, BPMN
+keywords.fr: événement de début, début, départ, événement, message, minuterie, BPMN
+line_style: Connector
+
+[Shape]
+Width = 12 mm
+Width.us = 0.5 in
+Height = 12 mm
+Height.us = 0.5 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 10 mm
+TxtHeight.us = 0.4 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+SelectMode = 0
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "BPMN;Event;StartEvent"
+# Art 0 Start, 1 Start nicht unterbrechend, 2 eintretend, 3 auslösend, 4 nicht unterbrechend, 5 Ende
+Kind:    Value = MAX(0,LOOKUP(Prop.EventType,Prop.EventType.Format))
+Trig:    Value = MAX(0,LOOKUP(Prop.Trigger,Prop.Trigger.Format))
+NonInt:  Value = OR(User.Kind=1,User.Kind=4)
+Inter:   Value = AND(User.Kind>=2,User.Kind<=4)
+Throw:   Value = OR(User.Kind=3,User.Kind=5)
+# Body ohne Linie (Design Kontrast): Ink zeichnet dicke Ränder etwas weiter innen
+Bare:    Value = Sheet.2!LinePattern=0
+
+[Property]
+EventType:  Type = 1
+        Label.de = "Ereignisart"
+        Label.en = "Event type"
+        Label.es = "Tipo de evento"
+        Label.it = "Tipo di evento"
+        Label.fr = "Type d'événement"
+        Prompt.de = "Start-, Zwischen- oder Endereignis"
+        Prompt.en = "Start, intermediate or end event"
+        Prompt.es = "Evento de inicio, intermedio o de fin"
+        Prompt.it = "Evento di inizio, intermedio o di fine"
+        Prompt.fr = "Événement de début, intermédiaire ou de fin"
+        Format.de = "Start;Start, nicht unterbrechend;Zwischenereignis, eintretend;Zwischenereignis, auslösend;Zwischenereignis, nicht unterbrechend;Ende"
+        Format.en = "Start;Start, non-interrupting;Intermediate, catching;Intermediate, throwing;Intermediate, non-interrupting;End"
+        Format.es = "Inicio;Inicio, no interruptor;Intermedio, de captura;Intermedio, de lanzamiento;Intermedio, no interruptor;Fin"
+        Format.it = "Inizio;Inizio, non interrompente;Intermedio, di cattura;Intermedio, di lancio;Intermedio, non interrompente;Fine"
+        Format.fr = "Début;Début, non interruptif;Intermédiaire, réception;Intermédiaire, émission;Intermédiaire, non interruptif;Fin"
+        Value = INDEX(0,Prop.EventType.Format)
+Trigger:  Type = 1
+        Label.de = "Auslöser"
+        Label.en = "Trigger"
+        Label.es = "Desencadenante"
+        Label.it = "Innesco"
+        Label.fr = "Déclencheur"
+        Prompt.de = "Was das Ereignis auslöst oder was es auslöst"
+        Prompt.en = "What triggers the event or what it triggers"
+        Prompt.es = "Lo que desencadena el evento o lo que este desencadena"
+        Prompt.it = "Ciò che innesca l'evento o ciò che esso innesca"
+        Prompt.fr = "Ce qui déclenche l'événement ou ce qu'il déclenche"
+        Format.de = "Ohne;Nachricht;Zeitgeber;Eskalation;Bedingung;Link;Fehler;Abbruch;Kompensation;Signal;Mehrfach;Mehrfach parallel;Terminierung"
+        Format.en = "None;Message;Timer;Escalation;Conditional;Link;Error;Cancel;Compensation;Signal;Multiple;Parallel multiple;Terminate"
+        Format.es = "Ninguno;Mensaje;Temporizador;Escalamiento;Condicional;Enlace;Error;Cancelación;Compensación;Señal;Múltiple;Múltiple paralelo;Terminación"
+        Format.it = "Nessuno;Messaggio;Timer;Escalation;Condizionale;Collegamento;Errore;Annullamento;Compensazione;Segnale;Multiplo;Multiplo parallelo;Terminazione"
+        Format.fr = "Aucun;Message;Minuterie;Escalade;Conditionnel;Lien;Erreur;Annulation;Compensation;Signal;Multiple;Multiple parallèle;Terminaison"
+        Value = INDEX(0,Prop.Trigger.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Ereignisart"
+        Menu.en = "Event type"
+        Menu.es = "Tipo de evento"
+        Menu.it = "Tipo di evento"
+        Menu.fr = "Type d'événement"
+Type0:  Action = SETF(GETREF(Prop.EventType),"INDEX(0,Prop.EventType.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Start"
+        Menu.en = "Start"
+        Menu.es = "Inicio"
+        Menu.it = "Inizio"
+        Menu.fr = "Début"
+Type1:  Action = SETF(GETREF(Prop.EventType),"INDEX(1,Prop.EventType.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Start, nicht unterbrechend"
+        Menu.en = "Start, non-interrupting"
+        Menu.es = "Inicio, no interruptor"
+        Menu.it = "Inizio, non interrompente"
+        Menu.fr = "Début, non interruptif"
+Type2:  Action = SETF(GETREF(Prop.EventType),"INDEX(2,Prop.EventType.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Zwischenereignis, eintretend"
+        Menu.en = "Intermediate, catching"
+        Menu.es = "Intermedio, de captura"
+        Menu.it = "Intermedio, di cattura"
+        Menu.fr = "Intermédiaire, réception"
+Type3:  Action = SETF(GETREF(Prop.EventType),"INDEX(3,Prop.EventType.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Zwischenereignis, auslösend"
+        Menu.en = "Intermediate, throwing"
+        Menu.es = "Intermedio, de lanzamiento"
+        Menu.it = "Intermedio, di lancio"
+        Menu.fr = "Intermédiaire, émission"
+Type4:  Action = SETF(GETREF(Prop.EventType),"INDEX(4,Prop.EventType.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "Zwischenereignis, nicht unterbrechend"
+        Menu.en = "Intermediate, non-interrupting"
+        Menu.es = "Intermedio, no interruptor"
+        Menu.it = "Intermedio, non interrompente"
+        Menu.fr = "Intermédiaire, non interruptif"
+Type5:  Action = SETF(GETREF(Prop.EventType),"INDEX(5,Prop.EventType.Format)")
+        Checked = User.Kind=5; FlyoutChild = TRUE
+        Menu.de = "Ende"
+        Menu.en = "End"
+        Menu.es = "Fin"
+        Menu.it = "Fine"
+        Menu.fr = "Fin"
+Trig:  Action = 0
+        Menu.de = "Auslöser"
+        Menu.en = "Trigger"
+        Menu.es = "Desencadenante"
+        Menu.it = "Innesco"
+        Menu.fr = "Déclencheur"
+Trig0:  Action = SETF(GETREF(Prop.Trigger),"INDEX(0,Prop.Trigger.Format)")
+        Checked = User.Trig=0; FlyoutChild = TRUE
+        Disabled = OR(User.Kind=1,User.Kind=2,User.Kind=4)
+        Menu.de = "Ohne"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+Trig1:  Action = SETF(GETREF(Prop.Trigger),"INDEX(1,Prop.Trigger.Format)")
+        Checked = User.Trig=1; FlyoutChild = TRUE
+        Menu.de = "Nachricht"
+        Menu.en = "Message"
+        Menu.es = "Mensaje"
+        Menu.it = "Messaggio"
+        Menu.fr = "Message"
+Trig2:  Action = SETF(GETREF(Prop.Trigger),"INDEX(2,Prop.Trigger.Format)")
+        Checked = User.Trig=2; FlyoutChild = TRUE
+        Disabled = OR(User.Kind=3,User.Kind=5)
+        Menu.de = "Zeitgeber"
+        Menu.en = "Timer"
+        Menu.es = "Temporizador"
+        Menu.it = "Timer"
+        Menu.fr = "Minuterie"
+Trig3:  Action = SETF(GETREF(Prop.Trigger),"INDEX(3,Prop.Trigger.Format)")
+        Checked = User.Trig=3; FlyoutChild = TRUE
+        Menu.de = "Eskalation"
+        Menu.en = "Escalation"
+        Menu.es = "Escalamiento"
+        Menu.it = "Escalation"
+        Menu.fr = "Escalade"
+Trig4:  Action = SETF(GETREF(Prop.Trigger),"INDEX(4,Prop.Trigger.Format)")
+        Checked = User.Trig=4; FlyoutChild = TRUE
+        Disabled = OR(User.Kind=3,User.Kind=5)
+        Menu.de = "Bedingung"
+        Menu.en = "Conditional"
+        Menu.es = "Condicional"
+        Menu.it = "Condizionale"
+        Menu.fr = "Conditionnel"
+Trig5:  Action = SETF(GETREF(Prop.Trigger),"INDEX(5,Prop.Trigger.Format)")
+        Checked = User.Trig=5; FlyoutChild = TRUE
+        Disabled = OR(User.Kind=0,User.Kind=1,User.Kind=4,User.Kind=5)
+        Menu.de = "Link"
+        Menu.en = "Link"
+        Menu.es = "Enlace"
+        Menu.it = "Collegamento"
+        Menu.fr = "Lien"
+Trig6:  Action = SETF(GETREF(Prop.Trigger),"INDEX(6,Prop.Trigger.Format)")
+        Checked = User.Trig=6; FlyoutChild = TRUE
+        Disabled = OR(User.Kind=1,User.Kind=3,User.Kind=4)
+        Menu.de = "Fehler"
+        Menu.en = "Error"
+        Menu.es = "Error"
+        Menu.it = "Errore"
+        Menu.fr = "Erreur"
+Trig7:  Action = SETF(GETREF(Prop.Trigger),"INDEX(7,Prop.Trigger.Format)")
+        Checked = User.Trig=7; FlyoutChild = TRUE
+        Disabled = OR(User.Kind=0,User.Kind=1,User.Kind=3,User.Kind=4)
+        Menu.de = "Abbruch"
+        Menu.en = "Cancel"
+        Menu.es = "Cancelación"
+        Menu.it = "Annullamento"
+        Menu.fr = "Annulation"
+Trig8:  Action = SETF(GETREF(Prop.Trigger),"INDEX(8,Prop.Trigger.Format)")
+        Checked = User.Trig=8; FlyoutChild = TRUE
+        Disabled = OR(User.Kind=1,User.Kind=4)
+        Menu.de = "Kompensation"
+        Menu.en = "Compensation"
+        Menu.es = "Compensación"
+        Menu.it = "Compensazione"
+        Menu.fr = "Compensation"
+Trig9:  Action = SETF(GETREF(Prop.Trigger),"INDEX(9,Prop.Trigger.Format)")
+        Checked = User.Trig=9; FlyoutChild = TRUE
+        Menu.de = "Signal"
+        Menu.en = "Signal"
+        Menu.es = "Señal"
+        Menu.it = "Segnale"
+        Menu.fr = "Signal"
+Trig10:  Action = SETF(GETREF(Prop.Trigger),"INDEX(10,Prop.Trigger.Format)")
+        Checked = User.Trig=10; FlyoutChild = TRUE
+        Menu.de = "Mehrfach"
+        Menu.en = "Multiple"
+        Menu.es = "Múltiple"
+        Menu.it = "Multiplo"
+        Menu.fr = "Multiple"
+Trig11:  Action = SETF(GETREF(Prop.Trigger),"INDEX(11,Prop.Trigger.Format)")
+        Checked = User.Trig=11; FlyoutChild = TRUE
+        Disabled = OR(User.Kind=3,User.Kind=5)
+        Menu.de = "Mehrfach parallel"
+        Menu.en = "Parallel multiple"
+        Menu.es = "Múltiple paralelo"
+        Menu.it = "Multiplo parallelo"
+        Menu.fr = "Multiple parallèle"
+Trig12:  Action = SETF(GETREF(Prop.Trigger),"INDEX(12,Prop.Trigger.Format)")
+        Checked = User.Trig=12; FlyoutChild = TRUE
+        Disabled = OR(User.Kind=0,User.Kind=1,User.Kind=2,User.Kind=3,User.Kind=4)
+        Menu.de = "Terminierung"
+        Menu.en = "Terminate"
+        Menu.es = "Terminación"
+        Menu.it = "Terminazione"
+        Menu.fr = "Terminaison"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+# der Kreis (gestrichelt zeichnet Ink)
+[Geometry]
+NoLine = Sheet.1!User.NonInt
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# innerer Ring der Zwischenereignisse
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Inter,NOT(Sheet.1!User.NonInt)))
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.92; B = Height*0.5; C = Width*0.5; D = Height*0.92
+
+# gestrichelter Rand der nicht unterbrechenden Ereignisse
+[Geometry]
+NoShow = NOT(Sheet.1!User.NonInt)
+NoFill = TRUE
+MoveTo  X = Width*0.4559; Y = Height*0.998
+EllipticalArcTo  X = Width*0.3502; Y = Height*0.977; A = Width*0.4025; B = Height*0.9904; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.2686; Y = Height*0.9433
+EllipticalArcTo  X = Width*0.179; Y = Height*0.8834; A = Width*0.2222; B = Height*0.9157; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.1166; Y = Height*0.821
+EllipticalArcTo  X = Width*0.0567; Y = Height*0.7314; A = Width*0.0843; B = Height*0.7778; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.023; Y = Height*0.6498
+EllipticalArcTo  X = Width*0.002; Y = Height*0.5441; A = Width*0.0096; B = Height*0.5975; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.002; Y = Height*0.4559
+EllipticalArcTo  X = Width*0.023; Y = Height*0.3502; A = Width*0.0096; B = Height*0.4025; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.0567; Y = Height*0.2686
+EllipticalArcTo  X = Width*0.1166; Y = Height*0.179; A = Width*0.0843; B = Height*0.2222; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.179; Y = Height*0.1166
+EllipticalArcTo  X = Width*0.2686; Y = Height*0.0567; A = Width*0.2222; B = Height*0.0843; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.3502; Y = Height*0.023
+EllipticalArcTo  X = Width*0.4559; Y = Height*0.002; A = Width*0.4025; B = Height*0.0096; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.5441; Y = Height*0.002
+EllipticalArcTo  X = Width*0.6498; Y = Height*0.023; A = Width*0.5975; B = Height*0.0096; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.7314; Y = Height*0.0567
+EllipticalArcTo  X = Width*0.821; Y = Height*0.1166; A = Width*0.7778; B = Height*0.0843; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.8834; Y = Height*0.179
+EllipticalArcTo  X = Width*0.9433; Y = Height*0.2686; A = Width*0.9157; B = Height*0.2222; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.977; Y = Height*0.3502
+EllipticalArcTo  X = Width*0.998; Y = Height*0.4559; A = Width*0.9904; B = Height*0.4025; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.998; Y = Height*0.5441
+EllipticalArcTo  X = Width*0.977; Y = Height*0.6498; A = Width*0.9904; B = Height*0.5975; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.9433; Y = Height*0.7314
+EllipticalArcTo  X = Width*0.8834; Y = Height*0.821; A = Width*0.9157; B = Height*0.7778; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.821; Y = Height*0.8834
+EllipticalArcTo  X = Width*0.7314; Y = Height*0.9433; A = Width*0.7778; B = Height*0.9157; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.6498; Y = Height*0.977
+EllipticalArcTo  X = Width*0.5441; Y = Height*0.998; A = Width*0.5975; B = Height*0.9904; C = 0 deg; D = Width/Height
+
+# gestrichelter innerer Ring des nicht unterbrechenden Zwischenereignisses
+[Geometry]
+NoShow = Sheet.1!User.Kind<>4
+NoFill = TRUE
+MoveTo  X = Width*0.4577; Y = Height*0.9179
+EllipticalArcTo  X = Width*0.3568; Y = Height*0.8948; A = Width*0.4065; B = Height*0.9095; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.2806; Y = Height*0.8581
+EllipticalArcTo  X = Width*0.1997; Y = Height*0.7936; A = Width*0.2381; B = Height*0.8284; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.1469; Y = Height*0.7274
+EllipticalArcTo  X = Width*0.102; Y = Height*0.6343; A = Width*0.1216; B = Height*0.6822; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.0832; Y = Height*0.5517
+EllipticalArcTo  X = Width*0.0832; Y = Height*0.4483; A = Width*0.08; B = Height*0.5; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.102; Y = Height*0.3657
+EllipticalArcTo  X = Width*0.1469; Y = Height*0.2726; A = Width*0.1216; B = Height*0.3178; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.1997; Y = Height*0.2064
+EllipticalArcTo  X = Width*0.2806; Y = Height*0.1419; A = Width*0.2381; B = Height*0.1716; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.3568; Y = Height*0.1052
+EllipticalArcTo  X = Width*0.4577; Y = Height*0.0821; A = Width*0.4065; B = Height*0.0905; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.5423; Y = Height*0.0821
+EllipticalArcTo  X = Width*0.6432; Y = Height*0.1052; A = Width*0.5935; B = Height*0.0905; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.7194; Y = Height*0.1419
+EllipticalArcTo  X = Width*0.8003; Y = Height*0.2064; A = Width*0.7619; B = Height*0.1716; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.8531; Y = Height*0.2726
+EllipticalArcTo  X = Width*0.898; Y = Height*0.3657; A = Width*0.8784; B = Height*0.3178; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.9168; Y = Height*0.4483
+EllipticalArcTo  X = Width*0.9168; Y = Height*0.5517; A = Width*0.92; B = Height*0.5; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.898; Y = Height*0.6343
+EllipticalArcTo  X = Width*0.8531; Y = Height*0.7274; A = Width*0.8784; B = Height*0.6822; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.8003; Y = Height*0.7936
+EllipticalArcTo  X = Width*0.7194; Y = Height*0.8581; A = Width*0.7619; B = Height*0.8284; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.6432; Y = Height*0.8948
+EllipticalArcTo  X = Width*0.5423; Y = Height*0.9179; A = Width*0.5935; B = Height*0.9095; C = 0 deg; D = Width/Height
+
+# dicker Rand des Endereignisses: ein gefüllter Ring (ohne Linie von Body etwas nach innen)
+[Geometry]
+NoShow = Sheet.1!User.Kind<>5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*(0.5+IF(Sheet.1!User.Bare,0.44,0.5)); B = Height*0.5; C = Width*0.5; D = Height*(0.5+IF(Sheet.1!User.Bare,0.44,0.5))
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*(0.5+IF(Sheet.1!User.Bare,0.37,0.43)); B = Height*0.5; C = Width*0.5; D = Height*(0.5+IF(Sheet.1!User.Bare,0.37,0.43))
+
+# Nachricht, eintretend: Umschlag als Umriss
+[Geometry]
+NoShow = OR(Sheet.1!User.Trig<>1,Sheet.1!User.Throw)
+NoFill = TRUE
+MoveTo  X = Width*0.28; Y = Height*0.34
+LineTo  X = Width*0.72; Y = Height*0.34
+LineTo  X = Width*0.72; Y = Height*0.66
+LineTo  X = Width*0.28; Y = Height*0.66
+LineTo  X = Width*0.28; Y = Height*0.34
+MoveTo  X = Width*0.28; Y = Height*0.66
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.72; Y = Height*0.66
+
+# Nachricht, auslösend: gefüllter Umschlag, die Klappe mit einer Fuge abgesetzt
+[Geometry]
+NoShow = OR(Sheet.1!User.Trig<>1,NOT(Sheet.1!User.Throw))
+MoveTo  X = Width*0.28; Y = Height*0.66
+LineTo  X = Width*0.72; Y = Height*0.66
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.28; Y = Height*0.66
+
+[Geometry]
+NoShow = OR(Sheet.1!User.Trig<>1,NOT(Sheet.1!User.Throw))
+MoveTo  X = Width*0.28; Y = Height*0.34
+LineTo  X = Width*0.72; Y = Height*0.34
+LineTo  X = Width*0.72; Y = Height*0.57
+LineTo  X = Width*0.5; Y = Height*0.425
+LineTo  X = Width*0.28; Y = Height*0.57
+LineTo  X = Width*0.28; Y = Height*0.34
+
+# Zeitgeber: Uhr mit zwölf Strichen und zwei Zeigern
+[Geometry]
+NoShow = Sheet.1!User.Trig<>2
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.75; B = Height*0.5; C = Width*0.5; D = Height*0.75
+MoveTo  X = Width*0.5; Y = Height*0.695
+LineTo  X = Width*0.5; Y = Height*0.75
+MoveTo  X = Width*0.6075; Y = Height*0.6862
+LineTo  X = Width*0.625; Y = Height*0.7165
+MoveTo  X = Width*0.6862; Y = Height*0.6075
+LineTo  X = Width*0.7165; Y = Height*0.625
+MoveTo  X = Width*0.695; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height*0.5
+MoveTo  X = Width*0.6862; Y = Height*0.3925
+LineTo  X = Width*0.7165; Y = Height*0.375
+MoveTo  X = Width*0.6075; Y = Height*0.3138
+LineTo  X = Width*0.625; Y = Height*0.2835
+MoveTo  X = Width*0.5; Y = Height*0.305
+LineTo  X = Width*0.5; Y = Height*0.25
+MoveTo  X = Width*0.3925; Y = Height*0.3138
+LineTo  X = Width*0.375; Y = Height*0.2835
+MoveTo  X = Width*0.3138; Y = Height*0.3925
+LineTo  X = Width*0.2835; Y = Height*0.375
+MoveTo  X = Width*0.305; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.3138; Y = Height*0.6075
+LineTo  X = Width*0.2835; Y = Height*0.625
+MoveTo  X = Width*0.3925; Y = Height*0.6862
+LineTo  X = Width*0.375; Y = Height*0.7165
+MoveTo  X = Width*0.5; Y = Height*0.68
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.63; Y = Height*0.56
+
+# Eskalation: Pfeilspitze nach oben
+[Geometry]
+NoShow = Sheet.1!User.Trig<>3
+NoFill = NOT(Sheet.1!User.Throw)
+MoveTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.68; Y = Height*0.27
+LineTo  X = Width*0.5; Y = Height*0.45
+LineTo  X = Width*0.32; Y = Height*0.27
+LineTo  X = Width*0.5; Y = Height*0.75
+
+# Bedingung: Blatt mit vier Zeilen
+[Geometry]
+NoShow = Sheet.1!User.Trig<>4
+NoFill = TRUE
+MoveTo  X = Width*0.33; Y = Height*0.27
+LineTo  X = Width*0.67; Y = Height*0.27
+LineTo  X = Width*0.67; Y = Height*0.73
+LineTo  X = Width*0.33; Y = Height*0.73
+LineTo  X = Width*0.33; Y = Height*0.27
+MoveTo  X = Width*0.38; Y = Height*0.64
+LineTo  X = Width*0.62; Y = Height*0.64
+MoveTo  X = Width*0.38; Y = Height*0.55
+LineTo  X = Width*0.62; Y = Height*0.55
+MoveTo  X = Width*0.38; Y = Height*0.45
+LineTo  X = Width*0.62; Y = Height*0.45
+MoveTo  X = Width*0.38; Y = Height*0.36
+LineTo  X = Width*0.62; Y = Height*0.36
+
+# Link: Pfeil nach rechts
+[Geometry]
+NoShow = Sheet.1!User.Trig<>5
+NoFill = NOT(Sheet.1!User.Throw)
+MoveTo  X = Width*0.27; Y = Height*0.43
+LineTo  X = Width*0.52; Y = Height*0.43
+LineTo  X = Width*0.52; Y = Height*0.32
+LineTo  X = Width*0.74; Y = Height*0.5
+LineTo  X = Width*0.52; Y = Height*0.68
+LineTo  X = Width*0.52; Y = Height*0.57
+LineTo  X = Width*0.27; Y = Height*0.57
+LineTo  X = Width*0.27; Y = Height*0.43
+
+# Fehler: Blitz
+[Geometry]
+NoShow = Sheet.1!User.Trig<>6
+NoFill = NOT(Sheet.1!User.Throw)
+MoveTo  X = Width*0.29; Y = Height*0.29
+LineTo  X = Width*0.42; Y = Height*0.67
+LineTo  X = Width*0.55; Y = Height*0.47
+LineTo  X = Width*0.71; Y = Height*0.73
+LineTo  X = Width*0.58; Y = Height*0.33
+LineTo  X = Width*0.45; Y = Height*0.53
+LineTo  X = Width*0.29; Y = Height*0.29
+
+# Abbruch: breites X
+[Geometry]
+NoShow = Sheet.1!User.Trig<>7
+NoFill = NOT(Sheet.1!User.Throw)
+MoveTo  X = Width*0.7157; Y = Height*0.6379
+LineTo  X = Width*0.6379; Y = Height*0.7157
+LineTo  X = Width*0.5; Y = Height*0.5778
+LineTo  X = Width*0.3621; Y = Height*0.7157
+LineTo  X = Width*0.2843; Y = Height*0.6379
+LineTo  X = Width*0.4222; Y = Height*0.5
+LineTo  X = Width*0.2843; Y = Height*0.3621
+LineTo  X = Width*0.3621; Y = Height*0.2843
+LineTo  X = Width*0.5; Y = Height*0.4222
+LineTo  X = Width*0.6379; Y = Height*0.2843
+LineTo  X = Width*0.7157; Y = Height*0.3621
+LineTo  X = Width*0.5778; Y = Height*0.5
+LineTo  X = Width*0.7157; Y = Height*0.6379
+
+# Kompensation: zwei Dreiecke nach links
+[Geometry]
+NoShow = Sheet.1!User.Trig<>8
+NoFill = NOT(Sheet.1!User.Throw)
+MoveTo  X = Width*0.25; Y = Height*0.5
+LineTo  X = Width*0.49; Y = Height*0.65
+LineTo  X = Width*0.49; Y = Height*0.35
+LineTo  X = Width*0.25; Y = Height*0.5
+
+[Geometry]
+NoShow = Sheet.1!User.Trig<>8
+NoFill = NOT(Sheet.1!User.Throw)
+MoveTo  X = Width*0.49; Y = Height*0.5
+LineTo  X = Width*0.73; Y = Height*0.65
+LineTo  X = Width*0.73; Y = Height*0.35
+LineTo  X = Width*0.49; Y = Height*0.5
+
+# Signal: Dreieck
+[Geometry]
+NoShow = Sheet.1!User.Trig<>9
+NoFill = NOT(Sheet.1!User.Throw)
+MoveTo  X = Width*0.5; Y = Height*0.76
+LineTo  X = Width*0.735; Y = Height*0.34
+LineTo  X = Width*0.265; Y = Height*0.34
+LineTo  X = Width*0.5; Y = Height*0.76
+
+# Mehrfach: Fünfeck
+[Geometry]
+NoShow = Sheet.1!User.Trig<>10
+NoFill = NOT(Sheet.1!User.Throw)
+MoveTo  X = Width*0.5; Y = Height*0.73
+LineTo  X = Width*0.2622; Y = Height*0.5573
+LineTo  X = Width*0.3531; Y = Height*0.2777
+LineTo  X = Width*0.6469; Y = Height*0.2777
+LineTo  X = Width*0.7378; Y = Height*0.5573
+LineTo  X = Width*0.5; Y = Height*0.73
+
+# Mehrfach parallel: Kreuz als Umriss
+[Geometry]
+NoShow = Sheet.1!User.Trig<>11
+NoFill = TRUE
+MoveTo  X = Width*0.76; Y = Height*0.425
+LineTo  X = Width*0.76; Y = Height*0.575
+LineTo  X = Width*0.575; Y = Height*0.575
+LineTo  X = Width*0.575; Y = Height*0.76
+LineTo  X = Width*0.425; Y = Height*0.76
+LineTo  X = Width*0.425; Y = Height*0.575
+LineTo  X = Width*0.24; Y = Height*0.575
+LineTo  X = Width*0.24; Y = Height*0.425
+LineTo  X = Width*0.425; Y = Height*0.425
+LineTo  X = Width*0.425; Y = Height*0.24
+LineTo  X = Width*0.575; Y = Height*0.24
+LineTo  X = Width*0.575; Y = Height*0.425
+LineTo  X = Width*0.76; Y = Height*0.425
+
+# Terminierung: gefüllter Kreis
+[Geometry]
+NoShow = Sheet.1!User.Trig<>12
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.77; B = Height*0.5; C = Width*0.5; D = Height*0.77

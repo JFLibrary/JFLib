@@ -27,6 +27,10 @@
 //                  past row 1048576 after a million empty rows, WriteOptions::bytes and ::cells
 //   csv_write      control: 200000 records written as German CSV in Windows-1252 and read back
 //                  typed; refused quickly: a character Windows-1252 lacks, max_bytes
+//   xlsx_fuzz      (U25, sheet_fuzz.rs) fixed-seed mutation fuzzing of the XLSX reader: the parts
+//                  of workbooks changed as text and packed again; no panic, every call in time
+//   csv_fuzz       (U25) the same for the CSV reader: texts of every encoding mutated in bytes,
+//                  typed, written again and read back
 //
 // --only NAME runs the groups whose names start with NAME.  (build_rs.py test codectest runs it
 // through tests/sheet.uis; --script is ignored)
@@ -40,6 +44,9 @@ use archive::{Entry, Method};
 use sheet_io::csv::{self, CsvLimits, Options};
 use sheet_io::xlsx::{self, BookOut, Error, Limits, SheetOut, WriteError, WriteOptions, Workbook};
 use sheet_io::{Table, Value};
+
+#[path = "sheet_fuzz.rs"]
+mod fuzz;
 
 /// a refusal must come within this many microseconds
 const QUICK_US: u64 = 1_000_000;
@@ -378,7 +385,7 @@ fn csv_write(t: &mut H) {
 /// run every group -> exit code
 pub fn run(only: Option<&str>) -> i32 {
     let mut t = H { ok: 0, failed: 0, only: only.map(String::from) };
-    let groups: [(&str, fn(&mut H)); 11] = [
+    let groups: [(&str, fn(&mut H)); 13] = [
         ("xlsx_zip", xlsx_zip),
         ("xlsx_sparse", xlsx_sparse),
         ("xlsx_limits", xlsx_limits),
@@ -390,6 +397,8 @@ pub fn run(only: Option<&str>) -> i32 {
         ("csv_large", csv_large),
         ("xlsx_write", xlsx_write),
         ("csv_write", csv_write),
+        ("xlsx_fuzz", fuzz::xlsx),
+        ("csv_fuzz", fuzz::csv),
     ];
     for (name, f) in groups {
         if t.on(name) {

@@ -1,0 +1,117 @@
+# Unterautomatenzustand (UML 2.5): ein Zustand mit gerundeten Ecken, der auf einen anderen
+# Zustandsautomaten verweist; der Text ist „Name : Automat“, unten rechts das Symbol der
+# Zusammensetzung (zwei kleine gerundete Kästchen mit einer Verbindungslinie).  Eine Gruppe (Teile,
+# JD26): die Gruppe zeichnet den Kasten und trägt den Text, das Teil „Icon“ das Symbol (Linien auf
+# der Fläche: Verbinder-Liste, in Kontrast weiß wie die Kopflinie der Klasse).  DisplayMode 1: die
+# Gruppe zeichnet hinter ihren Teilen, sonst verdeckte ihre Fläche das Symbol.
+master: Submachine state
+name.de: Unterautomatenzustand
+name.en: Submachine state
+name.es: Estado de submáquina
+name.it: Stato di sottomacchina
+name.fr: État de sous-machine
+prompt.de: Zustand, der einen anderen Zustandsautomaten ausführt. Der Text ist Name : Automat.
+prompt.en: State that runs another state machine. The text is name : machine.
+prompt.es: Estado que ejecuta otra máquina de estados. El texto es nombre : máquina.
+prompt.it: Stato che esegue un'altra macchina a stati. Il testo è nome : macchina.
+prompt.fr: État qui exécute une autre machine à états. Le texte est nom : machine.
+keywords.de: Unterautomat, Unterautomatenzustand, Zustand, Verweis, Zustandsautomat, UML
+keywords.en: submachine, submachine state, state, reference, state machine, UML
+keywords.es: submáquina, estado de submáquina, estado, referencia, máquina de estados, UML
+keywords.it: sottomacchina, stato di sottomacchina, stato, riferimento, macchina a stati, UML
+keywords.fr: sous-machine, état de sous-machine, état, référence, machine à états, UML
+text.de: Name : Automat
+text.en: Name : Machine
+text.es: Nombre : Máquina
+text.it: Nome : Macchina
+text.fr: Nom : Machine
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.75 in
+ObjType = 1
+DisplayMode = 1
+
+[User]
+msvShapeCategories:  Value = "UML;State"
+R:                   Value = MIN(5 mm,Width*0.3,Height*0.3)
+                     Value.us = MIN(0.2 in,Width*0.3,Height*0.3)
+IconW:               Value = 10 mm
+                     Value.us = 0.4 in
+IconH:               Value = 2.5 mm
+                     Value.us = 0.1 in
+IconRight:           Value = 3 mm
+                     Value.us = 0.12 in
+IconBottom:          Value = 2.5 mm
+                     Value.us = 0.1 in
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo   X = Width; Y = User.R; A = User.R*0.29289322
+LineTo  X = Width; Y = Height-User.R
+ArcTo   X = Width-User.R; Y = Height; A = User.R*0.29289322
+LineTo  X = User.R; Y = Height
+ArcTo   X = 0; Y = Height-User.R; A = User.R*0.29289322
+LineTo  X = 0; Y = User.R
+ArcTo   X = Geometry1.X1; Y = Geometry1.Y1; A = User.R*0.29289322
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+
+[Part Icon]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(Sheet.1!User.IconW)
+Height = GUARD(Sheet.1!User.IconH)
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.IconRight-Sheet.1!User.IconW*0.5)
+PinY = GUARD(Sheet.1!User.IconBottom+Sheet.1!User.IconH*0.5)
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+# das linke Kästchen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Height*0.3; Y = 0
+LineTo  X = Width*0.35-Height*0.3; Y = 0
+ArcTo   X = Width*0.35; Y = Height*0.3; A = Height*0.3*0.29289322
+LineTo  X = Width*0.35; Y = Height*0.7
+ArcTo   X = Width*0.35-Height*0.3; Y = Height; A = Height*0.3*0.29289322
+LineTo  X = Height*0.3; Y = Height
+ArcTo   X = 0; Y = Height*0.7; A = Height*0.3*0.29289322
+LineTo  X = 0; Y = Height*0.3
+ArcTo   X = Geometry1.X1; Y = Geometry1.Y1; A = Height*0.3*0.29289322
+
+# das rechte Kästchen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.65+Height*0.3; Y = 0
+LineTo  X = Width-Height*0.3; Y = 0
+ArcTo   X = Width; Y = Height*0.3; A = Height*0.3*0.29289322
+LineTo  X = Width; Y = Height*0.7
+ArcTo   X = Width-Height*0.3; Y = Height; A = Height*0.3*0.29289322
+LineTo  X = Width*0.65+Height*0.3; Y = Height
+ArcTo   X = Width*0.65; Y = Height*0.7; A = Height*0.3*0.29289322
+LineTo  X = Width*0.65; Y = Height*0.3
+ArcTo   X = Geometry2.X1; Y = Geometry2.Y1; A = Height*0.3*0.29289322
+
+# die Verbindungslinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.5
+LineTo  X = Width*0.65; Y = Height*0.5

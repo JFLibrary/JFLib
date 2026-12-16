@@ -1,0 +1,94 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Radioaktiv (SH-274, ISO 3864-1): Warnschild mit dem Flügelrad (gemeinfrei, eigene Zeichnung): Scheibe mit
+# Radius R, drei Flügel von 1,5 R bis 5 R zu je 60° (einer nach unten), mittig im Inkreis des gelben Felds;
+# feste Farben.
+master: Radioactive
+name.de: Radioaktiv
+name.en: Radioactive
+name.es: Radiactivo
+name.it: Radioattivo
+name.fr: Radioactif
+prompt.de: Warnzeichen nach ISO 3864-1 mit dem Strahlenwarnzeichen (Flügelrad): gelbes Dreieck mit schwarzem Rand.
+prompt.en: Warning sign after ISO 3864-1 with the radiation trefoil: yellow triangle with a black border.
+prompt.es: Señal de advertencia según ISO 3864-1 con el trébol de radiación: triángulo amarillo con borde negro.
+prompt.it: Segnale di avvertimento secondo ISO 3864-1 con il trifoglio delle radiazioni: triangolo giallo con bordo nero.
+prompt.fr: Panneau d'avertissement selon ISO 3864-1 avec le trèfle de radioactivité : triangle jaune à bord noir.
+keywords.de: Radioaktiv, Strahlung, Radioaktivität, Strahlenwarnzeichen, Warnung, Gefahr
+keywords.en: radioactive, radiation, trefoil, warning, danger
+keywords.es: radiactivo, radiación, trébol, advertencia, peligro
+keywords.it: radioattivo, radiazioni, trifoglio, avvertimento, pericolo
+keywords.fr: radioactif, rayonnement, trèfle, avertissement, danger
+
+[Shape]
+Width = 22 mm
+Width.us = 0.88 in
+Height = 19.5 mm
+Height.us = 0.78 in
+FillForegnd = #1E1E1E
+LinePattern = 0
+FillPattern = 1
+SelectMode = 0
+DisplayMode = 1
+
+# schwarzer Rand (Loch innen)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.12; Y = Height*0.065
+LineTo  X = Width*0.88; Y = Height*0.065
+LineTo  X = Width*0.5; Y = Height*0.84
+LineTo  X = Width*0.12; Y = Height*0.065
+
+[Part Field]
+
+[Shape]
+FillForegnd = #F9A800
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.065
+LineTo  X = Width*0.88; Y = Height*0.065
+LineTo  X = Width*0.5; Y = Height*0.84
+LineTo  X = Width*0.12; Y = Height*0.065
+
+[Part Mark]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+# Scheibe
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.318; A = Width*0.5+Width*0.04; B = Height*0.318; C = Width*0.5; D = Height*0.318+Width*0.04
+
+# Flügel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-Width*0.03; Y = Height*0.318-Width*0.05196
+LineTo  X = Width*0.5-Width*0.1; Y = Height*0.318-Width*0.17321
+EllipticalArcTo  X = Width*0.5+Width*0.1; Y = Height*0.318-Width*0.17321; A = Width*0.5-Width*0; B = Height*0.318-Width*0.2; C = 0 deg; D = 1
+LineTo  X = Width*0.5+Width*0.03; Y = Height*0.318-Width*0.05196
+EllipticalArcTo  X = Width*0.5-Width*0.03; Y = Height*0.318-Width*0.05196; A = Width*0.5-Width*0; B = Height*0.318-Width*0.06; C = 0 deg; D = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5+Width*0.06; Y = Height*0.318+Width*0
+LineTo  X = Width*0.5+Width*0.2; Y = Height*0.318+Width*0
+EllipticalArcTo  X = Width*0.5+Width*0.1; Y = Height*0.318+Width*0.17321; A = Width*0.5+Width*0.17321; B = Height*0.318+Width*0.1; C = 0 deg; D = 1
+LineTo  X = Width*0.5+Width*0.03; Y = Height*0.318+Width*0.05196
+EllipticalArcTo  X = Width*0.5+Width*0.06; Y = Height*0.318+Width*0; A = Width*0.5+Width*0.05196; B = Height*0.318+Width*0.03; C = 0 deg; D = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-Width*0.03; Y = Height*0.318+Width*0.05196
+LineTo  X = Width*0.5-Width*0.1; Y = Height*0.318+Width*0.17321
+EllipticalArcTo  X = Width*0.5-Width*0.2; Y = Height*0.318+Width*0; A = Width*0.5-Width*0.17321; B = Height*0.318+Width*0.1; C = 0 deg; D = 1
+LineTo  X = Width*0.5-Width*0.06; Y = Height*0.318+Width*0
+EllipticalArcTo  X = Width*0.5-Width*0.03; Y = Height*0.318+Width*0.05196; A = Width*0.5-Width*0.05196; B = Height*0.318+Width*0.03; C = 0 deg; D = 1

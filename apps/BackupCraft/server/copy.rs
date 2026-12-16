@@ -70,6 +70,7 @@ fn wanted(ctx: &Ctx, job: &Job) -> Vec<RestorePoint> {
 }
 
 pub fn start_copy(ctx: &Arc<Ctx>, job: &Job, actor: &str) -> Result<String, String> {
+    let admission = ctx.ops.reserve()?;
     if ctx.ops.busy(&job.id, "job.run") {
         return Err(String::from("Der Job läuft bereits"));
     }
@@ -82,7 +83,7 @@ pub fn start_copy(ctx: &Arc<Ctx>, job: &Job, actor: &str) -> Result<String, Stri
     let job = job.clone();
     let sid = session.id.clone();
     let title = format!("{}: Kopie", job.name);
-    let op = Ops::start(ctx, "job.run", &title, actor, &job.id.clone(), &sid, Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "job.run", &title, actor, &job.id.clone(), &sid, Box::new(move |o| {
         let ctx = o.ctx().clone();
         engine::session_log(&ctx, &session, LogLevel::Info, &format!("Kopie gestartet: {}", job.name));
         let res = copy(o, &ctx, &job, &r, &mut session);

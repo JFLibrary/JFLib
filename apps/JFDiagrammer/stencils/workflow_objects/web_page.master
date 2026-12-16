@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Webseite (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (web_page.svg)
+master: Web page
+name.de: Webseite
+name.en: Web page
+name.es: Página web
+name.it: Pagina web
+name.fr: Page web
+prompt.de: Eine Seite im Internet, im Browserfenster geöffnet.
+prompt.en: A page on the web, open in a browser window.
+prompt.es: Una página de internet abierta en una ventana del navegador.
+prompt.it: Una pagina internet aperta in una finestra del browser.
+prompt.fr: Une page internet ouverte dans une fenêtre de navigateur.
+keywords.de: Webseite, Internet, Browser, Website, Online
+keywords.en: web page, website, browser, internet, online
+keywords.es: página web, sitio web, navegador, internet
+keywords.it: pagina web, sito web, browser, internet
+keywords.fr: page web, site web, navigateur, internet, en ligne
+text.de: Webseite
+text.en: Web page
+text.es: Página web
+text.it: Pagina web
+text.fr: Page web
+line_style: Connector
+svg: web_page.svg
+include: ../workflow_common/icon.inc

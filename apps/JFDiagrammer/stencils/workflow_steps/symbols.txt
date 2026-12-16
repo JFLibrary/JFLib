@@ -1,0 +1,116 @@
+# Arbeitsfluss-Schritte (SH-025): die Symbole der Schablone, in der Reihenfolge der Seitenleiste.
+# Format (make_workflow.py): je Symbol ein Block
+#   [datei] NameU            datei.svg im selben Ordner, NameU englisch und eindeutig
+#   name: de | en | es | it | fr
+#   prompt: de | en | es | it | fr        ein Satz: was es ist
+#   keywords: de | en | es | it | fr      je Sprache 4-8 Stichworte, durch Komma getrennt
+
+[task] Task
+name: Aufgabe | Task | Tarea | Attività | Tâche
+prompt: Eine Aufgabe, die zu erledigen ist. | A task that has to be done. | Una tarea que hay que hacer. | Un'attività da svolgere. | Une tâche à accomplir.
+keywords: Aufgabe, Checkliste, erledigen, To-do, abhaken | task, checklist, to-do, done, tick | tarea, lista de control, pendiente, hacer, marcar | attività, compito, lista di controllo, da fare, spuntare | tâche, liste de contrôle, à faire, cocher
+
+[problem] Problem
+name: Problem | Problem | Problema | Problema | Problème
+prompt: Ein Problem tritt auf und muss gelöst werden. | A problem comes up and needs to be solved. | Surge un problema que hay que resolver. | Si presenta un problema da risolvere. | Un problème survient et doit être résolu.
+keywords: Problem, Fehler, Störung, Warnung, Ausrufezeichen, Klemmbrett | problem, issue, error, warning, exclamation mark, clipboard | problema, incidencia, error, aviso, signo de exclamación | problema, errore, guasto, avviso, punto esclamativo | problème, incident, erreur, alerte, point d'exclamation
+
+[submit] Submit
+name: Einreichen | Submit | Enviar | Inoltrare | Soumettre
+prompt: Etwas wird eingereicht oder abgeschickt. | Something is submitted or sent off. | Se entrega o se envía algo. | Qualcosa viene inoltrato o inviato. | Quelque chose est soumis ou envoyé.
+keywords: einreichen, absenden, abgeben, Eingang, Ablage | submit, send, hand in, inbox, tray | enviar, entregar, presentar, bandeja de entrada | inoltrare, inviare, consegnare, posta in arrivo, vaschetta | soumettre, envoyer, remettre, déposer, corbeille
+
+[request] Request
+name: Anfrage | Request | Solicitud | Richiesta | Demande
+prompt: Jemand fragt an oder bittet um etwas. | Someone asks a question or requests something. | Alguien hace una consulta o pide algo. | Qualcuno fa una domanda o chiede qualcosa. | Quelqu'un pose une question ou demande quelque chose.
+keywords: Anfrage, Anforderung, Frage, bitten, Sprechblase | request, inquiry, question, ask, speech bubble | solicitud, consulta, pregunta, pedir, bocadillo | richiesta, domanda, chiedere, fumetto | demande, requête, question, demander, bulle
+
+[approve] Approve
+name: Genehmigen | Approve | Aprobar | Approvare | Approuver
+prompt: Etwas wird geprüft und genehmigt. | Something is checked and approved. | Algo se revisa y se aprueba. | Qualcosa viene verificato e approvato. | Quelque chose est vérifié et approuvé.
+keywords: genehmigen, freigeben, zustimmen, Haken, Dokument | approve, release, accept, check mark, document | aprobar, autorizar, aceptar, marca, documento | approvare, autorizzare, accettare, spunta, documento | approuver, valider, accepter, coche, document
+
+[reject] Reject
+name: Ablehnen | Reject | Rechazar | Respingere | Refuser
+prompt: Etwas wird geprüft und abgelehnt. | Something is checked and rejected. | Algo se revisa y se rechaza. | Qualcosa viene verificato e respinto. | Quelque chose est vérifié et refusé.
+keywords: ablehnen, zurückweisen, verweigern, Kreuz, Dokument | reject, decline, deny, cross, document | rechazar, denegar, cruz, documento | respingere, rifiutare, negare, croce, documento | refuser, rejeter, décliner, croix, document
+
+[agreement] Agreement
+name: Vereinbarung | Agreement | Acuerdo | Accordo | Accord
+prompt: Zwei Seiten einigen sich. | Two parties come to an agreement. | Dos partes llegan a un acuerdo. | Due parti raggiungono un accordo. | Deux parties concluent un accord.
+keywords: Vereinbarung, Einigung, Vertrag, Abmachung, Handschlag | agreement, deal, contract, settlement, handshake | acuerdo, trato, contrato, pacto, apretón de manos | accordo, intesa, contratto, patto, stretta di mano | accord, entente, contrat, conclure, poignée de main
+
+[analyze] Analyze
+name: Analysieren | Analyze | Analizar | Analizzare | Analyser
+prompt: Daten oder ein Dokument werden genau untersucht. | Data or a document is examined closely. | Se examinan a fondo unos datos o un documento. | Dati o documenti vengono esaminati a fondo. | Des données ou un document sont examinés de près.
+keywords: analysieren, Analyse, auswerten, untersuchen, Lupe, Diagramm | analyze, analysis, evaluate, examine, magnifier, chart | analizar, análisis, evaluar, examinar, lupa, gráfico | analizzare, analisi, valutare, esaminare, lente d'ingrandimento, grafico | analyser, analyse, évaluer, examiner, loupe, graphique
+
+[assign] Assign
+name: Zuweisen | Assign | Asignar | Assegnare | Attribuer
+prompt: Eine Aufgabe wird einer Person zugewiesen. | A task is assigned to a person. | Se asigna una tarea a una persona. | Un'attività viene assegnata a una persona. | Une tâche est attribuée à une personne.
+keywords: zuweisen, zuteilen, delegieren, beauftragen, Person, Pfeil | assign, allocate, delegate, person, arrow | asignar, encargar, delegar, persona, flecha | assegnare, affidare, delegare, persona, freccia | attribuer, affecter, confier, déléguer, personne, flèche
+
+[write] Write
+name: Verfassen | Write | Redactar | Redigere | Rédiger
+prompt: Jemand schreibt einen Text oder ein Dokument. | Someone writes a text or a document. | Alguien redacta un texto o un documento. | Qualcuno scrive un testo o un documento. | Quelqu'un rédige un texte ou un document.
+keywords: verfassen, schreiben, Autor, entwerfen, Stift | write, author, draft, compose, pencil | redactar, escribir, autor, borrador, lápiz | redigere, scrivere, autore, bozza, matita | rédiger, écrire, auteur, brouillon, crayon
+
+[brainstorm] Brainstorm
+name: Brainstorming | Brainstorm | Lluvia de ideas | Brainstorming | Remue-méninges
+prompt: Gemeinsam werden Ideen gesammelt. | People come up with ideas together. | Se aportan ideas en grupo. | Si raccolgono idee in gruppo. | On cherche des idées ensemble.
+keywords: Brainstorming, Ideen, Kreativität, Einfall, Glühbirne, Kopf | brainstorm, ideas, creativity, idea, light bulb, head | lluvia de ideas, ideas, creatividad, bombilla, cabeza | brainstorming, idee, creatività, lampadina, testa | remue-méninges, idées, créativité, ampoule, tête
+
+[end] End
+name: Ende | End | Fin | Fine | Fin
+prompt: Hier endet der Ablauf. | The workflow ends here. | Aquí termina el flujo de trabajo. | Qui termina il flusso di lavoro. | Le flux de travail se termine ici.
+keywords: Ende, Schluss, Stopp, fertig | end, finish, stop, done | fin, final, parar, terminado | fine, termine, stop, finito | fin, terminer, arrêt, terminé
+
+[interview] Interview
+name: Interview | Interview | Entrevista | Colloquio | Entretien
+prompt: Eine Person befragt eine andere. | One person questions another. | Una persona entrevista a otra. | Una persona ne intervista un'altra. | Une personne en interroge une autre.
+keywords: Interview, Gespräch, Befragung, fragen, Sprechblasen | interview, conversation, questions, talk, speech bubbles | entrevista, conversación, preguntas, hablar, bocadillos | colloquio, intervista, conversazione, domande, fumetti | entretien, interview, conversation, questions, bulles
+
+[meeting] Meeting
+name: Besprechung | Meeting | Reunión | Riunione | Réunion
+prompt: Mehrere Personen besprechen sich. | Several people meet and talk. | Varias personas se reúnen. | Più persone si riuniscono. | Plusieurs personnes se réunissent.
+keywords: Besprechung, Sitzung, Treffen, Termin, Tisch | meeting, session, appointment, table | reunión, sesión, cita, mesa | riunione, incontro, appuntamento, tavolo | réunion, séance, rendez-vous, table
+
+[phone_call] Phone call
+name: Telefonanruf | Phone call | Llamada telefónica | Telefonata | Appel téléphonique
+prompt: Jemand ruft an oder wird angerufen. | Someone calls or is called. | Alguien llama o recibe una llamada. | Qualcuno chiama o viene chiamato. | Quelqu'un appelle ou est appelé.
+keywords: Telefon, Anruf, anrufen, Telefonat | phone, call, telephone, ring | teléfono, llamada, llamar | telefono, chiamata, telefonare | téléphone, appel, appeler
+
+[present] Present
+name: Präsentieren | Present | Presentar | Presentare | Présenter
+prompt: Jemand stellt anderen etwas vor. | Someone presents something to others. | Alguien presenta algo a otras personas. | Qualcuno presenta qualcosa ad altri. | Quelqu'un présente quelque chose à d'autres personnes.
+keywords: präsentieren, Präsentation, Vortrag, vorstellen, Tafel, Diagramm | present, presentation, talk, board, chart | presentar, presentación, exposición, pizarra, gráfico | presentare, presentazione, relazione, lavagna, grafico | présenter, présentation, exposé, tableau, graphique
+
+[process] Process
+name: Prozess | Process | Proceso | Processo | Processus
+prompt: Ein Arbeitsschritt läuft ab, oft automatisch. | A step is carried out, often automatically. | Se ejecuta un paso, a menudo de forma automática. | Viene eseguita una fase, spesso in automatico. | Une étape est exécutée, souvent automatiquement.
+keywords: Prozess, Verarbeitung, Ablauf, automatisch, Zahnräder | process, processing, procedure, automatic, gears | proceso, procesamiento, procedimiento, automático, engranajes | processo, elaborazione, procedura, automatico, ingranaggi | processus, traitement, procédure, automatique, engrenages
+
+[research] Research
+name: Recherche | Research | Investigación | Ricerca | Recherche
+prompt: Informationen werden gesucht und gesammelt. | Information is looked up and gathered. | Se busca y se reúne información. | Si cercano e raccolgono informazioni. | On cherche et rassemble des informations.
+keywords: Recherche, recherchieren, nachschlagen, Forschung, Buch, Lupe | research, look up, study, book, magnifier | investigación, investigar, consultar, estudio, libro, lupa | ricerca, cercare, consultare, studio, libro, lente d'ingrandimento | recherche, rechercher, consulter, étude, livre, loupe
+
+[review] Review
+name: Prüfen | Review | Revisar | Controllare | Vérifier
+prompt: Ein Dokument wird gelesen und geprüft. | A document is read and reviewed. | Se lee y se revisa un documento. | Un documento viene letto e controllato. | Un document est relu et vérifié.
+keywords: prüfen, überprüfen, durchsehen, kontrollieren, Brille, Dokument | review, check, inspect, proofread, glasses, document | revisar, comprobar, verificar, gafas, documento | controllare, rivedere, verificare, occhiali, documento | vérifier, relire, contrôler, lunettes, document
+
+[start] Start
+name: Anfang | Start | Inicio | Inizio | Début
+prompt: Hier beginnt der Ablauf. | The workflow starts here. | Aquí comienza el flujo de trabajo. | Qui inizia il flusso di lavoro. | Le flux de travail commence ici.
+keywords: Anfang, Start, Beginn, los | start, begin, go | inicio, comienzo, empezar | inizio, avvio, partenza | début, départ, commencer
+
+[transaction] Transaction
+name: Transaktion | Transaction | Transacción | Transazione | Transaction
+prompt: Zwei Parteien tauschen etwas aus, etwa Ware gegen Geld. | Two parties exchange something, such as goods for money. | Dos partes intercambian algo, por ejemplo mercancía por dinero. | Due parti si scambiano qualcosa, per esempio merce contro denaro. | Deux parties échangent quelque chose, par exemple des marchandises contre de l'argent.
+keywords: Transaktion, Austausch, Tausch, Zahlung, Geschäft, Pfeile | transaction, exchange, trade, payment, deal, arrows | transacción, intercambio, pago, operación, flechas | transazione, scambio, pagamento, operazione, frecce | transaction, échange, paiement, opération, flèches
+
+[virtual_meeting] Virtual meeting
+name: Virtuelle Besprechung | Virtual meeting | Reunión virtual | Riunione virtuale | Réunion virtuelle
+prompt: Mehrere Personen treffen sich per Video. | Several people meet by video. | Varias personas se reúnen por videollamada. | Più persone si riuniscono in videoconferenza. | Plusieurs personnes se réunissent en visioconférence.
+keywords: virtuelle Besprechung, Videokonferenz, Onlinemeeting, Video, Bildschirm | virtual meeting, video conference, online meeting, video call, screen | reunión virtual, videoconferencia, reunión en línea, videollamada, pantalla | riunione virtuale, videoconferenza, riunione online, videochiamata, schermo | réunion virtuelle, visioconférence, réunion en ligne, appel vidéo, écran

@@ -1,0 +1,53 @@
+#!args --no-system-fonts --spell-dir apps/JFDiagrammer/tests/spell
+# JFDiagrammer, JD20 (TX-07, LG-09, UI-14): spell checking while a shape's text is edited -- a
+# misspelled word gets a red wavy line once the caret has left it (RT_SPELL, the editing language
+# German), the menu key offers the suggestions; AutoCorrect while typing (the list, the first
+# letter of a sentence, two initial capitals, the days; Ctrl+Z takes a correction back); with
+# Rechtschreibung während der Eingabe überprüfen off there are no marks.  The test dictionaries of
+# tests/spell (--spell-dir); the status bar names the words the editor marks (test aid)
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+key f2
+type "Das Haus ist gut. Der Fehlr ist hier"
+expect text:"Markiert: Fehlr" exists
+shot build/JFDiagrammer-spell-editor.png
+# the menu key with the caret in the word: its suggestions
+key ctrl+left
+key ctrl+left
+key ctrl+left
+key apps
+expect menuitem:"Fehler" exists
+click menuitem:"Fehler"
+expect text:"Markiert: -" exists
+click 1000,680
+expect listitem:"Das Haus ist gut. Der Fehler ist hier" exists
+# AutoCorrect: "dsa" from the list and the sentence's first letter, two capitals, a day
+cmd 4404
+drag 760,330 900,420
+cmd 4400
+click 830,375
+type "dsa ZWei montag."
+click 1000,680
+expect listitem:"Das Zwei Montag." exists
+# Ctrl+Z right after a correction takes it back
+click 830,375
+key f2
+key end
+type " nciht "
+expect text:"Markiert: -" exists
+key ctrl+z
+expect text:"Markiert: nciht" exists
+click 1000,680
+expect listitem:"Das Zwei Montag. nciht" exists
+# the option off: no marks
+click tab:"Datei"
+click button:"Optionen"
+click button:"Dokumentprüfung"
+expect switch:"Rechtschreibung während der Eingabe überprüfen" checked
+click switch:"Rechtschreibung während der Eingabe überprüfen"
+key esc
+click 830,375
+key f2
+expect text:"Markiert: -" exists
+click 1000,680

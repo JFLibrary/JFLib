@@ -1,0 +1,80 @@
+# Interaktionsoperand: eine Zeile des alternativen Fragments (alternative_fragment), 25 mm hoch, die
+# Breite gibt die Liste vor (JFD_ListStretch).  Der Text ist die Bedingung oben links.  Die
+# gestrichelte Trennlinie (LinePattern 2, die Bedeutung) liegt an der Unterkante: so trennt sie jeden
+# Operanden vom nächsten, und die des letzten fällt auf die Unterkante des Rahmens; oben läge die
+# des ersten quer unter dem Fünfeck.  Keine sichtbare Fläche (die Lebenslinien bleiben sichtbar):
+# die Fläche ist ganz durchsichtig (FillForegndTrans 100 % wie uml_common/row.inc), damit ein Klick
+# sie trifft.  Linien und Fläche in einem Shape (Stilregeln, JD26): die Linie aus der
+# Verbinder-Liste in Variantenfarbe 1 wie der Rahmen des Fragments, auch in Designs ohne
+# Shape-Linien (Kontrast) sichtbar.  ObjType 4 wie das Fragment: Verbinder laufen durch.
+master: Interaction operand
+name.de: Interaktionsoperand
+name.en: Interaction operand
+name.es: Operando de interacción
+name.it: Operando di interazione
+name.fr: Opérande d'interaction
+prompt.de: Ein Operand eines alternativen Fragments mit seiner Bedingung. Ziehen Sie ihn in ein alternatives Fragment.
+prompt.en: One operand of an alternative fragment with its condition. Drag it into an alternative fragment.
+prompt.es: Un operando de un fragmento alternativo con su condición. Arrástrelo a un fragmento alternativo.
+prompt.it: Un operando di un frammento alternativo con la sua condizione. Trascinalo in un frammento alternativo.
+prompt.fr: Un opérande d'un fragment alternatif avec sa condition. Faites-le glisser dans un fragment alternatif.
+keywords.de: Operand, Interaktionsoperand, Bedingung, Wächter, alt, Trennlinie, UML
+keywords.en: operand, interaction operand, condition, guard, alt, separator, UML
+keywords.es: operando, operando de interacción, condición, guarda, alt, separador, UML
+keywords.it: operando, operando di interazione, condizione, guardia, alt, separatore, UML
+keywords.fr: opérande, opérande d'interaction, condition, garde, alt, séparateur, UML
+text.de: [Bedingung]
+text.en: [condition]
+text.es: [condición]
+text.it: [condizione]
+text.fr: [condition]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 100 mm
+Width.us = 4 in
+Height = 25 mm
+Height.us = 1 in
+ObjType = 4
+FillForegndTrans = 100%
+FillBkgndTrans = 100%
+LinePattern = 2
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 2 mm
+LeftMargin.us = 0.08 in
+RightMargin = 2 mm
+RightMargin.us = 0.08 in
+TopMargin = 1 mm
+TopMargin.us = 0.04 in
+BottomMargin = 1 mm
+BottomMargin.us = 0.04 in
+VerticalAlign = 0
+
+[User]
+msvShapeCategories:  Value = "Interaction operand"
+
+# die Fläche (nur für den Klick)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+# die Trennlinie an der Unterkante
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 0

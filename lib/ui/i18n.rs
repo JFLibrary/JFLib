@@ -441,6 +441,18 @@ static LIB_TEXTS: &[[&str; 9]] = &[
         "הוספה למילון",
     ],
     ["Ignorieren", "Ignore", "Ignorer", "Ignorar", "Ignora", "Negeren", "Ignoruj", "تجاهل", "התעלמות"],
+    // (JD20) a word written twice (spell::Opts::repeated)
+    [
+        "Wiederholtes Wort löschen",
+        "Delete repeated word",
+        "Supprimer le mot répété",
+        "Eliminar palabra repetida",
+        "Elimina parola ripetuta",
+        "Herhaald woord verwijderen",
+        "Usuń powtórzony wyraz",
+        "حذف الكلمة المكررة",
+        "מחיקת מילה כפולה",
+    ],
     // permission questions and the permissions page (perm.rs)
     ["Zugriff erlauben?", "Allow access?", "Autoriser l’accès\u{A0}?", "¿Permitir el acceso?", "Consentire l’accesso?", "Toegang toestaan?", "Zezwolić na dostęp?", "السماح بالوصول؟", "לאפשר גישה?"],
     ["Dateien lesen", "Read files", "Lire des fichiers", "Leer archivos", "Leggere file", "Bestanden lezen", "Odczytywać pliki", "قراءة الملفات", "קריאת קבצים"],
@@ -475,6 +487,7 @@ static LIB_TEXTS: &[[&str; 9]] = &[
     ["Den Standort abfragen", "Get your location", "Connaître votre position", "Consultar su ubicación", "Rilevare la posizione", "Uw locatie opvragen", "Odczytać lokalizację", "معرفة موقعك", "קבלת המיקום שלך"],
     ["Die Bewegungssensoren lesen", "Read the motion sensors", "Lire les capteurs de mouvement", "Leer los sensores de movimiento", "Leggere i sensori di movimento", "De bewegingssensoren lezen", "Odczytać czujniki ruchu", "قراءة مستشعرات الحركة", "קריאת חיישני התנועה"],
     ["Gamepads lesen", "Read game controllers", "Lire les manettes de jeu", "Leer los mandos de juego", "Leggere i controller di gioco", "Gamecontrollers lezen", "Odczytać kontrolery gier", "قراءة وحدات تحكم الألعاب", "קריאת בקרי משחק"],
+    ["Geräte und Dienste im lokalen Netz finden oder anbieten", "Find or offer devices and services on the local network", "Trouver ou proposer des appareils et des services sur le réseau local", "Encontrar u ofrecer dispositivos y servicios en la red local", "Trovare od offrire dispositivi e servizi sulla rete locale", "Apparaten en diensten op het lokale netwerk vinden of aanbieden", "Znajdować lub udostępniać urządzenia i usługi w sieci lokalnej", "العثور على الأجهزة والخدمات في الشبكة المحلية أو عرضها", "למצוא או להציע מכשירים ושירותים ברשת המקומית"],
     [
         "Eine Netzwerkverbindung aufbauen",
         "Connect to the network",
@@ -926,6 +939,16 @@ static LIB_TEXTS: &[[&str; 9]] = &[
     ["Verbindungspunkt", "Connection point", "Point de connexion", "Punto de conexión", "Punto di connessione", "Verbindingspunt", "Punkt połączenia", "نقطة اتصال", "נקודת חיבור"],
     // (JD7) the rulers (ui.ruler)
     ["Lineal", "Ruler", "Règle", "Regla", "Righello", "Liniaal", "Linijka", "مسطرة", "סרגל"],
+    // (JD22) the corner of the rulers (ui.ruler_corner), the mini toolbar (ui.minibar_begin)
+    ["Linealecke", "Ruler corner", "Coin des règles", "Esquina de las reglas", "Angolo dei righelli", "Liniaalhoek", "Narożnik linijek", "زاوية المساطر", "פינת הסרגלים"],
+    ["Minisymbolleiste", "Mini toolbar", "Mini barre d'outils", "Minibarra de herramientas", "Barra di formattazione rapida", "Mini-werkbalk", "Minipasek narzędzi", "شريط الأدوات المصغر", "סרגל כלים מוקטן"],
+    // (JD22) the text ruler (ui.tab_ruler) and its kinds of tab stops
+    ["Textlineal", "Text ruler", "Règle du texte", "Regla de texto", "Righello del testo", "Tekstliniaal", "Linijka tekstu", "مسطرة النص", "סרגל טקסט"],
+    ["Tabstopp links", "Left tab", "Tabulation gauche", "Tabulación izquierda", "Tabulazione sinistra", "Linkertab", "Tabulator lewy", "علامة جدولة لليسار", "טאב שמאלי"],
+    ["Tabstopp zentriert", "Center tab", "Tabulation centrée", "Tabulación centrada", "Tabulazione centrata", "Gecentreerde tab", "Tabulator wyśrodkowany", "علامة جدولة في الوسط", "טאב מרכזי"],
+    ["Tabstopp rechts", "Right tab", "Tabulation droite", "Tabulación derecha", "Tabulazione destra", "Rechtertab", "Tabulator prawy", "علامة جدولة لليمين", "טאב ימני"],
+    ["Tabstopp dezimal", "Decimal tab", "Tabulation décimale", "Tabulación decimal", "Tabulazione decimale", "Decimale tab", "Tabulator dziesiętny", "علامة جدولة عشرية", "טאב עשרוני"],
+    ["Tabstopp Komma", "Comma tab", "Tabulation virgule", "Tabulación de coma", "Tabulazione virgola", "Kommatab", "Tabulator przecinkowy", "علامة جدولة بالفاصلة", "טאב פסיק"],
 ];
 
 /// a library text in the current language: the UI language when the library has it

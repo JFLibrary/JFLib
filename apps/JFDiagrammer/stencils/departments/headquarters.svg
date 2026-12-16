@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Headquarters: a tall office tower with a flag between two lower wings</title>
+  <g class="shade" fill="#DCDFE3">
+    <rect x="6" y="24" width="15" height="20"/><rect x="43" y="24" width="15" height="20"/>
+  </g>
+  <g class="screen" fill="#CAD4DF" stroke-width="1">
+    <rect x="9.5" y="28" width="8" height="4"/><rect x="9.5" y="35" width="8" height="4"/>
+    <rect x="46.5" y="28" width="8" height="4"/><rect x="46.5" y="35" width="8" height="4"/>
+  </g>
+  <path class="ink" d="M32 14V3"/>
+  <path class="tint" d="M32 3H44L41 6.5L44 10H32Z" fill="#4F7396"/>
+  <rect class="body" x="21" y="14" width="22" height="30" fill="#F7F8FA"/>
+  <g class="screen" fill="#CAD4DF" stroke-width="1">
+    <rect x="24.5" y="18" width="6" height="4"/><rect x="33.5" y="18" width="6" height="4"/>
+    <rect x="24.5" y="25" width="6" height="4"/><rect x="33.5" y="25" width="6" height="4"/>
+    <rect x="24.5" y="32" width="6" height="4"/><rect x="33.5" y="32" width="6" height="4"/>
+  </g>
+  <rect class="tint" x="28" y="38" width="8" height="6" fill="#4F7396" stroke-width="1"/>
+  <path class="ink" d="M3 44H61"/>
+</svg>

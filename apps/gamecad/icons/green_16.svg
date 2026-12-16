@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Grün, 16 px</title>
+  <circle class="hi tint" fill="#C2D2E5" stroke="#1F5FA8" cx="8" cy="6.5" r="4.5"/>
+  <path class="ink" stroke="#1D2228" d="M8.5 11V15M6 14.5H11"/>
+</svg>

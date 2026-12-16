@@ -17,9 +17,11 @@ type "oval"
 expect button:"Ellipse" exists
 key esc
 # an English keyword without its accent, Spanish "rectángulo" without the accent (JD26: the
-# marketing diagrams have a Rechteck of their own, so the rounded one names the hit)
+# marketing diagrams have a Rechteck of their own, so the rounded one names the hit; JD30 and
+# JD31: the electrical symbols, plans, annotations and the electrical installation bring more
+# rectangles, so "redondeado" too, and every word must match)
 focus #24577
-type "rectangulo"
+type "rectangulo redondeado"
 expect button:"Abgerundetes Rechteck" exists
 key esc
 # nothing found

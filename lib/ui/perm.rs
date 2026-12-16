@@ -175,6 +175,7 @@ fn what(kind: &str) -> &'static str {
         "audio.output" => tr("Klänge abspielen"),
         "net.connect" => tr("Eine Netzwerkverbindung aufbauen"),
         "net.listen" => tr("Netzwerkverbindungen annehmen"),
+        "net.mdns" => tr("Geräte und Dienste im lokalen Netz finden oder anbieten"),
         "agent" => tr("Eine Aktion für den Agenten ausführen"),
         "location" => tr("Den Standort abfragen"),
         "sensors" => tr("Die Bewegungssensoren lesen"),

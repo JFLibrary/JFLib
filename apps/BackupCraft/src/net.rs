@@ -482,6 +482,10 @@ impl Net {
     /// forget the session (logout)
     pub fn reset_session(&mut self) {
         self.token.clear();
+        // late answers have no request any more (next keeps counting: a new session never
+        // takes an old answer's id)
+        self.pending.clear();
+        self.events.clear();
         self.data = Data::default();
         self.polls.clear();
         self.follow.clear();

@@ -10,6 +10,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- (game 2 lettering) `outline::Outline::polygons(tolerance)`: the glyph contours as polygons in font units (f64), quadratic and cubic curves flattened by Wang's bound to a tolerance, only + - * / (the same numbers on every target); `POLY_MAX_STEPS`
+
+### Fixed
+
+- A line with right-to-left text laid out without shaping (bidi.rs): the pen added advances and kerning wrapping and the caret arithmetic subtracted the run's ends in i32, so a font whose kerning sends the pen past the end of i32 overflowed (a panic where overflow checks are on, as in a debug build). The pen now saturates as in shaped runs, the carets are computed in i64. Found by fuzzing (U25). The pixel widths and positions rounded from that saturated pen (`width`, `width_n`, `draw`, `draw_n`, `caret_x`, `selection_spans`) added 255 or 128 in i32 and overflowed in turn once the pen saturated at i32::MAX; they round in i64 now (review). The carets inside a shaped cluster (shape_line) subtracted its ends in i32 as well and are computed in i64 too; `ascent`, `descent` and `line_h` added 255 or 128 to a units_fx of 2^31 - 128 (a small unitsPerEm at a large size) and round in i64 (review)
+
+## [0.2.2] - 2026-12-02
+
+### Added
+
 - cff::Cff::outline_seac (the outline and the accent of an endchar with the arguments of seac, for a caller with the glyph names) and Cff::matrix (the FontMatrix in the outline's units); ttf::TtFont::cff (the CFF outlines of an OpenType font)
 - Android's fonts.xml: `FontConf::system()` reads `/system/etc/fonts.xml` (also through `jfgui_FONTCONF`, recognised by its `<familyset>`): a named family prefers the families of its fonts (sans-serif -> Roboto), an `<alias>` accepts its target, a fallback family of a language (ja, ko, zh-Hans, zh-Hant) comes first in sans-serif (its `fallbackFor="serif"` fonts in serif), und-Zsye are the emoji; `sys_families()` lists the default family and every fallback family in the file's order, `sys_family(db, file, index)` the family of one of its fonts. `fallback.rs` tries those families in that order (Android: after the language's fonts, before the built-in list); `FontDb::face_by_file` and `fontdb::file_family` find a face by its file name and read a file's family name; built-in Android rules and fallback families stand in where the file is missing
 
@@ -54,7 +64,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 First release on crates.io.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/JFLibrary/JFLib/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JFLibrary/JFLib/releases/tag/v0.1.0

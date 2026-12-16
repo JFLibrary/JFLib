@@ -1,0 +1,77 @@
+# Selbstnachricht: eine Nachricht des Objekts an sich selbst, durchgezogen, gefülltes Dreieck (4) am
+# Ende.  Ein 1D-Shape mit aufrechtem Kasten (README: 1D-Shapes): vom Anfang 10 mm nach rechts,
+# hinunter auf die Höhe des Endes und zurück zum Ende; liegt das Ende rechts vom Anfang (auf einer
+# Aktivierung), beginnt die Schleife rechts vom Ende.  Die Enden kleben an den Punkten der Lebenslinie
+# und der Aktivierungen, der Text steht rechts neben der Schleife.  style Connector mit
+# QuickStyleType 3, die Spitze ist die Bedeutung.
+master: Self Message
+name.de: Selbstnachricht
+name.en: Self message
+name.es: Mensaje a sí mismo
+name.it: Messaggio a sé stesso
+name.fr: Message réflexif
+prompt.de: Nachricht eines Objekts an sich selbst. Kleben Sie Anfang und Ende an dieselbe Lebenslinie.
+prompt.en: Message from an object to itself. Glue the start and the end to the same lifeline.
+prompt.es: Mensaje de un objeto a sí mismo. Pegue el inicio y el final a la misma línea de vida.
+prompt.it: Messaggio di un oggetto a sé stesso. Incolla l'inizio e la fine alla stessa linea di vita.
+prompt.fr: Message d'un objet à lui-même. Collez le début et la fin à la même ligne de vie.
+keywords.de: Selbstnachricht, Selbstaufruf, Nachricht, Schleife, Rekursion, Sequenz, UML
+keywords.en: self message, self call, message, loop, recursion, sequence, UML
+keywords.es: mensaje a sí mismo, autollamada, mensaje, bucle, recursión, secuencia, UML
+keywords.it: messaggio a sé stesso, autochiamata, messaggio, anello, ricorsione, sequenza, UML
+keywords.fr: message réflexif, auto-appel, message, boucle, récursion, séquence, UML
+text.de: berechnen()
+text.en: compute()
+text.es: calcular()
+text.it: calcola()
+text.fr: calculer()
+style: Connector
+
+[Shape]
+BeginX = 10 mm
+BeginY = 15 mm
+EndX = 10 mm
+EndY = 5 mm
+BeginX.us = 0.4 in
+BeginY.us = 0.6 in
+EndX.us = 0.4 in
+EndY.us = 0.2 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 4
+LinePattern = 1
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = User.X+1 mm+TxtWidth*0.5
+TxtPinX.us = User.X+0.04 in+TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+
+[User]
+msvShapeCategories:  Value = "UML;Message"
+Loop:                Value = 10 mm
+                     Value.us = 0.4 in
+X:                   Value = MAX(0 mm,Width)+User.Loop
+                     Value.us = MAX(0 in,Width)+User.Loop
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = User.X; Y = 0
+LineTo  X = User.X; Y = Height
+LineTo  X = Width; Y = Height
+
+[Paragraph]
+Row  HorzAlign = 0

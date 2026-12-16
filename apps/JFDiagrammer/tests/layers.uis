@@ -2,7 +2,7 @@
 # JFDiagrammer, JD8 rest: Start › Bearbeiten › Ebenen (RS-30, LY-01..04) -- Ebeneneigenschaften
 # makes layers, Ebene zuweisen puts the selection on them; a hidden layer's shapes go from the
 # canvas, a locked layer's cannot be selected, an active layer takes new shapes, a layer's colour
-# overrides its shapes', a deleted layer takes the shapes that are on no other layer (asked
+# overrides its shapes' (lines and text in it, the fill white, as in Visio), a deleted layer takes the shapes that are on no other layer (asked
 # first); every change is one undo step; saved and opened again the layers are there
 cmd 4404
 drag 450,250 550,300
@@ -74,14 +74,16 @@ click button:"OK"
 expect listitem:"Sheet.7" missing
 expect listitem:"Sheet.6" missing
 key ctrl+z
-# "Netz" coloured red: its rectangles are drawn red
+# "Netz" coloured red: its rectangles get red lines and a white fill (550, 275 is on the right line)
+expect pixel 500 275 #D8E7F8
 cmd 4469
 click radio:"Netz"
 click button:"Netz: Farbe"
 click button:"OK"
 click 1000,700
-expect pixel 500 275 #FF0000
-expect pixel 650 275 #FF0000
+expect pixel 500 275 #FFFFFF
+expect pixel 650 275 #FFFFFF
+expect pixel 550 275 #FF0404
 shot build/JFDiagrammer-layers.png
 # saved and opened again: the layers with their values
 key ctrl+s
@@ -94,7 +96,8 @@ click button:"Leere Zeichnung"
 click button:"Erstellen"
 cmd 4098
 click button:"jd8-layers.vsdx"
-expect pixel 500 275 #FF0000
+expect pixel 500 275 #FFFFFF
+expect pixel 550 275 #FF0404
 cmd 4469
 expect radio:"Netz" exists
 expect button:"Netz: Farbe" checked
@@ -118,7 +121,8 @@ expect radio:"Notizen" exists
 click button:"Abbrechen"
 key ctrl+z
 expect listitem:"Sheet.4" exists
-expect pixel 500 275 #FF0000
+expect pixel 500 275 #FFFFFF
+expect pixel 550 275 #FF0404
 # "Notizen" does not print: the print preview leaves its rectangles out, the canvas keeps them
 cmd 4469
 click button:"Notizen: Drucken"
@@ -126,6 +130,7 @@ click button:"OK"
 expect listitem:"Sheet.6" exists
 key ctrl+p
 expect text:"Blatt 1 von 1" exists
-expect pixel 610 233 #FF0000
+expect pixel 610 233 #FFFFFF
+expect pixel 589 233 #FF3838
 expect pixel 610 318 #FFFFFF
 shot build/JFDiagrammer-layers-print.png

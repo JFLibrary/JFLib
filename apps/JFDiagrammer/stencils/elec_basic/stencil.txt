@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Grundlegende Elemente (SH-061, JD30): Grundbauteile für Stromlaufpläne nach IEC 60617 in der
+# DIN-EN-Fassung (F14), neu gezeichnet; dazu Leitung und Verbindungsstelle.  Geschrieben von
+# make_electrical.py aus elec_common/sym_basic*.py.
+stencil: Basic Electrical Elements
+file: elec_basic
+name.de: Grundlegende Elemente (Elektro)
+name.en: Basic Elements (Electrical)
+name.es: Elementos básicos (eléctricos)
+name.it: Elementi di base (elettrici)
+name.fr: Éléments de base (électriques)
+category: engineering
+masters: resistor, capacitor, inductor, ac_source, dc_source, ideal_source, ground, accumulator, lamp, fuse, antenna, equipotentiality, chassis, crystal, circuit_breaker, generic_component, battery, multicell_battery, multicell_battery_tap, alternating_pulse, pulse, step_function, sawtooth, current_controlled_current_source, voltage_controlled_current_source, current_controlled_voltage_source, voltage_controlled_voltage_source, oscillator, attenuator, delay_element, half_inductor, ferrite_core, magnetic_core, permanent_magnet, glow_lamp, fluorescent_lamp, indicating_instrument, bell, buzzer, loudspeaker, microphone, condenser_microphone, pickup_head, transducer, transducer_2, thermal_element, thermocouple, thermopile, surge_arrester, spark_gap, explosive_squib, sensing_link_squib, squib_igniter, spark_plug, loop_antenna, material, wire, junction
+quick: 6

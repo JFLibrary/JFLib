@@ -2,7 +2,8 @@
 # JFDiagrammer, JD8 rest: the vertical text box (TX-05, RE-10) -- Einfügen › Textfeld ›
 # Vertikales Textfeld: a click makes an upright text box (TextDirection 1) ready for text, the
 # text runs downwards and the box's width follows it; editing it again uses a box across the
-# shape; a dragged box keeps its height; undo takes it back
+# shape; a dragged box keeps its height; undo takes it back.  Text Only has no margins, as in Visio:
+# the width is the lines' (10 pt: 4,2 mm each)
 cmd 4620
 click 700,450
 expect #23552 exists
@@ -11,18 +12,19 @@ cmd 4400
 click 1000,680
 expect listitem:"Senkrecht" exists
 click listitem:"Senkrecht"
-expect "Breite: 7 mm  Höhe: 25 mm  Winkel: 0°" exists
+expect "Breite: 4 mm  Höhe: 25 mm  Winkel: 0°" exists
 click 1000,680
-# edited again: the editor lies across the shape
+# edited again: the editor lies across the shape; (JD22 view) its 10 pt text shows at 6,7 pt at 67 %,
+# so text zoom edits it at 10 pt in a box 1,5 times as large (Optionen › Erweitert, 8 Punkt)
 click listitem:"Senkrecht"
 key f2
-expect #23552 rect 641 431 120 36
+expect #23552 rect 612 421 180 54
 key end
 type "er Text in zwei Zeilen"
 click 1000,680
 expect listitem:"Senkrechter Text in zwei Zeilen" exists
 click listitem:"Senkrechter Text in zwei Zeilen"
-expect "Breite: 16 mm  Höhe: 25 mm  Winkel: 0°" exists
+expect "Breite: 13 mm  Höhe: 25 mm  Winkel: 0°" exists
 click 1000,680
 shot build/JFDiagrammer-text-vertical.png
 # a dragged box: its height stays, its width follows the text
@@ -32,7 +34,7 @@ type "Gezogen"
 cmd 4400
 click 1000,680
 click listitem:"Gezogen"
-expect "Breite: 7 mm  Höhe: 80 mm  Winkel: 0°" exists
+expect "Breite: 4 mm  Höhe: 80 mm  Winkel: 0°" exists
 # undo: the text box, the second text, the first box (with its text)
 click 1000,680
 key ctrl+z

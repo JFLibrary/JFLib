@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Sofa (SH-171): Rückenlehne, zwei Armlehnen, drei Sitzkissen; Lehne 24 % wie das Sofa-Eckstück.
+master: Sofa
+name.de: Sofa
+name.en: Sofa
+name.es: Sofá
+name.it: Divano
+name.fr: Canapé
+prompt.de: Dreisitzer-Sofa für Lounge und Empfang in Draufsicht, maßstäblich (190 x 85 cm); passt zum Sofa-Eckstück.
+prompt.en: Three-seat sofa for lounges and receptions in top view, to scale (190 x 85 cm); fits the sofa corner.
+prompt.es: Sofá de tres plazas para zonas de espera y recepción en planta, a escala (190 x 85 cm); encaja con el esquinero.
+prompt.it: Divano a tre posti per lounge e reception in pianta, in scala (190 x 85 cm); si abbina all'angolo del divano.
+prompt.fr: Canapé trois places pour salons et accueil vu de dessus, à l'échelle (190 x 85 cm) ; s'accorde avec l'angle de canapé.
+keywords.de: Sofa, Couch, Lounge, Empfang, Büro, Möbel
+keywords.en: sofa, couch, lounge, reception, office, furniture
+keywords.es: sofá, recepción, sala de espera, oficina, mueble
+keywords.it: divano, lounge, reception, ufficio, mobile
+keywords.fr: canapé, salon, accueil, bureau, mobilier
+scale: 1:50
+
+[Shape]
+Width = 1900 mm
+Width.us = 74.80315 in
+Height = 850 mm
+Height.us = 33.46457 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Rückenlehne
+[Geometry]
+MoveTo  X = 0; Y = Height*0.76+User.J*0.5
+LineTo  X = Width; Y = Height*0.76+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.76+User.J*0.5
+
+# Armlehnen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.07895-User.J*0.5; Y = 0
+LineTo  X = Width*0.07895-User.J*0.5; Y = Height*0.76-User.J*0.5
+LineTo  X = 0; Y = Height*0.76-User.J*0.5
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.92105+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.76-User.J*0.5
+LineTo  X = Width*0.92105+User.J*0.5; Y = Height*0.76-User.J*0.5
+LineTo  X = Width*0.92105+User.J*0.5; Y = 0
+
+# Sitzkissen
+[Geometry]
+MoveTo  X = Width*0.07895+User.J*0.5; Y = 0
+LineTo  X = Width*0.35965-User.J*0.5; Y = 0
+LineTo  X = Width*0.35965-User.J*0.5; Y = Height*0.76-User.J*0.5
+LineTo  X = Width*0.07895+User.J*0.5; Y = Height*0.76-User.J*0.5
+LineTo  X = Width*0.07895+User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.35965+User.J*0.5; Y = 0
+LineTo  X = Width*0.64035-User.J*0.5; Y = 0
+LineTo  X = Width*0.64035-User.J*0.5; Y = Height*0.76-User.J*0.5
+LineTo  X = Width*0.35965+User.J*0.5; Y = Height*0.76-User.J*0.5
+LineTo  X = Width*0.35965+User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.64035+User.J*0.5; Y = 0
+LineTo  X = Width*0.92105-User.J*0.5; Y = 0
+LineTo  X = Width*0.92105-User.J*0.5; Y = Height*0.76-User.J*0.5
+LineTo  X = Width*0.64035+User.J*0.5; Y = Height*0.76-User.J*0.5
+LineTo  X = Width*0.64035+User.J*0.5; Y = 0

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Inventory: a shelf with boxes stored on two levels</title>
+  <g class="port" fill="#4F555D">
+    <rect x="4" y="3" width="3.5" height="42" rx="0.75"/><rect x="56.5" y="3" width="3.5" height="42" rx="0.75"/>
+  </g>
+  <g class="shade" fill="#DCDFE3">
+    <rect x="4" y="21" width="56" height="3"/><rect x="4" y="40" width="56" height="3"/>
+  </g>
+  <g class="body" fill="#F7F8FA">
+    <rect x="10" y="8" width="14" height="13"/><rect x="38" y="11" width="15" height="10"/>
+    <rect x="28" y="28" width="12" height="12"/>
+  </g>
+  <g class="tint" fill="#4F7396">
+    <rect x="26" y="12" width="10" height="9"/><rect x="10" y="29" width="16" height="11"/><rect x="42" y="31" width="11" height="9"/>
+  </g>
+  <path class="ink" d="M17 8V12M45.5 11V14M34 28V32" stroke-width="1"/>
+</svg>

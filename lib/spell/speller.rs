@@ -10,8 +10,18 @@ use alloc::vec::Vec;
 const RUN_MAX: usize = 8;
 
 use crate::check::{captype, lower, title, Cap};
-use crate::token::Token;
+use crate::token::{Opts, Token};
 use crate::Dictionary;
+
+/// (JD20) a place a check marks: a misspelled word, or the second of a word written twice
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Mark {
+    /// byte range in the text
+    pub start: usize,
+    pub end: usize,
+    /// a repeated word (Opts::repeated), not a misspelled one
+    pub repeated: bool,
+}
 
 /// the system: Windows ISpellChecker, the Hunspell folders of Linux, DICPATH
 pub const SRC_SYSTEM: u32 = 1;
@@ -193,6 +203,7 @@ pub struct Speller {
     file: Option<String>,
     memo: BTreeMap<String, bool>,
     rev: u32,
+    opts: Opts,
 }
 
 impl Speller {
@@ -205,7 +216,45 @@ impl Speller {
             file: None,
             memo: BTreeMap::new(),
             rev: 0,
+            opts: Opts::default(),
         }
+    }
+
+    /// (JD20) the exceptions of misspelled() / errors() / tokens() (the revision changes)
+    pub fn set_options(&mut self, opts: Opts) {
+        if self.opts != opts {
+            self.opts = opts;
+            self.rev = self.rev.wrapping_add(1);
+        }
+    }
+
+    /// the exceptions in use
+    pub fn options(&self) -> Opts {
+        self.opts
+    }
+
+    /// the words of a text to check with this checker's WORDCHARS and exceptions
+    pub fn tokens(&self, text: &str) -> Vec<Token> {
+        crate::token::tokens_with(text, self.wordchars(), &self.opts)
+    }
+
+    /// (JD20) the marks of a text: misspelled words, and (Opts::repeated) the second of a word
+    /// written twice, in text order
+    pub fn errors(&mut self, text: &str) -> Vec<Mark> {
+        let toks = self.tokens(text);
+        let mut out: Vec<Mark> = Vec::new();
+        for t in &toks {
+            out.extend(self.token_errors(text, t).into_iter().map(|(start, end)| Mark { start, end, repeated: false }));
+        }
+        if self.opts.repeated {
+            for (start, end) in crate::token::repeated(text, &toks) {
+                if !out.iter().any(|m| m.start < end && start < m.end) && !self.listed(&text[start..end]) {
+                    out.push(Mark { start, end, repeated: true });
+                }
+            }
+            out.sort_by_key(|m| m.start);
+        }
+        out
     }
 
     /// a checker for a Hunspell dictionary
@@ -372,7 +421,7 @@ impl Speller {
 
     /// the byte ranges of the misspelled words of a text
     pub fn misspelled(&mut self, text: &str) -> Vec<(usize, usize)> {
-        let toks = crate::tokens(text, &self.wordchars().to_vec());
+        let toks = self.tokens(text);
         let mut out = Vec::new();
         for t in &toks {
             out.extend(self.token_errors(text, t));

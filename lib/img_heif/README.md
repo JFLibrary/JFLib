@@ -74,11 +74,10 @@ Like all of JFLib, the crate comes through the one dependency
 GIF and SVG at start-up by itself; HEIC needs `img_all::use_all_codecs()` once. All of JFLib's
 crates share one version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-Nothing in this crate. It is released again as 0.2.1 only because all of JFLib's crates move
-together. The [changelog](https://docs.rs/crate/jflib-img-heif/latest/source/CHANGELOG.md) says the
-same.
+Items are found by id in logarithmic time, so a crafted file no longer slows a probe. Everything is
+in the [changelog](https://docs.rs/crate/jflib-img-heif/latest/source/CHANGELOG.md).
 
 ## Documentation
 

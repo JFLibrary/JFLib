@@ -10,6 +10,28 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Added
 
+- (JD28) Template starters: shape data and User cells of a shape (`Prop.<Row>`, in five languages too, `User.<Row>`) and `layout: orgchart` (the charts laid out under their roots); the context register `orgchart` (`template::REGISTERS`); stencil fields with `Unit = date` and a fixed clock while a stencil builds (`stencil::BUILD_CLOCK`)
+- (JD28) Stencil master texts with run marks `{cp N}` (`diagram_core::field::marked`): the tool refuses a mark without its [Character] row, with file and line; a further [Character] row gets every cell it does not name (Visio 16 reads a missing one as 0, FontScale too, not as the style's); it refuses field marks that do not count 0, 1, 2 ... in the text (Visio 16 counts them and does not read their number)
+- (JD20) `comments`: the comments part `/visio/comments.xml` (`application/vnd.ms-visio.comments+xml`, named by the main part with …/visio/2010/relationships/comments) is read into `Document::comments` and written back from it as Visio 16 writes it (ShowCommentTags, AuthorList, CommentList; a file Visio saved again holds our entries unchanged, the check of 2026-12-02); a part that is not understood stays bytes as before, `comments::editable(&doc)` then says no. Bounded and without recursion as every reader
+- (JD22) `header_footer`: the HeaderFooter element (headers and footers of printed sheets) read and written typed, unknown parts kept; `expand` fills in Visio's escape codes. Stencil sources: `[Field] Unit = date`; `NOW()` is computed with a fixed date while a stencil is built, so that builds stay the same
+- (JD31) Template starters: a shape's control handles (`Controls.<Row>.X`, `Controls.<Row>.Y`); walls, doors and windows of a starter are joined and docked as when they are dropped (`diagram_core::plan::docked`)
+
+### Changed
+
+- The readers of .vsdx and .vdx give the field marks of a text the Field rows Visio 16 shows for them (`diagram_core::field::count_marks`): files whose marks are out of order show what Visio shows; those of Visio are in order already
+- (JD33) Stencil sources: a 1-D master may have parts (`[Part NAME]`): Visio's own timelines are 1-D groups
+
+### Fixed
+
+- (JD22) Dates in cells with U="DATE" are read and written as Visio has them ("2026-12-02T20:19:56", `field::iso_date`, `field::date_iso`); a number there was 30 December 1899 to Visio, in text fields and in shape data
+- (after JD22, Visio check) The style Text Only of new documents sets its text at the top left without margins, which Visio 16 fills in for the style with the ID 1; the text was centred here and left in Visio. Files written before keep their styles
+- The reader of binary stencils writes DT and DA in formulas in internal units, as Visio does when it saves the stencil as .vssx (`GUARD(2DT)`, `GUARD(1DA)`); they were in points and degrees, which Visio read wrongly from a stencil saved as .vssx, and an angle in DA was recalculated 57 times too large
+- A formula's text in a cell that holds numbers, as an older version wrote it (`LineWeight V='1pt' U='PT' F='Inh'`, which Visio 16 draws an inch thick), reads as the number (`formula::heal`) and is written as such
+
+## [0.2.2] - 2026-12-02
+
+### Added
+
 - The crate, for Visio's file formats (the VSDX family) and diagram exports; the plan is
   [apps/JFDiagrammer/PLAN.md](https://github.com/JFLibrary/JFLib/blob/main/apps/JFDiagrammer/PLAN.md).
 - Reading the VSDX family (stage JD3): `vsdx::read(bytes, &Limits)` takes `.vsdx`, `.vsdm`,
@@ -90,10 +112,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD26) Stencil sources: group masters of parts. `[Part NAME]` in a master file starts a subshape with its own header lines (`text.<lang>` in five languages, `style`, `line_style`, `fill_style`, `text_style`) and sections; `Sheet.1!` names the master shape and `Sheet.2!` ... the parts in every formula of the master and is written as the shapes' IDs; a part without its own transform is as large as the group (`GUARD(Sheet.1!Width)` ...); its five texts go into `User.JFD_Text` of its sheet in the master. Parts next to `svg:`, on a 1-D master, with language-suffixed cells, and a `Sheet.N!` that is not there are refused with file and line
 - (JD26) Template starters place 1-D masters by their ends (`BeginX`, `BeginY`, `EndX`, `EndY`) and glue an end to a connection point of a shape in an earlier row (`BeginOn`/`BeginPoint`, `EndOn`/`EndPoint`, the point from 1) through `glue::glue`; `template::to_drawing` gives the parts of group masters the text of the chosen language (`instance::localize_parts`)
 - (JD17, DF-30) vss::read(bytes, DocKind::Stencil, &Limits) imports the binary formats of Visio 2003-2010 (version 11; .vss, also .vsd/.vst as far as their masters and styles go) into the model, import only: the compound file (archive::cfb), the VisioDocument stream's tree of streams with LZSS, chunks, and from them colours, fonts, styles (with Visio's four unnamed ones), the document sheet and masters with BaseID, prompt, page sheet and shapes: cells with formula and value (XForm, 1-D, text transform, line, fill, text block, character, paragraph, protection, misc, group, events, help, layer membership, geometry rows, connection points, controls, user cells, shape data, actions, fields, scratch), formulas turned back into Visio's text (operators, IF/AND/OR, about 50 functions, references by name), texts with their runs and fields; the result goes through the XML of 2003-2010 into vdx::read, so both formats share every rule of the model; vss::to_vdx gives that XML, vss::sniff and vss::kind_of. Bounded like VSDX (file, streams, all streams, nesting, each stream used once, chunks, the XML); vsdx::Error::Binary for a broken binary structure, version 6 named as such; what is not converted is a Warning::LeftOut
-- `data`: Visio's external data parts (stage JD18, DF-12): `connections.xml`, `recordsets.xml` and each recordset's ADO data part are read into `Document::data` and written back with Visio's names, content types and relationships (parts that are not understood stay bytes, as before); `data::ado` gives a recordset's rows as an ADO persisted recordset, with Visio's row ID column `_Visio_RowID_` first; checked against Visio 16: its own data parts (`_Visio_RowID_`, LangID `de-DE`, names without `rs:name`) read, and a drawing Visio saved without loading its rows (every key value the first row's) keeps its row IDs by their order and gets its key values back
+- `data`: Visio's external data parts (stage JD18, DF-12): `connections.xml`, `recordsets.xml` and each recordset's ADO data part are read into `Document::data` and written back with Visio's names, content types and relationships (parts that are not understood stay bytes, as before); `data::ado` gives a recordset's rows as an ADO persisted recordset, with Visio's row ID column `_Visio_RowID_` first; checked against Visio 16: its own data parts (`_Visio_RowID_`, LangID `de-DE`, names without `rs:name`) read, and a drawing Visio saved without loading its rows (every key value the first row's) keeps its row IDs by their order and gets its key values back; without the row ID column Visio 16 never returns from `GetDataRowIDs` and "Daten aktualisieren" fails with "???" (hand check 2026-11-29), which is why it is always written
 - `textdraw`: a connected drawing from a text file (stage JD18, IM-08): `parse(text, &Options, &Limits)` reads Shape and Link records (comma, tab or semicolon, `sep=`, quoted fields over several lines, comment lines and field headings, units) into a `Plan` with the problems of each line, `layout` arranges shapes without a position in layers, `apply` builds instances of the chosen masters (else rectangles) with text, size and shape data and glues the links as dynamic connectors; bounded as untrusted input, no recursion
 - (JD19) `report`: shape report definitions as Visio keeps them. `parse` and `to_xml` read and write the VisioReportDefinition XML, the same text as a `.vrd` file; reading is bounded and takes no DTD, unknown attributes and elements are kept. The definitions in the document sheet's `User.visPropRptN` rows are transactions (`stored`, `find`, `add`, `replace`, `rename`, `remove`)
-- (S6) `app_parts`: parts an app keeps in a package of the VSDX family beside the model -- its own name, content type and relationship type (one outside the namespaces of Microsoft, OOXML and OPC), named from the main part. `of_type` lists them in package order, `set_of_type` makes them a given list inside a transaction (undoable; nothing happens when they are the same already), `is_app_type` and `part_name_ok` say what is allowed (no names below /visio/). Reading keeps them with their relationships as before; writing gives such a part that no relationship names one from the main part, and a file read and written unchanged keeps them byte for byte. JFDiagrammer keeps a drawing's JFScript scripts so.
+- (JD29) jflib-diagram-io: stencil masters with `line_end: true` (a custom line end, PatternFlags 1026) and `\n` line breaks in texts; template starters with `List` (a row of a list), `In` (a member of a container) and a connector master between two shapes (`Stencil`/`Master` with `From`/`To`)
+
+- (JD27) Template starters run Actions rows of a master after the drop (`Actions = "Type1;Trig2"`, in order, as clicks in the context menu through `Engine::run_action`): a starter chooses the type of a shape; a row the master does not have is refused with file and line
 
 ### Changed
 
@@ -102,8 +126,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - The stencil tool's SVG import keeps the document's order as JFNetworker's tools/vsym.py does: consecutive elements of one format share a subshape, a format that comes back later is a subshape of its own (before, every format was one layer where it first appeared and later parts vanished under the body); overlapping filled parts of one format get subshapes of their own (no holes from the even-odd rule); sub-paths of one kind share a Geometry section; an SVG group gets SelectMode 0; SVG masters get new UniqueIDs
 - The VSDX parts are read with jflib-formats' strict `formats::xml::Reader` instead of a reader of the crate's own (namespaces, positions and `skip` came along from it; the rules are the same). Every file diagramiotest writes is the same as before.
 
+- (JD27) The subshapes the stencil tool makes from an SVG drawing take the style Normal, whatever styles the master's head names: a line style Connector for the text under a symbol gave their open paths the design's arrowheads
+
 ### Fixed
 
+- (JD27 Visio check) The stencil tool gives every filled figure of an SVG drawing a Geometry section of its own (unfilled ones of the same format still share one): Visio fills the figures of one section as a single figure whose later MoveTo rows are joined by lines (its SVG export says L, not M), so a calculator's keys came out as a zigzag and racks were bridged by grey wedges; the network symbols of JD13 had the same faults in Visio
 - (JD19, Visio check) A `Cell` without `V` whose only content is text takes that text as its value: Visio 16 writes long strings with line breaks so (the report definitions of `User.visPropRptN`); before, the text went into the extras and the value stayed empty
 - The stencil tool rendered each master's icon after a recalculation of the whole stencil: a stencil of 150 masters took minutes; the icon instance now inherits the values computed for the master
 - (JD13) Rows of a shape's Geometry and Connection sections are written with their type `T`, as Visio writes them: a row that overrides an inherited one (a resized instance of a master) gets the inherited row's type, a Connection row without one `T='Connection'`. Without it Office's previewer (`VPREVIEW.EXE`, the preview pane of Windows Explorer) hung, and Explorer with it, and desktop Visio passed over the rows and drew such shapes with the master's geometry
@@ -120,4 +147,5 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 - An XML part with `<?>` (a processing instruction without a target) made the reader panic, which ends an app built with panic = abort; it is a syntax error now.
 
-[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/JFLibrary/JFLib/compare/v0.2.0...v0.2.2

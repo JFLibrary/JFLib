@@ -1,0 +1,88 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 view: the rulers' zero point (ZF-21) and the dialog Lineal und Gitternetz (RA-04)
+# -- Ctrl + drag from the corner of the rulers moves both zero points (XRulerOrigin, YRulerOrigin,
+# one undo step), Ctrl + drag from the top ruler only the horizontal one, a drag without Ctrl still
+# makes a guide, a double click on the corner puts the zero point back; the dialog (the launcher of
+# Ansicht › Anzeigen) shows and writes subdivisions, zero point, grid spacing (fixed 10 mm), minimum
+# spacing and grid origin (5 mm), and the grid snaps a drawn rectangle to 5 + 10 k mm
+expect #51472 exists
+drag #51472 600,400 ctrl
+click tab:"Ansicht"
+click button:"Lineal und Gitternetz: Anzeigen"
+expect dialog:"Lineal und Gitternetz" exists
+expect #51504 text "Fein"
+expect #51506 text "80 mm"
+expect #51507 text "130 mm"
+click button:"Abbrechen"
+expect dialog:"Lineal und Gitternetz" missing
+# one undo step
+key ctrl+z
+cmd 8899
+expect #51506 text "0 mm"
+expect #51507 text "0 mm"
+click button:"Abbrechen"
+key ctrl+y
+# from the top ruler with Ctrl: only the horizontal zero point
+drag #23296 700,500 ctrl
+cmd 8899
+expect #51506 text "120 mm"
+expect #51507 text "130 mm"
+click button:"Abbrechen"
+# without Ctrl: a guide as before (taken back), the zero point stays
+drag #23296 700,500
+key ctrl+z
+cmd 8899
+expect #51506 text "120 mm"
+expect #51507 text "130 mm"
+click button:"Abbrechen"
+# a double click on the corner: both back to 0
+dblclick #51472
+cmd 8899
+expect #51506 text "0 mm"
+expect #51507 text "0 mm"
+# the dialog: coarse subdivisions, a fixed grid of 10 mm through 5 mm / 5 mm
+click #51504
+click "Grob"
+click #51508
+click "Fest"
+click #51509
+click "Fest"
+click #51510
+key ctrl+a
+type "10 mm"
+click #51511
+key ctrl+a
+type "10"
+click #51512
+key ctrl+a
+type "5 mm"
+click #51513
+key ctrl+a
+type "5"
+# a value that is no length keeps the dialog open
+click #51506
+key ctrl+a
+type "abc"
+click button:"OK"
+expect dialog:"Lineal und Gitternetz" exists
+expect text:"Ein Wert ist keine Länge." exists
+click #51506
+key ctrl+a
+type "0"
+click button:"OK"
+expect dialog:"Lineal und Gitternetz" missing
+cmd 8899
+expect #51504 text "Grob"
+expect #51505 text "Fein"
+expect #51508 text "Fest"
+expect #51510 text "10 mm"
+expect #51513 text "5 mm"
+click button:"Abbrechen"
+# a rectangle drawn now has its corners on the grid: 5 .. 35 mm across, 145 .. 165 mm up
+cmd 4404
+drag 403,303 487,371
+cmd 4400
+cmd 5138
+expect #20513 text "20 mm"
+expect #20514 text "155 mm"
+expect #20515 text "30 mm"

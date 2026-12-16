@@ -1,0 +1,66 @@
+# Asynchrone Nachricht: durchgezogen, offene Spitze (3); der Sender wartet nicht auf die Antwort.
+# Eine gerade Linie (kein dynamischer Verbinder: Nachrichten laufen waagerecht von Lebenslinie zu
+# Lebenslinie), die Enden kleben an den Punkten der Lebenslinien und Aktivierungen; der Text steht
+# über der Linie (1 mm Abstand, damit der Texthintergrund sie nicht verdeckt), aufrecht in jeder
+# Richtung.  style Connector mit QuickStyleType 3, die Spitze ist die Bedeutung.
+master: Asynchronous Message
+name.de: Asynchrone Nachricht
+name.en: Asynchronous message
+name.es: Mensaje asíncrono
+name.it: Messaggio asincrono
+name.fr: Message asynchrone
+prompt.de: Asynchrone Nachricht mit offener Spitze: der Sender wartet nicht. Kleben Sie die Enden an die Lebenslinien.
+prompt.en: Asynchronous message with an open arrowhead: the sender does not wait. Glue the ends to the lifelines.
+prompt.es: Mensaje asíncrono con punta abierta: el emisor no espera. Pegue los extremos a las líneas de vida.
+prompt.it: Messaggio asincrono con punta aperta: il mittente non attende. Incolla le estremità alle linee di vita.
+prompt.fr: Message asynchrone avec une pointe ouverte : l'émetteur n'attend pas. Collez les extrémités aux lignes de vie.
+keywords.de: Nachricht, asynchron, Signal, Ereignis, Pfeil, Sequenz, UML
+keywords.en: message, asynchronous, signal, event, arrow, sequence, UML
+keywords.es: mensaje, asíncrono, señal, evento, flecha, secuencia, UML
+keywords.it: messaggio, asincrono, segnale, evento, freccia, sequenza, UML
+keywords.fr: message, asynchrone, signal, événement, flèche, séquence, UML
+text.de: signal()
+text.en: signal()
+text.es: señal()
+text.it: segnale()
+text.fr: signal()
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 4 mm
+EndX = 50 mm
+EndY = 4 mm
+BeginY.us = 0.15 in
+EndX.us = 2 in
+EndY.us = 0.15 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 3
+LinePattern = 1
+TxtWidth = MAX(Width,20 mm)
+TxtWidth.us = MAX(Width,0.75 in)
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = Width*0.5
+TxtPinY = IF(ABS(Angle)>90 deg,Height*0.5-TxtHeight*0.5-1 mm,Height*0.5+TxtHeight*0.5+1 mm)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90 deg,180 deg,0 deg)
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+VerticalAlign = 2
+
+[User]
+msvShapeCategories:  Value = "UML;Message"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

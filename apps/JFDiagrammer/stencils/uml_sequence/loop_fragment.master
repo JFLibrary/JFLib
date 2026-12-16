@@ -1,0 +1,105 @@
+# Schleifenfragment (kombiniertes Fragment „loop“): ein Container ohne Fläche (die Lebenslinien
+# bleiben sichtbar) mit dem Operator im Fünfeck oben links (der Text).  ObjType 4 wie Visios
+# Fragmente: Verbinder laufen durch.  Eine Gruppe (JD26-Teile): die Gruppe zeichnet das Fünfeck mit
+# Fläche und den Text, das Teil „Frame“ den Rahmen als reines Linien-Shape (style Connector,
+# QuickStyleType 3), damit er auch in Designs ohne Shape-Linien (Kontrast) sichtbar bleibt.
+master: Loop fragment
+name.de: Schleifenfragment
+name.en: Loop fragment
+name.es: Fragmento de bucle
+name.it: Frammento di ciclo
+name.fr: Fragment de boucle
+prompt.de: Schleife: die Nachrichten im Rahmen wiederholen sich. Schreiben Sie die Bedingung [Wächter] dazu.
+prompt.en: Loop: the messages in the frame repeat. Add the condition [guard].
+prompt.es: Bucle: los mensajes del marco se repiten. Añada la condición [guarda].
+prompt.it: Ciclo: i messaggi nella cornice si ripetono. Aggiungi la condizione [guardia].
+prompt.fr: Boucle : les messages du cadre se répètent. Ajoutez la condition [garde].
+keywords.de: Schleife, loop, Fragment, Wiederholung, Rahmen, UML
+keywords.en: loop, fragment, repeat, iteration, frame, UML
+keywords.es: bucle, loop, fragmento, repetición, marco, UML
+keywords.it: ciclo, loop, frammento, ripetizione, cornice, UML
+keywords.fr: boucle, loop, fragment, répétition, cadre, UML
+text.de: loop
+text.en: loop
+text.es: loop
+text.it: loop
+text.fr: loop
+
+[Shape]
+Width = 100 mm
+Width.us = 4 in
+Height = 60 mm
+Height.us = 2.25 in
+ObjType = 4
+TxtWidth = User.TagW
+TxtHeight = User.TagH
+TxtPinX = User.TagW*0.5
+TxtPinY = Height-User.TagH*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1.5 mm
+LeftMargin.us = 0.06 in
+RightMargin = 3 mm
+RightMargin.us = 0.12 in
+TopMargin = 0.5 mm
+TopMargin.us = 0.02 in
+BottomMargin = 0.5 mm
+BottomMargin.us = 0.02 in
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "UML;Fragment"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "None"
+JFD_HeadingSize:                  Value = 0 mm
+                                  Value.us = 0 in
+TagH:                             Value = 7 mm
+                                  Value.us = 0.28 in
+TagW:                             Value = MIN(Width,MAX(15 mm,TEXTWIDTH(TheText)+3 mm))
+                                  Value.us = MIN(Width,MAX(0.6 in,TEXTWIDTH(TheText)+0.12 in))
+
+# das Fünfeck mit dem Operator (vor dem Rahmen: die Gruppe zeichnet vor ihren Teilen)
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = User.TagW; Y = Height
+LineTo  X = User.TagW; Y = Height-User.TagH*0.6
+LineTo  X = User.TagW-User.TagH*0.4; Y = Height-User.TagH
+LineTo  X = 0; Y = Height-User.TagH
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Character]
+Row  Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Frame]
+style: Connector
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1

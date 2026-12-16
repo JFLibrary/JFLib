@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Nordpfeil 1 (SH-267, DIN 1356-1): Kreis, Pfeil von unten bis über den Kreis (rechte Hälfte gefüllt,
+# linke offen), N darüber.
+master: North arrow 1
+name.de: Nordpfeil 1
+name.en: North arrow 1
+name.es: Flecha norte 1
+name.it: Freccia nord 1
+name.fr: Flèche nord 1
+prompt.de: Nordpfeil: Kreis mit Pfeil und N. Drehen Sie das Shape nach Norden.
+prompt.en: North arrow: circle with arrow and N. Rotate the shape to point north.
+prompt.es: Flecha norte: círculo con flecha y N. Gire la forma hacia el norte.
+prompt.it: Freccia nord: cerchio con freccia e N. Ruota la forma verso nord.
+prompt.fr: Flèche nord : cercle avec flèche et N. Faites pivoter la forme vers le nord.
+keywords.de: Nordpfeil, Norden, Himmelsrichtung, Lageplan, Grundriss
+keywords.en: north arrow, north, orientation, site plan, floor plan
+keywords.es: flecha norte, norte, orientación, plano
+keywords.it: freccia nord, nord, orientamento, pianta
+keywords.fr: flèche nord, nord, orientation, plan
+text.de: N
+text.en: N
+text.es: N
+text.it: N
+text.fr: N
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 16 mm
+Width.us = 0.6 in
+Height = 22 mm
+Height.us = 0.85 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.9
+TxtWidth = Width
+TxtHeight = Height*0.2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+FillForegnd = LineColor
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Character]
+Row  Style = 1
+
+# Kreis
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Width*0.5; A = Width*0.5+Width*0.5; B = Width*0.5; C = Width*0.5; D = Width*0.5+Width*0.5
+
+# rechte Hälfte, gefüllt
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.78
+LineTo  X = Width*0.72; Y = 0
+LineTo  X = Width*0.5; Y = Width*0.18
+LineTo  X = Width*0.5; Y = Height*0.78
+
+# linke Hälfte, offen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.78
+LineTo  X = Width*0.28; Y = 0
+LineTo  X = Width*0.5; Y = Width*0.18
+LineTo  X = Width*0.5; Y = Height*0.78

@@ -5,7 +5,8 @@
 //                        motion adds up in "Summe" (ui.pointer_motion of every pass) and moves the
 //                        dot in the field; "Freigeben" (or Esc, or leaving the window) lets it go.
 //                        A press in the field asks for the lock too (the browser grants it only
-//                        from a press: "wartet" until the next one)
+//                        from a press: "wartet" until the next one); "Im Feld gedrückt" counts the
+//                        presses of every button there, with the pointer locked too
 //   "Zeiger: ..."        the state (aus, wartet, gefangen, nicht möglich, abgelehnt)
 //   the field            takes the keys while it has the focus (ui.key_event_take): "Tasten" lists
 //                        them by their place (KeyEvent::code as the browser's code name, + down,
@@ -82,6 +83,8 @@ struct Inputtest {
     sum: (f64, f64),
     moves: u32,
     last: (f64, f64),
+    /// the buttons pressed in the field, locked or not
+    presses: u32,
     /// the state of the last pass (a change starts a new sum)
     was: PointerLock,
     keys: Vec<String>,
@@ -188,6 +191,7 @@ impl App for Inputtest {
         if ui.button(ID_CLEAR, "Liste leeren") & EV_ACT != 0 {
             self.keys.clear();
             self.detail.clear();
+            self.presses = 0;
             self.pad_presses.clear();
             self.pad_events.clear();
         }
@@ -204,6 +208,7 @@ impl App for Inputtest {
         if inp.pressed & (1 << BTN_LEFT) != 0 && st != PointerLock::Locked {
             ui.pointer_lock(true);
         }
+        self.presses += inp.pressed.count_ones();
         let [x, y, w, h] = inp.rect;
         let card = ui.color(T_CARD);
         let stroke = ui.color(T_CARD_STROKE);
@@ -217,6 +222,7 @@ impl App for Inputtest {
         ui.draw_circle(cx << 8, cy << 8, r << 8, 0);
         let hint = if st == PointerLock::Locked { "Esc gibt den Zeiger frei" } else { "Ins Feld klicken: Zeiger fangen, Tasten zeigen" };
         ui.text(TS_CAPTION | TX_SECONDARY, hint);
+        ui.text(TS_BODY, &format!("Im Feld gedrückt: {}", self.presses));
 
         if inp.ev & EV_FOCUS != 0 {
             while let Some(k) = ui.key_event_take() {

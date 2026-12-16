@@ -33,23 +33,47 @@ struct View {
     stride: Option<usize>,
 }
 
-struct Ctx<'a> {
-    root: &'a Value,
+/// (G7i) a kept primitive whose file primitive has morph targets ((GAME2 wave 2a) or joints and weights): where its vertices
+/// came from
+pub(crate) struct MorphSrc {
+    pub mesh: usize,
+    /// its index in Mesh::primitives and in the file's primitives
+    pub kept: usize,
+    pub file: usize,
+    /// the file's vertices
+    pub vertices: usize,
+    /// flat normals: the file's vertex of each vertex of the primitive (None: the same vertices)
+    pub flat: Option<Vec<u32>>,
+    /// (GAME2 wave 2a) it has morph targets; it has JOINTS_n / WEIGHTS_n
+    pub morph: bool,
+    pub skin: bool,
+}
+
+/// (GAME2 wave 2a) a primitive's attributes JOINTS_n or WEIGHTS_n (rig.rs reads them)
+pub(crate) fn skin_attribute(k: &str) -> bool {
+    let set = |p: &str| k.strip_prefix(p).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    set("JOINTS_") || set("WEIGHTS_")
+}
+
+pub(crate) struct Ctx<'a> {
+    pub(crate) root: &'a Value,
     buffers: Vec<Vec<u8>>,
     views: Vec<View>,
-    limits: &'a Limits,
+    pub(crate) limits: &'a Limits,
     notes: Vec<String>,
     vertices: u64,
     indices: u64,
     /// bytes charged to Limits::buffer_bytes
     buffer_bytes: Cell<u64>,
+    /// (G7i) the kept primitives with morph targets
+    pub(crate) morph_src: Vec<MorphSrc>,
 }
 
-fn arr<'v>(v: &'v Value, key: &str) -> &'v [Value] {
+pub(crate) fn arr<'v>(v: &'v Value, key: &str) -> &'v [Value] {
     v.get(key).and_then(|x| x.as_array()).unwrap_or(&[])
 }
 
-fn text(v: &Value, key: &str) -> String {
+pub(crate) fn text(v: &Value, key: &str) -> String {
     v.get(key).and_then(|x| x.as_str()).map(String::from).unwrap_or_default()
 }
 
@@ -70,7 +94,7 @@ fn num_or(v: &Value, key: &str, what: &str, default: f64) -> Result<f64> {
 }
 
 /// an index or a count (None: absent; Err: negative, a fraction, too large)
-fn index(v: &Value, key: &str, what: &str) -> Result<Option<usize>> {
+pub(crate) fn index(v: &Value, key: &str, what: &str) -> Result<Option<usize>> {
     match v.get(key) {
         None => Ok(None),
         Some(x) => match x.as_u64().and_then(|u| usize::try_from(u).ok()) {
@@ -80,7 +104,7 @@ fn index(v: &Value, key: &str, what: &str) -> Result<Option<usize>> {
     }
 }
 
-fn need(v: &Value, key: &str, what: &str) -> Result<usize> {
+pub(crate) fn need(v: &Value, key: &str, what: &str) -> Result<usize> {
     match index(v, key, what)? {
         Some(u) => Ok(u),
         None => invalid(format!("{what}: no {key}")),
@@ -108,7 +132,7 @@ fn f32s<const N: usize>(a: [f64; N]) -> [f32; N] {
 }
 
 impl Ctx<'_> {
-    fn note(&mut self, s: String) {
+    pub(crate) fn note(&mut self, s: String) {
         // at most MAX_NOTES different ones: each is compared with those before it
         if self.notes.len() < MAX_NOTES && !self.notes.contains(&s) {
             self.notes.push(s);
@@ -130,7 +154,12 @@ impl Ctx<'_> {
     /// an accessor's elements as f32 (normalized integers to 0 ..= 1 or -1 ..= 1), `comps` per element.
     /// types: the component types this attribute may have, (type, normalized)
     fn read_floats(&self, a: usize, kind: &str, comps: usize, types: &[(u64, bool)], what: &str) -> Result<Vec<f32>> {
-        let (acc, ctype, count) = self.accessor(a, kind, self.limits.vertices, what)?;
+        self.read_floats_max(a, kind, comps, types, what, self.limits.vertices)
+    }
+
+    /// (G7i) read_floats with at most `max` elements (checked before anything is allocated)
+    pub(crate) fn read_floats_max(&self, a: usize, kind: &str, comps: usize, types: &[(u64, bool)], what: &str, max: u64) -> Result<Vec<f32>> {
+        let (acc, ctype, count) = self.accessor(a, kind, max, what)?;
         let normalized = acc.get("normalized").and_then(|v| v.as_bool()).unwrap_or(false);
         if !types.contains(&(ctype, normalized)) {
             return invalid(format!("{what}: accessor {a} has component type {ctype}{}, which this attribute may not have",
@@ -203,7 +232,7 @@ impl Ctx<'_> {
         // without a buffer view the elements are zeros the file does not hold: buffer bytes too, charged before
         // they are made (each time the accessor is read)
         if acc.get("bufferView").is_none() {
-            let comps: u64 = match kind { "SCALAR" => 1, "VEC2" => 2, "VEC3" => 3, _ => 4 };
+            let comps: u64 = match kind { "SCALAR" => 1, "VEC2" => 2, "VEC3" => 3, "MAT4" => 16, _ => 4 };
             let total = self.buffer_bytes.get().saturating_add((count as u64).saturating_mul(csize(ctype) as u64 * comps));
             if total > self.limits.buffer_bytes {
                 return Err(Error::Limit(format!("{w}: {count} elements without a buffer view, buffers of more than {} bytes", self.limits.buffer_bytes)));
@@ -306,7 +335,7 @@ fn fetch(uri: &str, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Lim
     Ok(b)
 }
 
-pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document> {
+pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits, decode: bool) -> Result<Document> {
     if json_bytes.len() > limits.json_bytes {
         return Err(Error::Limit(format!("the JSON has {} bytes, the limit is {}", json_bytes.len(), limits.json_bytes)));
     }
@@ -326,7 +355,8 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
             return Err(Error::Unsupported(format!("the required extension {}", short(name))));
         }
     }
-    let mut cx = Ctx { root: &root, buffers: Vec::new(), views: Vec::new(), limits, notes: Vec::new(), vertices: 0, indices: 0, buffer_bytes: Cell::new(0) };
+    let mut cx = Ctx { root: &root, buffers: Vec::new(), views: Vec::new(), limits, notes: Vec::new(), vertices: 0, indices: 0, buffer_bytes: Cell::new(0),
+                       morph_src: Vec::new() };
     // buffers: the first without a uri is a glb's BIN chunk; each charged with the bytes it was given (not its
     // byteLength: a file named by many buffers is read and held each time)
     let mut total = 0u64;
@@ -364,7 +394,7 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
         }
         cx.views.push(View { buffer, offset, length, stride });
     }
-    let images = read_images(&mut cx, files)?;
+    let images = read_images(&mut cx, files, decode)?;
     let textures = read_textures(&mut cx, images.len())?;
     let materials = read_materials(&mut cx, textures.len())?;
     let meshes = read_meshes(&mut cx, materials.len())?;
@@ -383,6 +413,7 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
         scene,
         lights,
         notes: Vec::new(),
+        ..Document::default()
     };
     // a scene's instances are bounded before anyone asks for them: the instances below each
     // node counted once (a node has one parent: a forest; a pre-order backwards has every child
@@ -407,13 +438,38 @@ pub(crate) fn document(json_bytes: &[u8], bin: Option<&[u8]>, files: &mut dyn Fn
             return Err(Error::Limit(format!("scene {s} has more than {} instances", limits.instances)));
         }
     }
+    // (G7i) skins, animations, morph targets: apart, so a file that loaded before still loads the same
+    let src = core::mem::take(&mut cx.morph_src);
+    match crate::rig::read(&mut cx, &doc, &src) {
+        Ok(r) => {
+            doc.skins = r.skins;
+            doc.animations = r.animations;
+            doc.morphs = r.morphs;
+            doc.rigs = r.rigs;
+        }
+        Err(e) => {
+            cx.note(format!("skins, animations and morph targets were left out: {e}"));
+            doc.animation_error = Some(e);
+        }
+    }
+    // (GAME2 wave 2a) the vertices' joints and weights: apart again, so the skins and animations that loaded before still load
+    // (without the skins nothing checks the joints: left out with them)
+    if doc.animation_error.is_none() && src.iter().any(|s| s.skin) {
+        match crate::rig::read_vertex(&mut cx, &doc, &src) {
+            Ok(v) => doc.vertex_skins = v,
+            Err(e) => {
+                cx.note(format!("the joints and weights of the vertices were left out: {e}"));
+                doc.vertex_skin_error = Some(e);
+            }
+        }
+    }
     doc.notes = cx.notes;
     Ok(doc)
 }
 
 // ---------------------------------------------------------------- images, textures, materials
 
-fn read_images(cx: &mut Ctx, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> Result<Vec<Image>> {
+fn read_images(cx: &mut Ctx, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, decode: bool) -> Result<Vec<Image>> {
     let root = cx.root;
     // which images a texture uses: only those are decoded
     let mut used = vec![false; arr(root, "images").len()];
@@ -452,6 +508,12 @@ fn read_images(cx: &mut Ctx, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> 
             }
             (None, None) => return invalid(format!("{w}: neither uri nor bufferView")),
         };
+        // ((GAME2 foundation round, S35) load_without_images)
+        if !decode {
+            let (width, height) = image_size(&data, &w)?;
+            out.push(Image { name, width, height, rgba: Vec::new() });
+            continue;
+        }
         let (width, height, rgba) = decode_image(&data, cx.limits, &w)?;
         bytes = bytes.saturating_add(rgba.len() as u64);
         if bytes > cx.limits.image_bytes {
@@ -460,6 +522,25 @@ fn read_images(cx: &mut Ctx, files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> 
         out.push(Image { name, width, height, rgba });
     }
     Ok(out)
+}
+
+/// (S35) the size a PNG's or JPEG's header says
+fn image_size(data: &[u8], what: &str) -> Result<(u32, u32)> {
+    let size = if data.starts_with(&[0x89, b'P', b'N', b'G']) {
+        match data.get(16..24) {
+            Some(b) => (u32::from_be_bytes([b[0], b[1], b[2], b[3]]), u32::from_be_bytes([b[4], b[5], b[6], b[7]])),
+            None => return invalid(format!("{what}: a PNG cut off before its size")),
+        }
+    } else if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        let mut m = img_core::ImgMeta::default();
+        if img_jpeg::meta(data, &mut m, 0) != 0 {
+            return invalid(format!("{what}: a JPEG without a readable frame header"));
+        }
+        (m.w as u32, m.h as u32)
+    } else {
+        return Err(Error::Unsupported(format!("{what}: neither PNG nor JPEG")));
+    };
+    if size.0 == 0 || size.1 == 0 { invalid(format!("{what}: an image without pixels")) } else { Ok(size) }
 }
 
 /// a PNG or JPEG (by its first bytes, not the mimeType) as straight rgba rows
@@ -627,7 +708,13 @@ fn read_meshes(cx: &mut Ctx, materials: usize) -> Result<Vec<Mesh>> {
         }
         for (pi, p) in prims.iter().enumerate() {
             let w = format!("mesh {mi} primitive {pi}");
-            if let Some(prim) = read_primitive(cx, p, &w, materials)? {
+            if let Some((prim, vertices, flat)) = read_primitive(cx, p, &w, materials)? {
+                // (G7i) where the vertices of a primitive with morph targets came from (rig.rs reads the targets); (GAME2 wave 2a)
+                // and of one with joints and weights
+                let (morph, skin) = (p.get("targets").is_some(), has_skin(p));
+                if morph || skin {
+                    cx.morph_src.push(MorphSrc { mesh: mi, kept: mesh.primitives.len(), file: pi, vertices, flat, morph, skin });
+                }
                 mesh.primitives.push(prim);
             }
         }
@@ -636,7 +723,15 @@ fn read_meshes(cx: &mut Ctx, materials: usize) -> Result<Vec<Mesh>> {
     Ok(out)
 }
 
-fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<Option<Primitive>> {
+/// (GAME2 wave 2a) a file primitive with JOINTS_n or WEIGHTS_n
+fn has_skin(p: &Value) -> bool {
+    p.get("attributes").and_then(|a| a.as_object()).is_some_and(|a| a.iter().any(|(k, _)| skin_attribute(k)))
+}
+
+/// a primitive as triangles, the file's vertex count, and (G7i, only for a primitive with morph targets; GAME2 wave 2a, or
+/// joints and weights) the file's vertex of each vertex when flat normals split them
+#[allow(clippy::type_complexity)]
+fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<Option<(Primitive, usize, Option<Vec<u32>>)>> {
     let mode = index(p, "mode", w)?.unwrap_or(4);
     match mode {
         4..=6 => {}
@@ -661,7 +756,8 @@ fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<
         }
     };
     for (k, _) in attrs {
-        if !matches!(k.as_str(), "POSITION" | "NORMAL" | "TEXCOORD_0") {
+        // ((GAME2 wave 2a) joints and weights: rig.rs)
+        if !matches!(k.as_str(), "POSITION" | "NORMAL" | "TEXCOORD_0") && !skin_attribute(k) {
             cx.note(format!("the attribute {} is not read", short(k)));
         }
     }
@@ -723,6 +819,7 @@ fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<
         cx.note(String::from("primitives without a triangle are left out"));
         return Ok(None);
     }
+    let flat_src = if nrm.is_none() && (p.get("targets").is_some() || has_skin(p)) { Some(idx.clone()) } else { None };
     let v3 =|v: &[f32], i: usize| [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]];
     let v2 = |v: &[f32], i: usize| [v[i * 2], v[i * 2 + 1]];
     let prim = match nrm {
@@ -756,7 +853,7 @@ fn read_primitive(cx: &mut Ctx, p: &Value, w: &str, materials: usize) -> Result<
             out
         }
     };
-    Ok(Some(prim))
+    Ok(Some((prim, n, flat_src)))
 }
 
 // ---------------------------------------------------------------- nodes and scenes

@@ -8,7 +8,10 @@ hits), swept shapes with time of impact, normal and contact point, overlap tests
 penetration depth and the nearest point; a kinematic character controller; static, kinematic and
 dynamic rigid bodies with friction, restitution and rolling resistance, ball, hinge, fixed, slider and
 distance joints with limits, motors and springs (enough for ragdolls), sleeping islands, continuous
-collision for fast bodies, contact and sensor events. It needs no GPU and no operating system: a game
+collision for fast bodies, contact and sensor events; wheeled vehicles on a dynamic body (wheels cast along
+their suspension, springs and dampers, a tyre model with slip and a friction ellipse, Ackermann steering, an
+engine, gears and brakes), and the bodies' motion reported to the character controller, which then is pushed
+and carried by them. It needs no GPU and no operating system: a game
 server runs it headless. It is plain Rust, without the standard library and without a line of
 `unsafe` code.
 
@@ -43,6 +46,10 @@ world.contacts(&figure, &Iso::at(eye), 0.0, &Filter::ALL, &mut contacts);
 ```
 
 `physics::query` has the same queries for one shape against one placed shape, without a world.
+
+A large world cut into cells keeps one mesh per cell. `active_edge_flags` computes the active edges
+over the whole surface and `TriMesh::with_edge_flags` gives each piece its part of them, so a shape
+sliding over the border between two cells meets it as it would meet one mesh.
 
 A figure of a game moves with the kinematic character controller: an upright capsule that walks,
 runs, jumps and crouches, takes steps and ramps up to a slope limit, slides along walls and into
@@ -140,10 +147,12 @@ Like all of JFLib, the crate comes through the one dependency
 [`jflib`](https://crates.io/crates/jflib), as `jflib::physics`. All of JFLib's crates share one
 version and are released together. It runs on every platform JFLib supports.
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-This crate is new and not part of 0.2.1: it comes with a later release. The
-[changelog](https://docs.rs/crate/jflib-physics/latest/source/CHANGELOG.md) will say so.
+The crate is new: collision for games, deterministic to the bit on every target, rigid bodies with
+contacts and joints (`Simulation`) and a kinematic character controller. The crate grows with the
+game engine, so later 0.x releases may change its API. Everything is in the
+[changelog](https://docs.rs/crate/jflib-physics/latest/source/CHANGELOG.md).
 
 ## Documentation
 

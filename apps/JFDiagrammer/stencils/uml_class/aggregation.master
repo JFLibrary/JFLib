@@ -1,0 +1,24 @@
+# Aggregation: durchgezogen, hohle Raute (22) am Anfang.
+master: Aggregation
+name.de: Aggregation
+name.en: Aggregation
+name.es: Agregación
+name.it: Aggregazione
+name.fr: Agrégation
+prompt.de: Aggregation: hohle Raute am Ganzen. Der Anfang klebt am Ganzen, das Ende am Teil.
+prompt.en: Aggregation: hollow diamond at the whole. The start glues to the whole, the end to the part.
+prompt.es: Agregación: rombo hueco en el todo. El inicio se pega al todo, el extremo a la parte.
+prompt.it: Aggregazione: rombo vuoto sull'intero. L'inizio si incolla all'intero, la fine alla parte.
+prompt.fr: Agrégation : losange creux côté tout. Le début se colle au tout, la fin à la partie.
+keywords.de: Aggregation, Raute, Teil, Ganzes, hat, UML
+keywords.en: aggregation, diamond, part, whole, has, UML
+keywords.es: agregación, rombo, parte, todo, tiene, UML
+keywords.it: aggregazione, rombo, parte, intero, ha, UML
+keywords.fr: agrégation, losange, partie, tout, possède, UML
+style: Connector
+include: ../uml_common/link.inc, ../uml_common/class_actions.inc
+
+[Shape]
+BeginArrow = 22
+EndArrow = 0
+LinePattern = 1

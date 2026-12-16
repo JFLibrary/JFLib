@@ -294,6 +294,11 @@ struct Room<S> {
     /// the players in the order they joined
     players: Vec<Box<Player>>,
     empty_since: Option<u32>,
+    /// a HELLO without a room made it (not create_room, whose code a lobby hands out), and the players that ever
+    /// joined: such a room goes as soon as its maker leaves it alone (else a client could fill every room with
+    /// HELLO and LEAVE, each room living empty_room_ms)
+    by_hello: bool,
+    joins: u32,
     // the results of a tick, merged by the server in the order of the rooms
     out: Vec<(u32, Vec<u8>)>,
     close: Vec<u32>,
@@ -310,6 +315,8 @@ impl<S: RoomSim> Room<S> {
             sim,
             players: Vec::new(),
             empty_since: Some(now),
+            by_hello: false,
+            joins: 0,
             out: Vec::new(),
             close: Vec::new(),
             kicked: Vec::new(),
@@ -705,6 +712,9 @@ impl<S: RoomSim> NetServer<S> {
                     }
                     if room.players.is_empty() {
                         room.empty_since = Some(self.tick);
+                        if room.by_hello && room.joins <= 1 {
+                            self.rooms.remove(&code);
+                        }
                     }
                 }
                 self.tickets.retain(|_, v| v.0 != id);
@@ -790,7 +800,12 @@ impl<S: RoomSim> NetServer<S> {
                 c
             }
             None => match self.create_room() {
-                Some(c) => c,
+                Some(c) => {
+                    if let Some(r) = self.rooms.get_mut(&c) {
+                        r.by_hello = true;
+                    }
+                    c
+                }
                 None => return self.refuse(id, proto::REFUSE_SERVER_FULL),
             },
         };
@@ -802,8 +817,15 @@ impl<S: RoomSim> NetServer<S> {
         }
         let taken: Vec<&str> = room.players.iter().map(|p| p.name.as_str()).collect();
         let name = unique_name(&name, &taken);
-        let Some(pid) = room.sim.join(&name) else { return self.refuse(id, proto::REFUSE_ROOM_FULL) };
+        let Some(pid) = room.sim.join(&name) else {
+            // (a room this HELLO made goes with the refusal)
+            if room.by_hello && room.joins == 0 {
+                self.rooms.remove(&code);
+            }
+            return self.refuse(id, proto::REFUSE_ROOM_FULL);
+        };
         room.empty_since = None;
+        room.joins = room.joins.saturating_add(1);
         // the size of the full state now: does it fit a datagram?
         let mut world = Snapshot::new(tick.wrapping_sub(1));
         room.sim.snapshot(tick.wrapping_sub(1), &mut world);

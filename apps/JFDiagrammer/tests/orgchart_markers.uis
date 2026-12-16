@@ -1,0 +1,52 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD28: the markers of the stencil Organigramm (SH-049) -- "Drei Positionen" dropped
+# on a card becomes a Leitung under it with three Positionen (one undo step); "Mehrere Shapes"
+# asks how many cards of which kind and puts them under the card it lies on (OK) or takes the
+# marker away (Abbrechen); the markers themselves never stay on the page
+focus #24577
+type "organigramm"
+drag button:"Führung" 640,250
+a11y expect announced "„Führung“ abgelegt"
+click 640,250
+type "Anna Berger\nGeschäftsführerin"
+click 1100,650
+# Drei Positionen on Anna's card (searched: the markers are far down the list)
+focus #24577
+key ctrl+a
+type "drei positionen"
+drag button:"Drei Positionen" 640,250
+a11y expect announced "4 Shapes abgelegt"
+expect listitem:"Drei Positionen" missing
+expect listitem:"Anna Berger" rect 577 225 126 50
+shot build/JFDiagrammer-orgchart-markers-three.png
+# one undo step takes the team back, the marker does not come back
+key ctrl+z
+expect listitem:"Drei Positionen" missing
+expect listitem:"Name" missing
+key ctrl+y
+# Mehrere Shapes on Anna's card: Abbrechen takes the marker away
+focus #24577
+key ctrl+a
+type "mehrere shapes"
+drag button:"Mehrere Shapes" 640,250
+expect dialog:"Mehrere Shapes" exists
+click button:"Abbrechen"
+expect dialog:"Mehrere Shapes" missing
+expect listitem:"Mehrere Shapes" missing
+# again, OK: three Positionen (the defaults) under Anna
+drag button:"Mehrere Shapes" 640,250
+expect dialog:"Mehrere Shapes" exists
+click button:"OK"
+expect dialog:"Mehrere Shapes" missing
+a11y expect announced "3 Shapes abgelegt"
+expect listitem:"Mehrere Shapes" missing
+shot build/JFDiagrammer-orgchart-markers-multiple.png
+# one undo step: the three cards and the drop go together, the marker does not come back; the
+# next undo takes the team of Drei Positionen (redone above) and leaves Anna's card as typed
+key ctrl+z
+expect listitem:"Mehrere Shapes" missing
+key ctrl+z
+expect listitem:"Name" missing
+# the page is its size again; the whole page in view
+click 1260,787
+expect listitem:"Anna Berger" exists

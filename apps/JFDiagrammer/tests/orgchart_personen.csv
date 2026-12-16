@@ -1,0 +1,9 @@
+﻿Name;Titel;Vorgesetzter;Abteilung;Telefon;E-Mail;Raum;Foto
+Anna Berger;Geschäftsführerin;;Geschäftsleitung;0711 100;anna.berger@example.com;A101;anna.png
+Paul Krüger;Assistenz;Anna Berger;Geschäftsleitung;0711 101;paul.krueger@example.com;A102;
+Jonas Weber;Leiter Vertrieb;Anna Berger;Vertrieb;0711 200;jonas.weber@example.com;B201;
+Lea Schmidt;Innendienst;Jonas Weber;Vertrieb;0711 210;lea.schmidt@example.com;B202;
+Tom Fischer;Außendienst;Jonas Weber;Vertrieb;0711 220;tom.fischer@example.com;B203;
+Mehmet Yilmaz;Leiter Entwicklung;Anna Berger;Entwicklung;0711 300;mehmet.yilmaz@example.com;C301;
+Sara Novak;Softwareentwicklerin;Mehmet Yilmaz;Entwicklung;0711 310;sara.novak@example.com;C302;
+Empfang;Empfang und Telefonzentrale;Anna Berger;Geschäftsleitung;0711 0;empfang@example.com;A001;

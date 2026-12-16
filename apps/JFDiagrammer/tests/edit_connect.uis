@@ -23,17 +23,18 @@ expect listitem:"Sheet.6" rect 576 424 251 179
 key ctrl+z
 expect listitem:"Sheet.5" rect 827 424 126 101
 expect listitem:"Sheet.6" rect 576 424 251 54
-# a click on the line selects the connector; its end dragged into the free page
+# a click on the line selects the connector; its end dragged into the free page: out of the shape's
+# bottom, then sideways to the end, as Visio 16 lays it (route_points.rs)
 click 700,477
 expect listitem:"Sheet.6" selected
 drag button:"Endpunkt" 760,640
-expect listitem:"Sheet.6" rect 651 374 104 277
+expect listitem:"Sheet.6" rect 576 424 176 230
 drag 900,500 900,550
-expect listitem:"Sheet.6" rect 651 374 104 277
+expect listitem:"Sheet.6" rect 576 424 176 230
 # back onto the second shape (its move undone first): glued again, it follows the next move
 key ctrl+z
 expect listitem:"Sheet.5" rect 827 424 126 101
-click 752,500
+click 576,520
 expect listitem:"Sheet.6" selected
 drag button:"Endpunkt" 890,475
 expect listitem:"Sheet.6" rect 576 424 251 54

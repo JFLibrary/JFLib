@@ -1523,6 +1523,29 @@ pub fn fuzz_tests(c: &mut Ctx) {
         c.check(sim.add(RigidBody::dynamic(Shape::mesh(scene::flat(1, 1.0, 0.0).build()), Iso::IDENTITY)).err() == Some(physics::BodyError::DynamicMesh), || "a dynamic mesh was accepted".into());
         c.check(sim.add(RigidBody::dynamic(Shape::sphere(1.0), Iso::at(Vec3::new(f64::NAN, 0.0, 0.0)))).err() == Some(physics::BodyError::NotFinite), || "a NaN position was accepted".into());
         c.check(sim.add(RigidBody::dynamic(Shape::sphere(1.0), Iso::IDENTITY).with_density(-1.0)).err() == Some(physics::BodyError::Mass), || "a negative density was accepted".into());
+        // (third review) a static or kinematic body's sizes count too: one NaN sphere broke the tree of the bodies
+        // near it (their boxes never met anything any more)
+        let bad = [Shape::sphere(f64::NAN), Shape::capsule(f64::INFINITY, 0.5), Shape::cuboid(Vec3::new(1.0, -1.0, 1.0)), Shape::sphere(0.0)];
+        let refused = bad.iter().filter(|s| sim.add(RigidBody::fixed((*s).clone(), Iso::IDENTITY)).err() == Some(physics::BodyError::Shape)).count();
+        c.check(refused == bad.len(), || format!("static bodies of bad sizes: {refused} of {} refused", bad.len()));
+    }
+    // (third review) a box on a dense, uneven mesh (5 cm cells, each corner its own height): at most MAX_GROUPS manifolds
+    // a pair, the deepest (one per normal before: hundreds, each new point matched against all of them)
+    {
+        let mut sim = Simulation::new();
+        let mut m = scene::flat(64, 0.05, 0.0);
+        for (k, p) in m.pos.iter_mut().enumerate() {
+            p[1] = ((k as u64).wrapping_mul(2_654_435_761) % 1000) as f32 * 0.00002;
+        }
+        sim.add(RigidBody::fixed(Shape::mesh(m.build()), Iso::at(Vec3::new(-1.6, 0.0, -1.6)))).expect("bumps");
+        let b = sim.add(RigidBody::dynamic(Shape::cuboid(Vec3::new(0.5, 0.2, 0.5)), Iso::at(Vec3::new(0.0, 0.23, 0.0)))).expect("box");
+        let mut most = 0;
+        for _ in 0..30 {
+            sim.step(DT);
+            most = most.max(sim.manifolds().filter(|m| m.a == b || m.b == b).count());
+        }
+        let s = sim.state(b).expect("state");
+        c.check(most <= 16 && most > 1 && s.center.is_finite() && s.center.y > 0.15, || format!("a box on 2 cm bumps of 5 cm: at most {most} manifolds (16 at most), at height {}", s.center.y));
     }
 }
 

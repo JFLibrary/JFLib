@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Teilweise bewölkt (SH-274): Wolke wie bei Regen (verkleinert, links unten), dahinter die Sonne: ihre
+# Scheibe ohne den um eine Fuge vergrößerten Kreis des mittleren Wolkenbogens (zwei Bögen), die Strahlen, die
+# die Wolke nicht berühren.  Keine Fläche über einer anderen.
+master: Partly cloudy
+name.de: Teilweise bewölkt
+name.en: Partly cloudy
+name.es: Parcialmente nublado
+name.it: Parzialmente nuvoloso
+name.fr: Partiellement nuageux
+prompt.de: Wettersymbol: die Sonne halb hinter einer Wolke.
+prompt.en: Weather symbol: the sun half behind a cloud.
+prompt.es: Símbolo meteorológico: el sol medio oculto tras una nube.
+prompt.it: Simbolo meteo: il sole per metà dietro una nuvola.
+prompt.fr: Symbole météo : le soleil à moitié derrière un nuage.
+keywords.de: teilweise bewölkt, heiter, Sonne, Wolke, Wetter, Wettersymbol
+keywords.en: partly cloudy, sunny spells, sun, cloud, weather, weather symbol
+keywords.es: parcialmente nublado, sol, nube, tiempo, meteorología
+keywords.it: parzialmente nuvoloso, sole, nuvola, meteo, tempo
+keywords.fr: partiellement nuageux, éclaircies, soleil, nuage, météo, temps
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+
+# Sonne ohne den Teil hinter der Wolke
+[Geometry]
+MoveTo  X = Width*0.63456; Y = Height*0.46378
+EllipticalArcTo  X = Width*0.44491; Y = Height*0.58069; A = Width*0.68396; B = Height*0.7562; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.63456; Y = Height*0.46378; A = Width*0.55488; B = Height*0.54681; C = 0 deg; D = 1
+
+# Strahlen, die die Wolke nicht berühren
+[Geometry]
+MoveTo  X = Width*0.805; Y = Height*0.65
+LineTo  X = Width*0.9; Y = Height*0.62
+LineTo  X = Width*0.805; Y = Height*0.59
+LineTo  X = Width*0.805; Y = Height*0.65
+
+[Geometry]
+MoveTo  X = Width*0.72374; Y = Height*0.78617
+LineTo  X = Width*0.81213; Y = Height*0.83213
+LineTo  X = Width*0.76617; Y = Height*0.74374
+LineTo  X = Width*0.72374; Y = Height*0.78617
+
+[Geometry]
+MoveTo  X = Width*0.57; Y = Height*0.825
+LineTo  X = Width*0.6; Y = Height*0.92
+LineTo  X = Width*0.63; Y = Height*0.825
+LineTo  X = Width*0.57; Y = Height*0.825
+
+[Geometry]
+MoveTo  X = Width*0.43383; Y = Height*0.74374
+LineTo  X = Width*0.38787; Y = Height*0.83213
+LineTo  X = Width*0.47626; Y = Height*0.78617
+LineTo  X = Width*0.43383; Y = Height*0.74374
+
+[Geometry]
+MoveTo  X = Width*0.395; Y = Height*0.59
+LineTo  X = Width*0.3; Y = Height*0.62
+LineTo  X = Width*0.395; Y = Height*0.65
+LineTo  X = Width*0.395; Y = Height*0.59
+
+[Geometry]
+MoveTo  X = Width*0.76617; Y = Height*0.49626
+LineTo  X = Width*0.81213; Y = Height*0.40787
+LineTo  X = Width*0.72374; Y = Height*0.45383
+LineTo  X = Width*0.76617; Y = Height*0.49626
+
+# Wolke
+[Geometry]
+MoveTo  X = Width*0.08; Y = Height*0.16
+LineTo  X = Width*0.64; Y = Height*0.16
+EllipticalArcTo  X = Width*0.616; Y = Height*0.384; A = Width*0.696; B = Height*0.264; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.32; Y = Height*0.496; A = Width*0.488; B = Height*0.528; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.08; Y = Height*0.16; A = Width*0.088; B = Height*0.352; C = 0 deg; D = 1

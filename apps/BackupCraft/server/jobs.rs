@@ -258,7 +258,7 @@ pub fn run(ctx: &Arc<Ctx>, c: &Call) -> Response {
             c.audit("job.run", &job.name, if full { "Aktive Vollsicherung" } else { "Manuell gestartet" });
             util::accepted(&op)
         }
-        Err(e) => err(409, code::BUSY, &e),
+        Err(e) => err(if e == crate::ops::CAPACITY_ERROR { 429 } else { 409 }, code::BUSY, &e),
     }
 }
 
@@ -295,13 +295,16 @@ pub fn restore(ctx: &Arc<Ctx>, c: &Call) -> Response {
             c.audit("restore", &p.job_name, "");
             util::accepted(&op)
         }
-        Err((status, e)) => err(status, if status == 403 { code::FORBIDDEN } else { code::BAD_REQUEST }, &e),
+        Err((status, e)) => err(status, match status { 403 => code::FORBIDDEN, 429 => code::BUSY, _ => code::BAD_REQUEST }, &e),
     }
 }
 
 pub fn verify(ctx: &Arc<Ctx>, c: &Call) -> Response {
     let Some(p): Option<RestorePoint> = rec(ctx.get(C_POINTS, &c.param("id"))) else { return not_found("Restore-Point nicht gefunden") };
-    let op = engine::start_verify(ctx, &p, &c.actor());
+    let op = match engine::start_verify(ctx, &p, &c.actor()) {
+        Ok(op) => op,
+        Err(e) => return err(429, code::BUSY, &e),
+    };
     c.audit("point.verify", &p.job_name, "");
     util::accepted(&op)
 }
@@ -323,5 +326,10 @@ pub fn point_delete(ctx: &Ctx, c: &Call) -> Response {
 
 /// start a job from the scheduler
 pub fn scheduled(ctx: &Arc<Ctx>, job: &Job) {
-    let _ = engine::start_backup(ctx, job, false, "Zeitplan");
+    // (a run that is still going: nothing to say; the admission limit reached: the server's log)
+    if let Err(e) = engine::start_backup(ctx, job, false, "Zeitplan") {
+        if e == crate::ops::CAPACITY_ERROR {
+            crate::log(&format!("Job „{}“ nicht nach Zeitplan gestartet: {}", job.name, e));
+        }
+    }
 }

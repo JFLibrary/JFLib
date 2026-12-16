@@ -39,6 +39,11 @@ TxtWidth = Width*0.5
 TxtHeight = Height*0.25
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
+LeftMargin = 4 pt
+RightMargin = 4 pt
+TopMargin = 4 pt
+BottomMargin = 4 pt
+VerticalAlign = 1
 
 [User]
 # halbe Luft zwischen zwei Pfeilen und Länge der Spitze (Bogenmaß); Mitte und halbe Dicke
@@ -53,6 +58,9 @@ Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
 Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
 Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
 Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 # Pfeil 1 (oben beginnend im Uhrzeigersinn)
 [Part A1]

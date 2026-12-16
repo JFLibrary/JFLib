@@ -1,8 +1,10 @@
 # The system's trust (Trust::System: lib/plat/certs.rs, lib/netio/roots.rs) on Windows, macOS and
 # Linux runners: coretest's checks of it (systrust: the system's checks against a CA of their own
 # and the reason of each refusal, the extra CAs of Trust::System, a server's client_auth with it,
-# on Linux SSL_CERT_FILE and SSL_CERT_DIR), badssl.com's hosts through Trust::System (each refusal
-# with its reason: tools/tls_web_check.py --internet-only) and x509-limbo through the system's
+# the path the system trusts, on Linux SSL_CERT_FILE and SSL_CERT_DIR; with --internet a public
+# server's root that the server leaves out, through the system's path and DANE's PKIX-TA),
+# badssl.com's hosts through Trust::System (each refusal with its reason:
+# tools/tls_web_check.py --internet-only) and x509-limbo through the system's
 # checks (tools/limbo_check.py --system: Windows CryptoAPI and Apple's Security framework with
 # the testcases' roots as their only ones; where they decide otherwise than netio's own check,
 # SYSTEM_KNOWN says why, and a difference not listed fails).  The systems' checks change with
@@ -16,6 +18,7 @@ on:
     paths:
       - lib/plat/certs.rs
       - lib/netio/roots.rs
+      - lib/netio/dane.rs
       - lib/netio/tls/**
       - lib/x509/**
       - apps/coretest/src/systrust.rs
@@ -27,6 +30,7 @@ on:
     paths:
       - lib/plat/certs.rs
       - lib/netio/roots.rs
+      - lib/netio/dane.rs
       - lib/netio/tls/**
       - lib/x509/**
       - apps/coretest/src/systrust.rs
@@ -85,7 +89,7 @@ jobs:
       - name: coretest
         run: python -u build_rs.py app coretest --target ${{ matrix.target }}
       - name: coretest's checks of the system's trust
-        run: build/${{ matrix.target }}/coretest --only systrust
+        run: build/${{ matrix.target }}/coretest --only systrust --internet
       - name: badssl.com through Trust::System
         # also after a red step before: each says something of its own
         if: success() || failure()

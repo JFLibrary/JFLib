@@ -142,12 +142,18 @@ funcs! {
     Data1 = "DATA1", Data2 = "DATA2", Data3 = "DATA3", Is1D = "IS1D", UserUi = "USERUI", Ref = "REF",
     Arg = "ARG", Na = "NA", IsErr = "ISERR", IsError = "ISERROR", IsErrNa = "ISERRNA", IsErrValue = "ISERRVALUE",
     DefaultEvent = "DEFAULTEVENT",
+    // (JD29) USE("name"): a master or custom pattern by name (msvSDListItemMaster, a line end)
+    Use = "USE",
     // document information of text fields (TX-06, field.rs): the clock, the file, the
     // document's properties
     Now = "NOW", DocCreation = "DOCCREATION", DocLastSave = "DOCLASTSAVE", DocLastPrint = "DOCLASTPRINT",
     DocLastEdit = "DOCLASTEDIT", Creator = "CREATOR", Description = "DESCRIPTION", Directory = "DIRECTORY",
     FileName = "FILENAME", Keywords = "KEYWORDS", Subject = "SUBJECT", Title = "TITLE", Manager = "MANAGER",
     Company = "COMPANY", Category = "CATEGORY", HyperlinkBase = "HYPERLINKBASE",
+    // (JD33) dates and times (funcs.rs dates()): Visio's timelines keep their dates in cells
+    DateTime = "DATETIME", DateValue = "DATEVALUE", TimeValue = "TIMEVALUE", Date = "DATE", Time = "TIME",
+    Year = "YEAR", Month = "MONTH", Day = "DAY", Hour = "HOUR", Minute = "MINUTE", Second = "SECOND",
+    Weekday = "WEEKDAY", DayOfYear = "DAYOFYEAR",
     // protection and side effects (FX-04)
     Guard = "GUARD", SetF = "SETF", SetAtRef = "SETATREF", SetAtRefExpr = "SETATREFEXPR",
     SetAtRefEval = "SETATREFEVAL", DependsOn = "DEPENDSON", GetRef = "GETREF", SheetRef = "SHEETREF",
@@ -633,7 +639,7 @@ impl<'a> Lexer<'a> {
         let mut total = x;
         // unit right after it or after spaces; feet-and-inches pairs add up (1FT 6IN)
         if let Some(u) = self.unit() {
-            total = u.to_internal(x);
+            total = u.from_formula(x);
             loop {
                 let save = self.i;
                 self.skip_ws();
@@ -655,7 +661,7 @@ impl<'a> Lexer<'a> {
                     }
                 };
                 match self.unit() {
-                    Some(u2) if u2.dimension() == u.dimension() => total += u2.to_internal(y),
+                    Some(u2) if u2.dimension() == u.dimension() => total += u2.from_formula(y),
                     _ => {
                         self.i = save;
                         break;

@@ -1,0 +1,111 @@
+# Erzeugt von stencils/make_walls.py (JD31) -- nicht von Hand ändern.
+# Pfeiler (SH-213): 2D, gefüllt wie die Wände (Darstellung wie dort).
+master: Pillar
+name.de: Pfeiler
+name.en: Pillar
+name.es: Pilar
+name.it: Pilastro
+name.fr: Pilier
+prompt.de: Pfeiler oder Stütze im Grundriss, gefüllt wie die Wände.
+prompt.en: Pillar or column in the floor plan, filled like the walls.
+prompt.es: Pilar o columna en el plano, relleno como los muros.
+prompt.it: Pilastro o colonna in pianta, pieno come i muri.
+prompt.fr: Pilier ou poteau en plan, plein comme les murs.
+keywords.de: Pfeiler, Stütze, Säule, Wandpfeiler, Grundriss
+keywords.en: pillar, column, pier, floor plan
+keywords.es: pilar, columna, plano
+keywords.it: pilastro, colonna, pianta
+keywords.fr: pilier, poteau, colonne, plan
+scale: 1:50
+
+[Shape]
+Width = 365 mm
+Width.us = 14 in
+Height = 365 mm
+Height.us = 14 in
+FillForegnd = THEMEGUARD(IF(User.Mode=2,THEMEVAL("Light"),THEMEVAL("Dark")))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = IF(User.Mode=1,2,1)
+ShdwPattern = 0
+
+[User]
+# 0 gefüllt, 1 schraffiert, 2 Umriss (Prop.Display, in der Sprache der Liste)
+Mode: Value = MAX(0,LOOKUP(Prop.Display,Prop.Display.Format))
+
+[Property]
+Thickness: Type = 2
+           Label.de = "Wanddicke"
+           Label.en = "Wall thickness"
+           Label.es = "Espesor del muro"
+           Label.it = "Spessore del muro"
+           Label.fr = "Épaisseur du mur"
+           Prompt.de = "Dicke der Wand"
+           Prompt.en = "Thickness of the wall"
+           Prompt.es = "Espesor del muro"
+           Prompt.it = "Spessore del muro"
+           Prompt.fr = "Épaisseur du mur"
+           Format = "0 u"
+           Format.us = "0.## u"
+           Value = 240 mm
+           Value.us = 6 in
+Display: Type = 1
+         Label.de = "Darstellung"
+         Label.en = "Display"
+         Label.es = "Representación"
+         Label.it = "Rappresentazione"
+         Label.fr = "Représentation"
+         Prompt.de = "Wie die Wand gezeichnet wird: gefüllt, schraffiert oder als Umriss"
+         Prompt.en = "How the wall is drawn: filled, hatched or as an outline"
+         Prompt.es = "Cómo se dibuja el muro: relleno, rayado o como contorno"
+         Prompt.it = "Come viene disegnato il muro: pieno, tratteggiato o come contorno"
+         Prompt.fr = "Comment le mur est dessiné : plein, hachuré ou en contour"
+         Format.de = "Gefüllt;Schraffiert;Umriss"
+         Format.en = "Filled;Hatched;Outline"
+         Format.es = "Relleno;Rayado;Contorno"
+         Format.it = "Pieno;Tratteggiato;Contorno"
+         Format.fr = "Plein;Hachuré;Contour"
+         Value = INDEX(0,Prop.Display.Format)
+
+[Actions]
+Display: Action = 0
+         Menu.de = "Darstellung"
+         Menu.en = "Display"
+         Menu.es = "Representación"
+         Menu.it = "Rappresentazione"
+         Menu.fr = "Représentation"
+Display0: Action = SETF(GETREF(Prop.Display),"INDEX(0,Prop.Display.Format)")
+          Checked = User.Mode=0; FlyoutChild = TRUE
+          Menu.de = "Gefüllt"
+          Menu.en = "Filled"
+          Menu.es = "Relleno"
+          Menu.it = "Pieno"
+          Menu.fr = "Plein"
+Display1: Action = SETF(GETREF(Prop.Display),"INDEX(1,Prop.Display.Format)")
+          Checked = User.Mode=1; FlyoutChild = TRUE
+          Menu.de = "Schraffiert"
+          Menu.en = "Hatched"
+          Menu.es = "Rayado"
+          Menu.it = "Tratteggiato"
+          Menu.fr = "Hachuré"
+Display2: Action = SETF(GETREF(Prop.Display),"INDEX(2,Prop.Display.Format)")
+          Checked = User.Mode=2; FlyoutChild = TRUE
+          Menu.de = "Umriss"
+          Menu.en = "Outline"
+          Menu.es = "Contorno"
+          Menu.it = "Contorno"
+          Menu.fr = "Contour"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = 0; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+
+[Geometry]
+NoLine = User.Mode=0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

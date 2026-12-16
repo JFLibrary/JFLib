@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Rechenzentrum (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (data_center.svg)
+master: Data center
+name.de: Rechenzentrum
+name.en: Data center
+name.es: Centro de datos
+name.it: Data center
+name.fr: Centre de données
+prompt.de: Das Rechenzentrum mit den Servern des Unternehmens.
+prompt.en: The data center with the company's servers.
+prompt.es: El centro de datos con los servidores de la empresa.
+prompt.it: Il data center con i server dell'azienda.
+prompt.fr: Le centre de données avec les serveurs de l'entreprise.
+keywords.de: Rechenzentrum, Server, IT, Racks, Abteilung
+keywords.en: data center, servers, IT, racks, department
+keywords.es: centro de datos, servidores, TI, racks, departamento
+keywords.it: data center, server, IT, rack, reparto
+keywords.fr: centre de données, serveurs, informatique, baies, service
+text.de: Rechenzentrum
+text.en: Data center
+text.es: Centro de datos
+text.it: Data center
+text.fr: Centre de données
+line_style: Connector
+svg: data_center.svg
+include: ../workflow_common/icon.inc

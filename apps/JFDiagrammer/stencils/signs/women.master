@@ -1,0 +1,98 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Frauen (SH-274): eckige Figur mit Kleid (Trapez), Beine und Arme daneben mit Fuge, runder Kopf.
+master: Women
+name.de: Frauen
+name.en: Women
+name.es: Señoras
+name.it: Donne
+name.fr: Femmes
+prompt.de: Piktogramm „Frauen“: eine Frau auf quadratischem Feld; Farben aus dem Design.
+prompt.en: Pictogram “Women”: a woman on a square field; colours from the design.
+prompt.es: Pictograma «Señoras»: una mujer sobre un campo cuadrado; colores del tema.
+prompt.it: Pittogramma «Donne»: una donna su un campo quadrato; colori del tema.
+prompt.fr: Pictogramme « Femmes » : une femme sur un champ carré ; couleurs du thème.
+keywords.de: Frauen, Damen, Frau, WC, Toilette, Piktogramm, Schild
+keywords.en: women, ladies, woman, WC, toilet, pictogram, sign
+keywords.es: señoras, mujeres, mujer, aseo, baño, pictograma, señal
+keywords.it: donne, signore, donna, WC, bagno, pittogramma, segnale
+keywords.fr: femmes, dames, femme, WC, toilettes, pictogramme, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+# das Feld in der Variantenfarbe (voll, auch in Kontrast)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.775; A = Width*0.5+Width*0.075; B = Height*0.775; C = Width*0.5; D = Height*0.775+Width*0.075
+
+# Kleid
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.66
+LineTo  X = Width*0.6; Y = Height*0.66
+LineTo  X = Width*0.58; Y = Height*0.52
+LineTo  X = Width*0.66; Y = Height*0.29
+LineTo  X = Width*0.34; Y = Height*0.29
+LineTo  X = Width*0.42; Y = Height*0.52
+LineTo  X = Width*0.4; Y = Height*0.66
+
+# Beine
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.44; Y = Height*0.15
+LineTo  X = Width*0.485; Y = Height*0.15
+LineTo  X = Width*0.485; Y = Height*0.26
+LineTo  X = Width*0.44; Y = Height*0.26
+LineTo  X = Width*0.44; Y = Height*0.15
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.515; Y = Height*0.15
+LineTo  X = Width*0.56; Y = Height*0.15
+LineTo  X = Width*0.56; Y = Height*0.26
+LineTo  X = Width*0.515; Y = Height*0.26
+LineTo  X = Width*0.515; Y = Height*0.15
+
+# Arme
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.42
+LineTo  X = Width*0.355; Y = Height*0.42
+LineTo  X = Width*0.355; Y = Height*0.66
+LineTo  X = Width*0.3; Y = Height*0.66
+LineTo  X = Width*0.3; Y = Height*0.42
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.645; Y = Height*0.42
+LineTo  X = Width*0.7; Y = Height*0.42
+LineTo  X = Width*0.7; Y = Height*0.66
+LineTo  X = Width*0.645; Y = Height*0.66
+LineTo  X = Width*0.645; Y = Height*0.42

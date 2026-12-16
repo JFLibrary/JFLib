@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Mail room: a letter box with a letter going into its slot</title>
+  <path class="tint" d="M12 44V20C12 15 16 12 21 12H43C48 12 52 15 52 20V44Z" fill="#4F7396"/>
+  <rect class="port" x="19" y="17" width="26" height="4" rx="2" fill="#4F555D"/>
+  <path class="body" d="M21.5 19V4H42.5V19" fill="#F7F8FA"/>
+  <path class="ink" d="M21.5 4L32 11.5L42.5 4" stroke-width="1"/>
+  <rect class="body" x="25" y="29" width="14" height="6" rx="1" fill="#F7F8FA" stroke-width="1"/>
+</svg>

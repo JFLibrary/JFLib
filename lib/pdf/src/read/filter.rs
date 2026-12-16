@@ -51,7 +51,7 @@ pub(crate) fn apply(filters: &[(Name, Dict)], mut data: Vec<u8>, limit: usize) -
                 let early = parms.int("EarlyChange").unwrap_or(1) != 0;
                 predict(lzw(&data, early, limit)?, parms, limit)?
             }
-            b"ASCIIHexDecode" | b"AHx" => ascii_hex(&data),
+            b"ASCIIHexDecode" | b"AHx" => ascii_hex(&data, limit)?,
             b"ASCII85Decode" | b"A85" => ascii85(&data, limit)?,
             b"RunLengthDecode" | b"RL" => run_length(&data, limit)?,
             // the crypt filter was handled when the stream was decrypted
@@ -201,10 +201,18 @@ pub(crate) fn lzw(data: &[u8], early: bool, limit: usize) -> Result<Vec<u8>, Err
     }
 }
 
-/// ASCIIHexDecode: hex digits up to ">", white space ignored, an odd last digit is followed by 0
-pub(crate) fn ascii_hex(data: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(data.len() / 2);
+/// ASCIIHexDecode: hex digits up to ">", white space ignored, an odd last digit is followed by
+/// 0; more than `limit` bytes is Error::Limit
+pub(crate) fn ascii_hex(data: &[u8], limit: usize) -> Result<Vec<u8>, Error> {
+    let mut out = Vec::with_capacity((data.len() / 2).min(limit));
     let mut half: Option<u8> = None;
+    let push = |out: &mut Vec<u8>, b: u8| {
+        if out.len() >= limit {
+            return Err(Error::Limit("a stream is larger than max_stream"));
+        }
+        out.push(b);
+        Ok(())
+    };
     for &c in data {
         let v = match c {
             b'0'..=b'9' => c - b'0',
@@ -214,14 +222,14 @@ pub(crate) fn ascii_hex(data: &[u8]) -> Vec<u8> {
             _ => continue,
         };
         match half.take() {
-            Some(h) => out.push(h << 4 | v),
+            Some(h) => push(&mut out, h << 4 | v)?,
             None => half = Some(v),
         }
     }
     if let Some(h) = half {
-        out.push(h << 4);
+        push(&mut out, h << 4)?;
     }
-    out
+    Ok(out)
 }
 
 /// ASCII85Decode: groups of five characters ! to u, z for four zeros, ~> ends; a last group

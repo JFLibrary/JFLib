@@ -92,6 +92,46 @@ fn dns_seed() -> (Vec<u8>, Vec<u8>) {
     (q, m)
 }
 
+/// a query with EDNS(0) for any type of www.example.org, and answers to it with every record
+/// type netpkt reads, a CNAME chain, an SOA, an OPT with options, NXDOMAIN, FORMERR, truncated
+fn dns_typed_seeds() -> (Vec<u8>, Vec<Vec<u8>>) {
+    use netpkt::dns::{self as w, Edns, Message, RData, Rr, Soa, Svcb};
+    let mut qm = Message::query(0x1234, "www.example.org", w::TYPE_ANY, true);
+    qm.set_edns(Some(&Edns::new(1232)));
+    let q = qm.to_bytes();
+    let soa = Rr::new("example.org", 300, RData::Soa(Soa { mname: String::from("ns.example.org"), rname: String::from("h.example.org"), serial: 1, refresh: 2, retry: 3, expire: 4, minimum: 60 }));
+    let mut full = Message::reply_to(&qm);
+    full.answers = vec![
+        Rr::new("www.example.org", 60, RData::Cname(String::from("web.example.org"))),
+        Rr::new("web.example.org", 60, RData::A(netpkt::Ipv4([192, 0, 2, 1]))),
+        Rr::new("web.example.org", 60, RData::Srv { priority: 1, weight: 2, port: 443, target: String::from("h.example.org") }),
+        Rr::new("web.example.org", 60, RData::Caa { flags: 0, tag: String::from("issue"), value: b"ca.example".to_vec() }),
+        Rr::new("web.example.org", 60, RData::Tlsa { usage: 3, selector: 1, matching: 1, data: vec![1; 32] }),
+        Rr::new("web.example.org", 60, RData::Sshfp { algorithm: 4, fp_type: 2, fingerprint: vec![2; 32] }),
+        Rr::new("web.example.org", 60, RData::Ds(w::Ds { key_tag: 1, algorithm: 13, digest_type: 2, digest: vec![3; 32] })),
+        Rr::new("web.example.org", 60, RData::Dnskey(w::Dnskey { flags: 257, protocol: 3, algorithm: 13, key: vec![4; 64] })),
+        Rr::new("web.example.org", 60, RData::Rrsig(w::Rrsig { type_covered: 1, algorithm: 13, labels: 3, original_ttl: 60, expiration: 2, inception: 1, key_tag: 1, signer: String::from("example.org"), signature: vec![5; 64] })),
+        Rr::new("web.example.org", 60, RData::Nsec { next: String::from("x.example.org"), types: vec![1, 2, 6, 46, 47, 48, 65, 1234] }),
+        Rr::new("web.example.org", 60, RData::Nsec3(w::Nsec3 { hash: 1, flags: 1, iterations: 0, salt: vec![0xaa], next: vec![6; 20], types: vec![1, 46] })),
+        Rr::new("web.example.org", 60, RData::Nsec3Param(w::Nsec3Param { hash: 1, flags: 0, iterations: 0, salt: Vec::new() })),
+        Rr::new("web.example.org", 60, RData::Https(Svcb { priority: 1, target: String::new(), params: vec![(0, vec![0, 1]), (1, b"\x02h2\x02h3".to_vec()), (3, vec![1, 187]), (4, vec![192, 0, 2, 1]), (5, vec![0, 0]), (6, vec![0; 16])] })),
+        Rr::new("web.example.org", 60, RData::Svcb(Svcb { priority: 0, target: String::from("alias.example.org"), params: Vec::new() })),
+        Rr::new("web.example.org", 60, RData::Dname(String::from("other.example"))),
+        Rr::new("web.example.org", 60, RData::Txt(vec![b"v=spf1 -all".to_vec()])),
+    ];
+    full.authority = vec![soa.clone()];
+    let mut e = Edns::new(1232);
+    e.options = vec![(w::OPT_COOKIE, vec![7; 16]), (w::OPT_EDE, b"\x00\x12x".to_vec()), (w::OPT_PADDING, vec![0; 8])];
+    full.set_edns(Some(&e));
+    let mut nx = Message::reply_to(&qm);
+    nx.header.rcode = w::RCODE_NXDOMAIN;
+    nx.authority = vec![soa];
+    let formerr = Message { header: w::Header { id: 0x1234, qr: true, rcode: w::RCODE_FORMERR, ..w::Header::default() }, ..Message::default() };
+    let mut tc = Message::reply_to(&qm);
+    tc.header.tc = true;
+    (q, vec![full.to_bytes(), nx.to_bytes(), formerr.to_bytes(), tc.to_bytes()])
+}
+
 fn http_seeds() -> Vec<Vec<u8>> {
     [
         &b"GET /a/b?x=1&y=%20 HTTP/1.1\r\nHost: example.org\r\nUser-Agent: x\r\nAccept: */*\r\n\r\n"[..],
@@ -1609,6 +1649,8 @@ fn jbig2_seeds() -> Vec<Vec<u8>> {
 
 pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
     let (dq, dm) = dns_seed();
+    let (tq, typed) = dns_typed_seeds();
+    let typed_dnssec = typed.clone();
     let certs = pem_certs(seed_dir);
     let anchors: Vec<netio::x509::Cert> = certs.iter().filter_map(|c| netio::x509::Cert::parse(c)).take(20).collect();
     let id = tls_ids();
@@ -1659,8 +1701,151 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
         ("dns", vec![dm.clone()], Box::new(move |d: &[u8]| {
             let _ = netio::dns::parse_answer(d, &dq, 1);
         })),
-        ("dns_netpkt", vec![dm], Box::new(|d: &[u8]| {
-            let _ = netpkt::dns::Message::parse(d);
+        // a message that reads is written and read back to the same message (names compared
+        // without case: a compression pointer leads to an earlier name in its case, RFC 4343)
+        ("dns_netpkt", [vec![dm.clone()], typed.clone()].concat(), Box::new(|d: &[u8]| {
+            if let Ok(m) = netpkt::dns::Message::parse(d) {
+                let _ = (m.edns(), m.rcode());
+                for r in m.answers.iter().chain(&m.authority).chain(&m.additional) {
+                    let _ = r.data.text();
+                }
+                let again = netpkt::dns::Message::parse(&m.to_bytes());
+                let (a, b) = (format!("{:?}", again.as_ref()).to_ascii_lowercase(), format!("{:?}", Ok::<_, &netpkt::dns::DnsErr>(&m)).to_ascii_lowercase());
+                assert_eq!(a, b, "a message read, written and read again changed");
+            }
+        })),
+        // netio's resolver on an answer to a query with EDNS: the question, the RCODE, the CNAME
+        // chain, the records of the name it leads to
+        ("dns_reply", [vec![dm], typed.clone()].concat(), Box::new(move |d: &[u8]| {
+            if let netio::dns::Reply::Found(l) = netio::dns::read_reply(d, &tq) {
+                assert!(l.aliases.len() <= 8, "a CNAME chain longer than 8 steps");
+                assert!(l.records.iter().all(|r| netpkt::dns::name_eq(&r.name, &l.name)), "a record of another name");
+            }
+        })),
+        // netpkt::dnssec on any message: its records in canonical form, every RRset checked with
+        // the DNSKEYs the message carries (the budget holds), the proofs of denial for its
+        // question at each of its zones, the canonical order consistent
+        ("dnssec", [typed_dnssec.clone(), dnssec_seeds()].concat(), Box::new(|d: &[u8]| {
+            use netpkt::dnssec as sec;
+            let Ok(s) = sec::records(d) else { return };
+            let mut p = sec::Policy::new();
+            p.sha1 = true;
+            let all: Vec<&sec::Record> = s.answers.iter().chain(&s.authority).chain(&s.additional).collect();
+            let keys: Vec<&sec::Record> = all.iter().copied().filter(|r| r.rtype == netpkt::dns::TYPE_DNSKEY).collect();
+            let mut budget = 16u32;
+            for sect in [&s.answers, &s.authority] {
+                for r in sect.iter() {
+                    let set = sec::rrset(sect, &r.owner, r.rtype);
+                    let sigs = sec::sigs(sect, &r.owner, r.rtype);
+                    let before = budget;
+                    match sec::verify_rrset(&set, &sigs, &keys, 1_440_000_000, &p, &mut budget) {
+                        Err(sec::Fail::Budget) => assert_eq!(budget, 0, "Budget before the budget ran out"),
+                        _ => assert!(budget <= before, "the budget grew"),
+                    }
+                    if let Some((_, s)) = sigs.first() {
+                        let _ = sec::signing_input(&set, s);
+                    }
+                }
+            }
+            if let Some(q) = s.message.questions.first().and_then(|q| sec::wire(&q.name).map(|w| (w, q.qtype))) {
+                let mut zone = q.0.clone();
+                loop {
+                    let _ = (sec::deny_nsec(&q.0, q.1, &all, &zone), sec::deny_nsec3(&q.0, q.1, &all, &zone), sec::deny_ds(&q.0, &all, &zone));
+                    let _ = (sec::wildcard_nsec(&q.0, &zone, &all), sec::wildcard_nsec3(&q.0, &zone, &all, &zone));
+                    if zone == [0] {
+                        break;
+                    }
+                    zone = sec::parent_of(&zone).to_vec();
+                }
+            }
+            for w in all.windows(2) {
+                let (a, b) = (&w[0].owner, &w[1].owner);
+                assert_eq!(sec::canonical_cmp(a, b), sec::canonical_cmp(b, a).reverse(), "the canonical order is not antisymmetric");
+            }
+        })),
+        // netio::mdns's engine (a responder with a service, a querier with a question) on any
+        // datagram, from port 5353 or another (the first byte chooses; the rest is the datagram):
+        // what it sends parses, fits MAX_PACKET, and goes by unicast only to the one that asked
+        ("mdns", mdns_seeds(), Box::new(|d: &[u8]| {
+            use netio::mdns::engine::{Engine, Service, To, MAX_PACKET, PORT};
+            use plat::net::{Interface, IpAddr, SocketAddr};
+            let mut i = Interface::default();
+            i.index = 2;
+            i.name = String::from("eth0");
+            i.up = true;
+            i.multicast = true;
+            i.addrs = vec![(IpAddr::V4([10, 0, 0, 1]), 24)];
+            let mut e = Engine::new(Some("fuzz"), vec![i], 7);
+            let now = 1_000_000u64;
+            e.register(&Service::new("Fuzz", "_http._tcp", 80).txt("k", Some(b"v")), now);
+            e.ask("_http._tcp.local", netpkt::dns::TYPE_PTR, now);
+            for k in [0u64, 260, 520, 780, 800, 1810, 2000] {
+                let _ = e.poll(now + k);
+            }
+            let now = now + 2100;
+            let Some((&sel, d)) = d.split_first() else { return };
+            let port = if sel & 1 == 1 { PORT } else { 40000 };
+            let src = SocketAddr::new(IpAddr::V4([10, 0, 0, 9]), port);
+            // the clock never goes back: a poll between the two, then from the second on
+            let mut outs = Vec::new();
+            e.handle(d, src, 2, now);
+            outs.extend(e.poll(now));
+            e.handle(d, src, 2, now + 5);
+            for k in [5u64, 15, 135, 1105, 5005] {
+                outs.extend(e.poll(now + k));
+            }
+            for o in outs {
+                assert!(o.data.len() <= MAX_PACKET, "a datagram over MAX_PACKET");
+                if let To::Unicast(a) = o.to {
+                    assert_eq!(a, src, "a unicast datagram to another than the asker");
+                }
+                assert!(netpkt::dns::Message::parse(&o.data).is_ok(), "a datagram that does not parse");
+            }
+            let _ = e.events();
+        })),
+        // netpkt::ssh's core before a login, what an attacker reaches without a key: a server fed
+        // a client's bytes (identification, KEXINIT, the key exchange of curve25519 and
+        // mlkem768x25519) and a client fed a server's (its host key taken); it never panics and
+        // what it reports holding (footprint, with the bytes still to send; not the peak of its
+        // allocations) stays bounded after every step
+        ("ssh_server", ssh_seeds(true), Box::new(|d: &[u8]| {
+            use netpkt::ssh::{Config, Core, KeyPair};
+            let key = KeyPair::ed25519(&[9u8; 32]);
+            let mut s = Core::server(Config::default(), vec![key], &[1u8; 32]);
+            for part in d.chunks(997) {
+                s.push(part);
+                assert!(s.footprint() < 4 << 20, "the core holds {} bytes", s.footprint());
+                let _ = s.take_out();
+                let _ = s.take_events();
+            }
+        })),
+        ("ssh_client", ssh_seeds(false), Box::new(|d: &[u8]| {
+            use netpkt::ssh::{Config, Core, Event};
+            let mut c = Core::client(Config::default(), &[2u8; 32]);
+            for part in d.chunks(997) {
+                c.push(part);
+                assert!(c.footprint() < 4 << 20, "the core holds {} bytes", c.footprint());
+                let _ = c.take_out();
+                if c.take_events().iter().any(|e| matches!(e, Event::HostKey { .. })) {
+                    c.host_key_verdict(true);
+                    assert!(c.footprint() < 4 << 20, "the core holds {} bytes", c.footprint());
+                    let _ = c.take_out();
+                    let _ = c.take_events();
+                }
+            }
+        })),
+        // OpenSSH key files (unencrypted: an encrypted one asks bcrypt for up to 10000 rounds)
+        // and known_hosts files: refused or read, never a panic
+        ("ssh_files", ssh_file_seeds(), Box::new(|d: &[u8]| {
+            let text = String::from_utf8_lossy(d);
+            if let Ok((k, _)) = netpkt::ssh::KeyPair::parse_private_with(&text, None) {
+                // (RSA keys under 2048 bits are read but their signatures refused by design)
+                let small_rsa = k.key_type() == "ssh-rsa" && k.bits() < 2048;
+                assert!(small_rsa || netpkt::ssh::verify(k.alg(), &k.blob(), b"m", &k.sign(b"m")), "a key read from a file does not verify its own signature");
+            }
+            let kh = netpkt::ssh::KnownHosts::parse(&text);
+            let _ = kh.check("host.example", 22, d);
+            let _ = kh.check("10.0.0.1", 2222, &[0, 0, 0, 11, b's', b's', b'h', b'-', b'e', b'd', b'2', b'5', b'5', b'1', b'9']);
         })),
         ("http_netio", http_seeds(), Box::new(|d: &[u8]| {
             let m = Mock(Mutex::new((d.to_vec(), 0)));
@@ -1738,6 +1923,195 @@ pub fn targets(seed_dir: &str) -> Vec<(&'static str, Vec<Vec<u8>>, Fun)> {
         ("http_netpkt", http_seeds(), Box::new(|d: &[u8]| {
             let _ = netpkt::http::parse_head(d, true);
             let _ = netpkt::http::parse_head(d, false);
+        })),
+        // HPACK (RFC 7541): any block is refused or read; what is read encodes and reads back the
+        // same; the table stays within its size.  The input: blocks, each after its length in
+        // two bytes (big-endian), so any byte may stand in a block
+        ("hpack", hpack_seeds(), Box::new(|d: &[u8]| {
+            use netpkt::hpack::{Decoder, Encoder};
+            let mut dec = Decoder::new(4096, 1 << 16);
+            let mut rest = d;
+            let mut parts = Vec::new();
+            while rest.len() >= 2 && parts.len() < 8 {
+                let n = (((rest[0] as usize) << 8) | rest[1] as usize).min(rest.len() - 2);
+                parts.push(&rest[2..2 + n]);
+                rest = &rest[2 + n..];
+            }
+            for part in parts {
+                if let Ok(fields) = dec.decode(part) {
+                    let (mut e, mut back) = (Encoder::new(), Decoder::new(4096, 1 << 20));
+                    let mut block = Vec::new();
+                    e.encode(&fields, &mut block);
+                    assert_eq!(back.decode(&block).as_deref(), Ok(&fields[..]), "HPACK: what was read does not read back the same");
+                }
+                // what the entries take, within the size in use, within ours
+                assert!(dec.table_used() <= dec.table_size() && dec.table_size() <= 4096, "a dynamic table past its size");
+            }
+        })),
+        // netpkt::h2's core fed a peer's bytes: a server a client's (preface, SETTINGS, requests,
+        // data), a client a server's (answers to its two requests); it never panics and what it
+        // holds (footprint: its buffers, not every allocation) stays bounded after every step
+        ("h2_server", h2_seeds(true), Box::new(|d: &[u8]| {
+            use netpkt::h2::{Config, Conn, Event};
+            let mut s = Conn::server(Config::default());
+            for part in d.chunks(1500) {
+                s.push(part);
+                assert!(s.footprint() < 8 << 20, "the core holds {} bytes", s.footprint());
+                // a request's end -- its HEADERS, its last DATA, its trailers -- gets the answer
+                for e in s.take_events() {
+                    let done = match e {
+                        Event::Headers { stream, end: true, .. } | Event::Data { stream, end: true, .. } | Event::Trailers { stream, .. } => Some(stream),
+                        _ => None,
+                    };
+                    if let Some(stream) = done {
+                        s.respond(stream, &[netpkt::hpack::Field::new(b":status", b"200")], false);
+                        s.send(stream, b"answer");
+                        s.end(stream);
+                    }
+                }
+                // what the answers left in the core counts too
+                assert!(s.footprint() < 8 << 20, "the core holds {} bytes with its answers", s.footprint());
+                let _ = s.take_out();
+            }
+        })),
+        ("h2_client", h2_seeds(false), Box::new(|d: &[u8]| {
+            use netpkt::h2::{Config, Conn};
+            let mut c = Conn::client(Config::default());
+            h2_requests(&mut c);
+            let _ = c.take_out();
+            for part in d.chunks(1500) {
+                c.push(part);
+                assert!(c.footprint() < 8 << 20, "the core holds {} bytes", c.footprint());
+                let _ = c.take_events();
+                let _ = c.take_out();
+            }
+        })),
+        // QUIC's frames (RFC 9000 19): any payload is refused or read, frame by frame; what is
+        // read writes and reads back the same
+        ("quic_frames", quic_frame_raw_seeds(), Box::new(|d: &[u8]| {
+            use netpkt::quic::frame;
+            let mut r = netpkt::quic::Rd::new(d);
+            while !r.is_empty() {
+                let Ok(f) = frame::parse(&mut r) else { break };
+                if matches!(f, frame::Frame::Padding(_)) {
+                    continue;
+                }
+                let mut out = Vec::new();
+                frame::put(&mut out, &f);
+                let mut back = netpkt::quic::Rd::new(&out);
+                let again = frame::parse(&mut back);
+                // every frame as written, an ACK with all its ranges and its ECN counts, and nothing
+                // more written than that one frame
+                assert_eq!(again.as_ref(), Ok(&f), "QUIC: a frame that does not read back the same");
+                assert!(back.is_empty(), "QUIC: a frame written with bytes after it");
+            }
+        })),
+        // transport parameters (RFC 9000 18): refused or read; what is read encodes and reads back
+        ("quic_params", quic_param_seeds(), Box::new(|d: &[u8]| {
+            use netpkt::quic::params::Params;
+            for server in [true, false] {
+                if let Ok(p) = Params::decode(d, server) {
+                    assert_eq!(Params::decode(&p.encode(None), server).as_ref(), Ok(&p), "QUIC: parameters that do not read back the same");
+                }
+            }
+        })),
+        // a datagram before any connection: headers, header protection, Retry tags, Version
+        // Negotiation, what a server's endpoint answers (never more than 3 times what came)
+        ("quic_endpoint", quic_datagram_seeds(), Box::new(|d: &[u8]| {
+            use netpkt::quic::endpoint::{self, Action, Policy, Tokens};
+            use netpkt::quic::{packet, Addr};
+            let tokens = Tokens::new([4; 32]);
+            for retry in [false, true] {
+                let policy = Policy { tokens: &tokens, retry, reset_key: &[5; 32], may_reset: true };
+                match endpoint::unknown(d, &Addr::v4([10, 0, 0, 1], 4433), &policy, 1_000_000, [6; 32]) {
+                    Action::Answer(a) => assert!(a.len() <= 3 * d.len(), "an answer larger than 3 times the datagram"),
+                    Action::Accept(f) => assert!(f.dcid.len() >= 8 && d.len() >= 1200, "a connection of a short Initial"),
+                    Action::Drop => {}
+                }
+            }
+            let mut w = d.to_vec();
+            if let Some(h) = packet::parse(&w, 8) {
+                let (pn, end) = (h.pn_offset, h.end);
+                let (_, sk) = netpkt::quic::crypto::Keys::initial(h.dcid);
+                let _ = packet::unprotect(&mut w, pn, end, &sk.header);
+                let _ = packet::retry_valid(d, &[1, 2, 3, 4, 5, 6, 7, 8]);
+            }
+        })),
+        // QPACK (RFC 9204): an encoder stream and field sections (parts with a 2-byte length:
+        // even ones to the encoder stream, odd ones sections of streams 4, 12, ...) into a decoder;
+        // its table stays within the capacity, what it reads encodes and reads back the same
+        ("qpack", qpack_seeds(), Box::new(|d: &[u8]| {
+            use netpkt::qpack::{Decoded, Decoder, Encoder};
+            // what was read encodes and reads back the same, the whole fields (never-indexed
+            // kept too) -- a section read at once or once its inserts came alike
+            let round_trip = |f: &Vec<netpkt::hpack::Field>| {
+                let (mut e, mut back) = (Encoder::new(4096), Decoder::new(4096, 8, 1 << 20));
+                e.set_peer(4096, 8);
+                let mut block = Vec::new();
+                e.encode(0, f, &mut block);
+                let _ = back.on_encoder(&e.take_instructions());
+                assert!(matches!(back.decode(0, &block), Ok(Decoded::Fields(g)) if g == *f), "QPACK: what was read does not read back the same");
+            };
+            let mut dec = Decoder::new(4096, 8, 1 << 16);
+            for (i, part) in parts(d, 16).into_iter().enumerate() {
+                if i % 2 == 0 {
+                    // instructions taken before a refused one count for the table's bound too
+                    let refused = dec.on_encoder(part).is_err();
+                    assert!(dec.table_used() <= dec.table_capacity() && dec.table_capacity() <= 4096, "QPACK: the table past its capacity");
+                    if refused {
+                        return;
+                    }
+                    for s in dec.unblocked() {
+                        if let Ok(Decoded::Fields(f)) = dec.decode(s, &[]) {
+                            round_trip(&f);
+                        }
+                    }
+                } else if let Ok(Decoded::Fields(f)) = dec.decode(i as u64 * 4, part) {
+                    round_trip(&f);
+                }
+                // the table within the capacity the encoder set, that within ours (entries of a
+                // capacity gone down are evicted)
+                assert!(dec.table_used() <= dec.table_capacity() && dec.table_capacity() <= 4096, "QPACK: the table past its capacity");
+                let _ = dec.take_instructions();
+            }
+        })),
+        // frames into an established QUIC connection (a server's, 1-RTT), as if packets brought
+        // them (payloads with a 2-byte length); then what it sends goes to the client and back
+        ("quic_conn", quic_frame_seeds(), Box::new(|d: &[u8]| {
+            let (mut c, mut s, mut now) = quic_pair(false);
+            for part in parts(d, 8) {
+                s.test_frames(netpkt::quic::Level::App, part, now);
+                quic_pump(&mut c, &mut s, &mut now, 20);
+            }
+        })),
+        // a client's streams into an HTTP/3 server: its control stream (SETTINGS first), its QPACK
+        // encoder stream and request streams (parts with a 2-byte length: control, encoder, then
+        // requests)
+        ("h3_server", h3_seeds(), Box::new(|d: &[u8]| {
+            let (mut c, s, mut now) = quic_pair(true);
+            let mut s = netpkt::h3::Conn::new(s, netpkt::h3::Config::default());
+            let mut parts = parts(d, 8).into_iter();
+            for (ty, part) in [(0u8, parts.next()), (2, parts.next())] {
+                if let (Some(id), Some(p)) = (c.open(false), part) {
+                    let mut b = vec![ty];
+                    b.extend_from_slice(p);
+                    let _ = c.write(id, &b);
+                }
+            }
+            for p in parts.take(6) {
+                if let Some(id) = c.open(true) {
+                    let _ = c.write(id, p);
+                    let _ = c.finish(id);
+                }
+            }
+            h3_pump(&mut c, &mut s, &mut now, 30);
+            let streams: Vec<u64> = s.take_events().iter().filter_map(|e| if let netpkt::h3::Event::Headers { stream, .. } = e { Some(*stream) } else { None }).collect();
+            for id in streams {
+                let mut buf = [0u8; 4096];
+                let _ = s.read_body(id, &mut buf, now);
+                let _ = s.respond(id, &[netpkt::hpack::Field::new(b":status", b"200")], true);
+            }
+            h3_pump(&mut c, &mut s, &mut now, 10);
         })),
         ("tls_server", client_hellos(), Box::new(move |d: &[u8]| {
             let mut s = netio::tls::Conn::server(netio::tls::ServerConfig::new(id.clone()));
@@ -1981,4 +2355,430 @@ static SET: OnceLock<Vec<(&'static str, Vec<Vec<u8>>, Fun)>> = OnceLock::new();
 pub fn get(name: &str) -> &'static Fun {
     let set = SET.get_or_init(|| targets(&std::env::var("NET_FUZZ_SEEDS").unwrap_or_default()));
     &set.iter().find(|t| t.0 == name).unwrap_or_else(|| panic!("no target {}", name)).2
+}
+
+/// mDNS datagrams: a query (PTR), a QU one, a probe, an announcement with the cache-flush bit,
+/// a goodbye; each from port 5353 (first byte 1) and from another port (0)
+fn mdns_seeds() -> Vec<Vec<u8>> {
+    use netpkt::dns::{Header, Message, Question, RData, Rr, CLASS_IN, TYPE_A, TYPE_ANY, TYPE_PTR, TYPE_SRV};
+    let q = |qs: Vec<Question>, an: Vec<Rr>, au: Vec<Rr>, qr: bool| Message { header: Header { qr, aa: qr, ..Header::default() }, questions: qs, answers: an, authority: au, additional: Vec::new() }.to_bytes();
+    let qn = |n: &str, t: u16, c: u16| Question { name: String::from(n), qtype: t, qclass: c };
+    let srv = |port: u16| Rr::new("Fuzz._http._tcp.local", 120, RData::Srv { priority: 0, weight: 0, port, target: String::from("fuzz.local") });
+    let mut flush = Rr::new("fuzz.local", 120, RData::A(netpkt::Ipv4([10, 0, 0, 77])));
+    flush.class |= 0x8000;
+    let mut bye = Rr::new("_http._tcp.local", 0, RData::Ptr(String::from("Other._http._tcp.local")));
+    bye.ttl = 0;
+    let msgs = vec![
+        q(vec![qn("_http._tcp.local", TYPE_PTR, CLASS_IN)], Vec::new(), Vec::new(), false),
+        q(vec![qn("fuzz.local", TYPE_A, CLASS_IN | 0x8000)], Vec::new(), Vec::new(), false),
+        q(vec![qn("Fuzz._http._tcp.local", TYPE_ANY, CLASS_IN | 0x8000)], Vec::new(), vec![srv(81)], false),
+        q(vec![qn("_http._tcp.local", TYPE_PTR, CLASS_IN)], vec![Rr::new("_http._tcp.local", 4500, RData::Ptr(String::from("Fuzz._http._tcp.local")))], Vec::new(), false),
+        q(Vec::new(), vec![srv(99), flush], Vec::new(), true),
+        q(Vec::new(), vec![bye], Vec::new(), true),
+        q(vec![qn("Fuzz._http._tcp.local", TYPE_SRV, CLASS_IN)], Vec::new(), Vec::new(), false),
+    ];
+    let mut out = Vec::new();
+    for m in msgs {
+        for sel in [1u8, 0] {
+            let mut d = vec![sel];
+            d.extend_from_slice(&m);
+            out.push(d);
+        }
+    }
+    out
+}
+
+/// a GET of path, for the HTTP/2 seeds and targets
+fn h2_get(path: &str) -> Vec<netpkt::hpack::Field> {
+    use netpkt::hpack::Field;
+    vec![Field::new(b":method", b"GET"), Field::new(b":scheme", b"https"), Field::new(b":authority", b"example.org"), Field::new(b":path", path.as_bytes())]
+}
+
+/// HPACK blocks, each after its length in two bytes: RFC 7541's examples, an encoder's blocks of
+/// many lists
+fn hpack_seeds() -> Vec<Vec<u8>> {
+    use netpkt::hpack::{Encoder, Field};
+    let hex = |s: &str| (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap_or(0)).collect::<Vec<u8>>();
+    let framed = |blocks: &[Vec<u8>]| {
+        let mut out = Vec::new();
+        for b in blocks {
+            out.extend_from_slice(&(b.len() as u16).to_be_bytes());
+            out.extend_from_slice(b);
+        }
+        out
+    };
+    let rfc = [hex("828684418cf1e3c2e5f23a6ba0ab90f4ff"), hex("488264025885aec3771a4b6196d07abe941054d444a8200595040b8166e082a62d1bff6e919d29ad171863c78f0b97c8e9ae82ae43d3")];
+    let mut out: Vec<Vec<u8>> = rfc.iter().map(|b| framed(core::slice::from_ref(b))).collect();
+    let mut e = Encoder::new();
+    let mut many = Vec::new();
+    for i in 0..6 {
+        let list = vec![Field::new(b":method", b"GET"), Field::new(b"x-n", format!("{}", i * 977).as_bytes()), Field::secret(b"authorization", b"Bearer t"), Field::new(b"big", &vec![b'q'; 300 * i])];
+        let mut block = Vec::new();
+        e.encode(&list, &mut block);
+        many.push(block);
+    }
+    out.push(framed(&many));
+    out
+}
+
+/// the requests of the h2_client target and of its recording: GETs of /a and /b, a POST of /c
+/// with a body of 40 000 bytes and trailers (streams 1, 3, 5)
+fn h2_requests(c: &mut netpkt::h2::Conn) {
+    use netpkt::hpack::Field;
+    for path in ["/a", "/b"] {
+        c.request(&h2_get(path), true);
+    }
+    let mut post = h2_get("/c");
+    post[0] = Field::new(b":method", b"POST");
+    if let Some(id) = c.request(&post, false) {
+        c.send(id, &vec![7u8; 40_000]);
+        c.trailers(id, &[Field::new(b"x-sum", b"1")]);
+    }
+}
+
+/// a client's bytes for a server (h2_server) or a server's for a client (h2_client), recorded
+/// against the endpoint the target makes: requests with bodies and trailers, answers with data
+fn h2_seeds(server: bool) -> Vec<Vec<u8>> {
+    use netpkt::h2::{Config, Conn, Event};
+    use netpkt::hpack::Field;
+    let (mut c, mut s) = (Conn::client(Config::default()), Conn::server(Config::default()));
+    let (mut to_s, mut to_c) = (Vec::new(), Vec::new());
+    // the target's client makes the same requests as the recording's
+    h2_requests(&mut c);
+    for _ in 0..20 {
+        let (a, b) = (c.take_out(), s.take_out());
+        if a.is_empty() && b.is_empty() {
+            break;
+        }
+        to_s.extend_from_slice(&a);
+        to_c.extend_from_slice(&b);
+        s.push(&a);
+        c.push(&b);
+        for e in s.take_events() {
+            if let Event::Headers { stream, .. } | Event::Trailers { stream, .. } = e {
+                if s.is_open(stream) {
+                    s.respond(stream, &[Field::new(b":status", b"200"), Field::new(b"content-type", b"text/plain")], false);
+                    s.send(stream, &vec![b'r'; 20_000]);
+                    s.trailers(stream, &[Field::new(b"x-done", b"yes")]);
+                }
+            }
+        }
+        let _ = c.take_events();
+    }
+    vec![if server { to_s } else { to_c }]
+}
+
+/// what one side of an SSH connection sends through the key exchange and the first encrypted
+/// messages (server: the client's bytes, client: the server's), with curve25519-sha256 and with
+/// mlkem768x25519-sha256.  The side the target replays into is made exactly as the target makes
+/// it (its seed, Config::default(), the server's key), only its peer restricts the key exchange:
+/// so the recorded signature and the keys derived from the exchange fit the replay, and the
+/// fuzzer starts from an encrypted session (checked here once)
+fn ssh_seeds(server: bool) -> Vec<Vec<u8>> {
+    use netpkt::ssh::{Config, Core, Event, KeyPair};
+    let replay_client = || Core::client(Config::default(), &[2u8; 32]);
+    let replay_server = || Core::server(Config::default(), vec![KeyPair::ed25519(&[9u8; 32])], &[1u8; 32]);
+    let mut out = Vec::new();
+    for kex in ["curve25519-sha256", "mlkem768x25519-sha256"] {
+        let mut peer = Config::default();
+        peer.kex = vec![String::from(kex)];
+        let (mut c, mut s) = if server {
+            (Core::client(peer, &[3u8; 32]), replay_server())
+        } else {
+            (replay_client(), Core::server(peer, vec![KeyPair::ed25519(&[9u8; 32])], &[4u8; 32]))
+        };
+        let (mut from_c, mut from_s) = (Vec::new(), Vec::new());
+        for _ in 0..6 {
+            let a = c.take_out();
+            let b = s.take_out();
+            from_c.extend_from_slice(&a);
+            from_s.extend_from_slice(&b);
+            s.push(&a);
+            c.push(&b);
+            if c.take_events().iter().any(|e| matches!(e, Event::HostKey { .. })) {
+                c.host_key_verdict(true);
+            }
+            let _ = s.take_events();
+        }
+        let seed = if server { from_c } else { from_s };
+        // the replay reaches the encrypted session (a seed that does not is no help to the fuzzer)
+        let mut events = Vec::new();
+        if server {
+            let mut r = replay_server();
+            r.push(&seed);
+            events = r.take_events();
+        } else {
+            let mut r = replay_client();
+            r.push(&seed);
+            if r.take_events().iter().any(|e| matches!(e, Event::HostKey { .. })) {
+                r.host_key_verdict(true);
+                events = r.take_events();
+            }
+        }
+        assert!(events.iter().any(|e| matches!(e, Event::Encrypted)), "an ssh seed ({kex}) does not replay into an encrypted session: {events:?}");
+        out.push(seed);
+    }
+    out
+}
+
+/// an Ed25519 and an ECDSA key file, an encrypted one (its header only matters here), known_hosts
+fn ssh_file_seeds() -> Vec<Vec<u8>> {
+    use netpkt::ssh::KeyPair;
+    let ed = KeyPair::ed25519(&[5u8; 32]);
+    let ec = KeyPair::ecdsa(crypto::ecdsa::Curve::P256, &[6u8; 32]).expect("p256");
+    let enc = ed.private_file_encrypted("x", b"pw", &[7u8; 16], 1, 3).unwrap_or_default();
+    let kh = format!("# x\n*.example,!bad.example {}\n[h]:2222 {}\n{}\n@revoked * {}\n", ed.public_line(""), ec.public_line(""),
+        netpkt::ssh::KnownHosts::line("10.0.0.1", 22, &ed.blob(), Some(&[1u8; 20])), ec.public_line(""));
+    vec![ed.private_file("a").into_bytes(), ec.private_file("b").into_bytes(), enc.into_bytes(), kh.into_bytes()]
+}
+
+/// a signed message: RFC 8080 6.1's MX with its RRSIG (Errata ID 4935) and its DNSKEY; an NXDOMAIN
+/// with an NSEC and an NSEC3
+fn dnssec_seeds() -> Vec<Vec<u8>> {
+    use netpkt::dns::{Dnskey, Message, Nsec3, RData, Rr, Rrsig, TYPE_MX};
+    let b = |s: &str| crypto::b64::decode(s).unwrap_or_default();
+    let mut m = Message::query(7, "example.com", TYPE_MX, true);
+    m.header.qr = true;
+    m.answers.push(Rr::new("example.com", 3600, RData::Mx { pref: 10, host: String::from("mail.example.com") }));
+    m.answers.push(Rr::new("example.com", 3600, RData::Rrsig(Rrsig { type_covered: TYPE_MX, algorithm: 15, labels: 2, original_ttl: 3600, expiration: 1_440_021_600, inception: 1_438_207_200, key_tag: 3613, signer: String::from("example.com"), signature: b("oL9krJun7xfBOIWcGHi7mag5/hdZrKWw15jPGrHpjQeRAvTdszaPD+QLs3fx8A4M3e23mRZ9VrbpMngwcrqNAg==") })));
+    m.additional.push(Rr::new("example.com", 3600, RData::Dnskey(Dnskey { flags: 257, protocol: 3, algorithm: 15, key: b("l02Woi0iS8Aa25FQkUd9RMzZHJpBoRQwAQEX1SxZJA4=") })));
+    let mut n = m.clone();
+    n.answers.clear();
+    n.header.rcode = 3;
+    n.authority.push(Rr::new("a.example.com", 3600, RData::Nsec { next: String::from("z.example.com"), types: vec![1, 46, 47] }));
+    n.authority.push(Rr::new("0p9mhaveqvm6t7vbl5lop2u3t2rp3tom.example.com", 3600, RData::Nsec3(Nsec3 { hash: 1, flags: 1, iterations: 0, salt: Vec::new(), next: vec![0xff; 20], types: vec![2, 6] })));
+    vec![m.to_bytes(), n.to_bytes()]
+}
+
+
+// ------------------------------------------------------------------ QUIC
+
+/// a client and a server of QUIC through each other in memory until the handshake is confirmed
+/// (ALPN h3 or hq-interop; the client trusts any certificate)
+fn quic_pair(h3: bool) -> (netpkt::quic::Conn, netpkt::quic::Conn, u64) {
+    use netpkt::quic::endpoint::{self, Action, Policy, Tokens};
+    use netpkt::quic::{Addr, Config, Conn};
+    let alpn = if h3 { "h3" } else { "hq-interop" };
+    let ccfg = netio::tls::ClientConfig { alpn: vec![alpn.into()], ..netio::tls::ClientConfig::new(netio::tls::Trust::Any, "a.lab") };
+    let mut scfg = netio::tls::ServerConfig::new(tls_ids());
+    scfg.alpn = vec![alpn.into()];
+    let mut now = 1_000_000u64;
+    let (ca, sa) = (Addr::v4([10, 0, 0, 1], 5000), Addr::v4([10, 0, 0, 2], 443));
+    let mut c = Conn::client(Config::default(), Box::new(netio::tls::Conn::quic_client(ccfg, false)), sa, [1; 32], now);
+    let mut buf = vec![0u8; 1500];
+    let (n, _) = c.send(&mut buf, now).expect("a first datagram");
+    let tokens = Tokens::new([1; 32]);
+    let policy = Policy { tokens: &tokens, retry: false, reset_key: &[0; 32], may_reset: false };
+    let Action::Accept(first) = endpoint::unknown(&buf[..n], &ca, &policy, 0, [2; 32]) else { panic!("no connection") };
+    let mut s = Conn::server(Config::default(), Box::new(netio::tls::Conn::quic_server(scfg)), &first, [3; 32], now);
+    s.recv(&mut buf[..n], ca, now);
+    quic_pump(&mut c, &mut s, &mut now, 50);
+    assert!(c.is_confirmed() && s.is_confirmed(), "the handshake");
+    let _ = c.take_events();
+    let _ = s.take_events();
+    (c, s, now)
+}
+
+/// the datagrams one pump call may move (both ways) before the harness calls it a core that
+/// never stops sending
+const PUMP_SENDS: usize = 100_000;
+
+fn quic_pump(c: &mut netpkt::quic::Conn, s: &mut netpkt::quic::Conn, now: &mut u64, rounds: usize) {
+    let (ca, sa) = (netpkt::quic::Addr::v4([10, 0, 0, 1], 5000), netpkt::quic::Addr::v4([10, 0, 0, 2], 443));
+    let mut buf = vec![0u8; 1500];
+    let mut sends = 0usize;
+    for _ in 0..rounds {
+        let mut moved = false;
+        while let Some((n, _)) = c.send(&mut buf, *now) {
+            s.recv(&mut buf[..n], ca, *now);
+            moved = true;
+            sends += 1;
+            assert!(sends < PUMP_SENDS, "harness: a QUIC core sends without end at one time");
+        }
+        while let Some((n, _)) = s.send(&mut buf, *now) {
+            c.recv(&mut buf[..n], sa, *now);
+            moved = true;
+            sends += 1;
+            assert!(sends < PUMP_SENDS, "harness: a QUIC core sends without end at one time");
+        }
+        if !moved {
+            *now += 10_000;
+            c.on_timeout(*now);
+            s.on_timeout(*now);
+        }
+    }
+}
+
+fn h3_pump(c: &mut netpkt::quic::Conn, s: &mut netpkt::h3::Conn, now: &mut u64, rounds: usize) {
+    let (ca, sa) = (netpkt::quic::Addr::v4([10, 0, 0, 1], 5000), netpkt::quic::Addr::v4([10, 0, 0, 2], 443));
+    let mut buf = vec![0u8; 1500];
+    let mut sends = 0usize;
+    for _ in 0..rounds {
+        let mut moved = false;
+        while let Some((n, _)) = c.send(&mut buf, *now) {
+            s.recv(&mut buf[..n], ca, *now);
+            moved = true;
+            sends += 1;
+            assert!(sends < PUMP_SENDS, "harness: a QUIC or HTTP/3 core sends without end at one time");
+        }
+        while let Some((n, _)) = s.send(&mut buf, *now) {
+            c.recv(&mut buf[..n], sa, *now);
+            moved = true;
+            sends += 1;
+            assert!(sends < PUMP_SENDS, "harness: a QUIC or HTTP/3 core sends without end at one time");
+        }
+        let _ = c.take_events();
+        if !moved {
+            *now += 10_000;
+            c.on_timeout(*now);
+            s.on_timeout(*now);
+        }
+    }
+}
+
+/// the parts of a fuzz input, each with a 2-byte big-endian length before it (cut at the input's
+/// end), at most `max` -- any byte may be in a part (a QPACK representation, a frame payload)
+fn parts(d: &[u8], max: usize) -> Vec<&[u8]> {
+    let mut out = Vec::new();
+    let mut rest = d;
+    while rest.len() >= 2 && out.len() < max {
+        let n = (((rest[0] as usize) << 8) | rest[1] as usize).min(rest.len() - 2);
+        out.push(&rest[2..2 + n]);
+        rest = &rest[2 + n..];
+    }
+    out
+}
+
+/// parts as `parts` reads them
+fn join(list: &[Vec<u8>]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for p in list {
+        let n = p.len().min(0xffff);
+        out.extend_from_slice(&(n as u16).to_be_bytes());
+        out.extend_from_slice(&p[..n]);
+    }
+    out
+}
+
+/// payloads of frames as they are (for quic_frames): every kind once, ACKs with gaps
+fn quic_frame_raw_seeds() -> Vec<Vec<u8>> {
+    let (all, acks) = quic_frame_seeds_parts();
+    vec![all, acks]
+}
+
+/// payloads of frames: every kind once, a STREAM run of a stream, ACKs with gaps (parts of a
+/// 2-byte length, for quic_conn)
+fn quic_frame_seeds() -> Vec<Vec<u8>> {
+    let (all, acks) = quic_frame_seeds_parts();
+    let close = vec![0x1c, 0x0a, 0x00, 0x03, b'b', b'y', b'e'];
+    vec![join(&[all.clone()]), join(&[acks]), join(&[all, close])]
+}
+
+fn quic_frame_seeds_parts() -> (Vec<u8>, Vec<u8>) {
+    use netpkt::quic::frame::{self, Frame};
+    let mut all = Vec::new();
+    for f in [
+        Frame::Ping,
+        Frame::Stream { id: 0, offset: 0, data: b"GET /index.html\r\n", fin: true },
+        Frame::Stream { id: 4, offset: 100, data: b"later", fin: false },
+        Frame::MaxData(1 << 30),
+        Frame::MaxStreamData { id: 0, max: 1 << 20 },
+        Frame::MaxStreams { bidi: true, max: 200 },
+        Frame::ResetStream { id: 8, code: 1, final_size: 10 },
+        Frame::StopSending { id: 0, code: 2 },
+        Frame::NewConnectionId { seq: 1, retire_prior_to: 0, cid: &[9; 8], token: [1; 16] },
+        Frame::RetireConnectionId(0),
+        Frame::PathChallenge([7; 8]),
+        Frame::DataBlocked(10),
+        Frame::StreamsBlocked { bidi: false, limit: 3 },
+    ] {
+        frame::put(&mut all, &f);
+    }
+    let mut acks = Vec::new();
+    frame::put_ack(&mut acks, &[(5, 9), (1, 2)], 10);
+    (all, acks)
+}
+
+fn quic_param_seeds() -> Vec<Vec<u8>> {
+    use netpkt::quic::params::{Params, PreferredAddress};
+    let p = Params {
+        original_dcid: Some(vec![1; 8]),
+        max_idle_timeout: 30000,
+        stateless_reset_token: Some([2; 16]),
+        initial_max_data: 1 << 20,
+        initial_max_stream_data_bidi_local: 1000,
+        initial_max_streams_bidi: 100,
+        initial_max_streams_uni: 3,
+        active_connection_id_limit: 8,
+        initial_scid: Some(vec![3; 8]),
+        preferred_address: Some(PreferredAddress { v4: ([127, 0, 0, 1], 443), v6: ([0; 16], 0), cid: vec![4; 8], token: [5; 16] }),
+        ..Params::default()
+    };
+    vec![p.encode(Some(7)), Params::default().encode(None)]
+}
+
+/// datagrams: a client's first Initial, a Version Negotiation's question, a short header, a Retry
+fn quic_datagram_seeds() -> Vec<Vec<u8>> {
+    use netpkt::quic::{packet, Addr, Config, Conn};
+    let ccfg = netio::tls::ClientConfig { alpn: vec!["h3".into()], ..netio::tls::ClientConfig::new(netio::tls::Trust::Any, "a.lab") };
+    let mut c = Conn::client(Config::default(), Box::new(netio::tls::Conn::quic_client(ccfg, false)), Addr::v4([10, 0, 0, 2], 443), [1; 32], 0);
+    let mut buf = vec![0u8; 1500];
+    let mut out = Vec::new();
+    if let Some((n, _)) = c.send(&mut buf, 0) {
+        out.push(buf[..n].to_vec());
+    }
+    let mut vn = vec![0u8; 1200];
+    vn[0] = 0xc0;
+    vn[1..5].copy_from_slice(&0x0a0a_0a0au32.to_be_bytes());
+    vn[5] = 8;
+    out.push(vn);
+    let mut short = vec![0x40u8];
+    short.extend_from_slice(&[7; 8]);
+    short.extend_from_slice(&[0x55; 40]);
+    out.push(short);
+    out.push(packet::retry(&[1, 2, 3, 4, 5, 6, 7, 8], &[9; 8], &[3; 8], b"token", 0));
+    out
+}
+
+/// an encoder stream and sections of an encoder that used its dynamic table (parts of a 2-byte
+/// length)
+fn qpack_seeds() -> Vec<Vec<u8>> {
+    use netpkt::hpack::Field;
+    use netpkt::qpack::Encoder;
+    let mut e = Encoder::new(4096);
+    e.set_peer(4096, 8);
+    let mut list = Vec::new();
+    for i in 0..4 {
+        let l = vec![Field::new(b":method", b"GET"), Field::new(b":path", format!("/{}", i).as_bytes()), Field::new(b"content-type", b"text/x-seed"), Field::new(b"x-long", &vec![b'q'; 100 * i])];
+        let mut block = Vec::new();
+        e.encode(i as u64 * 4, &l, &mut block);
+        list.push(e.take_instructions());
+        list.push(block);
+    }
+    vec![join(&list)]
+}
+
+/// a client's HTTP/3 streams: SETTINGS, the encoder stream, two requests (parts of a 2-byte
+/// length)
+fn h3_seeds() -> Vec<Vec<u8>> {
+    use netpkt::hpack::Field;
+    use netpkt::qpack::Encoder;
+    let mut e = Encoder::new(4096);
+    e.set_peer(4096, 16);
+    // SETTINGS: QPACK_MAX_TABLE_CAPACITY 4096, QPACK_BLOCKED_STREAMS 16
+    let settings = vec![0x04, 0x05, 0x01, 0x50, 0x00, 0x07, 0x10];
+    let mut reqs = Vec::new();
+    for (m, p) in [("GET", "/a"), ("POST", "/b")] {
+        let mut block = Vec::new();
+        e.encode(0, &[Field::new(b":method", m.as_bytes()), Field::new(b":scheme", b"https"), Field::new(b":authority", b"a.lab"), Field::new(b":path", p.as_bytes())], &mut block);
+        let mut r = vec![0x01, block.len() as u8];
+        r.extend_from_slice(&block);
+        if m == "POST" {
+            r.extend_from_slice(&[0x00, 0x04, b'b', b'o', b'd', b'y']);
+        }
+        reqs.push(r);
+    }
+    let mut list = vec![settings, e.take_instructions()];
+    list.extend(reqs);
+    vec![join(&list)]
 }

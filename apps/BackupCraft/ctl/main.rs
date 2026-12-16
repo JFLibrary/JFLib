@@ -641,7 +641,11 @@ fn run() -> i32 {
         eprint(&format!("bcctl: ungültige Serveradresse {}\n", server));
         return 2;
     };
-    let token = plat::env("BC_TOKEN").or_else(|| saved.as_ref().and_then(|i| i.get("bcctl", "token").map(String::from))).unwrap_or_default();
+    let token = plat::env("BC_TOKEN").or_else(|| {
+        let i = saved.as_ref()?;
+        let previous = Url::parse(i.get("bcctl", "server")?)?;
+        (previous.origin() == url.origin()).then(|| i.get("bcctl", "token").map(String::from)).flatten()
+    }).unwrap_or_default();
     // an https server: its CA file, a fingerprint given or kept, or ask (bcctl login)
     let ca = opt(&args, "--ca").or_else(|| plat::env("BC_CA")).map(|f| {
         plat::read_file(&f).and_then(|b| netio::pem::decode(&String::from_utf8_lossy(&b), "CERTIFICATE")).and_then(|d| netio::x509::Cert::parse(&d)).ok_or(f)

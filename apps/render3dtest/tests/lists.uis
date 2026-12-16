@@ -1,0 +1,5 @@
+#!args --test lists
+# (GAME2 before wave 5, S32) a scene works out only what changed of its lists from one prepare to the next: 90 random steps
+# (cells with detail levels come and go, levels set before, after and late, the cross-fade's band on and off, other levels,
+# materials, sides, meshes, a material's class, bias, shadows, camera) against a scene built anew after each: the picture
+# byte for byte, the lists and their room, the visible entries; what must not be sent again is not; Voll and Basis

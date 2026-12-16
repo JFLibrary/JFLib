@@ -180,7 +180,7 @@ fn geometry() -> Pkg {
     s += &shape(9, (1.0, 1.2), (1.2, 1.2), &c("FillForegnd", "#a9d18e"),
         &format!("{}{}{}", rect(1.2, 1.2), geo(1, "", &[("MoveTo", xy(0.3, 0.3)), ("LineTo", xy(0.9, 0.3)), ("LineTo", xy(0.9, 0.9)), ("LineTo", xy(0.3, 0.9)), ("LineTo", xy(0.3, 0.3))]),
             geo(2, &c("NoShow", 1), &[("MoveTo", xy(-1.0, -1.0)), ("LineTo", xy(3.0, 3.0))])), "");
-    // an open path with a fill colour: Visio fills only closed paths
+    // an open path without NoFill: Visio fills it, its line stays open
     s += &shape(10, (3.0, 1.2), (1.2, 1.0), &c("FillForegnd", "#ff0000"), &geo(0, "", &[("MoveTo", xy(0.0, 0.0)), ("LineTo", xy(1.2, 0.0)), ("LineTo", xy(1.2, 1.0)), ("LineTo", xy(0.0, 1.0))]), "");
     // NoLine and NoFill sections side by side
     s += &shape(11, (5.0, 1.2), (1.2, 1.0), &c("FillForegnd", "#8faadc"),
@@ -292,6 +292,24 @@ fn fills() -> Pkg {
 <Row IX='2'><Cell N='Name' V='Rot'/><Cell N='Visible' V='1'/><Cell N='Color' V='#ff0000'/><Cell N='ColorTrans' V='0'/></Row></Section>";
     let mut d = Doc::new();
     d.page("Fuellungen", 8.0, 6.0, layers, s);
+    d.pkg()
+}
+
+/// `n` plain boxes in the upper half of a page of 40 x 30 inches, each followed in the order by
+/// a box with an old gradient (25) in the lower half (render's check of the CPU passes: each
+/// gradient splits the page's layers)
+pub fn gradients(n: u32, with_gradients: bool) -> Pkg {
+    let mut s = String::new();
+    for k in 0..n {
+        let (x, y) = (0.5 + (k % 30) as f64 * 1.2, (k / 30) as f64 * 1.2);
+        s += &shape(2 * k + 1, (x, 16.0 + y), (1.0, 1.0), &c("FillForegnd", "#a9d18e"), &rect(1.0, 1.0), "");
+        if !with_gradients {
+            continue;
+        }
+        s += &shape(2 * k + 2, (x, 1.0 + y), (1.0, 1.0), &format!("{}{}{}", c("FillPattern", 25), c("FillForegnd", "#ffc000"), c("FillBkgnd", "#ffffff")), &rect(1.0, 1.0), "");
+    }
+    let mut d = Doc::new();
+    d.page("Verlaeufe", 40.0, 30.0, "", s);
     d.pkg()
 }
 

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Legal: a balance scale with two pans</title>
+  <path class="ink" d="M12 12L4.5 28M12 12L19.5 28M52 12L44.5 28M52 12L59.5 28" stroke-width="1"/>
+  <rect class="body" x="30" y="9" width="4" height="31" fill="#F7F8FA"/>
+  <path class="ink" d="M10 12H54" stroke-width="2.5"/>
+  <g class="tint" fill="#4F7396">
+    <path d="M3.5 28H20.5C20.5 32.5 16.5 35 12 35C7.5 35 3.5 32.5 3.5 28Z"/>
+    <path d="M43.5 28H60.5C60.5 32.5 56.5 35 52 35C47.5 35 43.5 32.5 43.5 28Z"/>
+    <circle cx="32" cy="8" r="3"/>
+  </g>
+  <path class="body" d="M20 44L23 40H41L44 44Z" fill="#F7F8FA"/>
+</svg>

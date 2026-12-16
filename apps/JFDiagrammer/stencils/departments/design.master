@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Design (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (design.svg)
+master: Design
+name.de: Design
+name.en: Design
+name.es: Diseño
+name.it: Design
+name.fr: Design
+prompt.de: Die Designabteilung gestaltet Produkte und ihr Aussehen.
+prompt.en: Design shapes products and how they look.
+prompt.es: El departamento de diseño crea los productos y define su aspecto.
+prompt.it: Il reparto design progetta i prodotti e il loro aspetto.
+prompt.fr: Le service design conçoit les produits et leur apparence.
+keywords.de: Design, Gestaltung, Entwurf, Grafik, Kreativ, Palette
+keywords.en: design, creative, graphics, styling, palette
+keywords.es: diseño, creatividad, diseño gráfico, estilo, paleta
+keywords.it: design, creatività, grafica, stile, tavolozza
+keywords.fr: design, création, graphisme, style, palette
+text.de: Design
+text.en: Design
+text.es: Diseño
+text.it: Design
+text.fr: Design
+line_style: Connector
+svg: design.svg
+include: ../workflow_common/icon.inc

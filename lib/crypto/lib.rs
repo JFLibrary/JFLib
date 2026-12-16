@@ -13,6 +13,7 @@
 //   aead      ChaCha20-Poly1305 and XChaCha20-Poly1305 seal / open            (RFC 8439)
 //   x25519    Diffie-Hellman over Curve25519                                  (RFC 7748)
 //   ed25519   signatures, strict verification                                 (RFC 8032)
+//   ed448     Ed448 signatures (SHAKE256, contexts), strict verification     (RFC 8032 5.2)
 //   sealbox   anonymous public-key encryption: X25519 + HKDF-SHA256 + XChaCha20-Poly1305
 //   aes, gcm  AES-128/192/256 (bitsliced, constant time; both directions), AES-GCM seal / open
 //             (FIPS 197, SP 800-38D)
@@ -37,6 +38,8 @@
 //   eappwd    the sums of EAP-PWD on P-256: pwe, commit, shared, confirm, keys  (RFC 5931)
 //   mlkem     ML-KEM-512 / 768 / 1024: keygen from a 64-byte seed, encaps, decaps with implicit
 //             rejection, in constant time                                    (FIPS 203)
+//   blowfish  Blowfish, bcrypt_pbkdf (OpenSSH's encrypted key files only; not constant time:
+//             S-box lookups)                                    (Schneier 1993, OpenBSD 2013)
 //
 // No randomness here: callers pass random bytes in (plat::fill_random on Windows, Linux, Apple
 // and Android; in the browser the page's crypto.getRandomValues), so everything is
@@ -54,10 +57,12 @@ pub mod argon2;
 pub mod b64;
 pub mod blake2b;
 pub mod blake3;
+pub mod blowfish;
 pub mod bn;
 pub mod chacha;
 pub mod ecdsa;
 pub mod ed25519;
+pub mod ed448;
 mod field;
 mod nist;
 pub mod gcm;

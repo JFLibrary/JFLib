@@ -1,0 +1,137 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Leitung nach oben/unten (SH-E03): Punkt (Leitungsende, Verbindungspunkt Mitte) mit schräger Linie;
+# Prop.Direction: nach oben Pfeil vom Punkt weg, nach unten Pfeil zum Punkt hin, durchgehend die Linie durch
+# den Punkt mit beiden Pfeilen in derselben Richtung.
+master: Wiring up or down
+name.de: Leitung nach oben/unten
+name.en: Wiring up or down
+name.es: Línea hacia arriba/abajo
+name.it: Linea verso l'alto/il basso
+name.fr: Ligne vers le haut/bas
+prompt.de: Leitung, die nach oben, nach unten oder durch das Geschoss führt; die Richtung in den Shape-Daten und im Kontextmenü.
+prompt.en: Wiring going up, down or through the storey; the direction in the shape data and the context menu.
+prompt.es: Línea que sube, baja o atraviesa la planta; la dirección en los datos de la forma y el menú contextual.
+prompt.it: Linea che sale, scende o attraversa il piano; la direzione nei dati della forma e nel menu contestuale.
+prompt.fr: Ligne qui monte, descend ou traverse l'étage ; la direction dans les données de la forme et le menu contextuel.
+keywords.de: Leitung nach oben, Leitung nach unten, durchgehend, Steigleitung, Geschoss, Leitung, Elektro, DIN EN 60617-11
+keywords.en: wiring up, wiring down, passing through, riser, storey, wiring, electrical
+keywords.es: línea ascendente, descendente, pasante, montante, línea, eléctrico
+keywords.it: linea ascendente, discendente, passante, montante, linea, elettrico
+keywords.fr: ligne montante, descendante, traversante, colonne, ligne, électrique
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# 0 nach oben, 1 nach unten, 2 durchgehend
+Dir: Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction: Type = 1
+           Label.de = "Richtung"
+           Label.en = "Direction"
+           Label.es = "Dirección"
+           Label.it = "Direzione"
+           Label.fr = "Direction"
+           Prompt.de = "Wohin die Leitung führt"
+           Prompt.en = "Where the wiring goes"
+           Prompt.es = "Hacia dónde va la línea"
+           Prompt.it = "Dove va la linea"
+           Prompt.fr = "Où va la ligne"
+           Format.de = "nach oben;nach unten;durchgehend"
+           Format.en = "Up;Down;Through"
+           Format.es = "Hacia arriba;Hacia abajo;Pasante"
+           Format.it = "Verso l'alto;Verso il basso;Passante"
+           Format.fr = "Vers le haut;Vers le bas;Traversante"
+           Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Direction: Action = 0
+           Menu.de = "Richtung"
+           Menu.en = "Direction"
+           Menu.es = "Dirección"
+           Menu.it = "Direzione"
+           Menu.fr = "Direction"
+Direction0: Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+            Checked = User.Dir=0; FlyoutChild = TRUE
+            Menu.de = "nach oben"
+            Menu.en = "Up"
+            Menu.es = "Hacia arriba"
+            Menu.it = "Verso l'alto"
+            Menu.fr = "Vers le haut"
+Direction1: Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+            Checked = User.Dir=1; FlyoutChild = TRUE
+            Menu.de = "nach unten"
+            Menu.en = "Down"
+            Menu.es = "Hacia abajo"
+            Menu.it = "Verso il basso"
+            Menu.fr = "Vers le bas"
+Direction2: Action = SETF(GETREF(Prop.Direction),"INDEX(2,Prop.Direction.Format)")
+            Checked = User.Dir=2; FlyoutChild = TRUE
+            Menu.de = "durchgehend"
+            Menu.en = "Through"
+            Menu.es = "Pasante"
+            Menu.it = "Passante"
+            Menu.fr = "Traversante"
+
+# Punkt (gefüllt)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.08; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.08
+
+# Linie nach rechts oben
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.92; Y = Height*0.92
+
+# durchgehend: Linie von links unten
+[Geometry]
+NoFill = TRUE
+NoShow = User.Dir<>2
+MoveTo  X = Width*0.08; Y = Height*0.08
+LineTo  X = Width*0.5; Y = Height*0.5
+
+# Pfeil vom Punkt weg (nach oben, durchgehend)
+[Geometry]
+NoLine = TRUE
+NoShow = User.Dir=1
+MoveTo  X = Width*0.92; Y = Height*0.92
+LineTo  X = Width*0.7008; Y = Height*0.82808
+LineTo  X = Width*0.82808; Y = Height*0.7008
+LineTo  X = Width*0.92; Y = Height*0.92
+
+# Pfeil zum Punkt hin (nach unten)
+[Geometry]
+NoLine = TRUE
+NoShow = User.Dir<>1
+MoveTo  X = Width*0.6; Y = Height*0.6
+LineTo  X = Width*0.8192; Y = Height*0.69192
+LineTo  X = Width*0.69192; Y = Height*0.8192
+LineTo  X = Width*0.6; Y = Height*0.6
+
+# durchgehend: Pfeil von unten zum Punkt
+[Geometry]
+NoLine = TRUE
+NoShow = User.Dir<>2
+MoveTo  X = Width*0.4; Y = Height*0.4
+LineTo  X = Width*0.1808; Y = Height*0.30808
+LineTo  X = Width*0.30808; Y = Height*0.1808
+LineTo  X = Width*0.4; Y = Height*0.4

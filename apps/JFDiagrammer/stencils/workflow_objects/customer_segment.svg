@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Customer segment: a pie chart with one slice pulled out, a person on it</title>
+  <path class="body" d="M31 25L51 25A20 20 0 0 1 13.68 35Z" fill="#F7F8FA"/>
+  <path class="shade" d="M31 25L13.68 35A20 20 0 0 1 31 5Z" fill="#DCDFE3"/>
+  <path class="tint" d="M33.47 22.53L33.47 2.53A20 20 0 0 1 53.47 22.53Z" fill="#3E8A86"/>
+  <g class="body" fill="#F7F8FA" stroke="#F7F8FA" stroke-width="1">
+    <circle cx="42.5" cy="9.8" r="3.2"/>
+    <path d="M36.5 20V18.5C36.5 16 39 14.6 42.5 14.6C46 14.6 48.5 16 48.5 18.5V20Z"/>
+  </g>
+</svg>

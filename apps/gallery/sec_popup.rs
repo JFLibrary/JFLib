@@ -5,6 +5,9 @@
 // The command table (CMDS) and the menu bar (MENUBAR) are the AppDesc's (main.rs DESC).
 // The rows of the "Zuletzt geöffnet" list (MI_LIST, the asm's g_recent buffer) are handed
 // to the UI with menu_list before the menu bar is built.
+// Test hook 9063 (Rust only: apps/gallery/tests/menulist_nested.uis): a menu of one MI_LIST
+// at the pointer whose rows sit in submenus (menu_list_flags, JD27); arg 1: menu_list alone
+// (the rows flat again).
 
 use alloc::format;
 use alloc::string::String;
@@ -56,6 +59,9 @@ const CMD_CST_1000: u32 = 9058; // test hook: 1000 command states set and read b
 const CMD_CST_MORE: u32 = 9059; // test hook: 600 more states (over the limit: one UIWARN)
 const ID_TOOLDROP: u32 = 7980; // flat drop-down button (tool chooser)
 const ID_TOOLITEM: u32 = 7981; // its rows 7981 .. 7986
+// (JD27) test hook: list rows in submenus (arg 1: the rows flat)
+const CMD_NEST: u32 = 9063;
+const CMD_NEST0: u32 = 9070; // its rows 9070 .. 9081 (NEST_ROWS)
 
 /// gal_cmds: the command table of the app record
 pub(crate) static CMDS: [Command; 24] = [
@@ -113,6 +119,17 @@ static M_THEME: [Mi; 2] = [Mi::Cmd(CMD_LIGHT), Mi::Cmd(CMD_DARK)];
 // (U1) rows from S::recent (CMD_RECENT0 + k)
 static M_RECENT: [Mi; 3] = [Mi::List(CMD_RECENT0, 8, "Keine Dateien"), Mi::Sep, Mi::Cmd(CMD_RECENT_CLEAR)];
 pub(crate) static M_CTX: [Mi; 5] = [Mi::Cmd(CMD_CUT), Mi::Cmd(CMD_COPY), Mi::Cmd(CMD_PASTE), Mi::Sep, Mi::Item(ID_CTX_INFO, "&Eigenschaften", IC_INFO)];
+// (JD27) test hook 9063: one MI_LIST, its rows (a test's data, not translated) and their ML_*:
+// a row in a submenu before every other row (a plain row), two submenus (the second with a
+// separator above it, one inside the first), a disabled submenu row, a plain row
+static M_NEST: [Mi; 1] = [Mi::List(CMD_NEST0, 16, "")];
+const NEST_ROWS: [&str; 12] = [
+    "Vorweg", "Ereignisart", "Start", "Zwischenereignis", "Ende", "Auslöser", "Ohne", "Nachricht", "Zeitgeber", "Gesperrt", "Verborgen", "Eigenschaften",
+];
+const NEST_FLAGS: [u8; 12] = [ML_CHILD, 0, ML_CHILD, ML_CHILD, ML_CHILD | ML_SEP, ML_SEP, ML_CHILD, ML_CHILD, ML_CHILD, 0, ML_CHILD, ML_SEP];
+const NEST_KIND: u32 = 2; // the first row of each submenu: Start, Ohne; Gesperrt is disabled
+const NEST_TRIG: u32 = 6;
+const NEST_OFF: u32 = 9;
 const PM_SHAPES: [&str; 5] = ["Kreis", "Quadrat", "Dreieck", "Stern", "Sechseck"];
 const PM_WIDTH_NAMES: [&str; 3] = ["Fein", "Mittel", "Breit"]; // i18n
 
@@ -129,6 +146,13 @@ pub(crate) struct S {
     recent_n: u32,
     cst_ok: i32,
     f4_count: i32,
+    /// (JD27) test hook 9063: used once, the menu to open (0 no, 1 nested, 2 flat), the rows
+    /// flat, the checked row of each submenu
+    nest_used: bool,
+    nest_open: u32,
+    nest_flat: bool,
+    nest_kind: u32,
+    nest_trig: u32,
 }
 
 impl Default for S {
@@ -144,6 +168,11 @@ impl Default for S {
             recent_n: 2,
             cst_ok: 0,
             f4_count: 0,
+            nest_used: false,
+            nest_open: 0,
+            nest_flat: false,
+            nest_kind: NEST_KIND,
+            nest_trig: NEST_TRIG,
         }
     }
 }
@@ -171,7 +200,29 @@ pub(crate) fn menubar_top(g: &mut Gal, ui: &mut Ui) {
     ui.cmd_state(CMD_DARK, if dark { CF_CHECKED } else { 0 });
     ui.cmd_state(CMD_ZOOM100, if p.zoom == 100 { CF_DISABLED } else { 0 });
     ui.menu_list(CMD_RECENT0, &p.recent); // (U1) the rows of m_recent (g_recent)
+    nest_menu(g, ui);
     ui.menubar(None); // the menu bar of the app record (AD_MENUBAR)
+}
+
+// (JD27) test hook 9063: the rows of M_NEST every pass (menu_list, then their ML_* unless they
+// are to be flat: menu_list alone takes them away), their state, the menu at the pointer
+fn nest_menu(g: &mut Gal, ui: &mut Ui) {
+    let p = &mut g.pop;
+    if !p.nest_used {
+        return;
+    }
+    ui.menu_list(CMD_NEST0, &NEST_ROWS);
+    if !p.nest_flat {
+        ui.menu_list_flags(CMD_NEST0, &NEST_FLAGS);
+    }
+    for k in 0..NEST_ROWS.len() as u32 {
+        let f = if k == p.nest_kind || k == p.nest_trig { CF_CHECKED } else { 0 } | if k == NEST_OFF { CF_DISABLED } else { 0 };
+        ui.cmd_state(CMD_NEST0 + k, f);
+    }
+    if p.nest_open != 0 {
+        p.nest_open = 0;
+        ui.menu_popup(&M_NEST);
+    }
 }
 
 /// gal_menus: "Menüs & Auswahl" -- combo box, drop-down and split buttons with flyouts,
@@ -293,8 +344,9 @@ pub(crate) fn menu_cmd(g: &mut Gal, ui: &mut Ui, id: u32, _arg: u32) -> bool {
 
 /// gal_u1_cmd(id, arg) -> handled, its popup parts: recent files (CMD_RECENT0 ..,
 /// CMD_RECENT_CLEAR, CMD_RECENT_ADD; Gal::recent_last), command states (CMD_CST_1000,
-/// CMD_CST_MORE), key names (CMD_BR_L ..), CMD_TOOLS_F4
-pub(crate) fn u1_cmd(g: &mut Gal, ui: &mut Ui, id: u32, _arg: u32) -> bool {
+/// CMD_CST_MORE), key names (CMD_BR_L ..), CMD_TOOLS_F4, (JD27) list rows in submenus
+/// (CMD_NEST, CMD_NEST0 ..)
+pub(crate) fn u1_cmd(g: &mut Gal, ui: &mut Ui, id: u32, arg: u32) -> bool {
     if (CMD_RECENT0..CMD_RECENT0 + 8).contains(&id) {
         // a recent file was chosen: remember its name
         let r = &g.pop.recent;
@@ -303,7 +355,26 @@ pub(crate) fn u1_cmd(g: &mut Gal, ui: &mut Ui, id: u32, _arg: u32) -> bool {
         g.recent_last = cap(s, 64);
         return true;
     }
+    // (JD27) test hook 9063 and the rows of its menu: the row run as "Zuletzt", the checked row
+    // of its submenu (a submenu row never runs: the script sees its name only when flat)
+    if (CMD_NEST0..CMD_NEST0 + NEST_ROWS.len() as u32).contains(&id) {
+        let k = id - CMD_NEST0;
+        let p = &mut g.pop;
+        match k {
+            2..=4 => p.nest_kind = k,
+            6..=8 => p.nest_trig = k,
+            _ => {}
+        }
+        g.recent_last = cap(String::from(NEST_ROWS[k as usize]), 64);
+        return true;
+    }
     match id {
+        CMD_NEST => {
+            let p = &mut g.pop;
+            p.nest_used = true;
+            p.nest_flat = arg == 1;
+            p.nest_open = 1;
+        }
         CMD_RECENT_CLEAR => g.pop.recent.clear(),
         CMD_RECENT_ADD => {
             // append "bildN.png" to the list (up to 8 names)

@@ -1,0 +1,17 @@
+// Geschoss des Werfers von Spiel 1: ein dicker runder Kopf mit einem Ring und vier kurzen Flossen.  Um den Ursprung,
+// die Spitze nach +Z, 0,2 m dick wie die Kugel, mit der der Server rechnet (rules::SHELL_RADIUS).
+// Eigener Entwurf, gebacken von apps/game1/tools/content.py.
+
+model.name("Geschoss")
+model.material("kopf", {color: "#e8486a", roughness: 0.5})
+model.material("heck", {color: "#343a46", roughness: 0.5})
+model.material("ring", {color: "#ffd34d", roughness: 0.5})
+
+let kopf = geom.lathe([[0, -0.06], [0.092, -0.06], [0.1, -0.02], [0.096, 0.04], [0.075, 0.1], [0.04, 0.14], [0, 0.155]], 24, 60)
+model.add(kopf.rotate_x(90), "kopf", "kopf")
+model.add(geom.torus(0.094, 0.014, 24, 8).move(0, -0.054, 0).rotate_x(90), "ring", "ring")
+let duese = geom.lathe([[0, -0.15], [0.06, -0.15], [0.045, -0.09], [0.07, -0.05], [0, -0.05]], 20)
+let flosse = geom.box(0.018, 0.1, 0.075).move(0, -0.17, 0.085)
+let flossen = geom.merge(flosse, flosse.rotate_y(90), flosse.rotate_y(180), flosse.rotate_y(270))
+model.add(geom.merge(duese, flossen).rotate_x(90), "heck", "heck")
+model.budget(1400)

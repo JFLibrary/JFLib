@@ -1,0 +1,96 @@
+# Startdiagramm „Beispiel: Bestellung“ (VL-22): ein Prozess mit Nachrichten-Startereignis,
+# Benutzer- und Sendeaufgaben, einem exklusiven Gateway mit bedingtem und Standardfluss, zwei
+# Endereignissen und einem Datenobjekt als Eingabe.  Die Typen setzen Kontextmenü-Zeilen
+# (Actions); die Flüsse kleben an den Verbindungspunkten.
+starter: sample
+name.de: Beispiel: Bestellung
+name.en: Sample: Order
+name.es: Ejemplo: pedido
+name.it: Esempio: ordine
+name.fr: Exemple : commande
+description.de: Ein kleiner Prozess mit Start- und Endereignissen, Aufgaben, einem Gateway und einem Datenobjekt, zum Abwandeln.
+description.en: A small process with start and end events, tasks, a gateway and a data object, to adapt.
+description.es: Un pequeño proceso con eventos de inicio y de fin, tareas, una compuerta y un objeto de datos, para adaptar.
+description.it: Un piccolo processo con eventi di inizio e di fine, task, un gateway e un oggetto dati, da adattare.
+description.fr: Un petit processus avec événements de début et de fin, tâches, une passerelle et un objet de données, à adapter.
+
+[Shapes]
+start:  Stencil = "bpmn"; Master = "Start event"
+        PinX = 30 mm; PinY = 125 mm; PinX.us = 1.2 in; PinY.us = 5 in
+        Actions = "Trig1"
+        Text.de = "Bestellung eingegangen"; Text.en = "Order received"; Text.es = "Pedido recibido"
+        Text.it = "Ordine ricevuto"; Text.fr = "Commande reçue"
+check:  Stencil = "bpmn"; Master = "Task"
+        PinX = 80 mm; PinY = 125 mm; PinX.us = 3.2 in; PinY.us = 5 in
+        Actions = "Type3"
+        Text.de = "Bestellung prüfen"; Text.en = "Check order"; Text.es = "Revisar pedido"
+        Text.it = "Verificare l'ordine"; Text.fr = "Vérifier la commande"
+gw:     Stencil = "bpmn"; Master = "Gateway"
+        PinX = 130 mm; PinY = 125 mm; PinX.us = 5.2 in; PinY.us = 5 in
+        Actions = "Type1"
+        Text.de = "Lieferbar?"; Text.en = "In stock?"; Text.es = "¿Disponible?"
+        Text.it = "Disponibile?"; Text.fr = "Disponible ?"
+ship:   Stencil = "bpmn"; Master = "Task"
+        PinX = 185 mm; PinY = 155 mm; PinX.us = 7.4 in; PinY.us = 6.2 in
+        Actions = "Type1"
+        Text.de = "Ware versenden"; Text.en = "Ship goods"; Text.es = "Enviar mercancía"
+        Text.it = "Spedire la merce"; Text.fr = "Expédier la marchandise"
+reject: Stencil = "bpmn"; Master = "Task"
+        PinX = 185 mm; PinY = 95 mm; PinX.us = 7.4 in; PinY.us = 3.8 in
+        Actions = "Type1"
+        Text.de = "Absage senden"; Text.en = "Send rejection"; Text.es = "Enviar rechazo"
+        Text.it = "Inviare il rifiuto"; Text.fr = "Envoyer un refus"
+done:   Stencil = "bpmn"; Master = "End event"
+        PinX = 240 mm; PinY = 155 mm; PinX.us = 9.6 in; PinY.us = 6.2 in
+        Text.de = "Erledigt"; Text.en = "Done"; Text.es = "Hecho"
+        Text.it = "Completato"; Text.fr = "Terminé"
+off:    Stencil = "bpmn"; Master = "End event"
+        PinX = 240 mm; PinY = 95 mm; PinX.us = 9.6 in; PinY.us = 3.8 in
+        Actions = "Trig1"
+        Text.de = "Abgesagt"; Text.en = "Rejected"; Text.es = "Rechazado"
+        Text.it = "Rifiutato"; Text.fr = "Refusé"
+order:  Stencil = "bpmn"; Master = "Data object"
+        PinX = 80 mm; PinY = 70 mm; PinX.us = 3.2 in; PinY.us = 2.8 in
+        Actions = "Kind1"
+        Text.de = "Bestellung"; Text.en = "Order"; Text.es = "Pedido"
+        Text.it = "Ordine"; Text.fr = "Commande"
+f1:     Stencil = "bpmn"; Master = "Sequence flow"
+        BeginX = 36 mm; BeginY = 125 mm; EndX = 62 mm; EndY = 125 mm
+        BeginX.us = 1.44 in; BeginY.us = 5 in; EndX.us = 2.48 in; EndY.us = 5 in
+        BeginOn = "start"; BeginPoint = 2; EndOn = "check"; EndPoint = 4
+f2:     Stencil = "bpmn"; Master = "Sequence flow"
+        BeginX = 98 mm; BeginY = 125 mm; EndX = 122 mm; EndY = 125 mm
+        BeginX.us = 3.92 in; BeginY.us = 5 in; EndX.us = 4.88 in; EndY.us = 5 in
+        BeginOn = "check"; BeginPoint = 2; EndOn = "gw"; EndPoint = 4
+f3:     Stencil = "bpmn"; Master = "Sequence flow"
+        BeginX = 130 mm; BeginY = 133 mm; EndX = 167 mm; EndY = 155 mm
+        BeginX.us = 5.2 in; BeginY.us = 5.32 in; EndX.us = 6.68 in; EndY.us = 6.2 in
+        BeginOn = "gw"; BeginPoint = 3; EndOn = "ship"; EndPoint = 4
+        Actions = "Flow1"
+        Text.de = "ja"; Text.en = "yes"; Text.es = "sí"
+        Text.it = "sì"; Text.fr = "oui"
+f4:     Stencil = "bpmn"; Master = "Sequence flow"
+        BeginX = 130 mm; BeginY = 117 mm; EndX = 167 mm; EndY = 95 mm
+        BeginX.us = 5.2 in; BeginY.us = 4.68 in; EndX.us = 6.68 in; EndY.us = 3.8 in
+        BeginOn = "gw"; BeginPoint = 1; EndOn = "reject"; EndPoint = 4
+        Actions = "Flow2"
+        Text.de = "nein"; Text.en = "no"; Text.es = "no"
+        Text.it = "no"; Text.fr = "non"
+f5:     Stencil = "bpmn"; Master = "Sequence flow"
+        BeginX = 203 mm; BeginY = 155 mm; EndX = 234 mm; EndY = 155 mm
+        BeginX.us = 8.12 in; BeginY.us = 6.2 in; EndX.us = 9.36 in; EndY.us = 6.2 in
+        BeginOn = "ship"; BeginPoint = 2; EndOn = "done"; EndPoint = 4
+f6:     Stencil = "bpmn"; Master = "Sequence flow"
+        BeginX = 203 mm; BeginY = 95 mm; EndX = 234 mm; EndY = 95 mm
+        BeginX.us = 8.12 in; BeginY.us = 3.8 in; EndX.us = 9.36 in; EndY.us = 3.8 in
+        BeginOn = "reject"; BeginPoint = 2; EndOn = "off"; EndPoint = 4
+a1:     Stencil = "bpmn"; Master = "Association"
+        BeginX = 80 mm; BeginY = 77.5 mm; EndX = 80 mm; EndY = 113 mm
+        BeginX.us = 3.2 in; BeginY.us = 3.1 in; EndX.us = 3.2 in; EndY.us = 4.52 in
+        BeginOn = "order"; BeginPoint = 3; EndOn = "check"; EndPoint = 1
+        Actions = "Dir1"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 235 mm; PinY = 185 mm; PinX.us = 9.4 in; PinY.us = 7.4 in
+        Width = 90 mm; Height = 30 mm; Width.us = 3.6 in; Height.us = 1.2 in
+        Text.de = "Tipp: Ziehen Sie Shapes aus der Seitenleiste auf die Seite. Den Typ eines Shapes wählen Sie mit einem Rechtsklick. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drag shapes from the Shapes panel onto the page. Right-click a shape to choose its type. You can delete this note."; Text.es = "Consejo: arrastre formas desde el panel Formas a la página. Haga clic con el botón derecho en una forma para elegir su tipo. Puede eliminar esta nota."
+        Text.it = "Suggerimento: trascinare le forme dal riquadro Forme sulla pagina. Fare clic con il pulsante destro su una forma per sceglierne il tipo. È possibile eliminare questa nota."; Text.fr = "Astuce : faites glisser des formes du volet Formes sur la page. Cliquez avec le bouton droit sur une forme pour choisir son type. Vous pouvez supprimer cette note."

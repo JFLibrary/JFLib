@@ -29,14 +29,20 @@
 //   7 Connector  based on Normal: the connector scheme's style 1 (line with its arrow, text),
 //                no fill, the background colour behind the text; the line in the variant's
 //                colour 7 (QuickStyleLineColor 106): NetLab's connector line is dk2 (slate),
-//                which Visio 16 does not take from a theme's style lists -- there it draws the
-//                shape's quick style colour instead (as for phClr; also a fixed srgbClr, and
-//                transforms on dk1 it drops), and colour 7 is that slate in NetLab's variants
-//                1 .. 3 (JD26 Visio check, 2026-11-27).  JFDiagrammer reads dk2 as dk2; the
-//                designs whose connector line is dk1 look the same with any colour
+//                which Visio 16 does not know in a theme's style lists -- there it is the
+//                shape's quick style colour, as phClr -- and colour 7 is that slate in NetLab's
+//                variants 1 .. 3 (JD26 Visio check, 2026-11-27).  The formula engine reads the
+//                lists as Visio does (formula/theme.rs; a fixed srgbClr and transforms on dk1
+//                work in Visio, what JD26 took for the contrary was Visio's memory of the
+//                design 60001); the designs whose connector line is dk1 look the same with any
+//                colour
 //   4 Guide      based on No Style: thin light blue dashed line, no fill
 //   1 Text Only  based on Normal: no line, no fill, the dark text of font style 1, with
-//                Visio's contrast rule for text (QuickStyleVariation 2)
+//                Visio's contrast rule for text (QuickStyleVariation 2); the text at the top
+//                left without margins, said here because Visio 16 fills in just that
+//                (HorzAlign, VerticalAlign, the four margins 0) in the style with the ID 1 of a
+//                file that does not say otherwise (checked 2026-12-02: cells the file has win,
+//                a "Text Only" with another ID inherits)
 // DocumentSettings name Normal as the default text, line and fill style and Guide as the
 // default guide style.  The page is A4 (metric, millimetres) or Letter (US, inches), landscape,
 // and shows the design NetLab, variant 1 (design::catalog).
@@ -315,8 +321,20 @@ fn styles(doc: &mut Document) -> Vec<Style> {
     let mut text_only = Sheet::new();
     text_only.cells = cells(
         doc,
-        alloc::vec![("LinePattern", num(0.0)), ("FillPattern", num(0.0)), ("QuickStyleFontMatrix", num(1.0)), ("QuickStyleVariation", num(2.0))],
+        alloc::vec![
+            ("LinePattern", num(0.0)),
+            ("FillPattern", num(0.0)),
+            ("LeftMargin", pt(0.0)),
+            ("RightMargin", pt(0.0)),
+            ("TopMargin", pt(0.0)),
+            ("BottomMargin", pt(0.0)),
+            ("VerticalAlign", num(0.0)),
+            ("QuickStyleFontMatrix", num(1.0)),
+            ("QuickStyleVariation", num(2.0)),
+        ],
     );
+    let top_left = one_row(doc, "Paragraph", alloc::vec![("HorzAlign", num(0.0))]);
+    text_only.sections.push(top_left);
     let mut none = Sheet::new();
     none.cells = cells(doc, alloc::vec![("LinePattern", num(0.0)), ("FillPattern", num(0.0))]);
     // in the order of the IDs, as Visio writes them

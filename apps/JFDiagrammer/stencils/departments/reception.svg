@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Reception: a service bell on its base</title>
+  <rect class="port" x="30" y="9" width="4" height="7" fill="#4F555D" stroke-width="1"/>
+  <rect class="port" x="26.5" y="6.5" width="11" height="3.5" rx="1.5" fill="#4F555D"/>
+  <path class="tint" d="M13 35C13 24.5 21.5 16 32 16C42.5 16 51 24.5 51 35Z" fill="#4F7396"/>
+  <path class="body" d="M19.5 29.5C20.5 25.5 23.5 22.3 27.5 21" stroke="#F7F8FA" stroke-width="2"/>
+  <rect class="body" x="8" y="35" width="48" height="6" rx="2" fill="#F7F8FA"/>
+</svg>

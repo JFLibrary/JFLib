@@ -1,0 +1,72 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 view: Präsentationsmodus (ZF-17, RA-01, KB-14, SB-04) -- F5 shows the page alone
+# over the whole screen (no register row, no panes, no status bar), the arrows, Bild ab, the space bar
+# and a click on the page page through the foreground pages, a click on a shape with a link follows
+# it, Esc ends it and gives back the window, the page and the selection; the status bar's button
+# starts it too; the platform leaving full screen ends it
+# three pages; on the first a rectangle with a link to Seite-3, in the middle of the page
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+key shift+f11
+key shift+f11
+expect tab:"Seite-3" exists
+key ctrl+pgup
+key ctrl+pgup
+expect tab:"Seite-1" selected
+click 570,375
+key ctrl+k
+expect dialog:"Hyperlinks" exists
+click #2016411659
+click "Seite-3"
+click button:"OK"
+cmd 8898
+expect listitem:"Sheet.4" selected
+# F5: full screen, the page alone
+key f5
+expect window main fullscreen
+expect tab:"Start" missing
+expect #51456 exists
+expect #51456 text "Präsentationsmodus – Seite-1"
+# paging: on to the last page, no further; back; Pos1
+key right
+expect #51456 text "Präsentationsmodus – Seite-2"
+key pgdn
+expect #51456 text "Präsentationsmodus – Seite-3"
+key space
+expect #51456 text "Präsentationsmodus – Seite-3"
+key left
+expect #51456 text "Präsentationsmodus – Seite-2"
+key home
+expect #51456 text "Präsentationsmodus – Seite-1"
+# no other command works meanwhile (Seite einrichten's Umschalt+F5, Ctrl+A)
+key shift+f5
+expect dialog:"Seite einrichten" missing
+# a click on the page beside the drawing goes on
+click 20,20
+expect #51456 text "Präsentationsmodus – Seite-2"
+key home
+# a click on the rectangle (the middle of the page, so of the screen) follows its link
+click 640,400
+expect #51456 text "Präsentationsmodus – Seite-3"
+# Esc: the window, the page and the selection come back
+key esc
+expect window main windowed
+expect tab:"Start" exists
+expect #51456 missing
+expect tab:"Seite-1" selected
+expect listitem:"Sheet.4" selected
+# the status bar's button starts it, F5 ends it
+click #51458
+expect window main fullscreen
+expect #51456 exists
+key f5
+expect #51456 missing
+expect window main windowed
+# the platform leaves full screen (the browser's Esc): the presentation ends with it
+key f5
+expect #51456 exists
+system fullscreen off
+wait 50
+expect #51456 missing
+expect tab:"Start" exists

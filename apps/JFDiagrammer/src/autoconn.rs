@@ -576,6 +576,10 @@ pub(crate) fn place_many(app: &mut Diagrammer, ui: &mut Ui, tiles: &[(u32, usize
         for &s in &made {
             crate::structures::dropped(tx, eng, &masters, owner, s)?;
         }
+        // (JD28) cards dropped on a card report to it; the markers become cards
+        crate::orgchart_ui::dropped_many(tx, eng, owner, &made, &srcs, &mut app.org)?;
+        // (JD33) timelines and markers dropped together
+        crate::timeline_ui::dropped_many(tx, eng, owner, &made)?;
         Ok(made)
     });
     if let Ok(made) = r {

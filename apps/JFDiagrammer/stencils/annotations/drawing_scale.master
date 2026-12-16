@@ -1,0 +1,41 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Zeichnungsmaßstab (SH-267): „Maßstab 1:{fld 0}“, Feld 0 = DrawingScale / PageScale der Seite.
+master: Drawing scale
+name.de: Zeichnungsmaßstab
+name.en: Drawing scale
+name.es: Escala del dibujo
+name.it: Scala del disegno
+name.fr: Échelle du dessin
+prompt.de: Text mit dem Maßstab der Seite; folgt jeder Änderung in der Seiteneinrichtung.
+prompt.en: Text with the page's scale; follows every change in the page setup.
+prompt.es: Texto con la escala de la página; sigue cada cambio de la configuración de página.
+prompt.it: Testo con la scala della pagina; segue ogni modifica dell'impostazione pagina.
+prompt.fr: Texte avec l'échelle de la page ; suit chaque changement de la mise en page.
+keywords.de: Maßstab, Zeichnungsmaßstab, Plan, Beschriftung
+keywords.en: scale, drawing scale, plan, label
+keywords.es: escala, plano, rótulo
+keywords.it: scala, pianta, etichetta
+keywords.fr: échelle, plan, étiquette
+text.de: Maßstab 1:{fld 0}
+text.en: Scale 1:{fld 0}
+text.es: Escala 1:{fld 0}
+text.it: Scala 1:{fld 0}
+text.fr: Échelle 1:{fld 0}
+style: Text Only
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 6 mm
+Height.us = 0.25 in
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = ThePage!DrawingScale/ThePage!PageScale; Format = "0.##"; Type = 2

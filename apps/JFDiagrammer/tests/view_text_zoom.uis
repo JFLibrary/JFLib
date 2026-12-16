@@ -1,0 +1,46 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 view: text zoom (ZF-16) -- text that shows smaller than the option Text
+# automatisch zoomen beim Bearbeiten unter (Datei › Optionen › Erweitert, 8 Punkt as in Visio) is
+# edited larger: the 10 pt text of a new rectangle shows at 6,7 pt at 67 %, so it is edited at its
+# 10 pt and its edit box grows by 1,5 around the shape's middle; the page's zoom stays; with the
+# option at 0 the box is the shape's (at least 120 x 36 DIP); at 200 % the text is large enough
+cmd 4404
+drag 400,300 480,360
+cmd 4400
+key f2
+expect #23552 rect 347 286 180 75
+expect button:"67 %" exists
+type "Klein"
+key esc
+expect listitem:"Klein" exists
+# the option off
+click tab:"Datei"
+click button:"Optionen"
+click button:"Erweitert"
+expect #230242209 text "8"
+click #230242209
+key ctrl+a
+type "0"
+key tab
+expect #230242209 text "0"
+key esc
+click listitem:"Klein"
+key f2
+expect #23552 rect 377 298 120 50
+key esc
+# back to 8 pt, at 200 % the text shows at 20 pt: no zoom
+click tab:"Datei"
+click button:"Optionen"
+click button:"Erweitert"
+click #230242209
+key ctrl+a
+type "8"
+key tab
+key esc
+click listitem:"Klein"
+cmd 5125
+click "200 %"
+click "OK"
+expect button:"200 %" exists
+key f2
+expect #23552 rect * * * 151

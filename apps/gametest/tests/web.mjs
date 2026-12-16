@@ -49,7 +49,7 @@ for (const file of files) {
   process.stdout.write(`== ${file} (exit ${code}, ${ms} ms)\n${stdout}${stderr ? 'stderr: ' + stderr : ''}`);
   if (code !== 0) failed = true;
   if (first === null) first = stdout;
-  else if ((args.includes('--netsum') || args.includes('--checksum')) && stdout !== first) {
+  else if ((args.includes('--netsum') || args.includes('--checksum') || args.includes('--storysum')) && stdout !== first) {
     console.log('the builds differ');
     failed = true;
   }

@@ -1,8 +1,8 @@
 // write -- a Document as a .glb (G7g): meshes with positions, normals and one uv set, materials by their
 // factors, nodes with their local transforms, scenes.  What load reads back is the same Document (the
 // numbers are written as the shortest text that parses to the same value).  Not written: textures,
-// images and samplers, lights; a Document with any of them is Error::Unsupported rather than written
-// without them.
+// images and samplers, lights, (G7i) skins, animations and morph targets; a Document with any of them is
+// Error::Unsupported rather than written without them.
 
 use alloc::format;
 use alloc::string::String;
@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 
 use formats::json::{self, Number, Value};
 
-use crate::{AlphaMode, Document, Error, IDENTITY, Result, write_glb};
+use crate::{AlphaMode, Document, Error, IDENTITY, Result, try_write_glb};
 
 /// a finite number as JSON (an f32 value written through its exact f64, so it reads back bit for bit)
 fn number(v: f64, what: &str) -> Result<Value> {
@@ -125,10 +125,16 @@ impl Bin {
 /// children, the local matrix unless it is the identity), scenes and the default scene; `asset.generator`
 /// is the document's.  Err(Invalid) for arrays that do not fit (an index out of range, normals or UV of
 /// another length, a number that is not finite, a reference to a mesh, material or node that is not
-/// there), Err(Unsupported) for textures, images or lights, which this writer leaves to later.
+/// there), Err(Unsupported) for textures, images or lights, and (G7i) skins, animations or morph targets, which this
+/// writer leaves to later.
 pub fn write_document(doc: &Document) -> Result<Vec<u8>> {
     if !doc.textures.is_empty() || !doc.images.is_empty() || !doc.lights.is_empty() {
         return Err(Error::Unsupported(String::from("write_document: textures, images and lights are not written yet")));
+    }
+    // (G7i) skins, animations, morph targets and the nodes' skins and weights: refused rather than left out
+    // ((GAME2 wave 2a) and the vertices' joints and weights)
+    if !doc.skins.is_empty() || !doc.animations.is_empty() || !doc.morphs.is_empty() || !doc.rigs.is_empty() || !doc.vertex_skins.is_empty() {
+        return Err(Error::Unsupported(String::from("write_document: skins, animations and morph targets are not written yet")));
     }
     let mut bin = Bin { data: Vec::new(), views: Vec::new(), accessors: Vec::new() };
     let mut meshes = Vec::with_capacity(doc.meshes.len());
@@ -142,6 +148,10 @@ pub fn write_document(doc: &Document) -> Result<Vec<u8>> {
             }
             if p.indices.len() % 3 != 0 || p.indices.iter().any(|&i| i as usize >= n) {
                 return Err(Error::Invalid(format!("{what}: indices must be whole triangles within the positions")));
+            }
+            // (an accessor of count 0 is not glTF: the reader here refused the file this made)
+            if p.indices.is_empty() {
+                return Err(Error::Invalid(format!("{what}: no triangles")));
             }
             if p.material.is_some_and(|x| x >= doc.materials.len()) {
                 return Err(Error::Invalid(format!("{what}: material out of range")));
@@ -261,5 +271,5 @@ pub fn write_document(doc: &Document) -> Result<Vec<u8>> {
     let big = usize::MAX / 2;
     let limits = json::Limits { bytes: big, depth: 32, values: big, string_bytes: big, members: big };
     let text = json::stringify_with_limits(&obj(root), limits).map_err(|e| Error::Invalid(format!("JSON: {} at {}", e.kind, e.offset)))?;
-    Ok(write_glb(text.as_bytes(), if bin.data.is_empty() { None } else { Some(&bin.data) }))
+    try_write_glb(text.as_bytes(), if bin.data.is_empty() { None } else { Some(&bin.data) })
 }

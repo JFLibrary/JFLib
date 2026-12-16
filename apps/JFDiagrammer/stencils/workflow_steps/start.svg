@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Start: a play triangle in a circle</title>
+  <circle class="tint" cx="32" cy="24" r="19" fill="#A0703C"/>
+  <path class="body" d="M26 14L42 24L26 34Z" fill="#F7F8FA" stroke="#F7F8FA"/>
+</svg>

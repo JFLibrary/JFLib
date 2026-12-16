@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Türöffner (SH-E03): Kasten (Schließblech) auf einem Anschlussstrich zur Wand, darin ein Riegel mit gefülltem
+# Keil (die Falle).
+master: Electric door opener
+name.de: Türöffner
+name.en: Electric door opener
+name.es: Abrepuertas eléctrico
+name.it: Apriporta elettrico
+name.fr: Gâche électrique
+prompt.de: Elektrischer Türöffner (im Türrahmen) nach DIN EN 60617-11.
+prompt.en: Electric door opener (in the door frame) after DIN EN 60617-11.
+prompt.es: Abrepuertas eléctrico (en el marco) según DIN EN 60617-11.
+prompt.it: Apriporta elettrico (nel telaio) secondo DIN EN 60617-11.
+prompt.fr: Gâche électrique (dans le dormant) selon DIN EN 60617-11.
+keywords.de: Türöffner, Türsummer, elektrischer Türöffner, Gegensprechanlage, Klingelanlage, Elektro, Installation
+keywords.en: door opener, door strike, buzzer, door bell system, electrical, installation
+keywords.es: abrepuertas, cerradero eléctrico, timbre, instalación
+keywords.it: apriporta, serratura elettrica, campanello, impianto
+keywords.fr: gâche, ouvre-porte, sonnette, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Anschluss zur Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.15
+
+# Kasten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.05; Y = Height*0.15
+LineTo  X = Width*0.95; Y = Height*0.15
+LineTo  X = Width*0.95; Y = Height*0.95
+LineTo  X = Width*0.05; Y = Height*0.95
+LineTo  X = Width*0.05; Y = Height*0.15
+
+# Riegel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.55
+LineTo  X = Width*0.5; Y = Height*0.55
+
+# Falle (gefüllt)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.35
+LineTo  X = Width*0.8; Y = Height*0.55
+LineTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.5; Y = Height*0.35

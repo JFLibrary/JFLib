@@ -85,7 +85,7 @@ pub fn create(ctx: &Ctx, c: &Call) -> Response {
         return field(code::BAD_REQUEST, "Höchstens 3650 Tage", "immutable_days");
     }
     let id = new_id();
-    let info = if r.create { engine::repo_init(ctx, path, &id) } else { engine::repo_attach(ctx, path) };
+    let info = if r.create { engine::repo_init(ctx, path, &id, r.immutable_days) } else { engine::repo_attach(ctx, path, r.immutable_days) };
     let info = match info {
         Ok(i) => i,
         Err(e) => return field(code::BAD_REQUEST, &e, "path"),
@@ -128,10 +128,8 @@ pub fn update(ctx: &Ctx, c: &Call) -> Response {
         if days < r.immutable_days {
             return err(409, code::IMMUTABLE, "Die Unveränderlichkeit kann nur verlängert werden");
         }
-        if days != r.immutable_days {
-            if let Err(e) = engine::repo_set_immutable(ctx, &r, days) {
-                return util::internal(&e);
-            }
+        if let Err(e) = engine::repo_set_immutable(ctx, &r, days) {
+            return util::internal(&e);
         }
         r.immutable_days = days;
     }
@@ -162,6 +160,10 @@ pub fn remove(ctx: &Ctx, c: &Call) -> Response {
 }
 
 pub fn check(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let id = c.param("id");
     let Some(r): Option<Repository> = rec(ctx.get(C_REPOS, &id)) else { return not_found("Repository nicht gefunden") };
     if ctx.ops.busy(&id, "repository.check") || ctx.ops.busy(&id, "repository.gc") {
@@ -169,19 +171,23 @@ pub fn check(ctx: &Arc<Ctx>, c: &Call) -> Response {
     }
     let full = c.body.get("read_data").and_then(|v| v.as_bool()).unwrap_or(false);
     let rr = r.clone();
-    let op = Ops::start(ctx, "repository.check", &format!("Repository „{}“ prüfen", r.name), &c.actor(), &id, "", Box::new(move |o| engine::repo_check(o, &rr, full)));
+    let op = Ops::start(ctx, admission, "repository.check", &format!("Repository „{}“ prüfen", r.name), &c.actor(), &id, "", Box::new(move |o| engine::repo_check(o, &rr, full)));
     c.audit("repository.check", &r.name, "");
     util::accepted(&op)
 }
 
 pub fn gc(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let id = c.param("id");
     let Some(r): Option<Repository> = rec(ctx.get(C_REPOS, &id)) else { return not_found("Repository nicht gefunden") };
     if ctx.ops.busy(&id, "repository.check") || ctx.ops.busy(&id, "repository.gc") {
         return err(409, code::BUSY, "Für dieses Repository läuft schon ein Vorgang");
     }
     let rr = r.clone();
-    let op = Ops::start(ctx, "repository.gc", &format!("Repository „{}“ aufräumen", r.name), &c.actor(), &id, "", Box::new(move |o| engine::repo_gc(o, &rr)));
+    let op = Ops::start(ctx, admission, "repository.gc", &format!("Repository „{}“ aufräumen", r.name), &c.actor(), &id, "", Box::new(move |o| engine::repo_gc(o, &rr)));
     c.audit("repository.gc", &r.name, "");
     util::accepted(&op)
 }

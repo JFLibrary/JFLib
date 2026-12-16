@@ -131,13 +131,20 @@ switch at run time (`jflib::style_kde::STYLE`).
   only the `sandbox` line confines it, as far as the operating system enforces the manifest
   (docs/PERMISSIONS.md, "OS sandbox").
 
-## What's new in 0.2.1
+## What's new in 0.2.2
 
-The template's `.cargo/config.toml` has no Linux tables any more: `cargo run` builds a JFLib app on
-Linux as on Windows and macOS, without `--target`. A project made from an older template drops the
-`[target.*-unknown-linux-gnu]` tables of its `.cargo/config.toml` (with them it still builds with
-`--target`). Through its crates 0.2.1 also brings Intel Macs, a round of security fixes in `plat`
-and the other crates, and fixes in `ui`, `base`, `netio` and others. Everything is in the
+**0.2.2 breaks parts of the API although its number does not say so.** A program that uses TLS,
+certificates or DNS records directly may need changes: `netio::tls::Identity::key` is an
+`x509::PrivateKey`, `netio::tls::keysched` takes the hash, `netio::roots::verify_system` and
+`plat::certs::verify_tls_server` have more arguments and answer `Refused`, `netpkt::x509` is the
+crate `x509` (`CertSpec` is `CertBuilder`), `netpkt::dns::RData` is `#[non_exhaustive]`, and
+`plat::gpu_thread_spawn` takes a boxed closure. `jflib = "=0.2.1"` stays on the release before.
+
+New are sixteen crates, among them `pdf`, `formats`, `x509`, `dxf`, `sheet_io`, the decoders
+`img_jp2` and `img_jbig2`, the diagram crates `diagram_core`, `diagram_io` and `diagram_view`, and
+the game engine's `game`, `physics`, `geom` and `netchan`. TLS got session resumption, OCSP stapling
+and more keys, DNS got DNSSEC, DANE, DoT and DoH, and `cas`, `datastore` and `netio` run on Android.
+Many fixes bound what a crafted file or a hostile peer can cost. Everything is in the
 [changelog](https://docs.rs/crate/jflib/latest/source/CHANGELOG.md).
 
 ## License

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Telekommunikation (SH-009, JD27): eigene Grafik im Stil des Symbolsatzes (telecommunications.svg)
+master: Telecommunications
+name.de: Telekommunikation
+name.en: Telecommunications
+name.es: Telecomunicaciones
+name.it: Telecomunicazioni
+name.fr: Télécommunications
+prompt.de: Die Telekommunikation betreut Telefon, Funk und Datenverbindungen.
+prompt.en: Telecommunications looks after telephone, radio and data links.
+prompt.es: El área de telecomunicaciones se ocupa de la telefonía, la radio y las conexiones de datos.
+prompt.it: Le telecomunicazioni gestiscono telefonia, radio e collegamenti dati.
+prompt.fr: Les télécommunications gèrent la téléphonie, la radio et les liaisons de données.
+keywords.de: Telekommunikation, Telefon, Funk, Antenne, Netz
+keywords.en: telecommunications, telephony, radio, antenna, network
+keywords.es: telecomunicaciones, telefonía, radio, antena, red
+keywords.it: telecomunicazioni, telefonia, radio, antenna, rete
+keywords.fr: télécommunications, téléphonie, radio, antenne, réseau
+text.de: Telekommunikation
+text.en: Telecommunications
+text.es: Telecomunicaciones
+text.it: Telecomunicazioni
+text.fr: Télécommunications
+line_style: Connector
+svg: telecommunications.svg
+include: ../workflow_common/icon.inc

@@ -2137,7 +2137,7 @@ impl Ui {
     }
 
     // uiw_os: the windows are OS windows (a display, hooks set)
-    fn uiw_os(&self) -> bool {
+    pub(crate) fn uiw_os(&self) -> bool {
         !self.headless && self.m.win.hooks
     }
 

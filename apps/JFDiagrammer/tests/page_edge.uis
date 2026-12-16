@@ -1,0 +1,39 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 pages (PG-14): Ctrl + drag at a page edge changes that page's size on that
+# side alone (its background page follows); the drawing stays in place on the screen (at the left
+# edge it moves with the origin in the file, the rulers' origin along); a drag without Ctrl does
+# not; each drag is one undo step
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+key esc
+expect listitem:"Sheet.4" rect 500 324 151 100
+expect pixel 1170 500 #1B1E22
+# without Ctrl the edge is no handle (a marquee from there selects nothing)
+drag 1146,500 1196,500
+expect pixel 1170 500 #1B1E22
+# the right edge 50 px out
+drag 1146,500 1196,500 ctrl
+expect pixel 1170 500 #FFFFFF
+expect listitem:"Sheet.4" rect 500 324 151 100
+# the left edge 50 px out: the drawing stays where it is
+drag 400,500 350,500 ctrl
+expect pixel 375 500 #FFFFFF
+expect listitem:"Sheet.4" rect 500 324 151 100
+shot build/JFDiagrammer-page-edge.png
+# undo the left edge: the page and the shape move with the origin (the view stays), redo
+key ctrl+z
+expect listitem:"Sheet.4" rect 450 324 151 100
+expect pixel 1120 500 #FFFFFF
+expect pixel 1170 500 #1B1E22
+key ctrl+y
+expect listitem:"Sheet.4" rect 500 324 151 100
+expect pixel 1170 500 #FFFFFF
+# a background follows: its page takes the size of the page using it ("the background page takes
+# the size of the largest drawing page using it")
+click tab:"Entwurf"
+click button:"Hintergründe"
+click button:"Ton"
+expect pixel 1170 500 #E4EEFA
+drag 1196,500 1236,500 ctrl
+expect pixel 1220 500 #E4EEFA

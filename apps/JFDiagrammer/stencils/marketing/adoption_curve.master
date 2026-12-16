@@ -237,6 +237,9 @@ LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
+[Paragraph]
+Row  HorzAlign = 1
+
 [Part T2]
 text.de: Frühe Adoptoren
 text.en: Early adopters
@@ -268,6 +271,9 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
 
 [Part T3]
 text.de: Frühe Mehrheit
@@ -301,6 +307,9 @@ LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
+[Paragraph]
+Row  HorzAlign = 1
+
 [Part T4]
 text.de: Späte Mehrheit
 text.en: Late majority
@@ -333,6 +342,9 @@ LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
 
+[Paragraph]
+Row  HorzAlign = 1
+
 [Part T5]
 text.de: Nachzügler
 text.en: Laggards
@@ -364,3 +376,6 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1

@@ -1,0 +1,608 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# Aufgabe (BPMN 2.0, SH-015): ein Rechteck mit runden Ecken, 36 x 24 mm wie die
+# Flussdiagramm-Shapes.  Aktivitätsart, Aufgabentyp und Schleife sind Shape-Daten (Listen) und
+# stehen im Kontextmenü, dazu Kompensation und ad hoc: Teilprozess zeigt das Plus unten, Transaktion
+# einen doppelten, Aufrufaktivität einen dicken Rand; der Aufgabentyp (nur bei Aufgaben) steht als
+# Zeichen oben links, Schleife, ad hoc, Plus und Kompensation unten in der Mitte, die sichtbaren als
+# Gruppe zentriert.  Die runden Ecken sind Teil der Norm und deshalb gezeichnet (Radius 3 mm, bleibt
+# beim Strecken).  Teile wie bei den Ereignissen: Body aus dem Design, Ink in der Linienfarbe von
+# Body.
+master: Task
+name.de: Aufgabe
+name.en: Task
+name.es: Tarea
+name.it: Task
+name.fr: Tâche
+prompt.de: Eine Tätigkeit im Prozess. Aufgabentyp, Schleife und Art wählen Sie im Kontextmenü.
+prompt.en: An activity in the process. Choose the task type, loop and kind in the context menu.
+prompt.es: Una actividad del proceso. Elija el tipo de tarea, el bucle y la clase en el menú contextual.
+prompt.it: Un'attività del processo. Scegli il tipo di task, il ciclo e il genere nel menu contestuale.
+prompt.fr: Une activité du processus. Choisissez le type de tâche, la boucle et le genre dans le menu contextuel.
+keywords.de: Aufgabe, Tätigkeit, Aktivität, Benutzer, Service, Skript, BPMN
+keywords.en: task, activity, user, service, script, manual, BPMN
+keywords.es: tarea, actividad, usuario, servicio, script, manual, BPMN
+keywords.it: task, attività, utente, servizio, script, manuale, BPMN
+keywords.fr: tâche, activité, utilisateur, service, script, manuelle, BPMN
+text.de: Aufgabe
+text.en: Task
+text.es: Tarea
+text.it: Task
+text.fr: Tâche
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width-6 mm
+TxtWidth.us = Width-0.24 in
+TxtHeight = Height-10 mm
+TxtHeight.us = Height-0.4 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ObjType = 1
+ShapeSplit = 1
+
+[User]
+msvShapeCategories:  Value = "BPMN;Activity"
+U:  Value = 1 mm
+    Value.us = 0.04 in
+# Art 0 Aufgabe, 1 Teilprozess, 2 Transaktion, 3 Aufrufaktivität; Typ und Schleife als Index
+Act:    Value = MAX(0,LOOKUP(Prop.ActivityType,Prop.ActivityType.Format))
+TType:  Value = MAX(0,LOOKUP(Prop.TaskType,Prop.TaskType.Format))
+Loop:   Value = MAX(0,LOOKUP(Prop.Loop,Prop.Loop.Format))
+AdHoc:  Value = AND(Prop.AdHoc,User.Act<>0)
+Comp:   Value = Prop.Compensation
+# Body ohne Linie (Design Kontrast): Ink zeichnet den dicken Rand etwas weiter innen
+Bare:   Value = Sheet.2!LinePattern=0
+# die Marken unten: welche sichtbar sind, ihre Anzahl und der linke Rand jeder Marke (4 Einheiten breit)
+B1:     Value = User.Loop>0
+B2:     Value = User.AdHoc
+B3:     Value = User.Act=1
+B4:     Value = User.Comp
+N:      Value = User.B1+User.B2+User.B3+User.B4
+M1:     Value = Width*0.5-User.U*2*User.N
+M2:     Value = User.M1+User.U*4*User.B1
+M3:     Value = User.M2+User.U*4*User.B2
+M4:     Value = User.M3+User.U*4*User.B3
+
+[Property]
+ActivityType:  Type = 1
+        Label.de = "Aktivitätsart"
+        Label.en = "Activity type"
+        Label.es = "Tipo de actividad"
+        Label.it = "Tipo di attività"
+        Label.fr = "Type d'activité"
+        Prompt.de = "Aufgabe, Teilprozess, Transaktion oder Aufrufaktivität"
+        Prompt.en = "Task, sub-process, transaction or call activity"
+        Prompt.es = "Tarea, subproceso, transacción o actividad de llamada"
+        Prompt.it = "Task, sottoprocesso, transazione o attività di chiamata"
+        Prompt.fr = "Tâche, sous-processus, transaction ou activité d'appel"
+        Format.de = "Aufgabe;Teilprozess;Transaktion;Aufrufaktivität"
+        Format.en = "Task;Sub-process;Transaction;Call activity"
+        Format.es = "Tarea;Subproceso;Transacción;Actividad de llamada"
+        Format.it = "Task;Sottoprocesso;Transazione;Attività di chiamata"
+        Format.fr = "Tâche;Sous-processus;Transaction;Activité d'appel"
+        Value = INDEX(0,Prop.ActivityType.Format)
+TaskType:  Type = 1
+        Label.de = "Aufgabentyp"
+        Label.en = "Task type"
+        Label.es = "Tipo de tarea"
+        Label.it = "Tipo di task"
+        Label.fr = "Type de tâche"
+        Prompt.de = "Wie die Aufgabe ausgeführt wird"
+        Prompt.en = "How the task is performed"
+        Prompt.es = "Cómo se realiza la tarea"
+        Prompt.it = "Come viene eseguito il task"
+        Prompt.fr = "Comment la tâche est exécutée"
+        Format.de = "Ohne Typ;Senden;Empfangen;Benutzer;Manuell;Geschäftsregel;Service;Skript"
+        Format.en = "None;Send;Receive;User;Manual;Business rule;Service;Script"
+        Format.es = "Ninguno;Envío;Recepción;Usuario;Manual;Regla de negocio;Servicio;Script"
+        Format.it = "Nessuno;Invio;Ricezione;Utente;Manuale;Regola di business;Servizio;Script"
+        Format.fr = "Aucun;Envoi;Réception;Utilisateur;Manuelle;Règle métier;Service;Script"
+        Value = INDEX(0,Prop.TaskType.Format)
+Loop:  Type = 1
+        Label.de = "Schleife"
+        Label.en = "Loop"
+        Label.es = "Bucle"
+        Label.it = "Ciclo"
+        Label.fr = "Boucle"
+        Prompt.de = "Ob die Aktivität wiederholt oder mehrfach ausgeführt wird"
+        Prompt.en = "Whether the activity repeats or runs several times"
+        Prompt.es = "Si la actividad se repite o se ejecuta varias veces"
+        Prompt.it = "Se l'attività si ripete o viene eseguita più volte"
+        Prompt.fr = "Si l'activité se répète ou s'exécute plusieurs fois"
+        Format.de = "Keine;Schleife;Mehrfach parallel;Mehrfach sequenziell"
+        Format.en = "None;Loop;Multi-instance, parallel;Multi-instance, sequential"
+        Format.es = "Ninguno;Bucle;Multiinstancia paralela;Multiinstancia secuencial"
+        Format.it = "Nessuno;Ciclo;Multi-istanza parallela;Multi-istanza sequenziale"
+        Format.fr = "Aucune;Boucle;Multi-instance parallèle;Multi-instance séquentielle"
+        Value = INDEX(0,Prop.Loop.Format)
+Compensation:  Type = 3; Value = FALSE
+        Label.de = "Kompensation"
+        Label.en = "Compensation"
+        Label.es = "Compensación"
+        Label.it = "Compensazione"
+        Label.fr = "Compensation"
+        Prompt.de = "Die Aktivität macht eine andere rückgängig"
+        Prompt.en = "The activity undoes another one"
+        Prompt.es = "La actividad deshace otra"
+        Prompt.it = "L'attività annulla un'altra"
+        Prompt.fr = "L'activité en annule une autre"
+AdHoc:  Type = 3; Value = FALSE
+        Label.de = "Ad hoc"
+        Label.en = "Ad hoc"
+        Label.es = "Ad hoc"
+        Label.it = "Ad hoc"
+        Label.fr = "Ad hoc"
+        Prompt.de = "Teilprozess ohne feste Reihenfolge"
+        Prompt.en = "Sub-process without a fixed order"
+        Prompt.es = "Subproceso sin orden fijo"
+        Prompt.it = "Sottoprocesso senza ordine fisso"
+        Prompt.fr = "Sous-processus sans ordre fixe"
+
+[Actions]
+Act:  Action = 0
+        Menu.de = "Aktivitätsart"
+        Menu.en = "Activity type"
+        Menu.es = "Tipo de actividad"
+        Menu.it = "Tipo di attività"
+        Menu.fr = "Type d'activité"
+Act0:  Action = SETF(GETREF(Prop.ActivityType),"INDEX(0,Prop.ActivityType.Format)")
+        Checked = User.Act=0; FlyoutChild = TRUE
+        Menu.de = "Aufgabe"
+        Menu.en = "Task"
+        Menu.es = "Tarea"
+        Menu.it = "Task"
+        Menu.fr = "Tâche"
+Act1:  Action = SETF(GETREF(Prop.ActivityType),"INDEX(1,Prop.ActivityType.Format)")
+        Checked = User.Act=1; FlyoutChild = TRUE
+        Menu.de = "Teilprozess"
+        Menu.en = "Sub-process"
+        Menu.es = "Subproceso"
+        Menu.it = "Sottoprocesso"
+        Menu.fr = "Sous-processus"
+Act2:  Action = SETF(GETREF(Prop.ActivityType),"INDEX(2,Prop.ActivityType.Format)")
+        Checked = User.Act=2; FlyoutChild = TRUE
+        Menu.de = "Transaktion"
+        Menu.en = "Transaction"
+        Menu.es = "Transacción"
+        Menu.it = "Transazione"
+        Menu.fr = "Transaction"
+Act3:  Action = SETF(GETREF(Prop.ActivityType),"INDEX(3,Prop.ActivityType.Format)")
+        Checked = User.Act=3; FlyoutChild = TRUE
+        Menu.de = "Aufrufaktivität"
+        Menu.en = "Call activity"
+        Menu.es = "Actividad de llamada"
+        Menu.it = "Attività di chiamata"
+        Menu.fr = "Activité d'appel"
+Type:  Action = 0
+        Disabled = User.Act<>0
+        Menu.de = "Aufgabentyp"
+        Menu.en = "Task type"
+        Menu.es = "Tipo de tarea"
+        Menu.it = "Tipo di task"
+        Menu.fr = "Type de tâche"
+Type0:  Action = SETF(GETREF(Prop.TaskType),"INDEX(0,Prop.TaskType.Format)")
+        Checked = User.TType=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Typ"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+Type1:  Action = SETF(GETREF(Prop.TaskType),"INDEX(1,Prop.TaskType.Format)")
+        Checked = User.TType=1; FlyoutChild = TRUE
+        Menu.de = "Senden"
+        Menu.en = "Send"
+        Menu.es = "Envío"
+        Menu.it = "Invio"
+        Menu.fr = "Envoi"
+Type2:  Action = SETF(GETREF(Prop.TaskType),"INDEX(2,Prop.TaskType.Format)")
+        Checked = User.TType=2; FlyoutChild = TRUE
+        Menu.de = "Empfangen"
+        Menu.en = "Receive"
+        Menu.es = "Recepción"
+        Menu.it = "Ricezione"
+        Menu.fr = "Réception"
+Type3:  Action = SETF(GETREF(Prop.TaskType),"INDEX(3,Prop.TaskType.Format)")
+        Checked = User.TType=3; FlyoutChild = TRUE
+        Menu.de = "Benutzer"
+        Menu.en = "User"
+        Menu.es = "Usuario"
+        Menu.it = "Utente"
+        Menu.fr = "Utilisateur"
+Type4:  Action = SETF(GETREF(Prop.TaskType),"INDEX(4,Prop.TaskType.Format)")
+        Checked = User.TType=4; FlyoutChild = TRUE
+        Menu.de = "Manuell"
+        Menu.en = "Manual"
+        Menu.es = "Manual"
+        Menu.it = "Manuale"
+        Menu.fr = "Manuelle"
+Type5:  Action = SETF(GETREF(Prop.TaskType),"INDEX(5,Prop.TaskType.Format)")
+        Checked = User.TType=5; FlyoutChild = TRUE
+        Menu.de = "Geschäftsregel"
+        Menu.en = "Business rule"
+        Menu.es = "Regla de negocio"
+        Menu.it = "Regola di business"
+        Menu.fr = "Règle métier"
+Type6:  Action = SETF(GETREF(Prop.TaskType),"INDEX(6,Prop.TaskType.Format)")
+        Checked = User.TType=6; FlyoutChild = TRUE
+        Menu.de = "Service"
+        Menu.en = "Service"
+        Menu.es = "Servicio"
+        Menu.it = "Servizio"
+        Menu.fr = "Service"
+Type7:  Action = SETF(GETREF(Prop.TaskType),"INDEX(7,Prop.TaskType.Format)")
+        Checked = User.TType=7; FlyoutChild = TRUE
+        Menu.de = "Skript"
+        Menu.en = "Script"
+        Menu.es = "Script"
+        Menu.it = "Script"
+        Menu.fr = "Script"
+Loop:  Action = 0
+        Menu.de = "Schleife"
+        Menu.en = "Loop"
+        Menu.es = "Bucle"
+        Menu.it = "Ciclo"
+        Menu.fr = "Boucle"
+Loop0:  Action = SETF(GETREF(Prop.Loop),"INDEX(0,Prop.Loop.Format)")
+        Checked = User.Loop=0; FlyoutChild = TRUE
+        Menu.de = "Keine"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucune"
+Loop1:  Action = SETF(GETREF(Prop.Loop),"INDEX(1,Prop.Loop.Format)")
+        Checked = User.Loop=1; FlyoutChild = TRUE
+        Menu.de = "Schleife"
+        Menu.en = "Loop"
+        Menu.es = "Bucle"
+        Menu.it = "Ciclo"
+        Menu.fr = "Boucle"
+Loop2:  Action = SETF(GETREF(Prop.Loop),"INDEX(2,Prop.Loop.Format)")
+        Checked = User.Loop=2; FlyoutChild = TRUE
+        Menu.de = "Mehrfach parallel"
+        Menu.en = "Multi-instance, parallel"
+        Menu.es = "Multiinstancia paralela"
+        Menu.it = "Multi-istanza parallela"
+        Menu.fr = "Multi-instance parallèle"
+Loop3:  Action = SETF(GETREF(Prop.Loop),"INDEX(3,Prop.Loop.Format)")
+        Checked = User.Loop=3; FlyoutChild = TRUE
+        Menu.de = "Mehrfach sequenziell"
+        Menu.en = "Multi-instance, sequential"
+        Menu.es = "Multiinstancia secuencial"
+        Menu.it = "Multi-istanza sequenziale"
+        Menu.fr = "Multi-instance séquentielle"
+Comp:  Action = SETF(GETREF(Prop.Compensation),NOT(Prop.Compensation))
+        Checked = Prop.Compensation
+        Menu.de = "Kompensation"
+        Menu.en = "Compensation"
+        Menu.es = "Compensación"
+        Menu.it = "Compensazione"
+        Menu.fr = "Compensation"
+AdHoc:  Action = SETF(GETREF(Prop.AdHoc),NOT(Prop.AdHoc))
+        Checked = Prop.AdHoc
+        Disabled = User.Act=0
+        Menu.de = "Ad hoc"
+        Menu.en = "Ad hoc"
+        Menu.es = "Ad hoc"
+        Menu.it = "Ad hoc"
+        Menu.fr = "Ad hoc"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+# das Rechteck mit runden Ecken
+[Geometry]
+MoveTo  X = Sheet.1!User.U*3; Y = 0
+LineTo  X = Width-Sheet.1!User.U*3; Y = 0
+ArcTo   X = Width; Y = Sheet.1!User.U*3; A = Sheet.1!User.U*0.8787
+LineTo  X = Width; Y = Height-Sheet.1!User.U*3
+ArcTo   X = Width-Sheet.1!User.U*3; Y = Height; A = Sheet.1!User.U*0.8787
+LineTo  X = Sheet.1!User.U*3; Y = Height
+ArcTo   X = 0; Y = Height-Sheet.1!User.U*3; A = Sheet.1!User.U*0.8787
+LineTo  X = 0; Y = Sheet.1!User.U*3
+ArcTo   X = Sheet.1!User.U*3; Y = 0; A = Sheet.1!User.U*0.8787
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# Transaktion: zweiter Rand innen
+[Geometry]
+NoShow = Sheet.1!User.Act<>2
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.U*3; Y = Sheet.1!User.U*0.9
+LineTo  X = Width-Sheet.1!User.U*3; Y = Sheet.1!User.U*0.9
+ArcTo   X = Width-Sheet.1!User.U*0.9; Y = Sheet.1!User.U*3; A = Sheet.1!User.U*0.6151
+LineTo  X = Width-Sheet.1!User.U*0.9; Y = Height-Sheet.1!User.U*3
+ArcTo   X = Width-Sheet.1!User.U*3; Y = Height-Sheet.1!User.U*0.9; A = Sheet.1!User.U*0.6151
+LineTo  X = Sheet.1!User.U*3; Y = Height-Sheet.1!User.U*0.9
+ArcTo   X = Sheet.1!User.U*0.9; Y = Height-Sheet.1!User.U*3; A = Sheet.1!User.U*0.6151
+LineTo  X = Sheet.1!User.U*0.9; Y = Sheet.1!User.U*3
+ArcTo   X = Sheet.1!User.U*3; Y = Sheet.1!User.U*0.9; A = Sheet.1!User.U*0.6151
+
+# Aufrufaktivität: dicker Rand, ein gefüllter Ring (ohne Linie von Body etwas nach innen)
+[Geometry]
+NoShow = Sheet.1!User.Act<>3
+MoveTo  X = Sheet.1!User.U*(3+Sheet.1!User.Bare); Y = Sheet.1!User.U*(0+Sheet.1!User.Bare)
+LineTo  X = Width-Sheet.1!User.U*(3+Sheet.1!User.Bare); Y = Sheet.1!User.U*(0+Sheet.1!User.Bare)
+ArcTo   X = Width-Sheet.1!User.U*(0+Sheet.1!User.Bare); Y = Sheet.1!User.U*(3+Sheet.1!User.Bare); A = Sheet.1!User.U*0.8787
+LineTo  X = Width-Sheet.1!User.U*(0+Sheet.1!User.Bare); Y = Height-Sheet.1!User.U*(3+Sheet.1!User.Bare)
+ArcTo   X = Width-Sheet.1!User.U*(3+Sheet.1!User.Bare); Y = Height-Sheet.1!User.U*(0+Sheet.1!User.Bare); A = Sheet.1!User.U*0.8787
+LineTo  X = Sheet.1!User.U*(3+Sheet.1!User.Bare); Y = Height-Sheet.1!User.U*(0+Sheet.1!User.Bare)
+ArcTo   X = Sheet.1!User.U*(0+Sheet.1!User.Bare); Y = Height-Sheet.1!User.U*(3+Sheet.1!User.Bare); A = Sheet.1!User.U*0.8787
+LineTo  X = Sheet.1!User.U*(0+Sheet.1!User.Bare); Y = Sheet.1!User.U*(3+Sheet.1!User.Bare)
+ArcTo   X = Sheet.1!User.U*(3+Sheet.1!User.Bare); Y = Sheet.1!User.U*(0+Sheet.1!User.Bare); A = Sheet.1!User.U*0.8787
+
+[Geometry]
+NoShow = Sheet.1!User.Act<>3
+MoveTo  X = Sheet.1!User.U*(3+Sheet.1!User.Bare); Y = Sheet.1!User.U*(0.8+Sheet.1!User.Bare)
+LineTo  X = Width-Sheet.1!User.U*(3+Sheet.1!User.Bare); Y = Sheet.1!User.U*(0.8+Sheet.1!User.Bare)
+ArcTo   X = Width-Sheet.1!User.U*(0.8+Sheet.1!User.Bare); Y = Sheet.1!User.U*(3+Sheet.1!User.Bare); A = Sheet.1!User.U*0.6444
+LineTo  X = Width-Sheet.1!User.U*(0.8+Sheet.1!User.Bare); Y = Height-Sheet.1!User.U*(3+Sheet.1!User.Bare)
+ArcTo   X = Width-Sheet.1!User.U*(3+Sheet.1!User.Bare); Y = Height-Sheet.1!User.U*(0.8+Sheet.1!User.Bare); A = Sheet.1!User.U*0.6444
+LineTo  X = Sheet.1!User.U*(3+Sheet.1!User.Bare); Y = Height-Sheet.1!User.U*(0.8+Sheet.1!User.Bare)
+ArcTo   X = Sheet.1!User.U*(0.8+Sheet.1!User.Bare); Y = Height-Sheet.1!User.U*(3+Sheet.1!User.Bare); A = Sheet.1!User.U*0.6444
+LineTo  X = Sheet.1!User.U*(0.8+Sheet.1!User.Bare); Y = Sheet.1!User.U*(3+Sheet.1!User.Bare)
+ArcTo   X = Sheet.1!User.U*(3+Sheet.1!User.Bare); Y = Sheet.1!User.U*(0.8+Sheet.1!User.Bare); A = Sheet.1!User.U*0.6444
+
+# Senden: gefüllter Umschlag
+[Geometry]
+NoShow = OR(Sheet.1!User.Act<>0,Sheet.1!User.TType<>1)
+MoveTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*2
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*2
+LineTo  X = Sheet.1!User.U*4.5; Y = Height-Sheet.1!User.U*3.6
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*2
+
+[Geometry]
+NoShow = OR(Sheet.1!User.Act<>0,Sheet.1!User.TType<>1)
+MoveTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*2.75
+LineTo  X = Sheet.1!User.U*4.5; Y = Height-Sheet.1!User.U*4.35
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*2.75
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*5.6
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*5.6
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*2.75
+
+# Empfangen: Umschlag als Umriss
+[Geometry]
+NoShow = OR(Sheet.1!User.Act<>0,Sheet.1!User.TType<>2)
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*2
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*2
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*5.6
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*5.6
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*2
+MoveTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*2
+LineTo  X = Sheet.1!User.U*4.5; Y = Height-Sheet.1!User.U*3.8
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*2
+
+# Benutzer: Kopf und Schultern
+[Geometry]
+NoShow = OR(Sheet.1!User.Act<>0,Sheet.1!User.TType<>3)
+NoFill = TRUE
+Ellipse  X = Sheet.1!User.U*4.4; Y = Height-Sheet.1!User.U*3.15; A = Sheet.1!User.U*5.45; B = Height-Sheet.1!User.U*3.15; C = Sheet.1!User.U*4.4; D = Height-Sheet.1!User.U*2.1
+MoveTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*6.4
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*5.6
+EllipticalArcTo  X = Sheet.1!User.U*6.8; Y = Height-Sheet.1!User.U*5.6; A = Sheet.1!User.U*4.4; B = Height-Sheet.1!User.U*4.2; C = 0 deg; D = 1.7
+LineTo  X = Sheet.1!User.U*6.8; Y = Height-Sheet.1!User.U*6.4
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*6.4
+
+# Manuell: flache Hand, Finger nach rechts
+[Geometry]
+NoShow = OR(Sheet.1!User.Act<>0,Sheet.1!User.TType<>4)
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*3.2
+LineTo  X = Sheet.1!User.U*4; Y = Height-Sheet.1!User.U*3.2
+LineTo  X = Sheet.1!User.U*4.6; Y = Height-Sheet.1!User.U*2.2
+LineTo  X = Sheet.1!User.U*5.3; Y = Height-Sheet.1!User.U*2.2
+LineTo  X = Sheet.1!User.U*5; Y = Height-Sheet.1!User.U*3.2
+LineTo  X = Sheet.1!User.U*7.6; Y = Height-Sheet.1!User.U*3.2
+LineTo  X = Sheet.1!User.U*7.6; Y = Height-Sheet.1!User.U*3.9
+LineTo  X = Sheet.1!User.U*5.4; Y = Height-Sheet.1!User.U*3.9
+LineTo  X = Sheet.1!User.U*7.9; Y = Height-Sheet.1!User.U*3.9
+LineTo  X = Sheet.1!User.U*7.9; Y = Height-Sheet.1!User.U*4.6
+LineTo  X = Sheet.1!User.U*5.4; Y = Height-Sheet.1!User.U*4.6
+LineTo  X = Sheet.1!User.U*7.6; Y = Height-Sheet.1!User.U*4.6
+LineTo  X = Sheet.1!User.U*7.6; Y = Height-Sheet.1!User.U*5.3
+LineTo  X = Sheet.1!User.U*5.4; Y = Height-Sheet.1!User.U*5.3
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*5.3
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*6
+LineTo  X = Sheet.1!User.U*3.6; Y = Height-Sheet.1!User.U*6
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*5.4
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*3.2
+
+# Geschäftsregel: Tabelle mit Kopfzeile
+[Geometry]
+NoShow = OR(Sheet.1!User.Act<>0,Sheet.1!User.TType<>5)
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*2
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*2
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*5.8
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*5.8
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*2
+MoveTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*3.1
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*3.1
+MoveTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*4.45
+LineTo  X = Sheet.1!User.U*7; Y = Height-Sheet.1!User.U*4.45
+MoveTo  X = Sheet.1!User.U*3.5; Y = Height-Sheet.1!User.U*3.1
+LineTo  X = Sheet.1!User.U*3.5; Y = Height-Sheet.1!User.U*5.8
+
+# Service: Zahnrad
+[Geometry]
+NoShow = OR(Sheet.1!User.Act<>0,Sheet.1!User.TType<>6)
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.U*5.9614; Y = Height-Sheet.1!User.U*3.8508
+LineTo  X = Sheet.1!User.U*6.5814; Y = Height-Sheet.1!User.U*3.9148
+LineTo  X = Sheet.1!User.U*6.5814; Y = Height-Sheet.1!User.U*4.4852
+LineTo  X = Sheet.1!User.U*5.9614; Y = Height-Sheet.1!User.U*4.5492
+LineTo  X = Sheet.1!User.U*5.751; Y = Height-Sheet.1!User.U*5.0572
+LineTo  X = Sheet.1!User.U*6.1442; Y = Height-Sheet.1!User.U*5.5408
+LineTo  X = Sheet.1!User.U*5.7408; Y = Height-Sheet.1!User.U*5.9442
+LineTo  X = Sheet.1!User.U*5.2572; Y = Height-Sheet.1!User.U*5.551
+LineTo  X = Sheet.1!User.U*4.7492; Y = Height-Sheet.1!User.U*5.7614
+LineTo  X = Sheet.1!User.U*4.6852; Y = Height-Sheet.1!User.U*6.3814
+LineTo  X = Sheet.1!User.U*4.1148; Y = Height-Sheet.1!User.U*6.3814
+LineTo  X = Sheet.1!User.U*4.0508; Y = Height-Sheet.1!User.U*5.7614
+LineTo  X = Sheet.1!User.U*3.5428; Y = Height-Sheet.1!User.U*5.551
+LineTo  X = Sheet.1!User.U*3.0592; Y = Height-Sheet.1!User.U*5.9442
+LineTo  X = Sheet.1!User.U*2.6558; Y = Height-Sheet.1!User.U*5.5408
+LineTo  X = Sheet.1!User.U*3.049; Y = Height-Sheet.1!User.U*5.0572
+LineTo  X = Sheet.1!User.U*2.8386; Y = Height-Sheet.1!User.U*4.5492
+LineTo  X = Sheet.1!User.U*2.2186; Y = Height-Sheet.1!User.U*4.4852
+LineTo  X = Sheet.1!User.U*2.2186; Y = Height-Sheet.1!User.U*3.9148
+LineTo  X = Sheet.1!User.U*2.8386; Y = Height-Sheet.1!User.U*3.8508
+LineTo  X = Sheet.1!User.U*3.049; Y = Height-Sheet.1!User.U*3.3428
+LineTo  X = Sheet.1!User.U*2.6558; Y = Height-Sheet.1!User.U*2.8592
+LineTo  X = Sheet.1!User.U*3.0592; Y = Height-Sheet.1!User.U*2.4558
+LineTo  X = Sheet.1!User.U*3.5428; Y = Height-Sheet.1!User.U*2.849
+LineTo  X = Sheet.1!User.U*4.0508; Y = Height-Sheet.1!User.U*2.6386
+LineTo  X = Sheet.1!User.U*4.1148; Y = Height-Sheet.1!User.U*2.0186
+LineTo  X = Sheet.1!User.U*4.6852; Y = Height-Sheet.1!User.U*2.0186
+LineTo  X = Sheet.1!User.U*4.7492; Y = Height-Sheet.1!User.U*2.6386
+LineTo  X = Sheet.1!User.U*5.2572; Y = Height-Sheet.1!User.U*2.849
+LineTo  X = Sheet.1!User.U*5.7408; Y = Height-Sheet.1!User.U*2.4558
+LineTo  X = Sheet.1!User.U*6.1442; Y = Height-Sheet.1!User.U*2.8592
+LineTo  X = Sheet.1!User.U*5.751; Y = Height-Sheet.1!User.U*3.3428
+LineTo  X = Sheet.1!User.U*5.9614; Y = Height-Sheet.1!User.U*3.8508
+Ellipse  X = Sheet.1!User.U*4.4; Y = Height-Sheet.1!User.U*4.2; A = Sheet.1!User.U*5.1; B = Height-Sheet.1!User.U*4.2; C = Sheet.1!User.U*4.4; D = Height-Sheet.1!User.U*3.5
+
+# Skript: schräges Blatt mit drei Zeilen
+[Geometry]
+NoShow = OR(Sheet.1!User.Act<>0,Sheet.1!User.TType<>7)
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.U*2.9; Y = Height-Sheet.1!User.U*2
+LineTo  X = Sheet.1!User.U*7.2; Y = Height-Sheet.1!User.U*2
+LineTo  X = Sheet.1!User.U*6.3; Y = Height-Sheet.1!User.U*6.4
+LineTo  X = Sheet.1!User.U*2; Y = Height-Sheet.1!User.U*6.4
+LineTo  X = Sheet.1!User.U*2.9; Y = Height-Sheet.1!User.U*2
+MoveTo  X = Sheet.1!User.U*3.4; Y = Height-Sheet.1!User.U*3.2
+LineTo  X = Sheet.1!User.U*6.1; Y = Height-Sheet.1!User.U*3.2
+MoveTo  X = Sheet.1!User.U*3.2; Y = Height-Sheet.1!User.U*4.2
+LineTo  X = Sheet.1!User.U*5.9; Y = Height-Sheet.1!User.U*4.2
+MoveTo  X = Sheet.1!User.U*3; Y = Height-Sheet.1!User.U*5.2
+LineTo  X = Sheet.1!User.U*5.7; Y = Height-Sheet.1!User.U*5.2
+
+# Schleife: Kreis mit Pfeil
+[Geometry]
+NoShow = Sheet.1!User.Loop<>1
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.M1+Sheet.1!User.U*2.725; Y = Sheet.1!User.U*1.3443
+EllipticalArcTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.9747; Y = Sheet.1!User.U*1.5747; A = Sheet.1!User.M1+Sheet.1!User.U*2.1893; B = Sheet.1!User.U*4.0376; C = 0 deg; D = 1
+MoveTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.0391; Y = Sheet.1!User.U*1.7397
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.9747; Y = Sheet.1!User.U*1.5747
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.8097; Y = Sheet.1!User.U*2.5103
+
+# mehrfach parallel: drei senkrechte Balken
+[Geometry]
+NoShow = Sheet.1!User.Loop<>2
+MoveTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.6; Y = Sheet.1!User.U*1
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*1.2; Y = Sheet.1!User.U*1
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*1.2; Y = Sheet.1!User.U*4
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.6; Y = Sheet.1!User.U*4
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.6; Y = Sheet.1!User.U*1
+
+[Geometry]
+NoShow = Sheet.1!User.Loop<>2
+MoveTo  X = Sheet.1!User.M1+Sheet.1!User.U*1.7; Y = Sheet.1!User.U*1
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*2.3; Y = Sheet.1!User.U*1
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*2.3; Y = Sheet.1!User.U*4
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*1.7; Y = Sheet.1!User.U*4
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*1.7; Y = Sheet.1!User.U*1
+
+[Geometry]
+NoShow = Sheet.1!User.Loop<>2
+MoveTo  X = Sheet.1!User.M1+Sheet.1!User.U*2.8; Y = Sheet.1!User.U*1
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*3.4; Y = Sheet.1!User.U*1
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*3.4; Y = Sheet.1!User.U*4
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*2.8; Y = Sheet.1!User.U*4
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*2.8; Y = Sheet.1!User.U*1
+
+# mehrfach sequenziell: drei waagrechte Balken
+[Geometry]
+NoShow = Sheet.1!User.Loop<>3
+MoveTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.5; Y = Sheet.1!User.U*1
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*3.5; Y = Sheet.1!User.U*1
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*3.5; Y = Sheet.1!User.U*1.6
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.5; Y = Sheet.1!User.U*1.6
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.5; Y = Sheet.1!User.U*1
+
+[Geometry]
+NoShow = Sheet.1!User.Loop<>3
+MoveTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.5; Y = Sheet.1!User.U*2.2
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*3.5; Y = Sheet.1!User.U*2.2
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*3.5; Y = Sheet.1!User.U*2.8
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.5; Y = Sheet.1!User.U*2.8
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.5; Y = Sheet.1!User.U*2.2
+
+[Geometry]
+NoShow = Sheet.1!User.Loop<>3
+MoveTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.5; Y = Sheet.1!User.U*3.4
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*3.5; Y = Sheet.1!User.U*3.4
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*3.5; Y = Sheet.1!User.U*4
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.5; Y = Sheet.1!User.U*4
+LineTo  X = Sheet.1!User.M1+Sheet.1!User.U*0.5; Y = Sheet.1!User.U*3.4
+
+# ad hoc: Tilde
+[Geometry]
+NoShow = NOT(Sheet.1!User.AdHoc)
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.M2+Sheet.1!User.U*0.4; Y = Sheet.1!User.U*2.5
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*0.6; Y = Sheet.1!User.U*2.7105
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*0.8; Y = Sheet.1!User.U*2.8889
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*1; Y = Sheet.1!User.U*3.0081
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*1.2; Y = Sheet.1!User.U*3.05
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*1.4; Y = Sheet.1!User.U*3.0081
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*1.6; Y = Sheet.1!User.U*2.8889
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*1.8; Y = Sheet.1!User.U*2.7105
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*2; Y = Sheet.1!User.U*2.5
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*2.2; Y = Sheet.1!User.U*2.2895
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*2.4; Y = Sheet.1!User.U*2.1111
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*2.6; Y = Sheet.1!User.U*1.9919
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*2.8; Y = Sheet.1!User.U*1.95
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*3; Y = Sheet.1!User.U*1.9919
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*3.2; Y = Sheet.1!User.U*2.1111
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*3.4; Y = Sheet.1!User.U*2.2895
+LineTo  X = Sheet.1!User.M2+Sheet.1!User.U*3.6; Y = Sheet.1!User.U*2.5
+
+# zugeklappter Teilprozess: Quadrat mit Plus
+[Geometry]
+NoShow = Sheet.1!User.Act<>1
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.M3+Sheet.1!User.U*0.3; Y = Sheet.1!User.U*0.9
+LineTo  X = Sheet.1!User.M3+Sheet.1!User.U*3.7; Y = Sheet.1!User.U*0.9
+LineTo  X = Sheet.1!User.M3+Sheet.1!User.U*3.7; Y = Sheet.1!User.U*4.3
+LineTo  X = Sheet.1!User.M3+Sheet.1!User.U*0.3; Y = Sheet.1!User.U*4.3
+LineTo  X = Sheet.1!User.M3+Sheet.1!User.U*0.3; Y = Sheet.1!User.U*0.9
+MoveTo  X = Sheet.1!User.M3+Sheet.1!User.U*2; Y = Sheet.1!User.U*1.5
+LineTo  X = Sheet.1!User.M3+Sheet.1!User.U*2; Y = Sheet.1!User.U*3.7
+MoveTo  X = Sheet.1!User.M3+Sheet.1!User.U*0.9; Y = Sheet.1!User.U*2.6
+LineTo  X = Sheet.1!User.M3+Sheet.1!User.U*3.1; Y = Sheet.1!User.U*2.6
+
+# Kompensation: zwei Dreiecke nach links
+[Geometry]
+NoShow = NOT(Sheet.1!User.Comp)
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.M4+Sheet.1!User.U*0.2; Y = Sheet.1!User.U*2.6
+LineTo  X = Sheet.1!User.M4+Sheet.1!User.U*2; Y = Sheet.1!User.U*3.7
+LineTo  X = Sheet.1!User.M4+Sheet.1!User.U*2; Y = Sheet.1!User.U*1.5
+LineTo  X = Sheet.1!User.M4+Sheet.1!User.U*0.2; Y = Sheet.1!User.U*2.6
+MoveTo  X = Sheet.1!User.M4+Sheet.1!User.U*2; Y = Sheet.1!User.U*2.6
+LineTo  X = Sheet.1!User.M4+Sheet.1!User.U*3.8; Y = Sheet.1!User.U*3.7
+LineTo  X = Sheet.1!User.M4+Sheet.1!User.U*3.8; Y = Sheet.1!User.U*1.5
+LineTo  X = Sheet.1!User.M4+Sheet.1!User.U*2; Y = Sheet.1!User.U*2.6

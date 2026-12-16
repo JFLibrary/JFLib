@@ -1,0 +1,124 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Messumformer mit drittem Anschluss (Visios „Messwandler 2“): das Quadrat 10 mm mit Diagonale (IEC 60617,
+# Umformer allgemein), Eingang links, Ausgang rechts, der dritte Anschluss unten an der Kante (Bezug
+# oder Hilfsenergie); kapazitiv (Kontextmenü, Standard an) ein kleiner Kondensator im Eingangsfeld oben
+# links.  Unsicherheit: Visios Vorlage meint wohl einen Wandler der IEEE-Welt; die Deutung als
+# Messumformer mit Kennzeichen ist eine eigene Wahl.
+master: Transducer 2
+name.de: Messumformer, dreipolig
+name.en: Three-terminal transducer
+name.es: Transductor de tres terminales
+name.it: Trasduttore a tre terminali
+name.fr: Transducteur à trois bornes
+prompt.de: Messumformer nach IEC 60617 mit drittem Anschluss unten (Bezug oder Hilfsenergie); kapazitiv mit Kondensator im Eingangsfeld. Varianten im Kontextmenü.
+prompt.en: Transducer to IEC 60617 with a third terminal at the bottom (reference or auxiliary power); capacitive with a capacitor in the input field. Variants in the context menu.
+prompt.es: Transductor según IEC 60617 con un tercer terminal abajo (referencia o energía auxiliar); capacitivo con un condensador en el campo de entrada. Variantes en el menú contextual.
+prompt.it: Trasduttore secondo IEC 60617 con un terzo terminale in basso (riferimento o alimentazione ausiliaria); capacitivo con un condensatore nel campo d'ingresso. Varianti nel menu contestuale.
+prompt.fr: Transducteur selon la CEI 60617 avec une troisième borne en bas (référence ou énergie auxiliaire) ; capacitif avec un condensateur dans le champ d'entrée. Variantes dans le menu contextuel.
+keywords.de: Messumformer, Messwandler 2, Wandler, kapazitiv, Sensor, Bezug, Hilfsenergie, IEC 60617
+keywords.en: transducer, transducer 2, converter, capacitive, sensor, reference, auxiliary power, IEC 60617
+keywords.es: transductor, convertidor, capacitivo, sensor, referencia, energía auxiliar, IEC 60617
+keywords.it: trasduttore, convertitore, capacitivo, sensore, riferimento, alimentazione ausiliaria, IEC 60617
+keywords.fr: transducteur, convertisseur, capacitif, capteur, référence, énergie auxiliaire, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical"
+Capacitive:  Value = IF(Prop.Capacitive,1,0)
+
+[Property]
+Capacitive:  Type = 3
+        Label.de = "Kapazitiv"
+        Label.en = "Capacitive"
+        Label.es = "Capacitivo"
+        Label.it = "Capacitivo"
+        Label.fr = "Capacitif"
+        Prompt.de = "Kapazitiver Messumformer (Kondensator im Eingangsfeld)"
+        Prompt.en = "Capacitive transducer (a capacitor in the input field)"
+        Prompt.es = "Transductor capacitivo (un condensador en el campo de entrada)"
+        Prompt.it = "Trasduttore capacitivo (un condensatore nel campo d'ingresso)"
+        Prompt.fr = "Transducteur capacitif (un condensateur dans le champ d'entrée)"
+        Value = TRUE
+
+[Actions]
+Capacitive:  Action = SETF(GETREF(Prop.Capacitive),NOT(Prop.Capacitive))
+        Checked = User.Capacitive=1
+        Menu.de = "Kapazitiv"
+        Menu.en = "Capacitive"
+        Menu.es = "Capacitivo"
+        Menu.it = "Capacitivo"
+        Menu.fr = "Capacitif"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.75; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Capacitive=1)
+NoFill = TRUE
+MoveTo  X = Width*0.32; Y = Height*0.76
+LineTo  X = Width*0.37; Y = Height*0.76
+MoveTo  X = Width*0.37; Y = Height*0.64
+LineTo  X = Width*0.37; Y = Height*0.88
+MoveTo  X = Width*0.42; Y = Height*0.64
+LineTo  X = Width*0.42; Y = Height*0.88
+MoveTo  X = Width*0.42; Y = Height*0.76
+LineTo  X = Width*0.47; Y = Height*0.76

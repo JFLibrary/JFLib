@@ -6,8 +6,7 @@
 '
 ' JOBDIR\in      the files to check (.vsdx .vssx .vstx .vsdm .vssm .vstm .vsd .vss .vst .vdx .vsx .vtx)
 ' JOBDIR\job.txt options, one key=value per line:
-'                  save=same,old   copies saved by Visio: same = the file's own family (.vsdx/.vssx/.vstx;
-'                                  a macro-enabled file stays one: .vsdm/.vssm/.vstm),
+'                  save=same,old   copies saved by Visio: same = the file's own family (.vsdx/.vssx/.vstx),
 '                                  old = Visio 2003-2010 binary (.vsd/.vss/.vst)
 '                  pdf=1           the document as PDF
 '                  pages=png,svg   every page exported (default png,svg; "none" for nothing)
@@ -218,9 +217,6 @@ Sub CheckFile(file)
     Else
         sameExt = "vsdx": oldExt = "vsd"
     End If
-    ' (S6 wave 2) a macro-enabled file is saved macro-enabled: its macro project and a JFDiagrammer
-    ' drawing's scripts beside it
-    If Right(ext, 1) = "m" And Len(ext) = 4 Then sameExt = Left(sameExt, 3) & "m"
     If HasWord(Opt("save", ""), "same") Then SaveCopy doc, base & "-visio." & sameExt
     If HasWord(Opt("save", ""), "old") Then SaveCopy doc, base & "-visio." & oldExt
     If Opt("pdf", "0") = "1" And doc.Type <> 2 Then

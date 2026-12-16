@@ -1,0 +1,28 @@
+# Beziehung (IDEF1X): gefüllter Punkt (42) an der Kind-Entität am Anfang, identifizierend durchgezogen;
+# im Kontextmenü gestrichelt (nicht identifizierend) und die hohle Raute (22) am Elternteil.
+master: Relationship
+name.de: Beziehung
+name.en: Relationship
+name.es: Relación
+name.it: Relazione
+name.fr: Relation
+prompt.de: Beziehung (IDEF1X): Punkt an der Kind-Entität (Anfang). Identifizierend und optional im Kontextmenü.
+prompt.en: Relationship (IDEF1X): dot at the child entity (start). Identifying and optional in the context menu.
+prompt.es: Relación (IDEF1X): punto en la entidad hija (inicio). De identificación y opcional en el menú contextual.
+prompt.it: Relazione (IDEF1X): punto sull'entità figlia (inizio). Identificante e facoltativa nel menu contestuale.
+prompt.fr: Relation (IDEF1X) : point sur l'entité enfant (début). Identifiante et facultative dans le menu contextuel.
+keywords.de: Beziehung, IDEF1X, Punkt, Kind, Elternteil, Datenbank
+keywords.en: relationship, IDEF1X, dot, child, parent, database
+keywords.es: relación, IDEF1X, punto, hija, padre, base de datos
+keywords.it: relazione, IDEF1X, punto, figlia, genitore, database
+keywords.fr: relation, IDEF1X, point, enfant, parent, base de données
+style: Connector
+include: ../uml_common/link.inc, ../db_common/idef1x_actions.inc
+
+[Shape]
+BeginArrow = 42
+EndArrow = 0
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "Database;DbRelationship"

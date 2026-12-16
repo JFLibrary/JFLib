@@ -560,7 +560,7 @@ pub(crate) fn classify(text: &str) -> Value0 {
         }
         if rest.chars().all(|c| c.is_ascii_alphabetic() || c == '_') {
             if let Some(u) = diagram_core::formula::unit_code(rest) {
-                let v = u.to_internal(x);
+                let v = u.from_formula(x);
                 if v.is_finite() {
                     return Value0::Num(v, Some(u));
                 }

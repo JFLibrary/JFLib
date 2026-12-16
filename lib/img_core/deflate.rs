@@ -1,6 +1,6 @@
 // deflate -- DEFLATE (RFC 1951) / zlib (RFC 1950) compression with img_core's error codes
 //
-// The encoder lives in jflib-compress since 0.3 (compress::deflate, compress::zlib); these are
+// The encoder lives in jflib-compress since 0.2.2 (compress::deflate, compress::zlib); these are
 // the calls of before, with the same bytes.  New code calls compress directly.
 //
 //   zlib_deflate(src, level) -> Vec          zlib stream (level 0..9, < 0 = 6, > 9 = 9)

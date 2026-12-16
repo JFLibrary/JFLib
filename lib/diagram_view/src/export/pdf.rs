@@ -7,6 +7,8 @@
 //   Sheets::new(fonts)                drawings on sheets of any size (printing: paper, margins,
 //                                     scale, tiles)
 //     sheets.add(doc, drawing, (w, h), place, clip, links) -> pdf::PageId
+//     sheets.overlay(doc, id, drawing, place)   (JD22) another drawing over a sheet, unclipped
+//                                    (print headers and footers)
 //     sheets.pdf() -> &mut pdf::Document   outlines, information, language
 //     sheets.finish() -> Result<bytes, pdf::Error>
 //
@@ -17,7 +19,9 @@
 // (lib/pdf's fill_hatch: tiling patterns showed seams in pdfium); lines with
 // width (0: the thinnest line the device draws), dashes, caps, joins, miter limit 4; pictures
 // clipped to the shape's box (JPEG passed through, PNG as pixels with alpha, metafiles as the
-// screen's placeholder); texts per run in the face the screen uses (diagram_view's FontSet with
+// screen's placeholder); (JD22) blurred and transparent shadows as pictures of their masks (soft.rs:
+// 150 DPI, coarser for wide blurs, 300 DPI for a hard edge) in the shadow's colour with the mask as alpha -- a raster image in
+// the vector PDF, as PDF has no blur; texts per run in the face the screen uses (diagram_view's FontSet with
 // its substitution), scaled horizontally so that the run is as wide as the layout measured it,
 // Letterspace as added advance, a synthetic italic slanted like the screen's.  A font whose
 // licence forbids embedding (or that lib/pdf refuses) is replaced by the set's face of its class.
@@ -26,16 +30,19 @@
 use alloc::collections::BTreeMap;
 use alloc::rc::Rc;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use diagram_core::geometry::{Path, Seg, Xform};
-use diagram_core::render::{self, Cap, Drawing, Gradient, ImageItem, ItemKind, Join, Paint, Stroke, TextItem};
+use diagram_core::render::{self, Cap, Drawing, Gradient, ImageItem, ItemKind, Join, Paint, SoftItem, Stroke, TextItem};
 use diagram_core::{Document, PageRef};
 use pdf::{Canvas, Dest, FillRule, FontId, ImageId, LineCap, LineJoin, Matrix, Origin, PageId, Rgb};
 
 use super::{links, page_name, rgba, LinkTarget, HATCH_WIDTH, ITALIC_TAN};
 use crate::fonts::{class_of, Class, Face, FontSet};
 use crate::image::{self as picture, Decoded};
+use crate::measure::FontCache;
+use crate::soft::Ink;
 use crate::PageView;
 
 /// what write puts into the PDF
@@ -105,14 +112,18 @@ pub struct Sheets<'f> {
     runs: BTreeMap<(String, bool, bool), Option<RunFont>>,
     /// pictures by their bytes' hash and length
     pictures: BTreeMap<(u64, usize), Option<ImageId>>,
+    /// the page's pictures by source (each read and hashed once, not for each item twice)
+    by_source: BTreeMap<render::ImageSource, Option<ImageId>>,
     /// text runs left out (no usable font)
     skipped: u32,
+    /// (JD22) the page's Soft shadows: by item, their picture and its place (paper inches)
+    softs: BTreeMap<usize, (ImageId, [f64; 4])>,
 }
 
 impl<'f> Sheets<'f> {
     /// an empty document whose texts take their faces from `fonts`
     pub fn new(fonts: &'f mut FontSet) -> Sheets<'f> {
-        Sheets { pdf: pdf::Document::new(), fonts, embedded: Vec::new(), runs: BTreeMap::new(), pictures: BTreeMap::new(), skipped: 0 }
+        Sheets { pdf: pdf::Document::new(), fonts, embedded: Vec::new(), runs: BTreeMap::new(), pictures: BTreeMap::new(), by_source: BTreeMap::new(), skipped: 0, softs: BTreeMap::new() }
     }
 
     /// the document being written (outlines, information, language, compression)
@@ -134,7 +145,8 @@ impl<'f> Sheets<'f> {
         let id = self.pdf.add_page(size.0, size.1);
         let links = if with_links { links(doc, d) } else { Vec::new() };
         let runs = &self.runs;
-        let pictures = &self.pictures;
+        let pictures = &self.by_source;
+        let softs = &self.softs;
         let mut c = self.pdf.canvas(id, Origin::BottomLeft);
         if let Some(r) = clip {
             c.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
@@ -149,14 +161,7 @@ impl<'f> Sheets<'f> {
             c.rect(0.0, 0.0, d.width, d.height);
             c.fill(FillRule::NonZero);
         }
-        for it in &d.items {
-            match &it.kind {
-                ItemKind::Fill { path, paint } => fill(&mut c, path, paint),
-                ItemKind::Stroke { path, stroke } => line(&mut c, path, stroke),
-                ItemKind::Text(t) => text(&mut c, runs, t),
-                ItemKind::Image(img) => image(&mut c, doc, pictures, img),
-            }
-        }
+        items(&mut c, runs, pictures, softs, d);
         for l in &links {
             let b = l.bbox;
             let (w, h) = (b[2] - b[0], b[3] - b[1]);
@@ -176,6 +181,20 @@ impl<'f> Sheets<'f> {
         id
     }
 
+    /// (JD22) a second drawing on a sheet added before, over what is there and not clipped
+    /// (print headers and footers in the margins): `place` maps its paper inches to the
+    /// sheet's points as in add
+    pub fn overlay(&mut self, doc: &Document, page: PageId, d: &Drawing, place: Xform) {
+        self.prepare(doc, d);
+        let runs = &self.runs;
+        let pictures = &self.by_source;
+        let softs = &self.softs;
+        let mut c = self.pdf.canvas(page, Origin::BottomLeft);
+        c.transform(Matrix::new(place.a, place.b, place.c, place.d, place.e, place.f));
+        c.set_miter_limit(4.0);
+        items(&mut c, runs, pictures, softs, d);
+    }
+
     /// the PDF's bytes
     pub fn finish(self) -> Result<Vec<u8>, pdf::Error> {
         self.pdf.write()
@@ -183,8 +202,20 @@ impl<'f> Sheets<'f> {
 
     // fonts and pictures go into the document before the page's canvas takes it
     fn prepare(&mut self, doc: &Document, d: &Drawing) {
-        for it in &d.items {
+        self.by_source.clear();
+        self.softs.clear();
+        let mut ras = gfx::raster::Raster::default();
+        let (mut fonts, mut cache) = (render2d::Fonts::default(), FontCache::default());
+        let picture = |s: &render::ImageSource| picture::bytes(doc, s).map(|b| Arc::new(picture::decode(&b)));
+        for (i, it) in d.items.iter().enumerate() {
             match &it.kind {
+                ItemKind::Soft(s) => {
+                    let mut ink = Ink { fonts: &mut fonts, cache: &mut cache, set: Some(self.fonts), picture: &picture };
+                    if let Some((im, r)) = soft_picture(&mut ras, &mut ink, s, it.bbox) {
+                        let id = self.pdf.add_image(im);
+                        self.softs.insert(i, (id, r));
+                    }
+                }
                 ItemKind::Text(t) => {
                     for run in &t.runs {
                         let key = (run.family.to_ascii_lowercase(), run.bold, run.italic);
@@ -198,9 +229,16 @@ impl<'f> Sheets<'f> {
                     }
                 }
                 ItemKind::Image(img) => {
-                    let Some(bytes) = picture::bytes(doc, &img.source) else { continue };
+                    if self.by_source.contains_key(&img.source) {
+                        continue;
+                    }
+                    let Some(bytes) = picture::bytes(doc, &img.source) else {
+                        self.by_source.insert(img.source.clone(), None);
+                        continue;
+                    };
                     let key = (hash(&bytes), bytes.len());
-                    if self.pictures.contains_key(&key) {
+                    if let Some(&id) = self.pictures.get(&key) {
+                        self.by_source.insert(img.source.clone(), id);
                         continue;
                     }
                     let im = if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) { pdf::Image::jpeg(bytes.clone()).ok() } else { None };
@@ -216,6 +254,7 @@ impl<'f> Sheets<'f> {
                     });
                     let id = im.map(|i| self.pdf.add_image(i));
                     self.pictures.insert(key, id);
+                    self.by_source.insert(img.source.clone(), id);
                 }
                 _ => {}
             }
@@ -285,6 +324,24 @@ fn append(c: &mut Canvas, path: &Path, fill: bool) -> bool {
     any
 }
 
+// the items of a drawing on a canvas (soft shadows as the pictures prepare made of them, by
+// item index)
+fn items(c: &mut Canvas, runs: &BTreeMap<(String, bool, bool), Option<RunFont>>, pictures: &BTreeMap<render::ImageSource, Option<ImageId>>, softs: &BTreeMap<usize, (ImageId, [f64; 4])>, d: &Drawing) {
+    for (i, it) in d.items.iter().enumerate() {
+        match &it.kind {
+            ItemKind::Fill { path, paint } => fill(c, path, paint),
+            ItemKind::Stroke { path, stroke } => line(c, path, stroke),
+            ItemKind::Text(t) => text(c, runs, t),
+            ItemKind::Image(img) => image(c, pictures, img),
+            ItemKind::Soft(_) => {
+                if let Some(&(id, r)) = softs.get(&i) {
+                    c.image_transform(id, Matrix::new(r[2] - r[0], 0.0, 0.0, r[3] - r[1], r[0], r[1]));
+                }
+            }
+        }
+    }
+}
+
 fn fill(c: &mut Canvas, path: &Path, paint: &Paint) {
     match paint {
         Paint::Solid(col) => {
@@ -306,6 +363,12 @@ fn fill(c: &mut Canvas, path: &Path, paint: &Paint) {
                 c.fill_shading(FillRule::EvenOdd, &sh);
             }
         }
+        Paint::Pattern { fore, back, lines } => {
+            gaps(c, path, *back, lines);
+            if fore >> 24 != 0 {
+                fill(c, path, &Paint::Hatch { color: *fore, lines: lines.clone() });
+            }
+        }
         Paint::Hatch { color, lines } => {
             let (rgb, a) = rgba(*color);
             // (lib/pdf multiplies the hatch's alpha by the canvas's fill alpha)
@@ -321,6 +384,51 @@ fn fill(c: &mut Canvas, path: &Path, paint: &Paint) {
             }
         }
     }
+}
+
+/// what lies between a hatch's lines: the area cut at each family's bands
+fn gaps(c: &mut Canvas, path: &Path, color: u32, lines: &[(f64, f64)]) {
+    let Some(b) = path.hull().filter(|_| color >> 24 != 0) else { return };
+    c.save();
+    if append(c, path, true) {
+        c.clip(FillRule::EvenOdd);
+        c.end_path();
+        for &(angle, spacing) in lines {
+            if !(spacing.is_finite() && spacing > HATCH_WIDTH * 1.01 && angle.is_finite()) {
+                continue;
+            }
+            // along the lines and across them
+            let r = Xform::rotate(angle);
+            let (u, v) = (r.apply([1.0, 0.0]), r.apply([0.0, 1.0]));
+            let q = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
+            let span = |d: [f64; 2]| q.iter().map(|p| p[0] * d[0] + p[1] * d[1]).fold((f64::INFINITY, f64::NEG_INFINITY), |a, x| (a.0.min(x), a.1.max(x)));
+            let ((u0, u1), (v0, v1)) = (span(u), span(v));
+            let first = crate::floor(v0 / spacing);
+            let count = (v1 - first * spacing) / spacing;
+            if count > 20_000.0 {
+                continue;
+            }
+            for k in 0..=count as usize {
+                let y = (first + k as f64) * spacing;
+                let (y0, y1) = (y + HATCH_WIDTH * 0.5, y + spacing - HATCH_WIDTH * 0.5);
+                let p = |x: f64, y: f64| [u[0] * x + v[0] * y, u[1] * x + v[1] * y];
+                let a = p(u0, y0);
+                c.move_to(a[0], a[1]);
+                for s in [p(u1, y0), p(u1, y1), p(u0, y1)] {
+                    c.line_to(s[0], s[1]);
+                }
+                c.close();
+            }
+            c.clip(FillRule::NonZero);
+            c.end_path();
+        }
+        let (rgb, a) = rgba(color);
+        c.set_fill_color(Rgb::new(rgb[0], rgb[1], rgb[2]));
+        c.set_fill_alpha(a);
+        c.rect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+        c.fill(FillRule::NonZero);
+    }
+    c.restore();
 }
 
 fn shading(g: &Gradient) -> pdf::Shading {
@@ -405,8 +513,32 @@ fn text(c: &mut Canvas, runs: &BTreeMap<(String, bool, bool), Option<RunFont>>, 
     }
 }
 
-fn image(c: &mut Canvas, doc: &Document, pictures: &BTreeMap<(u64, usize), Option<ImageId>>, img: &ImageItem) {
-    let id = picture::bytes(doc, &img.source).and_then(|b| pictures.get(&(hash(&b), b.len())).copied().flatten());
+/// (JD22) a shadow as a picture: its mask at 150 DPI (coarser for a wide blur; 300 DPI without
+/// a blur) in the shadow's colour, the mask as alpha; and where it lies (x0, y0, x1, y1 in
+/// paper inches)
+fn soft_picture(ras: &mut gfx::raster::Raster, ink: &mut Ink, s: &SoftItem, bbox: [f64; 4]) -> Option<(pdf::Image, [f64; 4])> {
+    let dpi: f64 = if s.blur > 0.0 { 150.0 } else { 300.0 };
+    if !bbox.iter().all(|v| v.is_finite()) || bbox[2] <= bbox[0] || bbox[3] <= bbox[1] {
+        return None;
+    }
+    // paper inches -> pixels from the box's top left corner, y down
+    let map = Xform { a: dpi, b: 0.0, c: 0.0, d: -dpi, e: -bbox[0] * dpi, f: bbox[3] * dpi };
+    let area = [0.0, 0.0, (bbox[2] - bbox[0]) * dpi, (bbox[3] - bbox[1]) * dpi];
+    let mask = crate::soft::Mask::make(ras, ink, s, &map, area)?;
+    let (w, h, px) = mask.pixels();
+    let a = (s.color >> 24) as u32;
+    let (r, g, b) = ((s.color >> 16) as u8, (s.color >> 8) as u8, s.color as u8);
+    let mut rgba = Vec::with_capacity(w * h * 4);
+    for &v in px {
+        rgba.extend_from_slice(&[r, g, b, ((v as u32 * a + 127) / 255) as u8]);
+    }
+    let im = pdf::Image::rgba(w as u32, h as u32, &rgba).ok()?.interpolate(true);
+    let q = mask.rect();
+    Some((im, [bbox[0] + q[0] / dpi, bbox[3] - q[3] / dpi, bbox[0] + q[2] / dpi, bbox[3] - q[1] / dpi]))
+}
+
+fn image(c: &mut Canvas, pictures: &BTreeMap<render::ImageSource, Option<ImageId>>, img: &ImageItem) {
+    let id = pictures.get(&img.source).copied().flatten();
     c.save();
     let q = &img.clip;
     c.move_to(q[0][0], q[0][1]);

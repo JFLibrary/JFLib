@@ -5,10 +5,13 @@
 // FlateDecode and their alpha as a soft mask), text in embedded TrueType / OpenType subsets
 // (CID fonts with Identity-H, ToUnicode for search and copy, glyphs and widths from the
 // library's shaping), links to URIs and to places in the document, nested outlines
-// (bookmarks), the document information and XMP metadata.  PDF 1.7 with a classic xref table;
-// the same document always gives the same bytes.  Not here: PDF/A, encryption, forms.  And a
+// (bookmarks), the document information and XMP metadata, form fields (form.rs), encryption with
+// AES-256 or AES-128 (encrypt.rs).  PDF 1.7 with a classic xref table; the same document with the
+// same options always gives the same bytes (an encrypted one with the same Encryption::with_seed).  Not here: PDF/A.  And a
 // reader, pdf::read: structure, encryption, text, outlines, forms, attachments, and drawing pages
-// (below).
+// (below); pdf::edit changes what it read and saves it as an incremental update (forms filled in
+// and flattened) or writes it again in full (encrypted, decrypted, with another password);
+// pdf::sign signs a document (PAdES B-B to B-LTA) and checks its signatures.
 //
 //   let mut doc = Document::new();
 //   let page = doc.add_page(A4.0, A4.1);              // points (1/72 inch); mm(210.0) converts
@@ -27,14 +30,18 @@
 //   Document     add_page / page_size / page_count, canvas(page, origin) -> Canvas,
 //                add_font -> FontId, font_metrics, shape, text_width, add_image(Image) -> ImageId,
 //                add_outline -> OutlineId, set_outline_open, set_info(Info), set_language,
-//                set_compression, write() -> bytes
+//                set_compression, set_encryption(Some(Encryption)), write() -> bytes
+//   Encryption   aes256 / aes128(user, owner), permissions(Permissions), encrypt_metadata,
+//                with_seed; Permissions PRINT, MODIFY, COPY, ANNOTATE, FILL_FORMS, ...
 //   Canvas       save / restore, transform / translate / scale / rotate, fill / stroke colour and
 //                alpha, line width, cap, join, miter limit, dash, path building (move_to,
 //                line_to, curve_to, quad_to, rect, rounded_rect, ellipse, circle, arc, close,
 //                append_path), fill / stroke / fill_stroke / clip / end_path, shade /
 //                fill_shading (gradients), fill_hatch, image / image_transform, text /
 //                text_fallback / glyphs, set_text_mode, link_uri / link_dest, dest (a
-//                destination at a point of this canvas)
+//                destination at a point of this canvas), text_field / check_box / radio /
+//                combo_box / list_box / push_button / signature_field (TextField, FieldStyle,
+//                FieldFont, Align)
 //   Path         the same path building, kept and drawn later (Canvas::fill_path, stroke_path)
 //   Shading      a gradient: ShadingKind Axial / Radial (PDF shading types 2 and 3), stops
 //                (t, colour, alpha), extend; Shading::axial / radial
@@ -66,13 +73,18 @@
 
 extern crate alloc;
 
+mod appear;
 mod canvas;
 mod cff;
+pub mod edit;
+mod encrypt;
 mod font;
+mod form;
 mod geom;
 mod image;
 mod obj;
 pub mod read;
+pub mod sign;
 mod shading;
 mod write;
 
@@ -81,7 +93,9 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 pub use canvas::{Canvas, Origin};
+pub use encrypt::{Cipher, Encryption, Permissions};
 pub use font::FontMetrics;
+pub use form::{Align, FieldFont, FieldStyle, TextField};
 pub use geom::{FillRule, LineCap, LineJoin, Matrix, Path, Rgb, TextMode};
 pub use image::Image;
 pub use shading::{Hatch, Shading, ShadingKind};
@@ -272,6 +286,12 @@ pub struct Document {
     pub(crate) info: Info,
     pub(crate) lang: Option<String>,
     pub(crate) level: u8,
+    /// the fields of the interactive form (form.rs), by full name
+    pub(crate) fields: Vec<form::FieldData>,
+    pub(crate) field_ids: BTreeMap<String, usize>,
+    /// why write() fails for the form: two fields of one name, ...
+    pub(crate) form_error: Option<&'static str>,
+    pub(crate) encryption: Option<Encryption>,
 }
 
 impl Default for Document {
@@ -296,6 +316,10 @@ impl Document {
             info: Info::default(),
             lang: None,
             level: 6,
+            fields: Vec::new(),
+            field_ids: BTreeMap::new(),
+            form_error: None,
+            encryption: None,
         }
     }
 
@@ -400,6 +424,11 @@ impl Document {
     /// DEFLATE level 0 (streams uncompressed, for reading the file) to 9; default 6
     pub fn set_compression(&mut self, level: u8) {
         self.level = level.min(9);
+    }
+
+    /// encrypt the file (None: not, the default); see Encryption
+    pub fn set_encryption(&mut self, e: Option<Encryption>) {
+        self.encryption = e;
     }
 
     /// the PDF file

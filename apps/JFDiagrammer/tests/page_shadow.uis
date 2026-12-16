@@ -1,0 +1,19 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD22 pages (PG-08): Datei › Optionen › Seiten › Seitenschatten anzeigen: on by
+# default (the shadow at the page's right edge), off draws the page without it at once, on again
+expect pixel 1147 500 #111315
+click tab:"Datei"
+click button:"Optionen"
+click button:"Seiten"
+expect switch:"Seitenschatten anzeigen" checked
+click switch:"Seitenschatten anzeigen"
+expect switch:"Seitenschatten anzeigen" unchecked
+key esc
+expect pixel 1147 500 #1B1E22
+expect pixel 800 500 #FFFFFF
+click tab:"Datei"
+click button:"Optionen"
+click button:"Seiten"
+click switch:"Seitenschatten anzeigen"
+key esc
+expect pixel 1147 500 #111315

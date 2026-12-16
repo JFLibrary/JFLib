@@ -1,0 +1,81 @@
+# Kategorie (Generalisierung): ein Kreis mit zwei Strichen darunter (vollständig); die Linien vom
+# Obertyp kommen oben an, die zu den Untertypen gehen unten weg.  Der Text (Diskriminator) daneben.
+# Eine Gruppe aus Fläche und Linien (Stilregeln JD26): der Kreis mit Text und Verbindungspunkten ist
+# das Master-Shape, die Striche das Teil „Bars“, ein reines Linien-Shape (style Connector,
+# QuickStyleType 3, Linie 2 in Variantenfarbe 1); als Linien des Kreises verschwänden sie in Designs
+# ohne Shape-Linien (Kontrast).  Der Text steht außerhalb der Fläche (Schriftstil 1).
+master: Category
+name.de: Kategorie
+name.en: Category
+name.es: Categoría
+name.it: Categoria
+name.fr: Catégorie
+prompt.de: Generalisierung: der Obertyp oben, die Untertypen unten. Der Text ist das Unterscheidungsmerkmal.
+prompt.en: Generalization: the supertype above, the subtypes below. The text is the discriminator.
+prompt.es: Generalización: el supertipo arriba, los subtipos abajo. El texto es el discriminador.
+prompt.it: Generalizzazione: il supertipo sopra, i sottotipi sotto. Il testo è il discriminatore.
+prompt.fr: Généralisation : le supertype en haut, les sous-types en bas. Le texte est le discriminant.
+keywords.de: Kategorie, Generalisierung, Obertyp, Untertyp, Vererbung, Datenbank
+keywords.en: category, generalization, supertype, subtype, inheritance, database
+keywords.es: categoría, generalización, supertipo, subtipo, herencia, base de datos
+keywords.it: categoria, generalizzazione, supertipo, sottotipo, ereditarietà, database
+keywords.fr: catégorie, généralisation, supertype, sous-type, héritage, base de données
+text.de: Art
+text.en: Type
+text.es: Tipo
+text.it: Tipo
+text.fr: Type
+
+[Shape]
+Width = 15 mm
+Width.us = 0.6 in
+Height = 10 mm
+Height.us = 0.4 in
+ObjType = 1
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = Width+TxtWidth*0.5
+TxtPinY = Height*0.6
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+# die eigene Fläche hinter den Teilen (Visios Vorgabe 2 legt sie davor)
+DisplayMode = 1
+
+[User]
+msvShapeCategories:  Value = "Database;DbCategory"
+
+# der Kreis
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.6; A = Width*0.5+Height*0.4; B = Height*0.6; C = Width*0.5; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Bars]
+style: Connector
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+
+# die zwei Striche
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.2
+LineTo  X = Width; Y = Height*0.2
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0

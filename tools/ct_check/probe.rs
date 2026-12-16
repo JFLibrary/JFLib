@@ -166,6 +166,8 @@ const TARGETS: &[&str] = &[
     "x25519_shared",
     "ed25519_keypair",
     "ed25519_sign",
+    "ed448_keypair",
+    "ed448_sign",
     "p256_public_key",
     "p256_shared",
     "p256_mul_point",
@@ -279,6 +281,21 @@ fn prepare_from(name: &str, s: Vec<u8>) -> Op {
         }),
         "ed25519_sign" => {
             let kp = ed25519::Keypair::from_seed(&k);
+            Box::new(move || {
+                black_box(kp.sign(black_box(MSG)));
+            })
+        }
+        "ed448_keypair" => {
+            let mut seed = [0u8; 57];
+            seed.copy_from_slice(&s[..57]);
+            Box::new(move || {
+                black_box(ed448::Keypair::from_seed(black_box(&seed)).public);
+            })
+        }
+        "ed448_sign" => {
+            let mut seed = [0u8; 57];
+            seed.copy_from_slice(&s[..57]);
+            let kp = ed448::Keypair::from_seed(&seed);
             Box::new(move || {
                 black_box(kp.sign(black_box(MSG)));
             })

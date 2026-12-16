@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_annotations.py (JD31) -- nicht von Hand ändern.
+# Hinweissymbol (SH-267): gleichseitiges Dreieck als Linie (Connector), die Nummer im unteren Teil.
+master: Note symbol
+name.de: Hinweissymbol
+name.en: Note symbol
+name.es: Símbolo de nota
+name.it: Simbolo di nota
+name.fr: Symbole de note
+prompt.de: Hinweisdreieck mit Nummer, etwa für den Änderungsindex neben einer Revisionswolke oder für Anmerkungen.
+prompt.en: Note triangle with a number, e.g. for the revision index next to a revision cloud or for notes.
+prompt.es: Triángulo de nota con número, p. ej. para el índice de revisión junto a una nube de revisión o para notas.
+prompt.it: Triangolo di nota con numero, ad es. per l'indice di revisione accanto a una nuvola di revisione o per note.
+prompt.fr: Triangle de note avec numéro, p. ex. pour l'indice de révision près d'un nuage de révision ou pour des notes.
+keywords.de: Hinweissymbol, Hinweisdreieck, Revision, Änderungsindex, Delta, Anmerkung
+keywords.en: note symbol, note triangle, revision, revision index, delta, annotation
+keywords.es: símbolo de nota, triángulo, revisión, índice de revisión, delta
+keywords.it: simbolo di nota, triangolo, revisione, indice di revisione, delta
+keywords.fr: symbole de note, triangle, révision, indice de révision, delta
+text.de: 1
+text.en: 1
+text.es: 1
+text.it: 1
+text.fr: 1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 9 mm
+Width.us = 0.36 in
+Height = 7.8 mm
+Height.us = 0.31 in
+FillPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.36
+TxtWidth = Width*0.6
+TxtHeight = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+BeginArrow = 0
+EndArrow = 0
+
+# Dreieck
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = 0

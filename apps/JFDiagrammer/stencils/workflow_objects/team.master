@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Team (SH-023, JD27): eigene Grafik im Stil des Symbolsatzes (team.svg)
+master: Team
+name.de: Team
+name.en: Team
+name.es: Equipo
+name.it: Team
+name.fr: Équipe
+prompt.de: Eine Gruppe von Personen, die gemeinsam arbeitet.
+prompt.en: A group of people working together.
+prompt.es: Un grupo de personas que trabaja en conjunto.
+prompt.it: Un gruppo di persone che lavora insieme.
+prompt.fr: Un groupe de personnes qui travaille ensemble.
+keywords.de: Team, Gruppe, Personen, Mitarbeiter
+keywords.en: team, group, people, staff
+keywords.es: equipo, grupo, personas, personal
+keywords.it: team, gruppo, persone, personale
+keywords.fr: équipe, groupe, personnes, personnel
+text.de: Team
+text.en: Team
+text.es: Equipo
+text.it: Team
+text.fr: Équipe
+line_style: Connector
+svg: team.svg
+include: ../workflow_common/icon.inc

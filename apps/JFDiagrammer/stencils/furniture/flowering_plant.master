@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_furniture.py (JD31) -- nicht von Hand ändern.
+# Blühpflanze (SH-192, Blüte): eine Blüte aus sieben gleichen Kreisen (Mitte und sechs ringsum), je eine Fuge.
+master: Flowering plant
+name.de: Blühpflanze
+name.en: Flowering plant
+name.es: Planta con flores
+name.it: Pianta fiorita
+name.fr: Plante fleurie
+prompt.de: Blühende Topfpflanze in Draufsicht.
+prompt.en: Flowering pot plant in top view.
+prompt.es: Planta con flores en maceta en planta.
+prompt.it: Pianta fiorita in vaso in pianta.
+prompt.fr: Plante fleurie en pot vue de dessus.
+keywords.de: Blüte, Blühpflanze, Blume, Pflanze, Topfpflanze, Dekoration
+keywords.en: flower, flowering plant, plant, pot plant, decoration
+keywords.es: flor, planta con flores, planta, maceta, decoración
+keywords.it: fiore, pianta fiorita, pianta, pianta in vaso, decorazione
+keywords.fr: fleur, plante fleurie, plante, plante en pot, décoration
+scale: 1:50
+
+[Shape]
+Width = 600 mm
+Width.us = 23.62205 in
+Height = 600 mm
+Height.us = 23.62205 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+# Mitte
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.165-User.J*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.165-User.J*0.5
+
+# Blütenblätter
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.83; A = Width*0.5+Width*0.165-User.J*0.5; B = Height*0.83; C = Width*0.5; D = Height*0.83+Height*0.165-User.J*0.5
+
+[Geometry]
+Ellipse  X = Width*0.21421; Y = Height*0.665; A = Width*0.21421+Width*0.165-User.J*0.5; B = Height*0.665; C = Width*0.21421; D = Height*0.665+Height*0.165-User.J*0.5
+
+[Geometry]
+Ellipse  X = Width*0.21421; Y = Height*0.335; A = Width*0.21421+Width*0.165-User.J*0.5; B = Height*0.335; C = Width*0.21421; D = Height*0.335+Height*0.165-User.J*0.5
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.17; A = Width*0.5+Width*0.165-User.J*0.5; B = Height*0.17; C = Width*0.5; D = Height*0.17+Height*0.165-User.J*0.5
+
+[Geometry]
+Ellipse  X = Width*0.78579; Y = Height*0.335; A = Width*0.78579+Width*0.165-User.J*0.5; B = Height*0.335; C = Width*0.78579; D = Height*0.335+Height*0.165-User.J*0.5
+
+[Geometry]
+Ellipse  X = Width*0.78579; Y = Height*0.665; A = Width*0.78579+Width*0.165-User.J*0.5; B = Height*0.665; C = Width*0.78579; D = Height*0.665+Height*0.165-User.J*0.5

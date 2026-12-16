@@ -109,6 +109,10 @@ impl<'a> Canvas<'a> {
         PageId(self.page as u32)
     }
 
+    pub(crate) fn doc_mut(&mut self) -> &mut Document {
+        self.doc
+    }
+
     /// width and height of the page in points
     pub fn page_size(&self) -> (f64, f64) {
         let p = &self.doc.pages[self.page];
@@ -808,7 +812,7 @@ impl<'a> Canvas<'a> {
         Dest::Xyz { page: self.page(), left: px, top: py, zoom: None }
     }
 
-    fn page_box(&self, x: f64, y: f64, w: f64, h: f64) -> [f64; 4] {
+    pub(crate) fn page_box(&self, x: f64, y: f64, w: f64, h: f64) -> [f64; 4] {
         let c = [self.ctm.apply(x, y), self.ctm.apply(x + w, y), self.ctm.apply(x + w, y + h), self.ctm.apply(x, y + h)];
         let mut b = [c[0].0, c[0].1, c[0].0, c[0].1];
         for p in &c[1..] {

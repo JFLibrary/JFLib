@@ -60,6 +60,18 @@ key end
 type "!"
 click 900,650
 expect listitem:"Seite 1 von 1!" exists
+# a field in front of the others (Visio counts the marks of a text: their rows follow the text)
+click 830,375
+key f2
+key home
+click tab:"Text"
+click button:"Feld"
+click listitem:"Seiteninfo"
+click listitem:"Name"
+click button:"OK"
+type ": "
+click 900,650
+expect listitem:"Seite-1: Seite 1 von 1!" exists
 # a custom formula, in capitals
 cmd 4404
 drag 500,470 640,560
@@ -72,6 +84,25 @@ click #2015363092
 click "SEITE-1 / 6"
 click button:"OK"
 expect listitem:"SEITE-1 / 6" exists
+# a field that shows nothing: text typed there leaves it one field
+cmd 4404
+drag 760,470 900,560
+cmd 4400
+cmd 4621
+click listitem:"Eigene Formel"
+click #2015363082
+key ctrl+a
+type "IF(Width>70 mm,\"W\",\"\")"
+click button:"OK"
+click 830,515
+key f2
+type "x"
+click 900,650
+expect listitem:"x" exists
+click 830,515
+drag 902,512 962,512
+expect listitem:"Wx" exists
+click 570,515
 # a formula that does not parse: the dialog stays
 cmd 4621
 click listitem:"Eigene Formel"
@@ -98,9 +129,34 @@ expect listitem:"Seite 1 von 1!" missing
 cmd 4098
 click button:"jd8-fields.vsdx"
 expect text:"jd8-fields – JFDiagrammer" exists
-expect listitem:"Seite 1 von 1!" exists
+expect listitem:"Seite-1: Seite 1 von 1!" exists
+expect listitem:"Wx" exists
 expect listitem:"SEITE-1 / 6" exists
 expect listitem:"60 mm" exists
 click 570,375
 drag 651,373 711,373
 expect listitem:"80 mm" exists
+# the first field taken out: the others keep their values, also in the file
+click 830,375
+key f2
+key home
+key delete
+key delete
+key delete
+key delete
+key delete
+key delete
+key delete
+key delete
+key delete
+click 900,650
+expect listitem:"Seite 1 von 1!" exists
+key ctrl+s
+cmd 4097
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+expect listitem:"Seite 1 von 1!" missing
+cmd 4098
+click button:"jd8-fields.vsdx"
+expect text:"jd8-fields – JFDiagrammer" exists
+expect listitem:"Seite 1 von 1!" exists

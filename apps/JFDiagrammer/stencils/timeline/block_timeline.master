@@ -1,0 +1,333 @@
+# Erzeugt von stencils/make_timeline.py (JD33) -- nicht von Hand ändern.
+# Blockzeitachse (SH-266, JD33): eine 1D-Gruppe wie Visios Zeitachse; Zellnamen Visios, Formeln und Zeichnung eigene.
+master: Block timeline
+name.de: Blockzeitachse
+name.en: Block timeline
+name.es: Escala de tiempo de bloque
+name.it: Sequenza temporale a blocco
+name.fr: Chronologie en bloc
+prompt.de: Eine Zeitachse als Balken von einem Anfangs- bis zu einem Enddatum. Meilensteine und Intervalle, die man darauf ablegt, setzen sich nach ihrem Datum.
+prompt.en: A timeline as a bar from a begin to an end date. Milestones and intervals dropped onto it go to their dates.
+prompt.es: Una escala de tiempo como barra entre una fecha de inicio y una de fin. Los hitos y los intervalos que se colocan en ella se sitúan según su fecha.
+prompt.it: Una sequenza temporale come barra da una data di inizio a una di fine. Le milestone e gli intervalli rilasciati sopra si posizionano secondo la loro data.
+prompt.fr: Une chronologie en barre entre une date de début et une date de fin. Les jalons et intervalles déposés dessus se placent selon leur date.
+keywords.de: Zeitachse, Zeitstrahl, Termine, Projekt, Plan, Balken
+keywords.en: timeline, time bar, dates, project, schedule, bar
+keywords.es: escala de tiempo, cronología, fechas, proyecto, plan, barra
+keywords.it: sequenza temporale, cronologia, date, progetto, piano, barra
+keywords.fr: chronologie, frise, dates, projet, planning, barre
+
+[Shape]
+BeginX = 5 mm
+BeginX.us = 0.2 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 185 mm
+EndX.us = 7.2 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleType = 2
+BeginArrow = 0
+EndArrow = 0
+EventDrop = SETF(GETREF(User.visBeginDate),DATEVALUE(NOW())-DAY(NOW())+1)+SETF(GETREF(User.visEndDate),DATEVALUE(NOW())-DAY(NOW())+182)
+
+[User]
+# die Längeneinheit der Zeichnung (1 mm), der Halbmesser der Röhrenenden, die Pfeilspitzen
+U:  Value = 1 mm
+    Value.us = 0.04 in
+R:  Value = Height*0.25
+TB:  Value = IF(OR(User.visArrowhead=2,User.visArrowhead=3),IF(User.visTLShape=1,User.U*4,Height*0.6),0)
+TE:  Value = IF(OR(User.visArrowhead=1,User.visArrowhead=3),IF(User.visTLShape=1,User.U*4,Height*0.6),0)
+# die Enden der Teilstriche (Linie: quer über die Linie; sonst unter dem Balken)
+TickTop:  Value = IF(User.visTLShape=1,Height*0.5+User.U*2.5,0)
+TickBot:  Value = IF(User.visTLShape=1,Height*0.5-User.U*2.5,-User.U*2.5)
+Kind:  Value = MAX(0,LOOKUP(Prop.visType,Prop.visType.Format))
+visBeginDate:  Value = DATETIME(46023)
+visEndDate:  Value = DATETIME(46204)
+visTimeScale:  Value = 5
+visBeginWeek:  Value = 1
+visBEMask:  Value.de = "{{d.M.yyyy}}"
+        Value.en = "{{M/d/yyyy}}"
+        Value.es = "{{d/M/yyyy}}"
+        Value.it = "{{d/M/yyyy}}"
+        Value.fr = "{{d/M/yyyy}}"
+visIntmMask:  Value = "{{MMM yyyy}}"
+visDisplayBE:  Value = 1
+visDisplayIntm:  Value = 1
+visDisplayIntmDates:  Value = 1
+visTimeline:  Value = "v1.0"
+solsh:  Value = "{C3EB9826-CDD3-4823-9E1B-0C6D073C3B20}"
+visShapeType:  Value = 10
+visTLType:  Value = 0
+visTLShape:  Value = IF(User.Kind=2,4,User.Kind)
+visArrowhead:  Value = 0
+visAutoUpdate:  Value = 1
+Calendar:  Value = 0
+JFD_TickMaster:  Value = USE("Timeline tick")
+
+[Property]
+visType:  Type = 1
+        Label.de = "Art der Zeitachse"
+        Label.en = "Timeline kind"
+        Label.es = "Tipo de escala de tiempo"
+        Label.it = "Tipo di sequenza temporale"
+        Label.fr = "Type de chronologie"
+        Prompt.de = "Balken, Linie oder Röhre"
+        Prompt.en = "Bar, line or tube"
+        Prompt.es = "Barra, línea o tubo"
+        Prompt.it = "Barra, linea o tubo"
+        Prompt.fr = "Barre, ligne ou tube"
+        Format.de = "Block;Linie;Röhre"
+        Format.en = "Block;Line;Tube"
+        Format.es = "Bloque;Línea;Tubo"
+        Format.it = "Blocco;Linea;Tubo"
+        Format.fr = "Bloc;Ligne;Tube"
+        Value = INDEX(0,Prop.visType.Format)
+visBeginDate:  Type = 5; Value = SETATREF(User.visBeginDate); Format = User.visBEMask
+        Label.de = "Anfang"
+        Label.en = "Begin"
+        Label.es = "Inicio"
+        Label.it = "Inizio"
+        Label.fr = "Début"
+        Prompt.de = "Das erste Datum der Zeitachse"
+        Prompt.en = "The first date of the timeline"
+        Prompt.es = "La primera fecha de la escala de tiempo"
+        Prompt.it = "La prima data della sequenza temporale"
+        Prompt.fr = "La première date de la chronologie"
+visEndDate:  Type = 5; Value = SETATREF(User.visEndDate); Format = User.visBEMask
+        Label.de = "Ende"
+        Label.en = "End"
+        Label.es = "Fin"
+        Label.it = "Fine"
+        Label.fr = "Fin"
+        Prompt.de = "Das letzte Datum der Zeitachse"
+        Prompt.en = "The last date of the timeline"
+        Prompt.es = "La última fecha de la escala de tiempo"
+        Prompt.it = "L'ultima data della sequenza temporale"
+        Prompt.fr = "La dernière date de la chronologie"
+
+# der Anfangspunkt auf der Seite: Visios Add-on liest ihn in den Formeln seiner eigenen Marker
+[Scratch]
+Row  X = PNTX(LOCTOLOC(PNT(0,Height*0.5),Width,ThePage!PageWidth)); Y = PNTY(LOCTOLOC(PNT(0,Height*0.5),Width,ThePage!PageWidth))
+
+[Actions]
+Kind:  Action = 0
+        BeginGroup = TRUE
+        Menu.de = "Art der Zeitachse"
+        Menu.en = "Timeline kind"
+        Menu.es = "Tipo de escala de tiempo"
+        Menu.it = "Tipo di sequenza temporale"
+        Menu.fr = "Type de chronologie"
+Kind0:  Action = SETF(GETREF(Prop.visType),"INDEX(0,Prop.visType.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Block"
+        Menu.en = "Block"
+        Menu.es = "Bloque"
+        Menu.it = "Blocco"
+        Menu.fr = "Bloc"
+Kind1:  Action = SETF(GETREF(Prop.visType),"INDEX(1,Prop.visType.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Linie"
+        Menu.en = "Line"
+        Menu.es = "Línea"
+        Menu.it = "Linea"
+        Menu.fr = "Ligne"
+Kind2:  Action = SETF(GETREF(Prop.visType),"INDEX(2,Prop.visType.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Röhre"
+        Menu.en = "Tube"
+        Menu.es = "Tubo"
+        Menu.it = "Tubo"
+        Menu.fr = "Tube"
+Arrow:  Action = 0
+        Menu.de = "Pfeilspitze"
+        Menu.en = "Arrowhead"
+        Menu.es = "Punta de flecha"
+        Menu.it = "Punta di freccia"
+        Menu.fr = "Pointe de flèche"
+Arrow0:  Action = SETF(GETREF(User.visArrowhead),0)
+        Checked = User.visArrowhead=0; FlyoutChild = TRUE
+        Menu.de = "Keine"
+        Menu.en = "None"
+        Menu.es = "Ninguna"
+        Menu.it = "Nessuna"
+        Menu.fr = "Aucune"
+Arrow1:  Action = SETF(GETREF(User.visArrowhead),1)
+        Checked = User.visArrowhead=1; FlyoutChild = TRUE
+        Menu.de = "Am Ende"
+        Menu.en = "At the end"
+        Menu.es = "Al final"
+        Menu.it = "Alla fine"
+        Menu.fr = "À la fin"
+Arrow2:  Action = SETF(GETREF(User.visArrowhead),2)
+        Checked = User.visArrowhead=2; FlyoutChild = TRUE
+        Menu.de = "Am Anfang"
+        Menu.en = "At the begin"
+        Menu.es = "Al principio"
+        Menu.it = "All'inizio"
+        Menu.fr = "Au début"
+Arrow3:  Action = SETF(GETREF(User.visArrowhead),3)
+        Checked = User.visArrowhead=3; FlyoutChild = TRUE
+        Menu.de = "An beiden Enden"
+        Menu.en = "At both ends"
+        Menu.es = "En ambos extremos"
+        Menu.it = "A entrambe le estremità"
+        Menu.fr = "Aux deux bouts"
+ShowBE:  Action = SETF(GETREF(User.visDisplayBE),NOT(User.visDisplayBE))
+        Checked = User.visDisplayBE
+        Menu.de = "Anfangs- und Enddatum anzeigen"
+        Menu.en = "Show begin and end dates"
+        Menu.es = "Mostrar fechas de inicio y fin"
+        Menu.it = "Mostra date di inizio e fine"
+        Menu.fr = "Afficher les dates de début et de fin"
+ShowTicks:  Action = SETF(GETREF(User.visDisplayIntm),NOT(User.visDisplayIntm))
+        Checked = User.visDisplayIntm
+        Menu.de = "Teilstriche anzeigen"
+        Menu.en = "Show ticks"
+        Menu.es = "Mostrar marcas"
+        Menu.it = "Mostra tacche"
+        Menu.fr = "Afficher les graduations"
+ShowTickDates:  Action = SETF(GETREF(User.visDisplayIntmDates),NOT(User.visDisplayIntmDates))
+        Checked = User.visDisplayIntmDates
+        Menu.de = "Datum an Teilstrichen anzeigen"
+        Menu.en = "Show dates at ticks"
+        Menu.es = "Mostrar fechas en las marcas"
+        Menu.it = "Mostra date sulle tacche"
+        Menu.fr = "Afficher les dates aux graduations"
+
+# Balken mit Pfeilspitzen nach User.visArrowhead
+[Geometry]
+NoShow = User.visTLShape<>0
+MoveTo  X = User.TB; Y = 0
+LineTo  X = Width-User.TE; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width-User.TE; Y = Height
+LineTo  X = User.TB; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = User.TB; Y = 0
+
+# Linie: ein schmaler Balken (Flächen zeigt jedes Design), Pfeilspitzen breiter
+[Geometry]
+NoShow = User.visTLShape<>1
+MoveTo  X = User.TB; Y = Height*0.5-User.U*0.5
+LineTo  X = Width-User.TE; Y = Height*0.5-User.U*0.5
+LineTo  X = Width-User.TE; Y = Height*0.5-IF(User.TE>0,User.U*2,User.U*0.5)
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width-User.TE; Y = Height*0.5+IF(User.TE>0,User.U*2,User.U*0.5)
+LineTo  X = Width-User.TE; Y = Height*0.5+User.U*0.5
+LineTo  X = User.TB; Y = Height*0.5+User.U*0.5
+LineTo  X = User.TB; Y = Height*0.5+IF(User.TB>0,User.U*2,User.U*0.5)
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = User.TB; Y = Height*0.5-IF(User.TB>0,User.U*2,User.U*0.5)
+LineTo  X = User.TB; Y = Height*0.5-User.U*0.5
+
+# Röhre: Mantel mit runden Enden (das rechte Ende als Fläche im Teil Face)
+[Geometry]
+NoShow = User.visTLShape<>4
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+EllipticalArcTo  X = Width-User.R; Y = Height; A = Width; B = Height*0.5; C = 0 deg; D = User.R/(Height*0.5)
+LineTo  X = User.R; Y = Height
+EllipticalArcTo  X = User.R; Y = 0; A = 0; B = Height*0.5; C = 0 deg; D = User.R/(Height*0.5)
+
+# das sichtbare Ende der Röhre, dunkler
+[Part Face]
+
+[Shape]
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL("FillColor"),40))
+FillBkgnd = FillForegnd
+
+[Geometry]
+NoShow = Sheet.1!User.visTLShape<>4
+Ellipse  X = Width-Sheet.1!User.R; Y = Height*0.5; A = Width; B = Height*0.5; C = Width-Sheet.1!User.R; D = Height
+
+# die Teilstriche an den Enden
+[Part Ends]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.visDisplayBE)
+MoveTo  X = 0; Y = Sheet.1!User.TickTop
+LineTo  X = 0; Y = Sheet.1!User.TickBot
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.visDisplayBE)
+MoveTo  X = Width; Y = Sheet.1!User.TickTop
+LineTo  X = Width; Y = Sheet.1!User.TickBot
+
+# das Anfangsdatum unter dem Ende
+[Part Begin]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(0)
+PinY = GUARD(Sheet.1!User.TickBot-Sheet.1!User.U*3)
+Width = GUARD(Sheet.1!User.U*34)
+Height = GUARD(Sheet.1!User.U*5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = NOT(Sheet.1!User.visDisplayBE)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!User.visBeginDate; Unit = date; Type = 5; Format = Sheet.1!User.visBEMask
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# das Enddatum unter dem Ende
+[Part End]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width)
+PinY = GUARD(Sheet.1!User.TickBot-Sheet.1!User.U*3)
+Width = GUARD(Sheet.1!User.U*34)
+Height = GUARD(Sheet.1!User.U*5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = NOT(Sheet.1!User.visDisplayBE)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = Sheet.1!User.visEndDate; Unit = date; Type = 5; Format = Sheet.1!User.visBEMask
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+

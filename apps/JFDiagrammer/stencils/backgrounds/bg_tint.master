@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_pages.py (JD22) -- nicht von Hand ändern.
+# Hintergrund „Ton“ (JD22, PG-09):
+# die ganze Seite in einem hellen Ton der Variantenfarbe 1.
+master: JFD Background - Tint
+name.de: Ton
+name.en: Tint
+name.es: Tono
+name.it: Tinta
+name.fr: Teinte
+prompt.de: Hintergrund: die Seite in einem hellen Ton. Füllt die Hintergrundseite und folgt den Farben des Designs.
+prompt.en: Background: the page in a light tint. Fills the background page and follows the colours of the design.
+prompt.es: Fondo: la página en un tono claro. Llena la página de fondo y sigue los colores del diseño.
+prompt.it: Sfondo: la pagina in una tinta chiara. Riempie la pagina di sfondo e segue i colori del tema.
+prompt.fr: Arrière-plan : la page dans une teinte claire. Remplit la page d'arrière-plan et suit les couleurs du thème.
+hidden: true
+size: 297 mm x 210 mm
+size.us: 11 in x 8.5 in
+include: ../pages_common/page.inc, ../pages_common/background.inc
+
+[Part Base]
+
+[Shape]
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL("VariantColor1"),90))
+FillPattern = 1
+ShdwPattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

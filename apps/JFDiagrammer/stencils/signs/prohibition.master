@@ -1,0 +1,42 @@
+# Erzeugt von stencils/make_signs.py (JD31) -- nicht von Hand ändern.
+# Verbotsschild (SH-274, ISO 3864-1): Ring (Breite 10 % des Durchmessers), Balken unter 45°; feste Farben.
+master: Prohibition sign
+name.de: Verbotsschild
+name.en: Prohibition sign
+name.es: Señal de prohibición
+name.it: Segnale di divieto
+name.fr: Panneau d'interdiction
+prompt.de: Verbotszeichen nach ISO 3864-1: roter Ring mit Querbalken auf Weiß; ein Piktogramm darunter legen.
+prompt.en: Prohibition sign after ISO 3864-1: red ring with a bar on white; put a pictogram under it.
+prompt.es: Señal de prohibición según ISO 3864-1: anillo rojo con barra sobre blanco.
+prompt.it: Segnale di divieto secondo ISO 3864-1: anello rosso con barra su bianco.
+prompt.fr: Panneau d'interdiction selon ISO 3864-1 : anneau rouge avec barre sur blanc.
+keywords.de: Verbot, Verbotszeichen, Schild, Sicherheitszeichen
+keywords.en: prohibition, sign, safety sign
+keywords.es: prohibición, señal
+keywords.it: divieto, segnale
+keywords.fr: interdiction, panneau
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+FillForegnd = #C1121C
+LinePattern = 0
+FillPattern = 1
+
+# Ring
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.4; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.4
+
+# Balken
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.17716; Y = Height*0.74284
+LineTo  X = Width*0.25716; Y = Height*0.82284
+LineTo  X = Width*0.82284; Y = Height*0.25716
+LineTo  X = Width*0.74284; Y = Height*0.17716
+LineTo  X = Width*0.17716; Y = Height*0.74284

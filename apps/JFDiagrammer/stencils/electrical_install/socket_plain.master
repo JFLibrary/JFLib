@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Steckdose ohne Schutzkontakt (SH-E03): der Halbkreis der Schutzkontaktsteckdose ohne den Querstrich, der
+# Anschlussstrich von der Wand bis zur Mitte des Halbkreises.
+master: Socket outlet without protective contact
+name.de: Steckdose ohne Schutzkontakt
+name.en: Socket outlet without protective contact
+name.es: Toma sin contacto de protección
+name.it: Presa senza contatto di terra
+name.fr: Prise sans contact de terre
+prompt.de: Steckdose ohne Schutzkontakt nach DIN EN 60617-11; die offene Seite zur Wand.
+prompt.en: Socket outlet without protective contact after DIN EN 60617-11; the open side towards the wall.
+prompt.es: Toma sin contacto de protección según DIN EN 60617-11; el lado abierto hacia la pared.
+prompt.it: Presa senza contatto di terra secondo DIN EN 60617-11; il lato aperto verso la parete.
+prompt.fr: Prise sans contact de terre selon DIN EN 60617-11 ; le côté ouvert vers le mur.
+keywords.de: Steckdose ohne Schutzkontakt, Eurosteckdose, Steckdose, Elektro, Installation, Installationsplan, DIN EN 60617-11
+keywords.en: plain socket, without earth, socket outlet, electrical, installation, installation plan
+keywords.es: toma sin tierra, toma de corriente, eléctrico, instalación, plano de instalación
+keywords.it: presa senza terra, presa, elettrico, impianto, schema di installazione
+keywords.fr: prise sans terre, prise de courant, électrique, installation, plan d'installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Halbkreis (ohne Schutzkontakt)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.3
+EllipticalArcTo  X = Width*0.9; Y = Height*0.3; A = Width*0.5; B = Height*0.3+Width*0.4; C = 0 deg; D = 1
+
+# Anschluss zur Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3

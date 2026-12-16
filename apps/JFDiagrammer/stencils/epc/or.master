@@ -1,0 +1,161 @@
+# Erzeugt von stencils/make_process.py (JD27) -- nicht von Hand ändern.
+# ODER-Konnektor der EPK (SH-036): ein Kreis, 10 mm, mit dem Zeichen der Verknüpfung (× für XOR,
+# ∧ für UND, ∨ für ODER).  Die Verknüpfung ist eine Shape-Daten-Liste und steht im Kontextmenü, so
+# wird aus jedem der drei Konnektoren jeder andere.  Teile wie bei BPMN: Body aus dem Design (in
+# Schiefer), Ink das Zeichen in der Linienfarbe von Body.
+master: OR connector
+name.de: ODER-Konnektor
+name.en: OR connector
+name.es: Conector O
+name.it: Connettore O
+name.fr: Connecteur OU
+prompt.de: Verknüpft Abläufe: genau einer (XOR), alle (UND) oder mindestens einer (ODER). Die Art wählen Sie im Kontextmenü.
+prompt.en: Joins or splits the flow: exactly one (XOR), all (AND) or at least one (OR). Choose the logic in the context menu.
+prompt.es: Une o divide el flujo: exactamente uno (XOR), todos (Y) o al menos uno (O). Elija la lógica en el menú contextual.
+prompt.it: Unisce o divide il flusso: esattamente uno (XOR), tutti (E) o almeno uno (O). Scegli la logica nel menu contestuale.
+prompt.fr: Réunit ou divise le flux : exactement un (XOR), tous (ET) ou au moins un (OU). Choisissez la logique dans le menu contextuel.
+keywords.de: ODER, Konnektor, Verknüpfung, inklusiv, EPK
+keywords.en: OR, connector, logic, inclusive, EPC
+keywords.es: O, conector, lógica, inclusivo, EPC
+keywords.it: O, connettore, logica, inclusivo, EPC
+keywords.fr: OU, connecteur, logique, inclusif, CPE
+line_style: Connector
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 10 mm
+TxtHeight.us = 0.4 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+SelectMode = 0
+ObjType = 1
+
+[User]
+msvShapeCategories:  Value = "EPC;Connector"
+Logic:  Value = MAX(0,LOOKUP(Prop.Logic,Prop.Logic.Format))
+
+[Property]
+Logic:  Type = 1
+        Label.de = "Verknüpfung"
+        Label.en = "Logic"
+        Label.es = "Lógica"
+        Label.it = "Logica"
+        Label.fr = "Logique"
+        Prompt.de = "XOR: genau einer, UND: alle, ODER: mindestens einer"
+        Prompt.en = "XOR: exactly one, AND: all, OR: at least one"
+        Prompt.es = "XOR: exactamente uno, Y: todos, O: al menos uno"
+        Prompt.it = "XOR: esattamente uno, E: tutti, O: almeno uno"
+        Prompt.fr = "XOR : exactement un, ET : tous, OU : au moins un"
+        Format.de = "XOR;UND;ODER"
+        Format.en = "XOR;AND;OR"
+        Format.es = "XOR;Y;O"
+        Format.it = "XOR;E;O"
+        Format.fr = "XOR;ET;OU"
+        Value = INDEX(2,Prop.Logic.Format)
+
+[Actions]
+Logic:  Action = 0
+        Menu.de = "Verknüpfung"
+        Menu.en = "Logic"
+        Menu.es = "Lógica"
+        Menu.it = "Logica"
+        Menu.fr = "Logique"
+Logic0:  Action = SETF(GETREF(Prop.Logic),"INDEX(0,Prop.Logic.Format)")
+        Checked = User.Logic=0; FlyoutChild = TRUE
+        Menu.de = "XOR"
+        Menu.en = "XOR"
+        Menu.es = "XOR"
+        Menu.it = "XOR"
+        Menu.fr = "XOR"
+Logic1:  Action = SETF(GETREF(Prop.Logic),"INDEX(1,Prop.Logic.Format)")
+        Checked = User.Logic=1; FlyoutChild = TRUE
+        Menu.de = "UND"
+        Menu.en = "AND"
+        Menu.es = "Y"
+        Menu.it = "E"
+        Menu.fr = "ET"
+Logic2:  Action = SETF(GETREF(Prop.Logic),"INDEX(2,Prop.Logic.Format)")
+        Checked = User.Logic=2; FlyoutChild = TRUE
+        Menu.de = "ODER"
+        Menu.en = "OR"
+        Menu.es = "O"
+        Menu.it = "O"
+        Menu.fr = "OU"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Shape]
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# der Kreis
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# XOR: ×
+[Geometry]
+NoShow = Sheet.1!User.Logic<>0
+MoveTo  X = Width*0.7333; Y = Height*0.6485
+LineTo  X = Width*0.6485; Y = Height*0.7333
+LineTo  X = Width*0.5; Y = Height*0.5849
+LineTo  X = Width*0.3515; Y = Height*0.7333
+LineTo  X = Width*0.2667; Y = Height*0.6485
+LineTo  X = Width*0.4151; Y = Height*0.5
+LineTo  X = Width*0.2667; Y = Height*0.3515
+LineTo  X = Width*0.3515; Y = Height*0.2667
+LineTo  X = Width*0.5; Y = Height*0.4151
+LineTo  X = Width*0.6485; Y = Height*0.2667
+LineTo  X = Width*0.7333; Y = Height*0.3515
+LineTo  X = Width*0.5849; Y = Height*0.5
+LineTo  X = Width*0.7333; Y = Height*0.6485
+
+# UND: ∧
+[Geometry]
+NoShow = Sheet.1!User.Logic<>1
+MoveTo  X = Width*0.27; Y = Height*0.27
+LineTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.73; Y = Height*0.27
+LineTo  X = Width*0.62; Y = Height*0.27
+LineTo  X = Width*0.5; Y = Height*0.53
+LineTo  X = Width*0.38; Y = Height*0.27
+LineTo  X = Width*0.27; Y = Height*0.27
+
+# ODER: ∨
+[Geometry]
+NoShow = Sheet.1!User.Logic<>2
+MoveTo  X = Width*0.27; Y = Height*0.73
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.73; Y = Height*0.73
+LineTo  X = Width*0.62; Y = Height*0.73
+LineTo  X = Width*0.5; Y = Height*0.47
+LineTo  X = Width*0.38; Y = Height*0.73
+LineTo  X = Width*0.27; Y = Height*0.73

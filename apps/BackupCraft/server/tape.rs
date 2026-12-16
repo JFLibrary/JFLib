@@ -64,8 +64,16 @@ fn tape_path(ctx: &Ctx, barcode: &str) -> String {
     plat::fs::join(&library(ctx), &format!("{}{}", barcode, bt::EXT))
 }
 
-fn catalog_path(ctx: &Ctx, set: &str) -> String {
-    plat::fs::join(&ctx.path("tape"), &format!("{}.cat", set))
+/// a set id is an opaque token from a tape, never a path (also not on another system): letters,
+/// digits, '-' and '_', at most 128, no Windows device name
+fn valid_set_id(set: &str) -> bool {
+    !set.is_empty() && set.len() <= 128 && set.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
+        && !matches!(set.to_ascii_uppercase().as_str(), "CON" | "PRN" | "AUX" | "NUL" | "COM1" | "COM2" | "COM3" | "COM4" | "COM5" | "COM6" | "COM7" | "COM8" | "COM9" | "LPT1" | "LPT2" | "LPT3" | "LPT4" | "LPT5" | "LPT6" | "LPT7" | "LPT8" | "LPT9")
+}
+
+/// the catalog file of a set (None: not a valid set id)
+fn catalog_path(ctx: &Ctx, set: &str) -> Option<String> {
+    valid_set_id(set).then(|| plat::fs::join(&ctx.path("tape"), &format!("{}.cat", set)))
 }
 
 fn present(ctx: &Ctx, barcode: &str) -> bool {
@@ -112,7 +120,9 @@ fn drop_sets_on(ctx: &Ctx, barcode: &str) -> usize {
     let mut n = 0;
     for s in all::<TapeSet>(&ctx.db, C_TAPESETS).into_iter().filter(|s| s.tapes.iter().any(|t| t == barcode)) {
         let _ = ctx.db.delete(C_TAPESETS, &s.id);
-        plat::delete(&catalog_path(ctx, &s.id));
+        if let Some(path) = catalog_path(ctx, &s.id) {
+            plat::delete(&path);
+        }
         n += 1;
     }
     n
@@ -247,6 +257,10 @@ pub fn tape_delete(ctx: &Ctx, c: &Call) -> Response {
 }
 
 pub fn start_erase(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(cr) = cart(ctx, &c.param("id")) else { return not_found("Band nicht gefunden") };
     if protected(&cr) {
         return err(409, code::IMMUTABLE, &format!("Das Band ist bis {} schreibgeschützt", crate::notify::when(cr.protected_until)));
@@ -255,7 +269,7 @@ pub fn start_erase(ctx: &Arc<Ctx>, c: &Call) -> Response {
         return err(409, code::CONFLICT, "Das Band ist nicht in der Bibliothek");
     }
     let label = cr.barcode.clone();
-    let op = Ops::start(ctx, "tape.erase", &format!("Band {} löschen", cr.barcode), &c.actor(), &cr.id.clone(), "", Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "tape.erase", &format!("Band {} löschen", cr.barcode), &c.actor(), &cr.id.clone(), "", Box::new(move |o| {
         let ctx = o.ctx().clone();
         let _d = DRIVE.lock();
         let mut t = bt::Tape::open(&tape_path(&ctx, &cr.barcode), true)?;
@@ -658,13 +672,14 @@ fn write_set(o: &OpCtl, ctx: &Ctx, p: &RestorePoint, pool: &MediaPool, job: &Job
 }
 
 fn save_catalog(ctx: &Ctx, set: &str, entries: &[bt::Entry]) {
+    let Some(path) = catalog_path(ctx, set) else { return };
     let _ = plat::fs::mkdir_private(&ctx.path("tape"));
     let v = Value::Array(entries.iter().map(|e| e.to_json()).collect());
-    let _ = plat::fs::write_file_private(&catalog_path(ctx, set), j::text(&v).as_bytes());
+    let _ = plat::fs::write_file_private(&path, j::text(&v).as_bytes());
 }
 
 fn load_catalog(ctx: &Ctx, set: &str) -> Option<Vec<bt::Entry>> {
-    let b = plat::read_file(&catalog_path(ctx, set))?;
+    let b = plat::read_file(&catalog_path(ctx, set)?)?;
     let v = j::parse(&b)?;
     Some(v.as_array()?.iter().filter_map(bt::Entry::from_json).collect())
 }
@@ -675,6 +690,10 @@ fn job_or(ctx: &Ctx, id: &str, name: &str) -> Job {
 
 /// POST /api/points/{id}/tape
 pub fn point_write(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(p): Option<RestorePoint> = rec(ctx.get(C_POINTS, &c.param("id"))) else { return not_found("Restore-Point nicht gefunden") };
     let Some(r) = TapeWriteRequest::from_json(&c.body) else { return util::bad("Ungültige Anfrage") };
     let Some(pool) = pool_of(ctx, &r.pool_id) else { return field(code::BAD_REQUEST, "Bitte einen Medienpool wählen", "pool_id") };
@@ -682,7 +701,7 @@ pub fn point_write(ctx: &Arc<Ctx>, c: &Call) -> Response {
     let mut session = engine::session_for(ctx, SessionKind::Tape, &job, &p.id);
     let sid = session.id.clone();
     let pid = p.id.clone();
-    let op = Ops::start(ctx, "tape.write", &format!("{}: auf Band ({})", p.job_name, pool.name), &c.actor(), &pid, &sid, Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "tape.write", &format!("{}: auf Band ({})", p.job_name, pool.name), &c.actor(), &pid, &sid, Box::new(move |o| {
         let ctx = o.ctx().clone();
         engine::session_log(&ctx, &session, LogLevel::Info, &format!("Auf Band schreiben: Pool {}", pool.name));
         let res = write_set(o, &ctx, &p, &pool, &job, &mut session);
@@ -695,12 +714,13 @@ pub fn point_write(ctx: &Arc<Ctx>, c: &Call) -> Response {
 
 /// a tape job: the newest point of the source job that the pool lacks
 pub fn start_job(ctx: &Arc<Ctx>, job: &Job, actor: &str) -> Result<String, String> {
+    let admission = ctx.ops.reserve()?;
     let pool = pool_of(ctx, &job.pool_id).ok_or("Der Medienpool des Bandjobs fehlt")?;
     let mut session = engine::session_for(ctx, SessionKind::Tape, job, "");
     engine::set_status(ctx, &job.id, SessionStatus::Running, None);
     let job = job.clone();
     let sid = session.id.clone();
-    let op = Ops::start(ctx, "job.run", &format!("{}: auf Band", job.name), actor, &job.id.clone(), &sid, Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "job.run", &format!("{}: auf Band", job.name), actor, &job.id.clone(), &sid, Box::new(move |o| {
         let ctx = o.ctx().clone();
         let have: BTreeSet<String> = all::<TapeSet>(&ctx.db, C_TAPESETS).into_iter().filter(|s| s.pool_id == pool.id && s.status == "ok").map(|s| s.point_id).collect();
         let newest = all::<RestorePoint>(&ctx.db, C_POINTS).into_iter().filter(|p| p.job_id == job.source_job).max_by_key(|p| p.order());
@@ -890,11 +910,15 @@ fn open_key(ctx: &Ctx, set: &TapeSet) -> Result<Option<SetKey>, String> {
 }
 
 pub fn start_set_verify(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(set) = set_of(ctx, &c.param("id")) else { return not_found("Bandsatz nicht gefunden") };
     let job = job_or(ctx, &set.job_id, &set.job_name);
     let mut session = engine::session_for(ctx, SessionKind::Verify, &job, &set.point_id);
     let sid = session.id.clone();
-    let op = Ops::start(ctx, "tape.verify", &format!("{}: Bandsatz prüfen", set.job_name), &c.actor(), &set.id.clone(), &sid, Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "tape.verify", &format!("{}: Bandsatz prüfen", set.job_name), &c.actor(), &set.id.clone(), &sid, Box::new(move |o| {
         let ctx = o.ctx().clone();
         let res = verify_set(o, &ctx, &set, &mut session);
         engine::finish_session(&ctx, &mut session, &res, o.cancelled());
@@ -970,6 +994,10 @@ fn verify_set(o: &OpCtl, ctx: &Ctx, set: &TapeSet, s: &mut Session) -> Result<St
 }
 
 pub fn start_set_restore(ctx: &Arc<Ctx>, c: &Call) -> Response {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
     let Some(set) = set_of(ctx, &c.param("id")) else { return not_found("Bandsatz nicht gefunden") };
     let Some(req) = RestoreRequest::from_json(&c.body) else { return util::bad("Ungültige Anfrage") };
     let role = c.user.as_ref().map_or(Role::Viewer, |u| u.role);
@@ -1005,7 +1033,7 @@ pub fn start_set_restore(ctx: &Arc<Ctx>, c: &Call) -> Response {
     let original = req.original;
     let root = if original { None } else { bc_fs::root_of(&roots, &target).map(String::from) };
     let what = (set.job_name.clone(), if items.is_empty() { String::from("alle Einträge") } else { format!("{} Einträge", items.len()) });
-    let op = Ops::start(ctx, "tape.restore", &format!("{}: vom Band wiederherstellen", set.job_name), &c.actor(), &set.id.clone(), &sid, Box::new(move |o| {
+    let op = Ops::start(ctx, admission, "tape.restore", &format!("{}: vom Band wiederherstellen", set.job_name), &c.actor(), &set.id.clone(), &sid, Box::new(move |o| {
         let ctx = o.ctx().clone();
         engine::session_log(&ctx, &session, LogLevel::Info, &format!("Vom Band ({}) nach {} ({})", set.tapes.join(", "), if original { "Originalort" } else { target.as_str() }, host.name));
         let sink = if host.kind == HostKind::Agent { Sink::Agent(&host) } else { Sink::Local { root: root.clone() } };
@@ -1262,7 +1290,11 @@ fn sink_link(ctx: &Ctx, sink: &Sink, dest: &str, e: &bt::Entry, conflict: &str) 
 // ------------------------------------------------------------------ rescan
 
 pub fn start_rescan(ctx: &Arc<Ctx>, c: &Call) -> Response {
-    let op = Ops::start(ctx, "tape.rescan", "Bandbibliothek einlesen", &c.actor(), "", "", Box::new(move |o| {
+    let admission = match ctx.ops.reserve() {
+        Ok(a) => a,
+        Err(e) => return crate::util::err(429, bc_proto::api::code::BUSY, &e),
+    };
+    let op = Ops::start(ctx, admission, "tape.rescan", "Bandbibliothek einlesen", &c.actor(), "", "", Box::new(move |o| {
         let ctx = o.ctx().clone();
         let _d = DRIVE.lock();
         rescan(o, &ctx)
@@ -1316,7 +1348,12 @@ fn rescan(o: &OpCtl, ctx: &Ctx) -> Result<String, String> {
             pos = b.next;
             match b.kind {
                 bt::K_SET_BEGIN => {
+                    cur = None;
                     let Some(h) = b.json::<SetBegin>() else { continue };
+                    if !valid_set_id(&h.set_id) {
+                        bad += 1;
+                        continue;
+                    }
                     on.insert(h.set_id.clone());
                     pool_id = h.pool_id.clone();
                     last_write = last_write.max(h.created);

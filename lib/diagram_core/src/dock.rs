@@ -35,10 +35,10 @@ use crate::structure;
 pub struct Snap {
     /// the move (page units)
     pub d: [f64; 2],
-    /// the shape whose outward point docks, and the IX of that point's row
+    /// the shape whose outward point docks, and the number of that point (glue::ConnPoint::row)
     pub shape: ShapeRef,
     pub point: u32,
-    /// the shape it docks on, and the IX of the inward point's row
+    /// the shape it docks on, and the number of the inward point
     pub target: ShapeRef,
     pub target_point: u32,
 }

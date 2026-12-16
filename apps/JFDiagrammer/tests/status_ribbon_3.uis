@@ -1,6 +1,6 @@
 #!args --no-system-fonts
 # JFDiagrammer, JD15 (status of FEATURES 3.1 and 3.10, the context registers): Textwerkzeuge ›
-# Text while a text is edited (Feld and Link on, Symbol and QuickInfo still off), the commands of
+# Text while a text is edited (Feld, Link and since JD20 QuickInfo on, Symbol still off), the commands of
 # Container-Tools › Format that no other script runs (Ränder, Automatische Größe, the style and
 # heading menus, Container sperren, Inhalt auswählen), the check boxes of the cross-functional
 # flowchart's register, and a double click on a template's preview creating the drawing
@@ -15,7 +15,8 @@ click tab:"Text"
 expect button:"Feld" enabled
 expect button:"Link" enabled
 expect button:"Symbol" disabled
-expect button:"QuickInfo" disabled
+# (JD20 a11y) QuickInfo am Shape works (HL-03)
+expect button:"QuickInfo" enabled
 type "A"
 click 1000,700
 expect tab:"Text" missing

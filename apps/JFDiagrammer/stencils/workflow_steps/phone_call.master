@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_workflow.py (JD27) -- nicht von Hand ändern.
+# Telefonanruf (SH-025, JD27): eigene Grafik im Stil des Symbolsatzes (phone_call.svg)
+master: Phone call
+name.de: Telefonanruf
+name.en: Phone call
+name.es: Llamada telefónica
+name.it: Telefonata
+name.fr: Appel téléphonique
+prompt.de: Jemand ruft an oder wird angerufen.
+prompt.en: Someone calls or is called.
+prompt.es: Alguien llama o recibe una llamada.
+prompt.it: Qualcuno chiama o viene chiamato.
+prompt.fr: Quelqu'un appelle ou est appelé.
+keywords.de: Telefon, Anruf, anrufen, Telefonat
+keywords.en: phone, call, telephone, ring
+keywords.es: teléfono, llamada, llamar
+keywords.it: telefono, chiamata, telefonare
+keywords.fr: téléphone, appel, appeler
+text.de: Telefonanruf
+text.en: Phone call
+text.es: Llamada telefónica
+text.it: Telefonata
+text.fr: Appel téléphonique
+line_style: Connector
+svg: phone_call.svg
+include: ../workflow_common/icon.inc
