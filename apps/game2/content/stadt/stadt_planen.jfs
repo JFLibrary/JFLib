@@ -768,7 +768,7 @@ fn baeume(b) {
 
 /// Der Auftrag für den Bereich b {x0, z0, x1, z1}: o {boden (die Zellen, die ihn berühren; boden_rand: auch die bis so viele Meter
 /// daneben), haeuser, hoefe, stilprobe, bahn, moebel, baeume, sonderbauten, bruecken, weiler: true/false; draht_gehalten: der Fahrdraht
-/// nur zwischen den Masten des Bereichs (vor Welle 5, S26); wege, nah: nur diese Häuser;
+/// nur zwischen den Masten des Bereichs (vor Welle 5, S26); belag: das Pflaster über den Platten (Welle 5); wege, nah: nur diese Häuser;
 /// rand: auch die Häuser und Sonderbauten mit ihrer Front bis so viele Meter um b (die Umgebung der Häuser in b für die
 /// Prüfung der Wände, modeltool --waende: was ihre Wände verdeckt; sie zählen nicht als Häuser des Bereichs)}.  Nur Daten
 /// (model.write_data nimmt sie): stadt_auftrag.ausfuehren baut sie in dieser Reihenfolge
@@ -787,7 +787,8 @@ fn auftrag(b, o = {}) {
       let c = zl[k]
       if sp.zelle_im(bb, c.zelle) {
         // ((vor Welle 5, S31) die Punkte auf den Grenzen der Zellen wie in der Nachbarzelle: die Kollision dort flach)
-        let e = boden.geplant(c, plan.bridges)
+        // ((Welle 5) o.belag false: nur die Platten, auf denen man geht: was die Nachbarzellen von ihnen brauchen)
+        let e = boden.geplant(c, plan.bridges, (o.belag ?? true) ? _wege() : [])
         e.weiler = im_weiler((c.zelle[0] + 0.5) * sp.ZELLE, (c.zelle[1] + 0.5) * sp.ZELLE)
         a.boden.push(e)
       }
@@ -845,6 +846,13 @@ fn auftrag(b, o = {}) {
     }
   }
   return a
+}
+
+let _alle_wege = nil
+/// (Welle 5) die Wege des Plans für das Pflaster (boden.wege), einmal für den Lauf
+fn _wege() {
+  if _alle_wege == nil { _alle_wege = boden.wege(plan) }
+  return _alle_wege
 }
 
 let _boden_zellen = nil

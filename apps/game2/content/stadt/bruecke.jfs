@@ -84,13 +84,15 @@ fn stein(x0, x1, w, xw0, xw1, fb) {
   // die Oberfläche: die Fahrbahn aus Pflaster in der Mitte, die Gehwege aus Platten auf ihrer Höhe, Bordsteine dazwischen
   let innen = w / 2 - 0.45
   if fb > 0 {
-    t.push(ht.teil(ht.kiste(x0, deck - 0.2, -fb / 2, x1, deck, fb / 2).uv(1), "pflaster", "bruecke fahrbahn"))
+    // (Welle 5) das Pflaster wie auf der Straße (boden.jfs): die Reihen quer zur Brücke, die Platten und Bordsteine längs
+    let achse = fn(z) { return [[x0, z], [x1, z]] }
+    t.push(ht.teil(ht.kiste(x0, deck - 0.2, -fb / 2, x1, deck, fb / 2).uv_path(achse(0.0), {tile: 3.2, rows: true}), "strassenpflaster", "bruecke fahrbahn"))
     for sg in [-1, 1] {
       let za = sg > 0 ? fb / 2 : -innen
       let zb = sg > 0 ? innen : -fb / 2
-      t.push(ht.teil(ht.kiste(x0, deck - 0.2, za, x1, 0.0, zb).uv(1), "gehweg", "bruecke gehweg"))
+      t.push(ht.teil(ht.kiste(x0, deck - 0.2, za, x1, 0.0, zb).uv_path(achse(za), {tile: 4.0}), "gehwegplatten", "bruecke gehweg"))
       let zk = sg > 0 ? fb / 2 : -fb / 2
-      t.push(ht.teil(ht.kiste(x0, deck - 0.12, zk - (sg > 0 ? 0.0 : 0.2), x1, 0.0, zk + (sg > 0 ? 0.2 : 0.0)).uv(1), "granit", "bruecke bordstein"))
+      t.push(ht.teil(ht.kiste(x0, deck - 0.12, zk - (sg > 0 ? 0.0 : 0.2), x1, 0.0, zk + (sg > 0 ? 0.2 : 0.0)).uv_path(achse(zk), {tile: 4.0}), "bordstein", "bruecke bordstein"))
     }
   } else {
     t.push(ht.teil(ht.kiste(x0, -0.2, -innen, x1, 0.0, innen).uv(1), "gehweg", "bruecke gehweg"))
