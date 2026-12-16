@@ -16,6 +16,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `Simulation::set_world_motion(on)` (off by default): each step reports the bodies' motion to the World as `World::set_moving` does, so a character controller is pushed by cars and falling crates and carried by a cart or a kinematic tram
 - (game 2 wave 3a) `active_edge_flags` and `TriMesh::with_edge_flags`: a mesh cut into pieces keeps the active edges of the whole surface, so a character meets a cell border like an edge inside one mesh
 - (game 2 after wave 4) `TriMesh::with_tree` and `TriMesh::tree_order`: a mesh from the tree a build made, checked in linear time instead of built (the same mesh bit for bit); `TriMesh` derives `PartialEq`
+- (game 2 wave 5) `Simulation::set_moved(id, from, to)`: a kinematic body set to a place together with the motion of its last tick (a loaded save: what stands on it is carried on as before)
 
 ## [0.2.2] - 2026-12-02
 
