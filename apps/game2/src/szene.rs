@@ -104,9 +104,10 @@ fn nah_faktor() -> f64 {
 pub const MESH_BUDGET: u64 = 1_500_000;
 
 /// (S35) room in the renderer's mesh pools before anything is there: what the near pieces around a player take at most, and the
-/// stand-ins (vertices, indices); the pools grow when it is not enough
-pub const ECKEN: u32 = 9_000_000;
-pub const INDIZES: u32 = 18_000_000;
+/// stand-ins (vertices, indices): walking and driving through the old town held 14 million vertices at most (game2 --bench, 500 MB
+/// with their indices); the pools double when it is not enough
+pub const ECKEN: u32 = 16_500_000;
+pub const INDIZES: u32 = 24_000_000;
 
 /// (before wave 5, S31) a cell that failed to load (its file not readable at the moment: plat::read_file gives None when the
 /// memory for it is not there) is read again this many updates (frames) later, about a second

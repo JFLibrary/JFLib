@@ -134,14 +134,14 @@ fn bake(dir: &str, args: &[String]) -> Result<(), String> {
     let liste = read(arg(args, "--texturliste").ok_or("--texturliste DATEI fehlt")?)?;
     let texturen = texturliste(&String::from_utf8(liste).map_err(|_| "--texturliste: kein UTF-8")?)?;
     let beweglich = |p: &[[f32; 3]]| o.merge.is_some_and(|m| m.kept(&p.iter().map(|q| q.map(|x| x as f64)).collect::<Vec<_>>()));
-    // ((foundation round, S35) near pieces: nothing in them that nobody sees, and two materials' surfaces in one plane a step apart, as
-    // the levels of detail needed it)
+    // ((foundation round, S35) near pieces: two materials' surfaces in one plane a step apart, as the levels of detail needed it, and
+    // nothing in them that nobody sees)
+    let ebenen = o.piece.map(|_| crate::umgebung::trennen_geo(&mut g, &beweglich));
     let gesehen = o.piece.map(|_| {
         let t = plat::time_us();
         let durch: Vec<bool> = g.materials.iter().map(|m| m.alpha < 1.0 || texturen.iter().any(|t| t.1.spec == m.texture && t.1.cutout)).collect();
         (crate::verborgen::weglassen(&mut g, &durch, &beweglich), plat::time_us() - t)
     });
-    let ebenen = o.piece.map(|_| crate::umgebung::trennen_geo(&mut g, &beweglich));
     let context: Vec<(Vec<[f32; 3]>, Vec<u32>)> = match arg(args, "--geo-umgebung") {
         Some(f) => geo(f)?.parts.into_iter().map(|p| (p.positions, p.indices)).collect(),
         None => Vec::new(),

@@ -1182,8 +1182,9 @@ impl Renderer {
             return Err(GpuError::Unsupported("add_mesh: no place left for a mesh (2^24)"));
         };
         // (S35) a new mesh is in every view, whatever the last one in its slot was
-        if let Some(v) = self.views.get_mut(slot) {
+        if let Some(v) = self.views.get_mut(slot).filter(|v| **v != 0) {
             *v = 0;
+            self.views_gen += 1;
         }
         // (G7f) the vertex and index pools are bound (scenes make their groups again when one grew)
         if caps != (self.vertices.cap, self.indices16.cap, self.indices32.cap) {

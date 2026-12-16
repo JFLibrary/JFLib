@@ -66,16 +66,16 @@ pub fn unterschied(a: &[u8], b: &[u8]) -> (usize, usize, f64, Vec<u8>) {
         n8 += (d > 8) as usize;
         n24 += (d > 24) as usize;
         let g = ((p[0] as u32 + p[1] as u32 + p[2] as u32) / 6) as u8;
-        bild.extend_from_slice(&if d > 24 { [255, 0, 0, 255] } else if d > 8 { [200, 160, 0, 255] } else { [g, g, g, 255] });
+        bild.extend_from_slice(&if d > 24 { [0, 0, 255, 255] } else if d > 8 { [0, 160, 200, 255] } else { [g, g, g, 255] });
     }
     (n8, n24, summe as f64 / (a.len() as f64 * 0.75), bild)
 }
 
 fn lesen(pfad: &str) -> Option<(Vec<u8>, usize, usize)> {
     let s = img_png::decode_pargb(&plat::read_file(pfad)?)?;
-    // (rows of b g r a)
+    // (rows of b g r a, as Off::frame's)
     let (w, h, zeile) = (s.w as usize, s.h as usize, s.stride as usize);
-    Some(((0..h).flat_map(|y| s.px[y * zeile..y * zeile + 4 * w].chunks_exact(4)).flat_map(|p| [p[2], p[1], p[0], 255]).collect(), w, h))
+    Some(((0..h).flat_map(|y| s.px[y * zeile..y * zeile + 4 * w].chunks_exact(4)).flat_map(|p| [p[0], p[1], p[2], 255]).collect(), w, h))
 }
 
 fn laufen(dir: &str) -> Result<(), String> {

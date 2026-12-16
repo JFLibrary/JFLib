@@ -450,7 +450,8 @@ fn laden_um(sz: &mut Szene, dev: &gpu::Device, off: &mut Off, p: Vec3) -> Result
     while plat::time_us() - t0 < 180_000_000 && fertig < 30 {
         sz.streamen(p);
         off.frame(dev, sz, false).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
-        if sz.geladen(p) {
+        // (a run in frames calls itself loaded with the collision alone: here everything in reach is to be in the picture)
+        if sz.bereit() && sz.alles_da(p) {
             fertig += 1;
         }
     }
