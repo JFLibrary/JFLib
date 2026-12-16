@@ -2684,3 +2684,111 @@ zusammen im Fenster: `tests/werkbank.uis`. Ein Takt kostet mit der Werkbank 21 b
 - Auf der Theke und im Regal sieht man nur das Gerät, keinen Kunden: Personen dafür kommen mit den Leuten und der Geschichte (Teil 2).
 - Im Nachbau ohne gebackene Welt ist die Werkbank nicht zu sehen; reparieren lässt sich trotzdem.
 - Die Minuten- und Stundenzeiger der Geräte stehen; nur der kleine Sekundenzeiger der Taschenuhr läuft.
+
+## Grundlagenrunde: die Welt (Stand 16.12.2026)
+
+Zweig `claude/g2grund-welt` (Basis 43cf930e8), zu S35: wie die Stadt gespeichert, geladen und gezeichnet wird, von Grund auf neu. Der
+Entwurf mit den Zahlen vorher steht in [GAMECORE.md, „Nah und fern"](GAMECORE.md#nah-und-fern-spiel-2-grundlagenrunde-s35), das Backen in
+[modeltools README, „Near and far"](../apps/modeltool/README.md#near-and-far-game-2-foundation-round-s35). Bilder und Messungen in
+`C:\Users\jakob\Documents\JFLib-wip-archiv\g2grund-welt\`.
+
+**Was jetzt anders ist**
+
+- **Nah**: volles Detail nur bis 80 m um den Spieler, in Stücken von 32 m (vorher 260 m in Zellen von 128 m). Was niemand sehen kann
+  (die Rückseite eines Balkens an der Wand, die Unterseite der Ziegel, das Innere einer Krone), ist nicht mehr darin: 32,7 statt 48,5
+  Millionen Dreiecke in der ganzen Stadt.
+- **Fern**: jeder der 72 Blöcke hat einen Stellvertreter, die Form seiner Häuser mit einer gebackenen Farbtextur. Alle sind immer da;
+  vom Dach aus sieht man jetzt bis zu den Feldern hinter der Stadt.
+- **Der Tausch** von nah und fern geschieht in einem Bild, außerhalb der Sicht oder näher als 60 m. Detailstufen, Überblenden und
+  Punktmuster gibt es in diesem Spiel nicht mehr.
+- **Die Kollision der ganzen Stadt** ist immer im Speicher (1,2 Millionen Dreiecke, vorher jedes Dreieck des Bildes), so einfach, wie
+  ein Fuß und ein Rad sie brauchen. Ein Loch im Boden kann nicht mehr entstehen, weil nichts davon nachgeladen wird. Die Flügel der
+  Ladentür lässt schon das Backen weg.
+- **Schatten** in drei statt vier Kaskaden: Die erste reicht 8 m weit (vorher 4 und 9), die anderen beiden sind wie vorher.
+- **Die Modelle** (Werkstatt, Figur, Wagen, Geräte) bringen ihre Texturen fertig für die Grafikkarte mit. Bisher las das Spiel ihre Bilder
+  bei jedem Start, rechnete sie um und behielt eine halbe Gigabyte davon im Speicher.
+- **Bilder je Sekunde**: so viele, wie die Anzeige braucht, höchstens 80 (bei 144 Hz 72, jedes zweimal gezeigt). Bisher zeichnete das
+  Fenster ohne Grenze, mit allem, was die Grafikkarte hergab. `game2 --rate N` wählt eine andere Zahl, 0 keine Grenze; für das
+  Pausenmenü gibt es `Bildtakt::setzen`.
+
+**Zahlen** (RTX 2070 SUPER, 1920 × 1080, die ganze Stadt; vorher und nachher auf derselben Maschine, auf der die ganze Zeit andere
+Sitzungen bauten)
+
+| | vorher | jetzt | Ziel |
+| --- | --- | --- | --- |
+| Arbeitsspeicher des Prozesses | 4,3 bis 4,5 GB | 0,65 GB am Markt, 0,8 GB beim Gehen, 1,1 GB beim Fahren | unter 1,5 GB |
+| private Bytes | 10,7 bis 10,9 GB | **2,3 GB am Markt, 2,6 beim Gehen, 2,9 beim Fahren** | unter 1,5 GB, **verfehlt** |
+| Grafikkarte | mindestens 5,7 GB (Texturen und Netze) | 1,8 GB im Ganzen (945 MB Texturen, bis 513 MB Netze in 624 MB Platz) | unter 3 GB |
+| GPU je Bild, Gehen: Median / 95. Perzentil | 8,1 / 9,5 ms | 4,9 / 5,1, 4,9 / 5,1 und 4,9 / 5,2 ms (drei Läufe) | 5 / 7 ms |
+| GPU je Bild, Fahren | 6,5 / 8,4 ms | 3,7 / 5,0 und 4,5 / 5,1 ms (zwei Läufe) | |
+| GPU je Bild, Stehen am Markt | nicht gemessen | 3,9 / 4,7 ms (ein Lauf) | |
+| langsamstes Bild, in dem nahe Stücke kommen oder gehen (CPU und GPU), Gehen | 16 ms | 9,3, **19,6** und 7,4 ms; über 12 ms 0, 1 und 0 von je 30 | keines über 12 ms, **in einem von drei Läufen verfehlt** |
+| dasselbe beim Fahren | 50 ms | 8,6 und **12,1 ms**; über 12 ms 0 und 1 von je 317 | keines über 12 ms, **in einem von zwei Läufen verfehlt** |
+| vom Start des Programms bis alles um den Spieler da ist | allein die Zellen um den Anfang 6,5 bis 17 s | 1,9 bis 2,5 s (5,4 s CPU), unter voller Last 12 s | unter 10 s |
+
+Dateien: `vorher_stadt.txt`; `nachher_gehen_1.txt` bis `_3`, `nachher_fahren_1.txt`, `_2`, `nachher_stehen_1.txt`. Bei den Läufen nachher rechnete auf der
+Grafikkarte sonst fast nichts, auf den Kernen bauten zeitweise andere mit; beim Lauf vorher war auch die Grafikkarte nicht allein, ein
+Teil des Unterschieds kann daher kommen. Mit anderen Programmen auf der Grafikkarte waren es eine Stunde früher beim Gehen 5,1 / 6,9 ms. Fünf frühere Läufe mit mehr Last daneben (`frueher`, fast dieselbe Welt)
+hatten schlechtere Ausreißer: Bilder mit Stücken beim Gehen bis 15,6, beim Fahren bis 34,8 ms, dort rund 30 von 317 über 12 ms.
+Der Median liegt nur 2 bis 3 % unter dem Ziel: Was die Leute und der Verkehr dazu bringen, passt nicht mehr hinein. Auch Bilder, in
+denen kein Stück kommt oder geht, dauerten bis 54 ms (beim Gehen 2 bis 80 von 5 370 über 12 ms). Die Ausreißer kommen also wenigstens zum
+Teil von der belegten Maschine; getrennt gemessen ist das nicht. Der Start ist ohne Fenster und mit den Dateien im Cache von Windows
+gemessen.
+
+**Sieht man den Tausch?** Im gewöhnlichen Lauf (dreimal gefahren, einmal gegangen) stand kein Stellvertreter näher als 60 m, so wie es sein soll.
+`--bench-teil horizont` vergleicht das Bild vor und nach jedem Tausch, sonst nichts geändert. Beim Gehen 30 Tausche im Blick: im
+schlechtesten Bild 0,09 % der Pixel um mehr als 8 von 255 anders, kein Fleck von 12 × 12 Pixeln. Beim Fahren 386 bis 390: im Median 0,000 %, am 95.
+Perzentil 0,4 %; in 30 von rund 307 Bildern ein Fleck, der größte 36 solcher Quadrate. Fast immer sind es Fassaden, die man ganz schräg
+sieht (Bilder in `horizont`): Dort kann man den Tausch beim Fahren bemerken. In einem der drei Läufe dieser Messung wechselte auch ein
+Stück Straße dicht vor dem Wagen (6,7 % der Pixel); sie nimmt Stücke nur in jedem vierten Bild an, im gewöhnlichen Lauf kam das nicht vor.
+
+**Backen**: alle 72 Blöcke nah und fern in 21 Minuten (7 076 s Rechenzeit), während andere Sitzungen ebenfalls backten; Skripte, Texturen,
+Kollision und Modelle kamen dabei aus dem Vorrat und kosten zusammen noch einmal rund 1 500 bis 2 000 s Rechenzeit. Aus dem Nichts wären
+das auf zwölf freien Kernen 12 bis 15 Minuten: eine Schätzung, gemessen ist es nicht. Auf der Platte 1,0 GB (nah 746 MB, fern 278,
+Kollision 11). Eine geänderte Zelle backt wie bisher allein.
+
+**Ein geändertes Haus bei laufendem Spiel** (Hutmacher Engel in der ganzen Stadt, ein Stockwerk weniger): vom Anfang des Backens bis das Spiel
+es bemerkt 87 s (366 s Rechenzeit, andere bauten mit; unter voller Last waren es 154 s; Ziel „etwa eine Minute"), getauscht in 0,8 s, das langsamste
+Bild dabei 51 ms. Figur und Wagen blieben, wo sie waren (Bilder in `tausch`).
+
+**Neue Werkzeuge**: `game2 --speicher` (was das Spiel hält und was ein Bild kostet), `--ansichten DIR [--gegen DIR2]` (sechzehn Orte
+morgens und abends gegen einen früheren Lauf), `--bench --bench-teil horizont` (was der Tausch im Bild ändert), `--nah R`, `--rate N`;
+`welt.py --zuegig` (das Backen mit gewöhnlicher Priorität, wenn andere alle Kerne beschäftigen).
+
+**Prüfungen**: `build_rs.py check` in Ordnung; `cargo check` der Bibliothek für Windows, Linux, wasm32 und Android, mit und ohne `std`. Windows: game2 9 von
+9 Skripten, gametest 4 von 4, render3dtest 59 von 59, modeltool 28 von 29 und das letzte (`ferne`) nach einer Korrektur an der Prüfung einzeln.
+Linux: gametest 4 von 4, game2 9 von 9 auf einem etwas früheren Stand, auf dem letzten `--check` (4 154 Prüfungen) und die beiden Skripte zum
+Laden; von modeltool nur `ferne` und `vorrat`, von render3dtest nur `horizon`, `gltf`, `cells`, `cellswap`, `lists`, `casters`.
+`game2 --test boden` läuft jetzt im Viertel und in der ganzen Stadt: 294 912 Strahlen über alle 72 Blöcke, keiner ohne Boden; 1 934-mal die
+Figur hingestellt, keinmal gefallen. Sechzehn Orte morgens und abends, vorher und nachher (`vorher`, `nachher`, je Ort ein Bild mit den
+Unterschieden): am Boden 0,1 bis 2,0 % der Pixel um mehr als 8 anders, vom Dach aus 13 %, weil man dort jetzt die Landschaft bis
+zum Rand sieht. Jeder Ort ist zu wenigstens einer Tageszeit nebeneinander angesehen, sechs davon auf einem
+früheren Stand. An manchen Hausecken zeigt jetzt der Eckpfosten zum Giebel hin, wo vorher der Putz zu sehen war (beide liegen in
+einer Ebene, das Backen legt jetzt das Holz 2 mm davor). Dabei fielen zwei Fehler auf, die behoben sind: Schlitze unter den Hauben
+der Schornsteine und ein Zaunpfosten ohne Vorderseite (das Weglassen des Unsichtbaren sah schmale Ränder nicht; jetzt prüft es sie,
+`modeltool --test ferne`, `raender`), und Schatten unter den Dächern, die fehlten, solange die Stellvertreter in die letzte Kaskade
+warfen. Offen blieben die Fensterläden, siehe unten. Die Helligkeit des Himmels schwankt zwischen zwei Läufen desselben Programms um bis
+zu 4 von 255 (die automatische Belichtung).
+
+**Prüfsummen**: `game2 --sums`: `nachbau=f20f4499a36535d3 values=2674` und `werkbank=7ebf31e3e8d20e67 values=6414` wie vorher; `welt=` im Viertel `fb3958b2782cb856
+values=2673` (vorher `2e6d556bba808174 values=2674`), in der Stadt `be83b192e0b943ff values=2673` (vorher `67b1399e351573f7`): die Kollision ist eine
+andere. Die Zellen: Stadt `27eb3b12383d657f` (vorher `adce05264c86c7d2`), Viertel `c0f2039de6c1e5eb` (vorher `f912421de96106f3`). Alle Zeilen
+von `game2 --sums` sind auf Windows und Linux gleich. Unverändert, ebenfalls auf beiden: physicstest (alle fünf), game1, animtest, gametest
+(`8edfe993e4ffcb65`; storysum, cellsum und cells2sum nur unter Windows nachgerechnet) und die vier Zeilen von `modeltool --checksum`.
+
+**Offen**
+
+- Private Bytes: Windows zählt dort mit, was der Treiber für die Grafikkarte hält (1,8 der 2,3 bis 2,9 GB). Weniger ginge mit der größten
+  Stufe der nahen Texturen nur für die nächsten Stücke (rund 270 MB), Ecken mit 16 statt 32 Byte (rund 220 MB) und den fernen Texturen
+  in BC1 (rund 100 MB). Das ergäbe 1,7 bis 2,2 GB, also auch noch nicht das Ziel. Außerdem wächst der eigene Teil beim Fahren von 0,5 auf
+  1,0 GB; woran das liegt, ist nicht untersucht.
+- **Fensterläden an Steinhäusern** sind am Stellvertreter zu schmal: Die innere Hälfte zeigt das Gewände statt des Ladens (Bilder in `fassade`).
+  Auf 60 bis 90 m sieht man das, wenn man hinschaut; am Übergang trägt manchmal ein Haus links schmale und rechts breite Läden. Vermutlich
+  steht das Gewände als eigener Körper in der Hülle; nachgewiesen ist es nicht. Zu beheben in `huelle.rs`, danach 24 Minuten
+  Rechenzeit für die Ferne.
+- **Schräge Fassaden** sind in der Ferne weicher als früher. Anisotrope Filterung (8fach, ausprobiert, nicht eingebaut) macht Fenster und Schilder
+  klarer und kostet beim Gehen rund 0,1 ms; die schmalen Läden behebt sie nicht.
+- Andere Modelle (`Welt::modell`) lesen ihre Bilder noch aus dem .glb. Mit `Welt::modell_ohne_bilder`, `Welt::bild` und
+  `render3d::gltf::upload_with` geht es wie bei der Werkstatt.
+- Das Marktviertel der Tests hat dieselben drei Welten, aber weiter ein gemeinsames Skript: Ändert sich dort ein Haus, backen alle
+  vier Blöcke.

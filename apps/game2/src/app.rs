@@ -166,7 +166,7 @@ enum Beginn {
     Stand(Vec<u8>),
 }
 
-/// (S35) the loading screen stays at least this long where there is something to load (microseconds)
+/// (S35) a new game's loading screen stays at least this long (microseconds)
 const LADEN_MINDESTENS: u64 = 400_000;
 
 /// the game's window
@@ -229,6 +229,8 @@ pub struct App2 {
     beginn: Option<Beginn>,
     lade_bilder: u32,
     lade_seit: u64,
+    /// (S35) it goes no earlier than this
+    lade_frei: u64,
     /// the frame in which a key Esc toggled the pause (the same Esc may come again as UIC_ESCAPE)
     esc: u32,
     /// the frames drawn a second (measured twice a second)
@@ -312,6 +314,7 @@ impl App2 {
             beginn: None,
             lade_bilder: 0,
             lade_seit: 0,
+            lade_frei: 0,
             esc: u32::MAX,
             rate: (0, 0, 0.0),
             schau: None,
@@ -404,6 +407,9 @@ impl App2 {
         }
         if let Some(was) = self.beginn.take() {
             self.lade_seit = now;
+            // ((S35) a new game not before the screen could be read: one that only flashes up looks like a fault; a saved game goes on
+            // at once where all of it is there)
+            self.lade_frei = if matches!(was, Beginn::Neu) { now + LADEN_MINDESTENS } else { now };
             match was {
                 Beginn::Neu => self.neues_spiel(),
                 Beginn::Stand(b) => {
@@ -428,9 +434,7 @@ impl App2 {
         let fertig = {
             let sz = self.szene.borrow();
             // (a picture that does not come, no GPU or a fault of its own: the ground is enough after a while)
-            // ((S35) at once where all of it is there already (a saved game read while playing), else not before the screen could be
-            // read: one that only flashes up looks like a fault)
-            (self.lade_bilder == 2 || now > self.lade_seit + LADEN_MINDESTENS) && sz.geladen(fokus) || sz.bereit() && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
+            now >= self.lade_frei && sz.geladen(fokus) || sz.bereit() && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
         };
         if fertig {
             self.szene.borrow_mut().schnell(false);
