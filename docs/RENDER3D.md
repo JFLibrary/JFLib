@@ -66,6 +66,11 @@ for i in &imported.instances { scene.add(*i)?; }
   ([Impostoren](#impostoren-game2-welle-4b)); `Renderer::reserve_textures(size, srgb, layers)` (Platz in den Arrays vorweg: ein
   Array wächst durch Kopieren aller Ebenen); `VS_IMPOSTOR_SPV`, `FS_IMPOSTOR_SPV`, `VS_IMPOSTOR_SHADOW_SPV`, `FS_IMPOSTOR_SHADOW_SPV`,
   `FS_LOOK_IMPOSTOR_SPV`, `FS_LOOK_SPLIT_IMPOSTOR_SPV`.
+- **(GAME2 Welle 5) Das ruhige Bild** ([Zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5),
+  [Texturen unter flachem Winkel](#texturen-unter-flachem-winkel-glanz-in-der-ferne-game2-welle-5)): `Antialias::Temporal`,
+  `Scene::set_temporal(&Temporal)`, `temporal()`, `set_temporal_cut()`, `temporal_stats() -> TemporalStats`, `set_subpixel`,
+  `set_texture_bias`, `set_normal_spread`; `Renderer::set_anisotropy(n)`, `anisotropy()`; `Quality::antialias`, `Quality::anisotropy`;
+  `TEMPORAL_WGSL`, `VS_MOTION_SPV`, `FS_MOTION_SPV`, `FS_RESOLVE_SPV`, `FS_SHARPEN_SPV`.
 - **Die Tabelle der Split-Sum-Näherung**: `DFG`, `DFG_N`, `dfg_table()` ([PBR](#pbr-g5c)).
 - **Umgebungslicht** ([Umgebung](#umgebungslicht-g5c)): `Renderer::set_environment(&EnvironmentData::{Sky(Sky), Faces { size, rgba }})`, `Sky { zenith, horizon, ground, sun, glow }` (`Sky::DEFAULT`, `radiance(richtung)`), `Scene::set_environment(Option<f32>)` (Some(k): die Umgebung mal k statt `Sun::ambient`), zum Testen `Renderer::environment() -> Option<&Environment { size, levels, sh }>`, `env_dir`, `env_face`, `to_half`, `from_half`, `SKY_SIZE`.
 - **Punkt- und Spotlichter** ([Lichter](#punkt--und-spotlichter-g5c)): `Scene::set_lights(&[Light])`, `Scene::lights()`, `Light { kind, pos, direction, color, intensity, range }`, `Light::point(pos, color, intensity, range)`, `LightKind::{Point, Spot { inner, outer }}`; aus glTF `Imported::lights` und `Imported::suns`.
@@ -329,6 +334,30 @@ Die Zeichenzeit ändert sich nicht. Was mit Verdeckung 1 bis 2 % mehr kostet, is
 - **Die Suchschritte sind ausgerollt** (eine Funktion `quality(i)` aus `select`, kein Feld mit Laufzeit-Index: die Intel-Falle).
 - **Geprüft** gegen FXAA 3.11 noch einmal auf der CPU über das Bild der GPU ohne FXAA: Abseits von Entscheidungen, die weniger als 2 · 10⁻⁴ neben ihrer Schwelle liegen (die GPU filtert 8-Bit-Texel in eigener Genauigkeit, das Vorzeichen eines Werts nahe 0 entscheidet dort zwischen zwei Spannen), weicht kein Pixel um mehr als 1 ab; geändert werden nur Pixel an Kanten; über einer glatten Wand ändert FXAA nichts.
 
+## Zeitliche Kantenglättung (GAME2 Welle 5)
+
+**`Scene::set_antialias(Antialias::Temporal)`** ([`temporal.rs`](../lib/render3d/temporal.rs), [`temporal.wgsl`](../lib/render3d/temporal.wgsl)): jedes Bild wird um einen Teil eines Pixels verschoben gezeichnet und mit den Bildern davor gemittelt; jedes davon wird dorthin geholt, wo seine Punkte jetzt liegen. Ein Pixel sieht so viele Stellen seines Quadrats: Kanten, Drähte, feine Texturen, Glanzlichter und das Muster von Schatten, Verdeckung und Überblendung kommen zur Ruhe. FXAA glättet dagegen nur, was im einen Bild steht; was von Bild zu Bild springt, springt weiter.
+
+Nach den Durchgängen der Szene, vor Belichtung, Bloom und Tonemapper, in linearem Licht (die Szene wird dafür immer in `Rgba16Float` gezeichnet, auch ohne Bloom und Belichtung):
+
+1. **Bewegung** (`vs_motion`, `fs_motion`): nur, was sich selbst bewegt hat (eine andere Lage, andere Gelenke), noch einmal in ein `Rg16Float`: wo der Punkt war minus wo er ist. Gehäutete Meshes lesen ihre Ecken des letzten Bilds (zu Beginn des Bilds kopiert, bevor das Skinning die neuen schreibt). Alles andere braucht keinen Aufruf: seine Bewegung ist die der Kamera und folgt aus der Tiefe.
+2. **Auflösen** (`fs_resolve`): die Farbe von jetzt aus 3 × 3 Pixeln, gewichtet nach dem Abstand ihrer verschobenen Stellen von der Pixelmitte; die Geschichte an der Stelle, wo die nächste Fläche der 3 × 3 war (Catmull-Rom, fünf Abgriffe), in den Bereich der Farben um das Pixel gezogen, wenn sie außerhalb liegt (Mittel und Streuung in YCoCg, höchstens Kleinstes und Größtes): was dort stand, ist weg, also kein Nachbild. In einem mit x / (1 + x) gestauchten Bereich, damit ein Glanzpunkt den Rest nicht überwiegt. Alpha zählt die Bilder, die ein Pixel gesehen hat: ein frisches nimmt das neue Bild ganz, dann halb, zu einem Drittel ... bis `still` (es steht) oder `moving` (es wandert um ein Pixel je Bild und mehr: jedes Abtasten macht weicher). Ein Draht, der schmaler ist als ein Pixel, fehlt in manchen Bildern; wo sich auf dem Bildschirm kaum etwas bewegt, wird die Geschichte deshalb erst hineingezogen, wenn sie mehrere Bilder hintereinander außerhalb lag: Drähte und Sprossen schimmern nicht, ein Schatten, der weiterzieht, ist nach einer Zehntelsekunde fort. Was ein naher Mast im Vorbeigehen freigibt, wird sofort hineingezogen (der Nachkommateil von Alpha merkt sich beides: wie oft, und ob an der Stelle etwas schnell vorbeizog). Negativ ist Alpha, wo sich etwas selbst bewegte: was es freigibt, beginnt neu.
+3. **Schärfen** (`fs_sharpen`): AMDs RCAS (FidelityFX FSR 1, MIT, nach den Formeln), bleibt im Bereich der Nachbarn; zurück ins Bild der Szene, das die Durchgänge danach lesen wie bisher.
+
+- **`Scene::set_temporal(&Temporal)`**: `phases` (Stellen je Pixel, eine Halton-Folge), `still`, `moving`, `clamp` (wie weit die Geschichte vom Mittel liegen darf, in Standardabweichungen), `sharpness`, `mip_bias` (feinere Mip-Stufen: viele Stellen mitteln sie), `filter` (wie eng eine Stelle zu ihrem Pixel gehört). `Temporal::new()` sind die Werte, die in game2 gemessen wurden.
+- **`Scene::set_temporal_cut()`**: das nächste Bild zeigt etwas anderes (Schnitt, Sprung der Kamera): es beginnt eine neue Geschichte. Von selbst beginnt eine neue bei einer anderen Größe, einer anderen Szene auf demselben Tiefenanhang und nach einem Bild, das nie übergeben wurde.
+- **Das Muster wandert mit**: die Drehungen von Schattenscheibe und Verdeckung und die Schwelle der Überblendung der Detailstufen wechseln von Bild zu Bild (Goldener Schnitt, umgekehrte Bits); gemittelt bleibt kein Raster stehen. Ohne zeitliche Glättung stehen sie still wie bisher.
+- **Belichtung**: gemittelt wird Licht, nicht Belichtetes; die Geschichte wird mit dem Verhältnis von `Scene::exposure` mitgenommen, die automatische Belichtung wirkt danach und sieht das ruhige Bild.
+- **Waffe vor der Kamera**: sie bewegt sich mit der Kamera; ihr Tiefenbereich sagt, welche Pixel sie sind.
+- **Beschränkungen**: Durchsichtiges schreibt keine Tiefe und bekommt die Bewegung dessen, was dahinter liegt; Spiegelungen und Schatten bewegter Dinge ebenso (das Ziehen in den Bereich der Nachbarn hält ihr Nachbild kurz). Das Ziel muss die Größe von `Renderer::set_size` haben (`Invalid`). Im Browser gebaut, dort bleibt die Vorgabe FXAA.
+- **Proben und Referenzen**: `Scene::set_subpixel(Some([x, y]))` verschiebt ein Bild ohne zeitliche Glättung um Teile eines Pixels; das Mittel vieler ist ein Bild mit vielen Proben je Pixel. `Scene::temporal_stats()`: was sich bewegt hat.
+
+## Texturen unter flachem Winkel, Glanz in der Ferne (GAME2 Welle 5)
+
+- **`Renderer::set_anisotropy(n)`** (1, 2, 4, 8, 16; höchstens `Limits::max_anisotropy`, 1 ohne `Features::anisotropy`): so viele Proben entlang der langen Seite des Abdrucks eines Pixels. Trilinear nimmt die Mip-Stufe nach der langen Seite: eine Straße in Augenhöhe verschwimmt nach wenigen Metern quer zum Blick; anisotrop bleibt sie scharf und flimmert nicht. (lavapipe nimmt den Sampler an und filtert wie vorher.) Die Vorgabe bleibt 1 (die Bilder von vorher); die Klassen geben 8, 4, 2, 1 (`Quality::anisotropy`).
+- **`Scene::set_normal_spread(true)`**: eine Normalenkarte verliert in ihren Mip-Stufen die Rauheit: zeigen die Normalen unter einem Texel in viele Richtungen, ist ihr Mittel kürzer als 1, und die glatte Fläche darunter wirft einen scharfen Glanzpunkt, der von Pixel zu Pixel springt. So geht die Streuung in die Rauheit ein (Toksvig, Kaplanyan): der Glanz wird so breit wie der aller Normalen zusammen.
+- **`Scene::set_texture_bias(stufen)`**: alle Mip-Stufen verschoben (−4 bis 12; mit 12 jede Textur ihre mittlere Farbe: zum Messen).
+
 ## Waffe vor der Kamera (G7f)
 
 **`Scene::set_viewmodel(Option<&Viewmodel>)`**, `Viewmodel { fov_y, near, far }` (`#[non_exhaustive]`, `Viewmodel::new`), **`Scene::add_viewmodel(Instance)`**: Instanzen im Raum der Kamera (x rechts, y oben, −z vorn, wie glTFs Kameras), mit eigenem Sichtfeld und Tiefenbereich gezeichnet, vor allem anderen, im Licht der Szene.
@@ -477,12 +506,14 @@ putz.detail = Some(detail);                                 // render3d::Detail:
 
 ### Qualität nach der GPU
 
-| Klasse | Umgebungsverdeckung | Weiche Schatten | Bloom |
-| --- | --- | --- | --- |
-| `High` | voll, 3 Ebenen zu 5 Schritten | 16 Abgriffe, Suche 12 | 6 Stufen |
-| `Medium` | halb, 2 Ebenen zu 3 Schritten | 12, Suche 8 | 5 Stufen |
-| `Low` | keine | 8, Suche 6, höchstens 12 Texel | keiner |
-| `Software` | keine | keine (3 × 3) | keiner |
+| Klasse | Umgebungsverdeckung | Weiche Schatten | Bloom | Kantenglättung (Welle 5) | Anisotropie (Welle 5) |
+| --- | --- | --- | --- | --- | --- |
+| `High` | voll, 3 Ebenen zu 5 Schritten | 16 Abgriffe, Suche 12 | 6 Stufen | zeitlich | 8 |
+| `Medium` | halb, 2 Ebenen zu 3 Schritten | 12, Suche 8 | 5 Stufen | zeitlich | 4 |
+| `Low` | keine | 8, Suche 6, höchstens 12 Texel | keiner | FXAA | 2 |
+| `Software` | keine | keine (3 × 3) | keiner | FXAA | 1 |
+
+Im Browser (WebGPU) bleibt es bei FXAA.
 
 ### Stufen und Browser
 
@@ -885,6 +916,9 @@ let inp = ui.gpu_view(ID, &self.ansicht, self.ver).clone();
 | `sky` (GAME2 Welle 2b) | eine weiße raue Kugel nur im Himmelslicht (mit Glühen) gegen die beiden Halbkugeln auf der CPU (Bestrahlung an der Normale, Strahldichte entlang der Spiegelung, die Split-Sum-Tabelle als Daten) | 19 776 Pixel innerhalb 0,25 % (Grenze 2 %); die Seite zur Sonne heller |
 | `look` (GAME2 Welle 2b) | alle Teile an, dann wieder aus: das alte Bild Byte für Byte; wieder an, dann eine durchsichtige, eine doppelseitige (mit `alpha_cutoff`) und eine gespiegelte Instanz nach den ersten Bildern (ihre Pipelines macht `prepare` erst dann); was die Setter verweigern; Verdeckung mit einem nicht lesbaren Tiefenanhang | an: 57 600 Pixel anders, aus: 0; die drei gezeichnet (9 949 Pixel anders); 9 von 9 verweigert; `Invalid` |
 | `validate_look` (GAME2 Welle 2b) | `look`, `soft`, `cascades`, `bloom`, `grading`, `exposure`, `detail`, `sky` unter der Validierungsschicht mit Synchronisationsprüfung | 0 Fehler, 0 Warnungen |
+| `temporal` (GAME2 Welle 5) | [Zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5) gegen das Mittel vieler um Teile eines Pixels verschobener Bilder: Stangen von einem Drittel Pixel und ein gemusterter Boden, stehend (näher am Mittel als FXAA, und es schimmert nicht) und im Gehen (das Flimmern neben dem von FXAA); eine Kiste, ein Draht und ein Glied mit Gelenken bewegen sich und lassen nichts zurück (die Kiste ohne ihre Bewegung: der Test merkt es); der Himmel, den ein naher Pfosten im Vorbeigehen freigibt; Schnitt, fremde Szene dazwischen, verlorenes Bild, andere Größe; Verweigerungen | 0,66 Stufen vom Mittel (FXAA 1,10, ohne 1,36); Flimmern im Gehen 0,08 (FXAA 0,16); der Draht behält 98 % und lässt 1 % zurück |
+| `filter` (GAME2 Welle 5) | [Texturen unter flachem Winkel](#texturen-unter-flachem-winkel-glanz-in-der-ferne-game2-welle-5): der Kontrast von Streifen in der Ferne gegen 64 Proben je Pixel, der Glanz einer Normalenkarte gegen 144; mit 1 und ausgeschaltet wieder das Bild davor | 30,9 Stufen Kontrast (Referenz 35,8, trilinear 2,6); der Glanz 3,2 statt 4,4 Stufen daneben |
+| `validate_temporal` (GAME2 Welle 5) | `temporal` und `filter` unter der Validierungsschicht mit Synchronisationsprüfung | 0 Fehler, 0 Warnungen |
 | `lods` (G5d) | Kugeln mit 16 × 24 Segmenten nehmen unter 0,08 und 0,03 der Bildhöhe Kugeln mit 8 × 12 und 4 × 6 Segmenten und fallen unter 0,008 weg, 1500 Instanzen in 3 bis 160 Abstand (ein Drittel gespiegelt, ein Achtel Würfel ohne Stufen; keine Größe innerhalb von 2 % einer Schwelle); die Wahl je Instanz ohne Verdeckung gegen die CPU (Liste, Mesh und Seite); das zweite Bild mit Verdeckung gegen den Strahlenwerfer, der jede Instanz mit dem Mesh zeichnet, das die CPU wählt; ohne Stufen und wieder mit; die Listen der vier Kaskaden gegen die Wahl der Kamera; eine Stufe 2 neben ihrem Mesh vergrößert die Kugel der Sichtbarkeit; was `set_lods` verweigert; Voll und Basis | 1500 richtig, 0 falsch (im Kegel 81 / 298 / 779 Kugeln je Stufe, 158 Würfel, 184 ausgelassen); 0 falsche Pixel; ohne Stufen 3127 Pixel anders, wieder mit 0; Kaskaden 2397 Einträge, 0 mit anderer Wahl; Kugel 3,0000 statt 1,7321; 6 von 6 verweigert |
 
 **Gelände im Browser** (GAME2 Welle 1c): Das Bild `terrain` der Galerie (die kleine Testlandschaft von oben, Block 16, fünf Stufen, vier Bänder, zwei Kaskaden) weicht in allen drei Bündeln (Chrome 158 kopflos, Stufe Basis) in 6 von 57 600 Pixeln um 1 von Vulkan ab, gegen Voll wie gegen Basis; alle anderen Bilder wie vorher. Die Prüfsummen der Testlandschaft rechnet `tests/landscape_node.mjs` in Node in allen drei Bündeln: dieselben wie nativ.
@@ -1275,6 +1309,8 @@ Punktlichter (dieselbe Szene ohne Schatten, die Lichter zufällig über die Szen
 
 ## Was nicht getestet ist
 
+Aus GAME2 Welle 5 (das ruhige Bild): andere GPUs als die RTX 2070 SUPER und lavapipe (die Kosten auf schwächeren sind geschätzt), der Browser, Android und iOS (gebaut, nicht gezeichnet), Temporal zusammen mit der zweiten Warteschlange oder einer orthografischen Kamera in einem Spiel.
+
 Aus GAME2 Welle 2a (Skinning): Android und iOS (gebaut für `aarch64-linux-android` und wasm32, nicht gezeichnet), die UHD 615 unter Windows, ein echtes Fenster (alles offscreen), posierte Meshes als Waffe vor der Kamera und mit durchsichtigen Materialien (beides geht durch die gewöhnlichen Wege, ohne eigenen Test), ein posiertes Mesh in zwei Szenen zugleich, das Entfernen eines posierten Meshes, während Bilder mit ihm in Flug sind, mehr als 65 535 Arbeitsgruppen in einem Bild (mehrere Dispatches; die Messung kommt auf 17 500).
 
 Aus GAME2 Welle 2b (das Bild von Stil 1): ein echtes Fenster (alles offscreen), Android und iOS (gebaut, nicht gezeichnet), Iris Xe, T500, HD 610 und UHD 615 (am 2026-12-07 nicht erreichbar: die Tests liefen auf der RTX 2070 SUPER, dem M2 und unter Linux in WSL mit llvmpipe, ohne `ao`; im Browser auf der RTX), Firefox und Safari (nur Chrome), das Gelände mit Dreiplanar-Projektion und Normalenkarten gegen eine Referenz (nur angesehen: in den Bildern der Teststraße), die Detail-Normale gegen eine Referenz (nur dass sie nah wirkt), der Cartoon-Look mit Verdeckung, eine orthografische Kamera und die Waffe mit Verdeckung (gebaut, nicht geprüft), Umrisse über dem HDR-Bild, Bloom am Bildrand (der Test hält die hellen Flecken davon fern: dort kehrt der Klemm-Sampler Licht zurück), mehrere Szenen eines Renderers mit verschiedenen Varianten in einem Bild.
@@ -1300,7 +1336,7 @@ Andere GPUs (AMD, Intel außer der HD 610 unter Linux und der UHD 615 unter Wind
 
 Aus GAME2 Welle 2a (Skinning): Detailstufen posierter Meshes, mehr als vier Gelenke je Ecke (die vier stärksten), Dual-Quaternion-Skinning, Morph-Ziele, Skinning nur sichtbarer Figuren oder nur geänderter Posen, eine gemeinsame Palette für alle Teile einer Figur, eine Liste je gehäutetem Mesh mit einem Versatz der Ecken je Instanz (gegen die vielen Zeichenbefehle auf Basis), Bewegungsvektoren. Figuren, deren Gelenke sich jedes Bild ändern, gelten der Verdeckung wie bewegte Instanzen in Phase 1 als gesehen.
 
-Aus GAME2 Welle 2b: TAA (die Drehungen je Pixel von Verdeckung und Schattenfilter blieben dann nicht als feines Muster stehen), Mehrfachstreuung in der Verdeckung (GTAOs Näherung nach der Albedo), Verdeckung der Spiegelung eigens (sie wirkt wie auf das diffuse Umgebungslicht), Schatten für Punkt- und Spotlichter, ein Cluster-Shading für die Laternen (Welle 6), Luftperspektive und Nebel, Reflexionen im Bildschirmraum, eine Tiefenpyramide für die Abtastungen der Verdeckung (XeGTAO liest ferne Abtastungen aus gröberen Stufen), ein Karis-Mittel gegen Glühwürmchen im Bloom (es bräche die Erhaltung des Lichts), Detailtexturen auf den Schichten des Geländes. (Skinning braucht keine Variante der Pipelines von `look.wgsl`: Der Pass der Welle 2a schreibt die Ecken vor dem Zeichnen, ein posiertes Mesh ist danach ein Mesh wie jedes andere und geht durch die Wege 1 bis 3.)
+Aus GAME2 Welle 5: Bewegung von Durchsichtigem, von Spiegelungen und Schatten, Hochrechnen aus kleineren Bildern (die Szene klein gezeichnet, zeitlich auf die volle Größe gebracht). Aus GAME2 Welle 2b: Mehrfachstreuung in der Verdeckung (GTAOs Näherung nach der Albedo), Verdeckung der Spiegelung eigens (sie wirkt wie auf das diffuse Umgebungslicht), Schatten für Punkt- und Spotlichter, ein Cluster-Shading für die Laternen (Welle 6), Luftperspektive und Nebel, Reflexionen im Bildschirmraum, eine Tiefenpyramide für die Abtastungen der Verdeckung (XeGTAO liest ferne Abtastungen aus gröberen Stufen), ein Karis-Mittel gegen Glühwürmchen im Bloom (es bräche die Erhaltung des Lichts), Detailtexturen auf den Schichten des Geländes. (Skinning braucht keine Variante der Pipelines von `look.wgsl`: Der Pass der Welle 2a schreibt die Ecken vor dem Zeichnen, ein posiertes Mesh ist danach ein Mesh wie jedes andere und geht durch die Wege 1 bis 3.)
 
 Aus G7j (Gelände): ferne Schatten des Geländes über `Shadows::distance` hinaus (Horizontkarten oder eine ferne Kaskade nur fürs Gelände), das Abschalten feiner Stufen, wenn die Kamera hoch steht, Verdeckung des Geländes selbst gegen die Pyramide (Stücklisten auf der GPU), Normalenkarten aus dem Höhenfeld (die Normale hat die Auflösung der Ecken), Normalen- und Rauheitstexturen der Schichten, acht Schichten, eine Höhenblende zwischen Schichten (die Gewichte entscheiden allein), Löcher im Gelände (Tunnel, Keller), Wasser (die Bilder legen Platten in den Fluss), eine eigene Form für Höhenfelder in `lib/physics` (die Kollision nimmt `Heightfield::mesh` je Zelle, Welle 2).
 

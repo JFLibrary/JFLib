@@ -14,6 +14,8 @@
 //              box out of it; nothing on the cells' borders
 //   stueck     a scene in pieces of a cell: every triangle once, in the piece its part's middle lies in, the cell's own checks; a
 //              scene of four cells cut to each of them: together the whole
+//   belag      a square: a plate that is only walked on with two pavings that are only seen (GAME2 wave 5).  Near both in the piece of their
+//              plate, the collision the plate alone, the stand-in with their colours and in the same piece
 //   bild       the stand-in: twice the same bytes, as large as the house, an instance per piece at its corner, few triangles;
 //              its atlas has the colours of the wall, the window and the roof where rays find them
 //
@@ -42,6 +44,7 @@ pub fn ferne(c: &mut Ctx) {
     unsichtbar(c, &g);
     raender(c);
     stueck(c, &g);
+    belag(c);
     bild(c, &g);
 }
 
@@ -385,6 +388,108 @@ fn stueck(c: &mut Ctx, g: &Geo) {
     c.check(zahl == g.parts.len(), || format!("stueck: {zahl} Teile in den Ausschnitten, {} im Ganzen", g.parts.len()));
 }
 
+fn belag(c: &mut Ctx) {
+    use crate::geodatei::{GeoMaterial, GeoPart};
+    let material = |name: &str, color: [f32; 3], alpha: f32| GeoMaterial { name: String::from(name), color, alpha, metallic: 0.0, roughness: 0.8, texture: String::new() };
+    // a face of four corners, seen from the side its normal shows
+    let flaeche = |p: &mut GeoPart, e: [P; 4]| {
+        let n = eins(kreuz(sub(e[1], e[0]), sub(e[2], e[0])));
+        let b = p.positions.len() as u32;
+        p.positions.extend(e);
+        p.normals.extend([n; 4]);
+        p.uvs.extend([[0.0; 2]; 4]);
+        p.indices.extend([0, 1, 2, 0, 2, 3].map(|i| b + i));
+    };
+    let teil = |name: &str, m: u32| GeoPart { name: String::from(name), material: m, ..GeoPart::default() };
+    let (x0, x1, z0, z1) = (2.0f32, 26.0f32, 2.0f32, 26.0f32);
+    let mut platte = teil("platz", 1);
+    for e in [[[x0, 0.0, z1], [x1, 0.0, z1], [x1, 0.0, z0], [x0, 0.0, z0]], [[x0, -0.2, z0], [x1, -0.2, z0], [x1, -0.2, z1], [x0, -0.2, z1]], [[x0, -0.2, z1], [x1, -0.2, z1], [x1, 0.0, z1], [x0, 0.0, z1]],
+              [[x1, -0.2, z0], [x0, -0.2, z0], [x0, 0.0, z0], [x1, 0.0, z0]], [[x1, -0.2, z1], [x1, -0.2, z0], [x1, 0.0, z0], [x1, 0.0, z1]], [[x0, -0.2, z0], [x0, -0.2, z1], [x0, 0.0, z1], [x0, 0.0, z0]]] {
+        flaeche(&mut platte, e);
+    }
+    let blatt = |name: &str, m: u32, a: f32, b: f32| {
+        let mut p = teil(name, m);
+        flaeche(&mut p, [[a, 0.0005, z1], [b, 0.0005, z1], [b, 0.0005, z0], [a, 0.0005, z0]]);
+        p
+    };
+    // (a strip at its edge: its own middle lies in another piece than the plate's)
+    let teile = alloc::vec![platte, blatt("belag gleis", 2, x0, 6.0), blatt("belag platz", 3, 6.0, x1)];
+    let g = Geo { name: String::from("platz"), materials: alloc::vec![material("boden", [0.3; 3], 1.0), material(crate::zellkern::ONLY_COLLISION, [0.5; 3], 0.0), material("blau", [0.05, 0.1, 0.6], 1.0), material("rot", [0.6, 0.1, 0.05], 1.0)], parts: teile, skinned: 0 };
+    let id = CellId::new(0, 0);
+    // ---- near
+    let mut nah = g.clone();
+    crate::zellstufe::platten_leeren(&mut nah);
+    let vorher = nah.triangles();
+    crate::verborgen::weglassen(&mut nah, &[false, true, false, false], &|_| false);
+    c.check(vorher == 4 && nah.triangles() == 4 && nah.parts.len() == 3, || format!("belag: {} Teile mit {} Dreiecken", nah.parts.len(), nah.triangles()));
+    let o = BakeOptions { cell: 32.0, bc7: None, compact: None, piece: Some(8.0), no_collision: true, one_cell: Some(id), ..BakeOptions::default() };
+    match crate::zellstufe::document(nah, &[]).and_then(|(d, _)| crate::cellbake::bake_doc(&d, &o)) {
+        Ok(b) => {
+            c.check(b.cells.len() == 1 && b.cells[0].0 == CellId::new(1, 1), || format!("belag: in den Stücken {:?}", b.cells.iter().map(|c| c.0).collect::<Vec<_>>()));
+            let d = game::cellfile::CellData::decode(&b.cells[0].1).ok();
+            c.check(d.is_some_and(|d| d.counts().instance_triangles == 4 && d.instances.len() == 2 && d.colliders.is_empty()), || String::from("belag: nah liegt etwas anderes als die beiden Beläge"));
+        }
+        Err(e) => {
+            c.check(false, || format!("belag: {e}"));
+        }
+    }
+    // (cut to cells of 8 m: the paving goes with its plate)
+    if let Some(klein) = Grid::new(8.0) {
+        let mut t = g.clone();
+        let rest = crate::zellkern::ausschnitt(&mut t, &klein, CellId::new(1, 1));
+        c.check(t.parts.len() == 3 && rest.parts.is_empty(), || format!("belag: {} Teile bei ihrer Platte", t.parts.len()));
+    }
+    // ---- the collision: the plate, at its own height
+    match crate::kollision::bauen(&g, None, id, &BakeOptions { cell: 32.0, ..BakeOptions::default() }) {
+        Ok((d, _)) => {
+            let t: Vec<Dreieck> = match d.colliders.first().map(|c| &c.shape) {
+                Some(ColliderShape::Mesh { positions, indices, .. }) => indices.chunks_exact(3).map(|i| [i[0], i[1], i[2]].map(|k| positions[k as usize])).collect(),
+                _ => Vec::new(),
+            };
+            let h = Baum::neu(&t).treffer([15.0, 10.0, 15.0], [0.0, -1.0, 0.0], 0.0, 30.0, &|_| true).map(|h| h.t);
+            c.check(h.is_some_and(|h| (h - 10.0).abs() < 1e-4), || format!("belag: der Boden der Kollision {h:?} unter 10 m"));
+        }
+        Err(e) => {
+            c.check(false, || format!("belag: {e}"));
+        }
+    }
+    // ---- far: their colours on the plate's shape, in the plate's piece
+    match crate::fern::bauen(g, &[], Ort { cell: 32.0, id, stueck: 8.0 }, &Texel { wand: 0.08, dach: 0.1, boden: 0.2 }, img_dds::BCQ_NORMAL, true) {
+        Ok(f) => {
+            c.check(f.zelle.instances.len() == 1 && f.zelle.instances[0].pos == [8.0, 0.0, 8.0], || format!("belag: der Stellvertreter in {:?}", f.zelle.instances.iter().map(|i| i.pos).collect::<Vec<_>>()));
+            let (blau, rot) = (atlasfarbe(&f, [4.0, 10.0, 15.0], [0.0, -1.0, 0.0]), atlasfarbe(&f, [15.0, 10.0, 15.0], [0.0, -1.0, 0.0]));
+            c.check(blau.is_some_and(|x| x[2] as i32 > x[0] as i32 + 40) && rot.is_some_and(|x| x[0] as i32 > x[2] as i32 + 40), || format!("belag: die Farben des Stellvertreters {blau:?} und {rot:?}"));
+        }
+        Err(e) => {
+            c.check(false, || format!("belag: {e}"));
+        }
+    }
+}
+
+/// the colour a ray finds on a stand-in: through its triangles into its first page (red, green, blue)
+fn atlasfarbe(a: &crate::fern::Ferne, o: P, r: P) -> Option<[u8; 3]> {
+    let (s, px) = a.bild()?;
+    let (mut d, mut uv, mut atlas) = (Vec::new(), Vec::new(), Vec::new());
+    for i in &a.zelle.instances {
+        let m = &a.zelle.meshes[i.mesh as usize];
+        for t in m.indices.chunks_exact(3) {
+            let e = [t[0], t[1], t[2]];
+            d.push(e.map(|k| { let p = m.positions[k as usize]; [p[0] + i.pos[0] as f32, p[1], p[2] + i.pos[2] as f32] }));
+            uv.push(e.map(|k| m.uvs[k as usize]));
+            atlas.push(a.pack.materials[i.material as usize].base_color_texture.texture == 0);
+        }
+    }
+    let h = Baum::neu(&d).treffer(o, r, 0.0, 60.0, &|_| true)?;
+    let (k, w) = (h.nr as usize, [1.0 - h.u - h.v, h.u, h.v]);
+    if !atlas[k] {
+        return None;
+    }
+    let q = [0, 1].map(|a| (0..3).map(|e| uv[k][e][a] * w[e]).sum::<f32>());
+    let (x, y) = ((q[0] * s as f32) as usize % s, (q[1] * s as f32) as usize % s);
+    let p = (y * s + x) * 4;
+    Some([px[p + 2], px[p + 1], px[p]])
+}
+
 fn bild(c: &mut Ctx, g: &Geo) {
     let ort = Ort { cell: 32.0, id: CellId::new(0, 0), stueck: 8.0 };
     let t = Texel { wand: 0.08, dach: 0.1, boden: 0.2 };
@@ -410,36 +515,10 @@ fn bild(c: &mut Ctx, g: &Geo) {
     }
     c.check((lo[0]).abs() < 0.01 && (hi[0] - 32.0).abs() < 0.01 && (hi[1] - 8.0).abs() < 0.1, || format!("bild: von {lo:?} bis {hi:?}"));
     // the colours where one looks: through the stand-in's triangles into the atlas
-    let Some((s, px)) = a.bild() else {
-        c.check(false, || String::from("bild: kein Bild"));
-        return;
-    };
-    let (mut d, mut uv, mut atlas) = (Vec::new(), Vec::new(), Vec::new());
-    for i in &a.zelle.instances {
-        let m = &a.zelle.meshes[i.mesh as usize];
-        for t in m.indices.chunks_exact(3) {
-            let e = [t[0], t[1], t[2]];
-            d.push(e.map(|k| { let p = m.positions[k as usize]; [p[0] + i.pos[0] as f32, p[1], p[2] + i.pos[2] as f32] }));
-            uv.push(e.map(|k| m.uvs[k as usize]));
-            atlas.push(a.pack.materials[i.material as usize].base_color_texture.texture == 0);
-        }
-    }
-    let baum = Baum::neu(&d);
-    let farbe = |o: P, r: P| -> Option<[u8; 3]> {
-        let h = baum.treffer(o, r, 0.0, 60.0, &|_| true)?;
-        let (k, w) = (h.nr as usize, [1.0 - h.u - h.v, h.u, h.v]);
-        if !atlas[k] {
-            return None;
-        }
-        let q = [0, 1].map(|a| (0..3).map(|e| uv[k][e][a] * w[e]).sum::<f32>());
-        let (x, y) = ((q[0] * s as f32) as usize % s, (q[1] * s as f32) as usize % s);
-        let p = (y * s + x) * 4;
-        Some([px[p + 2], px[p + 1], px[p]])
-    };
     // (the picture's bytes are blue, green, red as img_png wants them; the largest channel and the least tell the materials apart)
     let vorn: P = [0.0, 0.0, -1.0];
     for (was, o, r, f) in [("die Wand", [8.5, 2.0, 25.0], vorn, (0, 2)), ("das Fenster", [9.6, 2.2, 25.0], vorn, (2, 0)), ("das andere", [13.6, 2.2, 25.0], vorn, (2, 0)), ("das Dach", [10.0, 20.0, 15.0], [0.0, -1.0, 0.0], (0, 2))] {
-        let x = farbe(o, r);
+        let x = atlasfarbe(&a, o, r);
         c.check(x.is_some_and(|x| x[f.0] as i32 > x[f.1] as i32 + 25), || format!("bild: {was}: {x:?}"));
     }
 }

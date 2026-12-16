@@ -1737,7 +1737,7 @@ einem eigenen `Streamer`:
   benutzt: Um die geschlossenen Fenster nicht zu verschatten, steht er 25 cm von der Sonne weg, und so viel fehlt dann am Schatten
   unter den Dächern.
 - **Das Laden**: Kollision, Stellvertreter, dann die nahen Stücke um den Anfang, auf allen Kernen.
-- **Bilder je Sekunde**: so viele, wie die Anzeige braucht (`apps/game2/src/bildtakt.rs`).
+- **Bilder je Sekunde**: im Takt der Anzeige, höchstens 80 (`apps/game2/src/takt.rs`).
 
 ### Was die Bibliothek dazu bekam (alles Zusätze)
 
@@ -1748,7 +1748,6 @@ einem eigenen `Streamer`:
 | Wer wann an wessen Platz steht (`horizon::Horizon`) | [`lib/game_render3d/src/horizon.rs`](../lib/game_render3d/src/horizon.rs) |
 | Ein Mesh nur in manchen Ansichten: nicht im Bild, nur in einzelnen Kaskaden (`Renderer::set_mesh_views`); was die Texturen belegen (`texture_classes`) | [`lib/render3d`](../lib/render3d/lib.rs) |
 | Ein Modell ohne seine Bilder lesen, mit fertigen Texturen hochladen (`gltf::load_without_images`, `render3d::gltf::upload_with`) | [`lib/gltf`](../lib/gltf/lib.rs), [`lib/render3d/gltf.rs`](../lib/render3d/gltf.rs) |
-| Unter Windows auf die Millisekunde warten (`plat::fine_timers`) | [`lib/plat/fine.rs`](../lib/plat/fine.rs) |
 
 ```rust
 // einmal: die nahen Zellen warten auf ihren Augenblick, der Horizont kennt beide Welten

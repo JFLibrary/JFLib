@@ -423,6 +423,11 @@ pub fn sums() -> i32 {
         return 1;
     }
     out(&format!("game2 sums nachbau={:016x} values={}\n", sum.h, sum.n));
+    // (wave 5) the town's people alone, two minutes of the market
+    match crate::t_passanten::sums() {
+        Ok((h, n)) => out(&format!("game2 sums leute={h:016x} values={n}\n")),
+        Err(e) => out(&format!("game2: leute: {e}\n")),
+    }
     if let Some(dir) = crate::welt::ordner() {
         if let Ok(w) = crate::welt::Welt::laden(&dir) {
             if let Ok((mut s, _)) = welt_spiel(&w) {

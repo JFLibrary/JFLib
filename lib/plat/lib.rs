@@ -60,6 +60,8 @@
 //            sounds (WASAPI, PulseAudio protocol, WebAudio, AAudio)               (audio.rs)
 //   screen:  monitors() (rect, work area, dpi, refresh, primary; SET_MONITORS), pick_start (a
 //            pixel's colour anywhere), capture_start (pictures of the screen)  (screen.rs)
+//   frameclock: refresh_clock() (when the display takes its pictures: Windows), precise_wait(on)
+//            (the window loop's waits end on time)                            (frameclock.rs)
 //   hotkey:  hotkey_register / hotkey_unregister / hotkey_take: global shortcuts (RegisterHotKey,
 //            XGrabKey, the GlobalShortcuts portal)                             (hotkey.rs)
 //   threads: thread_spawn(stack, f) -> Thread (join), thread_yield(), Sem (post / wait),
@@ -299,9 +301,9 @@ pub mod audio;
 /// The monitors, a pixel's colour anywhere on the screen, pictures of the screen.
 pub mod screen;
 pub use screen::{Monitor, monitors};
-
-mod fine;
-pub use fine::fine_timers;
+/// The display's clock and window-loop waits that end on time, for programs that show motion.
+pub mod frameclock;
+pub use frameclock::{RefreshClock, precise_wait, refresh_clock};
 /// Global keyboard shortcuts: chords that reach the app while another program has the keyboard.
 pub mod hotkey;
 pub use hotkey::{Chord, HotkeyError, HotkeyEvent, hotkey_register, hotkey_take, hotkey_unregister};

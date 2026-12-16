@@ -45,6 +45,7 @@ Vom Nutzer am 05.12.2026:
 | S33 | (15.12.2026, nach der Runde der Detailstufen) **Vor Welle 5 wird das Backen der Stadt schneller**: nur geänderte Zellen werden neu gebacken, mehrere zugleich, und das laufende Spiel tauscht eine neu gebackene Zelle ohne Neustart aus. Die gebackenen Bytes bleiben dabei dieselben. |
 | S34 | (15.12.2026, vor Welle 5, Teil 2) **Der Umriss der Geschichte** in sechs Kapiteln, wie unter [Geschichte](#die-geschichte-in-kapiteln-s34) beschrieben; zwei bis drei Stunden Spielzeit; keine Musik, nur die Klänge der Stadt. |
 | S35 | (15.12.2026, nach dem ersten Spielen der ganzen Stadt) Die Stadt wird **erst beim Start eines Spiels geladen**, hinter einem Ladebildschirm; die Figur **springt**. Speicher und GPU-Last sind für dieses Bild viel zu hoch: **Das Laden und Zeichnen der Welt wird grundlegend neu gebaut**, nicht nachgebessert, zusammen mit einem ruhigen Bild (kein Flimmern) und Straßen, deren Pflaster der Richtung der Straße folgt. Diese Grundlagenrunde kommt vor Teil 2 von Welle 5. |
+| S36 | (15.12.2026, ändert S20) **Die Sicht folgt der Maus.** Das Spiel fängt den Zeiger, solange gespielt wird; in jedem Menü, im Gespräch und an der Werkbank ist er frei. Esc und ein Wechsel des Fensters geben ihn sofort frei, das Spiel macht dann Pause. Wie schnell die Sicht folgt, steht im Pausenmenü. Läufe der Tests fangen nie den echten Zeiger. |
 
 ## Inhalt
 
@@ -2584,7 +2585,7 @@ Der Nutzer ist durch die ganze Stadt gelaufen und gefahren. Seine zehn Punkte, w
 | 5 | Pflaster nicht in Richtung der Straße | Alle Böden sind auf die Achsen der Welt gelegt | Grundlagenrunde (die Stadt wird dafür neu gebacken) |
 | 6 | Das Auto kippt, Lenken bremst zu stark | Nicht die Kurve, sondern Bordsteine: 8 cm Federweg übrig, der Schwerpunkt 77 cm hoch. Und voller Einschlag bei jedem Tempo: die Vorderräder stellten sich quer | **behoben**: 25 cm Federweg, Schwerpunkt 52 cm, Einschlag nach Tempo (`--test auto`) |
 | 7 | Ladebildschirm, zu früh gestartet fällt man | wie 1 | **gebaut** (neues Spiel, Spiel laden) |
-| 8 | Die Sicht soll der Maus folgen | S20 hat das Einfangen des Zeigers ausgeschlossen | eine Frage an den Nutzer |
+| 8 | Die Sicht soll der Maus folgen | S20 hat das Einfangen des Zeigers ausgeschlossen | **gebaut** (S36, vom Nutzer erlaubt); das Bild dreht sich sofort mit, nicht erst mit dem nächsten Takt |
 | 9 | Die Welt lädt schon im Menü | das Bild hinter dem Menü | **behoben**: das Menü lädt nichts |
 | 10 | Springen | fehlte | **gebaut**: Leertaste, 55 cm hoch, eine eigene Pose (Prüfung der Bewegung ohne Befund) |
 
@@ -2685,6 +2686,459 @@ zusammen im Fenster: `tests/werkbank.uis`. Ein Takt kostet mit der Werkbank 21 b
 - Im Nachbau ohne gebackene Welt ist die Werkbank nicht zu sehen; reparieren lässt sich trotzdem.
 - Die Minuten- und Stundenzeiger der Geräte stehen; nur der kleine Sekundenzeiger der Taschenuhr läuft.
 
+## Welle 5: Straßenbahn und Verkehr (Stand 15.12.2026)
+
+Zweig `claude/g2w5-verkehr` (Basis 516df5086). Linie 1 fährt vom Bahnhof über den Markt zum Schloß, der Spieler steigt ein und fährt mit;
+Autos, Droschken und Karren fahren durch die Straßen, halten Abstand und bremsen für jeden, der im Weg steht. Alles läuft nur mit dem
+Leben der Stadt (`Spiel::leben`, im Fenster in der ganzen Stadt); ohne es ist ein Spiel Bit für Bit wie vorher.
+
+**Die Daten aus dem Plan** (`apps/game2/tools/netz.py`, schreibt `content/fahrzeuge/linie.jfs` und `netz.jfs`; der Plan selbst bleibt, wie
+er ist). Die Linie ist 1 185 m lang und hat ein Gleis ohne Ausweiche: Es kann nur **ein** Wagen fahren. Ihre Mitte liegt auf den
+gebackenen Schienen, höchstens 16 mm daneben (386 Stellen); die Ecken des Plans sind zu Bögen gemacht, die ein zweiachsiger Wagen nimmt.
+Die Straßen: 96 Spuren (11 km) und 215 Wege über 33 Kreuzungen, rechts gefahren, mit Vorfahrt der größeren Straße; Gassen unter 4 m und
+die Fußwege haben keine.
+
+**Die Bahn** (`game2_core/bahn.rs`). Höchstens 25 km/h, im Bogen so langsam, dass nichts umfällt, 15 km/h über den Markt. Ein Fahrplan
+fährt sie: Er hält an den acht Haltestellen 9 s, klingelt vor dem Anfahren und wenn jemand im Weg ist, bremst für alles auf den Schienen;
+an den Enden legt der Wagenführer die Stange um und geht auf die andere Plattform. Er benutzt dieselbe Bedienung, die in Teil 2 der
+Spieler bekommt (`Fuehrung`: Fahrstufe, Bremse, Gitter, Glocke, Richtungswechsel; `Bahn::setze_fahrer`). Bis 90 m um die Figur hat der
+Wagen eine Kollision innen und außen: Trittstufen, Plattformen, Bänke, Gitter. Die Figur geht hinein, geht darin herum und wird getragen,
+ihr Blick dreht sich mit. Hinsetzen kann sie sich nicht (offen).
+
+| Bahn | |
+| --- | --- |
+| Bahnhof bis Schloß | 387 s (Markt nach 2:41, Kalmeufer 4:29, Schloßberg 5:18), eine Runde rund 13 Minuten |
+| Anfahren, Bremsen | 0,8 m/s² und 0,9 m/s²; im Bogen höchstens 0,81 m/s² zur Seite |
+| Gefahrbremsung aus 24,8 km/h | 12 bis 13 m; steht jemand 18, 25 oder 40 m davor, hält sie 1,7 m vor ihm |
+| Die Figur fährt die ganze Linie mit | 622 s, 0,00 mm verrutscht, 0,00 Grad verdreht |
+
+Wer näher als 12 m vor die fahrende Bahn tritt, ist näher als ihr Bremsweg; dann hält sie, so schnell sie kann, und schiebt die Figur vor
+sich her (überfahren wird niemand).
+
+**Der Verkehr** (`game2_core/netz.rs`, `verkehr.rs`). Am Tag 18 Fahrzeuge in der ganzen Stadt, am Abend 8 (im Schnitt anderthalb im
+Umkreis von 90 m um den Markt); von zehn sind zwei Tourer, einer ein Lieferwagen, drei Droschken, vier Karren. Sie kommen an den Rändern
+des Plans und gehen dort, nie näher als 130 m an der Figur. Jedes fährt auf einer Route über Spuren und Kreuzungswege: so schnell wie
+seine Art, die Straße und der Bogen erlauben, mit Abstand zum Vordermann, hinter der haltenden Bahn wartend. Auf eine Kreuzung fährt nur,
+wer die Erlaubnis für seinen Weg hat: wenn kein kreuzender Weg vergeben ist, dahinter Platz für das ganze Fahrzeug ist und keine Bahn
+kommt. Wer lange wartet, kommt vor denen dran, die kürzer warten. Darum wartet nie einer auf einen, der auf ihn wartet. Was in der Spur
+steht, wird links umfahren, wenn die Straße breit genug und frei ist: der geparkte Wagen gleich, jemand, der stehen bleibt, nach drei
+Sekunden. Der Bogen dafür beginnt an der Spitze des Fahrzeugs und ist 4 bis 10 m lang; bis es losgehen kann, hält es so weit davor. Wer
+dem Wagen knapp vor die Nase tritt, vor dem bleibt er stehen, bis er weggeht. Die Fahrzeuge folgen ihrem Weg (kinematische Körper, keine
+Fahrphysik): Das ist für 18 Wagen billig und läuft immer gleich.
+
+**Verkehr und Leute zusammen** (16.12.2026, nach dem Zusammenführen mit `claude/g2w5-leute`). Jeder Teil lief für sich, zusammen verkeilten
+sie sich an belebten Übergängen: Ein Karren hielt vor den Leuten auf dem Übergang, sie kamen nicht um ihn herum, er behielt dabei die
+Erlaubnis für die Kreuzung, und hundert Meter weiter wartete ein Lieferwagen zehn Minuten auf sie. Der Grund: Die Leute schlossen aus
+der Geschwindigkeit, was ein Wagen vorhat, und wer steht und losfahren will, hat keine. Jetzt gilt:
+
+- **Wer fährt, zeigt seinen Weg** (`umfeld.rs`, `Absicht`): die nächsten 8,5 s vor seiner Spitze, so weit er käme, wenn niemand davor wäre,
+  mit der Zeit, zu der er frühestens da ist. Die Bahn zeigt ihn, sobald sie läutet.
+- **Die Leute** (`passanten.rs`, `vor_der_fahrt`) gehen über diesen Streifen, wenn sie eine Sekunde vor dem Wagen hinüber sind, sonst warten
+  sie an seinem Rand. Vom Gehweg treten sie nur auf die Fahrbahn, wenn es über alle Spuren reicht und drüben Platz ist. Wer im Streifen ist,
+  geht weiter, zurück oder zur Seite, was am schnellsten geht; wer am Rand wartet, macht ihm Platz. Um einen Wagen, der steht, gehen sie herum.
+  Niemand bleibt mehr auf einem Fleck stehen, über den Wagen fahren.
+- **Ein Wagen hält nicht auf einem Übergang und nicht auf den Schienen**: Ist dahinter kein Platz für ihn, bleibt er davor. Vor den Schienen
+  sieht er noch einmal nach der Bahn, und sie lässt einem, der schon darauf ist, seinen Weg frei.
+- **Abwechselnd**: Wer zwölf Sekunden vor Leuten steht, lässt sie zehn Sekunden lang gehen, dann zeigt er wieder, dass er fährt.
+- **Über den Marktplatz** fahren mehrere zugleich: Wer erst dort ankommt, wo sich die Wege treffen, wenn der andere vorbei ist, fährt schon
+  los und wartet zur Not davor. Vorher durfte immer nur einer, und ein Karren braucht eine Minute.
+- Hat der Spieler die Bahn dicht vor einem Wagen stehen lassen, der über die Schienen will, fährt der Wagen im Schritt zurück.
+
+`netz.py` legt die Wege über den Markt jetzt einen halben Meter weiter weg von den Wartenden der Haltestelle und vom Anfang des Spiels (und
+prüft beides), und es rechnet die Stellen, an denen ein Weg der Bahn nahe kommt, mit den Umrissen von Wagen und Bahn: Am Kalmeufer schwenkte sie
+im Knick bis auf einen Zentimeter an einen Karren heran.
+
+| Die ganze Stadt lebt (Gruppe `leben --ganz`, vier Plätze, je 20 Minuten) | vorher | jetzt |
+| --- | --- | --- |
+| längstes Warten eines Fahrzeugs: Markt, Bahnhofstraße, Hohe Straße, Brückenstraße am Tor (morgens) | 567 s, 1 117 s, 448 s, 643 s | 117 s, 40 s, 46 s, 117 s |
+| zu Fuß am längsten gewartet | 24 s | 24 s |
+| jemand in einem Fahrzeug | nie (am nächsten 0,29 m) | nie (0,33 m) |
+| acht Läufe von je drei Stunden, andere Anfänge (Markt dreimal, Bahnhofstraße zweimal, Hohe Straße zweimal, Brückenstraße) | | kein Stillstand, längstes Warten 45 bis 123 s; zwei Fahrzeuge kamen sich auf 0,28 m nahe, keine Berührung |
+| ein Takt des ganzen Lebens, Markt am Morgen, 170 Leute nah (Median; 99 von 100 unter) | 1,09 ms; 1,85 ms | 0,26 ms; 0,45 ms |
+
+Teuer war nicht die Zahl der Hindernisse, sondern dass jeder Mensch in jedem Takt gegen jedes Fahrzeug Sinus und Cosinus von dessen Richtung neu
+rechnete, beim Platzmachen und beim Wählen für jede von 28 Geschwindigkeiten; mit der Zahl der Leute am Markt wuchs es mit. Jetzt stehen
+sie einmal je Takt bereit, und ein Kreis um das Fahrzeug siebt die meisten vorher aus.
+
+| 30 Minuten Verkehr mit der Bahn | |
+| --- | --- |
+| Fahrzeuge | 18 zugleich, 33 gekommen, 15 gegangen, zusammen 70 km |
+| in Fahrt | 98 % der Zeit, das längste Warten 35 s |
+| am nächsten kamen sich zwei | 0,61 m, keine Berührung |
+| drei Läufe von sieben Stunden, andere Anfänge (Stand 15.12., mit den Regeln davor) | keine Berührung, niemand bleibt stecken; das längste Warten 127, 129 und 136 s (meist ein Karren, der die Bahn vorbeilässt) |
+| Rechenzeit | rund 0,05 ms je Takt mit Bahn und Simulation |
+| im Spielstand | 4,0 KB |
+
+**Die Modelle** (`content/fahrzeuge`, alle mit der Prüfung der Passung ohne Befund, Figuren und Pferd auch mit der der Bewegung):
+
+| Modell | Dreiecke | |
+| --- | --- | --- |
+| Straßenbahnwagen | 53 284 | zwei Achsen, offene Plattformen mit Gittern, Bänke, Zielschild „Schloß“/„Bahnhof“, Stange am Draht |
+| Tourer, Lieferwagen | 39 284, 29 268 | die Karosserien auf dem Fahrgestell des Onkels; vier Lackfarben je Art als Tönung |
+| Droschke, Karren mit Fässern, mit Säcken | 17 968, 10 640, 15 824 | Droschke mit gelenktem Vorderwagen und zurückgelegtem Verdeck |
+| Pferd mit Geschirr | 31 744 | 30 Knochen, Kummetgeschirr, Zaum mit Scheuklappen; vier Fellfarben |
+| Wagenführer, Autofahrer, Kutscher | je rund 55 000 | aus den Teilen der Figur der Stilprobe |
+
+Die Gänge des Pferds rechnet `apps/game2/tools/pferdegang.py` aus den Hufen: Ein Huf steht und geht so schnell nach hinten, wie das Pferd
+vorangeht (er rutscht nicht), rollt über die Spitze ab und schwingt vor. Schritt im Viertakt, Trab in diagonalen Paaren; 36
+Schlüsselposen, jede durch beide Prüfungen (`pferd_gang_probe.jfs`). Im Spiel folgen die Schritte dem gefahrenen Weg. Die Leinen gehen von
+den Händen des Kutschers durch die Ringe an Kammdeckel und Kummet zur Trense. Der Kutscher ist auf der Droschke und auf dem Karren geprüft
+(`gespann.jfs --param probe=ja`): auf dem Polster, die Füße auf dem Brett, vor dem Spritzblech.
+
+**Was die Prüfung der Bewegung am Pferd gelten lässt**: Sie endet ohne Befund, weil 226 Stellen von Regeln erlaubt sind
+(`pferd_bau.jfs`, `beweglichkeit()`), und die Regeln entstanden aus den Befunden. Die Strähnen von Mähne und Schweif dürfen sich bis 40 cm
+weit durchdringen, das Fell an Schulter und Flanke bis 30 cm, Knie, Sprunggelenk und Fessel bis auf die Hälfte ihres Querschnitts
+einknicken (dort hält lineares Skinning nicht mehr), einzelne Kanten in der Achsel sich auf gut das Doppelte dehnen. Auf den Bildern fällt es
+nicht auf; wer es genauer will, braucht dort mehr Knochen oder ein anderes Skinning.
+
+**Im Bild** (`src/fuhrpark.rs`, `src/bild_verkehr.rs`). Die Teile eines Modells werden nach dem zusammengefasst, was sich bewegt, gleiche
+Materialien aller Fahrzeuge gibt es nur einmal auf der GPU, Detailstufen rechnet lib/geom beim Start. Bahn und Verkehr werden einen Takt
+später gezeichnet, als sie fahren: so, wie die Figur im Wagen steht (sie wird vor der Bahn bewegt).
+
+**Gemessen** (`game2 --bench --bench-teil verkehr`, RTX 2070 SUPER, 1920 x 1080, Bilder mit und ohne Bahn und Verkehr abwechselnd; die
+Maschine hatte nebenbei zu tun, Median in ms):
+
+| | Markt (nur die Bahn nah) | Bahnhofstraße (Bahn, bis 7 Wagen nah) | Hohe Straße (Bahn, bis 3 nah) |
+| --- | --- | --- | --- |
+| GPU je Bild, mit / ohne | 6,87 / 6,73 | 7,30 / 7,09 | 8,71 / 8,64 |
+| Szene vorbereiten (CPU), mit / ohne | 1,14 / 0,61 | 1,06 / 0,57 | 1,20 / 0,71 |
+| Takt des ganzen Spiels, mit / ohne Leben | 0,133 / 0,017 | 0,154 / 0,017 | 0,133 / 0,017 |
+
+Auf der GPU liegen 49,5 MB Texturen und 362 000 Dreiecke in voller Feinheit samt ihren Stufen. Die zehn Modelle liest das Spiel beim Start
+auf Threads in 3,5 bis 6,8 s (vier Läufe, die Maschine hatte zu tun; hintereinander einmal 7,9 s); ihre Bilder (276 zu 1024², entpackt gerechnet 1,1 GB) bleiben nicht im Speicher.
+
+**lib**: `physics::Simulation::set_moved` (neu): setzt einen Körper dorthin, wo ihn der letzte Schritt ließ, samt seiner Bewegung; ohne
+das stünde eine Figur, die im Wagen mitfährt, nach dem Laden einen Takt lang still.
+
+**Tests**: Gruppe `verkehr` (`src/t_verkehr.rs`): die Linie gegen die gebackenen Schienen; die ganze Fahrt mit Zeiten; Bremswege; die Figur
+fährt die Linie ab, steigt ein und aus, gerät ins Gitter, steht auf den Schienen; das Straßennetz; eine halbe Stunde Verkehr; jemand
+und ein geparkter Wagen im Weg jeder Art; mitten im Lauf gespeichert, geladen und mit derselben Prüfsumme weitergefahren; jedes Modell
+einmal gezeichnet. In der Stadt 2 226, im Viertel 1 876 Prüfungen, alle bestanden. **Prüfsumme** (Windows und Linux gleich): `game2
+verkehr bahn=3a087bc459007ac9 mitfahren=a01d8d8b0de95372 verkehr=1975dea4e0093d7f values=4854336` (Stand 16.12.2026, mit den Leuten). Ohne das Leben unverändert:
+`nachbau=006df978590d9e47`, `welt=c882b89c23aef972 values=2649`; keine Zelle geändert (`adce05264c86c7d2`, `f912421de96106f3`). In der
+Suite prüft modeltool dazu `bahn_passung`, `droschke_passung`, `karren_passung` und `pferd_gang`.
+
+**Werkzeuge**: `python apps/game2/tools/netz.py [--pruefen] [--bild F.svg]`, `pferdegang.py [--pruefen]`, `game2 --verkehr-bilder DIR
+[--nur NAME,..]`, `game2 --bench --bench-teil verkehr`.
+
+**Offen**
+
+- Eine Runde der Bahn dauert 13 Minuten: Am Markt kommt sie abwechselnd nach 5 und nach 8 Minuten vorbei, in dieselbe Richtung alle 13.
+  Eine Ausweiche am Markt (im Plan) erlaubte zwei Wagen.
+- Der Plan hat Ecken im Gleis, die es nicht gäbe: 16 Grad am Kalmeufer (100, -45), 10 Grad bei (-454, 8) und (-192, -21). Die Linie
+  rundet sie, die Schienen liegen eckig (bis 16 mm daneben). Eine Laterne steht einen halben Meter in der Ulmenstraße (-565, 0,8).
+- In der Bahn sitzen, Fahrgäste, ein Schaffner; die Laternen der Fahrzeuge leuchten am Abend noch nicht; niemand steigt in die Droschken.
+- Die Fahrzeuge folgen ihrem Weg ohne Fahrphysik: Wer sie mit dem Auto rammt, prallt ab. Sie hupen und warten; wer ihnen dicht vor die
+  Nase tritt und stehen bleibt, hält sie auf, solange er will.
+- Nach dem Wechsel auf einen Stand mit neuen Modellen muss die Welt einmal neu zusammengestellt werden (`welt.py --stadt --release`, rund
+  eine Minute); eine Welt ohne sie bleibt ohne Leben.
+
+## Welle 5: die Leute (Stand 15.12.2026)
+
+Zweig `claude/g2w5-leute` (Basis 516df5086). Gerbersheim ist bewohnt: 900 Männer, Frauen und Kinder von 1912 gehen aus ihren Häusern,
+kaufen ein, bleiben an Schaufenstern stehen, reden am Brunnen und auf dem Markt, sitzen auf den Bänken, warten an den Haltestellen,
+fegen vor der Tür und gehen wieder. Sie weichen einander, dem Spieler und allem auf Rädern aus; wen man grüßt, der bleibt stehen, dreht
+sich um und sagt eine Zeile. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w5-leute\`.
+
+**Die Wege** (`game2_core/wege.rs`, `content/leute/wege.bin`, 126 KB). Niemand hat sie gezeichnet: `python
+apps/game2/tools/wege.py --release` leitet sie aus dem Plan und der gebackenen Stadt ab, in einer Minute und bei gleichem Stand Byte für
+Byte gleich.
+
+- Der Plan sagt, was der Boden ist (Gehweg, Gasse, Platz, Weg; auf der Alten Brücke die Gehwege), die gebackene Kollision, wo etwas
+  steht: Jedes Dreieck wird auf ein Raster von 25 cm geschnitten, und was zwischen 4 cm und 1,9 m über dem Boden ragt, sperrt sein Feld.
+  So kennen die Wege auch Stufen, Prellsteine, Masten, Laternen, Baumstämme und Auslagen, die im Plan nicht stehen.
+- Über eine Fahrbahn führen nur **Übergänge** (150 Streifen von 2,5 m): an beiden Seiten jeder Einmündung, an den Haltestellen und
+  sonst alle 45 m.
+- Daraus entstehen 1486 Knoten und 1991 Wege (19,5 km), je dort, wo am meisten Platz ist. Jeder Punkt eines Wegs weiß, **wie weit die
+  Mitte eines Menschen in jede Richtung von ihm entfernt sein darf**. Wer in diesen Kreisen bleibt, steckt in keiner Wand; das gilt
+  immer, auch wenn ihn jemand schiebt oder er zur Seite springt, und es braucht keine geladene Zelle.
+- 2079 **Ziele** liegen neben ihnen, jedes in gerader freier Linie zu erreichen: gut 1000 Türen (die Grammatik der Häuser sagt, wo sie
+  sind: `tueren.jfs`), 518 Plätze vor Schaufenstern, 100 an Haltestellen, Brunnen, Bänke, Denkmal, Litfaßsäulen, Kirche, Rathaus,
+  Bahnhof, Mühle, Plätze für Gruppen auf den Plätzen, der Blick vom Fluss. Schule, Post und Schloss stehen noch nicht; dort geht
+  niemand hinein.
+
+**Die Leute** (`passanten.rs`). Aus der Nummer eines Menschen folgt, was er ist (22 von 100 sind Arbeiter, 15 Bürger, 19 Damen, 18
+Mägde, 11 Alte, 15 Kinder), wie er aussieht, wie schnell er geht (Alte 0,7 bis 0,9 m/s, Kinder bis 1,6), auf welcher Seite des Wegs, und
+wo er wohnt. Wohin er will, entscheidet er nach der **Phase des Tages**, seiner Art und der Entfernung: morgens ziehen Läden und der Markt, abends
+das Gasthaus, die eigene Tür und der Fluss. Der Markt zieht weniger, je voller er ist (Ziele für rund 105 Leute am Morgen, 60 am Abend):
+Ohne das sammelte er in zwanzig Minuten 205. Die Phase wird von außen gesetzt (`Passanten::phase`: Morgen, Mittag, Nachmittag, Abend);
+das Fenster setzt sie nach seinem Licht, in Teil 2 die Geschichte. Ein Weg ist die kürzeste Strecke (A* auf dem Graphen), höchstens
+drei werden je Takt gesucht.
+
+- **Nah** (bis gut 90 m um den Fokus) sieht jeder die anderen: Fünfzehnmal in der Sekunde wählt er aus 28 Geschwindigkeiten die, die am besten
+  vorankommt, ohne in den nächsten Sekunden jemanden zu treffen. Zwei, die einander sehen, teilen sich das Ausweichen; darum zittern
+  sie nicht. Auf dem Gehweg hält man sich rechts. Wo Stufen einen Gehweg auf 60 cm verengen (250 m von 19,5 km), geht einer nach dem anderen,
+  und wer kann, nimmt einen anderen Weg. Wer vier Sekunden nicht weiterkommt, drückt sich seitlich vorbei, nach sieben bis elf kehrt er um.
+- **Fern** rückt er nur alle acht Takte auf seinem Weg vor. Die ganze Stadt lebt so weiter, wenn niemand hinsieht.
+- **Der Verkehr**: Vor einer Fahrbahn und vor dem Streifen, auf dem Wagen und Bahn über den Platz fahren, sieht jeder nach, ob etwas kommt, und
+  wartet. Fahrzeuge und Bahn der Stadt zeigen dafür, wohin sie fahren (oben, „Verkehr und Leute zusammen“); beim Auto des Spielers sehen sie auf
+  die Geschwindigkeit. Kommt es auf jemanden zu, geht er zur Seite, zur Not mit 3,8 m/s: auf die freie Seite, in der Enge (vor einem
+  Schaufenster, zwischen Wagen und Bahn) dorthin, wo am meisten Luft bleibt. Die Wagen bremsen ihrerseits (`verkehr.rs`).
+- **Die Bahn**: Wer an einer Haltestelle wartet, steigt in eine Bahn, die dort steht, einer nach dem anderen, fährt ein bis zwei Minuten und steigt
+  an einer anderen Haltestelle aus, an der gerade eine Bahn steht. Dafür genügt, was die Bahn als Hindernis meldet.
+- **Der Spieler** wird nie geschoben und nie eingesperrt: Wer ihm im Weg ist, tritt zur Seite, eher neben ihn als vor ihm her. Wer nicht
+  kann (eine Ecke, eine Haustür), verliert nach einer Drittelsekunde für ihn seinen Körper, bis beide auseinander sind.
+- **Türen**: Nur einer steht vor einer Tür; heraus kommt niemand, solange jemand davor steht. Die letzten Schritte auf den Stufen blendet das Bild ihn
+  aus (die Türen der Häuser gehen nicht auf).
+- **Grüßen** (E auf einen Menschen): 34 Zeilen nach Art und Tageszeit, deutsch und englisch. Lindner und Hagedorn stehen, wo sie standen.
+- Für den Klang: `Gruss` einmal, `Gemurmel` je Gruppe, die redet, mit der Zahl der Leute.
+- Wer allein in einem Kreis steht, redet nicht, bis ein zweiter kommt.
+- Gespeichert wird alles (Abschnitt `PASS`, rund 150 KB): Ein Stand spielt sich weiter wie ohne ihn. Ändern sich später die Wege, beginnen die
+  Leute neu.
+
+**Die Figuren** (`content/leute/`). Sieben Modelle aus einem Baukasten (`mensch.jfs`): Arbeiter, Bürger, Dame, Magd, alter Mann, Junge,
+Mädchen; die alte Frau ist die Magd in anderen Farben, gebeugt und kleiner. Kopf, Hände und Skelett (56 Knochen) sind die der Figur der
+Stilprobe, auf die Maße von Mann, Frau und Kind gebracht, die Kleider eigene Hüllen aus Ringen, die in Schultern und Hüften ineinander
+stecken. So sitzt derselbe Gang auf jedem, und ein gehobener Arm zieht keine Weste mit. Was nur manche tragen (Melone oder Strohhut,
+Schnurrbart oder Vollbart, Kopftuch oder Haarknoten, Korb, Tasche, Stock, Zeitung), steht im Modell und wird je Mensch gewählt, die
+Farben der Stoffe ebenso (die Texturen der Stilprobe, entfärbt, 256 Texel).
+
+| Modell | Dreiecke nah (bis 9 m) | mittel (bis 28 m) | fern | Passung | Bewegung (Posen) |
+| --- | ---: | ---: | ---: | --- | --- |
+| Arbeiter | 17 288 | 3 260 | 868 | 0 Befunde | 0 (48), mit Besen 0 |
+| Bürger | 17 968 | 3 384 | 868 | 0 | 0 (48) |
+| Dame | 17 816 | 3 216 | 944 | 0 | 0 (44) |
+| Magd | 17 772 | 3 192 | 852 | 0 | 0 (46), mit Besen 0 |
+| alter Mann | 17 884 | 3 488 | 904 | 0 | 0 (44) |
+| Junge | 16 232 | 2 848 | 864 | 0 | 0 (48) |
+| Mädchen | 17 828 | 3 076 | 836 | 0 | 0 (44) |
+
+Beide Prüfungen sind Regeln der Modelle (`model.expect_fit()` in jeder Stufe, `model.expect_motion()` nah) und stehen in der Suite
+(`apps/modeltool/tests/leute_*.uis`). Geprüft werden die Testposen außer denen der Finger (Faust, Spreizen: das Spiel bewegt die Finger nicht)
+und jede Schlüsselpose, die der Mensch im Spiel macht. Was erlaubt ist, steht mit Grund in `mensch.jfs` und `pruefung.jfs`; am meisten der Rock, der
+zwischen beiden Beinen hängt: sitzend spannt er sich über die Knie, im Gehen kommt kein Bein durch ihn (die Bilder `gang_rock`).
+
+**Die Bewegungen** (`content/leute/bewegungen.jfs`, `gesten.rs`): der Gang im langen Rock, der der Alten (gebeugt, kurze Schritte), Reden und
+Zuhören im Wechsel, Schauen, Warten, Sitzen, Fegen, Grüßen; Männer und Kinder gehen wie die Figur des Spielers, mit Schritten nach ihren Beinen. Wie
+einer steht, folgt allein aus seinem Zustand, der Phase des Schritts aus dem gegangenen Weg: kein Fuß rutscht, und wer in Sicht kommt, braucht keine
+Vorgeschichte. Manche sehen dem Spieler nach, wenn er vorbeigeht.
+
+**Im Bild** (`src/bild_leute.rs`) bekommt jeder bis 130 m um den Fokus eine von 273 vorbereiteten Figuren (je Modell 4 nahe, 9 mittlere, 26 ferne).
+Posen entstehen nah in jedem Bild, mittel in jedem zweiten, fern in jedem vierten.
+
+**Was sie kosten** (RTX 2070 SUPER, 1920 x 1080, Blick über den Markt am Morgen, 160 Figuren im Umkreis; die Maschine rechnete nebenbei für
+andere, die Werte sind Mediane aus je 200 Bildern, zwei Runden):
+
+| | ohne Leute | mit Leuten |
+| --- | ---: | ---: |
+| GPU je Bild | 8,64 und 8,79 ms | 9,25 und 9,02 ms |
+| Vorbereiten des Bilds (CPU) | 0,90 und 0,84 ms | 2,69 und 2,41 ms |
+
+Ihr Takt allein: 0,31 ms am Morgen (rund 170 nah), 0,19 ms am Abend. GPU-Speicher: 27 MB Netze, 1,4 MB Texturen. Der Skinning-Durchlauf
+schreibt die 796 000 Ecken aller vorbereiteten Figuren in jedem Bild, auch die der unbenutzten; das steckt in beiden Spalten und ist nicht
+für sich gemessen.
+
+**Geprüft** (Gruppe `passanten`, auf Windows und Linux in `game2 --check`; mit `--ganz` zwanzig Minuten Morgen und zwanzig Minuten Abend):
+Niemand steckt in einem anderen (am nächsten 0,34 m zwischen den Mitten, beim seitlichen Vorbeidrücken), in einem Wagen oder neben seinem
+Weg; niemand springt; alle 7800 Ankünfte liegen höchstens 13 s hinter dem, was der Weg beim eigenen Schritt braucht. 91 Mal kehrte jemand um.
+Der Spieler geht und läuft durch den Markt mit voller Geschwindigkeit und kommt aus jedem Ring heraus, auch in der Tür der Werkstatt. Sechs
+nachgemachte Wagen und Bahnen (3 bis 11 m/s, keiner bremst) berühren niemanden. Ein Stand aus der Mitte spielt sich gleich weiter. Zwei Fehler hat
+erst der lange Lauf gezeigt: Leute, die neben dem Knoten eines Platzes um einen Punkt kreisten (bis zu zwölf Minuten), und 600 Umkehrer in
+zwanzig Minuten an den engen Stellen der Gehwege.
+
+Mit `--welt build/game2-stadt` prüft die Gruppe jeden halben Meter der Wege gegen die gebackene Kollision: An keiner von 40 142 Stellen und an keinem
+Ziel steht etwas im Weg, und überall stimmt die Höhe. Neun Höhen waren falsch (zwei Bordsteinecken und ein Platz um 15 cm, sechs im Weiler um
+8 cm), weil sie aus dem Raster von 25 cm kamen; seit dem 16.12.2026 nimmt `wegebau.rs` sie aus den Dreiecken der Kollision am Punkt selbst und
+setzt eine Stufe dorthin, wo der gebackene Bordstein liegt. An einer Stelle läuft ein Weg genau auf einer Bordsteinkante.
+
+`game2 --sums`: `nachbau=006df978590d9e47`, `welt=c882b89c23aef972 values=2649` (ganze Stadt `159302bf98d63ce2`) wie vorher, neu
+`leute=e5f641cc549450a8 values=172824` (je eine Minute Markt am Morgen und am Abend mit einem Wagen; seit dem 16.12.2026
+`f672fea1a8f1db27`: andere Regeln vor dem Verkehr, andere Höhen). Stadt und Viertel gebacken wie zuvor
+(`adce05264c86c7d2`, `f912421de96106f3`).
+
+**Offen**
+
+- In der mittleren Stufe (ab 9 m) haben die Hände keine Finger, und der Saum der Matrosenbluse schneidet im Gehen gezackt in die Hose.
+- Das Ein- und Aussteigen ist mit einer nachgemachten Bahn geprüft (zwei Haltestellen im Wechsel); mit der echten (`bahn.rs`, ihre Türen)
+  erst nach dem Zusammenführen. Die Leute in der Bahn sieht man nicht.
+- Der Weiler Erlenried hat Wege, aber keine Bewohner (seine Höfe haben ihre Türen nicht in der Grammatik der Häuser).
+- Marktstände gibt es nicht; niemand steht dahinter.
+- Im Viertel (der Welt der Tests) und im Nachbau lebt niemand, nur in der ganzen Stadt.
+- Ein Kind läuft für sich; Familien, Schulklassen, Hunde fehlen.
+
+## Grundlagenrunde: das ruhige Bild und das Pflaster (Stand 16.12.2026)
+
+Aus der Rückmeldung nach dem ersten Spielen (oben, Punkte 2 bis 4): Das Bild flimmert, es springt um ein paar Pixel, das Pflaster liegt
+quer zu den Straßen.
+
+### Woher das Flimmern kam
+
+`game2 --ruhe DIR` misst es jetzt gegen eine Referenz mit 36 Proben je Pixel: Jede Ansicht wird über 14 Schritte eines Gangs (2,5 cm je
+Bild) so gezeichnet, wie sie wirklich aussieht, wie das Spiel sie vorher zeichnete und wie es sie jetzt zeichnet. Was ein Bild neben
+seiner Referenz zeigt, ist sein Fehler; ein Fehler, der auf seiner Fläche liegen bleibt, ist Unschärfe, einer, der von Bild zu Bild
+wechselt, ist Flimmern. Die Fehler der Nachbarbilder werden dort genommen, wo die Fläche in ihnen liegt (aus Tiefe und Kameraweg). Das Maß
+wird mitgemessen: die Referenz selbst, nur weicher gezeichnet, flimmert nicht; was das Maß dort anzeigt, steht neben jedem Ort. Eine
+zweite Zahl („auf der Fläche“) fragt das Bild allein: wie sehr sich die Farbe einer Fläche von Bild zu Bild ändert, auf ihrem Weg verfolgt.
+Auch die Referenz hat eine, denn Kanten geben etwas frei, Glas spiegelt anders, und 36 Proben im Quadrat eines Pixels lassen von einer
+Fuge, die schmaler ist, noch etwas übrig.
+
+Zwei frühere Fassungen des Maßes waren falsch: Die erste zählte die Bewegung scharfer Texturen, die zweite las Unschärfe als Flimmern (sie
+verlor zwischen den Pixeln der Nachbarbilder feines Detail). Ihre Zahlen gelten nicht.
+
+**Jede Ursache einzeln** (`--ruhe-teil ursachen`, die Stadt von vorher, 16 Proben; der Anteil der Pixel, die sich um mehr als 4 Stufen neben
+der Referenz ändern):
+
+| | Hohe Straße | ferne Dächer |
+| --- | --- | --- |
+| wie vorher (FXAA, trilinear) | 5,66 % | 3,79 % |
+| ohne FXAA | 6,71 % | 4,88 % |
+| ohne Texturen (jede ihre mittlere Farbe) | 5,57 % | 3,74 % |
+| ohne Detailstufen, ohne deren Überblendung | 5,65 % | 3,79 % |
+| ohne Umgebungsverdeckung | 5,38 % | 3,86 % |
+| ohne Schatten | 7,24 % | 4,77 % |
+| ohne Sonne (kein Glanz, keine Schatten) | 2,73 % | 1,44 % |
+| nur anisotrope Filterung dazu | 5,79 % | 3,90 % |
+| nur die Streuung der Normalen dazu | 5,65 % | 3,80 % |
+| nur die zeitliche Kantenglättung statt FXAA | 0,97 % | 0,61 % |
+
+Also: Sichtbar flimmerten die **Kanten der Geometrie**, die schmaler sind als ein Pixel oder an ihm entlanglaufen (Sprossen, Dachkanten,
+Drähte, Masten), um so mehr, je heller die Sonne sie macht; FXAA nimmt davon ein Sechstel. Texturen, Schatten, Verdeckung und Detailstufen
+tragen fast nichts dazu bei. Die schwarzen Ringe der Überblendung sind so wenige Pixel, dass sie im Mittel verschwinden; man sah sie, weil sie
+als Linie mitwandern. Die anisotrope Filterung macht nichts ruhiger: Sie macht scharf (der Fehler fällt von 6,9 auf 4,7), und das Ruhige kommt
+aus der Zeit.
+
+Die Belichtung war keine Ursache: Das Spiel stellt die Uhr der automatischen Belichtung nie (`Scene::set_time`), sie bleibt beim Wert des
+ersten Bilds stehen. Das Bild ist damit so abgestimmt, wie es freigegeben wurde; ich habe es so gelassen.
+
+### Was das Bild jetzt ruhig macht
+
+- **Zeitliche Kantenglättung** (`Antialias::Temporal` in render3d, [RENDER3D.md](RENDER3D.md#zeitliche-kantenglättung-game2-welle-5)): Jedes Bild
+  wird um einen Teil eines Pixels verschoben gezeichnet und mit den Bildern davor gemittelt, jedes dorthin geholt, wo seine Punkte jetzt
+  liegen. Figuren, Wagen und Bahn bringen ihre eigene Bewegung mit. Die schwarzen Ringe sind weg: Das Punktmuster der Überblendung wechselt
+  von Bild zu Bild und mittelt sich aus.
+- **Anisotrope Filterung** (8 Proben auf schnellen, 4 auf mittleren, 2 auf schwachen GPUs): Das Pflaster hat seine Steine bis zu den Häusern
+  statt nach wenigen Metern zu verschwimmen.
+- **Glanz in der Ferne**: Die Mip-Stufen der Normalenkarten behalten ihre Rauheit (`Scene::set_normal_spread`), feine Glanzlichter auf Glas
+  und Ziegeln bleiben so breit, wie sie aus der Nähe sind.
+- FXAA bleibt für schwache GPUs, Software und den Browser. Zum Vergleichen: `game2 --kanten zeitlich|fxaa|aus`, `--anisotropie N`.
+
+**Gemessen** (RTX 2070 SUPER, 1920 x 1080, Flimmern in Stufen von 255):
+
+| Ort | Pixel über 4 Stufen, vorher → jetzt | Mittel neben der Referenz | auf der Fläche (Referenz selbst) | Fehler |
+| --- | --- | --- | --- | --- |
+| Hohe Straße | 5,32 % → 0,60 % | 1,11 → 0,57 | 0,96 → 0,31 (0,50) | 5,8 → 4,3 |
+| Markt zur Kirche | 2,66 % → 0,22 % | 0,69 → 0,40 | 0,55 → 0,21 (0,33) | 5,6 → 3,9 |
+| Markt zur Brücke | 3,65 % → 0,28 % | 0,89 → 0,51 | 0,73 → 0,26 (0,42) | 5,5 → 3,9 |
+| ferne Dächer | 3,62 % → 0,35 % | 0,86 → 0,48 | 0,72 → 0,28 (0,43) | 5,4 → 4,0 |
+| Drähte | 3,34 % → 0,27 % | 0,92 → 0,53 | 0,81 → 0,27 (0,45) | 5,0 → 3,8 |
+| Schaufenster | 1,52 % → 0,06 % | 0,57 → 0,29 | 0,50 → 0,16 (0,23) | 3,1 → 2,4 |
+| Hafnergasse | 2,14 % → 0,17 % | 0,56 → 0,26 | 0,52 → 0,15 (0,21) | 1,8 → 1,6 |
+| Markt am Abend | 1,83 % → 0,13 % | 0,46 → 0,23 | 0,38 → 0,12 (0,19) | 2,3 → 1,9 |
+
+Was man sieht, sind die Pixel, die sich um mehr als vier Stufen neben ihrer Referenz ändern: Davon sind an allen acht Orten 4 bis 11 % übrig;
+über 16 Stufen änderten sich vorher bis 0,4 % der Pixel, jetzt keiner mehr. Das Mittel über alle Pixel fiel neben der Referenz nur auf 47 bis
+58 %, denn darin steckt, was die Referenz selbst flimmert: Auf der Fläche gemessen ist das Bild jetzt ruhiger als sie (29 bis 39 % von
+vorher). Das Maß zeigt an einem Bild, das nicht flimmern kann, 0,05 bis 0,16 Stufen. Auch näher an der Referenz ist das Bild: Es ist schärfer,
+nicht weicher.
+
+Im Stehen stand das Bild vorher still, jetzt wechseln die Stellen im Pixel: Über 32 Bilder ändern sich 0,4 bis 1,5 % der
+Pixel um mehr als 4 Stufen, unter 0,1 % um mehr als 16 (Kanten von Schatten unter Dachvorsprüngen, spiegelndes Glas, weit entfernte Sprossen).
+
+Gemessen sind Ruhe und Kosten an der Stadt vor der letzten Korrektur des Pflasters (2 200 Dreiecke weniger); die Bilder des Pflasters zeigen den
+letzten Stand.
+
+**Kosten** (GPU, Median über 150 Bilder je Weg, die Wege abwechselnd):
+
+| | Hohe Straße | ferne Dächer | Hafnergasse |
+| --- | --- | --- | --- |
+| ganzes Bild vorher → jetzt | 7,53 → 7,86 ms | 6,95 → 7,31 ms | 9,27 → 9,77 ms |
+| zeitliche Kantenglättung | 0,35 ms | 0,35 ms | 0,37 ms |
+| (zum Vergleich: FXAA) | 0,16 ms | 0,14 ms | 0,15 ms |
+| anisotrope Filterung 8 und Streuung der Normalen | 0,14 ms | 0,16 ms | 0,27 ms |
+
+Auf schwächeren GPUs ist es geschätzt, nicht gemessen: Die zeitliche Kantenglättung kostet je Pixel des Bildes, also etwa so viel mal, wie die
+Karte langsamer füllt: auf einer Iris Xe (nach FXAA in RENDER3D.md rund das Dreifache) gut 1 ms in 1080p; dort rechnet das Spiel sie ein
+(Klasse `Medium`, Anisotropie 4), auf `Low` und in Software nicht (FXAA, Anisotropie 2 und 1).
+
+### Gleichmäßige Bilder
+
+**Woher das Springen kam**: Das Fenster begann ein Bild, wenn seine Schleife herumkam. Das gab so viele
+Bilder, wie die Maschine gerade schaffte (im Fenster gemessen 120 bis 170 je Sekunde auf einer Anzeige mit 60 Hz; wo Windows die Schleife nur im
+Takt seiner Uhr weckt, 64), und jedes zeigte den Moment, in dem es begonnen wurde, nicht den, in dem man es sieht. Beim Gehen wandert der Boden vor den Füßen sechs Pixel je Bild; kam ein Bild einen Wechsel der Anzeige früher oder später,
+sprang er um diese Pixel. Die Kamera selbst ist ruhig: 0,000 mm beim Stehen und beim Gehen über den Markt, am Bordstein steigt sie in rund 25
+Takten um seine 15 cm.
+
+**Jetzt** (`src/takt.rs`) gehört jedes Bild zu einem Wechsel der Anzeige: zu jedem, zu jedem zweiten, dritten ..., wie die Maschine mitkommt
+(aus dem, was die Bilder CPU und GPU kosten), nie mehr als die Anzeige zeigt. Das Spiel geht um die Zeit zwischen zwei Wechseln weiter und
+zeigt den Moment, in dem das Bild gesehen wird. Dafür sagt `plat::refresh_clock()` den Takt der Anzeige (Windows), und
+`plat::precise_wait(true)` lässt die Schleife pünktlich aufwachen. Auf Linux kennt das Spiel nur die Länge des Takts, nicht seinen Moment: Die
+Schritte sind so gleichmäßig, ein Bild kann aber einen Wechsel später erscheinen, wenn seine Fertigstellung gerade auf einen fällt.
+
+**Gerechnet** (`game2 --test takt`, Anzeige, Schleife und Kosten in Zahlen gespielt, die Stadt mit 3 ms CPU und 8 ms GPU; um wie viel die
+Schritte der Bewegung neben der Zeit liegen, zu der man sie sieht):
+
+| Anzeige | vorher | jetzt | Bilder je Sekunde jetzt |
+| --- | --- | --- | --- |
+| 60 Hz | 3,9 ms (größter Fehler 14,6) | 0,0 ms | 60 |
+| 120 Hz | 3,0 ms (9,4) | 0,6 ms | 60 |
+| 144 Hz | 3,1 ms (12,2) | 0,7 ms | 72 |
+| 165 Hz | 3,0 ms (9,6) | 0,5 ms | 83 |
+| 60 Hz, andere Programme halten die Schleife auf | 4,7 ms (17,5) | 2,1 ms | 58 |
+| 165 Hz, ebenso | 3,0 ms (9,6) | 1,2 ms | 76 |
+| 165 Hz, die GPU schwankt um 25 % | 3,0 ms (9,6) | 0,2 ms | 83 |
+| 165 Hz, die GPU schwankt um 45 % | 3,7 ms (9,6) | 2,9 ms | 83 |
+
+Was bei 120 bis 165 Hz bleibt, sind die Bilder, die dreimal so lang rechnen (eins von 400): Sie kommen einen Wechsel später. Ohne die Uhr der
+Anzeige (Linux) sind es im Mittel 1,3 bis 1,9 statt 3 bis 4 ms, mit aufgehaltener Schleife kaum weniger als vorher.
+
+**Gemessen im Fenster** (`game2 --takt-fenster`, tests/takt.uis: Bilder, die die GPU 5 bis 7 ms kosten, sechs Sekunden wie vorher und sechs wie
+jetzt, Anzeige 60 Hz). Die Maschine war dabei nie ganz frei:
+
+| | vorher | jetzt |
+| --- | --- | --- |
+| Last 88 % | 162 Bilder je Sekunde, 3,6 ms daneben | 60,0 Bilder, 0,0 ms |
+| Last 9 % | 123 Bilder, 4,3 ms | 58,6 Bilder, 2,3 ms |
+| Last 70 % | 168 Bilder, 4,0 ms | 59,7 Bilder, 1,3 ms |
+| in der Testreihe, neben den anderen Skripten | 160 Bilder, 3,8 ms | 60,0 Bilder, 0,0 ms |
+
+Die beiden letzten Zeilen sind der heutige Stand, die beiden ersten der Stand vor der letzten Änderung. Das Fenster hat einen Fehler gezeigt, den die
+Rechnung nicht kannte: Die erste Fassung halbierte die Bildrate, sobald vier Bilder ihren Wechsel verpassten, und fiel neben einer laufenden
+Backung auf 29 Bilder je Sekunde (gerechnet bis auf 13). Jetzt bestimmen allein die Kosten, jeder wievielte Wechsel ein Bild bekommt; ein
+verpasster lässt die nächsten Bilder früher beginnen.
+
+### Das Pflaster folgt der Straße
+
+Vorher lagen die Texturen im Gitter der Welt. Jetzt liegt über jeder Platte der Straßen, Gassen, Gehwege und Plätze ihr Belag
+(`content/stadt/boden.jfs`, Teile „belag *“), gebaut mit zwei neuen Funktionen von modeltool: `geom.paving` schneidet eine Fläche entlang der
+Wege und legt die Textur an ihnen entlang, `m.uv_path` tut dasselbe für Bordsteine und Rinnen.
+
+- **Straßen**: Reihen aus Großpflaster quer von Bordstein zu Bordstein; an jeder Biegung drehen sie sich in Schritten von höchstens 2 Grad
+  mit. An einer Kreuzung läuft die Hauptstraße (dann die breitere) durch, die andere endet an ihrer Kante.
+- **Gassen und Wege**: gröbere, krummere Reihen. Die schmale Leitkante der Rillenschienen, bisher von der Platte verdeckt, ist zu sehen.
+- **Plätze**: Reihen aus Kleinpflaster, ausgerichtet an der Straßenbahn, sonst an der längsten Seite; die Bahn darin auf einem Streifen
+  von 3,5 m aus Großpflaster. Segmentbögen habe ich gebaut und verworfen: In der Schräge, aus der Höhe der Augen, sah der Markt damit
+  gewellt aus, auch mit flacheren und ungleichen Bögen (Bilder im Archiv; die Textur „arcs“ bleibt in modeltool).
+- **Gehwege** Sandsteinplatten in Bahnen längs, **Bordsteine** mit Fugen, **Rinnen** aus drei Reihen; die Brücken ebenso.
+- **Höfe** behalten ihr rundes Pflaster, aber mit einer Kachel von 3 m statt 1 m: Man sah die Wiederholung.
+
+Die alten Platten bleiben, unsichtbar, als das, worauf man geht und fährt: Dreieck für Dreieck dieselben (Material `nur_stoss`), und der Belag
+ist nur im Bild (`zellkern.rs`). Keine Höhe und kein Schritt hat sich geändert. Er soll jede Fläche genau einmal
+decken: In 18 der 72 Zellen nachgesehen, liegen an zwei Stellen noch Splitter von 70 cm² doppelt, und ein Spalt misst 0,6 cm²; die übrigen
+Zellen sind darauf nicht geprüft. `model.sheet` sagt den Prüfungen, dass der Belag keine Rückseite hat.
+
+Die Stadt wuchs dadurch um 21 000 von 48,6 Millionen Dreiecken und 8,4 MB Texturen. **Prüfsummen**: die Zellen sind neu, wie erwartet: die ganze
+Stadt `zellen checksum=2b0eef7a812f8fbd` (vorher `adce05264c86c7d2`), das Viertel `9197e575e1584e07` (vorher `f912421de96106f3`), und die dritte
+Zeile von `modeltool --checksum`, die das Viertel baut: `modeltool stadt
+checksum=584ba94668c171f1 results=24146869` (vorher `461202c178feaaeb results=24023556`). Was man spielt, ist Bit für Bit wie vorher: `game2 --sums` mit allen
+drei Zeilen, Straßenbahn, Verkehr und Klang. In der ganzen Stadt bestehen `boden` (11) und `grenzen` (98 Prüfungen).
+
+Zum Ansehen ohne Backen, in einer halben Minute: `modeltool --szene apps/game2/content/stadt/boden_probe.jfs --out DIR --eye X,Y,Z --target
+X,Y,Z`. Bilder vorher und nachher: `C:\Users\jakob\Documents\JFLib-wip-archiv\g2grund-bild`.
+
+### Offen
+
+- Die Uhr der Anzeige ist die des Windows-Compositors; steht das Spiel auf einem zweiten Monitor mit anderer Rate, und auf Linux, kennt es nur
+  die Länge des Takts (oben).
+- Die automatische Belichtung steht seit Welle 4 still (`Scene::set_time` fehlt): Soll sie folgen, ändert sich das Bild an hellen und dunklen
+  Orten. Das ist eine Frage an den Nutzer.
+- Durchsichtiges (Fensterglas, Wasser) bekommt die Bewegung dessen, was dahinter liegt; am Brunnen und an Scheiben sieht man davon nichts.
+- Die Rillen der Schienen sind mit Pflaster gefüllt statt leer. Die Schienen selbst liegen an den Ecken des Plans eckig (wie zuvor).
+- Segmentbögen für Plätze sind verworfen; die Bilder liegen im Archiv, falls der Nutzer sie doch will.
+- Schwankt die GPU um mehr als einen Wechsel der Anzeige (45 % auf 165 Hz), sind einzelne Bilder zu früh fertig; dagegen hülfe nur, das Zeigen
+  selbst zu verzögern.
+- Die Zahl der Ruhe, die alle Pixel mittelt, liegt bei der Hälfte von vorher, nicht bei einem Drittel (oben).
+- Nicht gemessen: andere GPUs als die RTX 2070 SUPER (Iris Xe, T500, UHD 615).
+
 ## Grundlagenrunde: die Welt (Stand 16.12.2026)
 
 Zweig `claude/g2grund-welt` (Basis 43cf930e8), zu S35: wie die Stadt gespeichert, geladen und gezeichnet wird, von Grund auf neu. Der
@@ -2708,8 +3162,8 @@ Entwurf mit den Zahlen vorher steht in [GAMECORE.md, „Nah und fern"](GAMECORE.
 - **Die Modelle** (Werkstatt, Figur, Wagen, Geräte) bringen ihre Texturen fertig für die Grafikkarte mit. Bisher las das Spiel ihre Bilder
   bei jedem Start, rechnete sie um und behielt eine halbe Gigabyte davon im Speicher.
 - **Bilder je Sekunde**: so viele, wie die Anzeige braucht, höchstens 80 (bei 144 Hz 72, jedes zweimal gezeigt). Bisher zeichnete das
-  Fenster ohne Grenze, mit allem, was die Grafikkarte hergab. `game2 --rate N` wählt eine andere Zahl, 0 keine Grenze; für das
-  Pausenmenü gibt es `Bildtakt::setzen`.
+  Fenster ohne Grenze, mit allem, was die Grafikkarte hergab. `game2 --rate N` wählt eine andere Zahl, 0 keine Grenze (`takt.rs`,
+  `Takt::grenze`).
 
 **Zahlen** (RTX 2070 SUPER, 1920 × 1080, die ganze Stadt; vorher und nachher auf derselben Maschine, auf der die ganze Zeit andere
 Sitzungen bauten)

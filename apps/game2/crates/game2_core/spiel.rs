@@ -523,9 +523,15 @@ impl Spiel {
         }
         let tempo = self.sim.velocity(self.wagen.koerper).map_or(Vec3::ZERO, |v| v.0);
         let boden = Vec3::new(lage.pos.x, lage.pos.y - AUTO_HOCH, lage.pos.z);
-        hs.push(Hindernis { art: Art::Wagen, nr: 0, ort: boden, gier: gier_von_iso(&lage), halb: [AUTO_HALB.x, AUTO_HALB.z], tempo });
+        // (the parked one to the millimetre: after a load it settles anew, some thousandths of a millimetre beside where it stood, and
+        // whoever walks round it would go another way than without the save)
+        let steht = tempo.length() < 0.05;
+        let grob = |v: f64| if steht { (v * 1024.0) as i64 as f64 / 1024.0 } else { v };
+        let ort = Vec3::new(grob(boden.x), grob(boden.y), grob(boden.z));
+        hs.push(Hindernis { art: Art::Wagen, nr: 0, ort, gier: grob(gier_von_iso(&lage)), halb: [AUTO_HALB.x, AUTO_HALB.z], tempo: if steht { Vec3::ZERO } else { tempo } });
         hs.extend_from_slice(&l.sammlung.hindernisse);
-        let u = Umfeld { takt: self.takt, fokus, figur, hindernisse: &hs };
+        let absichten = core::mem::take(&mut l.sammlung.absichten);
+        let u = Umfeld { takt: self.takt, fokus, figur, hindernisse: &hs, absichten: &absichten };
         l.tick(&u, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute });
         self.hindernisse = hs;
         self.leben = Some(l);
@@ -687,9 +693,14 @@ impl Spiel {
         let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
         let input = CharacterInput { wish, run: e.laufen, jump: e.springen && self.luft == 0, crouch: false };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO);
-        let (st, _ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
+        let (st, ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
         self.figur = st;
         self.luft = if st.grounded { 0 } else { self.luft + 1 };
+        // (wave 5) what carried the figure turned it: the tram in a curve; its view turns with it
+        if ev.turned != 0.0 {
+            self.gier = wrap_angle(self.gier + ev.turned);
+            self.kamera.yaw = wrap_angle(self.kamera.yaw + ev.turned);
+        }
         // the body turns towards where it walks (not when it barely moves)
         let v = self.figur.velocity;
         if v.x * v.x + v.z * v.z > 0.04 {

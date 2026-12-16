@@ -17,7 +17,7 @@ Der Spielstand lässt sich nicht lesen.	The saved game cannot be read.
 Die Stadt wird geladen …	Loading the town …
 Gerbersheim wird geladen …	Loading Gerbersheim …
 Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)	No baked world: the replica of boxes (python apps/game2/tools/welt.py)
-W A S D gehen, Umschalt laufen, Leertaste springen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause	W A S D walk, Shift run, Space jump, arrows or the right mouse button: camera, E use, Esc pause
+W A S D gehen, Umschalt laufen, Leertaste springen, Maus oder Pfeile: umsehen, E benutzen, Esc Pause	W A S D walk, Shift run, Space jump, mouse or arrows: look around, E use, Esc pause
 Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen	In the car: W throttle, S brake and reverse, A D steer, Space handbrake, H horn, E get out
 Weiter	Go on
 {} km/h	{} km/h
@@ -87,6 +87,7 @@ An der Werkbank gibt es gerade nichts zu tun.	There is nothing to do at the work
 Eine Zugfeder aus der Schublade „Federn“.	A mainspring from the drawer marked “Springs”.
 Schrauben, Federn, Räder und Zeiger, alles fein sortiert.	Screws, springs, wheels and hands, all neatly sorted.
 Onkel Haberlands Kassenbuch. Schulden bei der Darlehenskasse: {}.	Uncle Haberland's ledger. Debts to the loan bank: {}.
+Maus	Mouse
 Lautstärke	Volume
 Umgebung	Surroundings
 Geräusche	Sounds
@@ -224,3 +225,38 @@ Die Uhr aus dem Rathaus	The clock from the town hall
 Repariere die Uhr des Rathauses an der Werkbank.	Repair the town hall's clock at the workbench.
 Die Uhr steht im Regal, bis der Ratsdiener sie holt.	The clock stands on the shelf until the usher fetches it.
 Ein Glas Honig	A jar of honey
+Grüßen	Greet
+„Guten Morgen!“	“Good morning!”
+„Morgen! Ich muss weiter, die Werkstatt wartet nicht.“	“Morning! I must be off, the workshop won't wait.”
+„Guten Morgen, der Herr. Ein schöner Tag heute.“	“Good morning, sir. A fine day today.”
+„Guten Morgen! Beim Kranz gibt es noch warme Wecken.“	“Good morning! Kranz still has warm rolls.”
+„Morgen! Die Eier sind schon wieder teurer geworden.“	“Morning! The eggs have gone up again.”
+„Guten Morgen. Früher war es um diese Zeit schon heißer.“	“Good morning. It used to be hotter by this time of day.”
+„Guten Morgen! Wissen Sie, ob heute die Straßenbahn fährt?“	“Good morning! Do you know if the tram runs today?”
+„Guten Morgen. Auf dem Markt ist heute ein Gedränge!“	“Good morning. What a crush on the market today!”
+„Guten Tag!“	“Good day!”
+„Guten Tag. Haben Sie schon die Zeitung gelesen? Der Zeppelin ist wieder unterwegs.“	“Good day. Have you read the paper yet? The Zeppelin is flying again.”
+„Guten Tag. Sie sind der Erbe vom alten Haberland, nicht wahr?“	“Good day. You are old Haberland's heir, aren't you?”
+„Grüß Gott! Sie wohnen jetzt in der Uhrmacherei, sagt man.“	“Good day to you! They say you live at the watchmaker's now.”
+„Guten Tag. Ihr Großonkel hat mir die Standuhr gerichtet. Die geht heute noch.“	“Good day. Your great-uncle mended my grandfather clock. It still goes.”
+„Guten Tag! Ist das Ihr Automobil in der Hafnergasse?“	“Good day! Is that your motor car in the Hafnergasse?”
+„Tag! Keine Zeit, der Meister schaut auf die Uhr.“	“Day! No time, the master is watching the clock.”
+„Meine Uhr geht nach. Ich komme einmal bei Ihnen vorbei.“	“My watch is slow. I shall drop by some day.”
+„Guten Tag. Bei der Tuchhandlung Brandt sind neue Stoffe da.“	“Good day. Brandt the draper has new cloth in.”
+„Ich habe den Zeppelin gesehen! Ganz bestimmt!“	“I have seen the Zeppelin! I really have!”
+„Guten Tag. Passen Sie auf die Straßenbahn auf, die hält für keinen.“	“Good day. Mind the tram, it stops for nobody.”
+„Guten Tag! Das Wasser am Brunnen ist heute schön kalt.“	“Good day! The water at the fountain is nice and cold today.”
+„Guten Tag. Der Haberland fehlt der Stadt. Jede Uhr geht anders.“	“Good day. The town misses Haberland. No two clocks agree.”
+„Guten Abend!“	“Good evening!”
+„'n Abend! Jetzt geht es in den Hirsch.“	“Evening! Off to the Hirsch now.”
+„Guten Abend, der Herr. Eine milde Luft heute.“	“Good evening, sir. A mild air tonight.”
+„Guten Abend. Am Fluss ist es jetzt am schönsten.“	“Good evening. It is loveliest by the river now.”
+„Guten Abend! Nur noch die Wäsche, dann ist Feierabend.“	“Good evening! Just the washing, then the day is done.”
+„Guten Abend. Die Schwalben fliegen tief, morgen regnet es.“	“Good evening. The swallows fly low, it will rain tomorrow.”
+„Guten Abend! Wir dürfen noch bis zum Läuten draußen bleiben.“	“Good evening! We may stay out until the bells ring.”
+„Guten Abend. Im Goldenen Hirsch spielt heute einer Akkordeon.“	“Good evening. Someone plays the accordion at the Goldener Hirsch tonight.”
+„Guten Abend. In der Uhrmacherei brannte lange kein Licht mehr.“	“Good evening. It is long since a light burned at the watchmaker's.”
+„Guten Abend. Kommen Sie gut nach Hause.“	“Good evening. Get home safely.”
+„Habe die Ehre.“	“Your servant, sir.”
+„Grüß Gott!“	“God bless you!”
+„Haben Sie eine Uhr, die Kuckuck ruft?“	“Have you got a clock that calls cuckoo?”

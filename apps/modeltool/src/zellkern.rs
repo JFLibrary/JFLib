@@ -58,7 +58,9 @@ pub fn stueck_von(p: &[[f32; 3]], grid: &Grid, id: CellId, piece: f64) -> u8 {
     stueck_bei([0.5 * (lo[0] + hi[0]), 0.5 * (lo[2] + hi[2])], grid, id, piece)
 }
 
-/// (S35) `--ausschnitt`: a script that built several cells (the market quarter) cut to the parts whose middle lies in `id` -> the others
+/// (S35) `--ausschnitt`: a script that built several cells (the market quarter) cut to the parts whose middle lies in `id` -> the others.
+/// A paving goes with the plate it lies on (the last one before it), whatever of the plate it covers: near and far it must be the same
+/// piece's
 pub fn ausschnitt(geo: &mut crate::geodatei::Geo, grid: &Grid, id: CellId) -> crate::geodatei::Geo {
     let drin = |p: &crate::geodatei::GeoPart| {
         let (lo, hi) = p.positions.iter().fold(([f32::INFINITY; 2], [f32::NEG_INFINITY; 2]), |(lo, hi), q| ([lo[0].min(q[0]), lo[1].min(q[2])], [hi[0].max(q[0]), hi[1].max(q[2])]));
@@ -66,8 +68,16 @@ pub fn ausschnitt(geo: &mut crate::geodatei::Geo, grid: &Grid, id: CellId) -> cr
     };
     let mut rest = crate::geodatei::Geo { materials: geo.materials.clone(), ..Default::default() };
     let parts = core::mem::take(&mut geo.parts);
+    let mut platte = None;
     for p in parts {
-        if drin(&p) { geo.parts.push(p) } else { rest.parts.push(p) }
+        let hier = match platte {
+            Some(h) if only_picture(&p) => h,
+            _ => drin(&p),
+        };
+        if only_collision(geo, &p) {
+            platte = Some(hier);
+        }
+        if hier { geo.parts.push(p) } else { rest.parts.push(p) }
     }
     rest
 }
@@ -83,6 +93,22 @@ impl Default for BakeOptions {
     fn default() -> BakeOptions {
         BakeOptions { cell: 128.0, bc7: Some(BC7_NORMAL), lods: false, compact: Some(CompactOptions::default()), only: None, one_cell: None, merge: None, open_borders: false, piece: None, no_collision: false }
     }
+}
+
+/// (GAME2 wave 5, the paving) a part of this material is in the collision and not in the picture (the ground's plates under their
+/// paving)
+pub const ONLY_COLLISION: &str = "nur_stoss";
+/// a part whose name begins so is in the picture and not in the collision (the paving: the plates under it are what one walks on, and
+/// stay triangle for triangle what they were)
+pub const ONLY_PICTURE: &str = "belag ";
+
+/// (foundation round) the same of a part of a .geo file
+pub fn only_collision(geo: &crate::geodatei::Geo, p: &crate::geodatei::GeoPart) -> bool {
+    geo.materials.get(p.material as usize).is_some_and(|m| m.name == ONLY_COLLISION)
+}
+
+pub fn only_picture(p: &crate::geodatei::GeoPart) -> bool {
+    p.name.starts_with(ONLY_PICTURE)
 }
 
 /// img_dds::BCQ_NORMAL (cellbake.rs holds the two together)
@@ -617,13 +643,19 @@ pub fn bake_doc_from(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
     let mut cells: BTreeMap<CellId, Building> = BTreeMap::new();
     // the collision triangles of the whole scene in its frame (f32), for their active edges
     let (mut world_pos, mut world_idx): (Vec<[f32; 3]>, Vec<u32>) = (Vec::new(), Vec::new());
+    // (the middle of the last plate that is only walked on: the pavings after it lie on it)
+    let mut platte: Option<physics::Vec3> = None;
     for i in &insts {
         if doc.skin_of(i.node).is_some() {
             report.skinned += 1;
             continue;
         }
         let Some(prim) = doc.meshes.get(i.mesh).and_then(|m| m.primitives.get(i.primitive)) else { continue };
-        if prim.positions.is_empty() || prim.indices.is_empty() {
+        // ((GAME2 wave 5) the ground: its plates are what one walks on, the paving over them is what one sees.  A plate without
+        // triangles only says where it lies: zellstufe.rs)
+        let unseen = prim.material.and_then(|m| doc.materials.get(m)).is_some_and(|m| m.name == ONLY_COLLISION);
+        let unfelt = doc.nodes.get(i.node).is_some_and(|n| n.name.starts_with(ONLY_PICTURE));
+        if prim.positions.is_empty() || prim.indices.is_empty() && !unseen {
             continue;
         }
         let identity = i.world == gltf::IDENTITY;
@@ -639,6 +671,14 @@ pub fn bake_doc_from(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
             }
         }
         let centre = physics::Vec3::new(0.5 * (lo[0] + hi[0]), 0.5 * (lo[1] + hi[1]), 0.5 * (lo[2] + hi[2]));
+        // (foundation round: a paving belongs to its plate's piece, as the stand-in's ground does: ausschnitt)
+        let centre = platte.filter(|_| unfelt).unwrap_or(centre);
+        if unseen {
+            platte = Some(centre);
+            if prim.indices.is_empty() {
+                continue;
+            }
+        }
         // ((GAME2 before wave 5) --eine-zelle: what the run builds belongs to its cell)
         let id = o.one_cell.unwrap_or_else(|| grid.cell_of(centre));
         // ((S35) the piece of it)
@@ -659,7 +699,9 @@ pub fn bake_doc_from(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
             }
         };
         let local: Vec<[f32; 3]> = wp.iter().map(|p| [(p[0] - o3[0]) as f32, (p[1] - o3[1]) as f32, (p[2] - o3[2]) as f32]).collect();
-        if uses[&(i.mesh, i.primitive)] == 1 {
+        if unseen {
+            // (no mesh, no instance)
+        } else if uses[&(i.mesh, i.primitive)] == 1 {
             // in the cell's frame
             let normals = if identity { prim.normals.clone() } else { prim.normals.iter().map(|n| apply_normal(&i.world, *n)).collect() };
             let mesh = b.data.meshes.len() as u32;
@@ -687,7 +729,7 @@ pub fn bake_doc_from(doc: &gltf::Document, context: &[(Vec<[f32; 3]>, Vec<u32>)]
         }
         report.instances += 1;
         report.triangles += (prim.indices.len() / 3) as u64;
-        if o.no_collision {
+        if o.no_collision || unfelt {
             continue;
         }
         // its triangles into the cell's collision and the scene's list

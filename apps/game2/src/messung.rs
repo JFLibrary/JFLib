@@ -31,6 +31,8 @@
 //                patch of squares of 12 x 12 pixels at least half changed; --bench-bilder DIR: the worst places, before above,
 //                after below, four times enlarged
 //
+//   verkehr      (wave 5; --bench-teil verkehr, not in the default run, the whole town) the market, the Bahnhofstraße and the Hohe Straße
+//                with and without the tram and the traffic in the picture, the tick with and without them (bilder_verkehr.rs)
 //   vergleich    (--bench-teil vergleich, not in the default run) the GPU's time of the scripted play's pictures (every
 //                third tick, replayed) with the picture's settings of szene.rs and variants of them, the variants taking
 //                turns in blocks of 30 frames over the same pictures (the machine's other load hits them alike): the cascades'
@@ -824,6 +826,16 @@ pub fn bench() -> i32 {
     // ((S35) near pieces and stand-ins changing places: only by name)
     if teil == "horizont" {
         return match horizont(w, h) {
+            Ok(()) => 0,
+            Err(e) => {
+                out(&format!("game2 --bench: {e}\n"));
+                1
+            }
+        };
+    }
+    // ((wave 5) the tram and the traffic with and without: only by name)
+    if teil == "verkehr" {
+        return match crate::bilder_verkehr::messen() {
             Ok(()) => 0,
             Err(e) => {
                 out(&format!("game2 --bench: {e}\n"));

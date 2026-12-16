@@ -24,7 +24,10 @@ struct Look {
     soft: vec4f,
     // x: filter taps, y: blocker search taps, z: 1 linear light times the exposure (HDR), w: detail textures on
     taps: vec4f,
-    // the sky light (sky.w: on): the sky's and the ground's radiance, the glow's; the sun's horizontal direction
+    // the sky light (sky.w: on): the sky's and the ground's radiance, the glow's; the sun's horizontal direction.  (GAME2 wave 5)
+    // ground.w: the bits the cross-fade's pattern is turned by in this frame (0 without the anti-aliasing over time), glow.w 1:
+    // a normal map's spread within a texel goes into the roughness, sun_h.w: what the textures' derivatives are scaled by (2 to
+    // the mip levels' shift)
     sky: vec4f,
     ground: vec4f,
     glow: vec4f,
@@ -209,6 +212,20 @@ fn look_shadow(p: vec3f, ng: vec3f, px: vec3f, py: vec3f, pix: vec2f) -> f32 {
     return sun_shadow(p, ng);
 }
 
+// (GAME2 wave 5) draw.wgsl's faded with the pattern turned from frame to frame (look.ground.w: its threshold's bits flipped, so
+// that a pixel sees thresholds spread evenly over the frames and their mean is the cross-fade); 0: the same pattern as there
+fn look_faded(fade: u32, p: vec2f) -> bool {
+    if fade == 0u {
+        return false;
+    }
+    let x = u32(p.x) & 7u;
+    let y = u32(p.y) & 7u;
+    let a = x ^ y;
+    let b = ((a & 1u) << 5u) | ((y & 1u) << 4u) | ((a & 2u) << 2u) | ((y & 2u) << 1u) | ((a & 4u) >> 1u) | ((y & 4u) >> 2u);
+    let coarse = (b ^ u32(look.ground.w)) * 2u < (fade & 0x7fu);
+    return coarse == ((fade & 0x80u) != 0u);
+}
+
 // ---------------------------------------------------------------- the sky light
 
 // its irradiance over pi at a unit normal: a hemisphere of sky above and of ground below ((1 + n.y) / 2 of the sky,
@@ -249,6 +266,8 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     // the textures through one call of sample_texture (look.terrain.z: 6 slots): metallic and roughness, the normal map,
     // the detail's albedo and normal map (at its scale), the occlusion, the emission
     let slots = u32(look.terrain.z);
+    let lev = look.sun_h.w;
+    var spread = 0.0;
     for (var q = 0u; q < slots; q++) {
         var t = NO_TEXTURE;
         switch q {
@@ -263,7 +282,7 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
             continue;
         }
         let k = select(1.0, d.scale, q == 2u || q == 3u);
-        let r = sample_texture(t, uv * k, dx * k, dy * k);
+        let r = sample_texture(t, uv * k, dx * k * lev, dy * k * lev);
         switch q {
             case 0u: {
                 roughness = roughness * r.y;
@@ -272,6 +291,11 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
             case 1u: {
                 tn = (r.xyz * 2.0 - 1.0) * vec3f(m.normal_scale, m.normal_scale, 1.0);
                 bump = true;
+                // (GAME2 wave 5) a mip level holds the mean of its texels' normals: the shorter, the more they differ
+                if look.glow.w != 0.0 {
+                    let l = clamp(length(r.xyz * 2.0 - 1.0), 0.05, 1.0);
+                    spread = max((1.0 - l) / l - 0.01, 0.0) * m.normal_scale * m.normal_scale;
+                }
             }
             case 2u: {
                 c = c * (vec3f(1.0) + (r.xyz * 2.0 - 1.0) * (d.strength * dw));
@@ -318,6 +342,11 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     }
     let c_diff = c * (1.0 - metallic);
     let f0 = mix(vec3f(0.04), c, metallic);
+    // ((GAME2 wave 5) the normals' spread widens the highlight as it would the many small ones (Toksvig 2005, in GGX's alpha
+    // squared: Kaplanyan and others 2016), so that it neither sparkles nor grows sharper with the distance)
+    if spread > 0.0 {
+        roughness = sqrt(sqrt(min(roughness * roughness * roughness * roughness + min(2.0 * spread, 0.5), 1.0)));
+    }
     let a = max(roughness * roughness, ALPHA_MIN);
     // (direct() is 0 where the sun is behind the surface, where no shadow was looked up)
     var light = direct(n, v, lights.sun_dir.xyz, c_diff, f0, a * a) * lights.sun_color.xyz * sun;
@@ -436,7 +465,7 @@ fn fs_look(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4f {
     let px = dpdxFine(f.world);
     let py = dpdyFine(f.world);
     let m = materials[f.material];
-    return look_out(look_shade(f.material, m, base_color(m, f.uv, dx, dy), f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+    return look_out(look_shade(f.material, m, base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w), f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
 }
 
 @fragment
@@ -446,9 +475,9 @@ fn fs_look_mask(f: VsOut, @builtin(front_facing) front: bool) -> @location(0) ve
     let px = dpdxFine(f.world);
     let py = dpdyFine(f.world);
     let m = materials[f.material];
-    let c = base_color(m, f.uv, dx, dy);
+    let c = base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w);
     // (GAME2 wave 4b) and the pixels another level of a cross-fade takes
-    if c.w < m.alpha_cutoff || faded(f.fade, f.position.xy) {
+    if c.w < m.alpha_cutoff || look_faded(f.fade, f.position.xy) {
         discard;
     }
     return look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
@@ -461,7 +490,7 @@ fn fs_look_split(f: VsOut, @builtin(front_facing) front: bool) -> LookSplit {
     let px = dpdxFine(f.world);
     let py = dpdyFine(f.world);
     let m = materials[f.material];
-    return look_split(look_shade(f.material, m, base_color(m, f.uv, dx, dy), f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
+    return look_split(look_shade(f.material, m, base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w), f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
 }
 
 @fragment
@@ -471,9 +500,9 @@ fn fs_look_split_mask(f: VsOut, @builtin(front_facing) front: bool) -> LookSplit
     let px = dpdxFine(f.world);
     let py = dpdyFine(f.world);
     let m = materials[f.material];
-    let c = base_color(m, f.uv, dx, dy);
+    let c = base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w);
     // (GAME2 wave 4b) and the pixels another level of a cross-fade takes
-    if c.w < m.alpha_cutoff || faded(f.fade, f.position.xy) {
+    if c.w < m.alpha_cutoff || look_faded(f.fade, f.position.xy) {
         discard;
     }
     return look_split(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, DOUBLE_SIDED && !front, f.position.xy));
@@ -491,7 +520,7 @@ fn fs_blend_look(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location(0) 
         discard;
     }
     let m = materials[f.material];
-    let c = base_color(m, f.uv, dx, dy);
+    let c = base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w);
     let a = clamp(c.w, 0.0, 1.0);
     let s = look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, !front, f.position.xy));
     return vec4f(s.xyz * a, a);
@@ -505,8 +534,8 @@ fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
     let dqy = dpdyFine(q);
     let px = dpdxFine(f.world);
     let py = dpdyFine(f.world);
-    let i = impostor_sample(f, q, dqx, dqy, false, true);
-    if i.albedo.w < 0.5 || faded(f.fade, f.position.xy) {
+    let i = impostor_sample(f, q, dqx * look.sun_h.w, dqy * look.sun_h.w, false, true);
+    if i.albedo.w < 0.5 || look_faded(f.fade, f.position.xy) {
         discard;
     }
     let m = impostor_material(f.material);
@@ -520,8 +549,8 @@ fn fs_look_split_impostor(f: ImpOut) -> LookSplit {
     let dqy = dpdyFine(q);
     let px = dpdxFine(f.world);
     let py = dpdyFine(f.world);
-    let i = impostor_sample(f, q, dqx, dqy, false, true);
-    if i.albedo.w < 0.5 || faded(f.fade, f.position.xy) {
+    let i = impostor_sample(f, q, dqx * look.sun_h.w, dqy * look.sun_h.w, false, true);
+    if i.albedo.w < 0.5 || look_faded(f.fade, f.position.xy) {
         discard;
     }
     let m = impostor_material(f.material);

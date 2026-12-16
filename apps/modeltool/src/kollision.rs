@@ -23,7 +23,7 @@ use game::cells::{CellId, Grid};
 use crate::geodatei::{Geo, arg, write_whole};
 use crate::huelle::{Grob, Masse, Teil, huelle};
 use crate::out;
-use crate::zellkern::{BakeOptions, ausschnitt, flatten_t_junctions, in_grid_plane, options, weld};
+use crate::zellkern::{BakeOptions, ausschnitt, flatten_t_junctions, in_grid_plane, only_picture, options, weld};
 
 /// the shell one bumps into: windows closed (an opening that begins 60 cm above a body's foot; a door stays open), what stands out
 /// no more than 6 cm is not felt nor what is smaller than 45 cm (a clamp of a pipe, a cabbage), a face is reached when 2 m are free
@@ -58,9 +58,9 @@ pub fn bauen(geo: &Geo, umgebung: Option<&Geo>, id: CellId, o: &BakeOptions) -> 
     for (i, p) in geo.parts.iter().enumerate() {
         let art = geo.materials[p.material as usize].texture.split(' ').nth(1).unwrap_or("");
         let baum = matches!(art, "bark" | "foliage" | "leaves");
-        // (leaves are no wall; the parts of a kept box are the game's)
+        // (leaves are no wall; the parts of a kept box are the game's; a paving is only seen, the plate under it is here)
         let welt: Vec<[f64; 3]> = p.positions.iter().map(|q| q.map(|x| x as f64)).collect();
-        if art == "leaves" || p.indices.is_empty() || o.merge.is_some_and(|m| m.kept(&welt)) {
+        if art == "leaves" || only_picture(p) || p.indices.is_empty() || o.merge.is_some_and(|m| m.kept(&welt)) {
             continue;
         }
         nummer.push(i);
@@ -87,7 +87,7 @@ pub fn bauen(geo: &Geo, umgebung: Option<&Geo>, id: CellId, o: &BakeOptions) -> 
     // (two bodies in one place may leave the same triangle twice: an edge of four is a wall)
     let n = idx.len();
     let (mut alle_pos, mut alle_idx) = (pos.clone(), idx.clone());
-    for p in umgebung.iter().flat_map(|u| &u.parts) {
+    for p in umgebung.iter().flat_map(|u| &u.parts).filter(|p| !only_picture(p)) {
         let base = alle_pos.len() as u32;
         alle_pos.extend(p.positions.iter().map(lokal));
         for d in p.indices.chunks_exact(3) {

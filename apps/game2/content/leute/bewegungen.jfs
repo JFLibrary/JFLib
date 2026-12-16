@@ -1,0 +1,107 @@
+// Was die Leute der Stadt tun (Spiel 2, Welle 5): der Gang der Frauen im langen Rock, der Alten, Gesten im Stehen, das Sitzen,
+// als Schlüsselposen wie ../spiel/gang.jfs (dort steht, was eine Pose ist und wie man die Winkel liest).  Nur Daten: das Spiel
+// liest sie selbst (src/bild_leute.rs), leute.jfs prüft jede Schlüsselpose an jedem Menschen, der sie macht (pruefung.jfs).
+// Männer und Kinder gehen wie die Figur des Spielers (gang.jfs), jeder mit Schritten nach seinen Beinen.
+//
+// `schritt`: Meter je Runde bei Beinen so lang wie die der Figur der Stilprobe; die Unterarme beugen um die Achse des Ellbogens
+// (10, 14, 20, 24, 30, 50, 60, 70, 80, 90 Grad, in Euler-Winkel umgerechnet)
+
+let clips = {
+  // eine Frau im langen Rock: kleinere Schritte, die Knie kaum gehoben, die Arme ruhiger
+  gehen_frau: {dauer: 1.0, schritt: 1.12, keys: [
+    {t: 0.0, pose: {pelvis: [0, -4, 0], spine_01: [1, 3, 0], spine_02: [1, 2, 0], neck: [0, -1, 0],
+      thigh_l: [-18, 0, 0], calf_l: [5, 0, 0], foot_l: [5, 0, 0], thigh_r: [12, 0, 0], calf_r: [14, 0, 0], foot_r: [2, 0, 0], toe_r: [-14, 0, 0],
+      upperarm_l: [8, 0, -21], upperarm_r: [-10, 0, 21], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-21.13, 11.64, -2.18]}},
+    {t: 0.25, pose: {spine_01: [1, 0, 0], spine_02: [1, 0, 0],
+      thigh_l: [-3, 0, 0], calf_l: [4, 0, 0], foot_l: [-1, 0, 0], thigh_r: [-8, 0, 0], calf_r: [32, 0, 0], foot_r: [-16, 0, 0],
+      upperarm_l: [1, 0, -21], upperarm_r: [-2, 0, 21], forearm_l: [-17.54, -9.77, 1.51], forearm_r: [-17.54, 9.77, -1.51]}},
+    {t: 0.5, pose: {pelvis: [0, 4, 0], spine_01: [1, -3, 0], spine_02: [1, -2, 0], neck: [0, 1, 0],
+      thigh_r: [-18, 0, 0], calf_r: [5, 0, 0], foot_r: [5, 0, 0], thigh_l: [12, 0, 0], calf_l: [14, 0, 0], foot_l: [2, 0, 0], toe_l: [-14, 0, 0],
+      upperarm_r: [8, 0, 21], upperarm_l: [-10, 0, -21], forearm_r: [-12.21, 6.89, -0.74], forearm_l: [-21.13, -11.64, 2.18]}},
+    {t: 0.75, pose: {spine_01: [1, 0, 0], spine_02: [1, 0, 0],
+      thigh_r: [-3, 0, 0], calf_r: [4, 0, 0], foot_r: [-1, 0, 0], thigh_l: [-8, 0, 0], calf_l: [32, 0, 0], foot_l: [-16, 0, 0],
+      upperarm_r: [1, 0, 21], upperarm_l: [-2, 0, -21], forearm_r: [-17.54, 9.77, -1.51], forearm_l: [-17.54, -9.77, 1.51]}},
+  ]},
+  // ein alter Mensch: gebeugt, kurze Schritte, die rechte Hand am Stock (sie schwingt mit dem linken Bein nach vorn)
+  gehen_alt: {dauer: 1.2, schritt: 0.92, keys: [
+    {t: 0.0, pose: {pelvis: [4, -2, 0], spine_01: [9, 2, 0], spine_02: [7, 1, 0], spine_03: [3, 0, 0], neck: [-6, 0, 0], head: [-7, 0, 0],
+      thigh_l: [-17, 0, 0], calf_l: [12, 0, 0], foot_l: [1, 0, 0], thigh_r: [5, 0, 0], calf_r: [17, 0, 0], foot_r: [-8, 0, 0], toe_r: [-8, 0, 0],
+      upperarm_l: [-8, 0, -23], upperarm_r: [-30, 0, 23], forearm_l: [-26.62, -14.36, 3.42], forearm_r: [-17.54, 9.77, -1.51]}},
+    {t: 0.3, pose: {pelvis: [4, 0, 1], spine_01: [9, 0, -1], spine_02: [7, 0, 0], spine_03: [3, 0, 0], neck: [-6, 0, 0], head: [-7, 0, 0],
+      thigh_l: [-9, 0, 0], calf_l: [13, 0, 0], foot_l: [-8, 0, 0], thigh_r: [-13, 0, 0], calf_r: [31, 0, 0], foot_r: [-18, 0, 0],
+      upperarm_l: [-13, 0, -23], upperarm_r: [-22, 0, 23], forearm_l: [-26.62, -14.36, 3.42], forearm_r: [-17.54, 9.77, -1.51]}},
+    {t: 0.6, pose: {pelvis: [4, 2, 0], spine_01: [9, -2, 0], spine_02: [7, -1, 0], spine_03: [3, 0, 0], neck: [-6, 0, 0], head: [-7, 0, 0],
+      thigh_r: [-17, 0, 0], calf_r: [12, 0, 0], foot_r: [1, 0, 0], thigh_l: [5, 0, 0], calf_l: [17, 0, 0], foot_l: [-8, 0, 0], toe_l: [-8, 0, 0],
+      upperarm_l: [-18, 0, -23], upperarm_r: [-12, 0, 23], forearm_l: [-26.62, -14.36, 3.42], forearm_r: [-17.54, 9.77, -1.51]}},
+    {t: 0.9, pose: {pelvis: [4, 0, -1], spine_01: [9, 0, 1], spine_02: [7, 0, 0], spine_03: [3, 0, 0], neck: [-6, 0, 0], head: [-7, 0, 0],
+      thigh_r: [-9, 0, 0], calf_r: [13, 0, 0], foot_r: [-8, 0, 0], thigh_l: [-13, 0, 0], calf_l: [31, 0, 0], foot_l: [-18, 0, 0],
+      upperarm_l: [-13, 0, -23], upperarm_r: [-22, 0, 23], forearm_l: [-26.62, -14.36, 3.42], forearm_r: [-17.54, 9.77, -1.51]}},
+  ]},
+  stehen_alt: {dauer: 4.6, keys: [
+    {t: 0.0, pose: {pelvis: [3, 0, 0], spine_01: [8, 0, 0], spine_02: [7, 0, 0], spine_03: [3, 0, 0], neck: [-6, 0, 0], head: [-6, 0, 0], thigh_l: [-8, 0, 0], calf_l: [10, 0, 0], foot_l: [-5, 0, 0],
+      thigh_r: [-8, 0, 0], calf_r: [10, 0, 0], foot_r: [-5, 0, 0], upperarm_l: [-12, 0, -24], upperarm_r: [-22, 0, 24], forearm_l: [-26.62, -14.36, 3.42], forearm_r: [-12.21, 6.89, -0.74]}},
+    {t: 2.3, pose: {pelvis: [3, 0, 0], spine_01: [7, 0, 0], spine_02: [6, 0, 0], spine_03: [2, 0, 0], neck: [-6, 0, 0], head: [-4, 12, 0], thigh_l: [-8, 0, 0], calf_l: [10, 0, 0], foot_l: [-5, 0, 0],
+      thigh_r: [-8, 0, 0], calf_r: [10, 0, 0], foot_r: [-5, 0, 0], upperarm_l: [-12, 0, -24], upperarm_r: [-22, 0, 24], forearm_l: [-30.0, -15.6, 4.2], forearm_r: [-12.21, 6.89, -0.74]}},
+  ]},
+  // wer redet: die rechte Hand geht mit, der Kopf nickt
+  reden: {dauer: 5.2, keys: [
+    {t: 0.0, pose: {head: [0, 8, 0], upperarm_l: [-2, 0, -25], upperarm_r: [-4, 0, 25], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-26.62, 14.36, -3.42]}},
+    {t: 0.7, pose: {spine_03: [0, -3, 0], head: [4, -4, 0], upperarm_l: [-2, 0, -25], upperarm_r: [-12, 14, 23], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-67.26, 27.79, -18.69]}},
+    {t: 1.6, pose: {spine_03: [0, -2, 0], head: [-2, 5, 0], upperarm_l: [-4, 0, -25], upperarm_r: [-18, 20, 21], forearm_l: [-17.54, -9.77, 1.51], forearm_r: [-56.38, 25.45, -13.8]}},
+    {t: 2.4, pose: {spine_03: [2, 0, 0], head: [6, 0, 0], upperarm_l: [-8, -10, -24], upperarm_r: [-14, 12, 22], forearm_l: [-45.98, -22.34, 9.58], forearm_r: [-78.52, 29.25, -24.08]}},
+    {t: 3.3, pose: {head: [0, -6, 2], upperarm_l: [-10, -14, -23], upperarm_r: [-10, 8, 23], forearm_l: [-56.38, -25.45, 13.8], forearm_r: [-56.38, 25.45, -13.8]}},
+    {t: 4.4, pose: {head: [2, 2, 0], upperarm_l: [-3, 0, -25], upperarm_r: [-5, 0, 25], forearm_l: [-17.54, -9.77, 1.51], forearm_r: [-26.62, 14.36, -3.42]}},
+  ]},
+  // wer zuhört: die Hände vor dem Leib, ein Nicken, das Gewicht auf dem einen Bein
+  hoeren: {dauer: 6.0, keys: [
+    {t: 0.0, pose: {pelvis: [0, 0, 1], spine_01: [0, 0, -1], head: [0, -5, 0], upperarm_l: [-8, -24, -22], upperarm_r: [-6, 24, 22], forearm_l: [-56.38, -25.45, 13.8], forearm_r: [-67.26, 27.79, -18.69]}},
+    {t: 1.8, pose: {pelvis: [0, 0, 1], spine_01: [0, 0, -1], spine_02: [-1, 0, 0], head: [7, 0, 0], upperarm_l: [-8, -24, -22], upperarm_r: [-6, 24, 22], forearm_l: [-56.38, -25.45, 13.8], forearm_r: [-67.26, 27.79, -18.69]}},
+    {t: 2.4, pose: {pelvis: [0, 0, 1], spine_01: [0, 0, -1], head: [-1, 2, 0], upperarm_l: [-8, -24, -22], upperarm_r: [-6, 24, 22], forearm_l: [-56.38, -25.45, 13.8], forearm_r: [-67.26, 27.79, -18.69]}},
+    {t: 4.4, pose: {pelvis: [0, 0, -1], spine_01: [0, 0, 1], head: [0, 9, 3], upperarm_l: [-9, -22, -22], upperarm_r: [-7, 22, 22], forearm_l: [-56.38, -25.45, 13.8], forearm_r: [-67.26, 27.79, -18.69]}},
+  ]},
+  // wer in ein Fenster schaut: ein wenig vorgebeugt, der Kopf wandert
+  schauen: {dauer: 7.0, keys: [
+    {t: 0.0, pose: {spine_01: [5, 0, 0], spine_02: [4, 0, 0], head: [4, 14, 0], upperarm_l: [4, 0, -25], upperarm_r: [4, 0, 25], forearm_l: [-17.54, -9.77, 1.51], forearm_r: [-12.21, 6.89, -0.74]}},
+    {t: 2.6, pose: {spine_01: [7, 0, 0], spine_02: [5, 0, 0], head: [10, 2, 0], upperarm_l: [4, 0, -25], upperarm_r: [4, 0, 25], forearm_l: [-17.54, -9.77, 1.51], forearm_r: [-17.54, 9.77, -1.51]}},
+    {t: 5.0, pose: {spine_01: [5, -3, 0], spine_02: [4, -3, 0], head: [4, -14, 0], upperarm_l: [4, 0, -25], upperarm_r: [4, 0, 25], forearm_l: [-17.54, -9.77, 1.51], forearm_r: [-12.21, 6.89, -0.74]}},
+  ]},
+  // wer wartet: von einem Bein auf das andere, ein Blick die Straße hinauf, einer hinunter
+  warten: {dauer: 8.0, keys: [
+    {t: 0.0, pose: {pelvis: [0, 0, 1.5], spine_01: [0, 0, -1.5], neck: [0, 8, 0], head: [0, 18, 0], upperarm_l: [-2, 0, -25], upperarm_r: [-2, 0, 25], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-12.21, 6.89, -0.74]}},
+    {t: 2.2, pose: {spine_02: [-1, 0, 0], head: [0, 0, 0], upperarm_l: [-1, 0, -25], upperarm_r: [-1, 0, 25], forearm_l: [-17.54, -9.77, 1.51], forearm_r: [-12.21, 6.89, -0.74]}},
+    {t: 4.2, pose: {pelvis: [0, 0, -1.5], spine_01: [0, 0, 1.5], neck: [0, -10, 0], head: [0, -24, 0], upperarm_l: [-2, 0, -25], upperarm_r: [-2, 0, 25], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-12.21, 6.89, -0.74]}},
+    {t: 6.4, pose: {spine_02: [-1, 0, 0], head: [5, -4, 0], upperarm_l: [-1, 0, -25], upperarm_r: [-1, 0, 25], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-17.54, 9.77, -1.51]}},
+  ]},
+  // auf der Bank: die Hände auf den Schenkeln
+  sitzen: {dauer: 6.0, keys: [
+    {t: 0.0, pose: {pelvis: [-4, 0, 0], spine_01: [2, 0, 0], head: [0, 6, 0], thigh_l: [-82, -4, 0], thigh_r: [-82, 4, 0], calf_l: [84, 0, 0], calf_r: [84, 0, 0], foot_l: [2, 0, 0], foot_r: [2, 0, 0],
+      upperarm_l: [-13, -26, -21], upperarm_r: [-13, 26, 21], forearm_l: [-45.98, -22.34, 9.58], forearm_r: [-45.98, 22.34, -9.58]}},
+    {t: 3.0, pose: {pelvis: [-4, 0, 0], spine_01: [1, 0, 0], spine_02: [-1, 0, 0], head: [3, -14, 0], thigh_l: [-82, -4, 0], thigh_r: [-82, 4, 0], calf_l: [84, 0, 0], calf_r: [84, 0, 0], foot_l: [2, 0, 0], foot_r: [2, 0, 0],
+      upperarm_l: [-13, -26, -21], upperarm_r: [-13, 26, 21], forearm_l: [-45.98, -22.34, 9.58], forearm_r: [-45.98, 22.34, -9.58]}},
+  ]},
+  // vor der Tür fegen: die Arme halten den Besen (in beiden Händen am Rumpf fest), der Rumpf dreht sich hin und her
+  fegen: {dauer: 1.8, keys: [
+    {t: 0.0, pose: {pelvis: [4, 10, 0], spine_01: [8, 5, 0], spine_02: [7, 6, 0], spine_03: [4, 4, 0], neck: [2, -8, 0], head: [8, -10, 0], thigh_l: [-12, -6, 0], calf_l: [9, 0, 0], foot_l: [-2, 0, 0], thigh_r: [2, -10, 0], calf_r: [8, 0, 0], foot_r: [-12, 0, 0],
+      upperarm_l: [-50, -20, -40], upperarm_r: [-5, 40, 24], forearm_l: [-8.7, -4.94, 0.38], forearm_r: [-101.48, 29.25, -35.41]}},
+    {t: 0.9, pose: {pelvis: [4, -8, 0], spine_01: [8, -5, 0], spine_02: [7, -6, 0], spine_03: [4, -4, 0], neck: [2, 8, 0], head: [8, 10, 0], thigh_l: [-12, 6, 0], calf_l: [9, 0, 0], foot_l: [-2, 0, 0], thigh_r: [2, 8, 0], calf_r: [8, 0, 0], foot_r: [-12, 0, 0],
+      upperarm_l: [-50, -20, -40], upperarm_r: [-5, 40, 24], forearm_l: [-8.7, -4.94, 0.38], forearm_r: [-101.48, 29.25, -35.41]}},
+  ]},
+  // ein Gruß: die rechte Hand hebt sich, der Kopf neigt sich
+  gruss: {dauer: 2.5, keys: [
+    {t: 0.0, pose: {upperarm_l: [-2, 0, -25], upperarm_r: [-2, 0, 25], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-12.21, 6.89, -0.74]}},
+    {t: 0.45, pose: {spine_02: [2, 0, 0], head: [8, 0, 0], upperarm_l: [-2, 0, -25], upperarm_r: [-34, 10, 12], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-101.48, 29.25, -35.41]}},
+    {t: 1.5, pose: {spine_02: [1, 0, 0], head: [2, 0, 0], upperarm_l: [-2, 0, -25], upperarm_r: [-36, 10, 12], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-90.0, 29.74, -29.74]}},
+    {t: 2.2, pose: {upperarm_l: [-2, 0, -25], upperarm_r: [-4, 0, 25], forearm_l: [-12.21, -6.89, 0.74], forearm_r: [-21.13, 11.64, -2.18]}},
+  ]},
+}
+
+// die Hände in jeder dieser Posen und im Gehen: locker gebeugte Finger, der Daumen an der Hand (beuge_finger und beuge_daumen der
+// Figur der Stilprobe mit 16 bis 34 Grad je Gelenk)
+let hand = {
+  index_01_l: [3.19, -0.89, -15.81], index_02_l: [2.61, -3.05, -21.7], index_03_l: [1.28, -1.79, -11.82], middle_01_l: [1.56, -1.89, -19.88], middle_02_l: [2.15, -2.33, -25.85], middle_03_l: [1.03, -1.38, -13.91],
+  ring_01_l: [-0.06, -2.87, -23.91], ring_02_l: [1.48, -1.5, -29.95], ring_03_l: [0.69, -0.9, -15.97], pinky_01_l: [-2.65, -4.25, -27.9], pinky_02_l: [0.03, -0.03, -34.0], pinky_03_l: [0.01, -0.02, -18.0],
+  thumb_01_l: [16.45, 2.96, 6.07], thumb_02_l: [10.69, -2.33, -5.17], thumb_03_l: [8.89, -2.01, -4.28],
+  index_01_r: [3.19, 0.89, 15.81], index_02_r: [2.61, 3.05, 21.7], index_03_r: [1.28, 1.79, 11.82], middle_01_r: [1.56, 1.89, 19.88], middle_02_r: [2.15, 2.33, 25.85], middle_03_r: [1.03, 1.38, 13.91],
+  ring_01_r: [-0.06, 2.87, 23.91], ring_02_r: [1.48, 1.5, 29.95], ring_03_r: [0.69, 0.9, 15.97], pinky_01_r: [-2.65, 4.25, 27.9], pinky_02_r: [0.03, 0.03, 34.0], pinky_03_r: [0.01, 0.02, 18.0],
+  thumb_01_r: [16.45, -2.96, -6.07], thumb_02_r: [10.69, 2.33, 5.17], thumb_03_r: [8.89, 2.01, 4.28],
+}

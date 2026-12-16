@@ -125,6 +125,15 @@ pub fn texturliste(text: &str) -> Result<Vec<(String, TexDatei)>, String> {
     Ok(v)
 }
 
+/// (foundation round) in a world without a collision the plates that are only walked on are nothing but a place, the one of the paving
+/// on them: no face of theirs lifts or hides another
+pub fn platten_leeren(g: &mut Geo) {
+    let platte: Vec<bool> = g.parts.iter().map(|p| crate::zellkern::only_collision(g, p)).collect();
+    for (p, _) in g.parts.iter_mut().zip(platte).filter(|(_, x)| *x) {
+        p.indices.clear();
+    }
+}
+
 fn bake(dir: &str, args: &[String]) -> Result<(), String> {
     let t0 = plat::time_us();
     let read = |f: &str| plat::read_file(f).ok_or_else(|| format!("kann {f} nicht lesen"));
@@ -134,6 +143,9 @@ fn bake(dir: &str, args: &[String]) -> Result<(), String> {
     let liste = read(arg(args, "--texturliste").ok_or("--texturliste DATEI fehlt")?)?;
     let texturen = texturliste(&String::from_utf8(liste).map_err(|_| "--texturliste: kein UTF-8")?)?;
     let beweglich = |p: &[[f32; 3]]| o.merge.is_some_and(|m| m.kept(&p.iter().map(|q| q.map(|x| x as f64)).collect::<Vec<_>>()));
+    if o.no_collision {
+        platten_leeren(&mut g);
+    }
     // ((foundation round, S35) near pieces: two materials' surfaces in one plane a step apart, as the levels of detail needed it, and
     // nothing in them that nobody sees)
     let ebenen = o.piece.map(|_| crate::umgebung::trennen_geo(&mut g, &beweglich));

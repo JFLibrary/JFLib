@@ -28,12 +28,12 @@ use render3d::ktx2::Ktx2;
 use render3d::{TexelFormat, TextureData};
 
 use crate::geodatei::{Geo, arg, hex, write_whole};
-use crate::huelle::{Koerper, Masse, Teil, huelle};
+use crate::huelle::{Grob, Koerper, Masse, Teil, huelle};
 use crate::out;
 use crate::strahl::{Baum, P, add, eins, kreuz, laenge, mal, punkt, sub, wurzel};
 use crate::texquelle::{fnv, source_key};
 use crate::umgebung::auf_allen_kernen;
-use crate::zellkern::{ausschnitt, stueck_von};
+use crate::zellkern::{ONLY_COLLISION, ausschnitt, only_picture, stueck_von};
 use crate::zellstufe::texturliste;
 
 /// the shell of the far stand-in
@@ -714,6 +714,17 @@ pub fn bauen(mut geo: Geo, texturen: &[(String, crate::geodatei::TexDatei)], ort
         farben.push(f);
         arten.push(art);
     }
+    // (the ground's plates carry the shell, their paving the colour: the rays from above meet it first; an edge of a plate that shows
+    // has the pavings' mean)
+    if let Some(k) = geo.materials.iter().position(|m| m.name == ONLY_COLLISION) {
+        let mut belag: Vec<u32> = geo.parts.iter().filter(|p| only_picture(p)).map(|p| p.material).collect();
+        belag.sort_unstable();
+        belag.dedup();
+        let summe = belag.iter().fold([0.0f32; 3], |s, &m| add(s, farben[m as usize].mittel()));
+        if !belag.is_empty() {
+            farben[k] = Farbe { rgb: mal(summe, 1.0 / belag.len() as f32), alpha: 1.0, stufen: Vec::new() };
+        }
+    }
     // ---- the parts in the block's frame, each with its piece; the shell of those that are no trees
     let (mut teile, mut nummer) = (Vec::new(), Vec::new());
     let mut stuecke = Vec::with_capacity(geo.parts.len());
@@ -724,7 +735,9 @@ pub fn bauen(mut geo: Geo, texturen: &[(String, crate::geodatei::TexDatei)], ort
         }
         if arten[p.material as usize] == Art::Fest {
             nummer.push(i as u32);
-            teile.push(Teil { p: p.positions.clone(), d: p.indices.clone(), ..Teil::default() });
+            // (a paving is never a body of the shell: its plate is, in its piece; the rays find the paving on it)
+            let grob = if only_picture(p) { Grob { ab: f32::NEG_INFINITY, kleinst: f32::INFINITY, ..Grob::default() } } else { Grob::default() };
+            teile.push(Teil { p: p.positions.clone(), d: p.indices.clone(), grob });
         }
     }
     let ganz = geo.triangles();

@@ -23,7 +23,7 @@ use crate::ablauf::Summe;
 use crate::bahn::Bahn;
 use crate::orte::Orte;
 use crate::passanten::Passanten;
-use crate::umfeld::{Dauerlaut, Hindernis, Laut, Sammlung, Umfeld};
+use crate::umfeld::{Absicht, Dauerlaut, Hindernis, Laut, Sammlung, Umfeld};
 use crate::verkehr::Verkehr;
 
 /// what a part may change in a tick besides itself
@@ -49,6 +49,8 @@ pub trait Teil: Sized {
     fn tick(&mut self, u: &Umfeld<'_>, h: &mut Hand<'_>);
     /// what is in the way of the others
     fn hindernisse(&self, out: &mut Vec<Hindernis>);
+    /// where its vehicles are about to go
+    fn absichten(&self, _out: &mut Vec<Absicht>) {}
     fn dauerlaute(&self, out: &mut Vec<Dauerlaut>);
     /// "use" on one of its things (the action without its prefix) -> the message to show (a German key)
     fn benutzen(&mut self, aktion: &str, story: &mut Story) -> Option<String>;
@@ -77,6 +79,10 @@ pub struct Leben {
 impl Leben {
     pub fn neu(orte: &Orte, h: &mut Hand<'_>) -> Leben {
         let mut l = Leben { verkehr: Verkehr::neu(orte, h), bahn: Bahn::neu(orte, h), passanten: Passanten::neu(orte, h), sammlung: Sammlung::default() };
+        // (what one part must know of another's ground once and for all: where the people cross the lanes, where the lanes lie)
+        l.verkehr.uebergaenge_setzen(&l.passanten.netz);
+        let (v, b) = (&l.verkehr, &l.bahn);
+        l.passanten.meiden(|p| v.auf_der_fahrt(p) || b.auf_der_fahrt(p));
         l.sammeln();
         l
     }
@@ -89,6 +95,11 @@ impl Leben {
         self.bahn.hindernisse(&mut v);
         self.passanten.hindernisse(&mut v);
         self.sammlung.hindernisse = v;
+        let mut a = core::mem::take(&mut self.sammlung.absichten);
+        a.clear();
+        self.verkehr.absichten(&mut a);
+        self.bahn.absichten(&mut a);
+        self.sammlung.absichten = a;
     }
 
     pub fn tick(&mut self, u: &Umfeld<'_>, h: &mut Hand<'_>) {

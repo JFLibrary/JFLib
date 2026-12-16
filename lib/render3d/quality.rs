@@ -20,6 +20,7 @@
 use gpu::{AdapterInfo, AdapterKind, Device, Level};
 
 use crate::look::{Ao, Bloom, SoftShadows};
+use crate::post::Antialias;
 use crate::shadow::Shadows;
 
 /// how much a GPU can draw, as far as it says (GpuClass::of)
@@ -92,6 +93,11 @@ pub struct Quality {
     pub soft_shadows: Option<SoftShadows>,
     /// (GAME2 wave 2b) bloom (Scene::set_bloom): High 6 levels, Medium 5, Low and Software none
     pub bloom: Option<Bloom>,
+    /// (GAME2 wave 5) the anti-aliasing (Scene::set_antialias): over time on High and Medium, FXAA on Low, Software and in a
+    /// browser (the level Basis without Vulkan)
+    pub antialias: Antialias,
+    /// (GAME2 wave 5) the samples along a slanted texture (Renderer::set_anisotropy): High 8, Medium 4, Low 2, Software 1
+    pub anisotropy: u16,
 }
 
 impl Quality {
@@ -111,12 +117,23 @@ impl Quality {
             GpuClass::Low => (None, Some(SoftShadows { taps: 8, search: 6, max_texels: 12.0, ..SoftShadows::new(LOOK_SUN_ANGLE) }), None),
             GpuClass::Software => (None, None, None),
         };
-        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom }
+        let (antialias, anisotropy) = match class {
+            GpuClass::High => (Antialias::Temporal, 8),
+            GpuClass::Medium => (Antialias::Temporal, 4),
+            GpuClass::Low => (Antialias::Fxaa, 2),
+            GpuClass::Software => (Antialias::Fxaa, 1),
+        };
+        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom, antialias, anisotropy }
     }
 
     /// the defaults of an adapter on a device of this level
     pub fn for_adapter(info: &AdapterInfo, level: Level) -> Quality {
-        Quality::for_class(GpuClass::of(info), level)
+        let mut q = Quality::for_class(GpuClass::of(info), level);
+        // (GAME2 wave 5) a browser does not say what its GPU is: the cheap one
+        if info.backend == "WebGPU" {
+            q.antialias = Antialias::Fxaa;
+        }
+        q
     }
 
     /// the defaults of this device

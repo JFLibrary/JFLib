@@ -565,6 +565,7 @@ dependencies = [
  "jflib-crypto",
  "jflib-game",
  "jflib-game-render3d",
+ "jflib-geom",
  "jflib-gltf",
  "jflib-gpu",
  "jflib-img-png",

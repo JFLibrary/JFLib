@@ -629,8 +629,16 @@ impl Analysis {
 pub fn analyse(model: &Model) -> Analysis {
     let t0 = plat::time_us();
     let mut parts: Vec<Report> = model.parts.iter().map(|p| p.mesh.check()).collect();
-    let whole = if model.surfaces.is_empty() {
-        let refs: Vec<&Mesh> = model.parts.iter().map(|p| &p.mesh).collect();
+    // (GAME2 wave 5) the sheets (model.sheet): open by intention, everything else holds for them too
+    let sheet: Vec<bool> = model.parts.iter().map(|p| model.sheets.iter().any(|s| crate::fit::matches(s, &p.name, ""))).collect();
+    for (r, _) in parts.iter_mut().zip(&sheet).filter(|(_, s)| **s) {
+        (r.open_edges, r.nonmanifold_points, r.inverted_components) = (0, 0, 0);
+        if r.ok() {
+            r.problem_at = None;
+        }
+    }
+    let mut whole = if model.surfaces.is_empty() {
+        let refs: Vec<&Mesh> = model.parts.iter().zip(&sheet).filter(|(_, s)| !**s).map(|(p, _)| &p.mesh).collect();
         Mesh::merge(&refs).unwrap_or_default().check()
     } else {
         // (GAME2 wave 2c) the parts of one surface welded into one; each of them reported with the whole surface's
@@ -659,9 +667,20 @@ pub fn analyse(model: &Model) -> Analysis {
             }
         }
         let mut refs: Vec<&Mesh> = joined.iter().collect();
-        refs.extend((0..model.parts.len()).filter(|&i| grouped[i] == usize::MAX).map(|i| &model.parts[i].mesh));
+        refs.extend((0..model.parts.len()).filter(|&i| grouped[i] == usize::MAX && !sheet[i]).map(|i| &model.parts[i].mesh));
         Mesh::merge(&refs).unwrap_or_default().check()
     };
+    for r in parts.iter().zip(&sheet).filter(|(_, s)| **s).map(|(r, _)| r) {
+        whole.triangles += r.triangles;
+        whole.nonmanifold_edges += r.nonmanifold_edges;
+        whole.flipped_edges += r.flipped_edges;
+        whole.degenerate += r.degenerate;
+        whole.bad_normals += r.bad_normals;
+        whole.bounds = match (whole.bounds, r.bounds) {
+            (Some(a), Some(b)) => Some(a.union(b)),
+            (a, b) => a.or(b),
+        };
+    }
     let size = whole.size();
     let expects = model
         .expects

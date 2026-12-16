@@ -448,6 +448,8 @@ pub(crate) struct Textures {
     max_layers: u32,
     /// (GAME2 wave 3a) the arrays are BC7
     compressed: bool,
+    /// (GAME2 wave 5) samples along a slanted print
+    pub anisotropy: u16,
 }
 
 fn format_of(srgb: bool) -> Format {
@@ -495,7 +497,20 @@ impl Textures {
         dev.queue().write_buffer(&dfg, 0, &crate::DFG)?;
         let group = Textures::make_group(dev, &layout, &arrays, &sampler, &dfg)?;
         Ok(Textures { arrays, layout, sampler, dfg, group, info: Vec::new(), users: Vec::new(), ids: Ids::new(), srgb: Srgb::new(),
-                      max_layers: dev.limits().max_texture_layers.clamp(1, 1 << 16), compressed })
+                      max_layers: dev.limits().max_texture_layers.clamp(1, 1 << 16), compressed, anisotropy: 1 })
+    }
+
+    /// (GAME2 wave 5) the sampler with so many samples along a slanted print, at most the device's -> how many
+    pub fn set_anisotropy(&mut self, dev: &Device, samples: u16) -> Result<u16> {
+        let most = if dev.features().anisotropy { dev.limits().max_anisotropy as u16 } else { 1 };
+        let n = samples.clamp(1, most.max(1));
+        if n != self.anisotropy {
+            let sampler = dev.create_sampler(&SamplerDesc { address: [AddressMode::Repeat; 3], anisotropy: n, ..SamplerDesc::LINEAR })?;
+            self.group = Textures::make_group(dev, &self.layout, &self.arrays, &sampler, &self.dfg)?;
+            self.sampler = sampler;
+            self.anisotropy = n;
+        }
+        Ok(n)
     }
 
     /// (GAME2 wave 3a) the arrays are BC7

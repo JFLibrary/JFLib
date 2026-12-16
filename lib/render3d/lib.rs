@@ -85,6 +85,7 @@ mod quality;
 mod scene;
 mod shadow;
 mod store;
+mod temporal;
 mod terrain;
 mod texture;
 
@@ -97,6 +98,7 @@ pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
 pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows};
 pub use post::{Antialias, Outline};
 pub use quality::{GpuClass, Quality};
+pub use temporal::{Temporal, TemporalStats};
 pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainDesc, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};
 pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
 pub use scene::skin::{SKIN_JOINTS_MAX, SkinData, SkinInfo, SkinStats};
@@ -184,6 +186,16 @@ pub const TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("
 pub const LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgsl"));
 pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"));
 pub const HDR_WGSL: &str = include_str!("hdr.wgsl");
+/// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
+pub const TEMPORAL_WGSL: &str = include_str!("temporal.wgsl");
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_MOTION_SPV: &[u32] = spv::VS_MOTION;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_MOTION_SPV: &[u32] = spv::FS_MOTION;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_RESOLVE_SPV: &[u32] = spv::FS_RESOLVE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_SHARPEN_SPV: &[u32] = spv::FS_SHARPEN;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_SPV: &[u32] = spv::FS_LOOK;
 /// (GAME2 wave 4b) impostors: draw.wgsl's vertex shaders and fragment shaders, look.wgsl's of the picture of style 1
@@ -1558,6 +1570,17 @@ impl Renderer {
         self.textures.info_of(id)
     }
 
+    /// (GAME2 wave 5) textures seen at a slant keep their detail along them: up to `samples` along the longer side of a pixel's
+    /// print (1, as at first: trilinear; 2, 4, 8, 16), at most what the device has (Limits::max_anisotropy; 1 without
+    /// Features::anisotropy) -> what it is now.  For textures with Sampling::LINEAR; frames in flight keep the old sampler
+    pub fn set_anisotropy(&mut self, samples: u16) -> Result<u16> {
+        self.textures.set_anisotropy(&self.dev, samples)
+    }
+
+    pub fn anisotropy(&self) -> u16 {
+        self.textures.anisotropy
+    }
+
     /// live textures
     pub fn texture_count(&self) -> u32 {
         self.textures.count()
@@ -1860,6 +1883,8 @@ impl Renderer {
         }
         // (GAME2 wave 2a) the skinning pass's jobs and palettes
         self.skin_copies(e, s);
+        // (GAME2 wave 5) what moved since the last frame (the posed vertices of then, before the skinning pass writes the new ones)
+        self.temporal_copies(e, s);
         // ((GAME2 wave 4b) with the casters' test the planes behind the view)
         let cascade_bytes = if s.casters_on() { CASCADE_VIEW_BYTES } else { VIEW_BYTES };
         for k in 0..cascades {

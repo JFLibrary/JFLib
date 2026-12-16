@@ -49,14 +49,15 @@ pub fn alle_texte() -> Vec<String> {
     if let Ok(d) = game2_core::geraete::Daten::eingebaut() {
         v.extend(d.texte());
     }
+    // (wave 5) what the people of the town say
+    v.push(String::from(game2_core::passanten::HINWEIS));
+    v.extend(game2_core::passanten::SPRUECHE.iter().map(|s| String::from(s.2)));
     v.sort();
     v.dedup();
     v
 }
 
 pub fn run(c: &mut Ctx) {
-    // (S35) the window's pictures a second
-    crate::bildtakt::test(c);
     let mut zeilen: Vec<(String, String)> = Vec::new();
     let mut lines = UI_TSV.lines();
     let kopf = lines.next().unwrap_or("");

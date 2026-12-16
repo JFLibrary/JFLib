@@ -1,0 +1,169 @@
+// Die Türen und Schaufenster der Stadt als Zeilen (Spiel 2, Welle 5): wo Leute in Häuser gehen, wo sie vor einem Laden stehen
+// bleiben.  Der Plan (../stadt/stadt_planen.jfs) sagt je Zelle, welche Häuser stehen; die Grammatik (../stadt/haus.jfs) legt ihr
+// Erdgeschoss fest, hier mit denselben Würfen wie haus.bauen(), aber ohne ein Haus zu bauen.  apps/game2/tools/wege.py liest die
+// Zeilen und legt die Ziele an die Wege:
+//
+//   tuer ART X Z NX NZ BREITE SOCKEL PARZELLE NUTZUNG NAME     ART: haustuer ladentuer werkstatt einfahrt schaufenster; die Mitte der
+//                                                              Öffnung auf der Front, NX NZ nach vorn (zur Straße)
+//
+//   anker NAME X Y Z GIER                                      die Portale der Sonderbauten (../stadt/einzel.jfs)
+//
+//   modeltool tueren.jfs --lauf
+
+let sp = import("../stadt/stadtplan.jfs")
+let st = import("../stadt/stadt_planen.jfs")
+let haus = import("../stadt/haus.jfs")
+let zf = import("../stadt/zufall.jfs")
+let bz = import("../stadt/bezug.jfs")
+let einzel = import("../stadt/einzel.jfs")
+let fs = import("../stadt/fassade.jfs")
+
+/// das Erdgeschoss vorn: eine Abschrift von haus._eg_elemente (die Module der Stadt bleiben, wie sie sind: jede Änderung an ihnen
+/// backte alle Zellen neu).  Unten gegen Häuser geprüft, die haus.bauen() wirklich baut
+fn eg_elemente(pl, frei_l, frei_r, mauer) {
+  let r = zf.zweig(pl.r, "eg")
+  let W = pl.W
+  let g = mauer ? fs.GEW : fs.GEW
+  let tuer = {art: "tuer", w: zf.raster(zf.zw(r, 1.1, 1.2), 0.01), rand: g}
+  let fenster = fn() { return {art: "fenster", w: zf.raster(zf.zw(r, 1.0, 1.15), 0.01), rand: g + 0.04} }
+  let el = []
+  let platz = W - frei_l - frei_r
+  if pl.eg == "laden" {
+    // ein Laden über die Breite, die übrig bleibt; bei breiten Häusern daneben die Haustür
+    let mit_tuer = W >= 8.4
+    let lw = mit_tuer ? platz - tuer.w - 2 * g - 3 * 0.35 : platz - 2 * 0.25
+    let tw = W >= 7 ? zf.raster(zf.zw(r, 1.7, 2.0), 0.01) : zf.raster(zf.zw(r, 1.1, 1.2), 0.01)
+    let oe = []
+    let rest = lw - tw - 0.26 * 3
+    if rest >= 2 * 1.3 + 0.26 && zf.ja(r, 0.75) {
+      let a = zf.raster((rest - 0.26) / 2, 0.01)
+      oe = [{art: "fenster", w: a}, {art: "tuer", w: tw}, {art: "fenster", w: rest - 0.26 - a}]
+    } else {
+      oe = zf.ja(r, 0.5) ? [{art: "tuer", w: tw}, {art: "fenster", w: rest}] : [{art: "fenster", w: rest}, {art: "tuer", w: tw}]
+    }
+    let laden = {art: "laden", w: lw, rand: 0, oe: oe}
+    if mit_tuer {
+      el = zf.ja(r, 0.5) ? [laden, tuer] : [tuer, laden]
+    } else {
+      el = [laden]
+    }
+  } else if pl.eg == "werkstatt" {
+    let ww = zf.raster(zf.zw(r, 2.1, 2.4), 0.01)
+    el = [{art: "werkstatt", w: ww, rand: 0.1}]
+    if platz - ww - 0.2 >= tuer.w + 2 * g + 0.5 { el.push(tuer) }
+    let f = fenster()
+    if platz - ww - 0.2 - tuer.w - 2 * g - 0.5 >= f.w + 2 * f.rand + 0.5 { el.push(f) }
+    if zf.ja(r, 0.5) { el.reverse() }
+  } else if pl.eg == "einfahrt" {
+    el = [{art: "einfahrt", w: zf.raster(zf.zw(r, 2.6, 2.8), 0.01), rand: g}, tuer]
+    let f = fenster()
+    while true {
+      let summe = 0.0
+      for e in el { summe += e.w + 2 * e.rand + 0.5 }
+      if summe + f.w + 2 * f.rand + 0.5 > platz { break }
+      el.push(f)
+      f = fenster()
+    }
+    if zf.ja(r, 0.5) { el.reverse() }
+  } else {
+    el = [tuer]
+    let f = fenster()
+    while true {
+      let summe = 0.0
+      for e in el { summe += e.w + 2 * e.rand + 0.5 }
+      if summe + f.w + 2 * f.rand + 0.5 > platz { break }
+      // die Tür außen oder in der Mitte: abwechselnd links und rechts von ihr
+      if zf.ja(r, 0.5) { el.push(f) } else { el.insert(0, f) }
+      f = fenster()
+    }
+  }
+  // gleich verteilt: die Lücken zwischen den Elementen und zu den Rändern gleich
+  let summe = 0.0
+  for e in el { summe += e.w + 2 * e.rand }
+  let luecke = (platz - summe) / (len(el) + 1)
+  assert(luecke >= 0.2, "Erdgeschoss ${pl.eg}: ${len(el)} Elemente passen nicht in ${platz} m")
+  // ein Laden ohne eigene Lücke nach außen, wenn er allein steht: er füllt die Breite
+  let x = frei_l + luecke
+  for e in el {
+    e.x = zf.raster(x + e.rand, 0.01)
+    x += e.w + 2 * e.rand + luecke
+  }
+  return el
+}
+
+let bloecke = [sp.plan.town.cells]
+for h in sp.plan.town.hamlets { bloecke.push(h) }
+let nutzung = {}
+for p in sp.plan.parcels { nutzung["${p.id}"] = p.use }
+let PB = 0.26                              // die Pfeiler einer Ladenfront (fassade.laden)
+let n = 0
+let gesehen = 0
+
+fn zeile(art, lot, l, x0, x, w, s, id, name) {
+  let m = x0 + x + w / 2
+  print("tuer ${art} ${lot.a[0] + l.dx * m} ${lot.a[1] + l.dz * m} ${l.nx} ${l.nz} ${w} ${s} ${id} ${nutzung.get("${id}", "-")} ${name ?? ""}")
+  n += 1
+}
+
+for q in bloecke {
+  for k in q.k0..(q.k1 + 1) {
+    for i in q.i0..(q.i1 + 1) {
+      let a = st.auftrag(sp.zellen_bereich(i, k, i, k), {boden_rand: 0.0, boden: false, bahn: false, bruecken: false, moebel: false, baeume: false})
+      for s in a.sonderbauten ?? [] {
+        if s.huelle != nil { continue }
+        let r = einzel.bauen(s.bau)
+        if r != nil {
+          for q in r.anker { print("anker ${q.name} ${q.at[0]} ${q.at[1]} ${q.at[2]} ${q.gier}") }
+        }
+      }
+      for h in a.haeuser ?? [] {
+        if h.rand { continue }
+        let pl = haus.plan(h.hp)
+        pl.deckung = h.deckung
+        let l = bz.lage(h.lot)
+        // (die Würfe in der Reihenfolge von haus.bauen)
+        let r = zf.zweig(pl.r, "bau")
+        let rl = pl.rohr == "links" ? haus.RINNE_RAND : 0.3
+        let rr = pl.rohr == "rechts" ? haus.RINNE_RAND : 0.3
+        let el = eg_elemente(pl, rl, rr, pl.art != "fachwerk")
+        // (jedes 60. Haus wirklich gebaut: die Türen müssen dieselben sein)
+        gesehen += 1
+        if gesehen % 60 == 7 {
+          let pl2 = haus.plan(h.hp)
+          pl2.deckung = h.deckung
+          for t in haus.bauen(pl2).info.tueren {
+            if t.seite != "vorn" { continue }
+            let gut = false
+            for e in el {
+              if (e.art == "tuer" || e.art == "werkstatt" || e.art == "einfahrt") && math.abs(e.x - t.x) < 1e-9 && math.abs(e.w - t.w) < 1e-9 { gut = true }
+              if e.art == "laden" {
+                let x = e.x + PB
+                for f in e.oe {
+                  if f.art == "tuer" && math.abs(x - t.x) < 1e-9 && math.abs(f.w - t.w) < 1e-9 { gut = true }
+                  x += f.w + PB
+                }
+              }
+            }
+            assert(gut, "tueren.jfs: das Haus ${h.id}.${h.i} hat seine Tür (${t.art}) woanders: eg_elemente gleicht haus._eg_elemente nicht mehr")
+          }
+        }
+        for e in el {
+          let x0 = h.hp.x0
+          if e.art == "tuer" { zeile("haustuer", h.lot, l, x0, e.x, e.w, pl.s, h.id, pl.name) }
+          if e.art == "werkstatt" { zeile("werkstatt", h.lot, l, x0, e.x, e.w, 0.0, h.id, pl.name) }
+          if e.art == "einfahrt" { zeile("einfahrt", h.lot, l, x0, e.x, e.w, 0.0, h.id, nil) }
+          if e.art == "laden" {
+            let x = e.x + PB
+            for f in e.oe {
+              zeile(f.art == "tuer" ? "ladentuer" : "schaufenster", h.lot, l, x0, x, f.w, f.art == "tuer" ? pl.s : 0.0, h.id, pl.name)
+              x += f.w + PB
+            }
+          }
+        }
+      }
+    }
+  }
+}
+print("${n} Türen und Schaufenster")
+// (ein Lauf ohne ein Teil wäre für modeltool ein Fehler)
+model.add(geom.box(0.1, 0.1, 0.1), "grau", "zeichen")

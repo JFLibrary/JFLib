@@ -75,10 +75,11 @@ pub const FENSTER: &[&str] = &[
     "Die Stadt wird geladen …",
     "Gerbersheim wird geladen …",
     "Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)",
-    "W A S D gehen, Umschalt laufen, Leertaste springen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause",
+    "W A S D gehen, Umschalt laufen, Leertaste springen, Maus oder Pfeile: umsehen, E benutzen, Esc Pause",
     "Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen",
     "Weiter",
     // (wave 5) the volumes
+    "Maus",
     "Lautstärke",
     "Umgebung",
     "Geräusche",

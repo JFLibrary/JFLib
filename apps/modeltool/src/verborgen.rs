@@ -126,8 +126,8 @@ pub fn weglassen(geo: &mut Geo, durchsichtig: &[bool], beweglich: &dyn Fn(&[[f32
         }
         (p.positions, p.normals, p.uvs, p.indices) = (pos, nrm, uv, idx);
     }
-    // (a part nothing is left of: a beam inside a wall)
-    parts.retain(|p| !p.indices.is_empty());
+    // (a part nothing is left of: a beam inside a wall; a plate that is only walked on never had anything here, its place counts)
+    parts.retain(|p| !p.indices.is_empty() || crate::zellkern::only_collision(geo, p));
     geo.parts = parts;
     (vorher, geo.triangles())
 }
