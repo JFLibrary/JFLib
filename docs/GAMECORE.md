@@ -1732,8 +1732,10 @@ einem eigenen `Streamer`:
 - **Die Kollision der ganzen Stadt** ist klein genug, um immer da zu sein. So kann kein Loch im Boden sein, auch nicht, während
   nachgeladen wird; Verkehr und Leute fahren und gehen überall auf demselben Boden, und das Spiel hängt nicht davon ab, was gerade
   geladen ist. Die Flügel der Ladentür lässt schon das Backen weg; das Spiel muss nichts mehr herausrechnen.
-- **Schatten**: Drei Kaskaden statt vier. In die ersten zwei (bis 15 m) werfen die nahen Stücke selbst. In die letzte, gröbste wirft für sie ihr Stellvertreter
-  (`Renderer::set_mesh_views`): einige Tausend Dreiecke statt Millionen, für Texel von mehreren Zentimetern.
+- **Schatten**: drei Kaskaden statt vier (0 bis 8, 19 und 60 m). In alle werfen die nahen Stücke selbst. Für die letzte könnte es der
+  Stellvertreter tun (`Horizon::set_proxies`, `Renderer::set_mesh_views`: 0,27 ms je Bild); gebaut und geprüft, aber im Spiel nicht
+  benutzt: Um die geschlossenen Fenster nicht zu verschatten, steht er 25 cm von der Sonne weg, und so viel fehlt dann am Schatten
+  unter den Dächern.
 - **Das Laden**: Kollision, Stellvertreter, dann die nahen Stücke um den Anfang, auf allen Kernen.
 - **Bilder je Sekunde**: so viele, wie die Anzeige braucht (`apps/game2/src/bildtakt.rs`).
 
