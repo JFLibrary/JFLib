@@ -19,6 +19,8 @@
 //   weg        (wave 5) a line on the ground by its length: the tram's rails, the lanes
 //   netz       (wave 5) the roads: lanes, junctions, the ways through them
 //   leben      (wave 5) the town's life: verkehr (the roads), bahn (the tram), passanten (the people)
+//   wege       (wave 5) the people's ways: pavements, crossings, lanes, squares as a graph, the places to go to
+//   gesten     (wave 5) how the people of the town move: their walks and gestures as lib/anim clips, a pose from a state
 //   reparatur  (wave 5) repairs at the workshop's bench, the customers; geraete their devices and data
 //   speicher   a saved game as bytes (lib/game's save)
 //   ablauf     a scripted play (steps -> each tick's input), the checksum
@@ -53,6 +55,8 @@ pub mod netz;
 pub mod passanten;
 /// repairs at the bench
 pub mod reparatur;
+/// how the people of the town move
+pub mod gesten;
 /// saved games
 pub mod speicher;
 /// the game's state and tick
@@ -63,6 +67,8 @@ pub mod umfeld;
 pub mod verkehr;
 /// lines on the ground by their length
 pub mod weg;
+/// the people's ways
+pub mod wege;
 /// the static world
 pub mod welt;
 

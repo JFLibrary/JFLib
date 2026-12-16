@@ -13,10 +13,13 @@
 //   game2 --bankbilder DIR [--nur taschenuhr,laden]   (wave 5) the workshop's bench offscreen: every device closed, opened, running
 //   game2 --klang DIR              (wave 5) every sound, the lasting sources and seven scenes as WAV files with liste.txt:
 //                                  nothing is played (src/klang/dateien.rs)
+//   game2 --leute-bilder DIR       (wave 5) the town's people offscreen: every kind, their walks, the market, a street, a lane
+//                                  (--nur NAME, --messen: what they cost) (src/leute_bilder.rs)
+//   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
-//                                  (wave 5) verkehr passanten reparatur klang
+//                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
@@ -52,6 +55,7 @@ mod bilder_verkehr;
 mod frisch;
 mod fuhrpark;
 mod klang;
+mod leute_bilder;
 mod messung;
 mod ruhe;
 mod szene;
@@ -61,6 +65,7 @@ mod t_daten;
 mod t_grenzen;
 mod t_kamera;
 mod t_klang;
+mod t_leben;
 mod t_menu;
 mod t_passanten;
 mod t_reparatur;
@@ -68,6 +73,7 @@ mod t_spiel;
 mod t_tausch;
 mod t_verkehr;
 mod texte;
+mod wegebau;
 mod welt;
 
 use alloc::format;
@@ -137,7 +143,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "leben"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -167,6 +173,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "klang" => t_klang::run(&mut c),
             "boden" => t_boden::run(&mut c),
             "auto" => t_auto::run(&mut c),
+            "leben" => t_leben::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -193,6 +200,14 @@ fn run() -> i32 {
     // (wave 5) the tram and the traffic
     if let Some(dir) = arg("--verkehr-bilder") {
         return bilder_verkehr::run(&dir);
+    }
+    // (wave 5) pictures of the town's people, their measurement
+    if let Some(dir) = arg("--leute-bilder") {
+        return leute_bilder::run(&dir);
+    }
+    // (wave 5) the people's ways from the plan and the baked town (tools/wege.py)
+    if let Some(datei) = arg("--wegebau") {
+        return wegebau::run(&datei);
     }
     // ((before wave 5, S33) a picture, a real bake, the picture after the swap)
     if let Some(dir) = arg("--tausch-bilder") {

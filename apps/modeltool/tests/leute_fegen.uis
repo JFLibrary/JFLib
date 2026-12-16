@@ -1,0 +1,5 @@
+#!args apps/game2/content/leute/leute.jfs --param art=arbeiter --param stufe=0 --param spiel=muetze,schnurrbart,besen --out build/modeltool-leute-fegen --pruefen --bewegung --no-images --force
+#!timeout 900
+# (GAME2 wave 5) the people of game 2's town: the man in work clothes with the broom (the near level of detail, content/leute/leute.jfs) through the fit check and the
+# motion check in the test poses and in every movement the game makes of it (content/leute/bewegungen.jfs, spiel/gang.jfs): exit 3
+# on a finding, the list then in build/modeltool-leute-fegen.  What is allowed, and why, stands in mensch.jfs and pruefung.jfs.

@@ -385,8 +385,10 @@ impl App2 {
         // (wave 5) the town's life where the whole town is, with its models (a world baked before them would have a tram nobody sees)
         if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte) && w.hat_modell("bahn")) && !crate::flag("--ohne-leben") {
             s.beleben();
+            // (what the people are about and how much drives: by the light of the window)
             if let Some(l) = s.leben.as_mut() {
                 l.verkehr.tageszeit(self.zeit == Tageszeit::Abend);
+                l.passanten.phase = if self.zeit == Tageszeit::Abend { game2_core::passanten::Phase::Abend } else { game2_core::passanten::Phase::Morgen };
             }
         }
         // the cells already in (a second game): their collision again

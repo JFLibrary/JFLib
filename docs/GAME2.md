@@ -2798,3 +2798,124 @@ Suite prüft modeltool dazu `bahn_passung`, `droschke_passung`, `karren_passung`
   Nase tritt und stehen bleibt, hält sie auf, solange er will.
 - Nach dem Wechsel auf einen Stand mit neuen Modellen muss die Welt einmal neu zusammengestellt werden (`welt.py --stadt --release`, rund
   eine Minute); eine Welt ohne sie bleibt ohne Leben.
+
+## Welle 5: die Leute (Stand 15.12.2026)
+
+Zweig `claude/g2w5-leute` (Basis 516df5086). Gerbersheim ist bewohnt: 900 Männer, Frauen und Kinder von 1912 gehen aus ihren Häusern,
+kaufen ein, bleiben an Schaufenstern stehen, reden am Brunnen und auf dem Markt, sitzen auf den Bänken, warten an den Haltestellen,
+fegen vor der Tür und gehen wieder. Sie weichen einander, dem Spieler und allem auf Rädern aus; wen man grüßt, der bleibt stehen, dreht
+sich um und sagt eine Zeile. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2w5-leute\`.
+
+**Die Wege** (`game2_core/wege.rs`, `content/leute/wege.bin`, 126 KB). Niemand hat sie gezeichnet: `python
+apps/game2/tools/wege.py --release` leitet sie aus dem Plan und der gebackenen Stadt ab, in einer Minute und bei gleichem Stand Byte für
+Byte gleich.
+
+- Der Plan sagt, was der Boden ist (Gehweg, Gasse, Platz, Weg; auf der Alten Brücke die Gehwege), die gebackene Kollision, wo etwas
+  steht: Jedes Dreieck wird auf ein Raster von 25 cm geschnitten, und was zwischen 4 cm und 1,9 m über dem Boden ragt, sperrt sein Feld.
+  So kennen die Wege auch Stufen, Prellsteine, Masten, Laternen, Baumstämme und Auslagen, die im Plan nicht stehen.
+- Über eine Fahrbahn führen nur **Übergänge** (150 Streifen von 2,5 m): an beiden Seiten jeder Einmündung, an den Haltestellen und
+  sonst alle 45 m.
+- Daraus entstehen 1486 Knoten und 1991 Wege (19,5 km), je dort, wo am meisten Platz ist. Jeder Punkt eines Wegs weiß, **wie weit die
+  Mitte eines Menschen in jede Richtung von ihm entfernt sein darf**. Wer in diesen Kreisen bleibt, steckt in keiner Wand; das gilt
+  immer, auch wenn ihn jemand schiebt oder er zur Seite springt, und es braucht keine geladene Zelle.
+- 2079 **Ziele** liegen neben ihnen, jedes in gerader freier Linie zu erreichen: gut 1000 Türen (die Grammatik der Häuser sagt, wo sie
+  sind: `tueren.jfs`), 518 Plätze vor Schaufenstern, 100 an Haltestellen, Brunnen, Bänke, Denkmal, Litfaßsäulen, Kirche, Rathaus,
+  Bahnhof, Mühle, Plätze für Gruppen auf den Plätzen, der Blick vom Fluss. Schule, Post und Schloss stehen noch nicht; dort geht
+  niemand hinein.
+
+**Die Leute** (`passanten.rs`). Aus der Nummer eines Menschen folgt, was er ist (22 von 100 sind Arbeiter, 15 Bürger, 19 Damen, 18
+Mägde, 11 Alte, 15 Kinder), wie er aussieht, wie schnell er geht (Alte 0,7 bis 0,9 m/s, Kinder bis 1,6), auf welcher Seite des Wegs, und
+wo er wohnt. Wohin er will, entscheidet er nach der **Phase des Tages**, seiner Art und der Entfernung: morgens ziehen Läden und der Markt, abends
+das Gasthaus, die eigene Tür und der Fluss. Der Markt zieht weniger, je voller er ist (Ziele für rund 105 Leute am Morgen, 60 am Abend):
+Ohne das sammelte er in zwanzig Minuten 205. Die Phase wird von außen gesetzt (`Passanten::phase`: Morgen, Mittag, Nachmittag, Abend);
+das Fenster setzt sie nach seinem Licht, in Teil 2 die Geschichte. Ein Weg ist die kürzeste Strecke (A* auf dem Graphen), höchstens
+drei werden je Takt gesucht.
+
+- **Nah** (bis gut 90 m um den Fokus) sieht jeder die anderen: Fünfzehnmal in der Sekunde wählt er aus 28 Geschwindigkeiten die, die am besten
+  vorankommt, ohne in den nächsten Sekunden jemanden zu treffen. Zwei, die einander sehen, teilen sich das Ausweichen; darum zittern
+  sie nicht. Auf dem Gehweg hält man sich rechts. Wo Stufen einen Gehweg auf 60 cm verengen (250 m von 19,5 km), geht einer nach dem anderen,
+  und wer kann, nimmt einen anderen Weg. Wer vier Sekunden nicht weiterkommt, drückt sich seitlich vorbei, nach sieben bis elf kehrt er um.
+- **Fern** rückt er nur alle acht Takte auf seinem Weg vor. Die ganze Stadt lebt so weiter, wenn niemand hinsieht.
+- **Der Verkehr**: Vor einer Fahrbahn und vor dem Streifen, auf dem Wagen und Bahn über den Platz fahren, sieht jeder nach, ob etwas kommt, und
+  wartet. Kommt ein Wagen auf jemanden zu, geht er zur Seite, zur Not mit 3,8 m/s: auf die freie Seite, in der Enge (vor einem
+  Schaufenster, zwischen Wagen und Bahn) dorthin, wo am meisten Luft bleibt. Die Wagen bremsen ihrerseits (`verkehr.rs`).
+- **Die Bahn**: Wer an einer Haltestelle wartet, steigt in eine Bahn, die dort steht, einer nach dem anderen, fährt ein bis zwei Minuten und steigt
+  an einer anderen Haltestelle aus, an der gerade eine Bahn steht. Dafür genügt, was die Bahn als Hindernis meldet.
+- **Der Spieler** wird nie geschoben und nie eingesperrt: Wer ihm im Weg ist, tritt zur Seite, eher neben ihn als vor ihm her. Wer nicht
+  kann (eine Ecke, eine Haustür), verliert nach einer Drittelsekunde für ihn seinen Körper, bis beide auseinander sind.
+- **Türen**: Nur einer steht vor einer Tür; heraus kommt niemand, solange jemand davor steht. Die letzten Schritte auf den Stufen blendet das Bild ihn
+  aus (die Türen der Häuser gehen nicht auf).
+- **Grüßen** (E auf einen Menschen): 34 Zeilen nach Art und Tageszeit, deutsch und englisch. Lindner und Hagedorn stehen, wo sie standen.
+- Für den Klang: `Gruss` einmal, `Gemurmel` je Gruppe, die redet, mit der Zahl der Leute.
+- Wer allein in einem Kreis steht, redet nicht, bis ein zweiter kommt.
+- Gespeichert wird alles (Abschnitt `PASS`, rund 150 KB): Ein Stand spielt sich weiter wie ohne ihn. Ändern sich später die Wege, beginnen die
+  Leute neu.
+
+**Die Figuren** (`content/leute/`). Sieben Modelle aus einem Baukasten (`mensch.jfs`): Arbeiter, Bürger, Dame, Magd, alter Mann, Junge,
+Mädchen; die alte Frau ist die Magd in anderen Farben, gebeugt und kleiner. Kopf, Hände und Skelett (56 Knochen) sind die der Figur der
+Stilprobe, auf die Maße von Mann, Frau und Kind gebracht, die Kleider eigene Hüllen aus Ringen, die in Schultern und Hüften ineinander
+stecken. So sitzt derselbe Gang auf jedem, und ein gehobener Arm zieht keine Weste mit. Was nur manche tragen (Melone oder Strohhut,
+Schnurrbart oder Vollbart, Kopftuch oder Haarknoten, Korb, Tasche, Stock, Zeitung), steht im Modell und wird je Mensch gewählt, die
+Farben der Stoffe ebenso (die Texturen der Stilprobe, entfärbt, 256 Texel).
+
+| Modell | Dreiecke nah (bis 9 m) | mittel (bis 28 m) | fern | Passung | Bewegung (Posen) |
+| --- | ---: | ---: | ---: | --- | --- |
+| Arbeiter | 17 288 | 3 260 | 868 | 0 Befunde | 0 (48), mit Besen 0 |
+| Bürger | 17 968 | 3 384 | 868 | 0 | 0 (48) |
+| Dame | 17 816 | 3 216 | 944 | 0 | 0 (44) |
+| Magd | 17 772 | 3 192 | 852 | 0 | 0 (46), mit Besen 0 |
+| alter Mann | 17 884 | 3 488 | 904 | 0 | 0 (44) |
+| Junge | 16 232 | 2 848 | 864 | 0 | 0 (48) |
+| Mädchen | 17 828 | 3 076 | 836 | 0 | 0 (44) |
+
+Beide Prüfungen sind Regeln der Modelle (`model.expect_fit()` in jeder Stufe, `model.expect_motion()` nah) und stehen in der Suite
+(`apps/modeltool/tests/leute_*.uis`). Geprüft werden die Testposen außer denen der Finger (Faust, Spreizen: das Spiel bewegt die Finger nicht)
+und jede Schlüsselpose, die der Mensch im Spiel macht. Was erlaubt ist, steht mit Grund in `mensch.jfs` und `pruefung.jfs`; am meisten der Rock, der
+zwischen beiden Beinen hängt: sitzend spannt er sich über die Knie, im Gehen kommt kein Bein durch ihn (die Bilder `gang_rock`).
+
+**Die Bewegungen** (`content/leute/bewegungen.jfs`, `gesten.rs`): der Gang im langen Rock, der der Alten (gebeugt, kurze Schritte), Reden und
+Zuhören im Wechsel, Schauen, Warten, Sitzen, Fegen, Grüßen; Männer und Kinder gehen wie die Figur des Spielers, mit Schritten nach ihren Beinen. Wie
+einer steht, folgt allein aus seinem Zustand, der Phase des Schritts aus dem gegangenen Weg: kein Fuß rutscht, und wer in Sicht kommt, braucht keine
+Vorgeschichte. Manche sehen dem Spieler nach, wenn er vorbeigeht.
+
+**Im Bild** (`src/bild_leute.rs`) bekommt jeder bis 130 m um den Fokus eine von 273 vorbereiteten Figuren (je Modell 4 nahe, 9 mittlere, 26 ferne).
+Posen entstehen nah in jedem Bild, mittel in jedem zweiten, fern in jedem vierten.
+
+**Was sie kosten** (RTX 2070 SUPER, 1920 x 1080, Blick über den Markt am Morgen, 160 Figuren im Umkreis; die Maschine rechnete nebenbei für
+andere, die Werte sind Mediane aus je 200 Bildern, zwei Runden):
+
+| | ohne Leute | mit Leuten |
+| --- | ---: | ---: |
+| GPU je Bild | 8,64 und 8,79 ms | 9,25 und 9,02 ms |
+| Vorbereiten des Bilds (CPU) | 0,90 und 0,84 ms | 2,69 und 2,41 ms |
+
+Ihr Takt allein: 0,31 ms am Morgen (rund 170 nah), 0,19 ms am Abend. GPU-Speicher: 27 MB Netze, 1,4 MB Texturen. Der Skinning-Durchlauf
+schreibt die 796 000 Ecken aller vorbereiteten Figuren in jedem Bild, auch die der unbenutzten; das steckt in beiden Spalten und ist nicht
+für sich gemessen.
+
+**Geprüft** (Gruppe `passanten`, auf Windows und Linux in `game2 --check`; mit `--ganz` zwanzig Minuten Morgen und zwanzig Minuten Abend):
+Niemand steckt in einem anderen (am nächsten 0,34 m zwischen den Mitten, beim seitlichen Vorbeidrücken), in einem Wagen oder neben seinem
+Weg; niemand springt; alle 7800 Ankünfte liegen höchstens 13 s hinter dem, was der Weg beim eigenen Schritt braucht. 91 Mal kehrte jemand um.
+Der Spieler geht und läuft durch den Markt mit voller Geschwindigkeit und kommt aus jedem Ring heraus, auch in der Tür der Werkstatt. Sechs
+nachgemachte Wagen und Bahnen (3 bis 11 m/s, keiner bremst) berühren niemanden. Ein Stand aus der Mitte spielt sich gleich weiter. Zwei Fehler hat
+erst der lange Lauf gezeigt: Leute, die neben dem Knoten eines Platzes um einen Punkt kreisten (bis zu zwölf Minuten), und 600 Umkehrer in
+zwanzig Minuten an den engen Stellen der Gehwege.
+
+Mit `--welt build/game2-stadt` prüft die Gruppe jeden halben Meter der Wege gegen die gebackene Kollision: An keiner von 10 859 Stellen und an keinem
+Ziel steht etwas im Weg. An neun Stellen stimmt die **Höhe** nicht (zwei Bordsteinecken und ein Platz an der Haltestelle bei 362, −265 um 15 cm,
+sechs an den Übergängen im Weiler um 8 cm); der Lauf meldet sie als Fehler.
+
+`game2 --sums`: `nachbau=006df978590d9e47`, `welt=c882b89c23aef972 values=2649` (ganze Stadt `159302bf98d63ce2`) wie vorher, neu
+`leute=e5f641cc549450a8 values=172824` (je eine Minute Markt am Morgen und am Abend mit einem Wagen). Stadt und Viertel gebacken wie zuvor
+(`adce05264c86c7d2`, `f912421de96106f3`).
+
+**Offen**
+
+- Die neun Höhen oben.
+- In der mittleren Stufe (ab 9 m) haben die Hände keine Finger, und der Saum der Matrosenbluse schneidet im Gehen gezackt in die Hose.
+- Das Ein- und Aussteigen ist mit einer nachgemachten Bahn geprüft (zwei Haltestellen im Wechsel); mit der echten (`bahn.rs`, ihre Türen)
+  erst nach dem Zusammenführen. Die Leute in der Bahn sieht man nicht.
+- Der Weiler Erlenried hat Wege, aber keine Bewohner (seine Höfe haben ihre Türen nicht in der Grammatik der Häuser).
+- Marktstände gibt es nicht; niemand steht dahinter.
+- Im Viertel (der Welt der Tests) und im Nachbau lebt niemand, nur in der ganzen Stadt.
+- Ein Kind läuft für sich; Familien, Schulklassen, Hunde fehlen.

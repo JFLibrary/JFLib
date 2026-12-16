@@ -79,7 +79,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
 /// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
 /// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
 pub fn laden() -> Loading {
-    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--ruhe") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
         Loading::Frames { budget_us: 40_000 }
     } else {
         Loading::default_for_target()
@@ -534,7 +534,7 @@ fn zerlegen(m: &[f64; 16]) -> (Iso, [f32; 3]) {
 }
 
 /// sRGB to linear
-fn linear(c: f32) -> f32 {
+pub fn linear(c: f32) -> f32 {
     if c <= 0.04045 { c / 12.92 } else { libm_pow((c + 0.055) / 1.055, 2.4) }
 }
 
@@ -1062,7 +1062,7 @@ impl Szene {
         // (wave 5) the town's life
         // (only where the town's life is: the quarter of the tests starts without loading them)
         let verkehr = if welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
-        let stadtleute = Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?);
+        let stadtleute = if welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
         let origin = Origin::default();
         Ok(Gpu { r, s, q, cells: Some(cells), origin, tuer: Vec::new(), tuer_zelle: self.tuer_zelle(), tuer_von: None, figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank })
@@ -1283,6 +1283,16 @@ impl Szene {
 
     pub fn quality(&self) -> Option<Quality> {
         self.gpu.as_ref().map(|g| g.q)
+    }
+
+    /// (wave 5, the measurement) the people the last frame showed per level of detail, the poses it made anew
+    pub fn leute_gezeigt(&self) -> Option<([u32; 3], u32)> {
+        self.gpu.as_ref().and_then(|g| g.stadtleute.as_ref()).map(|l| (l.gezeigt, l.posen))
+    }
+
+    /// (wave 5) the GPU memory of the town's people: textures, meshes
+    pub fn leute_speicher(&self) -> (u64, u64) {
+        self.gpu.as_ref().and_then(|g| g.stadtleute.as_ref()).map_or((0, 0), |l| l.speicher)
     }
 
     /// instances, triangles drawn (for the HUD of the measurement)
