@@ -180,16 +180,21 @@ fn norm(v: [f64; 3]) -> [f64; 3] {
     [v[0] / l, v[1] / l, v[2] / l]
 }
 
+/// (S35) the sun's cascades at most
+const KASKADEN: u32 = 3;
+
 /// the picture of style 1 at the GPU's Quality: sun with soft shadows over the cascades, sky light, ambient occlusion,
 /// HDR with automatic exposure, bloom, a gentle grade, FXAA.  (After wave 4, the frame times) the cascades test their casters
 /// against the view swept toward the sun (wave 4b, Scene::set_shadow_casters: exact, the same picture; game2 --bench
 /// --bench-teil vergleich measures it on the scripted play).  (S19, before wave 5) the ambient occlusion at half resolution
 /// (AoSettings::half: the scripted play's GPU 5.24 -> 4.36 ms in the median, 6.71 -> 5.78 in the 95th percentile on the RTX
-/// 2070 SUPER; in the pictures a little softer only along thin bars, window sashes); the four cascades stay
+/// 2070 SUPER; in the pictures a little softer only along thin bars, window sashes); (S35) three cascades
 pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     s.set_sun(&Sun { direction: norm(l.sonne), color: l.farbe, ambient: [0.0; 3] });
     let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
-    s.set_shadows(Some(&Shadows { distance: 60.0, split: 0.75, reach: 120.0, ..base }))?;
+    // ((S35) three cascades instead of four: 0 to 6, 15 and 60 m; a cascade costs half a millisecond in the old town whatever it
+    // covers, and the last one's casters are the stand-ins)
+    s.set_shadows(Some(&Shadows { distance: 60.0, split: 0.75, reach: 120.0, cascades: base.cascades.min(KASKADEN), ..base }))?;
     s.set_shadow_casters(true);
     let mut sl = SkyLight::new(l.himmel, l.boden);
     sl.glow = l.glanz;
@@ -1038,7 +1043,7 @@ impl Szene {
             };
             // (the stand-ins cast for the near pieces into the last cascade, 25 cm away from the sun: `--ohne-stellvertreter` compares)
             let sonne = norm(licht(self.bild.zeit).sonne);
-            let kaskaden = g.q.shadows.map_or(4, |s| s.cascades as usize);
+            let kaskaden = g.q.shadows.map_or(KASKADEN, |s| s.cascades.min(KASKADEN)) as usize;
             c.horizont.set_proxies((!crate::flag("--ohne-stellvertreter")).then_some((kaskaden, sonne.map(|x| -0.25 * x))));
             let auge = Eye { view: self.bild.ansicht, half: t, aspect: w as f64 / h.max(1) as f64 };
             let mut summe = (0, 0, 0);
