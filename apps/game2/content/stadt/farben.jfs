@@ -68,12 +68,13 @@ let _defs = [
   // (Welle 4c) die Stadt aus dem Plan: Rasen, Wiese und Erde, Schotter der Gleise, das Bett und die Mauern des Flusses
   ["rasen", {texture: "wool", color: "#5f7d3a", color2: "#4e6a30", tile: 1.5, wear: 0.6, seed: 21}],
   ["wiese", {texture: "wool", color: "#768a46", color2: "#5f7438", tile: 2.0, wear: 0.7, seed: 22}],
-  // (Welle 5) das Pflaster, das seinem Weg folgt (boden.jfs: belag_teile): Reihen aus Großpflaster, gröbere in den Gassen, Kleinpflaster in
-  // Segmentbögen auf den Plätzen, Platten der Gehwege, Bordsteine mit Fugen; größere Kacheln, damit man sie nicht wiedererkennt.
+  // (Welle 5) das Pflaster, das seinem Weg folgt (boden.jfs: belag_teile): Reihen aus Großpflaster, gröbere in den Gassen, Reihen aus
+  // Kleinpflaster auf den Plätzen, Platten der Gehwege, Bordsteine mit Fugen; größere Kacheln, damit man sie nicht wiedererkennt.
+  // (Segmentbögen gibt es auch, texture "arcs": auf dem Markt sah der Boden damit in der Schräge gewellt aus, 16.12.2026.)
   // nur_stoss: die Platten darunter, unsichtbar (das Backen nimmt sie nur in die Kollision)
   ["strassenpflaster", {texture: "rows", color: "#8a847b", color2: "#6d604c", tile: 3.2, count: 18, wear: 0.35, seed: 61}],
   ["gassenpflaster", {texture: "rows", color: "#85786a", color2: "#5f523f", tile: 3.2, count: 14, wear: 0.9, seed: 62}],
-  ["bogenpflaster", {texture: "arcs", color: "#938877", color2: "#6b5f4c", tile: 2.8, count: 2, wear: 0.4, seed: 63}],
+  ["kleinpflaster", {texture: "rows", color: "#938877", color2: "#6b5f4c", tile: 2.8, count: 24, wear: 0.55, seed: 63}],
   ["gehwegplatten", {texture: "flags", color: "#b8a07e", tile: 4.0, count: 8, wear: 0.4, seed: 64}],
   ["bordstein", {texture: "curb", color: "#8c8a86", tile: 4.0, count: 4, wear: 0.3, seed: 65}],
   ["nur_stoss", {color: "#808080", alpha: 0.0}],

@@ -12,7 +12,7 @@
 //
 // Das Pflaster folgt seinem Weg (Welle 5, Nutzer vom 15.12.2026): Fahrbahnen und Gassen liegen in Reihen quer zu ihrer
 // Richtung, von Bordstein zu Bordstein, und drehen sich mit jeder Biegung; an einer Kreuzung läuft die größere Straße durch, die
-// andere endet an ihrer Kante.  Plätze haben Kleinpflaster in Segmentbögen, darin die Straßenbahn auf einem Streifen aus Reihen;
+// andere endet an ihrer Kante.  Plätze haben Reihen aus Kleinpflaster, darin die Straßenbahn auf einem Streifen aus Großpflaster;
 // Gehwege Platten in Bahnen längs, Rinnen drei Reihen Steine, Bordsteine ihre Fugen.  Die Wege kommen aus dem Plan (wege(): ihre
 // Achsen und Breiten) und stehen im Auftrag der Zelle (geplant()).
 //
@@ -76,8 +76,8 @@ fn _wie(a, weiler = false) {
 }
 
 /// (Welle 5) die Wege des Plans, denen ein Belag folgt, die wichtigsten zuerst (an Kreuzungen laufen sie durch): {art ("strasse",
-/// "gasse", "gleis", "platz"), punkte, breite (Fahrbahn oder Gasse), ganz (mit Gehwegen), radius}; ein Platz: die Richtung seiner
-/// Bögen (die Straßenbahn, die ihn kreuzt, sonst seine längste Seite durch seine Mitte) und sein Ring
+/// "gasse", "gleis", "platz"), punkte, breite (Fahrbahn oder Gasse), ganz (mit Gehwegen), radius}; ein Platz: seine
+/// Richtung (die Straßenbahn, die ihn kreuzt, sonst seine längste Seite durch seine Mitte) und sein Ring
 fn wege(plan) {
   let out = []
   let rang = fn(a, b) { return a.width != b.width ? b.width - a.width : a.id - b.id }
@@ -184,7 +184,7 @@ fn belag_teile(a, ringe, wege, w) {
     return [ht.teil(geom.paving(ringe, st, y, {tile: 4.0}), "gehwegplatten", "belag gehweg")]
   }
   if k == "plaza" || k == "square" {
-    // die Bögen des Platzes, zu dem die Fläche gehört (der erste, in dem einer ihrer Punkte liegt, sonst der nächste der Zelle)
+    // die Richtung des Platzes, zu dem die Fläche gehört (der erste, in dem einer ihrer Punkte liegt, sonst der nächste der Zelle)
     let platz = nil
     for w in wege {
       if w.art == "platz" && platz == nil && len([p for p in ringe[0] if im_ring(w.ring, p[0], p[1])]) > 0 { platz = w }
@@ -197,7 +197,7 @@ fn belag_teile(a, ringe, wege, w) {
       let m = geom.paving(ringe, gl, y, {tile: 3.2, rows: true, only: true})
       if m.tris > 0 { t.push(ht.teil(m, "strassenpflaster", "belag gleis")) }
     }
-    t.push(ht.teil(geom.paving(ringe, [{points: platz.punkte, half: 1000.0, on: true}], y, {tile: 2.8, rows: true, without: gl}), "bogenpflaster", "belag platz"))
+    t.push(ht.teil(geom.paving(ringe, [{points: platz.punkte, half: 1000.0, on: true}], y, {tile: 2.8, rows: true, without: gl}), "kleinpflaster", "belag platz"))
     return t
   }
   return nil
