@@ -38,8 +38,9 @@ pub struct Teil {
 pub struct Grob {
     /// a body that begins higher than this ...
     pub ab: f32,
-    /// ... is not kept when its box has a smaller diagonal, and is simplified with these
+    /// ... is not kept when its box has a smaller diagonal or lies within `auf` of larger ones, and is simplified with these
     pub kleinst: f32,
+    pub auf: f32,
     pub fehler: f64,
     pub weit: f64,
     /// with these at any height
@@ -48,7 +49,7 @@ pub struct Grob {
 
 impl Default for Grob {
     fn default() -> Grob {
-        Grob { ab: f32::INFINITY, kleinst: 0.0, fehler: 0.0, weit: 0.0, immer: false }
+        Grob { ab: f32::INFINITY, kleinst: 0.0, auf: 0.0, fehler: 0.0, weit: 0.0, immer: false }
     }
 }
 
@@ -130,6 +131,8 @@ pub struct Huelle {
     pub zu_klein: usize,
     /// bodies that stand for many (they are the last of `alle`, made of no triangle of a part)
     pub ganze: usize,
+    /// seconds: which bodies stay; what nobody sees, and simplifying
+    pub zeiten: [f64; 2],
 }
 
 /// the bodies of the parts, in the parts' order
@@ -319,8 +322,8 @@ fn ersatz(teil: u32, ks: &[Koerper]) -> Option<Koerper> {
         out.d = f.triangles.iter().flat_map(|t| [[t[0], t[1], t[2]], [m + t[2], m + t[1], m + t[0]]]).collect();
         out.d.extend(f.boundary.iter().flat_map(|&[a, b]| [[a, m + a, m + b], [a, m + b, b]]));
     } else {
-        // a box, upright, along the direction; filled by them to a third at least
-        if ks.len() < 8 || ks.iter().any(|k| k.groesse() > 1.6) {
+        // a box, upright, along the direction; filled by them to a quarter at least
+        if ks.len() < 8 || ks.iter().any(|k| k.groesse() > 3.0) {
             return None;
         }
         let w = eins([n[0], 0.0, n[2]]);
@@ -329,7 +332,7 @@ fn ersatz(teil: u32, ks: &[Koerper]) -> Option<Koerper> {
         let ((x0, x1), (y0, y1), (z0, z1)) = (grenzen(s), grenzen([0.0, 1.0, 0.0]), grenzen(w));
         let voll: f32 = ks.iter().map(|k| k.dick * k.flaeche * 0.25).sum();
         let raum = (x1 - x0) * (y1 - y0) * (z1 - z0);
-        if raum <= 0.0 || voll < 0.33 * raum || raum > 30.0 {
+        if raum <= 0.0 || voll < 0.25 * raum || raum > 30.0 {
             return None;
         }
         out.p = (0..8).map(|i| add(add(mal(s, if i & 1 == 0 { x0 } else { x1 }), [0.0, if i & 2 == 0 { y0 } else { y1 }, 0.0]), mal(w, if i & 4 == 0 { z0 } else { z1 }))).collect();
@@ -515,9 +518,9 @@ fn liegt_auf(k: &Koerper, baum: &Baum, auf: f32) -> bool {
             return false;
         }
     }
-    let schritt = (k.d.len() / 400).max(1);
+    let schritt = (k.d.len() / 200).max(1);
     for t in (0..k.d.len()).step_by(schritt) {
-        if !proben(&k.dreieck(t), 0.5, &mut |q| baum.abstand(q, auf).is_some()) {
+        if !proben(&k.dreieck(t), 0.7, &mut |q| baum.abstand(q, auf).is_some()) {
             return false;
         }
     }
@@ -532,15 +535,16 @@ pub fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], frei: f32) -> bool {
     }
     let (a, b, c) = (t[0], sub(t[1], t[0]), sub(t[2], t[0]));
     let l = laenge(b).max(laenge(c)).max(laenge(sub(t[2], t[1])));
-    let k = ((l / 0.7) as usize + 1).min(24);
+    // (the ground is always there, also where a house stands on most of it)
+    if n[1] > 0.7 && t.iter().all(|q| q[1] < 1.0) && 0.5 * laenge(kreuz(b, c)) > 2.0 {
+        return true;
+    }
+    let k = ((l / 0.9) as usize + 1).min(14);
     let probe = |u: f32, v: f32| -> bool {
         let o = add(add(a, add(mal(b, u), mal(c, v))), mal(n, 0.003));
         richt.iter().any(|&r| {
-            punkt(r, n) > 0.06 && match baum.treffer(o, r, 0.0, 80.0, &|_| true) {
-                // (out into the open: not down through the ground, where nothing is any more)
-                None => r[1] >= 0.0 || o[1] > 0.3,
-                Some(h) => h.t > frei && !h.hinten,
-            }
+            // (out into the open: not down through the ground, where nothing is any more)
+            punkt(r, n) > 0.06 && (r[1] >= 0.0 || o[1] > 0.3) && !baum.verdeckt(o, r, frei)
         }) && {
             // (inside a body: the reveal of a closed window, the floor between two storeys, a chimney under the roof; most of three
             // rays, none along an axis)
@@ -604,6 +608,7 @@ fn baum_aus(ks: &[(u32, Arc<Koerper>)]) -> Baum {
 
 /// the shell of the parts (see the module header).  `immer`: a body that is kept whatever lies beside it
 pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
+    let t0 = plat::time_us();
     let mut alle = zerlegen(teile);
     let masse = *m;
     // ---- parts of many bodies that are one thing: what stands for them comes after the others
@@ -621,6 +626,7 @@ pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
     let ganze = neu.len();
     alle.extend(neu);
     ersetzt.resize(alle.len(), false);
+    let grob: Arc<Vec<Grob>> = Arc::new(teile.iter().map(|t| t.grob).collect());
     // ---- 1 and 2: from the largest to the smallest, in rounds of half the area
     let mut ord: Vec<u32> = (0..alle.len() as u32).filter(|&i| !ersetzt[i as usize]).collect();
     ord.sort_by(|&a, &b| alle[b as usize].flaeche.total_cmp(&alle[a as usize].flaeche).then(a.cmp(&b)));
@@ -648,9 +654,11 @@ pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
         let baum = baum_aus(&da);
         let (a, r) = (alle.clone(), Arc::new(runde));
         let (r2, n) = (r.clone(), r.len());
+        let g2 = grob.clone();
         let gemacht = auf_allen_kernen(n, move |x| {
             let k = &a[r2[x] as usize];
-            if liegt_auf(k, &baum, masse.auf) {
+            let g = &g2[k.teil as usize];
+            if liegt_auf(k, &baum, if k.lo[1] > g.ab { g.auf.max(masse.auf) } else { masse.auf }) {
                 return None;
             }
             let mut k = k.clone();
@@ -665,10 +673,10 @@ pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
         }
     }
     // ---- 3: what nobody sees, 4: simplified
-    let richt = richtungen(96);
+    let t1 = plat::time_us();
+    let richt = richtungen(64);
     let baum = baum_aus(&da);
     let n = da.len();
-    let grob: Vec<Grob> = teile.iter().map(|t| t.grob).collect();
     let fertig = auf_allen_kernen(n, move |x| {
         let (i, k) = &da[x];
         let vor = k.d.len();
@@ -689,7 +697,7 @@ pub fn huelle(teile: &[Teil], m: &Masse) -> Huelle {
         aufraeumen(&mut k);
         (*i, (!k.d.is_empty()).then_some(k), weg)
     });
-    let mut h = Huelle { alle: Vec::new(), huelle: Vec::new(), verdeckt: 0, liegt_auf: auf, zu_klein: klein, ganze };
+    let mut h = Huelle { alle: Vec::new(), huelle: Vec::new(), verdeckt: 0, liegt_auf: auf, zu_klein: klein, ganze, zeiten: [(t1 - t0) as f64 / 1e6, (plat::time_us() - t1) as f64 / 1e6] };
     for (i, k, weg) in fertig {
         h.verdeckt += weg;
         h.huelle.extend(k.map(|k| (i, k)));

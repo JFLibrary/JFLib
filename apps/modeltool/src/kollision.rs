@@ -3,15 +3,16 @@
 // is ever missing.
 //
 //   modeltool --kollteil ORDNER --geo DATEI [--geo-umgebung DATEI] --eine-zelle X,Z [--zelle 128] [--grenzen-offen]
-//             [--einzeln X0,Y0,Z0,X1,Y1,Z1 ...] [--ausschnitt]
+//             [--einzeln X0,Y0,Z0,X1,Y1,Z1 ...] [--ausschnitt] [--arten]
 //        the shell of the block (huelle.rs) with the measures of a foot: the windows closed, what lies within 3 cm on a wall left
-//        out, what nobody reaches left out, the rest simplified to 1 cm (higher than 4 m: 5 cm, the crowns of trees 12 cm).  Until
+//        out, what nobody reaches left out, the rest simplified to 1 cm (higher than 2.3 m: 10 cm, the crowns of trees 12 cm).  Until
 //        this round the collision was every triangle of the picture, three quarters of a cell's memory.  The parts wholly in a box
 //        of --einzeln are not in it (the leaves of a door that the game turns itself: it has bodies of its own for them).  ORDNER
 //        gets teil.pack, texturen.txt (empty), cells/X_Z.cell (one collider, no meshes), bericht.txt.
 //
 // The active edges are those of the whole block with what --geo-umgebung built around it, as before (zellkern.rs).
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -27,8 +28,9 @@ use crate::zellkern::{BakeOptions, ausschnitt, flatten_t_junctions, in_grid_plan
 /// the shell one bumps into: windows closed (an opening that begins 60 cm above a body's foot; a door stays open), what stands out
 /// no more than 3 cm is not felt, a face is reached when 2 m are free before it
 pub const MASSE: Masse = Masse { auf: 0.03, kleinst: 0.15, loch: 7.0, schwelle: 0.6, frei: 2.0, fehler: 0.01, weit: 0.02 };
-/// nobody bumps into what begins higher than this unless it is large (a roof, a wall: the camera and rays still meet them)
-const HOCH: f32 = 5.0;
+/// nobody bumps into what begins higher than this unless it is large (a roof, a wall: the camera and rays still meet them); what
+/// stands out less than 30 cm there (beams, shutters, gutters) is not there
+const HOCH: f32 = 2.3;
 /// the trees' wood and crowns that begin higher than this are not there
 const KRONE: f32 = 2.3;
 
@@ -40,6 +42,10 @@ pub struct Bericht {
     pub koerper: usize,
     pub bleiben: usize,
     pub aktiv: usize,
+    /// Huelle::zeiten
+    pub zeiten: [f64; 2],
+    /// per part's name: bodies kept, their triangles; the most triangles first
+    pub arten: Vec<(String, usize, usize)>,
 }
 
 /// the collision of what a script built
@@ -47,8 +53,8 @@ pub fn bauen(geo: &Geo, umgebung: Option<&Geo>, id: CellId, o: &BakeOptions) -> 
     let grid = Grid::new(o.cell).ok_or("die Größe der Zellen")?;
     let o3 = grid.origin(id).to_array();
     let lokal = |q: &[f32; 3]| [(q[0] as f64 - o3[0]) as f32, (q[1] as f64 - o3[1]) as f32, (q[2] as f64 - o3[2]) as f32];
-    let mut teile = Vec::new();
-    for p in &geo.parts {
+    let (mut teile, mut nummer) = (Vec::new(), Vec::new());
+    for (i, p) in geo.parts.iter().enumerate() {
         let art = geo.materials[p.material as usize].texture.split(' ').nth(1).unwrap_or("");
         let baum = matches!(art, "bark" | "foliage" | "leaves");
         // (leaves are no wall; the parts of a kept box are the game's)
@@ -56,10 +62,11 @@ pub fn bauen(geo: &Geo, umgebung: Option<&Geo>, id: CellId, o: &BakeOptions) -> 
         if art == "leaves" || p.indices.is_empty() || o.merge.is_some_and(|m| m.kept(&welt)) {
             continue;
         }
+        nummer.push(i);
         teile.push(Teil {
             p: p.positions.iter().map(lokal).collect(),
             d: p.indices.clone(),
-            grob: if baum { Grob { ab: KRONE, kleinst: f32::INFINITY, fehler: 0.06, weit: 0.12, immer: art == "foliage" } } else { Grob { ab: HOCH, kleinst: 2.0, fehler: 0.04, weit: 0.08, immer: false } },
+            grob: if baum { Grob { ab: KRONE, kleinst: f32::INFINITY, auf: 0.0, fehler: 0.06, weit: 0.12, immer: art == "foliage" } } else { Grob { ab: HOCH, kleinst: 2.0, auf: 0.3, fehler: 0.05, weit: 0.1, immer: false } },
         });
     }
     let h = huelle(&teile, &MASSE);
@@ -94,7 +101,14 @@ pub fn bauen(geo: &Geo, umgebung: Option<&Geo>, id: CellId, o: &BakeOptions) -> 
         flatten_t_junctions(&alle_pos, &alle_idx, &mut flags, o.cell);
     }
     flags.truncate(n / 3);
-    let b = Bericht { vorher: geo.triangles(), nachher: n / 3, koerper: h.alle.len(), bleiben: h.huelle.len(), aktiv: flags.iter().map(|f| (f & 7).count_ones() as usize).sum() };
+    let mut arten: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    for (i, k) in &h.huelle {
+        let e = arten.entry(&geo.parts[nummer[h.alle[*i as usize].teil as usize]].name).or_default();
+        *e = (e.0 + 1, e.1 + k.d.len());
+    }
+    let mut arten: Vec<(String, usize, usize)> = arten.into_iter().map(|(n, e)| (String::from(n), e.0, e.1)).collect();
+    arten.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
+    let b = Bericht { vorher: geo.triangles(), nachher: n / 3, koerper: h.alle.len(), bleiben: h.huelle.len(), aktiv: flags.iter().map(|f| (f & 7).count_ones() as usize).sum(), zeiten: h.zeiten, arten };
     let mut data = CellData::new(id, o.cell);
     if !idx.is_empty() {
         data.colliders.push(CellCollider { pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], layers: 1, shape: ColliderShape::Mesh { positions: pos, indices: idx, flags } });
@@ -129,9 +143,10 @@ fn bake(dir: &str, args: &[String]) -> Result<(), String> {
     write_whole(&format!("{dir}/{}", cell_path(id)), &bytes)?;
     write_whole(&format!("{dir}/texturen.txt"), b"")?;
     let b = format!(
-        "Kollision {} {}: {} Dreiecke von {}, {} von {} Körpern, {} aktive Kanten, {:.2} MB, {:.1} s\n",
-        id.x, id.z, r.nachher, r.vorher, r.bleiben, r.koerper, r.aktiv, bytes.len() as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6
+        "Kollision {} {}: {} Dreiecke von {}, {} von {} Körpern, {} aktive Kanten, {:.2} MB, {:.1} s ({:.1} und {:.1})\n",
+        id.x, id.z, r.nachher, r.vorher, r.bleiben, r.koerper, r.aktiv, bytes.len() as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6, r.zeiten[0], r.zeiten[1]
     );
+    let b = r.arten.iter().take(if args.iter().any(|a| a == "--arten") { 40 } else { 0 }).fold(b, |b, (n, k, d)| b + &format!("    {n:<28} {k:>6} Körper {d:>7} Dreiecke\n"));
     write_whole(&format!("{dir}/bericht.txt"), b.as_bytes())?;
     write_whole(&format!("{dir}/teil.pack"), &pack.encode())?;
     out(&b);

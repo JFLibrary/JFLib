@@ -4,6 +4,7 @@
 //
 //   Baum::neu(dreiecke)       the tree; a triangle's number is its place in the list given
 //   treffer(o, d, von, bis)   the first triangle along a ray that `nimmt` takes: its number, how far, where on it, from behind or not
+//   verdeckt(o, d, bis)       whether any triangle is on the way
 //   windung(o, d)             how many closed bodies o lies in: the triangles along the ray, those met from behind less the others
 //   abstand(p, bis)           how far the nearest triangle is (at most `bis`)
 //
@@ -245,6 +246,45 @@ impl Baum {
             }
         }
         best
+    }
+
+    /// whether a ray meets anything nearer than `bis`, from whichever side
+    pub fn verdeckt(&self, o: P, d: P, bis: f32) -> bool {
+        if self.k.is_empty() {
+            return false;
+        }
+        let inv = [1.0 / d[0], 1.0 / d[1], 1.0 / d[2]];
+        let mut stapel = [0u32; TIEFE * 2];
+        let mut n = 1;
+        while n > 0 {
+            n -= 1;
+            let k = &self.k[stapel[n] as usize];
+            if k.zahl > 0 {
+                if (k.erst as usize..(k.erst + k.zahl) as usize).any(|i| self.schneiden(i, o, d).is_some_and(|h| h.0 > 0.0 && h.0 < bis)) {
+                    return true;
+                }
+                continue;
+            }
+            // (the nearer child first: what is on the way is most often near)
+            let (a, b) = (k.erst, k.erst + 1);
+            let (x, y) = (Self::kasten(&self.k[a as usize], o, inv, 0.0, bis), Self::kasten(&self.k[b as usize], o, inv, 0.0, bis));
+            match (x, y) {
+                (Some(p), Some(q)) => {
+                    (stapel[n], stapel[n + 1]) = if p <= q { (b, a) } else { (a, b) };
+                    n += 2;
+                }
+                (Some(_), None) => {
+                    stapel[n] = a;
+                    n += 1;
+                }
+                (None, Some(_)) => {
+                    stapel[n] = b;
+                    n += 1;
+                }
+                (None, None) => {}
+            }
+        }
+        false
     }
 
     /// how many closed bodies a point lies in, along one ray to infinity (one that runs through an edge may miscount: ask along a

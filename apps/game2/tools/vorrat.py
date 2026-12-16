@@ -269,6 +269,9 @@ class Laeufe:
         self.belegt = 0
         self.halt = None
         self.n = 0
+        # at a low priority: whoever works at the machine does not notice (welt.py --zuegig: as any other program, where others keep
+        # all its cores busy)
+        self.leise = True
         self.tod = _Tod()
         # the memory the runs may take together: what is free now, less what the rest of the machine may want
         frei, alles = speicher()
@@ -307,10 +310,10 @@ class Laeufe:
             t0 = time.time()
             extra = {}
             if WIN:
-                extra["creationflags"] = 0x00004000  # BELOW_NORMAL_PRIORITY_CLASS
+                extra["creationflags"] = 0x00004000 if self.leise else 0  # BELOW_NORMAL_PRIORITY_CLASS
             else:
                 def unten():
-                    os.nice(10)
+                    os.nice(10 if self.leise else 0)
                     try:
                         ctypes.CDLL(None).prctl(1, 9)  # PR_SET_PDEATHSIG, SIGKILL
                     except (OSError, AttributeError):

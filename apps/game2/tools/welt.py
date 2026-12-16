@@ -7,7 +7,8 @@ content's JFScript; generated, not checked in (decided in wave 3a: the baked mar
                                                   world in its window (S31; the tests keep the quarter)
   --release            modeltool's release build (build/release/<t>/modeltool; about 3 times faster)
   --out DIR            another folder (the game: game2 --welt DIR)
-  --gleichzeitig N     so many runs of modeltool side by side (default: from the cores and the free memory), at a low priority
+  --gleichzeitig N     so many runs of modeltool side by side (default: from the cores and the free memory), at a low priority;
+                       --zuegig: at the usual one (other work keeps all cores busy and the bake would starve)
   --nur "I,K;I,K"      (with --stadt) only these cells, a trial: into build/game2-auswahl unless --out says otherwise
   --neu                everything baked again, whatever the cache has
   --pruefen [N | alle | "I,K;I,K"]   cells of the town (N of them, 3) baked again without the cache and compared with it, nothing
@@ -89,7 +90,7 @@ MARKT = ((-3, -1), (-2, -1), (-3, 0), (-2, 0))
 STUECK = 32
 
 # what a run of modeltool takes at most (bytes), by stage, until this machine's own numbers are known (zeiten.txt in the cache)
-BRAUCHT = {"skript": 2.0e9, "zelle": 2.5e9, "fern": 3.5e9, "koll": 2.5e9, "textur": 0.5e9, "glb": 1.0e9, "lage": 1.0e9, "auftraege": 0.5e9}
+BRAUCHT = {"skript": 2.0e9, "zelle": 2.5e9, "fern": 1.5e9, "koll": 1.5e9, "textur": 0.5e9, "glb": 1.0e9, "lage": 1.0e9, "auftraege": 0.5e9}
 
 
 def arg(name, default=None):
@@ -533,6 +534,7 @@ def main():
     # how many side by side: as many as cores, fewer when the memory is short (Laeufe also counts what each takes)
     n = int(arg("--gleichzeitig") or max(1, min(kerne()[0], int(speicher()[0] / 1.5e9))))
     l = Laeufe(max(1, n), ROOT)
+    l.leise = "--zuegig" not in sys.argv
     eigene = kennungen(modeltool)
     b = Backen(modeltool, v, l, tex, bc7, "--neu" in sys.argv, kennung_im_vorrat(v, eigene))
     b.zeiten_lesen()

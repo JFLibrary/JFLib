@@ -89,6 +89,26 @@ impl Welt {
         format!("{}/welt/{welt}", self.dir)
     }
 
+    /// (S35) the stand-ins' pages: texels a side and how many of them, as their files say (the first bytes of each KTX2: its width at
+    /// 20); one that cannot be read counts as nothing
+    pub fn fern_seiten(&self) -> Vec<(u32, u32)> {
+        let mut n: Vec<(u32, u32)> = Vec::new();
+        for t in self.fern.textures.iter().filter(|t| t.srgb) {
+            let mut kopf = [0u8; 24];
+            let p = format!("{}/{}", self.ordner("fern"), game::cellfile::texture_path(&t.name));
+            if plat::File::open(&p, plat::FO_READ).and_then(|f| f.read_at(0, &mut kopf)) != Some(24) {
+                continue;
+            }
+            let b = u32::from_le_bytes([kopf[20], kopf[21], kopf[22], kopf[23]]);
+            match n.iter_mut().find(|x| x.0 == b) {
+                Some(x) => x.1 += 1,
+                None if [128, 256, 512, 1024, 2048].contains(&b) => n.push((b, 1)),
+                None => {}
+            }
+        }
+        n
+    }
+
     /// (S35) what a block holds on the ground, [x0, z0, x1, z1]: the content of its near pieces (a courtyard may reach into the next
     /// block); an empty one: its square
     fn inhalt(&self, id: game::cells::CellId) -> [f64; 4] {

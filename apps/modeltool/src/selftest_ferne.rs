@@ -45,7 +45,7 @@ for m in [["wand", [0.8, 0.7, 0.5]], ["rahmen", [0.05, 0.1, 0.6]], ["dach", [0.6
     model.material(m[0], {color: m[1]})
 }
 fn quader(a, b) {
-    return geom.box(b[0] - a[0], b[1] - a[1], b[2] - a[2]).move((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2)
+    return geom.box(b[0] - a[0], b[1] - a[1], b[2] - a[2]).move((a[0] + b[0]) / 2.0, a[1], (a[2] + b[2]) / 2.0)
 }
 model.add(quader([0, -0.5, 0], [32, 0, 32]), "boden", "boden")
 let wand = geom.difference(quader([8, 0, 8], [16, 5, 16]), quader([8.3, 0.1, 8.3], [15.7, 4.8, 15.7]))
@@ -117,6 +117,7 @@ fn strahlen(c: &mut Ctx) {
             if let Some((i, s)) = nah {
                 c.check(h.is_some_and(|h| h.t <= s + 1e-3), || format!("strahlen: {n} Dreiecke: {i} in {s} nicht getroffen: {:?}", h.map(|h| (h.nr, h.t))));
             }
+            c.check(h.map_or(!b.verdeckt(o, r, 50.0), |h| b.verdeckt(o, r, h.t + 1e-3) && (h.t < 2e-3 || !b.verdeckt(o, r, h.t - 1e-3))), || format!("strahlen: verdeckt und getroffen: {:?}", h.map(|h| h.t)));
             if let Some(h) = h {
                 let t = d[h.nr as usize];
                 let q = add(o, mal(r, h.t));
@@ -338,9 +339,9 @@ fn bild(c: &mut Ctx, g: &Geo) {
         let q = [0, 1].map(|a| (0..3).map(|e| uv[k][e][a] * w[e]).sum::<f32>());
         let (x, y) = ((q[0] * s as f32) as usize % s, (q[1] * s as f32) as usize % s);
         let p = (y * s + x) * 4;
-        Some([px[p], px[p + 1], px[p + 2]])
+        Some([px[p + 2], px[p + 1], px[p]])
     };
-    // (the debug picture is RGBA; which is the largest channel and which the least tells the materials apart)
+    // (the picture's bytes are blue, green, red as img_png wants them; the largest channel and the least tell the materials apart)
     let vorn: P = [0.0, 0.0, -1.0];
     for (was, o, r, f) in [("die Wand", [8.5, 2.0, 25.0], vorn, (0, 2)), ("das Fenster", [9.6, 2.2, 25.0], vorn, (2, 0)), ("das andere", [13.6, 2.2, 25.0], vorn, (2, 0)), ("das Dach", [10.0, 20.0, 15.0], [0.0, -1.0, 0.0], (0, 2))] {
         let x = farbe(o, r);

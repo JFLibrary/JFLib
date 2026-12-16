@@ -37,14 +37,13 @@ use crate::zellkern::{ausschnitt, stueck_von};
 use crate::zellstufe::texturliste;
 
 /// the shell of the far stand-in
-pub const MASSE: Masse = Masse { auf: 0.20, kleinst: 0.40, loch: 14.0, schwelle: -1.0, frei: 6.0, fehler: 0.03, weit: 0.08 };
+pub const MASSE: Masse = Masse { auf: 0.20, kleinst: 0.50, loch: 14.0, schwelle: -1.0, frei: 14.0, fehler: 0.03, weit: 0.08 };
 /// how far before the shell a ray begins, and how deep behind it it still finds something (a room behind a closed opening)
 const DAVOR: f32 = 0.24;
 const DAHINTER: f32 = 3.0;
 /// texels around a chart
 const RAND: usize = 3;
-/// rays per texel: so many squared
-const PROBEN: usize = 2;
+/// a page is at most this many texels a side
 const SEITE_MAX: usize = 2048;
 /// the trees' own textures at this many texels
 const BAUM_TEXEL: u32 = 128;
@@ -306,15 +305,11 @@ fn karten(nr: u32, stueck: u8, k: &Koerper, t: &Texel, material: u32) -> Vec<Kar
             out.push(Karte { normalen: vec![[m; 3]; d.len()], d, boden: true, ..leer.clone() });
             continue;
         }
-        // (a narrow strip, a kerb's side, a board's edge: one colour)
-        if (hi[0] - lo[0]).min(hi[1] - lo[1]) < 0.35 {
+        // (what looks down, the eaves' underside, is dark whatever is on it: one colour)
+        if m[1] < -0.3 {
             out.push(Karte { ecken: vec![[[0.0; 2]; 3]; d.len()], normalen: vec![[m; 3]; d.len()], d, fleck: Some(material), ..leer.clone() });
             continue;
         }
-        let texel = if m[1].abs() > 0.3 { t.dach } else { t.wand };
-        let platz = SEITE_MAX - 2 * RAND;
-        let texel = texel.max((hi[0] - lo[0]) / (platz - 1) as f32).max((hi[1] - lo[1]) / (platz - 1) as f32);
-        let weit = |x: f32| ((x / texel) as usize + 1).min(platz) + 2 * RAND;
         // smooth where the chart bends, flat where it is flat
         let normalen = if liste.iter().all(|&i| punkt(n[i], n[s]) > 0.9986) {
             vec![[m; 3]; d.len()]
@@ -328,8 +323,39 @@ fn karten(nr: u32, stueck: u8, k: &Koerper, t: &Texel, material: u32) -> Vec<Kar
             }
             liste.iter().map(|&i| k.d[i].map(|p| eins(je[&p]))).collect()
         };
-        let (b, h) = (weit(hi[0] - lo[0]), weit(hi[1] - lo[1]));
-        out.push(Karte { d, ecken, normalen, n: m, u, v, von: lo, texel, b, h, ..leer.clone() });
+        let mut gruppen = vec![(0..d.len()).collect::<Vec<usize>>()];
+        while let Some(g) = gruppen.pop() {
+            let (mut lo, mut hi, mut voll) = ([f32::INFINITY; 2], [f32::NEG_INFINITY; 2], 0.0f32);
+            for &i in &g {
+                let [a, b, c] = ecken[i];
+                voll += ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs() * 0.5;
+                for q in [a, b, c] {
+                    (lo, hi) = ([lo[0].min(q[0]), lo[1].min(q[1])], [hi[0].max(q[0]), hi[1].max(q[1])]);
+                }
+            }
+            let (bb, hh) = (hi[0] - lo[0], hi[1] - lo[1]);
+            // (a band around a gable fills little of its box: in parts it does)
+            if g.len() > 1 && bb * hh > 2.0 && voll < 0.45 * bb * hh {
+                let a = (hh > bb) as usize;
+                let mitte = |i: usize| ecken[i].iter().map(|q| q[a]).sum::<f32>();
+                let mut g = g;
+                g.sort_by(|&x, &y| mitte(x).total_cmp(&mitte(y)).then(x.cmp(&y)));
+                let rest = g.split_off(g.len() / 2);
+                gruppen.push(rest);
+                gruppen.push(g);
+                continue;
+            }
+            let (d, normalen): (Vec<[P; 3]>, Vec<[P; 3]>) = g.iter().map(|&i| (d[i], normalen[i])).unzip();
+            // (a narrow strip, a kerb's side, a board's edge: one colour)
+            if bb.min(hh) < 0.35 {
+                out.push(Karte { ecken: vec![[[0.0; 2]; 3]; d.len()], normalen, d, fleck: Some(material), ..leer.clone() });
+                continue;
+            }
+            let platz = SEITE_MAX - 2 * RAND;
+            let texel = (if m[1].abs() > 0.3 { t.dach } else { t.wand }).max(bb / (platz - 1) as f32).max(hh / (platz - 1) as f32);
+            let weit = |x: f32| ((x / texel) as usize + 1).min(platz) + 2 * RAND;
+            out.push(Karte { d, ecken: g.iter().map(|&i| ecken[i]).collect(), normalen, n: m, u, v, von: lo, texel, b: weit(bb), h: weit(hh), ..leer.clone() });
+        }
     }
     out
 }
@@ -455,16 +481,25 @@ impl Malen {
                 let tn = kreuz(sub(t[1], t[0]), sub(t[2], t[0]));
                 let steil = punkt(tn, k.n);
                 let (mut summe, mut zahl) = ([0.0f32; 3], 0);
-                for sy in 0..PROBEN {
-                    for sx in 0..PROBEN {
-                        let a = k.von[0] + (x as f32 - RAND as f32 + (sx as f32 + 0.5) / PROBEN as f32) * k.texel;
-                        let b = k.von[1] + (y as f32 - RAND as f32 + (sy as f32 + 0.5) / PROBEN as f32) * k.texel;
-                        let q = add(mal(k.u, a), mal(k.v, b));
-                        let hoch = if steil.abs() > 1e-9 { punkt(sub(t[0], q), tn) / steil } else { punkt(t[0], k.n) };
-                        if let Some(c) = self.strahl(add(q, mal(k.n, hoch + DAVOR)), d, k.koerper, k.texel / PROBEN as f32) {
-                            summe = add(summe, c);
-                            zahl += 1;
+                // (two of its four quarters across; the others where these two see different things)
+                let mut erst: [Option<P>; 2] = [None; 2];
+                for (i, (sx, sy)) in [(0.25f32, 0.25f32), (0.75, 0.75), (0.75, 0.25), (0.25, 0.75)].into_iter().enumerate() {
+                    if let (2, [Some(p), Some(q)]) = (i, erst) {
+                        if (0..3).all(|c| (p[c] - q[c]).abs() < 0.012) {
+                            break;
                         }
+                    }
+                    let a = k.von[0] + (x as f32 - RAND as f32 + sx) * k.texel;
+                    let b = k.von[1] + (y as f32 - RAND as f32 + sy) * k.texel;
+                    let q = add(mal(k.u, a), mal(k.v, b));
+                    let hoch = if steil.abs() > 1e-9 { punkt(sub(t[0], q), tn) / steil } else { punkt(t[0], k.n) };
+                    let c = self.strahl(add(q, mal(k.n, hoch + DAVOR)), d, k.koerper, k.texel * 0.5);
+                    if let Some(c) = c {
+                        summe = add(summe, c);
+                        zahl += 1;
+                    }
+                    if i < 2 {
+                        erst[i] = c;
                     }
                 }
                 if zahl > 0 {
@@ -879,7 +914,7 @@ pub fn bauen(mut geo: Geo, texturen: &[(String, crate::geodatei::TexDatei)], ort
     let ecken: usize = zelle.meshes.iter().map(|m| m.positions.len()).sum();
     let s_ = |a: u64, b: u64| (b - a) as f64 / 1e6;
     let bericht = format!(
-        "Ferne {} {}: {} Dreiecke von {ganz} (die Hülle {dreiecke}, Bäume {baum_dreiecke}: Kronen {}, Blätter {}, Holz {}), {ecken} Ecken, {} Instanzen; {} Karten auf {} Seiten ({}), {} Farben\n  Körper: {} im Ganzen, {} bleiben, {} liegen auf größeren, {} zu klein, {} stehen für viele; {} Dreiecke sieht niemand\n  Hülle {:.1} s, Baum {:.1} s, Strahlen {:.1} s, Texturen {:.1} s\n",
+        "Ferne {} {}: {} Dreiecke von {ganz} (die Hülle {dreiecke}, Bäume {baum_dreiecke}: Kronen {}, Blätter {}, Holz {}), {ecken} Ecken, {} Instanzen; {} Karten auf {} Seiten ({}), {} Farben\n  Körper: {} im Ganzen, {} bleiben, {} liegen auf größeren, {} zu klein, {} stehen für viele; {} Dreiecke sieht niemand\n  Hülle {:.1} s ({:.1} und {:.1}), Baum {:.1} s, Strahlen {:.1} s, Texturen {:.1} s\n",
         id.x,
         id.z,
         zelle.meshes.iter().map(|m| m.triangles()).sum::<u64>(),
@@ -898,6 +933,8 @@ pub fn bauen(mut geo: Geo, texturen: &[(String, crate::geodatei::TexDatei)], ort
         h.ganze,
         h.verdeckt,
         s_(t0, t1),
+        h.zeiten[0],
+        h.zeiten[1],
         s_(t1, t2),
         s_(t2, t3),
         s_(t3, t4)

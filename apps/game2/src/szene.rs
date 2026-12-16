@@ -107,6 +107,10 @@ pub const MESH_BUDGET: u64 = 2_500_000;
 /// stand-ins (vertices, indices); the pools grow when it is not enough
 pub const ECKEN: u32 = 9_000_000;
 pub const INDIZES: u32 = 18_000_000;
+/// (S35) layers for the near pieces' textures (1024 texels: colours; normals and roughness) before anything is there; more come
+/// when a place needs them
+pub const NAH_FARBEN: u32 = 96;
+pub const NAH_KARTEN: u32 = 192;
 
 /// (before wave 5, S31) a cell that failed to load (its file not readable at the moment: plat::read_file gives None when the
 /// memory for it is not there) is read again this many updates (frames) later, about a second
@@ -886,6 +890,17 @@ impl Szene {
         nah.set_hold(true);
         // (room in the mesh pools first: a doubling copies all of a pool; a device that refuses that much grows them as before)
         let _ = r.reserve_meshes(ECKEN, INDIZES, 0);
+        // ((S35) the stand-ins' pages are all there all the time: their arrays exactly as large; the near pieces' textures as many as
+        // a place in the old town needs at once)
+        for (groesse, zahl) in welt.fern_seiten() {
+            let _ = r.reserve_textures(groesse, true, zahl);
+        }
+        for (srgb, zahl) in [(true, NAH_FARBEN), (false, NAH_KARTEN)] {
+            let alle = welt.nah.textures.iter().filter(|t| t.srgb == srgb).count() as u32;
+            if alle > 0 {
+                let _ = r.reserve_textures(1024, srgb, zahl.min(alle));
+            }
+        }
         if let Some(st) = &self.strom {
             // ((S33) one whose new data is on its way comes with it: what the streamer holds is of the pack before)
             for (st, c) in [(&st.nah, &mut nah), (&st.fern, &mut fern)] {
