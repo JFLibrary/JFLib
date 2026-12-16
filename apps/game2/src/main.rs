@@ -30,7 +30,7 @@
 //   game2 --bench --bench-teil stufen [--bench-bilder DIR]  (S31) the walk with and without the levels of detail
 //   game2 --ruhe DIR [--ruhe-teil orte,ursachen,streifen,bewegt,zeit]   (2026-12-15) how calm the picture is while one walks,
 //                                  against a reference of many samples a pixel (src/ruhe.rs)
-//   game2 --takt-fenster --auto-close MS   (2026-12-16) the pacing of the pictures measured in a real window of its own, no game (the
+//   game2 --takt-fenster            (2026-12-16) the pacing of the pictures measured in a real window of its own, no game (the
 //                                  suite's, tests/takt.uis: src/taktfenster.rs)
 //   game2 --kanten zeitlich|fxaa|aus, --anisotropie N   (2026-12-16) the anti-aliasing and the textures' filter in place of the GPU's own
 //   game2 --behalten               (S31) the CPU's copies of the cells' meshes and textures stay (as until S31)
