@@ -73170,7 +73170,11 @@ CATEGORIES: [&str; 22] = ["general", "flowchart", "business", "engineering", "ne
 /// the build language, NameUniv as here) and `User.JFD_Layer<n>` with the five names; every shape
 /// of the master is on them (LayerMember).  A dropped master brings its layers to the page, named
 /// in the language of the drop (diagram_core::instance::place); a page's layer of the same
-/// NameUniv is taken instead
+/// NameUniv is taken instead.  Visio itself puts a dropped shape on the page's layer of the same
+/// Name, whatever the case, and does not look at NameUniv (measured in Visio 16): so the German
+/// names are those of the German Visio's stencils, and no two layers share a name in a language.
+/// Visio has several German names for Controls, Media Controls and Navigation Controls, here the
+/// most general one of the wireframe stencils
 LAYERS: &[(&str, [&str; 5])] = &[ ("Connector", ["Verbinder", "Connector", "Conector", " ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the

@@ -1860,7 +1860,12 @@ Visio-Gegenstück gilt die eigene Zuordnung (`Network`, `Software`, `Security`).
 **Zusammenführen (in Visio 16 gemessen, JD52):** Visio legt ein Shape auf die Ebene der Seite mit demselben
 *Namen* (ohne Groß-/Kleinschreibung); `NameUniv` beachtet es dabei nicht. JFDiagrammer nimmt die Ebene mit
 demselben `NameUniv`. Legt Visio Shapes beider Programme auf eine Seite und heißt unsere Ebene in der
-Sprache der Zeichnung anders als Visios, stehen dort zwei Ebenen mit gleichem `NameUniv`.
+Sprache der Zeichnung anders als Visios, stehen dort zwei Ebenen mit gleichem `NameUniv`. Die deutschen Namen
+in `stencil::LAYERS` sind deshalb die von Visios deutschen Schablonen (Entscheidung des Nutzers 2026-12-16,
+eine Ausnahme von den eigenen Begriffen), auch wo sie holpern („Eröffnungselement“, „Extras“). Für
+`Controls`, `Media Controls` und `Navigation Controls` hat Visio mehrere deutsche Namen; unsere sind
+„Websteuerelemente“, „Medien“ und „Webnavigation“. Spanisch, Italienisch und Französisch sind eigene
+Übersetzungen (nicht verglichen). Zwei Ebenen dürfen in keiner Sprache gleich heißen.
 
 **`layers.txt`:** Die Zuordnung steht je Ordner in `layers.txt` neben `stencil.txt`, von Hand gepflegt; die
 `make_*.py` schreiben `stencil.txt` und die Master neu, diese Datei lassen sie stehen. Vor dem ersten
