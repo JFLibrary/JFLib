@@ -123,8 +123,16 @@ class Piece(Master):
 
     # ---- sections
     def area(self, rows, comment=None, **kw):
-        """a surface (one figure, or several figures that form holes)"""
-        return self.geom(rows, comment=comment, **kw)
+        """a surface (one figure, or several figures that form holes).  Three and more figures of
+        lines alone get a section each (README: eine gefüllte Fläche, ein MoveTo, ein Abschnitt):
+        Visio fills them as one polygon through all their start points, the sinks showed a white
+        triangle (JD52 Visio check); the sections of a shape are filled together, the holes stay"""
+        starts = [i for i, r in enumerate(rows) if r.startswith("MoveTo")]
+        if kw.get("nofill") or len(starts) < 3 or not all(r.startswith(("MoveTo", "LineTo")) for r in rows):
+            return self.geom(rows, comment=comment, **kw)
+        for a, b in zip(starts, starts[1:] + [len(rows)]):
+            self.geom(rows[a:b], comment=comment if a == 0 else None, **kw)
+        return self
 
     def box(self, x0, y0, x1, y1, comment=None, **kw):
         return self.geom(self.rect(x0, y0, x1, y1), comment=comment, **kw)

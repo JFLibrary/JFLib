@@ -1,0 +1,16 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Warehouse Equipment
+shape_categories: Factory
+
+[roller_shutter, swing_door, swing_door_double, cold_room_door, sliding_gate]
+layer: Warehouse Equipment, Door
+
+[loading_bay, container_ramp]
+layer: Warehouse Equipment, Slab
+
+[bollard, safety_barrier]
+layer: Warehouse Equipment, Site Equipment
+
+[container_20, container_40, oil_tank, gas_tank, dock_leveller, dock_lift, skip, container_crane, harbour_crane, dock_seal, wheel_guide]
+layer: Warehouse Equipment, Equipment

@@ -2406,3 +2406,78 @@ Zeitskala verschieben	Move Time Scale	Desplazar escala de tiempo	Sposta scala te
 Arbeitszeit	Working Time	Tiempo laborable	Orario di lavoro	Temps de travail
 Die Dauer eines Vorgangs zählt nur Arbeitstage. Die Arbeitstage folgen aufeinander (etwa Montag bis Freitag).	A task's duration counts working days only. The working days follow one another (such as Monday to Friday).	La duración de una tarea solo cuenta días laborables. Los días laborables son consecutivos (por ejemplo, de lunes a viernes).	La durata di un'attività conta solo i giorni lavorativi. I giorni lavorativi sono consecutivi (ad esempio da lunedì a venerdì).	La durée d'une tâche ne compte que les jours ouvrés. Les jours ouvrés se suivent (par exemple du lundi au vendredi).
 Bitte Arbeitstage wählen, die aufeinander folgen.	Please choose working days that follow one another.	Elija días laborables consecutivos.	Scegli giorni lavorativi consecutivi.	Choisissez des jours ouvrés qui se suivent.
+Weitere Symbole …	More Symbols …	Más símbolos …	Altri simboli …	Autres symboles …
+Bereich	Subset	Subconjunto	Sottoinsieme	Sous-ensemble
+Zeichencode (hex)	Character code (hex)	Código de carácter (hex)	Codice carattere (hex)	Code du caractère (hex)
+Zuletzt verwendete Symbole	Recently used symbols	Símbolos usados recientemente	Simboli usati di recente	Symboles récemment utilisés
+Symbol einfügen	Insert symbol	Insertar símbolo	Inserisci simbolo	Insérer un symbole
+Lateinisch-1, Ergänzung	Latin-1 Supplement	Suplemento Latín-1	Supplemento Latino-1	Supplément Latin-1
+Lateinisch, erweitert-A	Latin Extended-A	Latín extendido A	Latino esteso A	Latin étendu A
+Griechisch	Greek	Griego	Greco	Grec
+Kyrillisch	Cyrillic	Cirílico	Cirillico	Cyrillique
+Allgemeine Interpunktion	General Punctuation	Puntuación general	Punteggiatura generale	Ponctuation générale
+Währungszeichen	Currency Symbols	Símbolos de moneda	Simboli di valuta	Symboles monétaires
+Buchstabenähnliche Symbole	Letterlike Symbols	Símbolos de tipo letra	Simboli letterali	Symboles de type lettre
+Zahlzeichen	Number Forms	Formas numéricas	Forme numeriche	Formes numérales
+Mathematische Operatoren	Mathematical Operators	Operadores matemáticos	Operatori matematici	Opérateurs mathématiques
+Technische Zeichen	Miscellaneous Technical	Técnicos varios	Simboli tecnici vari	Signes techniques divers
+Rahmen und Blöcke	Box Drawing and Blocks	Dibujo de cuadros y bloques	Disegno di riquadri e blocchi	Filets et blocs
+Geometrische Formen	Geometric Shapes	Formas geométricas	Forme geometriche	Formes géométriques
+Verschiedene Symbole	Miscellaneous Symbols	Símbolos varios	Simboli vari	Symboles divers
+Dingbats	Dingbats	Dingbats	Dingbat	Casseaux
+Seite|Flussdiagramm	Page	Página	Pagina	Page
+Richtung|Flussdiagramm	Direction	Dirección	Direzione	Direction
+Ränder|Flussdiagramm	Margins	Márgenes	Margini	Marges
+Formatvorlage|Flussdiagramm	Style	Estilo	Stile	Style
+Hell|Flussdiagramm	Light	Claro	Chiaro	Clair
+Grau|Flussdiagramm	Gray	Gris	Grigio	Gris
+Farbig|Flussdiagramm	Colorful	Colorido	Colorato	Coloré
+Kontur|Flussdiagramm	Outline	Contorno	Contorno	Contour
+Ausrichtung ändern	Change orientation	Cambiar orientación	Cambia orientamento	Modifier l'orientation
+Richtung ändern	Change direction	Cambiar dirección	Cambia direzione	Modifier la direction
+Rand ändern	Change margins	Cambiar márgenes	Cambia margini	Modifier les marges
+Formatvorlage übernehmen	Apply style	Aplicar estilo	Applica stile	Appliquer le style
+Sollen die Bahnen dieses Blatts auf das neue Blatt übernommen werden?	Should the lanes of this page be copied to the new page?	¿Copiar las calles de esta página en la página nueva?	Copiare le corsie di questa pagina nella nuova pagina?	Copier les couloirs de cette page sur la nouvelle page ?
+Mit Bahnen	With lanes	Con calles	Con corsie	Avec couloirs
+Ohne Bahnen	Without lanes	Sin calles	Senza corsie	Sans couloirs
+Helligkeit	Brightness	Brillo	Luminosità	Luminosité
++40 %|Helligkeit	+40%	+40 %	+40%	+40 %
++30 %|Helligkeit	+30%	+30 %	+30%	+30 %
++20 %|Helligkeit	+20%	+20 %	+20%	+20 %
++10 %|Helligkeit	+10%	+10 %	+10%	+10 %
+Normal|Helligkeit	Normal	Normal	Normale	Normal
+-10 %|Helligkeit	-10%	-10 %	-10%	-10 %
+-20 %|Helligkeit	-20%	-20 %	-20%	-20 %
+-30 %|Helligkeit	-30%	-30 %	-30%	-30 %
+-40 %|Helligkeit	-40%	-40 %	-40%	-40 %
+Kontrast	Contrast	Contraste	Contrasto	Contraste
++40 %|Kontrast	+40%	+40 %	+40%	+40 %
++30 %|Kontrast	+30%	+30 %	+30%	+30 %
++20 %|Kontrast	+20%	+20 %	+20%	+20 %
++10 %|Kontrast	+10%	+10 %	+10%	+10 %
+Normal|Kontrast	Normal	Normal	Normale	Normal
+-10 %|Kontrast	-10%	-10 %	-10%	-10 %
+-20 %|Kontrast	-20%	-20 %	-20%	-20 %
+-30 %|Kontrast	-30%	-30 %	-30%	-30 %
+-40 %|Kontrast	-40%	-40 %	-40%	-40 %
+Bildkorrekturoptionen …	Picture Correction Options …	Opciones de corrección de imágenes …	Opzioni correzioni immagini …	Options de correction des images …
+Automatischer Ausgleich	Auto Balance	Equilibrio automático	Bilanciamento automatico	Équilibrage automatique
+Bilder komprimieren	Compress Pictures	Comprimir imágenes	Comprimi immagini	Compresser les images
+Drehen|Bild	Rotate	Girar	Ruota	Faire pivoter
+Zuschneiden	Crop	Recortar	Ritaglia	Rogner
+Helligkeit (%)	Brightness (%)	Brillo (%)	Luminosità (%)	Luminosité (%)
+Kontrast (%)	Contrast (%)	Contraste (%)	Contrasto (%)	Contraste (%)
+Gamma (× 100)	Gamma (× 100)	Gamma (× 100)	Gamma (× 100)	Gamma (× 100)
+Transparenz (%)	Transparency (%)	Transparencia (%)	Trasparenza (%)	Transparence (%)
+Weichzeichnen (%)	Blur (%)	Desenfoque (%)	Sfocatura (%)	Flou (%)
+Schärfen (%)	Sharpen (%)	Enfoque (%)	Nitidezza (%)	Netteté (%)
+Rauschen reduzieren (%)	Denoise (%)	Reducir ruido (%)	Riduzione rumore (%)	Réduction du bruit (%)
+Bildkorrektur	Picture Correction	Corrección de imagen	Correzione immagine	Correction de l'image
+Zugeschnittene Bildbereiche löschen	Delete cropped areas of pictures	Eliminar áreas recortadas de las imágenes	Elimina aree ritagliate delle immagini	Supprimer les zones de rognage des images
+Zielausgabe	Target output	Salida de destino	Destinazione	Sortie cible
+Druck (220 ppi)	Print (220 ppi)	Impresión (220 ppp)	Stampa (220 ppi)	Impression (220 ppp)
+Bildschirm (150 ppi)	Screen (150 ppi)	Pantalla (150 ppp)	Schermo (150 ppi)	Écran (150 ppp)
+E-Mail (96 ppi)	Email (96 ppi)	Correo electrónico (96 ppp)	Posta elettronica (96 ppi)	Courrier (96 ppp)
+Bildtools	Picture Tools	Herramientas de imagen	Strumenti immagine	Outils Image
+Anpassen	Adjust	Ajustar	Regola	Ajuster
+Bildformatvorlagen	Picture Styles	Estilos de imagen	Stili immagine	Styles d'images

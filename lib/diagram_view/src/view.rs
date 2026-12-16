@@ -84,7 +84,7 @@ struct Slot {
     /// render2d refused one of its entities
     refused: bool,
     /// a picture: its source and what it decoded to (shared with every item of that source)
-    pic: Option<(ImageSource, Arc<Decoded>)>,
+    pic: Option<(PicKey, Arc<Decoded>)>,
 }
 
 /// the pixels a view's pictures hold together (256 MB): past it a picture is a placeholder
@@ -93,18 +93,22 @@ pub const PIC_BUDGET: u64 = 1 << 26;
 /// the pictures a view decoded, by source: the instances of one master's picture share one
 /// decoding (each decoded its own: 200 instances of a 2000 x 2000 icon held 3.2 GB), and all
 /// of them together stay within PIC_BUDGET pixels
+/// (JD52) a decoded picture's key: its source and its corrections (Adjust::key)
+type PicKey = (ImageSource, [u64; 4]);
+
 #[derive(Default)]
 struct Pics {
-    map: BTreeMap<ImageSource, Arc<Decoded>>,
+    map: BTreeMap<PicKey, Arc<Decoded>>,
     px: u64,
 }
 
 impl Pics {
     /// the picture of an item (None: no picture item)
-    fn get(&mut self, doc: &Document, it: &Item) -> Option<(ImageSource, Arc<Decoded>)> {
+    fn get(&mut self, doc: &Document, it: &Item) -> Option<(PicKey, Arc<Decoded>)> {
         let ItemKind::Image(img) = &it.kind else { return None };
-        if let Some(d) = self.map.get(&img.source) {
-            return Some((img.source.clone(), d.clone()));
+        let key = (img.source.clone(), img.adjust.key());
+        if let Some(d) = self.map.get(&key) {
+            return Some((key, d.clone()));
         }
         let left = PIC_BUDGET.saturating_sub(self.px);
         let area = |w: u32, h: u32| w as u64 * h as u64;
@@ -119,12 +123,17 @@ impl Pics {
                 },
             },
         };
+        // (JD52, RK-02) the picture cells applied once, kept with the picture
+        let pic = match pic {
+            Decoded::Picture(p) if !img.adjust.is_identity() => Decoded::Picture(image::adjusted(&p, &img.adjust)),
+            d => d,
+        };
         if let Decoded::Picture(p) = &pic {
             self.px += area(p.w, p.h);
         }
         let d = Arc::new(pic);
-        self.map.insert(img.source.clone(), d.clone());
-        Some((img.source.clone(), d))
+        self.map.insert(key.clone(), d.clone());
+        Some((key, d))
     }
 
     /// keep only the pictures items still show
@@ -350,10 +359,10 @@ impl PageView {
                 match spec {
                     None => {
                         let src = match &self.drawing.items[i].kind {
-                            ItemKind::Image(img) => Some(&img.source),
+                            ItemKind::Image(img) => Some((img.source.clone(), img.adjust.key())),
                             _ => None,
                         };
-                        let keep = matches!((&self.slots[i].pic, src), (Some((old, _)), Some(new)) if old == new);
+                        let keep = matches!((&self.slots[i].pic, src), (Some((old, _)), Some(new)) if *old == new);
                         if !keep {
                             self.slots[i].pic = self.pics.get(doc, &self.drawing.items[i]);
                         }
@@ -694,7 +703,7 @@ impl PageView {
                     let side = &mut self.side;
                     // its pictures are decoded: the shape's own items hold them
                     let pics = &self.pics.map;
-                    let picture = |s: &ImageSource| pics.get(s).cloned();
+                    let picture = |s: &ImageSource| pics.iter().find(|(k, _)| k.0 == *s).map(|(_, d)| d.clone());
                     let mut ink = Ink { fonts: side.scene.fonts(), cache: &mut side.cache, set: None, picture: &picture };
                     if !side.softs.get(&i).is_some_and(|(k, _)| *k == key) {
                         side.softs.remove(&i);

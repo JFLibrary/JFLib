@@ -1,7 +1,8 @@
 # Unterteilter 3D-Balken (SH-030, JD26): ein senkrechter Balken mit Tiefe aus zwei bis sechs
 # Abschnitten (Prop.Sections), unten beginnend.  Die Anteile stehen in den Shape-Daten
 # (Prop.Share1 bis Share6, beliebige Zahlen ab 0): jeder Abschnitt ist so hoch wie sein Anteil an
-# der Summe der gezeigten.  Je Abschnitt zwei Teile: die Vorderseite mit Text und Variantenfarbe
+# der Summe der gezeigten; (JD52) hinter seinem Namen zeigt die Vorderseite den Anteil als Textfeld
+# (Format wie in den Shape-Daten).  Je Abschnitt zwei Teile: die Vorderseite mit Text und Variantenfarbe
 # (100 bis 105) und die rechte Seite in derselben Farbe, dunkler über SHADE(…,50) mit THEMEGUARD;
 # dazu der Deckel in der Farbe des obersten Abschnitts (QuickStyleFillColor per Formel), heller
 # über TINT(…,40).  1 mm Fuge zwischen den Abschnitten.  Abschnitte über der Zahl liegen
@@ -124,11 +125,11 @@ Row  X = 0; Y = User.Hf*0.5; DirX = 1; DirY = 0
 
 # Abschnitt 6: Vorderseite, dann rechte Seite; verborgen unter 6 Abschnitten
 [Part F6]
-text.de: Teil 6
-text.en: Part 6
-text.es: Parte 6
-text.it: Parte 6
-text.fr: Partie 6
+text.de: Teil 6: {fld 0}
+text.en: Part 6: {fld 0}
+text.es: Parte 6: {fld 0}
+text.it: Parte 6: {fld 0}
+text.fr: Partie 6: {fld 0}
 
 [User]
 # Unter- und Obergrenze (Anteil der Höhe; über der Zahl die des obersten), die Kanten in der Höhe
@@ -146,6 +147,9 @@ HideText = 6>Sheet.1!User.N
 QuickStyleLineColor = 105
 QuickStyleFillColor = 105
 Rounding = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Share6; Format = "0.0"; Type = 2
 
 [Geometry]
 NoShow = 6>Sheet.1!User.N
@@ -179,11 +183,11 @@ LineTo  X = Sheet.1!User.Wf; Y = User.Y0
 
 # Abschnitt 5: Vorderseite, dann rechte Seite; verborgen unter 5 Abschnitten
 [Part F5]
-text.de: Teil 5
-text.en: Part 5
-text.es: Parte 5
-text.it: Parte 5
-text.fr: Partie 5
+text.de: Teil 5: {fld 0}
+text.en: Part 5: {fld 0}
+text.es: Parte 5: {fld 0}
+text.it: Parte 5: {fld 0}
+text.fr: Partie 5: {fld 0}
 
 [User]
 # Unter- und Obergrenze (Anteil der Höhe; über der Zahl die des obersten), die Kanten in der Höhe
@@ -201,6 +205,9 @@ HideText = 5>Sheet.1!User.N
 QuickStyleLineColor = 104
 QuickStyleFillColor = 104
 Rounding = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Share5; Format = "0.0"; Type = 2
 
 [Geometry]
 NoShow = 5>Sheet.1!User.N
@@ -234,11 +241,11 @@ LineTo  X = Sheet.1!User.Wf; Y = User.Y0
 
 # Abschnitt 4: Vorderseite, dann rechte Seite; verborgen unter 4 Abschnitten
 [Part F4]
-text.de: Teil 4
-text.en: Part 4
-text.es: Parte 4
-text.it: Parte 4
-text.fr: Partie 4
+text.de: Teil 4: {fld 0}
+text.en: Part 4: {fld 0}
+text.es: Parte 4: {fld 0}
+text.it: Parte 4: {fld 0}
+text.fr: Partie 4: {fld 0}
 
 [User]
 # Unter- und Obergrenze (Anteil der Höhe; über der Zahl die des obersten), die Kanten in der Höhe
@@ -256,6 +263,9 @@ HideText = 4>Sheet.1!User.N
 QuickStyleLineColor = 103
 QuickStyleFillColor = 103
 Rounding = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Share4; Format = "0.0"; Type = 2
 
 [Geometry]
 NoShow = 4>Sheet.1!User.N
@@ -289,11 +299,11 @@ LineTo  X = Sheet.1!User.Wf; Y = User.Y0
 
 # Abschnitt 3: Vorderseite, dann rechte Seite; verborgen unter 3 Abschnitten
 [Part F3]
-text.de: Teil 3
-text.en: Part 3
-text.es: Parte 3
-text.it: Parte 3
-text.fr: Partie 3
+text.de: Teil 3: {fld 0}
+text.en: Part 3: {fld 0}
+text.es: Parte 3: {fld 0}
+text.it: Parte 3: {fld 0}
+text.fr: Partie 3: {fld 0}
 
 [User]
 # Unter- und Obergrenze (Anteil der Höhe; über der Zahl die des obersten), die Kanten in der Höhe
@@ -311,6 +321,9 @@ HideText = 3>Sheet.1!User.N
 QuickStyleLineColor = 102
 QuickStyleFillColor = 102
 Rounding = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Share3; Format = "0.0"; Type = 2
 
 [Geometry]
 NoShow = 3>Sheet.1!User.N
@@ -344,11 +357,11 @@ LineTo  X = Sheet.1!User.Wf; Y = User.Y0
 
 # Abschnitt 2: Vorderseite, dann rechte Seite; verborgen unter 2 Abschnitten
 [Part F2]
-text.de: Teil 2
-text.en: Part 2
-text.es: Parte 2
-text.it: Parte 2
-text.fr: Partie 2
+text.de: Teil 2: {fld 0}
+text.en: Part 2: {fld 0}
+text.es: Parte 2: {fld 0}
+text.it: Parte 2: {fld 0}
+text.fr: Partie 2: {fld 0}
 
 [User]
 # Unter- und Obergrenze (Anteil der Höhe; über der Zahl die des obersten), die Kanten in der Höhe
@@ -366,6 +379,9 @@ HideText = 2>Sheet.1!User.N
 QuickStyleLineColor = 101
 QuickStyleFillColor = 101
 Rounding = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Share2; Format = "0.0"; Type = 2
 
 [Geometry]
 NoShow = 2>Sheet.1!User.N
@@ -399,11 +415,11 @@ LineTo  X = Sheet.1!User.Wf; Y = User.Y0
 
 # Abschnitt 1: Vorderseite, dann rechte Seite; verborgen unter 1 Abschnitten
 [Part F1]
-text.de: Teil 1
-text.en: Part 1
-text.es: Parte 1
-text.it: Parte 1
-text.fr: Partie 1
+text.de: Teil 1: {fld 0}
+text.en: Part 1: {fld 0}
+text.es: Parte 1: {fld 0}
+text.it: Parte 1: {fld 0}
+text.fr: Partie 1: {fld 0}
 
 [User]
 # Unter- und Obergrenze (Anteil der Höhe; über der Zahl die des obersten), die Kanten in der Höhe
@@ -421,6 +437,9 @@ HideText = 1>Sheet.1!User.N
 QuickStyleLineColor = 100
 QuickStyleFillColor = 100
 Rounding = 0 mm
+
+[Field]
+Row  Value = Sheet.1!Prop.Share1; Format = "0.0"; Type = 2
 
 [Geometry]
 NoShow = 1>Sheet.1!User.N

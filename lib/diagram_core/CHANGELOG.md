@@ -38,6 +38,9 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD51) `field::show_data`: a shape's text shows chosen shape data rows as fields, one per line, as Visio shows them (Field rows 0 .. n-1 of the shape's own)
 - (JD51) `tags`: tag formats of process components (a run of '#' where the number goes: format, number_of, valid, numbers)
 - (JD51) `gantt::scroll_to`, `gantt::scroll_by`: the scale moved to a day or by one upper period, its length kept; `gantt::COLUMN_WIDTHS_MM`
+- (JD52) instance::bring_layers_in: a dropped master's layers named in the language of the drop (User.JFD_Layer<n> of the master page); place uses it
+- (JD52) structure::cff::rtl, set_direction (right to left: the list direction and the headings, laid out), reorient (a flowchart rebuilt in the other orientation, its shapes in their lanes and phases) and copy_to (the lanes and phases, empty, on another page)
+- (JD52) render::Adjust (a picture's Brightness, Contrast, Gamma, Transparency on ImageItem); ops::is_picture, picture_cells, picture_rect, crop_frame (the shape cropped, the picture where it was) and replace_picture (new bytes, the old part gone when unused)
 
 ### Changed
 

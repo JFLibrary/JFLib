@@ -261,7 +261,9 @@ pub(crate) fn frame(app: &mut Diagrammer, ui: &mut Ui) {
     // (JD22 format) Textlineal too
     let ribbon = f == crate::shell::ID_TABS || matches!(f, FIELD | LINK | SYMBOL | SCREEN_TIP | TEXT_DIALOG | TEXT_RULER)
         // (JD22 view) the mini toolbar of a text selection
-        || crate::view_more::mini_widget(f);
+        || crate::view_more::mini_widget(f)
+        // (JD52) Symbol's gallery: the Text register (and the gallery with it) stays while it is used
+        || crate::dlg_symbol::owns_widget(f);
     // (the box commits when it loses the focus: to the ribbon that is no end)
     if ev & EV_COMMIT != 0 && !(ribbon && f != ID_TEXT) {
         end(app, ui);

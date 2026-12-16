@@ -92,7 +92,7 @@ pub(crate) mod text;
 
 pub use clip::{copy, paste, Clip};
 pub use draw::{new_arc, new_freeform, quarter_arc, simplify, Arc, Spline};
-pub use picture::{new_picture, probe_picture, PictureFormat, PictureInfo};
+pub use picture::{crop_frame, is_picture, new_picture, picture_cells, picture_rect, probe_picture, replace_picture, PictureFormat, PictureInfo};
 pub use arcs::{arc_handles, set_arc_point, set_eccentricity, ArcHandle};
 pub use points::{controls, delete_vertex, delete_vertices, insert_vertex, move_vertices, set_control, set_vertex, vertices, Control, Vertex};
 

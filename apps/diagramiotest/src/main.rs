@@ -35,6 +35,9 @@
 //                                         (stencil_business.rs), (JD27) probeblatt-jd27.png
 //   diagramiotest --write-jd29-overview DIR   (JD29) <folder>-alle.png (and -kontrast) of the
 //                                         software and database stencils only
+//   diagramiotest --write-jd52-gegenprobe DIR   (JD52) the Visio counter-check of the gaps P1/P2 (jd52.rs)
+//   diagramiotest --write-overview FOLDERS DIR   (JD52) <folder>-alle.png (and -kontrast) of the
+//                                         stencils named (comma-separated folders) only
 //   diagramiotest --write-jd29-gegenprobe DIR   (JD29) the software and database stencils, the
 //                                         templates uml and database, a drawing from each starter,
 //                                         the probe sheet and every master for the Visio counter-check
@@ -412,6 +415,9 @@ mod stencil_sw;
 // (JD36) the business process stencils of P3
 mod stencil_bp;
 mod stencil_business;
+mod stencil_layers;
+mod stencil_rules;
+mod jd52;
 // (JD43) the flowchart norms and the older software notations of P3
 mod stencil_notations;
 // (JD30) the electrical stencils
@@ -609,6 +615,28 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd28-gegenprobe") {
         // (JD28) the stencil, the template and drawings for the Visio counter-check
         return stencil_orgchart::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd52-gegenprobe") {
+        // (JD52) the files of the Visio counter-check of the gaps P1/P2
+        return jd52::gegenprobe(&dir);
+    }
+    if let Some(i) = args.iter().position(|a| a == "--write-overview") {
+        // (JD52) <folder>-alle.png and -alle-kontrast.png of the stencils named
+        let (Some(folders), Some(dir)) = (args.get(i + 1), args.get(i + 2)) else {
+            out("error: --write-overview FOLDERS DIR\n");
+            return 2;
+        };
+        let mut ok = true;
+        for f in folders.split(',').filter(|f| !f.is_empty()) {
+            match crate::templates::SOURCES.iter().find(|s| s.0 == "stencils" && s.1 == f) {
+                Some(s) => ok &= stencil_overview::write(dir, s.1),
+                None => {
+                    out(&format!("error: no stencil folder {f}\n"));
+                    ok = false;
+                }
+            }
+        }
+        return if ok { 0 } else { 1 };
     }
     if let Some(dir) = arg(&args, "--write-jd29-overview") {
         // (JD29) <folder>-alle.png and -alle-kontrast.png of the software and database stencils
@@ -987,6 +1015,14 @@ fn run() -> i32 {
         // (JD26) the general and business-graphics stencils
         if h.on("stencils/business") {
             stencil_business::run(&mut h);
+        }
+        // (JD52, SH-G02) layers and shape categories of the stencils
+        if h.on("stencils/layers") {
+            stencil_layers::run(&mut h);
+        }
+        // (JD52) what Visio reads differently: figures of one section, part of a text block
+        if h.on("stencils/rules") {
+            stencil_rules::run(&mut h);
         }
         // (JD27) the process notations
         if h.on("stencils/process") {

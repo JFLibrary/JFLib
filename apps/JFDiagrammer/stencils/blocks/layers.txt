@@ -1,0 +1,11 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+shape_categories: Block
+
+[arrow_1d]
+layer: Connector
+shape_categories: -
+
+[dynamic_connector, line_curve_connector]
+layer: Connector
+shape_categories: -

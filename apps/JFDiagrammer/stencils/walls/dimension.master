@@ -23,6 +23,8 @@ text.it: {fld 0}{fld 1}
 text.fr: {fld 0}{fld 1}
 style: Connector
 scale: 1:50
+layer: Dimensions
+shape_categories: Dimension
 
 [Shape]
 BeginX = 100 mm

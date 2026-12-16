@@ -66348,6 +66348,10 @@ JFD_QUICK: &str = "JFD_Quick"
 JFD_CATEGORY: &str = "JFD_Category"
 /// JFD_Tr1, JFD_Tr2 ...: "Section.Row.Cell|de|en|es|it|fr" for translated cells of the master shape
 JFD_TR: &str = "JFD_Tr"
+/// (JD52, SH-G02) JFD_Layer1, JFD_Layer2 ... on a master's page sheet: the names of its Layer
+/// rows 0, 1 ... in "de|en|es|it|fr" (a dropped master names the layers it brings in the
+/// language of the drop)
+JFD_LAYER: &str = "JFD_Layer"
 ```
 
 - **`fn lang_index(code: &str) -> Option<usize>`**
@@ -66426,6 +66430,11 @@ JFD_TR: &str = "JFD_Tr"
   the ones it lacks (matched by NameUniv, else Name), each shape of the instance its own
   LayerMember with the page's indices (Visio's: a master's shapes name the rows of the
   master's Layer section, an instance on a page names the page's)
+
+- **`fn bring_layers_in(tx: &mut Transaction, page: PageRef, master: MasterRef, shape: ShapeRef, lang: Option<usize>) -> Result<(), EditError>`**
+  (JD52, SH-G02) bring_layers with the language of the drop (an index into LANGS): a layer the
+  page gets is named in it when the master's page sheet has its five names (User.JFD_Layer&lt;n>,
+  the stencil build tool's), else as the master's Layer row
 
 - **`fn base64(data: &[u8]) -> String`**
   base64 (RFC 4648, with padding)
@@ -67606,6 +67615,16 @@ shape that shows it
                                       does not say) in paper inches, times the drawing units
                                       per paper inch, scaled down (proportionally) into `max`
   new_picture(tx, eng, owner, bytes, format, centre, size) -> ShapeRef
+  (JD52, RK-02) is_picture(doc, s)          a Foreign shape with a bitmap
+  picture_cells(tx, eng, shapes, cells)     Brightness, Contrast, Gamma, Transparency, Blur,
+                                      Sharpen, Denoise set (one transaction)
+  picture_rect(doc, s) -> [x, y, w, h]  where the picture lies in the shape (ImgOffsetX/Y,
+                                      ImgWidth/Height, the shape's local units)
+  crop_frame(tx, eng, s, &frame)        Zuschneiden: the shape to `frame`, the picture where it
+                                      was on the page (the Img cells as constants)
+  replace_picture(tx, eng, s, bytes, format, rect)   new bytes for the picture (Bilder
+                                      komprimieren): a new part, the old one gone when no other
+                                      shape shows it; `rect` the new picture's place
 
 How Visio keeps a picture ([MS-VSDX] ForeignData, Foreign shapes): a shape of Type
 "Foreign" with a ForeignData element (ForeignType="Bitmap", CompressionType "PNG", "JPEG",
@@ -67659,6 +67678,25 @@ written for it here, Annahme from [MS-VSDX]'s list of compression types).
   a picture of `format` with these bytes as a Foreign shape of `size` (drawing units) around
   `centre` on top of the owner's shapes; the bytes become a new media part -> the shape (an
   empty size or no bytes: Invalid)
+
+- **`fn is_picture(doc: &Document, s: ShapeRef) -> bool`**
+  whether a shape shows a bitmap (Type Foreign, ForeignType Bitmap or a picture's compression)
+
+- **`fn picture_cells(tx: &mut Transaction, eng: &mut Engine, shapes: &[ShapeRef], cells: &[(&str, f64, Option<crate::units::Unit>)]) -> Result<(), EditError>`**
+  the picture cells of shapes set: (cell, value, unit) each, recalculated
+
+- **`fn picture_rect(doc: &Document, s: ShapeRef) -> [f64; 4]`**
+  where the picture lies in the shape: x, y, width, height in its local coordinates (the
+  shape's box when the cells say nothing)
+
+- **`fn crop_frame(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, to: &super::Frame) -> Result<(), EditError>`**
+  Zuschneiden: the shape gets `to` (a frame of the same turn: a grip dragged), the picture stays
+  where it is on the page -- what lies outside the new box is cut off, a box larger than the
+  picture shows empty space (Visio's crop tool)
+
+- **`fn replace_picture(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, bytes: &[u8], format: PictureFormat, rect: [f64; 4]) -> Result<(), EditError>`**
+  new bytes for the shape's picture: a new part (the old one goes when no other shape shows it),
+  ForeignData's CompressionType after `format`, the picture's place `rect` (local x, y, w, h)
 
 ### `diagram_core/src/ops/points.rs`
 
@@ -69214,6 +69252,34 @@ inches (geometry times PageScale / DrawingScale).
   - `source: ImageSource`
   - `format: String` -- what ForeignData says it is (CompressionType, ForeignType), lower case: "png", "jpeg",
     "emf", "wmf", "bmp", "gif", "tiff" ... ("" unknown); the drawing side looks at the bytes
+  - `adjust: Adjust` -- (JD52, RK-02) the picture cells: Brightness, Contrast, Gamma, Transparency
+
+- **`struct Adjust`**
+  (JD52, RK-02) a picture's corrections, as its shape's cells hold them (Visio's Image
+  Properties): Brightness and Contrast 0 to 1 (0.5: as it is), Gamma (1: as it is),
+  Transparency 0 to 1.  How they act (Office's picture corrections; Visio 16 reads the cells but
+  its PNG and SVG exports leave all but Transparency out, so its own look is not measured):
+  each channel x (0 to 1) becomes ((x - 0.5) \* k + 0.5 + (Brightness - 0.5)) ^ (1 / Gamma),
+  with k = 1 / (1 - c) for c = Contrast - 0.5 above 0 and 1 + 2c below it (0.5 halves the
+  contrast, 1 doubles it); the alpha times 1 - Transparency.  Blur, Sharpen and Denoise are
+  kept, not drawn
+  - `brightness: f64`
+  - `contrast: f64`
+  - `gamma: f64`
+  - `transparency: f64`
+
+**`impl Adjust`**
+
+- **`fn is_identity(&self) -> bool`**
+  the cells change nothing
+- **`fn key(&self) -> [u64; 4]`**
+  a key for caches (the four values' bits)
+- **`fn table(&self) -> [u8; 256]`**
+  the 256 values a channel takes (0 to 255 -> 0 to 255)
+- **`fn alpha(&self) -> f64`**
+  the alpha factor (1 - Transparency)
+- **`fn pixel(&self, t: &[u8; 256], px: u32) -> u32`**
+  a straight (not premultiplied) ARGB pixel corrected; `t` = table()
 
 - **`enum ImageSource`**
   - `Part(Sym)` -- a part of the package: Document::parts, by name
@@ -71435,6 +71501,12 @@ structure::cff -- the cross-functional flowchart (ST-05): lanes and phases in a 
                                      (JFDiagrammer's "cff"): pool, both lists, the lanes and
                                      phases, laid out from `top_left`; create_with takes a
                                      lane or phase already on the page along (a dropped one)
+  rtl(doc, &cff) / set_direction(tx, eng, &cff, rtl)   (JD52, RK-03) Richtung: left to right
+                                     or right to left (below)
+  reorient(tx, eng, &src, &cff, lang) -> (Cff, moved)  (JD52, RK-03) Ausrichtung of a
+                                     flowchart that is there: rebuilt in the other orientation
+  copy_to(tx, eng, &src, &cff, page, top_left, lang) -> Cff   (JD52, RK-03) Einfügen › Seite:
+                                     the same lanes and phases, empty, on another page
 
 Visio's structure, kept so that Visio recognises it (research in jd10-strukturen.md):
 
@@ -71462,6 +71534,12 @@ phase takes what is left), or the widest lane without phases.  The phases keep t
 and span the phase row and every lane.  Vertical flowcharts are the same turned: lanes side by
 side, the phases one above the other.  Lanes and phases carry their shapes; a shape in both
 moves by the larger of the two moves on each axis (once, not twice).
+
+(JD52) Right to left (Richtung, for writing that runs so): a horizontal flowchart has the lanes'
+headings on the right and the phases from right to left (the phase list's direction 1), a
+vertical one the lanes from right to left (the lane list's direction 1) and the phases'
+headings on the right.  The list directions are Visio's cells, so Visio's lists keep the order;
+the headings follow User.JFD_HeadingEdge of JFDiagrammer's lanes and phases (layout sets it).
 ```
 
 - **`struct Cff`**
@@ -71526,6 +71604,26 @@ M_PHASE_LIST: &str = "Phase List"
 - **`fn create_with( tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, top_left: [f64; 2], horizontal: bool, lane: Option<ShapeRef>, phase: Option<ShapeRef>, lanes: usize, phases: usize, lang: usize, ) -> Result<Cff, EditError>`**
   create with a lane or a phase already on the page (one dropped outside any flowchart) as the
   first lane or phase; the others are new
+
+- **`fn rtl(doc: &Document, f: &Cff) -> bool`**
+  whether the flowchart reads from right to left (the phase list's direction of a horizontal
+  flowchart, the lane list's of a vertical one, is Visio's 1)
+
+- **`fn set_direction(tx: &mut Transaction, eng: &mut Engine, f: &Cff, rtl: bool) -> Result<Vec<ShapeRef>, EditError>`**
+  Richtung: left to right or right to left (the list's direction, the headings), laid out
+  again -> the shapes that moved
+
+- **`fn copy_to(tx: &mut Transaction, eng: &mut Engine, src: &Document, f: &Cff, page: PageRef, top_left: [f64; 2], lang: usize) -> Result<Cff, EditError>`**
+  Einfügen › Seite (Visio: „Klicken Sie auf OK, um die Funktionsbänder … auf das neue Blatt zu
+  kopieren“): the flowchart's lanes and phases, empty, as a new flowchart on `page` at
+  `top_left`: their texts, depths and lengths, the look and the switches, the direction
+
+- **`fn reorient(tx: &mut Transaction, eng: &mut Engine, src: &Document, f: &Cff, lang: usize) -> Result<(Cff, Vec<ShapeRef>), EditError>`**
+  Ausrichtung of a flowchart that is there: rebuilt in the other orientation from its top left
+  corner with its lanes' texts, depths and look, its phases' texts and lengths, its switches and
+  direction; the shapes in it keep their place in their lane and phase (the offset across the
+  lane and along the phase, from where the flow begins) and join the new ones -> the new
+  flowchart and the shapes that moved (connectors glued to them are the caller's)
 
 ### `diagram_core/src/structure/edge.rs`
 
@@ -73063,6 +73161,17 @@ FILE_PREFIX: &str = "jfd_"
 /// Geschäft › Organigramm; (JD48) `directions`: the map stencils (recreation, landmarks, metro,
 /// roads, transportation, directional map 3-D), the submenu Pläne und Grundrisse › Karte
 CATEGORIES: [&str; 22] = ["general", "flowchart", "business", "engineering", "netw ...
+/// (JD52, SH-G02) the layers a master may be on (`layer:` in stencil.txt for every master of the
+/// stencil, in a master's header for that master): NameUniv, then the names in de, en, es, it, fr.
+/// Where Visio has a stencil of the same kind its masters' layers are taken (their NameU, read from
+/// Visio 16's stencils), so that layers merge in a drawing with Visio's and JFDiagrammer's shapes;
+/// where Visio's masters have none, ours have none either.  The last ones are JFDiagrammer's own
+/// for groups Visio has no stencil of.  The master page gets one Layer row per layer (the name in
+/// the build language, NameUniv as here) and `User.JFD_Layer<n>` with the five names; every shape
+/// of the master is on them (LayerMember).  A dropped master brings its layers to the page, named
+/// in the language of the drop (diagram_core::instance::place); a page's layer of the same
+/// NameUniv is taken instead
+LAYERS: &[(&str, [&str; 5])] = &[ ("Connector", ["Verbinder", "Connector", "Conector", " ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)
@@ -76730,6 +76839,10 @@ MAX_SIDE: u32 = 8192
 
 - **`fn base64(s: &[u8]) -> Option<Vec<u8>>`**
   base64 with padding; whitespace is skipped; None: a character outside the alphabet
+
+- **`fn adjusted(p: &Picture, a: &diagram_core::render::Adjust) -> Picture`**
+  (JD52, RK-02) a picture with its shape's picture cells applied (Brightness, Contrast, Gamma,
+  Transparency: diagram_core::render::Adjust)
 
 ### `diagram_view/src/measure.rs`
 

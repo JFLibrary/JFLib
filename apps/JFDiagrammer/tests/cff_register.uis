@@ -1,0 +1,69 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD52 (RK-03): the register Funktionsübergreifendes Flussdiagramm, the rest of it --
+# Richtung › Von rechts nach links puts the lanes' headings on the right and the phase next to
+# them; Ausrichtung › Vertikal turns the flowchart that is there (a rectangle in it stays in its
+# lane and phase, one undo step); Ränder › Breit widens the lane with the rectangle; Formatvorlage
+# › Kontur; Einfügen › Seite asks: Mit Bahnen copies lanes and phases onto a new page, Ohne
+# Bahnen gives an empty one
+cmd 5424
+expect listitem:"Phase" rect 543 359 477 222
+cmd 4404
+drag 600,510 680,550
+cmd 4400
+expect listitem:"Sheet.10" rect 601 500 75 50
+click tab:"Funktionsübergreifendes Flussdiagramm"
+click button:"Richtung"
+expect menuitem:"Von links nach rechts" checked
+click menuitem:"Von rechts nach links"
+# the phase from the left edge up to the headings on the right, its rectangle along
+expect listitem:"Phase" rect 518 359 477 222
+expect listitem:"Sheet.10" rect 576 500 75 50
+click button:"Richtung"
+expect menuitem:"Von rechts nach links" checked
+key esc
+# turned: vertical, the lanes from the right; the rectangle in the left (second) lane
+move 900,650
+click button:"Ausrichtung"
+click menuitem:"Vertikal"
+expect listitem:"Titel" rect 518 334 221 416
+expect listitem:"Sheet.10" rect 536 741 75 9
+click button:"Ausrichtung"
+expect menuitem:"Vertikal" checked
+key esc
+key ctrl+z
+expect listitem:"Titel" rect 518 334 502 247
+key ctrl+y
+expect listitem:"Titel" rect 518 334 221 416
+# Ränder › Breit: the lane with the rectangle wider (8 mm on each side)
+move 900,650
+click button:"Ränder"
+expect menuitem:"Mittel" checked
+click menuitem:"Breit"
+click button:"Ränder"
+expect menuitem:"Breit" checked
+key esc
+expect listitem:"Titel" rect 518 334 236 416
+# Formatvorlage › Kontur
+move 900,650
+click button:"Formatvorlage"
+expect menuitem:"Hell" checked
+click menuitem:"Kontur"
+click button:"Formatvorlage"
+expect menuitem:"Kontur" checked
+key esc
+shot build/JFDiagrammer-cff-register.png
+# Einfügen › Seite: the question; Mit Bahnen: the lanes on a new page, empty
+move 900,650
+click button:"Seite"
+expect dialog:"Funktionsübergreifendes Flussdiagramm" exists
+click button:"Mit Bahnen"
+expect dialog:"Funktionsübergreifendes Flussdiagramm" missing
+expect tab:"Seite-2" selected
+expect listitem:"Titel" exists
+expect listitem:"Phasenliste" exists
+expect listitem:"Sheet.10" missing
+# Ohne Bahnen: an empty page
+click button:"Seite"
+click button:"Ohne Bahnen"
+expect tab:"Seite-3" selected
+expect listitem:"Titel" missing

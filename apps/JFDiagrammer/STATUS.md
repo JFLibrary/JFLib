@@ -67,12 +67,12 @@ Leseschlüssel:
 | 3.1 Fenster, Start und Backstage | 7 | 7 | 0 | 2 | 1 | 1 | 0 | 0 | 0 |
 | 3.2 Titelleiste, Registerzeile und Menüband allgemein | 2 | 3 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
 | 3.3 Register „Start“ | 21 | 2 | 0 | 2 | 3 | 2 | 0 | 0 | 0 |
-| 3.4 Register „Einfügen“ | 6 | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
+| 3.4 Register „Einfügen“ | 6 | 2 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
 | 3.6 Register „Entwurf“ | 8 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | 3.7 Register „Daten“ | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | 3.8 Register „Prozess“ | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 |
 | 3.9 Register „Überprüfen“, „Ansicht“, „Entwicklertools“, „Hilfe“ | 3 | 3 | 0 | 8 | 2 | 6 | 0 | 0 | 0 |
-| 3.10 Kontext- und Vorlagenregister | 1 | 2 | 0 | 2 | 1 | 1 | 2 | 1 | 0 |
+| 3.10 Kontext- und Vorlagenregister | 3 | 0 | 0 | 3 | 1 | 0 | 2 | 1 | 0 |
 | 3.11 Shapes-Seitenleiste | 6 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | 3.12 Zeichenfenster | 8 | 8 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 3.13 Aufgabenbereiche | 1 | 5 | 0 | 4 | 2 | 1 | 0 | 0 | 0 |
@@ -80,15 +80,15 @@ Leseschlüssel:
 | 3.15 Drucken und Seite einrichten | 5 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | 3.16 Tastenkürzel | 9 | 6 | 0 | 1 | 1 | 1 | 0 | 0 | 0 |
 | 3.17 Sprachen und Regionen | 7 | 1 | 0 | 2 | 0 | 1 | 0 | 0 | 0 |
-| 4.0 Regeln für alle Schablonen | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
-| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 62 | 1 | 2 | 142 | 0 | 20 |
+| 4.0 Regeln für alle Schablonen | 5 | 1 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
+| 4.2 Übersicht aller Schablonen | 16 | 0 | 0 | 63 | 0 | 2 | 142 | 0 | 20 |
 | 4.14 Vorschläge für eigene Kategorien | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | 5.1 Vorlagen-Infrastruktur | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 5.2 Vorlagen nach Kategorie | 7 | 0 | 0 | 13 | 0 | 0 | 17 | 0 | 0 |
 | 5.3 Assistenten und Generatoren | 0 | 0 | 0 | 5 | 1 | 1 | 1 | 1 | 0 |
-| **zusammen** | **205** | **76** | **0** | **183** | **39** | **35** | **162** | **2** | **20** |
+| **zusammen** | **208** | **73** | **0** | **186** | **38** | **33** | **162** | **2** | **20** |
 
-P2-Zeilen, die schon fertig sind (183): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, RK-08, RK-10, SL-08, SL-10, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-12, VL-22, VL-23, VL-30, VL-32, VL-33, VL-38, VL-40, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
+P2-Zeilen, die schon fertig sind (186): DF-04, DF-05, DF-07, DF-11, DF-12, DF-20, DF-21, EX-16, IM-05, IM-08, IM-10, PG-08, PG-09, PG-10, PG-12, PG-13, PG-14, LY-05, MS-05, MS-07, SP-13, SP-15, SP-16, FM-04, FM-09, TX-07, CN-06, CN-08, CN-09, CN-10, CN-14, ST-03, ST-08, ST-09, DA-05, DA-08, DA-11, DA-13, HL-02, HL-03, HL-04, TH-05, TH-06, SS-08, SS-11, SS-21, SS-22, SS-26, SS-31, SS-33, SS-36, FX-10, FX-11, FX-12, UI-14, UI-17, UI-33, RS-17, RS-28, RE-14, RW-07, RW-08, RW-09, RD-02, RD-03, RD-04, RD-05, RD-07, RD-09, RD-10, RU-01, RU-03, RU-04, RU-05, RU-06, RA-01, RA-04, RA-09, RK-02, RK-08, RK-10, SL-08, SL-10, ZF-11, ZF-16, ZF-17, ZF-19, ZF-20, ZF-21, AB-07, AB-09, AB-10, AB-12, SB-03, PR-04, KB-18, LG-05, LG-09, SH-G06, SH-003, SH-004, SH-007, SH-009, SH-015, SH-023, SH-025, SH-030, SH-031, SH-032, SH-033, SH-036, SH-041, SH-049, SH-061, SH-063, SH-095, SH-097, SH-098, SH-099, SH-100, SH-101, SH-102, SH-103, SH-104, SH-105, SH-106, SH-107, SH-108, SH-109, SH-110, SH-111, SH-112, SH-113, SH-114, SH-115, SH-116, SH-118, SH-119, SH-120, SH-121, SH-171, SH-192, SH-213, SH-222, SH-223, SH-224, SH-225, SH-226, SH-227, SH-251, SH-252, SH-253, SH-254, SH-255, SH-256, SH-257, SH-258, SH-266, SH-267, SH-268, SH-274, SH-276, SH-E01, SH-E02, SH-E03, SH-E05, SH-E08, SH-E13, VL-12, VL-22, VL-23, VL-30, VL-32, VL-33, VL-38, VL-40, VL-54, VL-60, VL-61, VL-70, VL-71, AS-03, AS-04, AS-05, AS-11, AS-20.
 
 P3-Zeilen, die schon fertig sind (162): RK-07, RK-09, SH-001, SH-005, SH-010, SH-017, SH-020, SH-022, SH-024, SH-026, SH-034, SH-035, SH-037, SH-038, SH-039, SH-040, SH-042, SH-043, SH-044, SH-045, SH-046, SH-047, SH-048, SH-050, SH-051, SH-052, SH-053, SH-054, SH-055, SH-057, SH-058, SH-059, SH-064, SH-065, SH-066, SH-067, SH-068, SH-070, SH-071, SH-072, SH-073, SH-074, SH-075, SH-077, SH-078, SH-079, SH-080, SH-081, SH-082, SH-083, SH-084, SH-085, SH-086, SH-087, SH-088, SH-089, SH-090, SH-091, SH-092, SH-141, SH-143, SH-148, SH-152, SH-154, SH-155, SH-157, SH-159, SH-160, SH-161, SH-163, SH-164, SH-165, SH-167, SH-168, SH-169, SH-173, SH-175, SH-176, SH-178, SH-180, SH-182, SH-184, SH-185, SH-186, SH-187, SH-188, SH-189, SH-191, SH-194, SH-196, SH-198, SH-199, SH-200, SH-201, SH-202, SH-203, SH-204, SH-205, SH-206, SH-207, SH-209, SH-211, SH-212, SH-214, SH-216, SH-217, SH-218, SH-219, SH-220, SH-221, SH-228, SH-229, SH-230, SH-231, SH-232, SH-233, SH-234, SH-235, SH-236, SH-237, SH-238, SH-239, SH-240, SH-241, SH-242, SH-243, SH-244, SH-245, SH-246, SH-247, SH-248, SH-249, SH-250, SH-259, SH-260, SH-261, SH-262, SH-263, SH-264, SH-265, SH-279, SH-280, SH-281, SH-282, VL-24, VL-25, VL-34, VL-35, VL-36, VL-37, VL-41, VL-42, VL-62, VL-63, VL-64, VL-72, VL-73, VL-74, VL-80, VL-81, VL-82, AS-08.
 <!-- summary:end -->
@@ -148,7 +148,7 @@ L = mehr. P2-Teile von P1-Zeilen stehen bei ihrer P2-Etappe.
 | JD23 | SS-15 | Schutz-Dialog, Sperren durchsetzen (LockDelete, Select, Format, CustProp, Crop, Replace) | S |
 | JD23 | FX-01 | lokalisierte Formelnamen (LG-10) | S |
 | JD23 | KB-15 | Bild↑/↓, Umschalt+Enter, Strg+A in der Seitenleiste | S |
-| JD25 | DF-14, IM-01, SP-09 | TIFF, WebP, EMF, WMF, SVG und OLE-Vorschaubilder; Bildtools (Zuschneiden, Helligkeit, Kontrast, Gamma, Transparenz) | M |
+| JD25 | DF-14, IM-01, SP-09 | TIFF, WebP, EMF, WMF, SVG und OLE-Vorschaubilder | M |
 | JD25 | EX-01, EX-04 | PDF: Auswahl, Tags, PDF/A, Dokumenteigenschaften; PNG-Optionen | M |
 | JD25 | EX-14, IM-06 | eigenes Format und EMF über die Zwischenablage (Mehrformat in `plat`); SVG einfügen | M |
 | JD25 | UI-01 | mehrere Zeichnungen in einer Instanz, Fenster wechseln (mit RA-08, KB-14) | L |
@@ -160,12 +160,10 @@ L = mehr. P2-Teile von P1-Zeilen stehen bei ihrer P2-Etappe.
 | JD25 | PR-01 | Druckvorschau zoomen und verschieben | S |
 | JD25 | KB-16, LG-03 | Hilfe (F1), Beschreibungen in den QuickInfos aller Befehle in fünf Sprachen | M |
 | JD31 | SH-272 | Benutzerdefinierte Beschriftung 1–3 (Konfigurations-Mechanik) | S |
-| vor JD26 | SH-G02 | Ebenen in den mitgelieferten Mastern (Bauwerkzeug), Kategorien für alle Schablonen | S |
 | Umzug | SH-G09 | Symbolsatz als eigenes Repository, Submodule in JFDiagrammer und JFNetworker | S |
 | neu | TX-02, SS-07 | Textbearbeitung mit Formaten (Läufe, Tabstopps, Nummerierung, Rechts-nach-links, Blocksatz) | L |
 | neu | UI-18, UI-13 | Optionen anschließen (Livedynamik, Verbinder teilen/mit löschen, Rad zoomt, Zoom zentrieren, Einheiten, Entwicklermodus …; Minisymbolleiste mit ZF-11) | M |
 | neu | UI-34 | Menüband-Anzeige: reduzieren, automatisch ausblenden, Touch-Modus, QuickInfos mit Beschreibung | M |
-| neu | RK-03 | CFF-Register vervollständigen (Einfügen › Seite, Ausrichtung eines vorhandenen Flussdiagramms, Richtung, Ränder) | M |
 | neu | SL-01, AB-01 | Andocken oben (`lib/ui/dock.rs`) | S |
 | neu | SS-06 | Schrift je Schriftsystem (asiatisch, komplex) | S |
 
@@ -226,7 +224,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
-| IM-01 | Bilder einfügen | P1 | teilweise | pictures.uis (PNG, BMP, GIF), dit roundtrip „new pictures“ (JPEG) | TIFF, WebP; Zuschneiden, Helligkeit/Kontrast, Transparenz |
+| IM-01 | Bilder einfügen | P1 | teilweise | pictures.uis (PNG, BMP, GIF), dit roundtrip „new pictures“ (JPEG), picture_tools.uis | TIFF, WebP (JD52: Zuschneiden, Helligkeit/Kontrast, Transparenz über Bildtools › Format) |
 | IM-02 | SVG einfügen | P2 | fehlt | Bild aus Datei nimmt nur png/jpg/gif/bmp | alles (JD25) |
 | IM-05 | Daten importieren | P2 | fertig | data_import_xlsx.uis (Blatt, Schlüssel), data_import_csv.uis (Semikolon, Windows-1252, Dezimalkomma, ohne Kopfzeile), data_refresh_conflict.uis (erneut lesen), orgchart_import_csv.uis und orgchart_import_xlsx.uis (Quelle des Organigramm-Assistenten, AS-01); CSV und .xlsx in P2, ODBC/SQL grau (P3, F6) | – |
 | IM-06 | Einfügen aus der Zwischenablage | P1 | teilweise | paste_special.uis (Text → Textfeld, Bild, eigene Shapes, Inhalte einfügen mit Formatwahl, Als Link) | SVG einfügen; eigene Shapes aus einem anderen Fenster/Programmlauf (kein Systemformat) |
@@ -306,7 +304,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SP-06 | Gruppen | P1 | fertig | edit_group.uis (gruppieren, aufheben, Unterauswahl); groups_behavior.uis (JD21: Elemente zuerst, DontMoveChildren, Ablegen in die Gruppe, Gruppentext); core ops::tests::group_inside_a_group_and_setatref, turning_and_flipping_a_group_takes_its_members_along, groups::tests (the_ungroup_warning, an_instance_made_plain_and_ungrouped, dropping_into_a_group_needs_both_cells) | – (Warnung vor dem Aufheben: Master-Instanz und Formeln, die die Gruppe nennen; Visio-Gegenprobe jd21-gruppen.vsdx) |
 | SP-07 | Stapelreihenfolge | P1 | fertig | edit_group.uis; core ops::tests::reorder_front_back_forward_backward | – |
 | SP-08 | Shape-Operationen | P2 | teilweise | shapeops_union.uis, shapeops_combine.uis, shapeops_fragment.uis, shapeops_intersect.uis, shapeops_subtract.uis (Start › Anordnen › Gruppieren › Vorgänge bis JD23); dit shapeops (Bögen bleiben Bögen, Rundlauf der Zeilen und Formeln, gestreckt); core shapeops::tests (Rechtecke, Ellipsen, gedreht, gespiegelt, Gruppen, Löcher, leeres Ergebnis); geom tests (region) | Verbinden, Trimmen, Versatz, Kurve anpassen, benutzerdefiniertes Anpassen; Visio-Gegenprobe der Zeilen und Formeln (jd21-vorgaenge.vsdx) |
-| SP-09 | Bilder als Shapes | P1 | teilweise | pictures.uis (Bild-Shape, drehbar, gespeichert); dit render/pictures (ImgOffset/ImgWidth) | Zuschneiden, Helligkeit, Kontrast, Gamma, Transparenz; SVG als Vektor |
+| SP-09 | Bilder als Shapes | P1 | teilweise | pictures.uis (Bild-Shape, drehbar, gespeichert); dit render/pictures (ImgOffset/ImgWidth); picture_tools.uis | SVG als Vektor (JD52: Zuschneiden, Helligkeit, Kontrast, Gamma, Transparenz) |
 | SP-10 | Führungslinien und -punkte | P1 | teilweise | edit_view.uis (aus dem Lineal, Shapes rasten ein), canvas_guides.uis (Ansicht › Führungslinien aus, Nach Typ auswählen, Entf, Rückgängig) | per Klick wählen, verschieben, drehen; Kleben und Mitnehmen; Führungspunkte; per Größe und Position; Ausrichten legt Führungslinien an |
 | SP-11 | Shape ändern | P2 | teilweise | groups_change_shape.uis (Galerie, einzeln und mehrere, Text, Größe, Verbinder, Rückgängig); dit groups (Rundlauf: Text, Daten, ReplaceCopyCells, Klebung); core replace::tests (Sperrzellen, ReplaceCopyCells, nicht ersetzbare Shapes, Container) | Kommentare und Datenverknüpfungen (JD18) bleiben beim alten Shape-ID; Galerie ohne Vorschaubilder; Visio-Gegenprobe jd21-gruppen.vsdx |
 | SP-12 | Intelligente Shapes | P1 | fertig | actions_menu.uis (Actions-Zeilen im Kontextmenü, Formel wirkt, Rückgängig), actions_flyout.uis (JD27: FlyoutChild als Untermenü, BeginGroup als Trennlinie), network_rack.uis (Höheneinheiten); dit render/geometry/sections | – |
@@ -563,7 +561,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | RE-10 | Textfeld | P1 | fertig | tests/text_vertical.uis, tests/edit_text.uis | – |
 | RE-11 | QuickInfo | P2 | fehlt | Befehl grau (cmds_later) | (JD20) |
 | RE-13 | Feld | P1 | fertig | tests/fields.uis | – |
-| RE-14 | Symbol | P2 | fehlt | Befehl grau (cmds_later), nur im Textregister | (JD25) |
+| RE-14 | Symbol | P2 | fertig | symbol.uis | – (JD52: 20 Zeichen, zuletzt verwendete zuerst, Weitere Symbole mit Bereichen und Zeichencode; auch unter Einfügen › Text) |
 
 ### 3.6 Register „Entwurf“
 
@@ -636,14 +634,14 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | RK-01 | Container-Tools › Format | P1 | fertig | tests/structures_container.uis, tests/status_ribbon_3.uis (Ränder, Automatische Größe, Stile, Kopfzeile, Sperren, Inhalt auswählen) | – |
-| RK-02 | Bildtools › Format | P2 | fehlt | – | (JD25) |
-| RK-03 | Funktionsübergreifendes Flussdiagramm | P1 | teilweise | tests/structures_cff.uis, tests/templates.uis, tests/status_ribbon_3.uis | Einfügen › Seite; Ausrichtung wirkt nur auf **neue** Flussdiagramme (auf ein vorhandenes ohne Wirkung); Richtung, Ränder, Formatvorlagen |
+| RK-02 | Bildtools › Format | P2 | fertig | picture_tools.uis, core ops::picture::tests (picture_corrections, crop_and_replace) | – (JD52: Anpassen mit Helligkeit, Kontrast, Bildkorrekturoptionen, Automatischer Ausgleich, Bilder komprimieren; Linie, Effekte; vor/zurück, Drehen, Zuschneiden; Zellen Brightness, Contrast, Gamma, Transparency, Blur, Sharpen, Denoise, ImgOffsetX/Y, ImgWidth/Height; Visio 16 liest sie, sein PNG-/SVG-Export zeigt nur Transparenz; PDF und SVG von JFDiagrammer ohne die Korrekturen) |
+| RK-03 | Funktionsübergreifendes Flussdiagramm | P1 | fertig | tests/structures_cff.uis, tests/templates.uis, tests/status_ribbon_3.uis, tests/cff_register.uis, dit structures (cff/direction, cff/reorient, cff/copy) | – (JD52: Einfügen › Seite mit Rückfrage, Ausrichtung auch für ein vorhandenes Flussdiagramm, Richtung von links/rechts, Ränder, Formatvorlage als Menü mit vier Looks statt Visios Katalog) |
 | RK-04 | Organigramm | P2 | teilweise | orgchart_register.uis (Layout, Abstand, Verschieben, Untergeordnete, Kartenform, Positionstyp, Bild, Exportieren, An Seite anpassen), orgchart_size_photos.uis (Höhe, Breite, Mehrere Bilder), orgchart_drop.uis, orgchart_markers.uis, orgchart_visio.uis (Organigramme aus Visio; in Visio 16 gegengeprüft 2026-12-02), orgchart_styles.uis (JD49: Shapes › die elf Stile als Galerie, für die Seite oder die Auswahl, ein Schritt); core orgchart::tests | sechs Anordnungen statt Visios Katalog mit 18 Layouts; Bild ändern ohne eigenen Befehl (Bild einfügen ersetzt); auf Visios eigenen Karten gibt es Kartenform, Bild, Positionstyp und Untergeordnete ein-/ausblenden nicht (grau), Neu layouten macht aus einem Baum von links nach rechts einen von oben nach unten; Kleben an Visios benannte Verbindungspunkte fehlt der Bibliothek; Visios Add-on erkennt unsere Karten nicht; Vergleichen, Synchronisieren (P3, grau) |
 | RK-07 | Kalender | P3 | fertig | calendar.uis (Kalender konfigurieren: Monat und Jahr, Rückgängig; Termin einfügen, Termin bearbeiten); core calendar::tests; io ics::tests (Termine importieren) | – |
 | RK-08 | Schablone bearbeiten | P2 | fertig | stencil_edit.uis (Schablone bearbeiten, Neues Master-Shape, Master-Eigenschaften, Kopieren/Einfügen, Löschen), master_props.uis (Symbol bearbeiten, Speichern unter), master_files.uis | – |
 | RK-09 | Symbol-Editor | P3 | fertig | master_props.uis (Symbol bearbeiten: Stift, OK schaltet „Symbol automatisch“ aus), master_files.uis (Visio 16 liest das Symbol); io stencil_own::tests::icons_go_through_decode_and_encode | – |
 | RK-10 | Master bearbeiten | P2 | fertig | master_window.uis (Register Master bearbeiten, Rückfrage, Instanzen folgen, Verwerfen), master_files.uis (Master einer Schablone) | – (im selben Fenster wie die Zeichnung, bis UI-01 mehrere Fenster bringt) |
-| RK-11 | Textbearbeitung | P1 | teilweise | tests/edit_text.uis, tests/fields.uis, tests/context_text.uis, tests/status_ribbon_3.uis (Feld, Link an) | Symbol und QuickInfo grau (P2), Minisymbolleiste (P2, ZF-11) |
+| RK-11 | Textbearbeitung | P1 | fertig | tests/edit_text.uis, tests/fields.uis, tests/context_text.uis, tests/status_ribbon_3.uis, tests/symbol.uis, tests/view_mini.uis | – (JD52: Symbol, Feld, Link, QuickInfo beim Bearbeiten an; die Minisymbolleiste einer Textauswahl zeigt Schrift und Größe, ihre Knöpfe wirken auf das ganze Shape, Zeichenformate im Text sind TX-02) |
 | RK-12 | Gantt-Diagramm, Wertstromdiagramm, Raumplan, Elektro u. a. | P3 | teilweise | gantt.uis, gantt_navigation.uis (Gantt-Diagramm: Vorgänge, Gliederung, Abhängigkeiten, (JD51) Spalten, Navigation, Arbeitszeit); plan_register.uis, plan_visio.uis (JD51: Plan der Baupläne: In Wände konvertieren, Anzeigeoptionen, Wand-Kontextmenü; mit Vorlage, nach Speichern, bei Visios Zeichnungen); space_plan.uis, space_plan_visio.uis (JD51: Plan des Raumplans: Shapes beschriften, Kategorie zuweisen, Daten, Raum-Explorer); process_register.uis, process_visio.uis (JD51: Verfahrenstechnik: Neu nummerieren, Kennzeichenformate, In Komponenten umwandeln, Diagrammoptionen, Komponenten- und Anschluss-Explorer); core gantt::tests, plan::tests, field::tests, tags::tests; io template::tests (Visios Add-on-Ereignisse) | Register Brainstorming, Pivotdiagramm, Websiteübersicht, Datenbank (eigene Etappen); Zeitachse: Datums-/Uhrzeitformat, Import/Export; Gantt: Arbeitszeit als Uhrzeit, Spalten einfügen nur die sieben eigenen; Plan: Wachstumsrichtung und Spiegeln (unsere Wände liegen mittig auf der Achse), Führungslinien in In Wände konvertieren nur als Führungslinie, Komponenten von Türen (Rahmen, Schwelle …), Raum: Automatische Anpassung an Wände; Verfahrenstechnik: eigene Kennzeichenformate hinzufügen, Shape-Konvertierung aus CAD; Wertstrom und Elektro haben in Visio 16 kein Register (nichts zu tun) |
 
 ### 3.11 Shapes-Seitenleiste
@@ -675,7 +673,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ZF-08 | Zoom und Verschieben | P1 | fertig | status_ui_keys.uis, edit_view.uis, panes.uis, canvas_view.uis (Zoom und Ausschnitt je Seite) | – |
 | ZF-09 | Livedynamik | P1 | teilweise | edit_shapes.uis (Vorschau beim Ziehen) | Option „Livedynamik aktivieren“ ohne Wirkung (nur in options.rs gelesen), kein Umriss-Modus |
 | ZF-10 | AutoVerbinden-Pfeile und Schnell-Shape-Leiste | P1 | fertig | structures_arrows.uis, structures_arrows_overlap.uis, autoconn_quick.uis | – |
-| ZF-11 | Minisymbolleiste | P2 | fertig | view_mini.uis | – (die Menüknöpfe der Leiste öffnen das Menü am Menüband) |
+| ZF-11 | Minisymbolleiste | P2 | fertig | view_mini.uis | – (alle Knöpfe der Beschreibung da; die Menüknöpfe öffnen das Menü am Menüband; bei einer Textauswahl wirken Schrift, Größe und F/K/U auf das ganze Shape, Zeichenformate sind TX-02) |
 | ZF-12 | Kontextmenü am Shape | P1 | teilweise | status_ui_panel.uis, hyperlink.uis, my_shapes.uis, actions_menu.uis (Aktionen des Shapes), context_jd15.uis (Shape-Name, Bahn davor/danach), data_drag_row.uis (Daten › Verknüpfung mit Zeile aufheben), data_graphics_edit.uis (Daten › Datengrafik bearbeiten), reports.uis (Bericht aktualisieren an Berichtstabellen) | Daten ▸ verknüpfte Zeile anzeigen, Kommentar grau (JD20) |
 | ZF-13 | Kontextmenüs Seite, Register, Schablone | P1 | fertig | status_ui_panel.uis, pages.uis, panes.uis | – |
 | ZF-14 | Seitenregister | P1 | teilweise | pages.uis, viewer.uis | Ziehen = Umordnen (Probe; nur Dialog „Seiten neu anordnen“) |
@@ -775,7 +773,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | ID | Feature | Prio | Stand | Beleg | Fehlt |
 |---|---|---|---|---|---|
 | SH-G01 | Stilrichtlinie | P1 | fertig | stencils/README.md › Stilregeln, symbols/README.md (vom Nutzer abgenommen) | – (SVG-Symbole behalten feste Kategoriefarben) |
-| SH-G02 | Echte Master | P1 | teilweise | dio stencils (masters, engine, shapes, network) | keine Ebene in den Mastern (Bauwerkzeug schreibt keine Master-Ebenen); Kategorien nur bei Flussdiagramm, Strukturen, Rack |
+| SH-G02 | Echte Master | P1 | fertig | dio stencils (masters, engine, shapes, network), dio stencils/layers (flowchart, net_computers, connectors, bpmn, site_vehicles, site_plants, walls, known, copies, drop); io tests (stencil_layers_and_categories, stencil_layers_txt) | – (JD52: alle Schablonen auf den Ebenen von Visios Schablone derselben Art, dieselben NameU; keine Ebene, wo Visio keine hat; Gruppen ohne Visio-Gegenstück auf Network, Software oder Security; Kategorien je Gruppe; je Ordner in layers.txt, die die Erzeuger nicht überschreiben; eine Kopie in mehreren Schablonen wie in ihrer Ausgangsschablone) |
 | SH-G03 | Schablonen als Dateien | P1 | fertig | dio stencils, stencils_lang.uis | – |
 | SH-G04 | Schnell-Shapes je Schablone | P1 | fertig | stencils.uis, dio stencils/masters, dio stencils/structure/callouts/*/quick (Beschriftungen mit vier Schnell-Shapes) | – (Nutzung für AutoVerbinden: CN-07, JD21) |
 | SH-G05 | Fremde Master anzeigen | P1 | fertig | dio render (lokaler Korpus), viewer.uis | – („Shape ändern“ wechselt auf eigene Shapes: SP-11, groups_change_shape.uis) |
@@ -807,7 +805,7 @@ Enter/Umschalt+Enter-Auswahl, SS-39 UIVisibility (die SP-12-Trennlinie BeginGrou
 | SH-024 | Workflowobjekte - 3D (`workflow_objects_3d`, 27; Titel „Arbeitsfluss-Objekte 3D“) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – |
 | SH-025 | Arbeitsfluss-Schritte (`workflow_steps`, 22) | P2 | fertig | dio stencils/process, process_templates.uis | – |
 | SH-026 | Workflowschritte - 3D (`workflow_steps_3d`, 15; Titel „Arbeitsfluss-Schritte 3D“) | P3 | fertig | dit stencils/3d (tones, shape-data); in Visio 16 geprüft (JD37-Gegenprobe) | – |
-| SH-030 | Marketingdiagramme (`marketing`, 30) | P2 | teilweise | dio stencils/business/counts, business_charts.uis | Werte als Text: Marktanteil, Marktanalyse und Unterteilter 3D-Balken zeigen ihre Shape-Daten nicht als Textfeld (Teile schreiben noch keine `{fld N}`) |
+| SH-030 | Marketingdiagramme (`marketing`, 30) | P2 | fertig | dio stencils/business/counts, dio stencils/business/fields, business_charts.uis | – (JD52: Marktanteil, Marktanalyse und Unterteilter 3D-Balken zeigen ihre Shape-Daten als Textfeld) |
 | SH-031 | Matrixdiagramm-Shapes (`matrix`, 15) | P2 | fertig | dio stencils/business | – |
 | SH-032 | Pyramiden-Shapes (`pyramid`, 11) | P2 | fertig | dio stencils/business/counts, business_charts.uis | – |
 | SH-033 | Zyklusdiagramm-Shapes (`cycle`, 20) | P2 | fertig | dio stencils/business/counts | – |

@@ -1,0 +1,13 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: HVAC
+shape_categories: HVAC
+
+[duct, vertical_duct, flexible_duct, duct_damper]
+layer: HVAC, Flow Segment
+
+[elbow, tee, transition, mitred_elbow, wye, cross, angled_branch, offset_transition, flange, duct_end, flexible_connection]
+layer: HVAC, Flow Fitting
+
+[damper, vav_box, duct_silencer]
+layer: HVAC, Flow Equipment

@@ -36,11 +36,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (JD42) Stencil category `sw` (`stencil::CATEGORIES`): JFDiagrammer's software stencils, the submenu Software und Datenbank › Software
 - (JD50) `stencil::finish_master`, `MasterProps` / `set_master_props`, `master_icon`, `icon_decode` / `icon_encode`, `icon_of` / `set_icon`, `random_guid`, `PF_*`: masters the user makes or changes written the way the stencil tool writes its masters (Visio's attributes, a kept BaseID and a new UniqueID, the JFD_ cells in five languages, the rendered 32 x 32 icon); `master_icon` renders on an empty page of its own when the first page has shapes
 - (JD51) Template registers bound to the drawing: `template::REGISTERS` knows `plan` (the register Plan of building plans), `space_plan` (its space plan form) and `process` (Verfahrenstechnik); `template::visio_registers` reads the register a drawing Visio made from one of its templates asks for from the add-on events of its EventList (Aec, FMModel, PESolution, GC, ts; measured in Visio 16)
+- (JD52) Stencil sources: layer: and shape_categories: in stencil.txt (every master) and in a master's header (- for none); the master page gets a Layer row per layer with the names in five languages (stencil::LAYERS, User.JFD_Layer<n>), every shape of the master LayerMember, the master shape User.msvShapeCategories
+- (JD52) Stencil sources: TxtAngle alone counts as part of a text block (the tool writes the rest; Visio read the missing cells as 0)
+- (JD52) Stencil sources: layers.txt beside stencil.txt (layer: and shape_categories: for every master, sections [stem, stem_*] for the masters whose file stem matches, the first that matches counting; a section matching no master, a key in both files or a layer over a master's own header are build errors), so that generators rewriting stencil.txt and the masters leave it alone; stencil::LAYERS with Beam, Opening Element, Grid Line, Grid Origin, Printer, Humans, Built in Accessory, Table Inheritance, Type Inheritance, Composite Types (Visio 16's NameU)
 
 ### Changed
 
 - The readers of .vsdx and .vdx give the field marks of a text the Field rows Visio 16 shows for them (`diagram_core::field::count_marks`): files whose marks are out of order show what Visio shows; those of Visio are in order already
 - (JD33) Stencil sources: a 1-D master may have parts (`[Part NAME]`): Visio's own timelines are 1-D groups
+- (JD52) A stencil part's field and run marks are checked against the part's own [Field] and [Character] rows (a mark without its row is a build error, as on the master shape)
 
 ### Fixed
 

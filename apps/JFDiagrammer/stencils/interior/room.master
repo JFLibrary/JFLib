@@ -24,6 +24,7 @@ text.es: Habitación\n{fld 0}
 text.it: Stanza\n{fld 0}
 text.fr: Pièce\n{fld 0}
 scale: 1:50
+layer: Building Envelope, Wall
 
 [Shape]
 Width = 4000 mm

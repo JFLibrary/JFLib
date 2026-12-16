@@ -1064,6 +1064,8 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
     let (splits, heal, conn_master) = (crate::autoconn::split_on(app), crate::autoconn::heal_on(app), crate::autoconn::tool_master(app));
     let mut hint: Option<Option<ShapeRef>> = None;
     let mut drawn = false;
+    // (JD52, RK-02) Bildtools › Zuschneiden: a grip on a picture crops it
+    let crop = app.pictools.crop;
     let Some(o) = app.opened.as_mut() else { return };
     let r: Result<(), diagram_core::EditError> = match ev {
         SeEv::Select => Ok(()),
@@ -1124,7 +1126,9 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
             let shapes = refs(&keys);
             let single = shapes.len() == 1 && o.doc.shape(shapes[0]).is_some();
             edit_doc::edit(o, t("Größe ändern"), done, |tx, eng| {
-                if single && keys.len() == 1 && app_frame_matches(tx.doc(), &geo, shapes[0], &from) {
+                if single && keys.len() == 1 && crop && ops::is_picture(tx.doc(), shapes[0]) {
+                    ops::crop_frame(tx, eng, shapes[0], &frame_of(&geo, &to))?;
+                } else if single && keys.len() == 1 && app_frame_matches(tx.doc(), &geo, shapes[0], &from) {
                     ops::set_frame(tx, eng, shapes[0], &frame_of(&geo, &to))?;
                 } else {
                     let (a, b) = (geo.page(from.o), geo.page(from.at(1.0, 1.0)));

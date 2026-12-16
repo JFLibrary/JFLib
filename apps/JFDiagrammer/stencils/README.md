@@ -59,6 +59,8 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `quick` | nein | Anzahl der ersten Master, die Schnell-Shapes sind (SH-G04, MS-04); Standard 0 |
 | `language` | nein | Sprache von `Name`, `Prompt` und `ShapeKeywords` in der Datei; Standard `de` |
 | `notice` | nein | (JD32) ein Vermerk, der mit der Datei reist (Namensnennung und Lizenz fremder Symbole): die Dokumenteigenschaft „Kommentare“ (`dc:description`) und `Built::notice`; JFDiagrammer zeigt die Vermerke der eingebauten Schablonen unter Datei › Info; `\n` ist ein Zeilenumbruch |
+| `layer` | nein | (JD52, SH-G02) die Ebene(n) aller Master, durch Komma getrennt: NameUniv aus `diagram_io::stencil::LAYERS` (`Flowchart`, `Building Envelope`, `Wall` …; die Namen in fünf Sprachen stehen dort); eine andere ist ein Baufehler. Ein Master kann abweichen (Kopfzeile `layer`). Die Schablonen von JFDiagrammer setzen beides in `layers.txt` (siehe „Ebenen und Kategorien“). Regel: Hat Visio eine Schablone derselben Art, folgen die Ebenen deren Mastern (dieselben NameU; JFDiagrammer führt danach zusammen, Visio nach dem Namen, siehe „Ebenen und Kategorien“); haben Visios Master dort keine, bekommen unsere auch keine |
+| `shape_categories` | nein | (JD52, SH-G02) `User.msvShapeCategories` aller Master, die keine eigene haben (Visios Liste, `;` dazwischen, z. B. `Network` oder `Wall`); ein Master mit eigener Zeile in `[User]` oder Kopfzeile `shape_categories` behält seine |
 
 ## Master-Dateien (`*.master`)
 
@@ -79,6 +81,8 @@ der App landen sie in `OUT_DIR`; zum Ansehen in Visio schreibt
 | `scale` | nein | (JD13) Maßstab der Masterseite `1:N` für maßstäbliche Shapes (Rack `1:20`): `DrawingScale` = N, `DrawingScaleType` 4 (metrisch) bzw. 3 (US); die Linienbreiten aus dem SVG gelten auf dem Papier. Standard ohne Maßstab |
 | `line_end` | nein | (JD29) `true`: ein eigenes Linienende (`PatternFlags 1026` wie Visios: Linienende, ungestreckt), das `BeginArrow`/`EndArrow` mit `USE("NameU")` nennen; meist zusammen mit `hidden: true` (siehe „Software und Datenbank“) |
 | `size` | nein | (JD13) `Breite x Höhe` (`482.6 mm x 88.9 mm`, mit `.us`-Fassung): nötig, wenn `Width` oder `Height` eine Formel ist (Höhe aus Höheneinheiten); daraus entstehen Pin und Masterseite |
+| `layer` | nein | (JD52) die Ebene(n) dieses Masters statt der Schablone (`layer: Door`), `-` für keine |
+| `shape_categories` | nein | (JD52) seine Kategorien statt der Vorgabe der Schablone, `-` für keine; zusammen mit einer eigenen `msvShapeCategories`-Zeile in `[User]` ein Baufehler |
 
 ### Abschnitte
 
@@ -373,7 +377,9 @@ Ergänzt mit dem JD26-Probeblatt (vom Nutzer abgenommen, 2026-11-23):
   eine Linie mit Kasten zeichnet den Kasten zuerst (Kategorie-Gräten).
 - **Textblock ganz oder gar nicht:** Visio liest eine fehlende Zelle eines Textblocks, von dem
   das Shape eine Zelle hat, als 0 (Breite 0, am linken Rand); das Bauwerkzeug ergänzt deshalb
-  die übrigen der sechs Zellen (`TxtPinX` … `TxtLocPinY`) mit dem Shape-Kasten.
+  die übrigen der sechs Zellen (`TxtPinX` … `TxtLocPinY`) mit dem Shape-Kasten, auch wenn nur
+  `TxtAngle` gesetzt ist (JD52: der Text des Unterzugs stand in Visio Buchstabe unter Buchstabe).
+  Prüfen: `diagramiotest --check --only stencils/rules`.
 - **Anzahl aus Shape-Daten** (Ebenen, Stufen, Phasen, Segmente): `Prop.<Name>` (Typ 2) mit Label
   und Prompt in fünf Sprachen, `User.N` begrenzt; Teile oder Abschnitte über N mit `NoShow` und
   `HideText`, deckungsgleich mit dem letzten sichtbaren und darunter. Wo Ziehen Elemente
@@ -407,7 +413,9 @@ den Shape-Kasten abgebildet (x nach rechts, y nach oben gedreht).
   Shape skaliert also mit. Visio füllt alle Abschnitte eines Shapes zusammen nach der
   Gerade-Ungerade-Regel; Teilpfade, die sich mit gleicher Richtung überlagern (SVG `nonzero`),
   werden dort also ausgespart. Das gilt auch für eigene Master: eine gefüllte Fläche, ein
-  `MoveTo`, ein Abschnitt.
+  `MoveTo`, ein Abschnitt. Zwei Figuren (eine Fläche mit einem Loch) gehen in einem Abschnitt, ab drei
+  Figuren nur aus Linien füllt Visio die Fläche zwischen den Anfangspunkten verkehrt herum (JD52: weißes
+  Dreieck in den Spülen; `stencils/rules/figures` prüft es).
 - `fill="none"` → `NoFill`, `stroke="none"` → `NoLine`. Ein gefüllter und umrandeter Teilpfad
   ohne `Z` wird zwei Abschnitte: ein geschlossener mit `NoLine` (die Füllung, die SVG
   stillschweigend schließt) und der offene mit `NoFill`.
@@ -496,6 +504,11 @@ Acht Schablonen: `decorative` (SH-003), `charting` (SH-004), `venn` (SH-007) in 
 - **Zahlen und Werte aus Shape-Daten:** Ebenen, Stufen, Phasen, Segmente, Ringe; das
   Kreisdiagrammsegment nimmt Beginn, Anteil und Farbe (`Prop.Start`, `Prop.Share`, `Prop.Color`).
   Das Stufendiagramm und die Pyramide mit Ebenen wachsen beim Ziehen am Steuerpunkt.
+- **Werte als Text (JD52):** Marktanteil, Marktanalyse und Unterteilter 3D-Balken zeigen ihre Shape-Daten
+  als Textfelder in ihren Teilen (`[Field]` am Teil, Format wie in den Shape-Daten): den Anteil in Prozent,
+  den Wert über jeder Säule (eigene Teile mit `style: Text Only`, sonst wäre die Schrift im Design Kontrast
+  weiß auf weiß) und den Anteil jedes Abschnitts hinter seinem Namen. Das Bauwerkzeug prüft die Feld- und
+  Formatmarken eines Teils gegen seine eigenen Zeilen.
 - **Fischgräte:** Die Hauptgräte (`Effect`) hat 15 Verbindungspunkte entlang der Gräte. Die
   Kategorien sind 1D-Shapes mit aufrechtem Kasten; ihr Ende klebt an der Hauptgräte, ihre Gräte
   hat selbst Punkte für die Ursachen (begründete Ausnahme von „1D-Shapes haben keine
@@ -1831,6 +1844,39 @@ Werte stehen in der festen Reihenfolge `de|en|es|it|fr`, `\|` und `\\` maskieren
 Beim Ablegen schreibt JFDiagrammer den Namen der aktuellen Sprache als `Name` ins Dokument und
 behält `NameU` als Schlüssel (LG-04). Übersetzte Zellen und der Text kommen ebenfalls in der
 aktuellen Sprache auf die Instanz.
+
+**Ebenen und Kategorien (JD52, SH-G02):** Mit `layer:` bekommt die Masterseite je Ebene eine Zeile im
+Abschnitt `Layer` (Name in der Bausprache, `NameUniv`, sichtbar, gedruckt, fangend, klebend, Farbe 255 wie
+`Transaction::add_layer`) und `User.JFD_Layer<n>` mit den fünf Namen (`de|en|es|it|fr`); jedes Shape des
+Masters (auch Teile und Grafik-Untershapes) steht mit `LayerMember` darauf. Beim Ablegen bringt der Master
+seine Ebenen auf die Seite (`instance::place`, `bring_layers_in`), benannt in der Sprache des Ablegens; eine
+Ebene der Seite mit gleichem `NameUniv` wird genommen, keine zweite angelegt (so auch Visios eigene Ebene
+„Connector“). `shape_categories:` schreibt `User.msvShapeCategories` an das Master-Shape. Beides geht in die
+`UniqueID` ein; ein Master ohne Ebene und Kategorie behält seine. Die Ebenen folgen Visios eigener Schablone
+derselben Art (ihre NameU, aus Visio 16 gelesen; Zuordnung je Gruppe im JD52-Abgleich). Hat Visio dort keine
+Ebene, bekommen unsere Master keine (Grundformen, Blöcke, Pfeile, Netzwerk, AWS, UML …); für Gruppen ohne
+Visio-Gegenstück gilt die eigene Zuordnung (`Network`, `Software`, `Security`).
+
+**Zusammenführen (in Visio 16 gemessen, JD52):** Visio legt ein Shape auf die Ebene der Seite mit demselben
+*Namen* (ohne Groß-/Kleinschreibung); `NameUniv` beachtet es dabei nicht. JFDiagrammer nimmt die Ebene mit
+demselben `NameUniv`. Legt Visio Shapes beider Programme auf eine Seite und heißt unsere Ebene in der
+Sprache der Zeichnung anders als Visios, stehen dort zwei Ebenen mit gleichem `NameUniv`.
+
+**`layers.txt`:** Die Zuordnung steht je Ordner in `layers.txt` neben `stencil.txt`, von Hand gepflegt; die
+`make_*.py` schreiben `stencil.txt` und die Master neu, diese Datei lassen sie stehen. Vor dem ersten
+Abschnitt gelten `layer:` und `shape_categories:` für alle Master (wie in `stencil.txt`, das sie dann nicht
+auch setzen darf); ein Abschnitt `[stem, stem_*]` setzt sie für die Master, deren Dateistamm passt (`*` für
+beliebig viele Zeichen; der erste passende Abschnitt zählt, `-` für keine). Ein Abschnitt, der keinen Master
+trifft, ist ein Baufehler, ebenso `layer:` im Abschnitt für einen Master, der seine Ebene selbst im Kopf
+setzt; ein Master mit eigener `msvShapeCategories`-Zeile behält seine Kategorien. Verbinder (Dynamic
+connector und die Verbinder einer Gruppe, deren Visio-Schablone sie dort hat) stehen auf `Connector`;
+Linienmuster, Linienenden und versteckte Master (`line_pattern`, `line_end`, `hidden`) auf keiner. Derselbe
+Master als Kopie in mehreren Schablonen (gleicher NameU, gleicher Text) bekommt überall die Ebenen und
+Kategorien der Schablone, aus der er stammt (etwa die Unterschränke in `bath_kitchen` die aus `cabinets`, die
+Beschriftungen in `interior` und `site_exterior` die aus `annotations`), damit derselbe Master aus jeder
+Schablone gleich abgelegt wird.
+`walls` setzt seine Ebenen über `make_walls.py` in den Master-Köpfen. Prüfen:
+`diagramiotest --check --only stencils/layers`.
 
 ## Netzwerk und Rack (JD13)
 

@@ -79,11 +79,15 @@ LineTo  X = Width; Y = 0
 LineTo  X = Width; Y = Height*0.77143-User.J*0.5
 LineTo  X = Width*0.1875+User.J*0.5; Y = Height*0.77143-User.J*0.5
 LineTo  X = Width*0.1875+User.J*0.5; Y = 0
+
+[Geometry]
 MoveTo  X = Width*0.675; Y = Height*0.08571
 LineTo  X = Width*0.95; Y = Height*0.08571
 LineTo  X = Width*0.95; Y = Height*0.62857
 LineTo  X = Width*0.675; Y = Height*0.62857
 LineTo  X = Width*0.675; Y = Height*0.08571
+
+[Geometry]
 MoveTo  X = Width*0.275; Y = Height*0.08571
 LineTo  X = Width*0.6125; Y = Height*0.08571
 LineTo  X = Width*0.6125; Y = Height*0.15714

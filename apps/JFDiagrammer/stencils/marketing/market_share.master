@@ -2,9 +2,9 @@
 # Uhrzeigersinn; der Anteil in Prozent steht in den Shape-Daten (Prop.Share, begrenzt auf 0,1 bis
 # 99,9 %, bei 0 verborgen).  Eine Gruppe aus zwei Teilen: die Ellipse in der Füllung der
 # Formatvorlage mit dem Text „Markt“ in der Mitte des Rests, das Stück in der dritten
-# Variantenfarbe (Schnellformatvorlage 102) mit dem Text „Anteil“ in seiner Mitte; beide Texte
-# wandern mit dem Anteil.  Den Prozentwert als Text zeigt das Shape nicht selbst (das
-# Bauwerkzeug schreibt keine Textfelder).
+# Variantenfarbe (Schnellformatvorlage 102) mit dem Text „Anteil“ und darunter dem Prozentwert in
+# seiner Mitte (JD52: ein Textfeld auf Prop.Share, Format wie in den Shape-Daten); beide Texte
+# wandern mit dem Anteil.
 master: Market share
 name.de: Marktanteil
 name.en: Market share
@@ -74,11 +74,11 @@ Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5
 
 # der Anteil; verborgen bei 0 %
 [Part Share]
-text.de: Anteil
-text.en: Share
-text.es: Cuota
-text.it: Quota
-text.fr: Part
+text.de: Anteil\n{fld 0} %
+text.en: Share\n{fld 0} %
+text.es: Cuota\n{fld 0} %
+text.it: Quota\n{fld 0} %
+text.fr: Part\n{fld 0} %
 
 [Shape]
 QuickStyleLineColor = 102
@@ -87,9 +87,12 @@ HideText = Sheet.1!Prop.Share<=0
 TxtPinX = Width*0.5*(1+0.55*SIN(Sheet.1!User.Am))
 TxtPinY = Height*0.5*(1+0.55*COS(Sheet.1!User.Am))
 TxtWidth = Width*0.4
-TxtHeight = Height*0.2
+TxtHeight = Height*0.3
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
+
+[Field]
+Row  Value = Sheet.1!Prop.Share; Format = "0.0"; Type = 2
 
 [Geometry]
 NoShow = Sheet.1!Prop.Share<=0
