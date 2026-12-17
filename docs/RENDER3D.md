@@ -616,13 +616,23 @@ scene.set_wind([3.0, 1.1]); scene.set_time(t);                            // Wol
 | eine schwarze Tafel in 30 km gegen den Himmel neben ihr (die Naht am Horizont) | höchstens 22 % (zur tiefen Sonne hin) |
 | Nebel gegen exp(−Tiefe); in acht Schritten und in einem | 0,0003; 0,34 % |
 | dieselbe Welt 2200 km vom Ursprung von zwei Ursprüngen | 0 Werte mehr als 0,01 verschieden |
-| ausgeschaltet | Byte für Byte wie vorher; Voll = Basis exakt |
+| ausgeschaltet | Byte für Byte wie vorher; Voll = Basis exakt; im Browser (Chrome, WebGPU) ein Pixel von 57 600 um eine Stufe anders (Bild `air` der Galerie) |
 
 344 Bilder mit der Sonne von −120° bis 90° und dem Auge von 0 bis 200 km: kein Wert, der keine Zahl ist. Ohne Luft sind alle 88 Bilder der Galerie (`--dump`, zwei Formate, beide Stufen) Byte für Byte die eines Programms von vor dieser Welle. Dass der Test etwas merkt: mit einer um ein Zwanzigstel falschen Skalenhöhe der Moleküle in der Engine schlagen fünf seiner Prüfungen an (der Himmel im Mittel 5,7 statt 0,34 % daneben).
 
-**Kosten** auf der RTX 2070 SUPER in 1080p: KOSTEN
+**Kosten** auf der RTX 2070 SUPER in 1080p, GPU je Bild, mit und ohne Luft abwechselnd in Blöcken von 30 Bildern (game2, 17.12.2026; andere Programme liefen mit, darum auch das ruhigste Zehntel):
 
-**Nicht gebaut**: Nacht (Mond, Sterne; unter rund −10° bleibt es fast schwarz), Schatten der Wolken im Dunst, Wolken, durch die man fliegt, Regen; das Spiegelbild des Himmels auf glatten Flächen bleibt das `SkyLight`. **Nicht gesehen**: andere GPUs als die RTX 2070 SUPER und lavapipe, der Browser, Telefone (gebaut für wasm32 und Android).
+| | ohne Luft, Median | mit | Mehr (Median; ruhigstes Zehntel) |
+| --- | --- | --- | --- |
+| Stadt, das gespielte Skript (2106 Bilder), klar, Dunst am Fluss | 5,43 ms | 5,60 ms | 0,17; 0,15 ms |
+| Übungsplatz, der Hof (halb Himmel), klar | 3,99 ms | 4,40 ms | 0,41; 0,37 ms |
+| aus der Luft, klar | 3,73 ms | 3,92 ms | 0,19; 0,15 ms |
+| der Hof im Nebel, mit Strahlen | 4,00 ms | 4,54 ms | 0,54; 0,55 ms |
+| aus der Luft im Nebel | 3,46 ms | 3,80 ms | 0,34; 0,36 ms |
+
+Himmel und Dunst allein kosten nichts Messbares (sie stecken in der Komposition), die Wolken je nach Anteil des Himmels bis 0,3 ms, Nebel bis 0,5 ms. Auf der CPU ist kein Unterschied zu messen. Das erste Bild mit Luft dauert 0,09 s länger (Tabellen, Rauschen).
+
+**Nicht gebaut**: Nacht (Mond, Sterne; unter rund −10° bleibt es fast schwarz), Schatten der Wolken im Dunst, Wolken, durch die man fliegt, Regen; das Spiegelbild des Himmels auf glatten Flächen bleibt das `SkyLight`. **Nicht gesehen**: andere GPUs als die RTX 2070 SUPER und lavapipe, Telefone (gebaut für Android).
 
 ## Qualität nach der GPU (G7h)
 

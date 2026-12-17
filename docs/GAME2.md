@@ -3384,6 +3384,12 @@ build/release/win/game2.exe --bench --bench-teil luft                   # die Ko
 build/release/win/game2.exe --klasse niedrig                            # gezeichnet wie auf einer schwächeren GPU
 ```
 
-KOSTENTABELLE
+| RTX 2070 SUPER, 1920 × 1080, GPU je Bild (Median) | ohne Luft | mit |
+| --- | --- | --- |
+| Stadt, das gespielte Skript am Morgen | 5,43 ms | 5,60 ms |
+| Übungsplatz, Hof, klar | 3,99 ms | 4,40 ms |
+| Übungsplatz, Hof, Nebel | 4,00 ms | 4,54 ms |
+
+Das Bild ist beim Gehen so ruhig wie vorher (`--ruhe`, fünf Orte: im Mittel 0,497 statt 0,492 Stufen Flimmern).
 
 **Geprüft**: PRUEFUNG

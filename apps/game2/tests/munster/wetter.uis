@@ -5,12 +5,12 @@ click "Truppenübungsplatz Munster"
 wait 8000
 key esc
 wait 600
-expect text:"Tageszeit: Morgen" exists
-expect text:"Wetter: Klar" exists
+expect "Tageszeit: Morgen" exists
+expect "Wetter: Klar" exists
 shot build/wetter_morgen.png
 click "Tageszeit: Morgen"
 wait 600
-expect text:"Tageszeit: Mittag" exists
+expect "Tageszeit: Mittag" exists
 click "Tageszeit: Mittag"
 wait 600
 click "Wetter: Klar"
@@ -18,12 +18,12 @@ wait 600
 shot build/wetter_abend_dunstig.png
 click "Wetter: Dunstig"
 wait 600
-expect text:"Wetter: Nebel" exists
+expect "Wetter: Nebel" exists
 shot build/wetter_abend_nebel.png
 click "Tageszeit: Abend"
 wait 600
 click "Wetter: Nebel"
 wait 600
-expect text:"Tageszeit: Dämmerung" exists
-expect text:"Wetter: Klar" exists
+expect "Tageszeit: Dämmerung" exists
+expect "Wetter: Klar" exists
 shot build/wetter_daemmerung.png
