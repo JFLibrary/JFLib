@@ -538,8 +538,9 @@ impl Teile {
             "boden_erde" => [0.85, 1.05, 0.95],
             _ => [1.0; 3],
         };
+        h.v.verblassen = true;
         let schichten = h.gruppen_getoent("boden", &["boden heide", "boden gras", "boden sand", "boden erde", "boden beton"], &ton)?;
-        h.v.mindestens = 512;
+        (h.v.mindestens, h.v.verblassen) = (512, false);
         let stoffe: Vec<MaterialId> = match schichten.filter(|g| g.iter().all(|n| !n.is_empty())) {
             Some(g) => g.iter().map(|n| n[0].1).collect(),
             None => {

@@ -53,6 +53,8 @@ pub struct Vorrat {
     texturen: Vec<(String, [Option<TextureRef>; 4])>,
     /// no texture smaller than this (the ground of Munster)
     pub mindestens: u32,
+    /// the textures lose their pattern with the distance: what repeats every few metres shows as a weave from the air
+    pub verblassen: bool,
     /// bytes of the textures put up, triangles of the meshes at full detail (the measurement)
     pub texel: u64,
     pub dreiecke: u64,
@@ -77,6 +79,35 @@ fn kleiner(img: &gltf::Image, n: u32) -> (u32, u32, Vec<u8>) {
     (w, h, p)
 }
 
+/// the coarser levels of a texture drawn towards its mean colour, the smallest almost all the way
+fn verblassen(b: &mut render3d::ktx2::Ktx2) {
+    if b.format != render3d::TexelFormat::Bc7 {
+        return;
+    }
+    let Some(mitte) = b.levels.last().and_then(|l| render3d::bc7_to_rgba(l, 1)) else { return };
+    for (k, l) in b.levels.iter_mut().enumerate() {
+        let n = b.size >> k;
+        // (texels a side: what is left of the pattern)
+        let rest = match n {
+            512.. => continue,
+            256 => 0.80,
+            128 => 0.55,
+            64 => 0.32,
+            32 => 0.18,
+            _ => 0.10,
+        };
+        let Some(mut p) = render3d::bc7_to_rgba(l, n) else { return };
+        for t in p.chunks_exact_mut(4) {
+            for (a, m) in t.iter_mut().zip(&mitte) {
+                *a = (*m as f32 + (*a as f32 - *m as f32) * rest + 0.5) as u8;
+            }
+        }
+        if let Some(neu) = render3d::rgba_to_bc7(&p, n, 0) {
+            *l = neu;
+        }
+    }
+}
+
 impl Vorrat {
     fn textur(&mut self, r: &mut Renderer, doc: &gltf::Document, ordner: &str, t: &Option<gltf::TextureRef>, n: u32, srgb: bool) -> gpu::Result<Option<TextureRef>> {
         let Some((nr, img)) = t.and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i).map(|b| (i, b))) else { return Ok(None) };
@@ -84,6 +115,9 @@ impl Vorrat {
             let ab = (0..b.levels.len()).find(|&l| b.size >> l <= n).unwrap_or(0);
             b.levels.drain(..ab);
             b.size >>= ab;
+            if self.verblassen {
+                verblassen(&mut b);
+            }
             self.texel += b.levels.iter().map(|l| l.len() as u64).sum::<u64>();
             let id = b.with_levels(|l| r.add_texture_levels(l))?;
             return Ok(Some(TextureRef { texture: id, sampling: render3d::Sampling::LINEAR }));
