@@ -238,6 +238,96 @@ impl Fertig {
     }
 }
 
+/// (experiment) a model's groups with their levels as they were worked out once, beside the model (tools/panzer.py has them written)
+const FERTIG: &str = "fertig.bin";
+const KOPF: &[u8; 8] = b"JFFERT01";
+
+fn roh_schreiben(r: &Roh, o: &mut Vec<u8>) {
+    for n in [r.stoff, r.p.len(), r.ix.len()] {
+        o.extend((n as u32).to_le_bytes());
+    }
+    for v in r.p.iter().chain(&r.n).flatten().chain(r.uv.iter().flatten()) {
+        o.extend(v.to_le_bytes());
+    }
+    for i in &r.ix {
+        o.extend(i.to_le_bytes());
+    }
+}
+
+struct Leser<'a>(&'a [u8]);
+
+impl Leser<'_> {
+    fn nimm(&mut self, n: usize) -> Option<&[u8]> {
+        let (a, b) = self.0.split_at_checked(n)?;
+        self.0 = b;
+        Some(a)
+    }
+
+    fn u(&mut self) -> Option<u32> {
+        self.nimm(4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
+
+    fn f<const N: usize>(&mut self, n: usize) -> Option<Vec<[f32; N]>> {
+        let b = self.nimm(n.checked_mul(4 * N)?)?;
+        Some(b.chunks_exact(4 * N).map(|c| core::array::from_fn(|i| f32::from_le_bytes([c[4 * i], c[4 * i + 1], c[4 * i + 2], c[4 * i + 3]]))).collect())
+    }
+
+    fn roh(&mut self) -> Option<Roh> {
+        let (stoff, n, m) = (self.u()? as usize, self.u()? as usize, self.u()? as usize);
+        let (p, q, uv) = (self.f::<3>(n)?, self.f::<3>(n)?, self.f::<2>(n)?);
+        let ix: Vec<u32> = self.nimm(m.checked_mul(4)?)?.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        ix.iter().all(|&i| (i as usize) < n).then_some(Roh { stoff, p, n: q, uv, ix })
+    }
+}
+
+/// the groups written by `fertig_schreiben` (None: not there or not whole)
+fn fertig_lesen(ordner: &str) -> Option<Vec<(String, Vec<FertigTeil>)>> {
+    let b = plat::read_file(&format!("{ordner}/{FERTIG}"))?;
+    let mut l = Leser(&b);
+    if l.nimm(8)? != KOPF {
+        return None;
+    }
+    let mut gruppen = Vec::new();
+    for _ in 0..l.u()? {
+        let n = l.u()? as usize;
+        let name = String::from(core::str::from_utf8(l.nimm(n)?).ok()?);
+        let mut teile = Vec::new();
+        for _ in 0..l.u()? {
+            let voll = l.roh()?;
+            let mut stufen = Vec::new();
+            for _ in 0..l.u()? {
+                let unter = f32::from_bits(l.u()?);
+                stufen.push((l.roh()?, unter));
+            }
+            teile.push(FertigTeil { voll, stufen });
+        }
+        gruppen.push((name, teile));
+    }
+    Some(gruppen)
+}
+
+/// game2 --modell-fertig: the groups of one model with their levels worked out and written beside it -> bytes
+pub fn fertig_schreiben(ordner: &str, gruppe: &Gruppierung) -> Result<usize, String> {
+    let doc = crate::welt::glb_wenn_da(ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
+    let gruppen = Modell::rechnen(&doc, gruppe);
+    let mut o: Vec<u8> = KOPF.to_vec();
+    o.extend((gruppen.len() as u32).to_le_bytes());
+    for (name, teile) in &gruppen {
+        o.extend((name.len() as u32).to_le_bytes());
+        o.extend(name.as_bytes());
+        o.extend((teile.len() as u32).to_le_bytes());
+        for t in teile {
+            roh_schreiben(&t.voll, &mut o);
+            o.extend((t.stufen.len() as u32).to_le_bytes());
+            for (r, unter) in &t.stufen {
+                o.extend(unter.to_bits().to_le_bytes());
+                roh_schreiben(r, &mut o);
+            }
+        }
+    }
+    if plat::write_file(&format!("{ordner}/{FERTIG}"), &o) { Ok(o.len()) } else { Err(format!("{ordner}: lässt sich nicht schreiben")) }
+}
+
 type Fach = Arc<SpinLock<Option<Result<Option<Fertig>, String>>>>;
 
 /// how many files are read at once, at most
@@ -265,7 +355,7 @@ impl Lader {
             let fach: Fach = Arc::new(SpinLock::new(None));
             let f = fach.clone();
             let arbeit = move || {
-                let d = crate::welt::glb_wenn_da(&pfad).map(|d| d.map(|doc| Fertig { gruppen: gruppe.as_ref().map_or(Vec::new(), |g| Modell::rechnen(&doc, g)), doc, ordner: pfad.clone() }));
+                let d = crate::welt::glb_wenn_da(&pfad).map(|d| d.map(|doc| Fertig { gruppen: gruppe.as_ref().map_or(Vec::new(), |g| fertig_lesen(&pfad).unwrap_or_else(|| Modell::rechnen(&doc, g))), doc, ordner: pfad.clone() }));
                 *f.lock() = Some(d);
             };
             // (without threads it is done here)

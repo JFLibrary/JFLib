@@ -45,6 +45,19 @@ fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
     Arc::new(move |name: &str| namen.iter().find(|g| name.starts_with(g.as_str()) && name[g.len()..].starts_with(' ')).cloned())
 }
 
+/// game2 --modell-fertig NAME,..: the vehicles' models made ready to be read fast (tools/panzer.py)
+pub fn fertig_machen(namen: &str) -> Result<(), String> {
+    let dir = crate::welt::ordner().ok_or("keine gebackene Welt")?;
+    let bau = Bauart::alle()?;
+    for n in namen.split(',') {
+        let stamm = n.trim_end_matches("_wrack1").trim_end_matches("_wrack2");
+        let b = bau.iter().find(|b| b.art.datei() == stamm).ok_or_else(|| alloc::format!("{n}: kein Fahrzeug aus arten.rs"))?;
+        let bytes = crate::fuhrpark::fertig_schreiben(&alloc::format!("{dir}/modelle/{n}"), &gruppierung(b))?;
+        crate::out(&alloc::format!("{n}: {:.1} MB\n", bytes as f64 / 1e6));
+    }
+    Ok(())
+}
+
 /// a shell, a rocket or a missile in the air
 #[derive(Clone, Copy, Debug)]
 pub struct Flieger {
