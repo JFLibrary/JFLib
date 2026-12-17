@@ -1,0 +1,105 @@
+// (Experiment) Tanklager, 14 x 4,8 m, 4,2 m hoch: zwei liegende Stahltanks auf Sätteln in einer Wanne aus Beton, Laufsteg, Leiter, Rohre, vorn (+z)
+// zwei Zapfsäulen unter einem schmalen Dach, rote Tafeln.  Der Kasten in masse.jfs.
+//   modeltool tanklager.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Tanklager")
+mat.nimm(["sichtbeton", "platten", "stahl", "stahl_weiss", "stahl_gelb", "stahl_rot", "stahl_dunkel", "zink", "farbe_rot", "farbe_weiss", "farbe_schwarz", "blech_dach", "gummi", "leuchte", "fensterglas"])
+let s = b.neu()
+// die Wanne: Boden und ein Rand von 0,7 m; davor die Tankplatte
+b.dazu(s, "platte", "platten", kasten(-7, -0.5, -2.4, 7, 0.05, 2.4))
+b.dazu(s, "wanne", "sichtbeton", geom.region([[[-7, -0.9], [7, -0.9], [7, 2.4], [-7, 2.4]], [[-6.8, -0.7], [6.8, -0.7], [6.8, 2.2], [-6.8, 2.2]]], 0.75).rotate_x(-90).move(0, 0.05, 0))
+// ---- zwei Tanks hintereinander entlang x, je 6,2 m lang, 2,2 m dick, mit gewölbten Böden, Bändern, Domdeckel
+for q in [-1, 1] {
+  let x = q * 3.35
+  let z = -0.75
+  let r = 1.1
+  let p = [[0.0, 0.0], [0.45, 0.04], [0.82, 0.16], [1.03, 0.34], [r, 0.55], [r, 5.65], [1.03, 5.86], [0.82, 6.04], [0.45, 6.16], [0.0, 6.2]]
+  b.dazu(s, "tank", "stahl_weiss", geom.lathe(p, 32).rotate_z(90).move(x + 3.1, 1.75, z))
+  for k in [-2.0, 0.0, 2.0] {
+    b.dazu(s, "tank band", "stahl", geom.lathe([[r, -0.04], [r + 0.012, -0.04], [r + 0.012, 0.04], [r, 0.04], [r, -0.04]], 32).rotate_z(90).move(x + k, 1.75, z))
+  }
+  for k in [-1.9, 1.9] {
+    // der Sattel: ein Klotz mit der Rundung des Tanks
+    let g = [[-0.95, 0.05], [0.95, 0.05], [0.95, 1.10]]
+    for j in 0..11 {
+      let a = -38.0 - 10.4 * j
+      g.push([1.104 * math.cos_deg(a), 1.75 + 1.104 * math.sin_deg(a)])
+    }
+    g.push([-0.95, 1.10])
+    b.dazu(s, "sattel", "sichtbeton", geom.region([g], 0.3).move(0, 0, -0.15).rotate_y(90).move(x + k, 0, z))
+  }
+  b.dazu(s, "dom", "stahl_weiss", geom.merge(geom.cylinder(0.30, 0.22, 18).move(x, 2.80, z), geom.cylinder(0.36, 0.04, 18).move(x, 3.02, z)))
+  b.dazu(s, "dom schrauben", "stahl_dunkel", geom.merge(geom.cylinder(0.02, 0.03, 6).move(0.32, 3.06, 0).radial(10), geom.box(0.3, 0.04, 0.04).move(0, 3.06, 0)).move(x, 0, z))
+  // Entlüftung und Peilrohr
+  b.dazu(s, "rohr", "stahl", geom.merge(geom.sweep(profile.circle(0.035, 10), [[x - 1.2, 2.80, z], [x - 1.2, 3.95, z], [x - 1.2, 4.12, z + 0.12], [x - 1.2, 4.05, z + 0.28]]), geom.cylinder(0.05, 0.35, 10).move(x + 1.3, 2.80, z)))
+  b.dazu(s, "rohr deckel", "stahl_gelb", geom.cylinder(0.07, 0.05, 12).move(x + 1.3, 3.15, z))
+  // die Tafel: ein rotes Dreieck auf Weiß, ein Band in Rot
+  b.dazu(s, "tafel", "farbe_weiss", geom.box(0.62, 0.62, 0.015).move(x + 1.0 * q, 1.44, 0).move(0, 0, 0.352))
+  b.dazu(s, "tafel zeichen", "farbe_rot", geom.region([[[-0.26, 0.0], [0.26, 0.0], [0.0, 0.45]], [[-0.15, 0.06], [0.15, 0.06], [0.0, 0.32]]], 0.005).move(x + 1.0 * q, 1.53, 0.3595))
+  // Ablass unten, Rohr durch den Rand der Wanne
+  b.dazu(s, "leitung", "stahl_gelb", geom.sweep(profile.circle(0.05, 12), [[x - 0.6 * q, 0.80, z], [x - 0.6 * q, 0.42, z], [x - 0.6 * q, 0.36, z + 0.10], [x - 0.6 * q, 0.36, 1.40]]))
+  b.dazu(s, "flansch", "stahl_dunkel", geom.merge(geom.cylinder(0.09, 0.03, 14).rotate_x(90).move(x - 0.6 * q, 0.36, 0.55), geom.cylinder(0.09, 0.03, 14).rotate_x(90).move(x - 0.6 * q, 0.36, 0.42)))
+  b.dazu(s, "ventil", "stahl_rot", geom.merge(geom.cylinder(0.02, 0.16, 8).move(x - 0.6 * q, 0.38, 0.2), geom.torus(0.10, 0.014, 18, 8).move(x - 0.6 * q, 0.53, 0.2), geom.box(0.2, 0.02, 0.02).move(x - 0.6 * q, 0.535, 0.2)))
+}
+// ---- ein Laufsteg über beiden, mit Geländer, eine Leiter am Ende
+b.dazu(s, "steg", "zink", kasten(-5.6, 3.10, -1.95, 6.66, 3.15, -1.35))
+for x in [-5.35, -1.35, 1.35, 5.35] {
+  b.dazu(s, "steg stuetze", "stahl", kasten(x - 0.04, 0.05, -2.04, x + 0.04, 3.10, -1.96))
+  b.dazu(s, "steg stuetze", "stahl", kasten(x - 0.04, 3.02, -1.96, x + 0.04, 3.10, -1.40))
+}
+let g = []
+for k in 0..9 { g.push(geom.cylinder(0.02, 1.0, 8).move(-5.5 + 1.51 * k, 3.15, -1.93)) }
+for y in [3.65, 4.13] { g.push(geom.cylinder(0.02, 12.12, 8).rotate_z(90).move(6.60, y, -1.93)) }
+b.dazu(s, "gelaender", "stahl_gelb", geom.merge(g))
+let l = [kasten(6.66, 0.05, -1.90, 6.70, 4.05, -1.86), kasten(6.66, 0.05, -1.46, 6.70, 4.05, -1.42)]
+for k in 0..10 { l.push(kasten(6.665, 0.35 + 0.29 * k, -1.86, 6.695, 0.38 + 0.29 * k, -1.46)) }
+b.dazu(s, "leiter", "stahl_gelb", geom.merge(l))
+// ---- vorn: zwei Zapfsäulen auf einer Insel, das Dach darüber
+b.dazu(s, "insel", "sichtbeton", kasten(-3.6, 0.05, 1.25, 3.6, 0.20, 2.05, 0.03))
+for x in [-2.4, 2.4] {
+  b.dazu(s, "saeule", "stahl_weiss", kasten(x - 0.38, 0.20, 1.42, x + 0.38, 1.75, 1.88, 0.02))
+  b.dazu(s, "saeule streifen", "stahl_rot", kasten(x - 0.385, 0.42, 1.415, x + 0.385, 0.62, 1.885))
+  b.dazu(s, "saeule anzeige", "fensterglas", kasten(x - 0.26, 1.25, 1.88, x + 0.26, 1.58, 1.89))
+  b.dazu(s, "schlauch", "gummi", geom.sweep(profile.circle(0.024, 8), [[x + 0.37, 1.45, 1.65], [x + 0.46, 1.42, 1.66], [x + 0.54, 1.05, 1.70], [x + 0.55, 0.55, 1.74], [x + 0.50, 0.34, 1.76], [x + 0.44, 0.42, 1.76], [x + 0.415, 0.75, 1.74], [x + 0.41, 1.02, 1.72]], false, 60))
+  b.dazu(s, "zapfpistole", "stahl_dunkel", geom.merge(kasten(x + 0.38, 1.0, 1.70, x + 0.44, 1.16, 1.74), kasten(x + 0.385, 1.14, 1.71, x + 0.425, 1.18, 1.86)))
+}
+for x in [-3.3, 3.3] { b.dazu(s, "dach stuetze", "stahl", geom.cylinder(0.055, 3.0, 12).move(x, 0.20, 1.65)) }
+b.dazu(s, "dach", "blech_dach", geom.extrude([[0.55, 3.18], [2.4, 3.36], [2.4, 3.48], [0.55, 3.30]], 8.0).rotate_y(-90))
+b.dazu(s, "dach balken", "stahl", kasten(-3.9, 3.14, 1.60, 3.9, 3.285, 1.70))
+b.dazu(s, "dach blende", "stahl_rot", kasten(-4.04, 3.30, 2.40, 4.04, 3.54, 2.43))
+b.dazu(s, "lampe", "leuchte", geom.merge(kasten(-1.6, 3.10, 1.62, -0.4, 3.14, 1.68), kasten(0.4, 3.10, 1.62, 1.6, 3.14, 1.68)))
+// Löscher auf Rädern, Sandkiste, Poller
+b.dazu(s, "loescher", "stahl_rot", geom.merge(geom.cylinder(0.17, 0.85, 16).move(-5.6, 0.16, 1.6), geom.cone(0.17, 0.12, 16, 0.05).move(-5.6, 1.01, 1.6), geom.cylinder(0.04, 0.12, 10).move(-5.6, 1.13, 1.6)))
+b.dazu(s, "loescher raeder", "stahl_dunkel", geom.merge(geom.cylinder(0.16, 0.05, 16).rotate_z(90).move(-5.36, 0.21, 1.6), geom.cylinder(0.16, 0.05, 16).rotate_z(90).move(-5.79, 0.21, 1.6), geom.cylinder(0.02, 0.4, 8).rotate_z(90).move(-5.4, 0.21, 1.6)))
+b.dazu(s, "sandkiste", "stahl_gelb", geom.merge(kasten(4.9, 0.05, 1.3, 6.1, 0.65, 1.95, 0.02), kasten(4.86, 0.65, 1.26, 6.14, 0.70, 1.99)))
+for x in [-6.6, 6.6] {
+  b.dazu(s, "poller", "stahl_gelb", geom.cylinder(0.08, 1.0, 14).move(x, 0.05, 2.1))
+  b.dazu(s, "poller streifen", "farbe_schwarz", geom.lathe([[0.08, 0.0], [0.083, 0.0], [0.083, 0.16], [0.08, 0.16], [0.08, 0.0]], 14).move(x, 0.65, 2.1))
+}
+b.fertig(s)
+model.allow("tank", ["tank band", "dom", "rohr", "sattel", "leitung"], 0.45)
+model.allow("dom*", ["dom*", "tank band"], 0.07)
+model.allow("sattel", "tank band", 0.02)
+model.allow("leitung", "saeule", 0.05)
+model.allow("rohr*", "rohr*")
+model.allow("leitung", ["wanne", "flansch", "ventil", "insel"])
+model.allow("ventil", "ventil", 0.05)
+model.allow("steg*", ["steg*", "tank"], 0.1)
+model.allow("leiter", ["leiter", "steg"], 0.03)
+model.allow("gelaender", "gelaender")
+model.allow("saeule*", ["saeule*", "schlauch", "zapfpistole"], 0.30)
+model.allow("schlauch", ["zapfpistole", "schlauch", "saeule*"], 0.05)
+model.allow("zapfpistole", "zapfpistole", 0.03)
+model.allow("dach*", ["dach*", "lampe"], 0.16)
+model.allow("loescher*", "loescher*")
+model.allow("tafel*", ["tank", "tafel*"], 0.01)
+model.allow("sandkiste", "sandkiste", 0.01)
+model.exempt(["gelaender", "leiter", "dach*", "steg*", "leitung", "rohr*", "schlauch", "poller"], ["free_end"])
+model.exempt(["tank band"], ["open"])
+model.budget(16000)
+model.expect_fit()
+model.camera("vorn", [5.5, 2.4, 11.5], [0, 1.7, 0], 55, 1600, 1000)
+model.camera("hinten", [-9, 3.6, -8.5], [0, 1.8, 0], 52, 1600, 1000)

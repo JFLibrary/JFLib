@@ -1,0 +1,53 @@
+// (Experiment) Wache am Tor, 8 x 5,2 m, 3,4 m hoch: ein flacher Bau mit breitem Dach, vorn (+z) große Scheiben mit einem Schalter, eine Tür, eine
+// Bank, Scheinwerfer und Antenne auf dem Dach.  Der Kasten in masse.jfs.
+//   modeltool wache.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Wache")
+mat.nimm(["putz", "putz_sockel", "zink", "fensterrahmen", "fensterglas", "tuer", "stahl_dunkel", "stahl", "leuchte", "sichtbeton", "platten", "stahl_weiss", "holz", "stahl_rot", "farbe_weiss", "farbe_rot"])
+let s = b.neu()
+b.dazu(s, "sockel", "putz_sockel", kasten(-3.7, -0.5, -2.3, 3.7, 0.15, 2.1))
+b.dazu(s, "vorplatz", "platten", kasten(-4.0, -0.5, 2.1, 4.0, 0.06, 3.4))
+let H = 2.75
+b.fassade(s, fn(m) { return b.vorn(2.1)(m).move(0, 0.15, 0) }, 7.4, H, 0.3, "putz", [{x: -2.45, y: 0.8, b: 1.9, h: 1.5, art: "fenster", fl: 2}, {x: -0.1, y: 0.8, b: 2.1, h: 1.5, art: "fenster", fl: 3}, {x: 2.35, y: 0.0, b: 1.05, h: 2.2, art: "tuer", glas: true}])
+b.fassade(s, fn(m) { return b.hinten(-2.3)(m).move(0, 0.15, 0) }, 7.4, H, 0.3, "putz", [{x: -2.2, y: 1.35, b: 1.2, h: 0.8, art: "fenster", fl: 2}, {x: 1.4, y: 1.35, b: 1.2, h: 0.8, art: "fenster", fl: 2}])
+b.fassade(s, fn(m) { return b.links(3.7)(m).move(0, 0.15, -0.1) }, 3.8, H, 0.3, "putz", [{x: -0.5, y: 0.8, b: 1.6, h: 1.5, art: "fenster", fl: 2}])
+b.fassade(s, fn(m) { return b.rechts(-3.7)(m).move(0, 0.15, -0.1) }, 3.8, H, 0.3, "putz", [{x: 0.5, y: 0.8, b: 1.6, h: 1.5, art: "fenster", fl: 2}])
+// das Dach: eine Platte, vorn weit vor, mit Blech eingefasst, zwei Stützen
+b.dazu(s, "dach", "sichtbeton", kasten(-4.0, 2.90, -2.6, 4.0, 3.12, 3.2))
+b.dazu(s, "dach blech", "zink", geom.region([[[-4.04, -3.24], [4.04, -3.24], [4.04, 2.64], [-4.04, 2.64]], [[-3.8, -3.0], [3.8, -3.0], [3.8, 2.4], [-3.8, 2.4]]], 0.10).rotate_x(-90).move(0, 3.12, 0))
+b.dazu(s, "dach kies", "putz_sockel", kasten(-3.8, 3.12, -2.4, 3.8, 3.15, 3.0))
+for x in [-3.7, 3.7] { b.dazu(s, "stuetze", "stahl", geom.cylinder(0.05, 2.84, 14).move(x, 0.06, 2.95)) }
+b.fallrohr(s, -3.85, -2.42, 0.02, 2.90)
+b.dazu(s, "fallrohr halter", "zink", kasten(-3.87, 1.2, -2.38, -3.7, 1.23, -2.2))
+// der Schalter: ein Brett unter der mittleren Scheibe, ein Sprechgitter
+b.dazu(s, "schalter", "zink", kasten(-0.75, 0.915, 2.1, 0.55, 0.945, 2.42))
+b.dazu(s, "schalter", "stahl", geom.merge(kasten(-0.6, 0.75, 2.1, -0.56, 0.915, 2.36), kasten(0.36, 0.75, 2.1, 0.40, 0.915, 2.36)))
+b.dazu(s, "sprechgitter", "stahl_dunkel", kasten(1.12, 1.35, 2.1, 1.34, 1.65, 2.13))
+// Lampen unter dem Dach, ein Scheinwerfer darauf, Sirene, Antenne, Schild
+for x in [-2.4, 0.0, 2.35] { b.dazu(s, "lampe", "leuchte", kasten(x - 0.3, 2.86, 2.5, x + 0.3, 2.90, 2.65)) }
+b.dazu(s, "scheinwerfer", "stahl_dunkel", geom.merge(kasten(-3.55, 3.15, 2.5, -3.45, 3.34, 2.6), kasten(-3.66, 3.30, 2.46, -3.34, 3.52, 2.64)))
+b.dazu(s, "scheinwerfer glas", "leuchte", kasten(-3.63, 3.33, 2.64, -3.37, 3.49, 2.65))
+b.dazu(s, "sirene", "stahl_weiss", geom.merge(geom.cylinder(0.02, 0.40, 8).move(3.3, 3.15, -1.9), geom.cone(0.20, 0.16, 16, 0.05).move(3.3, 3.52, -1.9)))
+b.dazu(s, "antenne", "stahl", geom.merge(geom.cylinder(0.02, 2.2, 8).move(-3.3, 3.15, -1.9), geom.cylinder(0.05, 0.03, 10).move(-3.3, 3.15, -1.9)))
+// Bank, Papierkorb, Löscher in seinem Kasten, rotes Verbotsschild ohne Schrift
+b.dazu(s, "bank", "holz", geom.merge(kasten(-3.2, 0.46, 2.34, -1.7, 0.50, 2.72), kasten(-3.2, 0.66, 2.20, -1.7, 0.86, 2.24)))
+b.dazu(s, "bank gestell", "stahl_dunkel", geom.merge(kasten(-3.05, 0.06, 2.42, -3.0, 0.46, 2.66), kasten(-1.9, 0.06, 2.42, -1.85, 0.46, 2.66), kasten(-3.05, 0.46, 2.24, -3.0, 0.88, 2.28), kasten(-1.9, 0.46, 2.24, -1.85, 0.88, 2.28), kasten(-3.05, 0.42, 2.24, -3.0, 0.46, 2.42), kasten(-1.9, 0.42, 2.24, -1.85, 0.46, 2.42)))
+b.dazu(s, "papierkorb", "stahl", geom.cylinder(0.17, 0.62, 14).move(1.35, 0.06, 2.45))
+b.dazu(s, "papierkorb rand", "stahl_dunkel", geom.lathe([[0.15, 0.0], [0.18, 0.0], [0.18, 0.05], [0.15, 0.05], [0.15, 0.0]], 14).move(1.35, 0.68, 2.45))
+b.dazu(s, "schild", "farbe_rot", geom.cylinder(0.22, 0.012, 28).rotate_x(90).move(3.25, 1.72, 2.1))
+b.dazu(s, "schild balken", "farbe_weiss", kasten(3.09, 1.68, 2.112, 3.41, 1.76, 2.116))
+b.fertig(s)
+b.regeln()
+model.allow("dach*", ["dach*", "wand"], 0.04)
+model.allow("fallrohr*", ["fallrohr*", "wand", "dach", "sockel"], 0.08)
+model.allow("bank*", "bank*", 0.03)
+model.allow(["sirene", "antenne", "scheinwerfer"], ["sirene", "antenne", "scheinwerfer", "dach kies"], 0.05)
+model.allow("schalter", ["schalter", "fenster sims"], 0.02)
+model.exempt(["vorplatz", "bank*", "antenne", "dach blech", "fallrohr*"], ["free_end", "open"])
+model.budget(8000)
+model.expect_fit()
+model.camera("vorn", [4.6, 1.8, 10.0], [-0.2, 1.6, 0], 52, 1600, 1000)
+model.camera("hinten", [-7.5, 2.8, -8], [0, 1.5, 0], 50, 1600, 1000)
