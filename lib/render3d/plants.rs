@@ -266,7 +266,8 @@ struct Look<'a> {
 }
 
 impl Look<'_> {
-    fn walk(&mut self, q: [i64; 2], rank: u32) {
+    /// `about`: the least and greatest height of the square around it
+    fn walk(&mut self, q: [i64; 2], rank: u32, about: Option<(f32, f32)>) {
         let side = SIDE * self.spacing * (1u64 << rank) as f64;
         let at = [q[0] as f64 * side, q[1] as f64 * side];
         let o = self.terrain.desc.origin;
@@ -275,14 +276,25 @@ impl Look<'_> {
         if gx * gx + gz * gz >= self.reach * self.reach {
             return;
         }
-        let Some((lo, hi)) = self.terrain.heights_over([at[0] - o[0], at[1] - o[2]], [at[0] + side - o[0], at[1] + side - o[2]]) else { return };
         // (the finer ground under a coarse sample: a little room)
         let room = 0.3 + 0.03 * side;
-        let (y0, y1) = (o[1] + lo as f64 - room, o[1] + hi as f64 + room + self.high);
-        let b = [at[0] - self.wide - self.origin[0], y0 - self.origin[1], at[1] - self.wide - self.origin[2], at[0] + side + self.wide - self.origin[0], y1 - self.origin[1], at[1] + side + self.wide - self.origin[2]];
-        if !crate::terrain::in_planes(&self.planes, &b) {
+        let seen = |(lo, hi): (f32, f32)| {
+            let (y0, y1) = (o[1] + lo as f64 - room, o[1] + hi as f64 + room + self.high);
+            let b = [at[0] - self.wide - self.origin[0], y0 - self.origin[1], at[1] - self.wide - self.origin[2], at[0] + side + self.wide - self.origin[0], y1 - self.origin[1], at[1] + side + self.wide - self.origin[2]];
+            crate::terrain::in_planes(&self.planes, &b).then_some((y0, y1))
+        };
+        // (most lie beside the view whatever their height; a small one takes the heights of what it is a part of: looking them up is
+        // what this walk costs)
+        let mut own = about;
+        let mut y = about.and_then(&seen);
+        if about.is_some() && y.is_none() {
             return;
         }
+        if about.is_none() || side > 12.0 {
+            own = self.terrain.heights_over([at[0] - o[0], at[1] - o[2]], [at[0] + side - o[0], at[1] + side - o[2]]);
+            y = own.and_then(&seen);
+        }
+        let Some((y0, y1)) = y else { return };
         let gy = gap(y0, y1, self.eye[1]);
         let near = math::sqrt(gx * gx + gy * gy + gz * gz);
         if near >= self.reach {
@@ -292,7 +304,7 @@ impl Look<'_> {
             // its four quarters, the nearest first
             let (a, c) = ((self.eye[0] > at[0] + 0.5 * side) as i64, (self.eye[2] > at[1] + 0.5 * side) as i64);
             for (i, k) in [(a, c), (1 - a, c), (a, 1 - c), (1 - a, 1 - c)] {
-                self.walk([2 * q[0] + i, 2 * q[1] + k], rank - 1);
+                self.walk([2 * q[0] + i, 2 * q[1] + k], rank - 1, own);
             }
             return;
         }
@@ -316,7 +328,7 @@ impl Look<'_> {
                 let mut x = (cx - r).max(x0);
                 while x <= (cx + r).min(x1) {
                     if edge || (x - cx).abs() == r {
-                        self.walk([x, z], highest);
+                        self.walk([x, z], highest, None);
                         x += 1;
                     } else {
                         x = (cx + r).max(x + 1);

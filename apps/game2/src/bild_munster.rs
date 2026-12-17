@@ -682,7 +682,8 @@ impl Teile {
         // ---- heather, grass and flowers as fields, as dense as the GPU can
         let maske = Maske::neu(g);
         let spur = game2_core::bauart::Bauart::alle()?.iter().map(|b| [b.spur, 0.5 * b.breite]).collect();
-        if q.plants > 0.0 {
+        // (`--pflanzen aus`: none, for comparisons)
+        if q.plants > 0.0 && crate::arg("--pflanzen").as_deref() != Some("aus") {
             let arten = kraut_arten(&mut h)?;
             s.set_plants(&arten).map_err(fehler)?;
             s.set_plant_share(q.plants).map_err(fehler)?;
