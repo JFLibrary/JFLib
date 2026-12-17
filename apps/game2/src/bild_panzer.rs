@@ -65,6 +65,9 @@ pub struct Gefechtsbild {
     pub vorfaelle: Vec<Vorfall>,
     /// the clouds of smoke: where, since when
     pub nebel: Vec<(Vec3, f64)>,
+    /// the bridges that lie: which kind's, where; a rope: its two ends
+    pub bruecken: Vec<(usize, Iso)>,
+    pub seil: Option<(Vec3, Vec3)>,
     /// the tank the player sits in
     pub mein: Option<usize>,
 }
@@ -77,6 +80,8 @@ impl Gefechtsbild {
             geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()) }).collect(),
             vorfaelle: g.vorfaelle.clone(),
             nebel: g.nebel.clone(),
+            bruecken: g.bruecken.iter().map(|b| (b.art, b.lage)).collect(),
+            seil: g.seil_enden(&s.sim),
             mein: (s.modus == Modus::ImPanzer).then_some(g.mein),
         }
     }
@@ -87,6 +92,11 @@ impl Gefechtsbild {
             geschosse: b.geschosse.iter().map(|g| Flieger { ort: g.ort - g.v * (DT * (1.0 - k)), ..*g }).collect(),
             vorfaelle: b.vorfaelle.clone(),
             nebel: b.nebel.clone(),
+            bruecken: b.bruecken.clone(),
+            seil: match (a.seil, b.seil) {
+                (Some(x), Some(y)) => Some((x.0.lerp(y.0, k), x.1.lerp(y.1, k))),
+                (_, y) => y,
+            },
             mein: b.mein,
         }
     }
@@ -238,6 +248,10 @@ pub struct Teile {
     scheibe: Netz,
     /// what is left over of a puff of smoke
     nebelrest: f64,
+    /// the bridges that lie, the rope and its mesh (one metre along z)
+    tau: Netz,
+    bruecken: Vec<(usize, Stueck)>,
+    seil: Stueck,
 }
 
 const UNTEN: Transform = Transform { pos: [0.0, -60.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
@@ -496,6 +510,25 @@ fn ring(profil: &[[f32; 2]], zackig: f32) -> (Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<
     (p, n, ix)
 }
 
+/// a steel rope of a metre along z
+fn tau(r: &mut Renderer) -> gpu::Result<Netz> {
+    let mut m = Material::color(0.05, 0.05, 0.048);
+    (m.metallic, m.roughness) = (0.6, 0.5);
+    let stoff = r.add_material(&m)?;
+    let (mut p, mut n, mut ix) = (Vec::new(), Vec::new(), Vec::new());
+    for i in 0..6u32 {
+        let (s, c) = physics::math::sincos(i as f64 * core::f64::consts::TAU / 6.0);
+        for z in [-0.5, 0.5] {
+            p.push([(0.022 * c) as f32, (0.022 * s) as f32, z]);
+            n.push([c as f32, s as f32, 0.0]);
+        }
+        let (a, b) = (2 * i, 2 * ((i + 1) % 6));
+        ix.extend([a, b, a + 1, b, b + 1, a + 1]);
+    }
+    let mesh = r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &alloc::vec![[0.0; 2]; 12], indices: &ix })?;
+    Ok(alloc::vec![(mesh, stoff)])
+}
+
 /// a disc one sees through, from both sides: a rotor at speed (a ring of the radius 1, faint towards the middle)
 fn scheibe(r: &mut Renderer) -> gpu::Result<Netz> {
     const N: usize = 48;
@@ -614,6 +647,9 @@ impl Teile {
             schweife: Vec::new(),
             scheibe: scheibe(r).map_err(e)?,
             nebelrest: 0.0,
+            tau: tau(r).map_err(e)?,
+            bruecken: Vec::new(),
+            seil: Vec::new(),
             marken: Vec::new(),
             naechste: 0,
             lampen: s.lights().to_vec(),
@@ -770,6 +806,35 @@ impl Teile {
             let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze;
             let b = self.bau[st.art].clone();
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze)?;
+        }
+        // ---- the bridges that lie
+        while self.bruecken.len() > g.bruecken.len() || self.bruecken.iter().zip(&g.bruecken).any(|(a, b)| a.0 != b.0) {
+            for id in self.bruecken.pop().map(|x| x.1).unwrap_or_default() {
+                s.remove(id)?;
+            }
+        }
+        for (k, (art, i)) in g.bruecken.iter().enumerate() {
+            if k >= self.bruecken.len() {
+                let mut neu = Vec::new();
+                for &(mesh, material) in self.arten[*art].as_ref().map_or(&[][..], |a| a.gruppe("gelenk bruecke")) {
+                    neu.push(s.add(Instance { mesh, material, transform: UNTEN })?);
+                }
+                self.bruecken.push((*art, neu));
+            }
+            leg(s, &self.bruecken[k].1, i)?;
+        }
+        // ---- the rope: a thin black bar from hook to hook
+        if g.seil.is_some() && self.seil.is_empty() {
+            for &(mesh, material) in &self.tau {
+                self.seil.push(s.add(Instance { mesh, material, transform: UNTEN })?);
+            }
+        }
+        for &id in &self.seil {
+            let t = g.seil.map_or(UNTEN, |(a, b)| {
+                let w = b - a;
+                transform(&Iso::new((a + b) * 0.5, Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), w.normalize_or_zero())), [1.0, 1.0, w.length() as f32])
+            });
+            s.set_transform(id, &t)?;
         }
         self.marken_setzen(s, g)?;
         self.wolken_setzen(s, g, takt, innen)
@@ -1160,7 +1225,8 @@ impl Eins {
         }
         // ---- what moves on joints, the missiles that still hang there
         for (k, t) in self.gelenke.iter().enumerate() {
-            leg(s, t, &gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k))?;
+            let fort = st.bruecke_weg && b.gelenke[k].name == "bruecke";
+            leg(s, t, &if fort { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else { gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k) })?;
         }
         if !self.raketen.is_empty() {
             let i = an_iso(b, &l, st.turm, st.rohr, &st.gelenke, b.raketen_an);

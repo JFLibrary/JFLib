@@ -6,6 +6,9 @@
 //   aufstellung every vehicle has its place, stands on it and touches no other
 //   wege        a crew finds its way from the south to the village and to the north, along ways a vehicle can take
 //   baum        a tank knocks a pine down and drives on
+//   erde        a blade takes the ground off and pushes it on, the collision follows; what is poured lies there; concrete stays as it is
+//   seil        one tank tows another along; the rope goes off again
+//   bruecke     a bridge over the ditch carries a tank, without it the tank is stuck; it comes up again
 //   bahn        a shell through a target folds it and counts, beside it does not; it comes up again; the moving ones move
 
 use alloc::format;
@@ -34,7 +37,10 @@ pub fn run(c: &mut Ctx) {
         aufstellung(c, &mut s)?;
         wege(c, &g)?;
         baum(c, &g)?;
-        bahn(c, &g)
+        bahn(c, &g)?;
+        erde(c, &g)?;
+        seil(c, &g)?;
+        bruecke(c, &g)
     };
     if let Err(e) = alle() {
         c.check(false, || e);
@@ -187,6 +193,121 @@ fn bahn(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let k = s.karte.as_ref().ok_or("bahn")?;
     c.check(k.scheiben[i].steht && k.scheiben[i].klappt < 0.05, || String::from("die Scheibe kommt nicht wieder hoch"));
     c.check(x0.len() == 2 && k.scheiben.iter().filter(|s| s.fahrt.is_some()).zip(&x0).all(|(s, x)| (s.ort.x - x).abs() > 3.0), || String::from("die Fahrscheiben stehen still"));
+    Ok(())
+}
+
+fn erde(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+    let o = g.ort(440.0, 330.0);
+    let k = s.karte.as_mut().ok_or("erde")?;
+    let summe = |k: &game2_core::munster::Karte| (-12..=12).flat_map(|a| (-12..=12).map(move |b| (a, b))).map(|(a, b)| { let (x, z) = (440.0 + 2.0 * a as f64, 330.0 + 2.0 * b as f64); (k.hoehe(x, z) - g.hoehe(x, z)) * 4.0 }).sum::<f64>();
+    // a blade of 3.7 m half a metre deep over five metres towards the north
+    for i in 0..120 {
+        let z = 330.0 - i as f64 * 0.042;
+        let y = k.hoehe(440.0, z) - 0.5;
+        k.graben(Vec3::new(440.0, y.max(o.y - 0.7), z), [1.0, 0.0], 1.85, [0.0, -1.0], None);
+    }
+    let (tief, hoch) = (k.hoehe(440.0, 328.0) - g.hoehe(440.0, 328.0), k.hoehe(440.0, 322.0) - g.hoehe(440.0, 322.0));
+    let rest = summe(k);
+    c.check(tief < -0.2 && hoch > 0.15 && rest.abs() < 2.5, || format!("das Schild: {tief:.2} m tief, {hoch:.2} m davor aufgeschoben, {rest:.2} m³ übrig"));
+    // the bucket takes earth, poured elsewhere it is all there again
+    let mut voll = 0.0;
+    for _ in 0..200 {
+        let y = k.hoehe(470.0, 330.0) - 0.4;
+        voll += k.graben(Vec3::new(470.0, y, 330.0), [1.0, 0.0], 0.6, [0.0, 1.0], Some(voll));
+    }
+    c.check(voll > 1.0 && voll < 1.5, || format!("der Löffel fasst {voll:.2} m³"));
+    let vorher = k.hoehe(480.0, 330.0);
+    k.schuetten(480.0, 330.0, voll);
+    c.check(k.hoehe(480.0, 330.0) > vorher + 0.2, || String::from("der Aushub liegt nicht da"));
+    // concrete is not dug
+    let b = k.hoehe(0.0, 800.0);
+    k.graben(Vec3::new(0.0, b - 0.5, 800.0), [1.0, 0.0], 2.0, [0.0, -1.0], None);
+    c.check((k.hoehe(0.0, 800.0) - b).abs() < 1e-9, || String::from("der Beton lässt sich graben"));
+    lauf(&mut s, 12, &Eingabe::default());
+    let k = s.karte.as_ref().ok_or("erde")?;
+    let mut ab = 0.0f64;
+    for i in 0..60 {
+        let z = 336.0 - 0.3 * i as f64;
+        if let Some((_, h)) = s.sim.world().ray_cast(Vec3::new(440.4, 60.0, z), -Vec3::Y, 90.0, &Filter::mask(game2_core::welt::EBENE_WELT)) {
+            ab = ab.max((h.point.y - k.hoehe(440.4, z)).abs());
+        }
+    }
+    c.check(ab < 0.01, || format!("die Kollision liegt {ab:.2} m neben der neuen Fläche"));
+    Ok(())
+}
+
+/// two tanks behind each other on the vehicle park
+fn zwei(g: &Arc<Gelaende>, a: (f64, f64, f64), b: (f64, f64, f64)) -> Result<Spiel, String> {
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+    for (x, z, gier) in [a, b] {
+        let o = (g.ort(x, z) + Vec3::new(0.0, 0.05, 0.0), gier);
+        s.panzer_dazu(Art::Leopard, o, o);
+    }
+    lauf(&mut s, 60, &Eingabe::default());
+    Ok(s)
+}
+
+fn umbauen(s: &mut Spiel, i: usize, f: impl Fn(&mut game2_core::bauart::Bauart)) {
+    if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(i)) {
+        let mut b = (*p.bau).clone();
+        f(&mut b);
+        p.gelenke = b.gelenke.iter().map(|g| g.ruhe).collect();
+        p.bau = Arc::new(b);
+    }
+}
+
+fn ort(s: &Spiel, i: usize) -> Vec3 {
+    s.gefecht.as_ref().map_or(Vec3::ZERO, |g| g.panzer[i].lage(&s.sim).pos)
+}
+
+fn seil(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let mut s = zwei(g, (0.0, 790.0, 0.0), (0.0, 804.0, 0.0))?;
+    umbauen(&mut s, 0, |b| b.seil = Some(Vec3::new(0.0, 1.0, -4.0)));
+    s.benutzen("panzer:0");
+    lauf(&mut s, 20, &Eingabe::default());
+    s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
+    c.check(s.gefecht.as_ref().is_some_and(|g| g.seil == Some((0, 1))), || String::from("der zweite hängt nicht am Seil"));
+    let o = ort(&s, 1);
+    lauf(&mut s, 60 * 9, &Eingabe { vor: 0.35, ..Eingabe::default() });
+    let weit = (ort(&s, 1) - o).length();
+    let ab = (ort(&s, 1) - ort(&s, 0)).length();
+    c.check(weit > 12.0 && ab < 22.0, || format!("geschleppt: {weit:.1} m weit, {ab:.1} m hinter ihm"));
+    s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
+    let o = ort(&s, 1);
+    lauf(&mut s, 60 * 4, &Eingabe { vor: 0.5, ..Eingabe::default() });
+    c.check(s.gefecht.as_ref().is_some_and(|g| g.seil.is_none()) && (ort(&s, 1) - o).length() < 4.0, || format!("abgehängt rollt er noch {:.1} m mit", (ort(&s, 1) - o).length()));
+    c.note(&format!("geschleppt: {weit:.1} m in 9 s, {ab:.1} m auseinander"));
+    Ok(())
+}
+
+fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use game2_core::bauart::{An, Bewegung, Gelenk, Nutzen};
+    let [gx0, gx1, gz, _, _] = GRABEN;
+    let x = 0.5 * (gx0 + gx1);
+    // without a bridge: in the ditch
+    let mut s = zwei(g, (x, gz + 22.0, 0.0), (x + 40.0, gz + 22.0, 0.0))?;
+    s.benutzen("panzer:0");
+    lauf(&mut s, 60 * 14, &Eingabe { vor: 0.4, ..Eingabe::default() });
+    c.check(ort(&s, 0).z > gz - 6.0, || format!("der Panzer kommt ohne Brücke über den Graben: {:.1}", ort(&s, 0).z - gz));
+    // with one of 14 m in front of it
+    let mut s = zwei(g, (x, gz + 13.0, 0.0), (x + 40.0, gz + 22.0, 0.0))?;
+    umbauen(&mut s, 0, |b| {
+        b.gelenke.push(Gelenk { name: String::from("bruecke"), an: An::Wanne, ort: Vec3::new(0.0, 0.0, 12.6), achse: Vec3::X, art: Bewegung::Dreh, von: 0.0, bis: 0.0, ruhe: 0.0, tempo: 0.1, nutzen: Nutzen::Arm });
+        b.bruecke = Some((2.0, alloc::vec![[7.0, 0.05], [5.0, 0.55], [-5.0, 0.55], [-7.0, 0.05]]));
+    });
+    s.benutzen("panzer:0");
+    lauf(&mut s, 20, &Eingabe::default());
+    s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
+    c.check(s.gefecht.as_ref().is_some_and(|g| g.bruecken.len() == 1 && g.panzer[0].bruecke_weg), || format!("die Brücke liegt nicht: {:?}", s.meldung.as_ref().map(|m| m.text.clone())));
+    let mut tief = 0.0f64;
+    for _ in 0..60 * 12 {
+        s.tick(&Eingabe { vor: 0.3, ..Eingabe::default() });
+        tief = tief.min(ort(&s, 0).y - game2_core::munster::Gelaende::hoehe(g, x, gz + 13.0));
+    }
+    c.check(ort(&s, 0).z < gz - 9.0 && tief > -0.6, || format!("über die Brücke: {:.1} m hinter dem Graben, {tief:.1} m tief", gz - ort(&s, 0).z));
     Ok(())
 }
 

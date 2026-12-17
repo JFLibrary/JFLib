@@ -27,12 +27,13 @@ pub struct Stand {
     pub gefallen: Vec<Fall>,
     /// where each target stands, how far it has folded
     pub scheiben: Vec<(Vec3, f64)>,
+    pub erde: Arc<munster::Erde>,
 }
 
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(k) = &s.karte else { return Stand::default() };
-        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect() }
+        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone() }
     }
 
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
@@ -45,7 +46,7 @@ impl Stand {
 }
 
 /// the ground as the renderer asks for it
-struct Quelle(Arc<Gelaende>);
+struct Quelle(Arc<Gelaende>, Arc<munster::Erde>);
 
 impl TerrainSource for Quelle {
     fn samples(&self, level: u32, x0: i64, z0: i64, w: u32, h: u32, heights: &mut [f32], weights: &mut [[u8; 4]]) {
@@ -53,7 +54,20 @@ impl TerrainSource for Quelle {
         for j in 0..h as i64 {
             for i in 0..w as i64 {
                 let n = (j * w as i64 + i) as usize;
-                (heights[n], weights[n]) = self.0.bild((x0 + i) * s, (z0 + j) * s);
+                let (x, z) = ((x0 + i) * s, (z0 + j) * s);
+                (heights[n], weights[n]) = self.0.bild(x, z);
+                // (what was dug away or heaped up: bare earth)
+                let m = (munster::N as i64 - 1) / 2;
+                if self.1.stand > 0 && (-m..=m).contains(&x) && (-m..=m).contains(&z) {
+                    let d = self.1.an((x + m) as usize, (z + m) as usize);
+                    if d != 0.0 {
+                        heights[n] += d;
+                        let k = (d.abs() * 6.0).min(1.0);
+                        for (a, b) in weights[n].iter_mut().zip([0.0, 0.0, 110.0, 145.0]) {
+                            *a = (*a as f32 + (b - *a as f32) * k) as u8;
+                        }
+                    }
+                }
             }
         }
     }
@@ -584,7 +598,7 @@ impl Teile {
         let zahl = ((2 * WEITE + 1) * (2 * WEITE + 1)) as usize;
         let flecken = (0..zahl).map(|_| Fleck { inst: Vec::new(), ort: None }).collect();
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6));
-        Ok(Teile { quelle: Quelle(g.clone()), baeume, gefallen: 0, scheiben, himmel, arten, flecken, mitte: None })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, arten, flecken, mitte: None })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -595,6 +609,31 @@ impl Teile {
     pub fn setzen(&mut self, s: &mut Scene, st: &Stand, auge: Vec3) -> gpu::Result<()> {
         for &id in &self.himmel {
             s.set_transform(id, &Transform { pos: [auge.x, auge.y.min(60.0), auge.z], rot: [0.0, 0.0, 0.0, 1.0], scale: [7000.0; 3] })?;
+        }
+        // ---- the earth that was moved: the ground there anew, nothing grows on it
+        if st.erde.stand != self.quelle.1.stand {
+            let alt = if st.erde.stand < self.quelle.1.stand { 0 } else { self.quelle.1.stand };
+            let vorher = core::mem::replace(&mut self.quelle.1, st.erde.clone());
+            let m = (munster::N as f64 - 1.0) / 2.0;
+            let ort = |i: u16| (i as f64 - m) * RASTER;
+            let spur = if alt == 0 { vorher.spur.iter().chain(&st.erde.spur).copied().collect::<Vec<_>>() } else { st.erde.spur.iter().filter(|x| x.0 > alt).copied().collect() };
+            if let (Some(x0), Some(x1), Some(z0), Some(z1)) = (spur.iter().map(|s| s.1).min(), spur.iter().map(|s| s.1).max(), spur.iter().map(|s| s.2).min(), spur.iter().map(|s| s.2).max()) {
+                s.invalidate_terrain([ort(x0) - 2.0 * RASTER, ort(z0) - 2.0 * RASTER], [ort(x1) + 2.0 * RASTER, ort(z1) + 2.0 * RASTER]);
+            }
+            for (_, i, k) in spur {
+                let (x, z) = ((ort(i) / FLECK) as i64, (ort(k) / FLECK) as i64);
+                for a in -1..=1 {
+                    for b in -1..=1 {
+                        let seite = 2 * WEITE + 1;
+                        let n = ((z + b).rem_euclid(seite) * seite + (x + a).rem_euclid(seite)) as usize;
+                        if self.flecken[n].ort == Some((x + a, z + b)) {
+                            for id in core::mem::take(&mut self.flecken[n].inst) {
+                                s.remove(id)?;
+                            }
+                        }
+                    }
+                }
+            }
         }
         // ---- the trees that fall: over their foot, faster and faster, a little rebound
         let alt = self.gefallen.min(st.gefallen.len());

@@ -11,6 +11,7 @@
 // the same on every machine.
 
 use alloc::format;
+use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -549,32 +550,28 @@ impl Gelaende {
         }
     }
 
-    /// the collision: the ground in tiles, the buildings
-    pub fn koerper(&self, sim: &mut Simulation, masse: &Kollision) {
-        const T: usize = 64;
-        let e = (T + 1) as u32;
-        let mut idx: Vec<u32> = Vec::with_capacity(T * T * 6);
-        for z in 0..T as u32 {
-            for x in 0..T as u32 {
-                // (seen from above both faces are anticlockwise)
-                let a = z * e + x;
-                idx.extend([a, a + e + 1, a + 1, a, a + e, a + e + 1]);
+    /// a tile of the ground as a body
+    fn kachel(&self, kx: usize, kz: usize, erde: &Erde, idx: &[u32]) -> Option<RigidBody> {
+        let mut pos: Vec<[f32; 3]> = Vec::with_capacity((T + 1) * (T + 1));
+        // (each tile about its own middle: its corners are exact)
+        let (mx, mz) = (stelle(kx * T + T / 2), stelle(kz * T + T / 2));
+        for l in kz * T..=(kz + 1) * T {
+            for i in kx * T..=(kx + 1) * T {
+                pos.push([(stelle(i) - mx) as f32, self.h[l * N + i] + erde.an(i, l), (stelle(l) - mz) as f32]);
             }
         }
-        let mut pos: Vec<[f32; 3]> = Vec::with_capacity((T + 1) * (T + 1));
+        let m = TriMesh::new(&pos, idx).ok()?;
+        Some(RigidBody::fixed(Shape::mesh(m), Iso::at(Vec3::new(mx, 0.0, mz))).with_layers(EBENE_WELT, u32::MAX))
+    }
+
+    /// the collision: the ground in tiles, the buildings -> the tiles
+    pub fn koerper(&self, sim: &mut Simulation, masse: &Kollision) -> Vec<Option<BodyId>> {
+        let idx = dreiecke();
+        let mut kacheln = Vec::new();
+        let leer = Erde::default();
         for kz in 0..(N - 1) / T {
             for kx in 0..(N - 1) / T {
-                // (each tile about its own middle: its corners are exact)
-                let (mx, mz) = (stelle(kx * T + T / 2), stelle(kz * T + T / 2));
-                pos.clear();
-                for l in kz * T..=(kz + 1) * T {
-                    for i in kx * T..=(kx + 1) * T {
-                        pos.push([(stelle(i) - mx) as f32, self.h[l * N + i], (stelle(l) - mz) as f32]);
-                    }
-                }
-                if let Ok(m) = TriMesh::new(&pos, &idx) {
-                    let _ = sim.add(RigidBody::fixed(Shape::mesh(m), Iso::at(Vec3::new(mx, 0.0, mz))).with_layers(EBENE_WELT, u32::MAX));
-                }
+                kacheln.push(self.kachel(kx, kz, &leer, &idx).and_then(|b| sim.add(b).ok()));
             }
         }
         for b in &self.bauten {
@@ -590,7 +587,25 @@ impl Gelaende {
         for (x0, z0, x1, z1) in [(-h - d, -h - d, -h, h + d), (h, -h - d, h + d, h + d), (-h, -h - d, h, -h), (-h, h, h, h + d)] {
             crate::welt::kiste(sim, Vec3::new(x0, -20.0, z0), Vec3::new(x1, 60.0, z1));
         }
+        kacheln
     }
+}
+
+/// the cells a side of a tile of collision
+const T: usize = 32;
+
+/// the faces of a tile
+fn dreiecke() -> Vec<u32> {
+    let e = (T + 1) as u32;
+    let mut idx: Vec<u32> = Vec::with_capacity(T * T * 6);
+    for z in 0..T as u32 {
+        for x in 0..T as u32 {
+            // (seen from above both faces are anticlockwise)
+            let a = z * e + x;
+            idx.extend([a, a + e + 1, a + 1, a, a + e, a + e + 1]);
+        }
+    }
+    idx
 }
 
 /// beyond the edge: the same land without what men did to it
@@ -702,9 +717,38 @@ pub fn scheiben(g: &Gelaende) -> Vec<(u8, Vec3, Option<[f64; 3]>)> {
     out
 }
 
+/// what was dug away and heaped up: by the places of the grid, how much higher it is there now
+#[derive(Clone, Debug, Default)]
+pub struct Erde {
+    felder: BTreeMap<(u16, u16), f32>,
+    /// it grows with every change; which places changed lately and when
+    pub stand: u64,
+    pub spur: Vec<(u64, u16, u16)>,
+}
+
+impl Erde {
+    pub fn an(&self, i: usize, k: usize) -> f32 {
+        if self.felder.is_empty() { 0.0 } else { self.felder.get(&(i as u16, k as u16)).copied().unwrap_or(0.0) }
+    }
+
+    fn dazu(&mut self, i: usize, k: usize, h: f32) {
+        *self.felder.entry((i as u16, k as u16)).or_insert(0.0) += h;
+        self.stand += 1;
+        if self.spur.len() >= 400 {
+            self.spur.drain(..200);
+        }
+        self.spur.push((self.stand, i as u16, k as u16));
+    }
+}
+
 /// the map in a game
 pub struct Karte {
     pub gelaende: Arc<Gelaende>,
+    pub erde: Arc<Erde>,
+    /// the ground's tiles of collision, those that have to be made anew, ticks until then
+    kacheln: Vec<Option<BodyId>>,
+    neu: Vec<usize>,
+    warten: u32,
     /// each tree's trunk (None: a bush, or it lies)
     stamm: Vec<Option<BodyId>>,
     liegt: Vec<bool>,
@@ -729,7 +773,7 @@ fn feld(x: f64, z: f64) -> usize {
 
 impl Karte {
     pub fn neu(sim: &mut Simulation, gelaende: Arc<Gelaende>) -> Result<Karte, String> {
-        gelaende.koerper(sim, &Kollision::eingebaut()?);
+        let kacheln = gelaende.koerper(sim, &Kollision::eingebaut()?);
         let mut stamm = Vec::with_capacity(gelaende.baeume.len());
         let mut gitter = alloc::vec![Vec::new(); FELDER * FELDER];
         for (i, b) in gelaende.baeume.iter().enumerate() {
@@ -739,7 +783,7 @@ impl Karte {
         }
         let scheiben = scheiben(&gelaende).into_iter().map(|(art, ort, fahrt)| Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 }).collect();
         let liegt = alloc::vec![false; stamm.len()];
-        Ok(Karte { gelaende, stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7) })
+        Ok(Karte { gelaende, erde: Arc::default(), kacheln, neu: Vec::new(), warten: 0, stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7) })
     }
 
     /// the trees for which `f` is true in the squares around a place
@@ -790,7 +834,8 @@ impl Karte {
     }
 
     /// a tick: what falls falls, the targets go up and down and to and fro
-    pub fn tick(&mut self, dt: f64) {
+    pub fn tick(&mut self, sim: &mut Simulation, dt: f64) {
+        self.kacheln_neu(sim);
         for g in self.gefallen.iter_mut() {
             g.seit += dt;
         }
@@ -854,9 +899,108 @@ impl Karte {
         }
     }
 
+    /// the ground as it is now
+    pub fn hoehe(&self, x: f64, z: f64) -> f64 {
+        let h = self.gelaende.hoehe(x, z);
+        if self.erde.felder.is_empty() {
+            return h;
+        }
+        let Some((i, k, a, b)) = Gelaende::index(x, z) else { return h };
+        let q = |i: usize, k: usize| self.erde.an(i, k) as f64;
+        let (p, d) = (q(i, k), q(i + 1, k + 1));
+        h + if a >= b { let r = q(i + 1, k); p + (r - p) * a + (d - r) * b } else { let r = q(i, k + 1); p + (r - p) * b + (d - r) * a }
+    }
+
+    /// the earth at a place higher or lower by so much (concrete, buildings and the edge stay as they are)
+    fn heben(&mut self, i: usize, k: usize, h: f64) -> bool {
+        if i < 8 || k < 8 || i + 8 >= N || k + 8 >= N || h.abs() < 1e-5 {
+            return false;
+        }
+        let g = &self.gelaende;
+        let (x, z) = (stelle(i), stelle(k));
+        if g.platte[k * N + i] != 0 || g.bauten.iter().any(|b| (b.ort.x - x).abs() < 14.0 && (b.ort.z - z).abs() < 12.0 && !matches!(b.art, "igel" | "findling")) {
+            return false;
+        }
+        // (nobody digs to the middle of the earth nor builds a mountain)
+        let jetzt = self.erde.an(i, k) as f64;
+        let h = clamp(jetzt + h, -3.2, 3.0) - jetzt;
+        if h.abs() < 1e-5 {
+            return false;
+        }
+        Arc::make_mut(&mut self.erde).dazu(i, k, h as f32);
+        let reihe = (N - 1) / T;
+        for (a, b) in [(i / T, k / T), (i.saturating_sub(1) / T, k / T), (i / T, k.saturating_sub(1) / T), (i.saturating_sub(1) / T, k.saturating_sub(1) / T)] {
+            let n = b.min(reihe - 1) * reihe + a.min(reihe - 1);
+            if !self.neu.contains(&n) {
+                self.neu.push(n);
+            }
+        }
+        true
+    }
+
+    /// the tiles whose ground changed get their body anew, some times a second
+    fn kacheln_neu(&mut self, sim: &mut Simulation) {
+        self.warten = self.warten.saturating_sub(1);
+        if self.neu.is_empty() || self.warten > 0 {
+            return;
+        }
+        self.warten = 5;
+        let idx = dreiecke();
+        let reihe = (N - 1) / T;
+        for n in self.neu.drain(..) {
+            if let Some(b) = self.gelaende.kachel(n % reihe, n / reihe, &self.erde, &idx) {
+                if let Some(alt) = self.kacheln[n].take() {
+                    sim.remove(alt);
+                }
+                self.kacheln[n] = sim.add(b).ok();
+            }
+        }
+    }
+
+    /// a blade or a bucket in the earth: its edge (the middle, the way across), half its width, where it pushes (along the ground), what a
+    /// bucket holds already (m³; a blade: None) -> how much it moved in this tick (m³), where its edge met the ground
+    pub fn graben(&mut self, kante: Vec3, quer: [f64; 2], halb: f64, hin: [f64; 2], voll: Option<f64>) -> f64 {
+        let zelle = RASTER * RASTER;
+        let mut weg = 0.0;
+        let i0 = |v: f64| (((v + HALB) / RASTER + 0.5).max(0.0) as usize).min(N - 1);
+        let (mi, mk) = (i0(kante.x), i0(kante.z));
+        for k in mk.saturating_sub(2)..=mk + 2 {
+            for i in mi.saturating_sub(2)..=mi + 2 {
+                let (x, z) = (stelle(i) - kante.x, stelle(k) - kante.z);
+                let (a, b) = (x * quer[0] + z * quer[1], x * hin[0] + z * hin[1]);
+                if a.abs() > halb + 0.5 || b.abs() > 1.05 || voll.is_some_and(|v| v + weg > 1.3) {
+                    continue;
+                }
+                let h = self.hoehe(stelle(i), stelle(k)) - kante.y;
+                if h > 0.02 {
+                    // (a little of it at a time)
+                    let ab = h.min(if voll.is_some() { 0.02 } else { 0.06 });
+                    if self.heben(i, k, -ab) {
+                        weg += ab * zelle;
+                    }
+                }
+            }
+        }
+        if voll.is_none() && weg > 0.0 {
+            // (a blade pushes it on before itself)
+            self.schuetten(kante.x + hin[0] * 2.6, kante.z + hin[1] * 2.6, weg);
+        }
+        weg
+    }
+
+    /// so much earth (m³) onto a place
+    pub fn schuetten(&mut self, x: f64, z: f64, menge: f64) {
+        let i0 = |v: f64| (((v + HALB) / RASTER).max(0.0) as usize).min(N - 2);
+        let (i, k) = (i0(x), i0(z));
+        let (a, b) = (clamp((x - stelle(i)) / RASTER, 0.0, 1.0), clamp((z - stelle(k)) / RASTER, 0.0, 1.0));
+        for (di, dk, g) in [(0, 0, (1.0 - a) * (1.0 - b)), (1, 0, a * (1.0 - b)), (0, 1, (1.0 - a) * b), (1, 1, a * b)] {
+            self.heben(i + di, k + dk, menge * g / (RASTER * RASTER));
+        }
+    }
+
     /// how deep the water stands over a place (0: none)
     pub fn wasser(&self, x: f64, z: f64) -> f64 {
-        if furt_d(x, z) > 1.3 { 0.0 } else { (wasserspiegel() - self.gelaende.hoehe(x, z)).max(0.0) }
+        if furt_d(x, z) > 1.3 { 0.0 } else { (wasserspiegel() - self.hoehe(x, z)).max(0.0) }
     }
 }
 

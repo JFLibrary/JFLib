@@ -287,6 +287,8 @@ pub struct Bauart {
     /// where a recovery vehicle's rope comes out; a bridge layer's bridge in the frame of its joint "bruecke": half its width, the line of its
     /// roadway from the front to the back [z, y]
     pub seil: Option<Vec3>,
+    /// what moves earth: the joint, the middle of its edge in that joint's frame, how wide it is, a blade (else a bucket)
+    pub werkzeuge: Vec<(usize, Vec3, f64, bool)>,
     pub bruecke: Option<(f64, Vec<[f64; 2]>)>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
@@ -540,6 +542,14 @@ impl Bauart {
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
             gelenke.push(Gelenk { name: String::from(t("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen });
         }
+        let mut werkzeuge = Vec::new();
+        for w in d.get("WERKZEUGE").and_then(|v| v.liste()).unwrap_or(&[]) {
+            let n = w.get("gelenk").and_then(|v| v.text()).ok_or("WERKZEUGE: gelenk fehlt")?;
+            let k = gelenke.iter().position(|g| g.name == n).ok_or_else(|| format!("WERKZEUGE: {n} gibt es nicht"))?;
+            let ort = w.get("kante").and_then(|v| v.zahlen::<3>()).map(v3).ok_or("WERKZEUGE: kante [x, y, z] fehlt")?;
+            let breite = w.get("breite").and_then(|v| v.zahl()).ok_or("WERKZEUGE: breite fehlt")?;
+            werkzeuge.push((k, ort, breite, w.get("art").and_then(|v| v.text()) == Some("schild")));
+        }
         let raketen_an = match d.get("RAKETEN_AN").and_then(|v| v.text()) {
             None | Some("wanne") | Some("rumpf") => An::Wanne,
             Some("turm") => An::Turm,
@@ -650,6 +660,7 @@ impl Bauart {
             raketen_an,
             nebel,
             insassen,
+            werkzeuge,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
             bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>), String> {
                 let p: Vec<[f64; 2]> = b.get("profil").and_then(|v| v.liste()).ok_or("BRUECKE: profil fehlt")?.iter().filter_map(|v| v.zahlen::<2>()).collect();

@@ -28,7 +28,7 @@ use base::rng::Pcg32;
 
 use crate::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
 use crate::beschuss::{abstand, beschuss, Anflug, Ausgang, Ergebnis, Ziel};
-use crate::panzer::{turm_iso, Befehl, Ende, Flick, Hand, Panzer, Untergang, WEIT};
+use crate::panzer::{gelenk_iso, turm_iso, Befehl, Ende, Flick, Hand, Panzer, Untergang, WEIT};
 use crate::panzer_ki::{Ki, Lagebild, Strassen};
 use crate::spiel::DT;
 use crate::umfeld::{Hindernis, Laut, LautArt};
@@ -120,6 +120,16 @@ pub struct Treffermeldung {
     pub ende: Option<Ende>,
 }
 
+/// a bridge that lies
+#[derive(Clone, Copy, Debug)]
+pub struct Bruecke {
+    pub von: usize,
+    pub art: usize,
+    /// the frame of its joint when it was laid
+    pub lage: Iso,
+    koerper: physics::BodyId,
+}
+
 /// a place and a yaw
 pub type Standplatz = (Vec3, f64);
 
@@ -131,6 +141,10 @@ pub struct Gefecht {
     pub geschosse: Vec<Geschoss>,
     pub vorfaelle: Vec<Vorfall>,
     pub meldung: Option<Treffermeldung>,
+    /// a rope: who tows whom; the bridges that lie: whose, where, their bodies; what the player is told
+    pub seil: Option<(usize, usize)>,
+    pub bruecken: Vec<Bruecke>,
+    pub ansage: Option<&'static str>,
     /// the clouds of the smoke launchers: where, since when (s)
     pub nebel: Vec<(Vec3, f64)>,
     /// the crews are awake
@@ -193,6 +207,9 @@ impl Gefecht {
             geschosse: Vec::new(),
             vorfaelle: Vec::new(),
             meldung: None,
+            seil: None,
+            bruecken: Vec::new(),
+            ansage: None,
             nebel: Vec::new(),
             an: false,
             sieger: None,
@@ -244,6 +261,10 @@ impl Gefecht {
         }
         self.geschosse.clear();
         self.nebel.clear();
+        self.seil = None;
+        for b in self.bruecken.drain(..) {
+            sim.remove(b.koerper);
+        }
         self.meldung = None;
         self.sieger = None;
     }
@@ -328,6 +349,8 @@ impl Gefecht {
             }
             self.zustand(sim, i, ich.is_some() || auftrag.is_some(), laute);
         }
+        self.kuppeln(sim);
+        self.ziehen(sim);
         self.fliegen(sim, laute);
         // ---- who is left
         if self.an && self.sieger.is_none() {
@@ -337,6 +360,103 @@ impl Gefecht {
                 (false, true) => self.sieger = Some(1),
                 _ => {}
             }
+        }
+    }
+
+    /// the key at a recovery vehicle: the rope to the next one or off again; at a bridge layer: the bridge down or up
+    fn kuppeln(&mut self, sim: &mut Simulation) {
+        let Some(i) = self.panzer.iter().position(|p| p.kuppelt && !p.zerstoert()) else { return };
+        let p = &self.panzer[i];
+        let l = p.lage(sim);
+        if let Some(o) = p.bau.seil {
+            if self.seil.take().is_some() {
+                self.ansage = Some("Abgehängt.");
+                return;
+            }
+            let a = l.transform_point(o);
+            let nah = (0..self.panzer.len()).filter(|&k| k != i && !self.panzer[k].flug.as_ref().is_some_and(|f| f.luft)).map(|k| (k, (self.haken(sim, k, a) - a).length())).min_by(|x, y| x.1.total_cmp(&y.1));
+            match nah.filter(|n| n.1 < 14.0) {
+                Some((k, _)) => {
+                    self.seil = Some((i, k));
+                    self.ansage = Some("Angehängt. Langsam anfahren.");
+                }
+                None => self.ansage = Some("Zum Anhängen näher heranfahren."),
+            }
+        } else if let (Some((halb, profil)), Some(g)) = (&p.bau.bruecke, p.bau.gelenke.iter().position(|g| g.name == "bruecke")) {
+            let hier = gelenk_iso(&p.bau, &l, p.turm, p.rohr, &p.gelenke, g);
+            if let Some(k) = self.bruecken.iter().position(|b| b.von == i) {
+                // (taken up where the arm reaches it)
+                if (self.bruecken[k].lage.pos - hier.pos).length() < 5.0 {
+                    let b = self.bruecken.remove(k);
+                    sim.remove(b.koerper);
+                    self.panzer[i].bruecke_weg = false;
+                    self.ansage = Some("Brücke aufgenommen.");
+                } else {
+                    self.ansage = Some("Zum Aufnehmen mit ausgefahrenem Arm an die Brücke fahren.");
+                }
+                return;
+            }
+            // (both ends near the ground)
+            let tief = |z: f64, y: f64| {
+                let q = hier.transform_point(Vec3::new(0.0, y, z));
+                sim.world().ray_cast(q + Vec3::new(0.0, 1.0, 0.0), -Vec3::Y, 12.0, &Filter::mask(EBENE_WELT)).map_or(9.0, |(_, h)| h.t - 1.0)
+            };
+            let (a, b) = (profil[0], profil[profil.len() - 1]);
+            if tief(a[0], a[1]).max(tief(b[0], b[1])) > 1.1 {
+                self.ansage = Some("Erst den Arm ganz ablegen: beide Enden der Brücke müssen aufliegen.");
+                return;
+            }
+            let Some(m) = fahrbahn(*halb, profil) else { return };
+            if let Ok(koerper) = sim.add(RigidBody::fixed(Shape::mesh(m), hier).with_layers(EBENE_WELT, u32::MAX)) {
+                let art = p.bau.art.nr();
+                self.bruecken.push(Bruecke { von: i, art, lage: hier, koerper });
+                self.panzer[i].bruecke_weg = true;
+                self.ansage = Some("Die Brücke liegt.");
+            }
+        } else {
+            self.ansage = None;
+        }
+    }
+
+    /// where a rope holds the one of a number: at its front or its back, whichever is nearer
+    fn haken(&self, sim: &Simulation, k: usize, a: Vec3) -> Vec3 {
+        let b = &self.panzer[k].bau;
+        let l = self.panzer[k].lage(sim);
+        let q = [1.0, -1.0].map(|s| l.transform_point(Vec3::new(0.0, 0.75, b.mitte.z + s * b.halb.z)));
+        if (q[0] - a).length() < (q[1] - a).length() { q[0] } else { q[1] }
+    }
+
+    /// the rope's two ends
+    pub fn seil_enden(&self, sim: &Simulation) -> Option<(Vec3, Vec3)> {
+        let (i, k) = self.seil?;
+        let a = self.panzer[i].lage(sim).transform_point(self.panzer[i].bau.seil?);
+        Some((a, self.haken(sim, k, a)))
+    }
+
+    /// the rope pulls once it is tight
+    fn ziehen(&mut self, sim: &mut Simulation) {
+        for p in self.panzer.iter_mut() {
+            p.geschleppt = false;
+        }
+        let Some((i, k)) = self.seil else { return };
+        let Some((a, b)) = self.seil_enden(sim) else { return };
+        self.panzer[k].geschleppt = true;
+        let w = b - a;
+        let l = w.length();
+        if l > 30.0 {
+            self.seil = None;
+            self.ansage = Some("Das Seil ist gerissen.");
+            return;
+        }
+        const LANG: f64 = 4.5;
+        if l > LANG {
+            let d = w * (1.0 / l);
+            let (ki, kk) = (self.panzer[i].koerper, self.panzer[k].koerper);
+            let v = (sim.velocity_at(kk, b).unwrap_or(Vec3::ZERO) - sim.velocity_at(ki, a).unwrap_or(Vec3::ZERO)).dot(d);
+            let m = self.panzer[k].bau.w.masse;
+            let f = (2.2 * m * (l - LANG) + 1.5 * m * v).clamp(0.0, 4.0e5);
+            sim.apply_impulse(kk, d * (-f * DT), b);
+            sim.apply_impulse(ki, d * (f * DT), a);
         }
     }
 
@@ -798,6 +918,23 @@ impl Gefecht {
             p.nach_schritt(sim, dinge, ich, ich || self.an);
         }
     }
+}
+
+/// a bridge's roadway as a body: the line of its top, a hand's breadth thick, from side to side
+fn fahrbahn(halb: f64, profil: &[[f64; 2]]) -> Option<physics::TriMesh> {
+    let (mut p, mut ix): (Vec<[f32; 3]>, Vec<u32>) = (Vec::new(), Vec::new());
+    for q in profil {
+        for (x, y) in [(halb, 0.0), (-halb, 0.0), (halb, -0.25), (-halb, -0.25)] {
+            p.push([x as f32, (q[1] + y) as f32, q[0] as f32]);
+        }
+    }
+    for i in 0..profil.len() as u32 - 1 {
+        let (a, b) = (4 * i, 4 * i + 4);
+        for [q, r, s, t] in [[a, a + 1, b + 1, b], [a + 2, b + 2, b + 3, a + 3], [a, b, b + 2, a + 2], [a + 1, a + 3, b + 3, b + 1]] {
+            ix.extend([q, r, s, q, s, t]);
+        }
+    }
+    physics::TriMesh::new(&p, &ix).ok()
 }
 
 /// a point of the turret's or the hull's frame in the world

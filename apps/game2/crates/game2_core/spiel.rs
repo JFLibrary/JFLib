@@ -166,6 +166,7 @@ pub struct Eingabe {
     /// smoke; the other way of working (a howitzer's map, a crane, a winch)
     pub nebel: bool,
     pub arbeit: bool,
+    pub kuppeln: bool,
 }
 
 /// on foot or in the car
@@ -519,7 +520,41 @@ impl Spiel {
     /// the map's own tick: trees under the vehicles and near a blast, the targets
     fn karte_tick(&mut self, g: &mut Gefecht, vorher: u32) {
         let Some(k) = self.karte.as_mut() else { return };
-        k.tick(DT);
+        // ---- blades and buckets in the earth
+        for p in g.panzer.iter_mut().filter(|p| !p.bau.werkzeuge.is_empty() && !p.zerstoert() && p.drehzahl > 100.0) {
+            let l = p.lage(&self.sim);
+            let vorn = l.rot.rotate(panzer::VORN);
+            let hin = panzer::einheit(Vec3::new(vorn.x, 0.0, vorn.z), panzer::VORN);
+            let v = self.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
+            for &(gelenk, ort, breite, schild) in &p.bau.clone().werkzeuge {
+                let i = panzer::gelenk_iso(&p.bau, &l, p.turm, p.rohr, &p.gelenke, gelenk);
+                let e = i.transform_point(ort);
+                let q = i.rot.rotate(Vec3::X);
+                let boden = k.hoehe(e.x, e.z);
+                if schild {
+                    // (it works while the vehicle pushes it forwards)
+                    if e.y < boden + 0.05 && v.dot(hin) > 0.15 {
+                        let m = k.graben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], None);
+                        if m > 0.0 {
+                            let b = (1.0 - 900.0 * m / p.bau.w.masse * 60.0).clamp(0.90, 1.0);
+                            if let Some((v, w)) = self.sim.velocity(p.koerper) {
+                                self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
+                            }
+                        }
+                    }
+                } else if e.y < boden - 0.05 && p.erde < 1.2 {
+                    let r = i.rot.rotate(panzer::VORN);
+                    let r = panzer::einheit(Vec3::new(r.x, 0.0, r.z), panzer::VORN);
+                    p.erde += k.graben(e, [q.x, q.z], 0.5 * breite, [r.x, r.z], Some(p.erde));
+                    p.grub = e;
+                } else if p.erde > 0.0 && e.y > boden + 0.7 && (e.x - p.grub.x) * (e.x - p.grub.x) + (e.z - p.grub.z) * (e.z - p.grub.z) > 9.0 {
+                    // (carried away from the hole it falls out)
+                    let m = p.erde.min(0.9 * DT);
+                    p.erde -= m;
+                    k.schuetten(e.x, e.z, m);
+                }
+            }
+        }
         for p in &g.panzer {
             let l = p.lage(&self.sim);
             let Some((v, w)) = self.sim.velocity(p.koerper) else { continue };
@@ -633,6 +668,9 @@ impl Spiel {
     /// (4c) their tick before the physics: what the player does in his seat, the crews, the shells
     fn panzer_tick(&mut self, e: &Eingabe) {
         let auge = (self.modus == Modus::ImPanzer).then(|| self.ansicht_raum());
+        if let Some(k) = self.karte.as_mut() {
+            k.tick(&mut self.sim, DT);
+        }
         let Some(mut g) = self.gefecht.take() else { return };
         if e.zuruecksetzen {
             self.gefecht = Some(g);
@@ -664,6 +702,7 @@ impl Spiel {
             auge,
             nebel: e.nebel,
             arbeit: e.arbeit,
+            kuppeln: e.kuppeln,
         };
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf) {
             p.offen = !p.offen;
@@ -678,7 +717,11 @@ impl Spiel {
         }
         let jetzt = g.mein().map_or(Platz::Kommandant, |p| p.platz);
         let sieger = g.sieger;
+        let ansage = g.ansage.take();
         self.gefecht = Some(g);
+        if let Some(a) = ansage {
+            self.melde(a, Vec::new());
+        }
         // (up into the hatch, or out of a wreck: the camera looks where the seat below did)
         if drin && jetzt == Platz::Kommandant && alt != Platz::Kommandant {
             if let Some(v) = sicht {

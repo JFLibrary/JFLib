@@ -291,6 +291,8 @@ pub struct App2 {
     /// smoke; the howitzer's map, a crane
     nebel: bool,
     arbeit: bool,
+    /// the rope, the bridge
+    kuppeln: bool,
     optik: crate::panzer_hud::Optik,
     antwort: Option<u8>,
     blick: (f64, f64),
@@ -401,6 +403,7 @@ impl App2 {
             waffe: None,
             nebel: false,
             arbeit: false,
+            kuppeln: false,
             optik: crate::panzer_hud::Optik::default(),
             antwort: None,
             blick: (0.0, 0.0),
@@ -725,7 +728,7 @@ impl App2 {
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, gefecht: self.gefecht, zuruecksetzen: self.neu_aufstellen, halten: self.abzug && self.zustand == Zustand::Spielen, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, bank: Bankeingabe::default() };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, gefecht: self.gefecht, zuruecksetzen: self.neu_aufstellen, halten: self.abzug && self.zustand == Zustand::Spielen, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, bank: Bankeingabe::default() };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -735,7 +738,7 @@ impl App2 {
         self.feuer = false;
         self.platz = None;
         (self.gefecht, self.neu_aufstellen, self.auf, self.waffe) = (false, false, false, None);
-        (self.nebel, self.arbeit) = (false, false);
+        (self.nebel, self.arbeit, self.kuppeln) = (false, false, false);
         self.antwort = None;
         e
     }
@@ -1533,6 +1536,7 @@ impl App for App2 {
                             plat::KC_T => self.auf = true,
                             c if c == plat::KC_A + 23 => self.nebel = true,
                             c if c == plat::KC_A + 1 => self.arbeit = true,
+                            c if c == plat::KC_A + 21 => self.kuppeln = true,
                             c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => {
                                 self.antwort = Some((c - plat::KC_1) as u8);
                                 self.waffe = self.antwort;

@@ -132,6 +132,8 @@ pub struct Befehl {
     /// the smoke launchers; the other way of working: the howitzer's map (b)
     pub nebel: bool,
     pub arbeit: bool,
+    /// hook on, let go; lay the bridge, take it up
+    pub kuppeln: bool,
 }
 
 /// who the player is
@@ -376,8 +378,13 @@ pub struct Panzer {
     /// somebody works with its arm (a crane, a blade, a digger): which of those joints the keys move, how fast the two they move go
     pub arbeitet: bool,
     pub griff: usize,
-    /// it is towed: its wheels run free
+    /// it is towed: its wheels run free; the key for the rope or the bridge in this tick; its bridge lies somewhere; earth in its bucket (m³)
     pub geschleppt: bool,
+    pub kuppelt: bool,
+    pub bruecke_weg: bool,
+    pub erde: f64,
+    /// where the bucket dug last
+    pub grub: Vec3,
     /// the turret's turn in the hull (0 ahead, + to the left) and the gun's height, how fast the turret turns
     pub turm: f64,
     turm_tempo: f64,
@@ -469,6 +476,10 @@ impl Panzer {
             arbeitet: false,
             griff: 0,
             geschleppt: false,
+            kuppelt: false,
+            bruecke_weg: false,
+            erde: 0.0,
+            grub: Vec3::ZERO,
             turm: 0.0,
             turm_tempo: 0.0,
             rohr: 0.03,
@@ -738,6 +749,7 @@ impl Panzer {
         self.setzen(b);
         self.leiten(hand, &l);
         self.arbeiten(b);
+        self.kuppelt = b.is_some_and(|b| b.kuppeln);
         // (nobody drives while the player is the gunner: it rolls out)
         let faehrt = match hand {
             Hand::Niemand => None,
@@ -1385,6 +1397,7 @@ impl Panzer {
             ueber: self.flug.as_ref().map_or(0.0, |f| f.ueber),
             raketen: self.bau.w.waffen.iter().zip(&self.waffen).find(|(w, _)| w.flug == Flugart::Lenk).map_or(0, |(_, s)| s.drin),
             reifen: self.schaden.reifen,
+            bruecke_weg: self.bruecke_weg,
         }
     }
 }
@@ -1505,6 +1518,8 @@ pub struct Stand {
     pub ueber: f64,
     pub raketen: u32,
     pub reifen: u16,
+    /// its bridge lies somewhere else
+    pub bruecke_weg: bool,
 }
 
 /// the most joints a vehicle has
