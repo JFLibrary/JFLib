@@ -1,0 +1,225 @@
+// (Experiment) Werkzeug für die Wracks der Hubschrauber (FAHRZEUG.md), neben panzer_wrack.jfs (Ruß, Durchschüsse, Asche): Teile auswählen, umfärben, auf den
+// Boden legen; gebogene und abgebrochene Rotorblätter, Blech in Fetzen über der Form eines Rumpfs, gerissene Bruchkanten, gesprungene Scheiben, Pfützen aus
+// geschmolzenem Aluminium, der nackte Kern eines Triebwerks.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+let um_z = wz.um_z
+
+/// eine Zahl zwischen a und b, aus n gewürfelt (immer dieselbe)
+fn zufall(n, a = 0.0, b = 1.0) {
+  let s = math.sin(n * 12.9898 + 4.1414) * 43758.5453
+  return a + (b - a) * (s - math.floor(s))
+}
+fn beginnt(name, mit) {
+  for n in mit { if name.starts_with(n) { return true } }
+  return false
+}
+/// aus einer Liste die Teile, deren Name nicht mit einem aus weg beginnt; nur die, deren Name mit einem aus her beginnt
+fn ohne(liste, weg) { return [t for t in liste if !beginnt(t.name, weg)] }
+fn nur(liste, her) { return [t for t in liste if beginnt(t.name, her)] }
+fn bewegt(liste, g) { return [teil(g(t.m), t.mat, t.name) for t in liste] }
+fn gefaerbt(liste, mat) { return [teil(t.m, mat, t.name) for t in liste] }
+/// jedes Material durch die Map nach dem Feuer; "" heißt: es ist verbrannt, was nicht darin steht, wird sonst
+fn getauscht(liste, nach, sonst = nil) {
+  let l = []
+  for t in liste { let m = nach.get(t.mat, sonst == nil ? t.mat : sonst); if m != "" { l.push(teil(t.m, m, t.name)) } }
+  return l
+}
+/// der tiefste Punkt einer Liste
+fn unten(liste) { let y = 1000000.0; for t in liste { y = math.min(y, t.m.bounds().min.y) }; return y }
+/// mit dem tiefsten Punkt auf den Boden
+fn auf_boden(liste, hoch = 0.0) { let y = unten(liste); return bewegt(liste, fn(m) { return m.move(0, hoch - y, 0) }) }
+/// nach dem Biegen: die Kanten wieder hart
+fn hart(m, w = 26) { return m.smooth(w) }
+
+// ---- Rotorblätter
+
+/// die Schnitte eines Blatts von r0 bis r1, an Knicken [[r, Grad], ...] nach unten gebogen (jeder über 0,45 m); o wie bei luft_werkzeug.blatt
+fn _bogen(o, r0, r1, n, knicke) {
+  let l = []
+  let y = 0.0
+  let z = r0
+  let winkel = fn(r) { let a = 0.0; for k in knicke { a += k[1] * math.clamp((r - k[0]) / 0.45, 0, 1) }; return a }
+  for i in 0..n + 1 {
+    let r = r0 + (r1 - r0) * 1.0 * i / n
+    if i > 0 {
+      let a = winkel(r - (r1 - r0) / n / 2)
+      z += (r1 - r0) / n * math.cos_deg(a)
+      y -= (r1 - r0) / n * math.sin_deg(a)
+    }
+    let a = winkel(r)
+    let s = lw.blattschnitt(o, r)
+    let hin = fn(p) { return [p[0], y + p[1] * math.cos_deg(a), z + p[1] * math.sin_deg(a)] }
+    l.push([hin(s[0]), hin(s[1]), s[2], [s[3][0], s[3][1] * math.cos_deg(a), s[3][1] * math.sin_deg(a)]])
+  }
+  return l
+}
+/// die Fasern an einem Bruch: lange Splitter in der Ebene des Schnitts s, sie zeigen weg vom Schnitt davor (v)
+fn _splitter(s, v, saat, n = 9, lang = 0.30) {
+  let l = []
+  let d = (vec(s[0]) - vec(v[0])).normalized()
+  for i in 0..n {
+    let f = (i + 0.5) / n + zufall(saat + i, -0.03, 0.03)
+    let p = vec(s[0]).lerp(s[1], math.clamp(f, 0.02, 0.97))
+    let w = (vec(s[1]) - vec(s[0])).normalized()
+    let b = zufall(saat + i + 20, 0.010, 0.030)
+    let e = p + d * zufall(saat + i + 40, 0.25, 1.0) * lang + vec(s[3]) * zufall(saat + i + 60, -0.06, 0.06) + w * zufall(saat + i + 80, -0.05, 0.05)
+    let a = p - d * 0.05
+    let h = vec(s[3]) * 0.004
+    let m = cage.loft([[a - w * b - h, a + w * b - h, a + w * b + h, a - w * b + h], [e - w * 0.003 - h * 0.4, e + w * 0.003 - h * 0.4, e + w * 0.003 + h * 0.4, e - w * 0.003 + h * 0.4]], true, "ngon", "ngon").mesh(0)
+    l.push((m.check().outward ? m : m.flip()).flat())
+  }
+  return geom.merge(l)
+}
+/// ein Blatt, das bei r1 abgebrochen ist (r1 = o.R: es ist noch ganz), mit seinem Beschlag ab griff; m: {blatt, nase, band, faser} -> Teile
+fn blatt_kaputt(o, griff, r1, knicke, saat, m) {
+  let s = _bogen(o, o.wurzel, r1, math.max(4, int((r1 - o.wurzel) / 0.28)), knicke)
+  let t = [teil(lw.fluegel(s, 6), m.blatt, "blatt")]
+  if r1 > 4.2 && m.nase != "" {
+    let k = int(len(s) * 0.4)
+    t.push(teil(lw.nasenleiste([s[i] for i in k..len(s)], 0.09, 0.0025, 4), m.nase, "blattnase"))
+  }
+  if r1 < o.R - 0.1 { t.push(teil(_splitter(s[len(s) - 1], s[len(s) - 2], saat), m.faser, "blatt fasern")) }
+  t.push(lw.blattwurzel(o, griff + 0.075, 0.088, 0.048, m.blatt))
+  return t
+}
+/// ein abgebrochenes Stück von r0 bis r1, sein Anfang bei z = 0
+fn blattstueck(o, r0, r1, knicke, saat, m) {
+  let s = _bogen(o, r0, r1, math.max(4, int((r1 - r0) / 0.28)), knicke)
+  let hin = fn(q) { return q.move(0, 0, -r0) }
+  let t = [teil(hin(lw.fluegel(s, 6)), m.blatt, "blatt")]
+  if m.nase != "" { t.push(teil(hin(lw.nasenleiste(s, 0.09, 0.0025, 4)), m.nase, "blattnase")) }
+  t.push(teil(hin(_splitter(s[0], s[1], saat)), m.faser, "blatt fasern"))
+  if r1 < o.R - 0.1 { t.push(teil(hin(_splitter(s[len(s) - 1], s[len(s) - 2], saat + 7)), m.faser, "blatt fasern aussen")) }
+  return t
+}
+
+// ---- Blech über einer Form (luft_werkzeug.jfs)
+
+fn _aussen(c, d, glatt) { let m = c.solidify(d).mesh(0); return (m.check().outward ? m : m.flip()).smooth(glatt) }
+/// ein Stück Haut von z0 bis z1 mit ausgerissenen Rändern: an(z) und ab(z) geben das t unten und oben; nz, nt die Teilung, beul: so weit ist es verzogen
+fn fetzen(F, z0, z1, an, ab, nz, nt, saat, beul = 0.03, d = 0.006, tief = 0.0) {
+  let reihen = []
+  for i in 0..nz + 1 {
+    let z = z1 + (z0 - z1) * 1.0 * i / nz
+    let a = an(z)
+    let b = ab(z)
+    let r = []
+    for j in 0..nt + 1 {
+      let g = 1.0 * j / nt
+      // (unten sitzt es noch an seinem Spant, nach oben verzieht es sich)
+      r.push(lw.unter(F, z, a + (b - a) * g, tief + beul * g * zufall(saat + i * 17 + j * 5, -0.7, 1.0)))
+    }
+    reihen.push(r)
+  }
+  return _aussen(cage.loft(reihen, false), d, 30)
+}
+/// Zungen aus Blech entlang einer Bruchkante bei z, von t0 bis t1, n Stück; weit: ihre Länge (positiv nach vorn), auf: so weit biegen sie sich nach außen
+fn zacken(F, z, t0, t1, n, weit, auf, saat, d = 0.006) {
+  let l = []
+  for i in 0..n {
+    let a = t0 + (t1 - t0) * (i + zufall(saat + i, 0.0, 0.16)) / n
+    let b = t0 + (t1 - t0) * (i + zufall(saat + i + 9, 0.80, 1.0)) / n
+    let m = (a + b) / 2 + zufall(saat + i + 30, -0.18, 0.18)
+    let w = weit * zufall(saat + i + 50, 0.45, 1.15)
+    let h = auf * zufall(saat + i + 70, -0.8, 1.0)
+    let s = weit < 0 ? 0.012 : -0.012
+    let r0 = [lw.unter(F, z + s, a, 0.001), lw.unter(F, z + s, b, 0.001)]
+    let r1 = [lw.unter(F, z + w * 0.55, a + (m - a) * 0.45, -h * 0.35), lw.unter(F, z + w * 0.55, b + (m - b) * 0.45, -h * 0.35)]
+    let r2 = [lw.unter(F, z + w, m - 0.03, -h), lw.unter(F, z + w, m + 0.03, -h)]
+    l.push(_aussen(cage.loft([r0, r1, r2], false), d, 40))
+  }
+  return geom.merge(l)
+}
+
+/// ein Sprung in einer Scheibe: Strahlen und zwei Ringe um einen Einschlag, flach in der xy-Ebene, nach +z -> Mesh
+fn sprung(r, saat, n = 11) {
+  let l = []
+  let w = [360.0 * i / n + zufall(saat + i, -11, 11) for i in 0..n]
+  let weit = [r * zufall(saat + i + 20, 0.45, 1.0) for i in 0..n]
+  let p = fn(i, q) { let k = i % n; return [q * math.cos_deg(w[k]), q * math.sin_deg(w[k])] }
+  for i in 0..n { l.push(geom.region([[p(i, 0.0), [p(i, weit[i])[0], p(i, weit[i])[1]], [0.006 * math.cos_deg(w[i] + 90), 0.006 * math.sin_deg(w[i] + 90)]]], 0.0022, {})) }
+  for q in [0.16, 0.36] { for i in 0..n {
+    let a = p(i, r * q * zufall(saat + i + 40, 0.8, 1.1))
+    let b = p(i + 1, r * q * zufall(saat + (i + 1) % n + 40, 0.8, 1.1))
+    let v = vec.norm(vec.sub(b, a))
+    l.push(geom.region([[a, b, [b[0] - v[1] * 0.0035, b[1] + v[0] * 0.0035], [a[0] - v[1] * 0.0035, a[1] + v[0] * 0.0035]]], 0.0022, {}))
+  } }
+  return geom.merge(l)
+}
+/// die Scherben, die im Rahmen eines Fensters a, i (luft_werkzeug.rahmen) stecken geblieben sind
+fn scherben(F, a, i, rz, rt, saat, tief = 0.008, lang = 0.42) {
+  let u = lw.umriss_fenster(F, a, i, rz, rt)
+  let n = len(u)
+  let mz = (i[0] + i[1]) / 2
+  let mt = (i[2] + i[3]) / 2
+  let l = []
+  for k in 0..n {
+    if zufall(saat + k) < 0.28 { continue }
+    let p = u[k]
+    let q = u[(k + 1) % n]
+    let teile = math.max(1, int(lw.punkt(F, p[0], p[1]).distance(lw.punkt(F, q[0], q[1])) / 0.16))
+    for j in 0..teile {
+      let s = saat + k * 31 + j * 7
+      if zufall(s + 3) < 0.25 { continue }
+      let e = fn(f) { let z = p[0] + (q[0] - p[0]) * f; let t = p[1] + (q[1] - p[1]) * f; return [z + (z - mz) * 0.03, t + (t - mt) * 0.03] }
+      let a0 = e(1.0 * j / teile)
+      let a1 = e((j + 1.0) / teile)
+      let g = zufall(s, 0.10, lang)
+      let f = zufall(s + 5, 0.2, 0.8)
+      let c = e((j + f) / teile)
+      let z = c[0] + (mz - c[0]) * g
+      let t = c[1] + (mt - c[1]) * g
+      let m = cage.loft([[lw.unter(F, a0[0], a0[1], tief), lw.unter(F, a1[0], a1[1], tief)], [lw.unter(F, z + (a0[0] - z) * 0.06, t + (a0[1] - t) * 0.06, tief), lw.unter(F, z + (a1[0] - z) * 0.06, t + (a1[1] - t) * 0.06, tief)]], false)
+      l.push(_aussen(m, 0.006, 20))
+    }
+  }
+  return geom.merge(l)
+}
+
+// ---- nach dem Feuer
+
+/// ein unregelmäßiger, weicher Umriss um den Ursprung (x, y)
+fn umriss(rx, ry, n, saat, wild = 0.4) {
+  let l = []
+  let w = [zufall(saat, 0, 360), zufall(saat + 1, 0, 360), zufall(saat + 2, 0, 360), zufall(saat + 3, 0, 360)]
+  for i in 0..n {
+    let a = 360.0 * i / n
+    let r = 1.0 - wild * (0.5 + 0.26 * math.cos_deg(2 * a + w[0]) + 0.14 * math.cos_deg(3 * a + w[1]) + 0.07 * math.cos_deg(5 * a + w[2]) + 0.05 * math.cos_deg(8 * a + w[3]))
+    l.push([rx * r * math.cos_deg(a), ry * r * math.sin_deg(a)])
+  }
+  return l
+}
+/// eine erstarrte Pfütze aus Aluminium auf y = 0: flach, der Rand rund, mit Buckeln
+fn pfuetze(rx, rz, saat, h = 0.016) {
+  let ring = fn(f, y, n) { return [[p[0] * f, y, -p[1] * f] for p in umriss(rx, rz, 30, saat + n, 0.5)] }
+  let m = cage.loft([ring(0.985, 0.0, 0), ring(1.0, h * 0.35, 0), ring(0.97, h * 0.75, 0), ring(0.90, h, 0), ring(0.60, h * 1.02, 0), ring(0.25, h * 1.04, 0)], true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(60)
+}
+/// ein flacher Haufen Asche auf y = 0, jede Höhe mit eigenem Umriss
+fn asche(r, h, saat) {
+  let ring = fn(f, y, n) { return [[p[0] * f, y, -p[1] * f] for p in umriss(r, r * 0.8, 24, saat + n, 0.6)] }
+  let m = cage.loft([ring(1.0, 0.0, 0), ring(0.97, h * 0.20, 0), ring(0.78, h * 0.48, 4), ring(0.55, h * 0.75, 8), ring(0.28, h * 0.95, 12), ring(0.10, h, 16)], true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(60)
+}
+/// der Kern eines Triebwerks (Wellenturbine) entlang z, die Mitte im Ursprung, l lang, r der größte Halbmesser: Verdichter, Brennkammer, Turbine, Leitungen
+fn triebwerkskern(l, r, mat, mat_rohr) {
+  let h = l / 2
+  let t = [teil(um_z([[0, -h], [r * 0.80, -h], [r * 0.92, -h + 0.04], [r * 0.92, -h + 0.10], [r * 0.78, -h + 0.11], [r * 0.82, -h * 0.45], [r * 0.98, -h * 0.44], [r * 0.98, -h * 0.38], [r * 0.86, -h * 0.37], [r * 0.96, -h * 0.10], [r * 0.96, h * 0.14], [r * 1.06, h * 0.15], [r * 1.06, h * 0.20], [r * 0.70, h * 0.24],
+    [r * 0.62, h * 0.40], [r * 0.70, h * 0.41], [r * 0.70, h * 0.45], [r * 0.60, h * 0.46], [r * 0.56, h * 0.68], [r * 0.66, h * 0.69], [r * 0.66, h * 0.74], [r * 0.54, h * 0.75], [r * 0.60, h * 0.96], [r * 0.46, h], [0, h]], 26, 30), mat, "triebwerk kern")]
+  let p = []
+  for i in 0..6 {
+    let a = 60.0 * i + 14
+    let c = math.cos_deg(a)
+    let s = math.sin_deg(a)
+    p.push(wz.rohr_durch(0.016, [[r * 0.60 * c, r * 0.60 * s, h * 0.58], [r * 0.92 * c, r * 0.92 * s, h * 0.50], [r * 1.10 * c, r * 1.10 * s, h * 0.05], [r * 1.04 * math.cos_deg(a + 12), r * 1.04 * math.sin_deg(a + 12), -h * 0.30], [r * 0.80 * math.cos_deg(a + 12), r * 0.80 * math.sin_deg(a + 12), -h * 0.60]], 6))
+  }
+  p.push(kiste(-r * 0.45, -r * 1.25, h * 0.26, r * 0.45, -r * 0.45, h * 0.62).bevel(0.02, 1))
+  p.push(kiste(r * 0.40, r * 0.25, h * 0.30, r * 1.0, r * 0.80, h * 0.56).bevel(0.02, 1))
+  t.push(teil(geom.merge(p), mat_rohr, "triebwerk leitungen"))
+  return t
+}

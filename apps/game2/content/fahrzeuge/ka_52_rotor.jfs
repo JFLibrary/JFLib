@@ -1,0 +1,53 @@
+// (Experiment) Die zwei gegenläufigen Rotoren der Ka-52 (rotor 1 oben, rotor 2 unten), je drei Blätter mit gepfeilten Spitzen; die Blätter und Köpfe aus
+// luft_werkzeug.jfs.  Der Bezug: die Mitte des Rotorkopfs, die Drehachse y, ein Blatt nach +z.
+
+let M = import("ka_52_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let teil = lw.teil
+let KOPF = "ka_52_kopf"
+let BLANK = "ka_52_blank"
+let GUMMI = "ka_52_gummi"
+
+let ABSTAND = M.ROTOR[0] - M.ROTOR_2[0]
+/// die Werte eines Blatts; sinn 1: von oben gegen den Uhrzeiger
+fn werte(sinn) { return {R: M.ROTOR_R, wurzel: 1.90, tiefe: 0.530, dicke: 0.115, sinn: sinn, anstell: 9, schraenkung: 6, durchhang: 0.150, pfeil_ab: 6.60, pfeil: 0.300} }
+let KOPFMASS = {n: 3, r: 0.235, h: 0.120, griff: 0.960, sinn: 1, horn: -0.235, taumel: 0.285}
+
+/// ein Blatt mit seinem Beschlag (nach +z) -> Teile
+fn blatt(sinn) {
+  let o = werte(sinn)
+  let g = KOPFMASS.griff
+  let t = lw.blatt(o, "ka_52_blatt", "ka_52_nase", "ka_52_gelb")
+  t.push(lw.blattwurzel(o, g + 0.075, 0.088, 0.048, "ka_52_blatt"))
+  // der Beschlag zwischen den Platten der Gabel
+  t.push(teil(geom.merge(wz.kiste(-0.078, -0.050, g - 0.055, 0.078, 0.050, g + 0.150).bevel(0.012, 1)), KOPF, "blattfuss"))
+  return t
+}
+fn _blaetter(sinn) { return [teil(t.m.radial(3), t.mat, t.name) for t in blatt(sinn)] }
+
+/// die Enden der Steuerstangen an der Taumelscheibe, gegen den Kopf um dieselben 120 Grad versetzt
+fn _kopf(sinn, oben) {
+  let o = {n: 3, r: KOPFMASS.r, h: KOPFMASS.h, griff: KOPFMASS.griff, sinn: sinn, horn: oben ? -0.800 : KOPFMASS.horn, taumel: KOPFMASS.taumel}
+  return lw.rotorkopf(o, KOPF, BLANK)
+}
+
+/// der obere Kopf mit dem Mast zwischen den Rotoren, ohne Blätter und ohne "rotor 1"
+fn kopf1() {
+  let t = _kopf(M.ROTOR_SINN, true)
+  // die Kappe, der Mast hinab zum unteren Kopf, seine Taumelscheibe dicht über diesem, der Mitnehmer
+  t.push(teil(geom.lathe([[0, 0.118], [0.150, 0.118], [0.150, 0.128], [0.132, 0.142], [0.085, 0.148], [0.030, 0.150], [0, 0.150]], 28, 40), KOPF, "kappe"))
+  t.push(teil(geom.lathe([[0, -ABSTAND + 0.110], [0.118, -ABSTAND + 0.110], [0.118, -0.560], [0.126, -0.545], [0.126, -0.500], [0.112, -0.480], [0.112, -0.260], [0.150, -0.200], [0.160, -0.130], [0, -0.130]], 28, 35), "ka_52_waffe_lack", "mast"))
+  t += lw.taumelscheibe(-0.850, 0.125, 0.335, 3, KOPF, BLANK)
+  t.push(teil(geom.merge(wz.rohr_durch(0.014, [[0.112, -0.520, 0.05], [0.215, -0.640, 0.10], [0.250, -0.815, 0.11]], 8), wz.kiste(0.095, -0.555, 0.025, 0.150, -0.485, 0.075).bevel(0.008, 1), geom.sphere(0.028, 10, 6).move(0.215, -0.668, 0.10)), KOPF, "mitnehmer"))
+  return t
+}
+fn kopf2() {
+  let t = _kopf(-M.ROTOR_SINN, false)
+  t.push(teil(geom.lathe([[0.130, 0.118], [0.185, 0.118], [0.185, 0.150], [0.165, 0.175], [0.130, 0.180]], 28, 35), KOPF, "kragen"))
+  t.push(teil(geom.lathe([[0.130, -0.365], [0.148, -0.365], [0.148, -0.130], [0.130, -0.130]], 28, 35), BLANK, "mast"))
+  t += lw.taumelscheibe(-0.275, 0.152, 0.335, 3, KOPF, BLANK)
+  return t
+}
+fn rotor1() { return lw.teile(_blaetter(M.ROTOR_SINN) + kopf1(), "rotor 1") }
+fn rotor2() { return lw.teile(_blaetter(-M.ROTOR_SINN) + kopf2(), "rotor 2") }
