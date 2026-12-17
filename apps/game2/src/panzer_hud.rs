@@ -513,6 +513,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         _ if fliegt => "W S: vor, zurück  ·  A D: drehen  ·  Leertaste: steigen  ·  Umschalt: sinken  ·  Maus: zielen  ·  linke Maustaste: Feuer  ·  E: aussteigen",
         Platz::Fahrer if p.bau.bug_mg.is_none() => "W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen",
         Platz::Fahrer => "Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  Mausrad: durch das Zielfernrohr des MGs  ·  E: aussteigen",
+        Platz::Richtschuetze if p.feuerleit.is_some() => "W A S D: Ziel verschieben  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  B: Karte schließen",
         Platz::Richtschuetze => "W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom",
         Platz::Kommandant => "Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen",
     };
@@ -533,7 +534,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if !p.bau.nebel.is_empty() && p.nebel > 0 {
         hilfe = format!("{hilfe}  ·  {}", fuell(&t("X: Nebel ({})"), &[format!("{}", p.nebel)]));
     }
-    if p.bau.w.haubitze {
+    if p.bau.w.haubitze && p.feuerleit.is_none() {
         hilfe = format!("{hilfe}  ·  {}", t("B: Feuerleitkarte"));
     }
     if auf && platz != Platz::Richtschuetze {
