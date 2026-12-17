@@ -191,6 +191,9 @@ pub struct Gelenk {
     pub ruhe: f64,
     pub tempo: f64,
     pub nutzen: Nutzen,
+    /// a crane's hook: it hangs plumb from where it begins, on ropes at these places [x, z]
+    pub lot: bool,
+    pub hubseil: Vec<[f64; 2]>,
 }
 
 /// what only a helicopter has
@@ -569,7 +572,7 @@ impl Bauart {
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
-            gelenke.push(Gelenk { name: String::from(t("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen });
+            gelenke.push(Gelenk { name: String::from(t("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen, lot: matches!(g.get("lot"), Some(Wert::Bool(true))), hubseil: g.get("hubseil").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<2>()).collect() });
         }
         let mut werkzeuge = Vec::new();
         for w in d.get("WERKZEUGE").and_then(|v| v.liste()).unwrap_or(&[]) {
@@ -636,7 +639,7 @@ impl Bauart {
         let feder = w.masse * 9.81 / (2.0 * n * ruhe);
         let daempfer = 0.758 * sqrt(feder * w.masse / (2.0 * n));
         let mut feder_je = [1.0; ACHSEN];
-        if antrieb == Antrieb::Rad {
+        if antrieb != Antrieb::Luft {
             let z = &achsen[..n as usize];
             let m = z.iter().sum::<f64>() / n;
             let k = n * (z3("WANNE_MITTE")?.z - m) / z.iter().map(|z| (z - m) * (z - m)).sum::<f64>();

@@ -269,7 +269,7 @@ pub struct Teile {
     /// the bridges that lie, the rope and its mesh (one metre along z)
     tau: Netz,
     bruecken: Vec<(usize, usize, Stueck)>,
-    seil: Stueck,
+    seile: Vec<Stueck>,
 }
 
 const UNTEN: Transform = Transform { pos: [0.0, -60.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
@@ -669,7 +669,7 @@ impl Teile {
             nebelrest: 0.0,
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
-            seil: Vec::new(),
+            seile: Vec::new(),
             marken: Vec::new(),
             naechste: 0,
             lampen: s.lights().to_vec(),
@@ -844,18 +844,34 @@ impl Teile {
             }
             leg(s, &self.bruecken[k].2, i)?;
         }
-        // ---- the rope: a thin black bar from hook to hook
-        if g.seil.is_some() && self.seil.is_empty() {
-            for &(mesh, material) in &self.tau {
-                self.seil.push(s.add(Instance { mesh, material, transform: UNTEN })?);
+        // ---- the ropes: thin black bars from hook to hook, from a crane's head down to its block
+        let mut taue: Vec<(Vec3, Vec3)> = g.seil.into_iter().collect();
+        for st in g.panzer.iter().filter(|p| !p.ende.is_some_and(|e| e.wrack)) {
+            let b = &self.bau[st.art];
+            for (k, x) in b.gelenke.iter().enumerate().filter(|(_, x)| !x.hubseil.is_empty()) {
+                let i = gelenk_iso(b, &st.lage, st.turm, st.rohr, &st.gelenke, k);
+                let w = st.gelenke[k];
+                taue.extend(x.hubseil.iter().filter(|_| w > 0.05).map(|q| {
+                    let unten = Vec3::new(q[0], 0.0, q[1]);
+                    (i.transform_point(unten - x.achse * w), i.transform_point(unten))
+                }));
             }
         }
-        for &id in &self.seil {
-            let t = g.seil.map_or(UNTEN, |(a, b)| {
+        while self.seile.len() < taue.len() {
+            let mut neu = Vec::new();
+            for &(mesh, material) in &self.tau {
+                neu.push(s.add(Instance { mesh, material, transform: UNTEN })?);
+            }
+            self.seile.push(neu);
+        }
+        for (n, stueck) in self.seile.iter().enumerate() {
+            let t = taue.get(n).map_or(UNTEN, |&(a, b)| {
                 let w = b - a;
                 transform(&Iso::new((a + b) * 0.5, Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), w.normalize_or_zero())), [1.0, 1.0, w.length() as f32])
             });
-            s.set_transform(id, &t)?;
+            for &id in stueck {
+                s.set_transform(id, &t)?;
+            }
         }
         self.marken_setzen(s, g)?;
         self.wolken_setzen(s, g, takt, innen)

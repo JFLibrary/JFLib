@@ -1873,6 +1873,12 @@ impl Weg {
 pub fn gelenk_iso(b: &Bauart, lage: &Iso, turm: f64, rohr: f64, werte: &[f64], k: usize) -> Iso {
     let g = &b.gelenke[k];
     let w = werte.get(k).copied().unwrap_or(g.ruhe);
+    if g.lot {
+        // (turned about its beginning until it hangs straight down)
+        let an = an_iso(b, lage, turm, rohr, werte, g.an);
+        let rot = Quat::from_rotation_arc(an.rot.rotate(-g.achse), Vec3::Y).mul(an.rot);
+        return Iso::new(an.transform_point(g.ort) + rot.rotate(g.achse * w), rot);
+    }
     let eigen = match g.art {
         Bewegung::Schub => Iso::at(g.ort + g.achse * w),
         _ => Iso::new(g.ort, Quat::from_axis_angle(g.achse, w)),

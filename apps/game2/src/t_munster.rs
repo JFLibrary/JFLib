@@ -39,6 +39,7 @@ pub fn run(c: &mut Ctx) {
         baum(c, &g)?;
         bahn(c, &g)?;
         erde(c, &g)?;
+        dachs(c, &g)?;
         seil(c, &g)?;
         bruecke(c, &g)?;
         bruecke_zwei(c, &g)?;
@@ -219,7 +220,7 @@ fn erde(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let y = k.hoehe(470.0, 330.0) - 0.4;
         voll += k.graben(Vec3::new(470.0, y, 330.0), [1.0, 0.0], 0.6, [0.0, 1.0], Some(voll));
     }
-    c.check(voll > 1.0 && voll < 1.5, || format!("der Löffel fasst {voll:.2} m³"));
+    c.check(voll > 2.0 && voll < 2.8, || format!("der Löffel fasst {voll:.2} m³"));
     let vorher = k.hoehe(480.0, 330.0);
     k.schuetten(480.0, 330.0, voll);
     c.check(k.hoehe(480.0, 330.0) > vorher + 0.2, || String::from("der Aushub liegt nicht da"));
@@ -326,7 +327,7 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     // with one of 14 m in front of it
     let mut s = zwei(g, (x, gz + 13.0, 0.0), (x + 40.0, gz + 22.0, 0.0))?;
     umbauen(&mut s, 0, |b| {
-        b.gelenke.push(Gelenk { name: String::from("bruecke"), an: An::Wanne, ort: Vec3::new(0.0, 0.0, 12.6), achse: Vec3::X, art: Bewegung::Dreh, von: 0.0, bis: 0.0, ruhe: 0.0, tempo: 0.1, nutzen: Nutzen::Arm });
+        b.gelenke.push(Gelenk { name: String::from("bruecke"), an: An::Wanne, ort: Vec3::new(0.0, 0.0, 12.6), achse: Vec3::X, art: Bewegung::Dreh, von: 0.0, bis: 0.0, ruhe: 0.0, tempo: 0.1, nutzen: Nutzen::Arm, lot: false, hubseil: Vec::new() });
         b.bruecke = Some((2.0, alloc::vec![[7.0, 0.05], [5.0, 0.55], [-5.0, 0.55], [-7.0, 0.05]], b.gelenke.len() - 1));
     });
     s.benutzen("panzer:0");
@@ -342,6 +343,54 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     Ok(())
 }
 
+/// the real digger with the player's keys: the arm ahead over the lowered blade, down into the earth, up, aside, out
+fn dachs(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let Some(art) = Art::ALLE.into_iter().find(|a| a.datei() == "pionierpanzer_dachs") else { return Ok(()) };
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+    let (x, z) = (430.0, 180.0);
+    let o = (g.ort(x, z) + Vec3::new(0.0, 0.05, 0.0), 0.0);
+    s.panzer_dazu(art, o, o);
+    lauf(&mut s, 60, &Eingabe::default());
+    s.benutzen("panzer:0");
+    lauf(&mut s, 20, &Eingabe::default());
+    s.tick(&Eingabe { arbeit: true, ..Eingabe::default() });
+    let wert = |s: &Spiel, n: &str| s.gefecht.as_ref().and_then(|g| g.panzer[0].bau.gelenke.iter().position(|x| x.name == n).map(|k| g.panzer[0].gelenke[k])).unwrap_or(f64::NAN);
+    // (a joint with its number and W or S until it stands there: degrees, or metres)
+    let mut hin = |s: &mut Spiel, nr: u8, n: &str, soll: f64| {
+        s.tick(&Eingabe { waffe: Some(nr), ..Eingabe::default() });
+        let soll = if n == "teleskop" { soll } else { soll * GRAD };
+        for _ in 0..60 * 20 {
+            let d = soll - wert(s, n);
+            if d.abs() < 0.012 {
+                return;
+            }
+            s.tick(&Eingabe { vor: d.signum(), ..Eingabe::default() });
+        }
+        c.check(false, || format!("Dachs: {n} kommt nicht nach {soll:.2}: {:.2}", wert(s, n)));
+    };
+    // out of its rest over the right side to the front
+    hin(&mut s, 2, "ausleger", 30.0);
+    hin(&mut s, 1, "drehkranz", 0.0);
+    hin(&mut s, 3, "teleskop", 1.8);
+    hin(&mut s, 4, "loeffel", -30.0);
+    hin(&mut s, 2, "ausleger", -24.0);
+    hin(&mut s, 4, "loeffel", 0.0);
+    lauf(&mut s, 40, &Eingabe::default());
+    let erde = |s: &Spiel| s.gefecht.as_ref().map_or(0.0, |g| g.panzer[0].erde);
+    let tief = |s: &Spiel| s.karte.as_ref().map_or(0.0, |k| (0..24).flat_map(|i| (0..24).map(move |j| (i, j))).map(|(i, j)| (x - 12.0 + i as f64, z - 24.0 + j as f64)).map(|(x, z)| k.hoehe(x, z) - g.hoehe(x, z)).fold(0.0, f64::min));
+    let (voll, loch) = (erde(&s), tief(&s));
+    hin(&mut s, 4, "loeffel", -90.0);
+    hin(&mut s, 2, "ausleger", 20.0);
+    hin(&mut s, 1, "drehkranz", -85.0);
+    hin(&mut s, 4, "loeffel", 40.0);
+    lauf(&mut s, 120, &Eingabe::default());
+    let hoch = s.karte.as_ref().map_or(0.0, |k| (0..24).flat_map(|i| (0..24).map(move |j| (i, j))).map(|(i, j)| (x - 12.0 + i as f64, z - 12.0 + j as f64)).map(|(x, z)| k.hoehe(x, z) - g.hoehe(x, z)).fold(0.0, f64::max));
+    c.check(voll > 0.4 && loch < -0.05 && erde(&s) < 0.05 && hoch > 0.05, || format!("Dachs: {voll:.2} m³ im Löffel, das Loch {loch:.2} m tief, danach {:.2} m³, der Haufen {hoch:.2} m hoch", erde(&s)));
+    c.note(&format!("Dachs: {voll:.2} m³ im Löffel, das Loch {loch:.2} m tief, der Haufen {hoch:.2} m hoch"));
+    Ok(())
+}
+
 /// the same in two halves: the front one slides ahead, the back one drops into line, both go out and down; over it and up again from there
 fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     use game2_core::bauart::{An, Bewegung, Gelenk, Nutzen};
@@ -351,7 +400,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = zwei(g, (x, gz + 13.0, 0.0), (x + 40.0, gz + 22.0, 0.0))?;
     umbauen(&mut s, 0, |b| {
         let mut dazu = |name: &str, an: An, ort: [f64; 3], achse: Vec3, bis: f64, tempo: f64| {
-            b.gelenke.push(Gelenk { name: String::from(name), an, ort: Vec3::new(ort[0], ort[1], ort[2]), achse, art: Bewegung::Schub, von: 0.0, bis, ruhe: 0.0, tempo, nutzen: Nutzen::Legen });
+            b.gelenke.push(Gelenk { name: String::from(name), an, ort: Vec3::new(ort[0], ort[1], ort[2]), achse, art: Bewegung::Schub, von: 0.0, bis, ruhe: 0.0, tempo, nutzen: Nutzen::Legen, lot: false, hubseil: Vec::new() });
             b.gelenke.len() - 1
         };
         let z = Vec3::new(0.0, 0.0, 1.0);

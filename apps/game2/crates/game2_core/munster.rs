@@ -1007,13 +1007,13 @@ impl Karte {
             for i in mi.saturating_sub(2)..=mi + 2 {
                 let (x, z) = (stelle(i) - kante.x, stelle(k) - kante.z);
                 let (a, b) = (x * quer[0] + z * quer[1], x * hin[0] + z * hin[1]);
-                if a.abs() > halb + 0.5 || b.abs() > 1.05 || voll.is_some_and(|v| v + weg > 1.3) {
+                if a.abs() > halb + 0.5 || b.abs() > 1.05 || voll.is_some_and(|v| v + weg > LOEFFEL + 0.1) {
                     continue;
                 }
                 let h = self.hoehe(stelle(i), stelle(k)) - kante.y;
                 if h > 0.02 {
                     // (a little of it at a time)
-                    let ab = h.min(if voll.is_some() { 0.02 } else { 0.06 });
+                    let ab = h.min(if voll.is_some() { 0.04 } else { 0.06 });
                     if self.heben(i, k, -ab) {
                         weg += ab * zelle;
                     }
@@ -1042,6 +1042,9 @@ impl Karte {
         if furt_d(x, z) > 1.3 { 0.0 } else { (wasserspiegel() - self.hoehe(x, z)).max(0.0) }
     }
 }
+
+/// what a bucket takes (m³): more than a real one, so that one sees what it does
+pub const LOEFFEL: f64 = 2.4;
 
 /// the height of the pool's water
 pub fn wasserspiegel() -> f64 {

@@ -124,6 +124,12 @@ flakpanzer_gepard_wrack2 fahrzeuge/flakpanzer_gepard.jfs teile=1 zustand=ausgebr
 pzh_2000 fahrzeuge/pzh_2000.jfs teile=1
 pzh_2000_wrack1 fahrzeuge/pzh_2000.jfs teile=1 zustand=beschaedigt
 pzh_2000_wrack2 fahrzeuge/pzh_2000.jfs teile=1 zustand=ausgebrannt
+pionierpanzer_dachs fahrzeuge/pionierpanzer_dachs.jfs teile=1
+pionierpanzer_dachs_wrack1 fahrzeuge/pionierpanzer_dachs.jfs teile=1 zustand=beschaedigt
+pionierpanzer_dachs_wrack2 fahrzeuge/pionierpanzer_dachs.jfs teile=1 zustand=ausgebrannt
+bergepanzer_bueffel fahrzeuge/bergepanzer_bueffel.jfs teile=1
+bergepanzer_bueffel_wrack1 fahrzeuge/bergepanzer_bueffel.jfs teile=1 zustand=beschaedigt
+bergepanzer_bueffel_wrack2 fahrzeuge/bergepanzer_bueffel.jfs teile=1 zustand=ausgebrannt
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger

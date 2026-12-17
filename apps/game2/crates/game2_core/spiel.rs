@@ -542,7 +542,7 @@ impl Spiel {
                             }
                         }
                     }
-                } else if e.y < boden - 0.05 && p.erde < 1.2 {
+                } else if e.y < boden - 0.05 && p.erde < crate::munster::LOEFFEL {
                     let r = i.rot.rotate(panzer::VORN);
                     let r = panzer::einheit(Vec3::new(r.x, 0.0, r.z), panzer::VORN);
                     p.erde += k.graben(e, [q.x, q.z], 0.5 * breite, [r.x, r.z], Some(p.erde));

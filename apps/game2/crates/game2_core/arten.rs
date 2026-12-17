@@ -266,6 +266,46 @@ const PZH_2000: Werte = Werte {
     ..LEOPARD
 };
 
+/// what the engineers' vehicles have in common: a machine gun on a ring, turned by hand, no sight worth the name
+const DIENST: Werte = Werte {
+    turm_tempo: 120.0 * GRAD,
+    turm_auf: 9.0,
+    rohr_tempo: 80.0 * GRAD,
+    rohr_auf: 8.0,
+    rohr: [-10.0 * GRAD, 45.0 * GRAD],
+    stabil: Stabil::Nichts,
+    zoom: [1.0, 2.0, 4.0],
+    zoom_tempo: [0.8, 0.45, 0.22],
+    rechner: false,
+    gurt: 0,
+    mg_vorrat: 0,
+    ..LEOPARD
+};
+
+/// a shovel in front, an arm that digs: no gun but the one at the hatch
+const DACHS: Werte = Werte {
+    masse: 43_000.0,
+    vor: 17.2,
+    zurueck: 6.9,
+    anzug: 2.3,
+    kraft: 14.0,
+    wenden: 0.72,
+    waffen: &[MG5],
+    ..DIENST
+};
+
+/// the Leopard 2's hull with a crane, a winch and a shovel: whoever stops beside it is mended
+const BUEFFEL: Werte = Werte {
+    masse: 54_300.0,
+    vor: 18.9,
+    zurueck: 8.3,
+    anzug: 2.6,
+    kraft: 20.0,
+    wenden: 0.85,
+    waffen: &[MG5],
+    ..DIENST
+};
+
 // ---- on wheels (wenden has no meaning: they steer)
 
 const BOXER: Werte = Werte {
@@ -531,6 +571,8 @@ arten! {
     Mi28N "mi_28n" "Mi-28N" "In die Mi-28N steigen" 1 MI_28N;
     Gepard "flakpanzer_gepard" "Gepard" "In den Gepard steigen" 0 GEPARD;
     Pzh2000 "pzh_2000" "PzH 2000" "In die PzH 2000 steigen" 0 PZH_2000;
+    Dachs "pionierpanzer_dachs" "Dachs" "In den Dachs steigen" 0 DACHS;
+    Bueffel "bergepanzer_bueffel" "Büffel" "In den Büffel steigen" 0 BUEFFEL;
 }
 
 impl Art {
