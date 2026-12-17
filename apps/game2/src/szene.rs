@@ -489,6 +489,8 @@ struct Figuren {
     fahrer: Fahrer,
     spieler: Figur3,
     leute: Vec<Figur3>,
+    /// (experiment) the men one sees sitting in the vehicles
+    besatzung: Vec<Figur3>,
 }
 
 struct Gpu {
@@ -691,6 +693,20 @@ fn libm_pow(x: f32, y: f32) -> f32 {
         e *= e;
     }
     e as f32
+}
+
+/// so many of the crews' men are seen at once
+const BESATZUNG: usize = 6;
+
+/// a figure sits: its hips at a place, turned as that is, its hands where a steering wheel's turn puts them
+fn sitzen(f: &mut Figur3, fahrer: &Fahrer, sk: &anim::Skeleton, basis: Quat, s: &mut Scene, platz: &Iso, lenkung: f64) -> gpu::Result<()> {
+    fahrer.pose(sk, lenkung, &mut f.pose);
+    sk.model(&f.pose, &mut f.model);
+    // (the hips: the second bone, the pelvis under the root)
+    let h = f.model.get(1).map_or(Vec3::ZERO, |m| m.pos);
+    let rot = platz.rot.mul(basis);
+    let place = game::Transform::new(platz.pos - rot.rotate(h), rot);
+    f.fig.update(s, &place, &f.model)
 }
 
 /// a material of a glTF document as render3d::gltf::upload makes it (textures uploaded again), its base colour times `tint`
@@ -1056,7 +1072,29 @@ impl Szene {
             let fig = SkinnedFigure::add(r, s, parts, bones.clone(), ib.clone(), &place, &model).map_err(|x| format!("Figur: {x}"))?;
             Ok(Figur3 { fig, pose: rig.skeleton.rest_pose(), tmp: [rig.skeleton.rest_pose(), rig.skeleton.rest_pose()], model })
         };
-        let spieler = neu_figur(&mut r, &mut s, parts.iter().map(|p| p.1).collect())?;
+        let mut spieler_teile: Vec<SkinnedPart> = parts.iter().map(|p| p.1).collect();
+        // (experiment: on the training area he and the crews wear olive)
+        if heide {
+            for (k, m) in fdoc.materials.iter().enumerate() {
+                let ton = match m.name.as_str() {
+                    "weste" => [0.62, 0.92, 0.42],
+                    "hose" => [0.55, 0.78, 0.38],
+                    "hemd" => [0.20, 0.27, 0.12],
+                    "muetze" => [0.50, 0.75, 0.36],
+                    _ => continue,
+                };
+                let neu = material_getoent(&mut r, fdoc, k, ton, &|k, farbe| welt.bild("figur", k, farbe)).map_err(|x| e("Uniform", x))?;
+                let alt = fimp.materials.get(k).copied();
+                for x in spieler_teile.iter_mut().filter(|x| Some(x.material) == alt) {
+                    x.material = neu;
+                }
+            }
+        }
+        let mut besatzung = Vec::new();
+        for _ in 0..if heide { BESATZUNG } else { 0 } {
+            besatzung.push(neu_figur(&mut r, &mut s, spieler_teile.clone())?);
+        }
+        let spieler = neu_figur(&mut r, &mut s, spieler_teile)?;
         let mut leute = Vec::new();
         for p in &self.orte.leute {
             // the vest in the person's colour (the wool's texture tinted: the colour over the style sample's)
@@ -1074,7 +1112,7 @@ impl Szene {
             }
             leute.push(neu_figur(&mut r, &mut s, ps)?);
         }
-        let figuren = Figuren { rig, gang, fahrer, spieler, leute };
+        let figuren = Figuren { rig, gang, fahrer, spieler, leute, besatzung };
         // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
         let adoc = &welt.auto;
         let aimp = render3d::gltf::upload_with(&mut r, adoc, None, &mut |k, farbe| welt.bild("auto", k, farbe)).map_err(|x| e("Auto", x))?;
@@ -1283,10 +1321,24 @@ impl Szene {
                     let fb = Figurbild { ort, gier, gang: Gangwerk::default() };
                     setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
                 }
+                None if g.panzer.as_ref().is_some_and(|p| p.sitz(&self.bild.leben.gefecht).is_some()) => {
+                    // (experiment) in an open vehicle, in a cockpit: it sits in its place
+                    if let Some((i, lenk)) = g.panzer.as_ref().and_then(|p| p.sitz(&self.bild.leben.gefecht)) {
+                        sitzen(&mut fg.spieler, &fg.fahrer, sk, base.rot, &mut g.s, &i, lenk * self.fd.bereich().1)?;
+                    }
+                }
                 None => {
                     // (the camera's eye too near: the figure is put away under the ground)
                     let fb = Figurbild { ort: Vec3::new(0.0, -50.0, 0.0), gier: 0.0, gang: Gangwerk::default() };
                     setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
+                }
+            }
+            // (experiment) the crews one sees sitting
+            if !fg.besatzung.is_empty() {
+                let plaetze = g.panzer.as_ref().map_or(Vec::new(), |p| p.sitze(&self.bild.leben.gefecht, self.bild.ansicht.eye));
+                let unten = Iso::at(Vec3::new(0.0, -300.0, 0.0));
+                for (k, f) in fg.besatzung.iter_mut().enumerate() {
+                    sitzen(f, &fg.fahrer, sk, base.rot, &mut g.s, plaetze.get(k).unwrap_or(&unten), 0.0)?;
                 }
             }
             for (f, fb) in fg.leute.iter_mut().zip(&self.bild.leute) {

@@ -1498,6 +1498,33 @@ impl Eins {
 }
 
 impl Teile {
+    /// where the player sits in a vehicle one can look into (not while one looks out of it), how far its wheel is turned (-1 .. 1)
+    pub fn sitz(&self, g: &Gefechtsbild) -> Option<(Iso, f64)> {
+        let st = g.meiner().filter(|st| st.platz == panzer::Platz::Kommandant && st.ende.is_none())?;
+        let b = &self.bau[st.art];
+        let &(o, gier) = b.insassen.first()?;
+        Some((st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier))), if b.einschlag > 0.0 && b.luft.is_none() { st.lenk / b.einschlag } else { 0.0 }))
+    }
+
+    /// where the others sit: in the vehicles near by whose motor runs, the player's own place left out
+    pub fn sitze(&self, g: &Gefechtsbild, auge: Vec3) -> Vec<Iso> {
+        let mut v: Vec<(f64, Iso)> = Vec::new();
+        for (i, st) in g.panzer.iter().enumerate() {
+            let weit = (st.lage.pos - auge).length();
+            if weit > 80.0 || st.ende.is_some() || !st.laeuft && g.mein != Some(i) {
+                continue;
+            }
+            for (k, &(o, gier)) in self.bau[st.art].insassen.iter().enumerate() {
+                if g.mein == Some(i) && (k == 0 || st.platz != panzer::Platz::Kommandant) {
+                    continue;
+                }
+                v.push((weit, st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier)))));
+            }
+        }
+        v.sort_by(|a, b| a.0.total_cmp(&b.0));
+        v.into_iter().map(|x| x.1).collect()
+    }
+
     /// where the figure stands in the hatch of the player's tank
     pub fn in_der_luke(&self, g: &Gefechtsbild) -> Option<(Vec3, f64)> {
         g.meiner().and_then(|st| kommandant(&self.bau[st.art], st))

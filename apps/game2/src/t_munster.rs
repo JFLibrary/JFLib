@@ -382,6 +382,16 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     foto(&mut st, "12_wald", auf(-330.0, 620.0, 1.8), auf(-400.0, 560.0, 2.5), 60.0)?;
     foto(&mut st, "13_luftbild", Vec3::new(-300.0, 330.0, 1180.0), Vec3::new(80.0, 0.0, 100.0), 60.0)?;
     foto(&mut st, "14_luft_nord", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0), 60.0)?;
+    // ---- the helicopters close by, somebody in the first one, its rotor running
+    let pads: Vec<(Vec3, &'static str, usize)> = st.s.gefecht.as_ref().map_or(Vec::new(), |g| g.panzer.iter().filter(|p| p.flug.is_some()).map(|p| (p.lage(&st.s.sim).pos, p.bau.art.datei(), p.nr)).collect());
+    for (k, (o, n, nr)) in pads.into_iter().enumerate() {
+        if k == 0 {
+            st.s.benutzen(&format!("panzer:{nr}"));
+            lauf(&mut st.s, 60 * 8, &Eingabe::default());
+        }
+        foto(&mut st, &format!("heli_{n}"), o + Vec3::new(7.5, 2.4, -10.5), o + Vec3::new(0.0, 2.1, -1.0), 48.0)?;
+        foto(&mut st, &format!("heli_{n}_kanzel"), o + Vec3::new(3.4, 3.0, -5.6), o + Vec3::new(0.0, 2.2, -2.4), 44.0)?;
+    }
     foto(&mut st, "15_strasse", auf(-150.0, 540.0, 2.4), auf(-330.0, 460.0, 0.5), 55.0)?;
     if will("kosten") {
         // what a frame costs: the heath from the ground, the park, from the air
