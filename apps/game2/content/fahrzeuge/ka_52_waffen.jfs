@@ -1,0 +1,108 @@
+// (Experiment) Die Waffen der Ka-52: rechts am Rumpf die 30-mm-Kanone in ihrer Lafette, die nur wenige Grad schwenkt (turm, rohr, lauf), unter den Flügeln
+// innen die Behälter mit je 20 ungelenkten Raketen, außen die Starter mit je sechs Rohren, darin die Lenkflugkörper (rakete).
+
+let M = import("ka_52_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let ru = import("ka_52_rumpf.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let STAHL = "ka_52_kopf"
+let BLANK = "ka_52_blank"
+let ROHR = "ka_52_rohr"
+let W = "ka_52_waffe_lack"
+let DUNKEL = "panzer_dunkel"
+
+// ---- unter den Flügeln (links gebaut)
+let AB = 0.165
+let ROHR_R = 0.078
+let ROHR_L = 2.850
+fn behaelter(leer = 0) {
+  let b = M.BEHAELTER[0]
+  let y = ru.fluegel_unten(b[0]) + 0.012
+  let h = y - (b[1] + 0.260) - 0.030
+  return lw.teile(lw.aufhaengung(h, 1.10, 0.110, 0.260, W, STAHL), "aufhaengung innen", fn(m) { return m.move(b[0], y, -0.230) })
+    + lw.teile(lw.raketenbehaelter(0.260, 1.700, W, DUNKEL, "ka_52_rohr", leer), "behaelter", fn(m) { return m.move(b[0], b[1], b[2]) })
+}
+fn starter() {
+  let x = M.RAKETEN[1][0]
+  let yo = (M.RAKETEN[0][1] + M.RAKETEN[3][1]) / 2
+  let y = ru.fluegel_unten(x) + 0.012
+  let h = y - (yo + AB / 2 + ROHR_R + 0.055) - 0.030
+  return lw.teile(lw.aufhaengung(h, 1.10, 0.110, 0, W, STAHL), "aufhaengung aussen", fn(m) { return m.move(x, y, -0.230) })
+    + lw.teile(lw.startrohre(3, 2, AB, ROHR_R, ROHR_L, W, STAHL, DUNKEL), "starter", fn(m) { return m.move(x, yo, M.RAKETEN[0][2]) })
+}
+/// alles unter beiden Flügeln, die Namen ohne "rumpf"
+fn aussenlasten(leer = 0) {
+  let l = behaelter(leer) + starter()
+  return [teil(t.m, t.mat, "${t.name} links") for t in l] + [teil(t.m.mirror("x"), t.mat, "${t.name} rechts") for t in l]
+}
+fn rakete() { return lw.teile(lw.lenkflugkoerper(0.0625, 2.750, "ka_52_weiss", "panzer_optik", STAHL, DUNKEL, "ka_52_gelb"), "rakete") }
+
+// ---- die Kanone: der Drehkranz (Ursprung) hängt an einem Ausleger des Rumpfs, darunter die Gabel mit den Zapfen
+
+let ZY = M.ZAPFEN[0]
+/// der Ausleger am Rumpf, an dem der Kranz hängt (im Bezug des Rumpfs), mit der Mulde für den Gurt
+fn lafettenhalter() {
+  let t = []
+  let x = M.TURM_X
+  let y = M.DACH
+  t.push(teil(geom.merge(geom.prism([[-0.74, M.TURM_Z + 0.30], [x - 0.02, M.TURM_Z + 0.19], [x - 0.15, M.TURM_Z + 0.06], [x - 0.15, M.TURM_Z - 0.12], [x - 0.02, M.TURM_Z - 0.22], [-0.74, M.TURM_Z - 0.34]], 0.060).bevel(0.012, 1).move(0, y + 0.002, 0),
+    wz.rohr_durch(0.026, [[-0.755, 1.36, M.TURM_Z + 0.05], [x + 0.05, y + 0.02, M.TURM_Z + 0.03]], 10)), STAHL, "lafette halter"))
+  return t
+}
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(geom.lathe([[0, 0.0], [0.130, 0.0], [0.130, -0.022], [0.112, -0.032], [0.095, -0.036], [0, -0.036]], 28, 35), STAHL, "kranz")
+  add(wz.kranz_y(10, 0.114, -0.034, 0.008, 0.006), BLANK, "kranz schrauben")
+  // die Gabel links und rechts an der Waffe vorbei, die Zapfenlager
+  let g = []
+  for s in [1, -1] {
+    g.push(geom.merge(wz.zy([[-0.070, -0.030], [0.070, -0.030], [0.052, ZY - 0.050], [-0.052, ZY - 0.050]], 0.098, 0.120).bevel(0.006, 1), um_x([[0, 0.094], [0.060, 0.094], [0.060, 0.126], [0.044, 0.136], [0, 0.136]], 20, 35).move(0, ZY, 0)).rotate_y(s > 0 ? 0 : 180))
+  }
+  g.push(kiste(-0.120, -0.052, -0.062, 0.120, -0.028, 0.062).bevel(0.006, 1))
+  add(geom.merge(g), W, "gabel")
+  // der Gurtkanal vom Rumpf herüber: ein Schlauch aus Gliedern, er endet über der Waffe (sie kippt unter ihm weg)
+  let weg = [[0.312, -0.170, -0.190], [0.225, -0.135, -0.185], [0.140, -0.140, -0.170], [0.085, -0.180, -0.155], [0.050, -0.250, -0.145]]
+  let gu = [geom.sweep(profile.rect(0.038, 0.088), weg, false, 60)]
+  for i in 0..len(weg) - 1 { for f in [0.0, 0.25, 0.5, 0.75] {
+    let p = vec(weg[i]).lerp(weg[i + 1], f)
+    let d = (vec(weg[i + 1]) - vec(weg[i])).normalized()
+    gu.push(geom.sweep(profile.rect(0.048, 0.098), [p - d * 0.004, p + d * 0.004], false, 60))
+  } }
+  add(geom.merge(gu), STAHL, "gurtkanal")
+  // der Stellzylinder: von der Brücke zur Wiege hinten (kurz, sein Auge an der Gabel)
+  add(geom.merge(um_x([[0, -0.020], [0.030, -0.020], [0.030, 0.020], [0, 0.020]], 12).move(0, -0.072, 0.050)), BLANK, "stellglied")
+  return t
+}
+/// die Wiege mit dem Waffengehäuse; was beim Schuss zurückläuft: lauf
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  // die Wiege: ein flacher Kasten um das Gehäuse, vorn der Ring mit den Rückstoßfedern
+  add(geom.merge(kiste(-0.082, -0.095, -0.200, 0.082, -0.060, 0.560).bevel(0.008, 1), kiste(-0.090, -0.095, -0.200, -0.070, 0.050, 0.180).bevel(0.006, 1), kiste(0.070, -0.095, -0.200, 0.090, 0.050, 0.180).bevel(0.006, 1),
+    um_x([[0, -0.094], [0.034, -0.094], [0.034, 0.094], [0, 0.094]], 16)), W, "wiege")
+  add(geom.merge(kiste(-0.066, -0.066, -0.320, 0.066, 0.068, 0.420).bevel(0.012, 1), kiste(-0.052, -0.050, 0.415, 0.052, 0.054, 0.600).bevel(0.012, 1), kiste(-0.044, 0.060, -0.260, 0.044, 0.084, 0.300).bevel(0.006, 1)), ROHR, "gehaeuse")
+  add(geom.merge(um_z([[0.034, 0.590], [0.066, 0.590], [0.072, 0.600], [0.072, 0.660], [0.064, 0.672], [0.034, 0.672]], 20, 35), um_z([[0, 0.40], [0.019, 0.40], [0.019, 0.640], [0, 0.640]], 12).move(0.052, -0.052, 0), um_z([[0, 0.40], [0.019, 0.40], [0.019, 0.640], [0, 0.640]], 12).move(-0.052, -0.052, 0)), STAHL, "federring")
+  // der Gurtzuführer oben und links
+  add(geom.merge(kiste(0.060, -0.030, -0.060, 0.088, 0.072, 0.130).bevel(0.006, 1), kiste(-0.050, 0.080, -0.120, 0.050, 0.104, 0.110).bevel(0.006, 1)), STAHL, "zufuehrer")
+  add(wz.kranz_x(4, 0.028, 0.0665, 0.007, 0.006, 45).move(0, 0.0, 0.300), BLANK, "bolzen")
+  return t
+}
+fn lauf() {
+  let t = []
+  let e = M.MUENDUNG
+  t.push(teil(um_z([[0, 0.50], [0.042, 0.50], [0.042, 0.800], [0.036, 0.825], [0.033, 1.30], [0.029, e - 0.30], [0.040, e - 0.290], [0.040, e - 0.262], [0.029, e - 0.256], [0.029, e - 0.20], [0.015, e - 0.20], [0.015, e - 0.26], [0, e - 0.26]], 20, 35), ROHR, "lauf rohr"))
+  // die Mündungsbremse: drei Teller auf zwei Stegen
+  let b = []
+  for k in 0..4 { let z = e - 0.205 + 0.0567 * k; b.push(um_z([[0.017, z], [0.050, z], [0.056, z + 0.008], [0.056, z + 0.026], [0.050, z + 0.034], [0.017, z + 0.034]], 14, 35)) }
+  for s in [1, -1] { b.push(kiste(s * 0.038 - 0.009, -0.022, e - 0.205, s * 0.038 + 0.009, 0.022, e - 0.005)) }
+  t.push(teil(geom.merge(b), ROHR, "lauf bremse"))
+  // der Verschluss hinten im Gehäuse
+  t.push(teil(kiste(-0.030, -0.030, 0.20, 0.030, 0.034, 0.51).bevel(0.006, 1), STAHL, "lauf verschluss"))
+  return t
+}
