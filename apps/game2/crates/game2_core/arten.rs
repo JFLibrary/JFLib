@@ -276,6 +276,19 @@ const HMMWV: Werte = Werte {
     ..JEEP
 };
 
+/// a lorry: slow to start, a crowd on its bed, a machine gun over the cab
+const LKW_HX: Werte = Werte {
+    masse: 19_500.0,
+    vor: 25.0,
+    zurueck: 6.0,
+    anzug: 2.5,
+    kraft: 14.0,
+    drehzahl: [600.0, 2100.0],
+    rohr: [-10.0 * GRAD, 45.0 * GRAD],
+    waffen: &[MG5],
+    ..JEEP
+};
+
 // ---- the helicopters (wenden: how fast they turn about themselves in the hover)
 
 /// a heavy one with two rotors, its cannon at the right side: it aims with the whole helicopter
@@ -416,6 +429,7 @@ arten! {
     Skyranger35 "skyranger_35" "Skyranger 35" "In den Skyranger steigen" 0 SKYRANGER_35;
     Hmmwv "hmmwv" "HMMWV" "In den HMMWV steigen" 0 HMMWV;
     Ah64E "ah_64e_apache" "AH-64E Apache" "In den Apache steigen" 0 AH_64E;
+    LkwHx "lkw_man_hx" "LKW HX" "In den LKW steigen" 0 LKW_HX;
 }
 
 impl Art {

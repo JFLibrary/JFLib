@@ -59,6 +59,8 @@ pub fn geld(p: i64) -> String {
 /// the window's own texts and the hints of game2_core
 pub const FENSTER: &[&str] = &[
     // (experiment) the tanks
+    "In den LKW steigen",
+    "LKW HX",
     "Die Brücke liegt nicht auf: beide Enden brauchen festen Boden.",
     "Dort trägt nichts die Brücke.",
     "Zum Aufnehmen gerade und dicht vor ein Ende der Brücke fahren.",
