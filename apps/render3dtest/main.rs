@@ -223,6 +223,8 @@ mod lodtest;
 mod looktest;
 #[cfg(not(target_arch = "wasm32"))]
 mod planttest;
+#[cfg(not(target_arch = "wasm32"))]
+mod farshadowtest;
 mod temporaltest;
 mod lookgallery;
 #[cfg(not(target_arch = "wasm32"))]

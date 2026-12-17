@@ -81,6 +81,7 @@ mod look;
 pub mod math;
 pub mod particles;
 mod plants;
+mod far_shadow;
 mod post;
 mod quality;
 mod scene;
@@ -95,6 +96,7 @@ pub(crate) use store::{Counts, Ids, Kind, Pool, slot};
 pub use dfg::{DFG, DFG_N, dfg_table};
 pub use env::{Environment, EnvironmentData, SKY_SIZE, Sky, env_dir, env_face, from_half, to_half};
 pub use shadow::{CASCADES_MAX, Cascade, Shadows};
+pub use far_shadow::{FarShadowStats, FarShadows};
 pub use plants::{PLANT_KINDS_MAX, PLANT_LEVELS_MAX, PLANT_PARTS_MAX, PlantKind, PlantLevel, PlantMask, PlantStats};
 pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
 pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows};
@@ -140,7 +142,7 @@ pub(crate) const PFRAME_BYTES: u64 = 80;
 pub(crate) const PHEAD_AT: u64 = PFRAME_AT + PFRAME_BYTES;
 pub(crate) const POST_AT: u64 = PHEAD_AT + 16;
 /// (GAME2 wave 2b) then look.rs's blocks (the Look of look.wgsl, the Hdr of hdr.wgsl)
-pub(crate) const STAGE_BYTES: u64 = look::STAGE_END;
+pub(crate) const STAGE_BYTES: u64 = far_shadow::FAR_AT + far_shadow::FAR_STAGE;
 /// (G7f) the blended instances' list: that head, then 16 bytes per instance (key, slot, draw record, flags)
 pub(crate) const BLEND_HEAD: u64 = 16;
 pub(crate) const BLEND_ITEM: u64 = 16;
@@ -152,9 +154,12 @@ pub(crate) const BLOCK_TILE: u32 = 256;
 pub(crate) const SORT_TILE: u32 = 512;
 /// timestamps per frame: start, uploads, the camera's culling (phase 1), 4 cascades' culling, 4 depth passes, the
 /// main pass (phase 1), (G5d) the pyramid, phase 2's culling, phase 2's pass; (GAME2 engine wave 1) around the plants: before
-/// them, after placing, after drawing them
-pub(crate) const STAMPS: u32 = 18;
+/// them, after placing, after drawing them; before and after the far shadows' maps
+pub(crate) const STAMPS: u32 = 20;
 pub(crate) const STAMP_PLANTS: u32 = 15;
+pub(crate) const STAMP_FAR: u32 = 18;
+/// (GAME2 engine wave 1) Renderer::views: the mesh casts into the far shadows' maps (set_far_caster)
+pub(crate) const VIEWS_FAR: u8 = 32;
 pub(crate) const INSTANCE_WORDS: usize = 16;
 pub(crate) const CHANGE_WORDS: usize = 24;
 const MATERIAL_WORDS: usize = 20;
@@ -190,10 +195,21 @@ pub const TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("
 pub const LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgsl"));
 pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"));
 pub const HDR_WGSL: &str = include_str!("hdr.wgsl");
+/// (GAME2 engine wave 1) the maps of the sun's shadows beyond the cascades
+pub const FAR_SHADOW_WGSL: &str = include_str!("far_shadow.wgsl");
 /// (GAME2 engine wave 1) plants as fields: draw.wgsl, terrain.wgsl, look.wgsl, look_terrain.wgsl with plants.wgsl appended
 pub const PLANTS_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"), include_str!("plants.wgsl"));
 /// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
 pub const TEMPORAL_WGSL: &str = include_str!("temporal.wgsl");
+/// far_shadow.wgsl's entry points, and draw.wgsl's impostors seen from above
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_FAR_SPV: &[u32] = spv::VS_FAR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_FAR_FIRST_SPV: &[u32] = spv::FS_FAR_FIRST;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_FAR_STEP_SPV: &[u32] = spv::FS_FAR_STEP;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_IMPOSTOR_FAR_SPV: &[u32] = spv::VS_IMPOSTOR_FAR;
 /// plants.wgsl's entry points
 #[cfg(not(target_arch = "wasm32"))]
 pub const CS_PLANTS_SPV: &[u32] = spv::CS_PLANTS;
@@ -723,6 +739,8 @@ pub struct Renderer {
     /// cascades'; per mesh slot whether it is an impostor, and its two textures
     imp_draw: RenderPipeline,
     imp_shadow: RenderPipeline,
+    /// (GAME2 engine wave 1) the depth passes' layout, for the far shadows' pipeline of impostors
+    shadow_pl: PipelineLayout,
     pub(crate) imp: Vec<bool>,
     imp_tex: Vec<Option<(TextureId, TextureId)>>,
     pub(crate) shadow: shadow::ShadowMap,
@@ -768,6 +786,9 @@ pub struct Renderer {
     /// set_mesh_views); counts the changes
     pub(crate) views: Vec<u8>,
     pub(crate) views_gen: u64,
+    /// (GAME2 engine wave 1) counts the changes of VIEWS_FAR alone; the numbers given to scenes with far shadows
+    pub(crate) far_gen: u64,
+    pub(crate) far_ids: u64,
     /// per slot of a material: its row, (G7f) its id, the textures it names
     materials: Vec<[u32; MATERIAL_WORDS]>,
     material_ids: Ids,
@@ -1026,6 +1047,8 @@ impl Renderer {
             mesh_log_at: 0,
             views: Vec::new(),
             views_gen: 0,
+            far_gen: 0,
+            far_ids: 0,
             materials: Vec::new(),
             material_ids: Ids::new(),
             material_tex: Vec::new(),
@@ -1076,6 +1099,7 @@ impl Renderer {
             mask_in_shadow: true,
             imp_draw,
             imp_shadow,
+            shadow_pl,
             imp: Vec::new(),
             imp_tex: Vec::new(),
             shadow,
@@ -1225,6 +1249,7 @@ impl Renderer {
         if let Some(v) = self.views.get_mut(slot).filter(|v| **v != 0) {
             *v = 0;
             self.views_gen += 1;
+            self.far_gen += 1;
         }
         // (G7f) the vertex and index pools are bound (scenes make their groups again when one grew)
         if caps != (self.vertices.cap, self.indices16.cap, self.indices32.cap) {
@@ -1529,6 +1554,7 @@ impl Renderer {
         if self.views.len() <= m {
             self.views.resize(m + 1, 0);
         }
+        let out = out | self.views[m] & VIEWS_FAR;
         if self.views[m] != out {
             self.views[m] = out;
             self.views_gen += 1;
@@ -1915,6 +1941,7 @@ impl Renderer {
         self.temporal_copies(e, s);
         // (GAME2 engine wave 1) the plants' block and squares
         self.plant_copies(e, s);
+        self.far_copies(e, s);
         // ((GAME2 wave 4b) with the casters' test the planes behind the view)
         let cascade_bytes = if s.casters_on() { CASCADE_VIEW_BYTES } else { VIEW_BYTES };
         for k in 0..cascades {
@@ -2011,6 +2038,10 @@ impl Renderer {
             if let Some(v) = vm {
                 e.copy_buffer(&s.template, 0, &v.draws, 0, lists * DRAW_BYTES);
             }
+            // (GAME2 engine wave 1) the far shadows' view from above
+            if let Some(v) = s.far.as_ref().filter(|f| f.tops).and_then(|f| f.view.as_ref()) {
+                e.copy_buffer(&s.template, 0, &v.draws, 0, lists * DRAW_BYTES);
+            }
         }
         // the copies (views, lights, draw records from the template, changes) and scatter's writes before culling
         // reads them and before the vertex and fragment shaders read views, lights, instances and materials (and
@@ -2043,6 +2074,10 @@ impl Renderer {
             if let Some(ts) = ts {
                 e.timestamp(ts, base + 3 + k as u32);
             }
+        }
+        // (GAME2 engine wave 1) the far shadows' view from above, when this frame draws it
+        if let Some(v) = s.far.as_ref().filter(|f| f.tops).and_then(|f| f.view.as_ref()) {
+            self.cull(e, s, v, &self.cull, &[n, all, far_shadow::FAR_BIT], None);
         }
         // (G7f) the viewmodel's view; the particles' motion into their list, sorted
         if let Some(v) = vm {
@@ -2095,6 +2130,14 @@ impl Renderer {
             if let Some(ts) = ts {
                 e.timestamp(ts, base + 7 + k as u32);
             }
+        }
+        // (GAME2 engine wave 1) the far shadows' maps, the part of them this frame makes
+        if let Some(ts) = ts {
+            e.timestamp(ts, base + STAMP_FAR);
+        }
+        self.far_passes(e, s);
+        if let Some(ts) = ts {
+            e.timestamp(ts, base + STAMP_FAR + 1);
         }
         // (GAME2 wave 2b) a scene in linear light: its passes into images of the renderer's and the passes after them (hdr.rs)
         if let Some(v) = s.look.variant.filter(|v| *v != look::Variant::Plain) {

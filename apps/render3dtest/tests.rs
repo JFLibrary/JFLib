@@ -1103,7 +1103,9 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                                                 ("VS_BLEND", "vs_blend"), ("FS_BLEND", "fs_blend"),
                                                 // (GAME2 wave 4b) impostors
                                                 ("VS_IMPOSTOR", "vs_impostor"), ("FS_IMPOSTOR", "fs_impostor"), ("VS_IMPOSTOR_SHADOW", "vs_impostor_shadow"),
-                                                ("FS_IMPOSTOR_SHADOW", "fs_impostor_shadow")][..]),
+                                                ("FS_IMPOSTOR_SHADOW", "fs_impostor_shadow"),
+                                                // (GAME2 engine wave 1) ... seen from above
+                                                ("VS_IMPOSTOR_FAR", "vs_impostor_far")][..]),
                         (render3d::HIZ_WGSL, &[("HIZ_DEPTH", "from_depth"), ("HIZ_DOWN", "down")][..]),
                         (render3d::SORT_WGSL, &[("SORT_LOCAL", "sort_local"), ("SORT_GLOBAL", "sort_global")][..]),
                         (render3d::BLOCKS_WGSL, &[("BLOCKS_COUNT", "count"), ("BLOCKS_UP", "up"), ("BLOCKS_TOP", "top"), ("BLOCKS_DOWN", "down"), ("BLOCKS_ONE", "one"),
@@ -1121,6 +1123,8 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                         (render3d::HDR_WGSL, &[("VS_HDR", "vs_hdr"), ("FS_AO", "fs_ao"), ("FS_AO_BLUR", "fs_ao_blur"), ("FS_COMPOSE", "fs_compose"), ("FS_DOWN0", "fs_down0"),
                                                ("FS_DOWN", "fs_down"), ("FS_UP", "fs_up"), ("FS_FINAL", "fs_final"), ("CS_HISTOGRAM", "cs_histogram"),
                                                ("CS_EXPOSURE", "cs_exposure")][..]),
+                        // (GAME2 engine wave 1) the sun's shadows beyond the cascades
+                        (render3d::FAR_SHADOW_WGSL, &[("VS_FAR", "vs_far"), ("FS_FAR_FIRST", "fs_far_first"), ("FS_FAR_STEP", "fs_far_step")][..]),
                         // (GAME2 engine wave 1) plants as fields
                         (render3d::PLANTS_WGSL, &PLANT_ENTRIES[..]),
                         // (GAME2 wave 5) the anti-aliasing over time
@@ -1199,9 +1203,10 @@ fn shaders(t: &mut T) {
                                       ("VS_IMPOSTOR", render3d::VS_IMPOSTOR_SPV), ("FS_IMPOSTOR", render3d::FS_IMPOSTOR_SPV),
                                       ("VS_IMPOSTOR_SHADOW", render3d::VS_IMPOSTOR_SHADOW_SPV), ("FS_IMPOSTOR_SHADOW", render3d::FS_IMPOSTOR_SHADOW_SPV),
                                       ("FS_LOOK_IMPOSTOR", render3d::FS_LOOK_IMPOSTOR_SPV), ("FS_LOOK_SPLIT_IMPOSTOR", render3d::FS_LOOK_SPLIT_IMPOSTOR_SPV)];
-    // (GAME2 engine wave 1) the plants
+    // (GAME2 engine wave 1) the far shadows, the plants
+    let far: [(&str, &[u32]); 4] = [("VS_FAR", render3d::VS_FAR_SPV), ("FS_FAR_FIRST", render3d::FS_FAR_FIRST_SPV), ("FS_FAR_STEP", render3d::FS_FAR_STEP_SPV), ("VS_IMPOSTOR_FAR", render3d::VS_IMPOSTOR_FAR_SPV)];
     let plants: [(&str, &[u32]); 9] = [("CS_PLANTS", render3d::CS_PLANTS_SPV), ("CS_PLANTS_END", render3d::CS_PLANTS_END_SPV), ("VS_PLANT", render3d::VS_PLANT_SPV), ("FS_PLANT", render3d::FS_PLANT_SPV), ("FS_PLANT_MOVED", render3d::FS_PLANT_MOVED_SPV), ("FS_PLANT_SPLIT", render3d::FS_PLANT_SPLIT_SPV), ("FS_PLANT_SPLIT_MOVED", render3d::FS_PLANT_SPLIT_MOVED_SPV), ("VS_PLANT_SHADOW", render3d::VS_PLANT_SHADOW_SPV), ("FS_PLANT_SHADOW", render3d::FS_PLANT_SHADOW_SPV)];
-    let table: Vec<(&str, &[u32])> = table.iter().chain(look.iter()).chain(plants.iter()).copied().collect();
+    let table: Vec<(&str, &[u32])> = table.iter().chain(look.iter()).chain(far.iter()).chain(plants.iter()).copied().collect();
     for (name, embedded) in table {
         let made = v.iter().find(|x| x.0 == name).map_or(&[][..], |x| &x.1[..]);
         t.ok(made == embedded, &format!("{name}: {} words embedded, as wgsl::compile makes them (if not: render3dtest --gen-shaders lib/render3d/shaders_spv.rs)", embedded.len()));
@@ -1473,7 +1478,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 57] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 58] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1507,8 +1512,8 @@ pub fn run() -> i32 {
                                           ("lists", crate::liststest::lists),
                                           // (GAME2 wave 5) the anti-aliasing over time, the textures' filter (temporaltest.rs)
                                           ("temporal", crate::temporaltest::temporal), ("filter", crate::temporaltest::filter),
-                                          // (GAME2 engine wave 1) plants as fields (planttest.rs)
-                                          ("plants", crate::planttest::plants)];
+                                          // (GAME2 engine wave 1) plants as fields (planttest.rs), the shadows beyond the cascades (farshadowtest.rs)
+                                          ("plants", crate::planttest::plants), ("farshadow", crate::farshadowtest::farshadow)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();

@@ -908,6 +908,15 @@ fn vs_impostor_shadow(@builtin(vertex_index) vi: u32, @builtin(instance_index) i
     return impostor_vertex(vi, ii, true);
 }
 
+// (GAME2 engine wave 1) seen from straight above, for the far shadows' map of heights (far_shadow.rs): the quad as high as the
+// crown's upper side, three quarters of the radius over the middle
+@vertex
+fn vs_impostor_far(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> ImpOut {
+    var out = impostor_vertex(vi, ii, true);
+    out.position.z = min(out.position.z + view.view_proj[1].z * 0.75 * out.radius_frames.x, out.position.w);
+    return out;
+}
+
 // what an impostor shows at a pixel: albedo (linear, alpha the coverage) and the normal in the world
 struct ImpSample {
     albedo: vec4f,

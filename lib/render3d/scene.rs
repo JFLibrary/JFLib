@@ -388,6 +388,8 @@ pub struct PassTimes {
     pub frame: u64,
     /// the plants: placing them, drawing them (both are part of what FrameStats counts after phase 2)
     pub plants: [f64; 2],
+    /// the far shadows' maps, in a frame that makes a part of them (part of FrameStats' main pass)
+    pub far: f64,
 }
 
 /// what a finished frame measured (Scene::set_stats)
@@ -648,6 +650,8 @@ pub struct Scene {
     /// (GAME2 engine wave 1) heather, grass, flowers as fields (plants.rs); counts the terrains (their textures are others)
     pub(crate) plants: Option<alloc::boxed::Box<crate::plants::Plants>>,
     terrain_gen: u64,
+    /// (GAME2 engine wave 1) the sun's shadows beyond the cascades (far_shadow.rs)
+    pub(crate) far: Option<alloc::boxed::Box<crate::far_shadow::Far>>,
     /// (GAME2 engine wave 1) what the finished frames' own passes took (take_pass_times)
     passes: Vec<PassTimes>,
     tonemap: Tonemap,
@@ -973,6 +977,7 @@ impl Scene {
             wind: [0.0; 2],
             plants: None,
             terrain_gen: 0,
+            far: None,
             passes: Vec::new(),
             tonemap: Tonemap::Neutral,
             origin: [0.0; 3],
@@ -2034,7 +2039,7 @@ impl Scene {
         let v = self.ts.as_ref().and_then(|ts| ts.read_ms(slot as u32 * STAMPS, STAMPS).ok());
         if let Some(v) = &v {
             let p = crate::STAMP_PLANTS as usize;
-            self.passes.push(PassTimes { frame, plants: [v[p + 1] - v[p], v[p + 2] - v[p + 1]] });
+            self.passes.push(PassTimes { frame, plants: [v[p + 1] - v[p], v[p + 2] - v[p + 1]], far: v[p + 4] - v[p + 3] });
         }
         let mut cascades = [[0.0; 2]; CASCADES_MAX];
         let (mut draw, mut occlusion) = (0.0, [0.0; 3]);
@@ -2194,8 +2199,14 @@ impl Scene {
                                       &self.punctual_buf, &self.hidden, &self.blend.buf, None)?);
             vm_new = true;
         }
+        // (GAME2 engine wave 1) the far shadows' view from above
+        if let Some(f) = self.far.as_mut().filter(|f| f.view.is_none()) {
+            f.view = Some(view_lists(&dev, r, self.list_cap, self.visible_cap, &self.spheres, &self.list_of, &self.list_first, &self.instances, &self.lights, &self.punctual_buf,
+                                     &self.hidden, &self.blend.buf, None)?);
+        }
         let (list_cap, visible_cap) = (self.list_cap, self.visible_cap);
-        for v in [&mut self.view, &mut self.late].into_iter().chain(self.cascades.iter_mut()).chain(self.vm.iter_mut()) {
+        let far = self.far.iter_mut().filter_map(|f| f.view.as_mut());
+        for v in [&mut self.view, &mut self.late].into_iter().chain(self.cascades.iter_mut()).chain(self.vm.iter_mut()).chain(far) {
             if draws_new {
                 v.draws = storage(&dev, list_cap as u64 * DRAW_BYTES, BufferUsage::INDIRECT)?;
             }
@@ -2291,7 +2302,9 @@ impl Scene {
             // (G7f) the number of levels and the list's flags (cull.wgsl: 32-bit indices, double-sided, mirrored, blended)
             let flags = (l.vm as u32) << 27 | (l.wide as u32) << 28 | (l.double as u32) << 29 | (l.mirrored as u32) << 30 | ((l.class == AlphaClass::Blend) as u32) << 31;
             // ((GAME2 foundation round, S35) bits 16 to 20: the views the mesh is left out of)
-            let views = (r.views.get(l.mesh as usize).copied().unwrap_or(0) as u32) << 16;
+            let v = r.views.get(l.mesh as usize).copied().unwrap_or(0);
+            // ((GAME2 engine wave 1) bit 21: no caster of the far shadows)
+            let views = ((v & !crate::VIEWS_FAR) as u32) << 16 | if v & crate::VIEWS_FAR == 0 { crate::far_shadow::FAR_BIT } else { 0 };
             places.push([first, n as u32 + l.levels_at, l.levels_n | views | flags, l.record]);
             // (Basis: no first instance is sure to work: the list's start is an offset of the vertex buffer)
             let [indices, first_index, base_vertex] = self.shapes[i];
@@ -2421,6 +2434,38 @@ impl Scene {
         Ok(())
     }
 
+    /// (GAME2 engine wave 1; prepare, before the changed slots go up) the casters that came, went or moved
+    pub(crate) fn far_changes(&mut self, r: &Renderer) {
+        let Some(mut f) = self.far.take() else { return };
+        let all = self.full_dirty || f.seen_gen != r.far_gen;
+        f.seen_gen = r.far_gen;
+        let place = |s: &Scene, i: usize| -> Option<[f32; 4]> {
+            let q = &s.slots[i];
+            if !q.live || !r.casts_far(slot(q.mesh)) {
+                return None;
+            }
+            let (c, rad) = r.bounds[slot(q.mesh)];
+            let k = q.t.scale.iter().fold(0.0f64, |a, v| a.max(v.abs() as f64));
+            let m = math::rotation(q.t.rot);
+            let v = [c[0] * q.t.scale[0] as f64, c[1] * q.t.scale[1] as f64, c[2] * q.t.scale[2] as f64];
+            let p = [0, 1, 2].map(|a| q.t.pos[a] + m[0][a] * v[0] + m[1][a] * v[1] + m[2][a] * v[2]);
+            Some([p[0] as f32, p[1] as f32, p[2] as f32, (rad * k) as f32])
+        };
+        if all {
+            for i in 0..self.slots.len() {
+                let now = place(self, i);
+                f.look(i, now);
+            }
+        } else {
+            for k in 0..self.dirty.len() {
+                let i = self.dirty[k] as usize;
+                let now = place(self, i);
+                f.look(i, now);
+            }
+        }
+        self.far = Some(f);
+    }
+
     /// the frame's data for Renderer::record: waits for this slot's last frame, sends what changed
     pub fn prepare(&mut self, r: &mut Renderer) -> Result<()> {
         if !Arc::ptr_eq(&self.counts, &r.counts) {
@@ -2497,6 +2542,8 @@ impl Scene {
         }
         // (GAME2 wave 2a) the spheres of posed instances, the skinning pass's jobs and palettes (skin.rs)
         self.prepare_skin(r, slot)?;
+        // (GAME2 engine wave 1) what casts far shadows and came, went or moved
+        self.far_changes(r);
         let k = self.dirty.len();
         if self.full_dirty || (k > 4096 && k * 8 > self.slots.len()) {
             self.upload_all(r)?;
@@ -2565,7 +2612,7 @@ impl Scene {
         let fr = crate::look::Frame { camera: &self.camera, sun: &self.sun, origin: self.origin, time: self.time, viewmodel: self.viewmodel.is_some(),
                                       tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage, need,
                                       temporal: self.temporal.on, turn: self.temporal.turn(), mip_bias: if self.temporal.on { self.temporal.settings.mip_bias } else { 0.0 },
-                                      plants: self.terrain.is_some() && self.plants.as_ref().is_some_and(|p| p.wanted()) };
+                                      plants: self.terrain.is_some() && self.plants.as_ref().is_some_and(|p| p.wanted()), far: self.far.is_some() };
         crate::look::prepare(&mut self.look, r, &fr, &mut lights)?;
         if let Some(t) = &mut self.terrain {
             t.look = self.look.variant;
@@ -2654,6 +2701,23 @@ impl Scene {
             f.stage.write(PFRAME_AT, &words)?;
             f.stage.write(PHEAD_AT, &[6u32, 0, 0, 0])?;
         }
+        // (GAME2 engine wave 1) the far shadows: what this frame makes of their maps, the block look.wgsl reads
+        let mut above = None;
+        let mut block = [0.0f32; crate::far_shadow::FAR_BYTES as usize / 4];
+        if let Some(mut fs) = self.far.take() {
+            let made = crate::far_shadow::prepare(&mut fs, r, self.camera.eye, self.sun.direction, self.origin);
+            let tops = fs.tops;
+            self.far = Some(fs);
+            let (view, b) = made?;
+            block = b;
+            if tops {
+                self.frames[slot].stage.write(crate::far_shadow::FAR_AT, &view)?;
+                above = Some(view);
+            }
+        }
+        if self.look.variant.is_some() {
+            self.frames[slot].stage.write(crate::far_shadow::FAR_AT + crate::CASCADE_VIEW_BYTES, &block)?;
+        }
         // (GAME2 wave 1c) the terrain: its pipelines, its groups, its uniform block and every view's patches (the frustum of
         // the camera and of each cascade, relative to the origin)
         if self.terrain.is_some() {
@@ -2670,9 +2734,10 @@ impl Scene {
                 planes.push(planes_of(&c.view_block(self.origin, lod, view[56])));
             }
             let ubos: Vec<&Buffer> = core::iter::once(&self.view.ubo).chain(self.cascades.iter().map(|v| &v.ubo)).collect();
+            let far = self.far.as_ref().and_then(|f| f.view.as_ref()).map(|v| &v.ubo);
             if let Some(t) = &mut self.terrain {
-                t.groups(r, &ubos, &self.lights, &self.punctual_buf, self.punctual_cap)?;
-                t.prepare(r, slot, self.camera.eye, self.origin, &planes)?;
+                t.groups(r, &ubos, far, &self.lights, &self.punctual_buf, self.punctual_cap)?;
+                t.prepare(r, slot, self.camera.eye, self.origin, &planes, above.as_ref().map(planes_of).as_ref())?;
             }
         }
         // (GAME2 engine wave 1) the plants: the squares of land the camera and the first cascades see, their block
@@ -2720,6 +2785,7 @@ impl Scene {
             None => None,
         };
         self.terrain_gen += 1;
+        self.invalidate_far_shadows([f64::NEG_INFINITY; 2], [f64::INFINITY; 2]);
         Ok(())
     }
 
@@ -2743,6 +2809,7 @@ impl Scene {
         if let Some(t) = &mut self.terrain {
             t.invalidate(min, max);
         }
+        self.far_land(min, max);
     }
 
     /// (GAME2 wave 1c; tests, tools) the windows, the morph and what the last prepare drew
@@ -2801,6 +2868,9 @@ impl Scene {
         self.temporal.submitted();
         if let Some(p) = &mut self.plants {
             p.submitted();
+        }
+        if let Some(f) = &mut self.far {
+            f.submitted();
         }
         // (G7f) the frame cleared a new ring and took the particles born for it
         if let Some(p) = &mut self.particles {

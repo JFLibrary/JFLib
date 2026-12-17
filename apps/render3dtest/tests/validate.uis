@@ -1,4 +1,4 @@
-#!args --test all --except textures,srgb,pbr,alpha,occlusion,shadows,env,landscape,terrain,skin,ao,soft,cascades,bloom,grading,exposure,detail,sky,look,temporal,filter,plants --validate
+#!args --test all --except textures,srgb,pbr,alpha,occlusion,shadows,env,landscape,terrain,skin,ao,soft,cascades,bloom,grading,exposure,detail,sky,look,temporal,filter,plants,farshadow --validate
 #!timeout 1200
 # every test but the window once with VK_LAYER_KHRONOS_validation and synchronization validation: a
 # validation error fails; without the layer (no Vulkan SDK) as without --validate.  In four parts that the suite

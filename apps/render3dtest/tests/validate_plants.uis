@@ -1,4 +1,4 @@
-#!args --test plants --validate
+#!args --test plants,farshadow --validate
 #!timeout 1800
-# (GAME2 engine wave 1) a part of the validation (validate.uis): the plants under VK_LAYER_KHRONOS_validation and
+# (GAME2 engine wave 1) a part of the validation (validate.uis): the plants and the far shadows under VK_LAYER_KHRONOS_validation and
 # synchronization validation; a validation error fails
