@@ -152,8 +152,8 @@ fn sprung(r, saat, n = 11) {
   return geom.merge(l)
 }
 /// die Scherben, die im Rahmen eines Fensters a, i (luft_werkzeug.rahmen) stecken geblieben sind
-fn scherben(F, a, i, rz, rt, saat, tief = 0.008, lang = 0.42) {
-  let u = lw.umriss_fenster(F, a, i, rz, rt)
+fn scherben(F, a, i, rz, rt, saat, tief = 0.008, lang = 0.42, zk = []) {
+  let u = lw.umriss_fenster(F, a, i, rz, rt, zk)
   let n = len(u)
   let mz = (i[0] + i[1]) / 2
   let mt = (i[2] + i[3]) / 2

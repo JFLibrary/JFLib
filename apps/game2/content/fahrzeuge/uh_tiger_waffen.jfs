@@ -1,0 +1,142 @@
+// (Experiment) Was nur der deutsche Tiger trägt: das Visier auf dem Mast über dem Rotor, die Wärmebildkugel des Piloten in der Nase, links innen den schwenkbaren
+// MG-Behälter (turm, rohr, lauf), in der Mitte der Flügel die Behälter mit 19 Raketen, außen die Starter mit vier Rohren, darin die Lenkflugkörper (rakete).
+// Die Aufhängungen und ihre Orte nimmt auch der französische.
+
+let M = import("uh_tiger_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let ze = import("uh_tiger_zelle.jfs")
+let an = import("uh_tiger_anbau.jfs")
+let wr = import("luft_wrack.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let STAHL = ze.STAHL
+let BLANK = ze.BLANK
+let W = ze.W
+let K = ze.K
+let DUNKEL = ze.DUNKEL
+let ROHR = "uh_tiger_rohr"
+
+/// eine Aufhängung bei x, deren Schlossleiste unten bei y endet; r: das runde Teil, das daran hängt (0: keins)
+fn haengt(x, y, l, r, name) {
+  let o = an.fluegel_unten(x) + 0.014
+  return lw.teile(lw.aufhaengung(o - y - 0.030, l, 0.100, r, K, STAHL), name, fn(m) { return m.move(x, o, -0.060) })
+}
+
+// ---- unter den Flügeln (links gebaut)
+let BR = 0.205         // der Halbmesser eines Behälters
+let AB = 0.205         // der Abstand der Startrohre, ihr Halbmesser, ihre Länge
+let RR = 0.094
+let RL = 1.860
+fn behaelter(leer = 0) {
+  let b = M.BEHAELTER[0]
+  return haengt(b[0], b[1] + BR, 0.95, BR, "aufhaengung mitte") + lw.teile(lw.raketenbehaelter(BR, 1.600, W, DUNKEL, ROHR, leer, [6, 12]), "behaelter", fn(m) { return m.move(b[0], b[1], b[2]) })
+}
+fn starter() {
+  let x = (M.RAKETEN[0][0] + M.RAKETEN[1][0]) / 2
+  let y = (M.RAKETEN[0][1] + M.RAKETEN[2][1]) / 2
+  return haengt(x, y + AB / 2 + RR + 0.055, 0.85, 0, "aufhaengung aussen") + lw.teile(lw.startrohre(2, 2, AB, RR, RL, W, STAHL, DUNKEL, 20), "starter", fn(m) { return m.move(x, y, M.RAKETEN[0][2]) })
+}
+fn rakete() { return lw.teile(lw.lenkflugkoerper(0.0790, 1.650, "uh_tiger_flugkoerper", "panzer_optik", STAHL, DUNKEL, "uh_tiger_gelb"), "rakete") }
+/// alles Feste unter beiden Flügeln, die Namen ohne "rumpf"; rechts innen hängt nur die leere Aufhängung
+fn aussenlasten(leer = 0) {
+  let l = behaelter(leer) + starter()
+  return [teil(t.m, t.mat, "${t.name} links") for t in l] + [teil(t.m.mirror("x"), t.mat, "${t.name} rechts") for t in l] + aufhaengungen()
+}
+fn aufhaengungen() {
+  let l = haengt(M.TURM_X, M.DACH, 0.90, 0, "aufhaengung innen")
+  return [teil(t.m, t.mat, "${t.name} links") for t in l] + [teil(t.m.mirror("x"), t.mat, "${t.name} rechts") for t in l]
+}
+
+// ---- der MG-Behälter: der Drehteller (Ursprung) unter der Schlossleiste, eine Gabel zu beiden Seiten des Behälters
+let ZY = M.ZAPFEN[0]
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(geom.lathe([[0, 0.004], [0.085, 0.004], [0.085, -0.016], [0.070, -0.026], [0, -0.026]], 24, 35), STAHL, "teller")
+  let g = []
+  for s in [1, -1] { g.push(geom.merge(wz.zy([[-0.100, -0.030], [0.100, -0.030], [0.050, ZY - 0.040], [-0.050, ZY - 0.040]], 0.122, 0.138), um_x([[0, 0.104], [0.046, 0.104], [0.046, 0.146], [0.032, 0.154], [0, 0.154]], 18, 35).move(0, ZY, 0)).rotate_y(s > 0 ? 0 : 180)) }
+  g.push(kiste(-0.138, -0.046, -0.100, 0.138, -0.022, 0.100).bevel(0.006, 1))
+  add(geom.merge(g), K, "gabel")
+  add(wz.kranz_y(6, 0.072, -0.0265, 0.007, 0.006), BLANK, "schrauben")
+  return t
+}
+/// der Behälter selbst, mit dem MG und den Gurten darin
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  let q = fn(z, a, b, y = 0.0) { return an.ring([0, y, z], [0, 0, 1], a, b, 4.2, 24) }
+  add(an.huelle([q(-0.930, 0.050, 0.070, 0.010), q(-0.900, 0.072, 0.096, 0.008), q(-0.700, 0.100, 0.140), q(-0.600, 0.104, 0.150), q(0.720, 0.104, 0.150), q(0.840, 0.096, 0.128, -0.010), q(0.920, 0.070, 0.084, -0.024), q(0.930, 0.060, 0.072, -0.026)], 35), W, "behaelter")
+  // Ringe, Deckel mit Verschlüssen, der Schlitz für Hülsen unten, hinten die Kappe
+  add(geom.merge([an.huelle([q(z - 0.018, 0.1065, 0.1525), q(z + 0.018, 0.1065, 0.1525)], 30) for z in [-0.42, 0.42]]), STAHL, "baender")
+  let d = [kiste(0.1005, -0.085, -0.34, 0.1080, 0.095, 0.32).bevel(0.003, 1)]
+  add(geom.merge(d + [m.mirror("x") for m in d]), W, "deckel")
+  let v = []
+  for s in [1, -1] { for z in [-0.28, 0.0, 0.26] { for y in [-0.066, 0.076] { v.push(geom.cone(0.010, 0.004, 7, 0.007).rotate_z(-90 * s).move(s * 0.1075, y, z)) } } }
+  add(geom.merge(v), STAHL, "verschluesse")
+  add(geom.merge(kiste(-0.045, -0.1535, 0.10, 0.045, -0.1440, 0.34), um_z([[0, 0.928], [0.030, 0.928], [0.030, 0.936], [0, 0.936]], 14).move(0, -0.030, 0)), DUNKEL, "schlitz")
+  // das MG schaut vorn heraus: sein gelochter Mantel
+  add(um_z([[0.0215, 0.900], [0.037, 0.900], [0.037, 1.030], [0.032, 1.040], [0.0215, 1.040]], 18, 35).move(0, -0.030, 0), STAHL, "mantel")
+  add(geom.merge([kiste(-0.008, 0.0335, z - 0.016, 0.008, 0.0385, z + 0.016).rotate_z(60.0 * k).move(0, -0.030, 0) for k in 0..6 for z in [0.965, 1.005]]), DUNKEL, "mantel loecher")
+  return t
+}
+fn lauf() {
+  let e = M.MUENDUNG
+  return [teil(um_z([[0, 0.60], [0.0200, 0.60], [0.0200, 1.080], [0.0165, 1.100], [0.0165, e - 0.130], [0.0215, e - 0.120], [0.0240, e], [0.0100, e], [0.0100, e - 0.06], [0, e - 0.06]], 16, 35).move(0, -0.030, 0), ROHR, "lauf rohr"),
+    teil(geom.merge([kiste(-0.0035, 0.0150, e - 0.095, 0.0035, 0.0245, e - 0.020).rotate_z(60.0 * k).move(0, -0.030, 0) for k in 0..6]), DUNKEL, "lauf feuerdaempfer")]
+}
+
+// ---- das Mastvisier: ein feststehender Pfosten durch den hohlen Mast des Rotors, darauf die Kugel mit ihren zwei Fenstern
+let VISIER_R = 0.235
+let VISIER_Y = 1.000   // der Fuß der Kugel über der Nabe
+/// knick: so weit ist er über dem Rotorkopf zur Seite geschlagen (die Wracks), in Grad
+fn mastvisier(knick = 0) {
+  let t = [teil(an.mast(geom.lathe([[0, -0.600], [0.058, -0.600], [0.058, 0.140], [0.076, 0.190], [0.078, 0.205], [0, 0.205]], 28, 40)), K, "mastvisier fuss")]
+  let hin = fn(m) { return an.mast(m.move(0, -0.190, 0).rotate_z(knick).rotate_x(-knick * 0.4).move(0, 0.190, 0)) }
+  t.push(teil(hin(geom.lathe([[0, 0.190], [0.0765, 0.190], [0.094, 0.300], [0.094, 0.620], [0.102, 0.780], [0.118, 0.960], [0.150, VISIER_Y + 0.060], [0.158, VISIER_Y + 0.100], [0.140, VISIER_Y + 0.112], [0, VISIER_Y + 0.112]], 28, 40)), K, "mastvisier pfosten"))
+  t.push(teil(hin(geom.merge(geom.lathe([[0.090, 0.440], [0.101, 0.444], [0.101, 0.476], [0.090, 0.480]], 28, 35), geom.lathe([[0.116, 0.930], [0.130, 0.936], [0.135, 0.975], [0.120, 0.980]], 28, 35))), STAHL, "mastvisier ring"))
+  let w = M.ROTOR_NEIGUNG
+  let k = lw.visierkugel(VISIER_R, "uh_tiger_waffe_lack", STAHL, ze.OPTIK, [[-19, 1, 0.092, 0.011], [23, 1, 0.064, 0.003]], 32)
+  return t + lw.teile([x for x in k if x.name != "kugelfuss"], "mastvisier", fn(m) { return knick == 0 ? m.mirror("y").move(0, M.ROTOR[0] + VISIER_Y * math.cos_deg(w), VISIER_Y * math.sin_deg(w)) : hin(m.mirror("y").move(0, VISIER_Y, 0)) })
+}
+
+// ---- die Nase ist vorn abgeschnitten: dort sitzt die Wärmebildkugel, mit der der Pilot bei Nacht fliegt
+let NASE_BIS = 0.74
+fn nasenkugel() {
+  let z = 5.20 + ze.NASE * NASE_BIS
+  let o = fn(m) { return m.move(0, 1.190, z + 0.008) }
+  let hin = fn(m) { return o(m.rotate_x(4)) }
+  return [teil(o(um_z([[0.105, -0.030], [0.146, -0.030], [0.146, 0.004], [0.136, 0.016], [0.105, 0.018]], 28, 35)), STAHL, "nasenkugel ring"),
+    teil(o(geom.sphere(0.104, 28, 16).move(0, -0.104, 0)), "uh_tiger_waffe_lack", "nasenkugel"),
+    teil(hin(um_z([[0.044, 0.080], [0.060, 0.076], [0.058, 0.098], [0.046, 0.100]], 20, 35)), STAHL, "nasenkugel fassung"),
+    teil(hin(um_z([[0, 0.080], [0.046, 0.080], [0.046, 0.095], [0.030, 0.0985], [0, 0.1000]], 20, 35)), ze.OPTIK, "nasenkugel glas")]
+}
+
+// ---- was die Wracks davon brauchen (uh_tiger_wrack.jfs)
+let RIPPE = "uh_tiger_gerippe_brand"
+let STAHLB = "panzer_stahl_brand"
+/// turm, rohr und lauf gestellt, im Bezug des Rumpfs
+fn kanone(gier, hoch) {
+  let im = fn(m) { return m.rotate_y(gier).move(M.TURM_X, M.DACH, M.TURM_Z) }
+  return [teil(im(t.m), t.mat, t.name) for t in turm()] + [teil(im(t.m.rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1])), t.mat, t.name) for t in rohr() + lauf()]
+}
+/// ein leeres Bündel Startrohre, aufgeplatzt und auseinandergefallen, auf y = 0
+fn starter_brand() {
+  let l = []
+  for i in 0..4 {
+    let m = um_z([[RR, -0.91], [RR, 0.91], [RR - 0.008, 0.91], [RR - 0.008, -0.91]], 14, 35)
+    l.push(m.soft_move([0, 0.07, wr.zufall(i, -0.6, 0.6)], 0.40, [0, wr.zufall(i + 5, -0.06, 0.02), 0]).rotate_y(wr.zufall(i + 10, -5, 5)).move((i % 2) * 0.215 + (i > 1 ? 0.105 : 0), i > 1 ? 0.278 : 0.095, wr.zufall(i + 20, -0.14, 0.14)))
+  }
+  let ra = geom.region([wz.runde(-0.125, -0.005, 0.445, 0.395, 0.08, 3), wz.runde(-0.107, 0.012, 0.427, 0.378, 0.07, 3)], 0.05, {})
+  return [teil(geom.merge(l), RIPPE, "rohre"), teil(geom.merge(ra.rotate_x(8).move(0, 0, 0.42), ra.rotate_x(-11).move(0.01, 0, -0.50)), STAHLB, "rahmen")]
+}
+/// nach dem Brand: die Wärmebildkugel hängt an ihrem Gestell vor der nackten Wand der Nase
+fn nasenrest() {
+  let hin = fn(m) { return m.rotate_x(28).rotate_y(-14).move(0.02, 1.090, 5.36) }
+  return [teil(geom.merge(hin(geom.sphere(0.102, 20, 12).move(0, -0.102, 0)), hin(um_z([[0.044, 0.078], [0.060, 0.074], [0.058, 0.098], [0.046, 0.100]], 16, 35)), rohr_durch(0.016, [[-0.10, 1.30, 5.14], [-0.02, 1.16, 5.34]], 8), rohr_durch(0.016, [[0.12, 1.16, 5.14], [0.05, 1.10, 5.33]], 8)), STAHLB, "nasenkugel rest")]
+}
+let WRACK = {nase: fn() { return ze.nase(NASE_BIS) + nasenkugel() }, nasenrest: nasenrest, visier: fn(zustand) { return mastvisier(zustand == "beschaedigt" ? 13 : 24) }, kanone: kanone, fest: aufhaengungen,
+  behaelter: behaelter, starter: starter, rakete: rakete, starter_brand: starter_brand, RAKETEN: M.RAKETEN, BEHAELTER: M.BEHAELTER, nummer: "43", offen: true, blickfeld: false}

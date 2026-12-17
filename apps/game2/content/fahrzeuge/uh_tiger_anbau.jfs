@@ -1,0 +1,374 @@
+// (Experiment) Was an der Zelle der beiden Tiger sitzt (uh_tiger_zelle.jfs): die zwei Triebwerke auf den Schultern mit Auspuffrohren nach oben und außen, die
+// Stummelflügel mit ihren nach unten gebogenen Enden, das Leitwerk (Höhenflosse mit Endscheiben, Finne oben und unten), das feste Fahrwerk, Räder, Mastfuß,
+// Antennen, Melder, Werfer für Täuschkörper, Tritte, Lichter.  Alles im Bezug des Rumpfs.
+
+let M = import("uh_tiger_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let ze = import("uh_tiger_zelle.jfs")
+
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let haut = lw.haut
+let punkt = lw.punkt
+let rohr_durch = wz.rohr_durch
+let FORM = ze.FORM
+let HAUBE = ze.HAUBE
+let L = ze.L
+let K = ze.K
+let W = ze.W
+let STAHL = ze.STAHL
+let BLANK = ze.BLANK
+let DUNKEL = ze.DUNKEL
+let GUMMI = ze.GUMMI
+let RADOM = ze.RADOM
+let HITZE = "uh_tiger_hitze"
+let LEUCHT = "uh_tiger_leuchtstreifen"
+
+/// ein Ring mit eckig gerundetem Querschnitt, die Mitte c, quer zur Richtung d, halbe Breite a, halbe Höhe b
+fn ring(c, d, a, b, e = 3.0, n = 24) {
+  let v = vec(d).normalized()
+  let q = vec(0, 1, 0).cross(v).normalized()
+  let u = v.cross(q)
+  let l = []
+  for k in 0..n {
+    let w = 360.0 * k / n
+    let cs = math.cos_deg(w)
+    let sn = math.sin_deg(w)
+    l.push(vec(c) + q * ((cs < 0 ? -1 : 1) * a * math.pow(math.abs(cs), 2 / e)) + u * ((sn < 0 ? -1 : 1) * b * math.pow(math.abs(sn), 2 / e)))
+  }
+  return l
+}
+fn huelle(ringe, glatt = 35, ende = "ngon") {
+  let m = cage.loft(ringe, true, "ngon", ende).mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(glatt)
+}
+
+// ---- die Triebwerke (links gebaut)
+let GX = 0.660         // die Mitte des Triebwerks
+let GY = 2.520
+let GB = 0.285         // halbe Breite und Höhe seiner Verkleidung
+let GH = 0.305
+fn gondel() {
+  let vor = [0, 0, 1]
+  return huelle([ring([GX, GY, 0.300], vor, 0.185, 0.205, 3.0), ring([GX, GY, 0.600], vor, 0.205, 0.225, 3.0), ring([GX, GY, 0.655], vor, 0.222, 0.242, 3.0), ring([GX, GY, 0.640], vor, 0.244, 0.264, 3.1), ring([GX, GY, 0.540], vor, 0.268, 0.288, 3.3),
+    ring([GX, GY, 0.300], vor, GB, GH, 3.6), ring([GX, GY, -1.050], vor, GB, GH, 3.6), ring([GX, GY, -1.400], vor, 0.262, 0.285, 3.3), ring([GX, GY, -1.620], vor, 0.222, 0.245, 2.9)])
+}
+/// der Weg des Auspuffs: Mitte, Richtung, halbe Breite, halbe Höhe
+let AUSPUFF = [[[0.660, 2.535, -1.590], [0, 0.05, -1], 0.205, 0.225], [[0.672, 2.575, -1.810], [0.15, 0.30, -1], 0.205, 0.222], [[0.728, 2.675, -2.010], [0.38, 0.62, -0.75], 0.198, 0.214], [[0.838, 2.818, -2.150], [0.52, 0.74, -0.46], 0.188, 0.214], [[0.960, 2.960, -2.230], [0.56, 0.76, -0.34], 0.182, 0.218]]
+fn auspuff() {
+  let r = [ring(q[0], q[1], q[2], q[3], 3.2) for q in AUSPUFF]
+  let e = AUSPUFF[4]
+  let v = AUSPUFF[3]
+  // (der Rand, dann innen zurück)
+  r.push(ring(e[0], e[1], e[2] - 0.014, e[3] - 0.014, 3.2))
+  r.push(ring(v[0], v[1], v[2] - 0.016, v[3] - 0.016, 3.2))
+  return huelle(r)
+}
+/// m (es liegt in der xy-Ebene und schaut nach +z) in die Mündung des Auspuffs, tief unter ihren Rand
+fn im_auspuff(m, tief) {
+  let e = AUSPUFF[4]
+  let v = vec(e[1]).normalized()
+  let q = vec(0, 1, 0).cross(v).normalized()
+  let gier = math.atan2(v.x, v.z) * 180 / math.pi
+  let nick = math.asin(v.y) * 180 / math.pi
+  return m.rotate_x(-nick).rotate_y(gier).move(vec(e[0]) - v * tief)
+}
+fn triebwerk() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let o = fn(m) { return m.move(GX, GY, 0) }
+  add(ze.tarn(gondel()), L, "gondel")
+  // der Einlass: hinten dunkel, davor das Gitter und der Verdichterkegel
+  add(geom.prism([[p.x, -p.y] for p in ring([GX, GY, 0], [0, 0, 1], 0.180, 0.200, 3.0)], 0.010).rotate_x(90).move(0, 0, 0.310), DUNKEL, "einlass")
+  let g = []
+  for x in [-0.14, -0.07, 0.0, 0.07, 0.14] { g.push(kiste(x - 0.0035, -0.216 + math.abs(x) * 0.12, 0.588, x + 0.0035, 0.216 - math.abs(x) * 0.12, 0.600)) }
+  for y in [-0.16, -0.08, 0.0, 0.08, 0.16] { g.push(kiste(-0.198 + math.abs(y) * 0.10, y - 0.0035, 0.584, 0.198 - math.abs(y) * 0.10, y + 0.0035, 0.596)) }
+  add(o(geom.merge(g)), STAHL, "einlass gitter")
+  add(o(um_z([[0, 0.305], [0.095, 0.305], [0.088, 0.36], [0.062, 0.43], [0.028, 0.475], [0, 0.485]], 20, 40)), STAHL, "einlass kegel")
+  // der Ring um den Einlass, vom übrigen durch eine Fuge getrennt
+  add(huelle([ring([GX, GY, 0.505], [0, 0, 1], 0.262, 0.282, 3.4), ring([GX, GY, 0.505], [0, 0, 1], 0.2775, 0.2975, 3.4), ring([GX, GY, 0.480], [0, 0, 1], 0.2805, 0.3005, 3.4), ring([GX, GY, 0.480], [0, 0, 1], 0.262, 0.282, 3.4)]), STAHL, "einlass ring")
+  // Deckel mit Verschlüssen an der Außenseite
+  let aussen = GX + GB
+  let d = []
+  let v = []
+  for z in [0.04, -0.60] { d.push(kiste(aussen - 0.006, GY - 0.200, z - 0.30, aussen + 0.004, GY + 0.200, z + 0.30).bevel(0.003, 1)) }
+  for z in [0.04, -0.60] { for y in [-0.16, 0.0, 0.16] { for q in [-0.265, 0.265] { v.push(geom.cone(0.012, 0.005, 7, 0.008).rotate_z(-90).move(aussen + 0.003, GY + y, z + q)) } } }
+  add(geom.merge(d), L, "deckel")
+  add(geom.merge(v), STAHL, "verschluesse")
+  // Lamellen hinten, dort saugt der Mischer kalte Luft an; ein kleiner Einlauf unten
+  let s = []
+  for k in 0..6 { s.push(kiste(-0.004, -0.004, -0.090, 0.016, 0.004, 0.090).rotate_z(-28).move(aussen - 0.003, GY - 0.100 + k * 0.040, -1.060)) }
+  add(geom.merge(s), STAHL, "gitter")
+  add(kiste(aussen - 0.012, GY - 0.125, -1.160, aussen + 0.0024, GY + 0.125, -0.960), DUNKEL, "gitter grund")
+  add(geom.merge(wz.zy([[0.20, GY - 0.300], [0.18, GY - 0.350], [0.16, GY - 0.358], [-0.14, GY - 0.300]], GX + 0.02, GX + 0.14).bevel(0.008, 1)), L, "einlauf")
+  add(kiste(GX + 0.034, GY - 0.344, 0.170, GX + 0.126, GY - 0.308, 0.192), DUNKEL, "einlauf loch")
+  // der Kragen hinter der Verkleidung, das Auspuffrohr, innen dunkel mit zwei Leitblechen
+  add(huelle([ring([GX, GY + 0.006, -1.555], [0, 0, 1], 0.212, 0.234, 3.0), ring([GX, GY + 0.006, -1.565], [0, 0, 1], 0.236, 0.258, 3.0), ring([GX, GY + 0.012, -1.665], [0, 0.04, 1], 0.232, 0.254, 3.0), ring([GX, GY + 0.012, -1.675], [0, 0.04, 1], 0.205, 0.226, 3.0)]), STAHL, "kragen")
+  add(auspuff(), HITZE, "auspuff")
+  add(geom.merge([im_auspuff(kiste(-0.172, y - 0.004, -0.10, 0.172, y + 0.004, -0.012), 0.0) for y in [-0.10, 0.0, 0.10]]), HITZE, "leitbleche")
+  add(im_auspuff(geom.region([[[p.x, p.y] for p in ring([0, 0, 0], [0, 0, 1], 0.165, 0.198, 3.2)]], 0.008, {}), 0.128), "panzer_russ", "auspuff grund")
+  return t
+}
+
+// ---- die Haube: der Mastfuß, Gitter, Ölkühler
+fn mast(m) { return m.rotate_x(M.ROTOR_NEIGUNG).move(0, M.ROTOR[0], M.ROTOR[1]) }
+fn haubenteile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // (im Bezug des Rotorkopfs: der Fuß des Masts, aus der Haube heraus; darüber beginnt, was sich dreht)
+  add(mast(geom.lathe([[0.112, -0.640], [0.265, -0.640], [0.265, -0.530], [0.235, -0.512], [0.180, -0.500], [0.170, -0.450], [0.112, -0.450]], 32, 35)), STAHL, "mastfuss")
+  add(mast(wz.kranz_y(16, 0.246, -0.523, 0.010, 0.013)), BLANK, "mastfuss schrauben")
+  // drei Steuerzylinder neben dem Mast
+  for k in 0..3 { let w = 60 + 120.0 * k; add(mast(geom.lathe([[0, -0.640], [0.028, -0.640], [0.028, -0.470], [0.013, -0.460], [0.013, -0.405], [0, -0.405]], 12, 35).move(0.222 * math.cos_deg(w), 0, 0.222 * math.sin_deg(w))), BLANK, "steuerzylinder ${k}") }
+  // die Haube rund um den Mast: ein flacher Kragen
+  add(geom.lathe([[0.240, -0.030], [0.350, -0.030], [0.350, 0.006], [0.325, 0.022], [0.270, 0.026], [0.240, 0.020]], 32, 35).scale(0.86, 1, 1).move(0, 3.098, -0.02), K, "haube kragen")
+  // Kühlluft: je ein Gitter links und rechts hinten in der Haube
+  let g = []
+  for k in 0..7 { let m = lw.auflegen(HAUBE, -0.30 - 0.085 * k, 1.5, kiste(-0.005, -0.060, 0.0, 0.005, 0.060, 0.016).rotate_y(30)); g.push(m); g.push(m.mirror("x")) }
+  add(geom.merge(g), STAHL, "haube gitter")
+  let gr = haut(HAUBE, -0.25, -0.86, 1.10, 1.90, 0.004, -0.0022)
+  add(geom.merge(gr, gr.mirror("x")), DUNKEL, "haube gitter grund")
+  // der Auslass des Ölkühlers hinten oben, der Auspuff der Hilfsturbine
+  add(lw.auflegen(HAUBE, -1.55, 3.0, geom.merge(geom.region([wz.runde(-0.14, -0.17, 0.14, 0.17, 0.05, 4), wz.runde(-0.118, -0.148, 0.118, 0.148, 0.035, 4)], 0.026, {bevel: 0.004})), -0.004), K, "kuehler rahmen")
+  add(lw.auflegen(HAUBE, -1.55, 3.0, geom.merge([kiste(-0.122, -0.130 + 0.037 * k, -0.002, 0.122, -0.124 + 0.037 * k, 0.018) for k in 0..8])), STAHL, "kuehler lamellen")
+  add(lw.auflegen(HAUBE, -1.55, 3.0, kiste(-0.124, -0.154, -0.004, 0.124, 0.154, 0.003)), DUNKEL, "kuehler grund")
+  return t
+}
+
+// ---- die Stummelflügel (links gebaut): innen waagerecht, außen nach unten gebogen; x, y vorn, z vorn, y hinten, z hinten, Dicke
+let FLUEGEL = [[0.480, 2.080, 0.540, 2.045, -0.660, 0.205], [1.200, 2.100, 0.440, 2.065, -0.580, 0.170], [2.150, 1.800, 0.310, 1.775, -0.500, 0.115], [2.235, 1.772, 0.250, 1.752, -0.440, 0.060]]
+fn fluegelschnitt(x, zu = 0.0) {
+  let i = 0
+  while i < len(FLUEGEL) - 2 && x > FLUEGEL[i + 1][0] { i += 1 }
+  let a = FLUEGEL[i]
+  let b = FLUEGEL[i + 1]
+  let f = (x - a[0]) / (b[0] - a[0])
+  let g = fn(k) { return a[k] + (b[k] - a[k]) * f }
+  return [vec(x, g(1), g(2)), vec(x, g(3), g(4)), g(5) + zu, x > 1.35 ? [0.31, 1, 0] : x > 1.05 ? [0.31 * (x - 1.05) / 0.30, 1, 0] : [0, 1, 0]]
+}
+/// y der Unterseite des Flügels bei x (an seiner dicksten Stelle)
+fn fluegel_unten(x) { let s = fluegelschnitt(x); return (s[0].y * 0.7 + s[1].y * 0.3) - s[2] / 2 }
+fn fluegel() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(lw.fluegel([fluegelschnitt(x) for x in [0.480, 1.050, 1.200, 1.350, 2.150, 2.235]], 9, 30, 0.10), L, "fluegel")
+  // die Verkleidung der Wurzel zwischen Rumpf und Triebwerk
+  add(lw.fluegel([[[0.500, 2.085, 0.620], [0.500, 2.045, -0.760], 0.300, [0, 1, 0]], [[0.585, 2.086, 0.560], [0.585, 2.047, -0.690], 0.225, [0, 1, 0]]], 9), L, "fluegelwurzel")
+  add(wz.zy([[0.36, 2.130], [0.30, 2.262], [-0.82, 2.262], [-0.98, 2.130]], 0.440, 0.850).bevel(0.012, 1), L, "triebwerkstraeger")
+  // die Fugen der Klappen und der Knick als aufgesetzte Leisten
+  let n = []
+  for x in [0.74, 1.200, 1.72, 2.14] { let s = fluegelschnitt(x, 0.0010); let r = []; let o = vec(s[3]).normalized(); for k in 0..9 { let c = 0.03 + 0.93 * k / 8.0; r.push(s[0].lerp(s[1], c) + o * (lw.profildicke(c) * s[2])) }; n.push(geom.sweep(profile.rect(0.018, 0.003), r, false, 50)) }
+  add(geom.merge(n), L, "fluegel leisten")
+  return t
+}
+/// das Positionslicht an der Spitze
+fn spitze(licht) {
+  let s = fluegelschnitt(2.235)
+  let p = s[0].lerp(s[1], 0.12)
+  return [teil(kiste(p.x - 0.030, p.y - 0.026, p.z - 0.070, p.x + 0.012, p.y + 0.026, p.z + 0.060).bevel(0.008, 1), STAHL, "lichtfassung"), teil(cage.box(0.036, 0.042, 0.090, 1, 1, 2).mesh(2).move(p.x + 0.014, p.y - 0.021, p.z - 0.005), licht, "positionslicht")]
+}
+
+// ---- das Heck
+let FINNE = [[[0, 1.980, -6.440], [0, 1.980, -7.990], 0.150, [1, 0, 0]], [[0, 2.330, -6.660], [0, 2.330, -8.080], 0.170, [1, 0, 0]], [[0, 2.970, -7.340], [0, 2.970, -8.340], 0.150, [1, 0, 0]], [[0, 3.300, -7.700], [0, 3.300, -8.470], 0.105, [1, 0, 0]], [[0, 3.370, -7.830], [0, 3.370, -8.480], 0.050, [1, 0, 0]]]
+let FINNE_UNTEN = [[[0, 1.860, -5.800], [0, 1.860, -7.120], 0.150, [1, 0, 0]], [[0, 1.320, -5.930], [0, 1.320, -6.900], 0.130, [1, 0, 0]], [[0, 0.760, -6.060], [0, 0.760, -6.660], 0.100, [1, 0, 0]], [[0, 0.700, -6.110], [0, 0.700, -6.600], 0.060, [1, 0, 0]]]
+/// [Höhenflosse, Endscheibe], links
+fn hoehenleitwerk() {
+  let h = lw.fluegel([[[0.140, 2.080, -5.690], [0.140, 2.080, -6.400], 0.095, [0, 1, 0]], [[1.440, 2.080, -5.800], [1.440, 2.080, -6.390], 0.070, [0, 1, 0]]], 8)
+  let s = lw.fluegel([[[1.440, 1.560, -6.060], [1.440, 1.560, -6.540], 0.030, [1, 0, 0]], [[1.452, 1.640, -5.980], [1.452, 1.640, -6.560], 0.052, [1, 0, 0]], [[1.452, 2.080, -5.720], [1.452, 2.080, -6.600], 0.062, [1, 0, 0]], [[1.452, 2.540, -6.080], [1.452, 2.540, -6.780], 0.050, [1, 0, 0]], [[1.440, 2.640, -6.190], [1.440, 2.640, -6.800], 0.028, [1, 0, 0]]], 8)
+  return [h, s]
+}
+fn heckspitze() {
+  let r = fn(z, q, dy) { return [[p.x * q, 2.045 + (p.y - 2.045) * q + dy, z] for p in [punkt(FORM, -7.90, k * 1.0) for k in 0..16]] }
+  return huelle([r(-7.897, 1.0, 0.0), r(-8.040, 0.92, 0.004), r(-8.130, 0.68, 0.008), r(-8.170, 0.36, 0.01)], 40)
+}
+/// ein Punkt auf einer Finne (Schnitte wie FINNE), links: y, Anteil der Tiefe, darüber
+fn auf_finne(F, y, c, hoch = 0.0) {
+  let i = 0
+  let auf = F[1][0][1] > F[0][0][1]
+  while i < len(F) - 2 && (auf ? y > F[i + 1][0][1] : y < F[i + 1][0][1]) { i += 1 }
+  let f = (y - F[i][0][1]) / (F[i + 1][0][1] - F[i][0][1])
+  let g = fn(a, b) { return a + (b - a) * f }
+  let n = g(F[i][0][2], F[i + 1][0][2])
+  let e = g(F[i][1][2], F[i + 1][1][2])
+  return vec(lw.profildicke(c) * g(F[i][2], F[i + 1][2]) + hoch, y, n + (e - n) * c)
+}
+fn heckteile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let zwei = fn(m) { return geom.merge(m, m.mirror("x")) }
+  let h = hoehenleitwerk()
+  add(h[0], L, "hoehenleitwerk links")
+  add(h[0].mirror("x"), L, "hoehenleitwerk rechts")
+  add(h[1], L, "endscheibe links")
+  add(h[1].mirror("x"), L, "endscheibe rechts")
+  add(lw.fluegel(FINNE, 9), L, "finne")
+  add(lw.fluegel(FINNE_UNTEN, 9), L, "finne unten")
+  add(heckspitze(), L, "heckspitze")
+  // die Manschetten am Rumpf: Höhenflosse und Finnen gehen nicht nackt durch die Haut
+  add(zwei(lw.fluegel([[[0.215, 2.080, -5.640], [0.215, 2.080, -6.450], 0.150, [0, 1, 0]], [[0.270, 2.080, -5.680], [0.270, 2.080, -6.415], 0.106, [0, 1, 0]]], 8)), K, "hoehenleitwerk manschette")
+  // die Welle zum Heckrotor: ein Rücken auf dem Ausleger, dann im Vorderteil der Finne hinauf zum Winkelgetriebe
+  let w = [[0, 2.375, -3.66], [0, 2.372, -4.60], [0, 2.330, -6.00], [0, 2.318, -6.72]]
+  add(geom.sweep([[0.062, -0.020], [0.062, 0.030], [0.040, 0.062], [0.012, 0.072], [-0.012, 0.072], [-0.040, 0.062], [-0.062, 0.030], [-0.062, -0.020]], w, false, 40), L, "wellenhaube")
+  add(geom.merge([geom.sweep([[0.067, -0.016], [0.067, 0.032], [0.043, 0.067], [0.013, 0.077], [-0.013, 0.077], [-0.043, 0.067], [-0.067, 0.032], [-0.067, -0.016]], [[0, 2.372 - 0.0300 * (z + 4.60) * -1, z + 0.022], [0, 2.372 - 0.0300 * (z + 4.60) * -1, z - 0.022]], false, 40) for z in [-4.70, -5.25, -5.80]]), STAHL, "wellenhaube baender")
+  add(geom.merge(um_x([[0, -0.170], [0.060, -0.170], [0.092, -0.140], [0.132, -0.100], [0.142, -0.040], [0.142, 0.030], [0.118, 0.080], [0.070, 0.105], [0, 0.110]], 24, 35).move(0, M.HECKROTOR[1], M.HECKROTOR[2])), K, "winkelgetriebe")
+  add(wz.kranz_x(8, 0.076, 0.103, 0.008, 0.008).move(0, M.HECKROTOR[1], M.HECKROTOR[2]), STAHL, "winkelgetriebe schrauben")
+  // die Fugen der Hinterkante und die Deckel über der Welle, als Leisten auf beiden Seiten
+  let r = []
+  r.push(geom.sweep(profile.circle(0.005, 6), [auf_finne(FINNE, 2.42, 0.70), auf_finne(FINNE, 2.97, 0.68), auf_finne(FINNE, 3.26, 0.66)], false, 60))
+  r.push(geom.sweep(profile.circle(0.005, 6), [auf_finne(FINNE, 2.42, 0.10), auf_finne(FINNE, 2.80, 0.12), auf_finne(FINNE, 2.80, 0.42), auf_finne(FINNE, 2.42, 0.34)], false, 60))
+  r.push(geom.sweep(profile.circle(0.005, 6), [auf_finne(FINNE_UNTEN, 1.66, 0.62), auf_finne(FINNE_UNTEN, 1.32, 0.62), auf_finne(FINNE_UNTEN, 0.80, 0.62)], false, 60))
+  add(zwei(geom.merge(r)), L, "finne leisten")
+  let e = []
+  for s in [1, -1] { e.push(geom.sweep(profile.circle(0.004, 6), [[1.452 + s * 0.021, 1.66, -6.36], [1.452 + s * 0.026, 2.08, -6.34], [1.452 + s * 0.021, 2.52, -6.56]], false, 60)) }
+  add(zwei(geom.merge(e)), L, "endscheibe leisten")
+  // Hecklicht, Blitzlicht auf der Finne, der Warnmelder an der Hinterkante
+  add(geom.sphere(0.030, 14, 8).move(0, 2.020, -8.185), "uh_tiger_weiss", "hecklicht")
+  add(geom.lathe([[0, -0.02], [0.036, -0.02], [0.036, 0.016], [0.028, 0.042], [0.012, 0.056], [0, 0.058]], 14, 40).move(0, 3.372, -8.060), "panzer_rot", "blitzlicht")
+  return t
+}
+
+// ---- das Fahrwerk: fest, je eine verkleidete Strebe mit Federbein; hinten das Spornrad in einer Gabel unter der unteren Finne
+fn strebe() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let z = M.ACHSEN_Z[0]
+  let y = M.ROLLE_Y
+  add(lw.fluegel([[[0.440, 1.080, 1.900], [0.440, 1.080, 1.330], 0.150, [0.79, 0.61, 0]], [[0.700, 0.745, 1.740], [0.700, 0.745, 1.335], 0.115, [0.79, 0.61, 0]], [[0.985, 0.378, 1.555], [0.985, 0.378, 1.330], 0.085, [0.79, 0.61, 0]]], 8), L, "strebe")
+  add(lw.fluegel([[[0.455, 1.062, 1.960], [0.455, 1.062, 1.270], 0.230, [0.79, 0.61, 0]], [[0.545, 0.946, 1.880], [0.545, 0.946, 1.300], 0.150, [0.79, 0.61, 0]]], 8), L, "strebe wurzel")
+  // die Achse mit ihrem Kopf, das Federbein hinauf zur Rumpfseite
+  add(geom.merge(um_x([[0, 0.925], [0.044, 0.925], [0.062, 0.945], [0.062, 1.020], [0.044, 1.040], [0.030, 1.050], [0.030, 1.150], [0, 1.150]], 18, 35).move(0, y, z), kiste(0.940, y - 0.030, z - 0.055, 1.020, y + 0.125, z + 0.060).bevel(0.012, 1)), STAHL, "achse")
+  let a = vec(0.955, 0.440, z - 0.075)
+  let b = vec(0.515, 1.300, z - 0.175)
+  let d = (b - a).normalized()
+  let l = (b - a).length()
+  let an = fn(m) { return lw.richten(m, d).move(a) }
+  add(an(geom.lathe([[0, 0.300], [0.044, 0.300], [0.052, 0.315], [0.052, 0.345], [0.042, 0.360], [0.042, l - 0.080], [0.052, l - 0.070], [0.052, l], [0, l]], 18, 35)), K, "federbein")
+  add(an(geom.cylinder(0.026, 0.310, 16)), BLANK, "kolben")
+  add(geom.merge(geom.cylinder(0.040, 0.060, 14).rotate_x(90).move(a.x, a.y, a.z - 0.030), kiste(0.500, 1.245, b.z - 0.055, 0.548, 1.350, b.z + 0.055).bevel(0.008, 1)), STAHL, "federbein augen")
+  // Bremsleitung, Tritt auf der Strebe
+  add(rohr_durch(0.006, [[0.545, 1.035, 1.315], [0.720, 0.810, 1.300], [0.925, 0.535, 1.310], [0.985, 0.370, 1.370]], 6), GUMMI, "bremsleitung")
+  add(geom.merge(um_x([[0.030, 1.035], [0.118, 1.035], [0.124, 1.046], [0.124, 1.088], [0.030, 1.088]], 20, 35)).move(0, y, z), STAHL, "bremse")
+  return t
+}
+fn sporn() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let z = M.ACHSEN_Z[1]
+  let r = M.ROLLE_R_B
+  // das Bein aus der Finne, der Gabelkopf, die zwei Zinken nach hinten zur Achse
+  add(geom.lathe([[0, 0.440], [0.034, 0.440], [0.042, 0.452], [0.042, 0.530], [0.030, 0.545], [0.030, 0.780], [0, 0.780]], 16, 35).move(0, 0, z + 0.045), BLANK, "spornbein")
+  let zinke = wz.zy([[z - 0.030, 0.440], [z - 0.034, r - 0.020], [z, r - 0.038], [z + 0.034, r - 0.015], [z + 0.070, 0.425], [z + 0.050, 0.455]], 0.067, 0.085)
+  add(geom.merge(kiste(-0.085, 0.412, z - 0.020, 0.085, 0.470, z + 0.095).bevel(0.014, 1), zinke, zinke.mirror("x"),
+    um_x([[0, -0.098], [0.020, -0.098], [0.020, 0.098], [0, 0.098]], 12).move(0, r, z)), STAHL, "sporngabel")
+  return t
+}
+fn fahrwerkteile() {
+  let s = strebe()
+  return [teil(t.m, t.mat, "${t.name} links") for t in s] + [teil(t.m.mirror("x"), t.mat, "${t.name} rechts") for t in s] + sporn()
+}
+/// die Räder: a das Hauptrad, b das Spornrad
+fn laufrad(art, gummi = true) {
+  let t = art == "a" ? lw.rad(M.ROLLE_R, 0.205, 0.150, GUMMI, K, BLANK, 30) : lw.rad(M.ROLLE_R_B, 0.110, 0.095, GUMMI, K, BLANK, 22)
+  return lw.teile([x for x in t if gummi || x.name != "reifen"], "laufrad ${art}")
+}
+
+// ---- Anbauten auf der Haut
+
+/// eine Blattantenne auf y = 0: h hoch, l lang, nach hinten gepfeilt
+fn blattantenne(h, l, d = 0.018) { return lw.fluegel([[[0, -0.004, l / 2], [0, -0.004, -l / 2], d, [1, 0, 0]], [[0, h, l * 0.05], [0, h, -l * 0.55], d * 0.7, [1, 0, 0]]], 5) }
+/// ein Werfer für Täuschkörper in der xy-Ebene: ein Kasten mit sp x ze Patronen
+fn taeuschwerfer(sp, ze) {
+  let b = sp * 0.040 + 0.030
+  let h = ze * 0.040 + 0.030
+  let p = []
+  let o = []
+  for i in 0..sp { for j in 0..ze { let x = (i - (sp - 1) / 2.0) * 0.040; let y = (j - (ze - 1) / 2.0) * 0.040; p.push(geom.cylinder(0.0145, 0.004, 7).rotate_x(90).move(x, y, 0.043)); o.push(wz.kreis(x, y, 0.0165, 8)) } }
+  return [teil(geom.merge(kiste(-b / 2, -h / 2, -0.030, b / 2, h / 2, 0.034).bevel(0.006, 1), geom.region([wz.runde(-b / 2 + 0.004, -h / 2 + 0.004, b / 2 - 0.004, h / 2 - 0.004, 0.006, 2)] + o, 0.010, {}).move(0, 0, 0.034)), STAHL, "werfer"), teil(geom.merge(p), "uh_tiger_gelb", "werfer patronen")]
+}
+fn anbauten(nummer_text, wo = "alles") {
+  let t = []
+  let hinten = wo != "rumpf"
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let auf = fn(z, q, m, h = 0.0) { return lw.auflegen(FORM, z, q, m, h) }
+  let zwei = fn(m) { return geom.merge(m, m.mirror("x")) }
+  // Schrauben nur an den verschraubten Stößen (die Schalen selbst sind verklebt)
+  let n = []
+  for q in [[[4.56, 3.1], [3.12, 3.1]], [[3.00, 3.1], [1.18, 3.1]], [[1.06, 3.2], [1.06, 4.9]], [[-2.545, 3.2], [-2.545, 6.8]], [[-2.655, 3.2], [-2.655, 6.8]], [[-3.545, 3.2], [-3.545, 6.6]], [[-3.655, 3.2], [-3.655, 6.6]], [[-6.245, 3.3], [-6.245, 6.4]]] { if ze.in_teil(wo, q[0][0]) { n.push(lw.nieten(FORM, q[0], q[1], 0.15)) } }
+  add(zwei(geom.merge(n)), L, "schrauben")
+  // Wartungsdeckel mit Schrauben, links und rechts
+  let d = []
+  let v = []
+  let deckel = fn(z, q, b, h) {
+    d.push(auf(z, q, geom.region([wz.runde(-b / 2, -h / 2, b / 2, h / 2, 0.03, 3)], 0.005, {bevel: 0.002}), -0.001))
+    for x in [-b / 2 + 0.025, b / 2 - 0.025] { for y in [-h / 2 + 0.025, h / 2 - 0.025] { v.push(auf(z, q, geom.cone(0.009, 0.004, 5, 0.006).rotate_x(90).move(x, y, 0.003))) } }
+  }
+  for q in [[4.86, 3.55, 0.30, 0.14], [3.86, 3.50, 0.44, 0.20], [2.28, 3.45, 0.50, 0.24], [0.72, 3.62, 0.42, 0.30], [0.22, 3.62, 0.40, 0.30], [-0.75, 3.55, 0.52, 0.30], [-1.62, 4.30, 0.36, 0.28], [-4.35, 4.1, 0.30, 0.16], [-5.40, 4.1, 0.26, 0.14]] { if ze.in_teil(wo, q[0]) { deckel(q[0], q[1], q[2], q[3]) } }
+  add(zwei(geom.merge(d)), L, "wartungsdeckel")
+  add(zwei(geom.merge(v)), STAHL, "wartungsdeckel schrauben")
+  // die Warnmelder: an den Wangen der Nase und am Ausleger hinten, je eine Kuppel
+  let w = []
+  let wg = []
+  for q in [[4.98, 4.5], [-6.75, 4.4]] {
+    if !ze.in_teil(wo, q[0]) { continue }
+    w.push(auf(q[0], q[1], um_z([[0, -0.004], [0.055, -0.004], [0.052, 0.026], [0.040, 0.038], [0, 0.038]], 18, 35)))
+    wg.push(auf(q[0], q[1], um_z([[0, 0.034], [0.032, 0.034], [0.027, 0.049], [0, 0.055]], 16, 40)))
+  }
+  add(zwei(geom.merge(w)), STAHL, "melder")
+  add(zwei(geom.merge(wg)), ze.OPTIK, "melder glas")
+  if hinten {
+    // Antennen auf dem Ausleger vor der Finne (neben der Wellenhaube) und darunter; der Stab der Kurzwelle an der linken Seite auf Isolatoren
+    add(geom.merge(blattantenne(0.16, 0.20).rotate_z(-28).move(0.130, 2.330, -4.35), blattantenne(0.15, 0.18).rotate_z(180).move(0, 1.585, -4.80), geom.lathe([[0, -0.01], [0.075, -0.01], [0.075, 0.012], [0.055, 0.036], [0, 0.044]], 18, 40).rotate_z(28).move(-0.150, 2.318, -4.45)), RADOM, "antennen heck")
+    let k = []
+    for z in [-3.90, -4.60, -5.40] { let p = lw.unter(FORM, z, 4.9, -0.050); k.push(geom.merge(rohr_durch(0.008, [lw.unter(FORM, z, 4.9, 0.006), p], 8))) }
+    add(geom.merge(k), STAHL, "kurzwelle halter")
+    add(geom.merge(rohr_durch(0.010, [lw.unter(FORM, -3.78, 4.9, -0.050), lw.unter(FORM, -5.52, 4.9, -0.050)], 8)), RADOM, "kurzwelle")
+    for q in [[-4.10, 3.45, 0.34], [-7.30, 4.6, 0.26]] { add(zwei(auf(q[0], q[1], kiste(-q[2] / 2, -0.022, -0.002, q[2] / 2, 0.022, 0.005).bevel(0.002, 1))), LEUCHT, "formationslicht heck ${q[0] > -5 ? 1 : 2}") }
+    if nummer_text != "" { t += nummer(nummer_text) }
+  }
+  if wo == "heck" { return t }
+  // Tritte unter den Türen, Griffe daneben
+  let tr = []
+  let tl = []
+  for q in [[3.46, 3.46], [2.62, 3.46], [2.62, 2.50], [3.46, 2.50]] { tr.push(auf(q[0], q[1], geom.region([wz.runde(-0.095, -0.048, 0.095, 0.048, 0.018, 2), wz.runde(-0.078, -0.031, 0.078, 0.031, 0.010, 2)], 0.010, {bevel: 0.003}), -0.002)); tl.push(auf(q[0], q[1], kiste(-0.079, -0.032, -0.002, 0.079, 0.032, 0.0035))) }
+  add(zwei(geom.merge(tr)), STAHL, "tritte")
+  add(zwei(geom.merge(tl)), DUNKEL, "tritte loch")
+  // Haltegriffe am Holm zwischen den Türen und dahinter, der Tankstutzen und der Anschluss für Bodenstrom
+  add(zwei(geom.merge([auf(q[0], q[1], wz.griff(q[2], 0.036, 0.008).rotate_x(90).rotate_z(q[3])) for q in [[3.00, 4.75, 0.14, 90], [1.04, 5.60, 0.16, 90], [1.04, 4.40, 0.16, 90]]])), STAHL, "haltegriffe")
+  add(geom.merge(auf(-0.45, 4.25, um_z([[0, -0.004], [0.062, -0.004], [0.062, 0.006], [0.050, 0.010], [0.044, 0.004], [0, 0.004]], 20, 35)), auf(-0.45, 4.25, kiste(-0.034, -0.007, 0.0, 0.034, 0.007, 0.014).bevel(0.003, 1)), auf(-0.45, 11.75, um_z([[0, -0.004], [0.048, -0.004], [0.048, 0.006], [0.040, 0.009], [0, 0.009]], 18, 35))), STAHL, "stutzen")
+  // die Werfer für Täuschkörper hinten an den Seiten
+  for q in taeuschwerfer(6, 5) { add(zwei(auf(-2.96, 4.15, q.m, -0.002)), q.mat, q.name) }
+  // Staurohre und Windfahnen an der Nase
+  add(zwei(geom.merge(rohr_durch(0.010, [lw.unter(FORM, 5.08, 5.6, 0.01), lw.unter(FORM, 5.10, 5.6, -0.10)], 8), rohr_durch(0.008, [lw.unter(FORM, 5.10, 5.6, -0.096), lw.unter(FORM, 5.10, 5.6, -0.096) + vec(0, 0, 0.30)], 8))), BLANK, "staurohre")
+  // die Leuchtstreifen für den Verbandsflug
+  add(zwei(geom.merge(auf(4.76, 4.45, kiste(-0.09, -0.018, -0.002, 0.09, 0.018, 0.005).bevel(0.002, 1)), auf(0.45, 4.62, kiste(-0.16, -0.022, -0.002, 0.16, 0.022, 0.005).bevel(0.002, 1)))), LEUCHT, "formationslicht")
+  // die Drahtschneider: unter der Nase und auf dem Dach des Piloten
+  add(geom.merge(wz.zy([[4.800, 0.850], [4.650, 0.790], [4.700, 0.700], [4.940, 0.640]], -0.010, 0.010), wz.zy([[3.300, 2.292], [3.140, 2.292], [3.330, 2.440], [3.420, 2.430]], -0.009, 0.009)), STAHL, "drahtschneider")
+  // Landescheinwerfer unter dem Bauch, das Blitzlicht, Antennen
+  add(geom.lathe([[0, -0.050], [0.064, -0.050], [0.076, -0.032], [0.076, 0.022], [0, 0.022]], 20, 35).move(0.0, 0.690, 3.46), STAHL, "scheinwerfer")
+  add(geom.cylinder(0.060, 0.006, 18).move(0.0, 0.636, 3.46), "panzer_glas", "scheinwerfer glas")
+  add(geom.lathe([[0, 0.006], [0.036, 0.006], [0.036, -0.016], [0.028, -0.040], [0, -0.052]], 14, 40).move(0, 0.686, 0.20), "panzer_rot", "bauchlicht")
+  add(geom.merge(blattantenne(0.15, 0.20).rotate_z(180).move(0, 0.690, 0.72), blattantenne(0.12, 0.16).rotate_z(180).move(0, 0.725, -0.95)), RADOM, "antennen")
+  // Kühlluft für die Geräte im Rumpf: eine Hutze je Seite
+  add(zwei(auf(1.42, 3.72, kiste(-0.085, -0.045, -0.002, 0.075, 0.045, 0.034).bevel(0.010, 1))), L, "hutzen")
+  add(zwei(auf(1.42, 3.72, kiste(0.070, -0.034, 0.004, 0.0765, 0.034, 0.026))), DUNKEL, "hutzen loch")
+  return t
+}
+/// eine Nummer am Ausleger, links und rechts
+fn nummer(text) {
+  let z = geom.text(text, "Inter SemiBold", 0.22, 0.0070, {tracking: 40, tolerance: 0.003})
+  let m = z.m.move(-(z.ink.x0 + z.ink.x1) / 2, -0.11, 0)
+  return [teil(lw.auflegen(FORM, -4.80, 4.30, m, -0.0032), "uh_tiger_weiss", "nummer links"), teil(lw.auflegen(FORM, -4.80, 11.70, m.rotate_z(180), -0.0032), "uh_tiger_weiss", "nummer rechts")]
+}
+
+/// alles an der Zelle, die Namen ohne "rumpf"
+fn anbauteile(nummer_text) {
+  let t = haubenteile() + heckteile() + fahrwerkteile() + anbauten(nummer_text)
+  let tw = triebwerk()
+  t += [teil(x.m, x.mat, "triebwerk links ${x.name}") for x in tw] + [teil(x.m.mirror("x"), x.mat, "triebwerk rechts ${x.name}") for x in tw]
+  let fl = fluegel()
+  t += [teil(x.m, x.mat, "${x.name} links") for x in fl + spitze("panzer_rot")] + [teil(x.m.mirror("x"), x.mat, "${x.name} rechts") for x in fl + spitze("uh_tiger_gruen")]
+  return t
+}

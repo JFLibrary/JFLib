@@ -148,7 +148,10 @@ fn bauen(M, T, name, o = {}) {
         // (rechts ist dasselbe Rad um 180 Grad gedreht, wie im Spiel; eingeschlagen um die senkrechte Achse)
         let x = s * M.SPUR_JE[i]
         let w = lenk * M.LENKEN[i]
-        setze(rad(M.ROLLEN_ART[i]), fn(m) { return (s > 0 ? m : m.rotate_y(180)).rotate_y(w).move(x, M.ROLLE_Y, z) })
+        // (ein einzelnes Rad in der Mitte steht nur einmal da; das Rad b eines Hubschraubers ist kleiner und steht trotzdem auf dem Boden)
+        if s < 0 && M.SPUR_JE[i] == 0 { continue }
+        let y = antrieb == "luft" && M.ROLLEN_ART[i] == "b" ? M.ROLLE_R_B : M.ROLLE_Y
+        setze(rad(M.ROLLEN_ART[i]), fn(m) { return (s > 0 ? m : m.rotate_y(180)).rotate_y(w).move(x, y, z) })
         if schwinge != nil { setze(schwinge(), fn(m) { let q = m.move(M.SPUR_JE[i], M.ROLLE_Y, z); return s > 0 ? q : q.mirror("x") }) }
       }
     }
