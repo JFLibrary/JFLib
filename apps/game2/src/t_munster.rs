@@ -554,7 +554,7 @@ pub fn schlacht() -> i32 {
                 if p.zerstoert() && !tot[i] {
                     tot[i] = true;
                     let l = p.lage(&s.sim).pos;
-                    out(&format!("  {t:6.1} s  {} zerstört bei {:.0}, {:.0}\n", p.bau.art.name(), l.x, l.z));
+                    out(&format!("  {t:6.1} s  {} zerstört bei {:.0}, {:.0} ({:?}, {:.0} %, Rotor und Heck {:?})\n", p.bau.art.name(), l.x, l.z, p.schaden.ende, 100.0 * p.schaden.struktur, p.bau.module.iter().zip(&p.schaden.teile).filter(|(_, t)| p.flug.is_some() && **t <= 0.0).map(|(m, _)| m.teil).collect::<Vec<_>>()));
                 }
             }
             if (t / DT) as u64 % 1800 == 0 {

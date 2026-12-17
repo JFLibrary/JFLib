@@ -592,7 +592,7 @@ impl Ki {
         let v = b.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
         let voraus = Vec3::new(v.x, 0.0, v.z);
         let frei = voraus.length() < 4.0 || b.sim.world().ray_cast(l.pos + Vec3::new(0.0, 1.0, 0.0), voraus.normalize_or_zero(), 40.0 + 3.2 * voraus.length(), &Filter::mask(EBENE_WELT)).is_none();
-        let soll = boden.max(z.lage.pos.y) + 42.0 + 7.0 * (self.nr % 3) as f64;
+        let soll = boden.max(z.lage.pos.y) + 35.0 + 6.0 * (self.nr % 3) as f64;
         a.hoch = if !f.luft || !frei || l.pos.y < soll - 4.0 { 1 } else if l.pos.y > soll + 14.0 && weit < 200.0 { -1 } else { 0 };
         // ---- there, then the nose on the target
         let zu = z.wanne_mitte() - l.pos;
