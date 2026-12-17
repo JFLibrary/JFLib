@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Storage Service S3 On Outposts
+name.de: Amazon Simple Storage Service S3 On Outposts
+name.en: Amazon Simple Storage Service S3 On Outposts
+name.es: Amazon Simple Storage Service S3 On Outposts
+name.it: Amazon Simple Storage Service S3 On Outposts
+name.fr: Amazon Simple Storage Service S3 On Outposts
+prompt.de: Amazon Simple Storage Service S3 On Outposts: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Storage Service S3 On Outposts: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Storage Service S3 On Outposts: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Storage Service S3 On Outposts: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service S3 On Outposts : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Storage Service S3 On Outposts, AWS, Speicher, Simple, Storage, Service, Outposts
+keywords.en: Amazon Simple Storage Service S3 On Outposts, AWS, Storage, Simple, Service, Outposts
+keywords.es: Amazon Simple Storage Service S3 On Outposts, AWS, Almacenamiento, Simple, Storage, Service, Outposts
+keywords.it: Amazon Simple Storage Service S3 On Outposts, AWS, Archiviazione, Simple, Storage, Service, Outposts
+keywords.fr: Amazon Simple Storage Service S3 On Outposts, AWS, Stockage, Simple, Storage, Service, Outposts
+text.de: Amazon Simple Storage Service S3 On Outposts
+text.en: Amazon Simple Storage Service S3 On Outposts
+text.es: Amazon Simple Storage Service S3 On Outposts
+text.it: Amazon Simple Storage Service S3 On Outposts
+text.fr: Amazon Simple Storage Service S3 On Outposts
+line_style: Connector
+svg: Res_Amazon-Simple-Storage-Service_S3-On-Outposts_48.svg
+include: ../aws_common/icon.inc

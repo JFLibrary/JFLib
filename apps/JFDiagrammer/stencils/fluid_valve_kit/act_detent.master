@@ -1,0 +1,141 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Raste (ISO 1219-1): Raststange mit V-Kerben über der Achse, die Klinke von oben in der ersten Kerbe; 2 oder 3
+# Raststellungen (Kontextmenü; Deutung der Lage).  Visio: Sperre (2 Stellungen), Positionsre… (3 Stellungen).
+master: Detent
+name.de: Raste
+name.en: Detent
+name.es: Enclavamiento
+name.it: Arresto
+name.fr: Cran
+prompt.de: Raste (Betätigung) nach ISO 1219-1: hält das Ventil in seinen Stellungen fest (über der Achse, zusammen mit einer anderen Betätigung); legen Sie sie mit der rechten Kante an das Ende eines Ventilkörpers. Varianten im Kontextmenü.
+prompt.en: Detent (actuator) to ISO 1219-1: it holds the valve in its positions (above the axis, together with another actuator); put it with its right edge at the end of a valve body. Variants in the context menu.
+prompt.es: Enclavamiento (accionamiento) según ISO 1219-1: retiene la válvula en sus posiciones (sobre el eje, junto con otro accionamiento); colóquelo con su borde derecho en el extremo de un cuerpo. Variantes en el menú contextual.
+prompt.it: Arresto (comando) secondo ISO 1219-1: trattiene la valvola nelle sue posizioni (sopra l'asse, insieme a un altro comando); mettilo con il bordo destro all'estremità di un corpo valvola. Varianti nel menu contestuale.
+prompt.fr: Cran (commande) selon l'ISO 1219-1 : il maintient le distributeur dans ses positions (au-dessus de l'axe, avec une autre commande) ; placez-la, bord droit contre l'extrémité d'un corps. Variantes dans le menu contextuel.
+keywords.de: Raste, Rastung, Positionsraste, Sperre, Betätigung, Baukasten, Wegeventil, ISO 1219
+keywords.en: detent, position detent, notch, lock, actuator, kit, directional valve, ISO 1219
+keywords.es: enclavamiento, retén, posición, accionamiento, kit, válvula distribuidora, ISO 1219
+keywords.it: arresto, scatto, posizione, comando, kit, valvola distributrice, ISO 1219
+keywords.fr: cran, crantage, position, commande, kit, distributeur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+Positions:  Value = MAX(0,LOOKUP(Prop.Positions,Prop.Positions.Format))
+
+[Property]
+Positions:  Type = 1
+        Label.de = "Raststellungen"
+        Label.en = "Detent positions"
+        Label.es = "Posiciones de enclavamiento"
+        Label.it = "Posizioni di arresto"
+        Label.fr = "Positions de crantage"
+        Prompt.de = "Wie viele Raststellungen die Raste hat"
+        Prompt.en = "How many positions the detent holds"
+        Prompt.es = "Cuántas posiciones retiene el enclavamiento"
+        Prompt.it = "Quante posizioni trattiene l'arresto"
+        Prompt.fr = "Combien de positions le cran retient"
+        Format.de = "2 Stellungen;3 Stellungen"
+        Format.en = "2 positions;3 positions"
+        Format.es = "2 posiciones;3 posiciones"
+        Format.it = "2 posizioni;3 posizioni"
+        Format.fr = "2 positions;3 positions"
+        Value = INDEX(0,Prop.Positions.Format)
+
+[Actions]
+Positions:  Action = 0
+        Menu.de = "Raststellungen"
+        Menu.en = "Detent positions"
+        Menu.es = "Posiciones de enclavamiento"
+        Menu.it = "Posizioni di arresto"
+        Menu.fr = "Positions de crantage"
+Positions0:  Action = SETF(GETREF(Prop.Positions),"INDEX(0,Prop.Positions.Format)")
+        Checked = User.Positions=0; FlyoutChild = TRUE
+        Menu.de = "2 Stellungen"
+        Menu.en = "2 positions"
+        Menu.es = "2 posiciones"
+        Menu.it = "2 posizioni"
+        Menu.fr = "2 positions"
+Positions1:  Action = SETF(GETREF(Prop.Positions),"INDEX(1,Prop.Positions.Format)")
+        Checked = User.Positions=1; FlyoutChild = TRUE
+        Menu.de = "3 Stellungen"
+        Menu.en = "3 positions"
+        Menu.es = "3 posiciones"
+        Menu.it = "3 posizioni"
+        Menu.fr = "3 positions"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Positions=0)
+NoFill = TRUE
+MoveTo  X = Width; Y = Height*0.825
+LineTo  X = Width*0.85; Y = Height*0.825
+LineTo  X = Width*0.75; Y = Height*0.76
+LineTo  X = Width*0.65; Y = Height*0.825
+LineTo  X = Width*0.55; Y = Height*0.825
+LineTo  X = Width*0.45; Y = Height*0.76
+LineTo  X = Width*0.35; Y = Height*0.825
+LineTo  X = Width*0.05; Y = Height*0.825
+MoveTo  X = Width*0.75; Y = Height*0.77
+LineTo  X = Width*0.75; Y = Height*0.975
+MoveTo  X = Width*0.61; Y = Height*0.975
+LineTo  X = Width*0.89; Y = Height*0.975
+
+[Geometry]
+NoShow = NOT(User.Positions=1)
+NoFill = TRUE
+MoveTo  X = Width; Y = Height*0.825
+LineTo  X = Width*0.9; Y = Height*0.825
+LineTo  X = Width*0.8; Y = Height*0.76
+LineTo  X = Width*0.7; Y = Height*0.825
+LineTo  X = Width*0.65; Y = Height*0.825
+LineTo  X = Width*0.55; Y = Height*0.76
+LineTo  X = Width*0.45; Y = Height*0.825
+LineTo  X = Width*0.4; Y = Height*0.825
+LineTo  X = Width*0.3; Y = Height*0.76
+LineTo  X = Width*0.2; Y = Height*0.825
+LineTo  X = Width*0.05; Y = Height*0.825
+MoveTo  X = Width*0.8; Y = Height*0.77
+LineTo  X = Width*0.8; Y = Height*0.975
+MoveTo  X = Width*0.66; Y = Height*0.975
+LineTo  X = Width*0.94; Y = Height*0.975

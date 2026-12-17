@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Publishing: two issues of a magazine, each with a title band, the front one with a picture</title>
+  <rect class="shade" x="26" y="3" width="30" height="38" rx="1" fill="#DCDFE3"/>
+  <rect class="tint" x="26" y="3" width="30" height="8" fill="#4F7396"/>
+  <path class="port" d="M42 17H52M42 21.5H52M42 26H49" stroke="#4F555D" stroke-width="1.25"/>
+  <rect class="body" x="8" y="7" width="30" height="38" rx="1" fill="#F7F8FA"/>
+  <rect class="tint" x="8" y="7" width="30" height="9" fill="#4F7396"/>
+  <rect class="screen" x="12" y="19.5" width="22" height="14" fill="#CAD4DF" stroke-width="1"/>
+  <path class="port" d="M12 33.5L19 25.5L24 30.5L27 27.5L34 33.5Z" fill="#4F555D" stroke="none"/>
+  <circle class="body" cx="29" cy="23.5" r="2" fill="#F7F8FA" stroke="none"/>
+  <rect class="ink" x="12" y="19.5" width="22" height="14" stroke-width="1"/>
+  <path class="port" d="M12 37.5H34M12 41.5H27" stroke="#4F555D" stroke-width="1.25"/>
+</svg>

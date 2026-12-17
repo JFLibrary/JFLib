@@ -1,0 +1,16 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Sport- und Freizeitanlagen (SH-209, JD47): Draufsichten in echter Größe (Masterseiten 1:100, große Anlagen 1:200).
+# Erzeugt von make_site.py.
+# Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Spielfelder mit den Linien nach den Regeln der Verbände (Fußball, Tennis …), große Anlagen auf
+# Masterseiten 1:200; Becken und Spielgeräte in echter Größe.
+stencil: Sports and Recreation
+file: site_sports
+name.de: Sport- und Freizeitanlagen
+name.en: Sports and Recreation
+name.es: Deportes y ocio
+name.it: Sport e tempo libero
+name.fr: Sports et loisirs
+category: outdoor
+masters: rectangular_pool, tennis_court, swings, play_equipment, oval_pool, kidney_pool, hot_tub, training_pool, competition_pool, diving_board_1, diving_board_2, football_pitch, basketball_hoop, basketball_lane, basketball_three_point, basketball_court, badminton_court, volleyball_court, american_football_field, baseball_field, cricket_field, hockey_field, stadium, indoor_arena
+quick: 4

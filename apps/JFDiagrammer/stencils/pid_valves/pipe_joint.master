@@ -1,0 +1,258 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Rohrverbindung (ISO 10628-2, Zeichen der Verbindungsarten nach ISO 6412 und den US-Rohrzeichen; Deutung):
+# allgemein ein Strich quer, Stumpfschweißung ein voller Punkt, Lötverbindung ein offener Kreis,
+# Schraubverbindung zwei kurze Striche, Muffenverbindung die Muffe als Halbkreis r 2,5 mm mit dem
+# Spitzende darin, Stemmmuffe dieselbe gefüllt, Schweißmuffe mit den Schweißpunkten an der Muffe,
+# Drehgelenk ein Ring zwischen zwei Strichen.  Die Flanschverbindung ist ein eigener Master.
+# Visio: Allgemeine Verbindung, Stumpfschweißung, Gelötet, Schraubverbindung, Muffenverbindung,
+# Stemmmuffe, Schweißmuffe, Drehgelenk.
+master: Pipe joint
+name.de: Rohrverbindung
+name.en: Pipe joint
+name.es: Unión de tubería
+name.it: Giunzione di tubi
+name.fr: Raccord de tuyauterie
+prompt.de: Rohrverbindung nach ISO 10628 und ISO 6412: allgemein, geschweißt, gelötet, geschraubt, Muffe, Stemmmuffe, Schweißmuffe oder Drehgelenk; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Pipe joint to ISO 10628 and ISO 6412: general, welded, soldered, screwed, socket, caulked socket, socket weld or swivel; sits in the pipe. Variants in the context menu.
+prompt.es: Unión de tubería según ISO 10628 e ISO 6412: general, soldada, con estaño, roscada, enchufe, calafateada, manguito o giratoria; se inserta en la tubería. Variantes en el menú contextual.
+prompt.it: Giunzione di tubi secondo ISO 10628 e ISO 6412: generica, saldata, brasata, filettata, a bicchiere, calafatata, a manicotto o girevole; si inserisce nella tubazione. Varianti nel menu contestuale.
+prompt.fr: Raccord de tuyauterie selon l'ISO 10628 et l'ISO 6412 : général, soudé, brasé, vissé, emboîté, mâté, manchon à souder ou tournant ; s'insère dans la tuyauterie. Variantes dans le menu contextuel.
+keywords.de: Allgemeine Verbindung, Stumpfschweißung, Gelötet, Schraubverbindung, Muffenverbindung, Stemmmuffe, Schweißmuffe, Drehgelenk
+keywords.en: pipe joint, general connection, butt weld, soldered, screwed, socket, socket weld, swivel joint
+keywords.es: unión de tubería, soldadura a tope, soldada, roscada, enchufe, manguito, junta giratoria
+keywords.it: giunzione di tubi, saldatura di testa, brasata, filettata, bicchiere, manicotto, giunto girevole
+keywords.fr: raccord de tuyauterie, soudure bout à bout, brasé, vissé, emboîtement, manchon, joint tournant
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Fitting"
+JFD_InLine:  Value = TRUE
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Art der Rohrverbindung"
+        Prompt.en = "The kind of pipe joint"
+        Prompt.es = "El tipo de unión de tubería"
+        Prompt.it = "Il tipo di giunzione"
+        Prompt.fr = "Le type de raccord"
+        Format.de = "Allgemein;Stumpfschweißung;Lötverbindung;Schraubverbindung;Muffenverbindung;Stemmmuffe;Schweißmuffe;Drehgelenk"
+        Format.en = "General;Butt weld;Soldered joint;Screwed joint;Socket joint;Caulked socket joint;Socket weld;Swivel joint"
+        Format.es = "General;Soldadura a tope;Unión soldada con estaño;Unión roscada;Unión de enchufe;Enchufe calafateado;Manguito para soldar;Junta giratoria"
+        Format.it = "Generica;Saldatura di testa;Giunzione brasata;Giunzione filettata;Giunzione a bicchiere;Bicchiere calafatato;Manicotto a saldare;Giunto girevole"
+        Format.fr = "Générale;Soudure bout à bout;Assemblage brasé;Raccord vissé;Assemblage à emboîtement;Emboîtement mâté;Manchon à souder;Joint tournant"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Allgemein"
+        Menu.en = "General"
+        Menu.es = "General"
+        Menu.it = "Generica"
+        Menu.fr = "Générale"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Stumpfschweißung"
+        Menu.en = "Butt weld"
+        Menu.es = "Soldadura a tope"
+        Menu.it = "Saldatura di testa"
+        Menu.fr = "Soudure bout à bout"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Lötverbindung"
+        Menu.en = "Soldered joint"
+        Menu.es = "Unión soldada con estaño"
+        Menu.it = "Giunzione brasata"
+        Menu.fr = "Assemblage brasé"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Schraubverbindung"
+        Menu.en = "Screwed joint"
+        Menu.es = "Unión roscada"
+        Menu.it = "Giunzione filettata"
+        Menu.fr = "Raccord vissé"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "Muffenverbindung"
+        Menu.en = "Socket joint"
+        Menu.es = "Unión de enchufe"
+        Menu.it = "Giunzione a bicchiere"
+        Menu.fr = "Assemblage à emboîtement"
+Kind5:  Action = SETF(GETREF(Prop.Kind),"INDEX(5,Prop.Kind.Format)")
+        Checked = User.Kind=5; FlyoutChild = TRUE
+        Menu.de = "Stemmmuffe"
+        Menu.en = "Caulked socket joint"
+        Menu.es = "Enchufe calafateado"
+        Menu.it = "Bicchiere calafatato"
+        Menu.fr = "Emboîtement mâté"
+Kind6:  Action = SETF(GETREF(Prop.Kind),"INDEX(6,Prop.Kind.Format)")
+        Checked = User.Kind=6; FlyoutChild = TRUE
+        Menu.de = "Schweißmuffe"
+        Menu.en = "Socket weld"
+        Menu.es = "Manguito para soldar"
+        Menu.it = "Manicotto a saldare"
+        Menu.fr = "Manchon à souder"
+Kind7:  Action = SETF(GETREF(Prop.Kind),"INDEX(7,Prop.Kind.Format)")
+        Checked = User.Kind=7; FlyoutChild = TRUE
+        Menu.de = "Drehgelenk"
+        Menu.en = "Swivel joint"
+        Menu.es = "Junta giratoria"
+        Menu.it = "Giunto girevole"
+        Menu.fr = "Joint tournant"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=5)
+MoveTo  X = Width*0.35; Y = Height*0.75
+EllipticalArcTo  X = Width*0.35; Y = Height*0.25; A = Width*0.6; B = Height*0.5; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.35; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(OR(User.Kind<4,User.Kind=7))
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(AND(User.Kind>=4,User.Kind<=6))
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.5
+MoveTo  X = Width*0.6; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+MoveTo  X = Width*0.44; Y = Height*0.3
+LineTo  X = Width*0.44; Y = Height*0.7
+MoveTo  X = Width*0.56; Y = Height*0.3
+LineTo  X = Width*0.56; Y = Height*0.7
+
+[Geometry]
+NoShow = NOT(OR(User.Kind=4,User.Kind=6))
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.75
+EllipticalArcTo  X = Width*0.35; Y = Height*0.25; A = Width*0.6; B = Height*0.5; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Kind=7)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.25
+LineTo  X = Width*0.3; Y = Height*0.75
+MoveTo  X = Width*0.7; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.75
+
+[Part Cover]
+
+[Shape]
+# getönt und umrandet wie das Symbol, über dessen eigener Geometrie (Flächen, die andere überdecken)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = Sheet.1!LinePattern
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillForegnd
+FillPattern = Sheet.1!FillPattern
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.61; B = Height*0.5; C = Width*0.5; D = Height*0.61
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=7)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.65; B = Height*0.5; C = Width*0.5; D = Height*0.65
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.6; B = Height*0.5; C = Width*0.5; D = Height*0.6
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=6)
+Ellipse  X = Width*0.35; Y = Height*0.75; A = Width*0.41; B = Height*0.75; C = Width*0.35; D = Height*0.81
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=6)
+Ellipse  X = Width*0.35; Y = Height*0.25; A = Width*0.41; B = Height*0.25; C = Width*0.35; D = Height*0.31

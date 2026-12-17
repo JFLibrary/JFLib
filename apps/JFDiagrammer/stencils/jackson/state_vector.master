@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Zustandsvektor (SH-280, JSD): eine kleine Raute (15 mm) mit dem Namen des Vektors; Verbindungspunkte an den
+# Ecken.
+master: State vector
+name.de: Zustandsvektor
+name.en: State vector
+name.es: Vector de estado
+name.it: Vettore di stato
+name.fr: Vecteur d'état
+prompt.de: Ein Zustandsvektor im JSD-Systemspezifikationsdiagramm: ein Prozess liest den inneren Zustand eines anderen.
+prompt.en: A state vector in a JSD system specification diagram: one process reads the inner state of another.
+prompt.es: Un vector de estado en un diagrama de especificación del sistema JSD: un proceso lee el estado interno de otro.
+prompt.it: Un vettore di stato in un diagramma di specifica del sistema JSD: un processo legge lo stato interno di un altro.
+prompt.fr: Un vecteur d'état dans un diagramme de spécification du système JSD : un processus lit l'état interne d'un autre.
+keywords.de: Zustandsvektor, JSD, Raute, Zustand, Inspektion
+keywords.en: state vector, JSD, diamond, state, inspection
+keywords.es: vector de estado, JSD, rombo, estado
+keywords.it: vettore di stato, JSD, rombo, stato
+keywords.fr: vecteur d'état, JSD, losange, état
+text.de: SV
+text.en: SV
+text.es: SV
+text.it: SV
+text.fr: SV
+
+[Shape]
+Width = 15 mm
+Width.us = 0.625 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width*0.6
+TxtHeight = Height*0.6
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "JSD;StateVector"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0

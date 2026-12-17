@@ -1,0 +1,205 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Hohlleiter, Wellenleiterabschnitt (IEC 60617-10, Hohlleiter): der Übertragungsweg waagrecht durch den Kasten
+# 20 x 10 mm, in der Mitte das Kennzeichen des Querschnitts: Rechteck 6 x 3,6 mm, Kreis 4 mm, Ellipse
+# 6 x 3,6 mm oder das Rechteck mit zwei Stegen (Kontextmenü).  Visios „Wellenstrec…“.
+master: Waveguide
+name.de: Hohlleiter
+name.en: Waveguide
+name.es: Guía de onda
+name.it: Guida d'onda
+name.fr: Guide d'ondes
+prompt.de: Hohlleiter, Wellenleiterabschnitt nach IEC 60617-10: der Übertragungsweg mit dem Kennzeichen des Querschnitts (rechteckig, rund, elliptisch, Steghohlleiter). Varianten im Kontextmenü.
+prompt.en: Waveguide section to IEC 60617-10: the transmission path with the qualifier of its cross-section (rectangular, circular, elliptical, ridged). Variants in the context menu.
+prompt.es: Tramo de guía de onda según IEC 60617-10: la vía de transmisión con el símbolo de su sección (rectangular, circular, elíptica, con resaltes). Variantes en el menú contextual.
+prompt.it: Tratto di guida d'onda secondo IEC 60617-10: la via di trasmissione con il simbolo della sezione (rettangolare, circolare, ellittica, a cresta). Varianti nel menu contestuale.
+prompt.fr: Tronçon de guide d'ondes selon la CEI 60617-10 : la voie de transmission avec le symbole de sa section (rectangulaire, circulaire, elliptique, à moulures). Variantes dans le menu contextuel.
+keywords.de: Hohlleiter, Wellenleiter, Rechteckhohlleiter, Rundhohlleiter, elliptisch, Steghohlleiter, IEC 60617-10
+keywords.en: waveguide, rectangular waveguide, circular waveguide, elliptical, ridged waveguide, microwave, IEC 60617-10
+keywords.es: guía de onda, guía rectangular, guía circular, elíptica, guía con resaltes, IEC 60617-10
+keywords.it: guida d'onda, guida rettangolare, guida circolare, ellittica, guida a cresta, IEC 60617-10
+keywords.fr: guide d'ondes, guide rectangulaire, guide circulaire, elliptique, guide à moulures, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+Section:  Value = MAX(0,LOOKUP(Prop.Section,Prop.Section.Format))
+
+[Property]
+Section:  Type = 1
+        Label.de = "Querschnitt"
+        Label.en = "Cross-section"
+        Label.es = "Sección"
+        Label.it = "Sezione"
+        Label.fr = "Section"
+        Prompt.de = "Rechteckig, rund, elliptisch oder Steghohlleiter"
+        Prompt.en = "Rectangular, circular, elliptical or ridged"
+        Prompt.es = "Rectangular, circular, elíptica o con resaltes"
+        Prompt.it = "Rettangolare, circolare, ellittica o a cresta"
+        Prompt.fr = "Rectangulaire, circulaire, elliptique ou à moulures"
+        Format.de = "Rechteckig;Rund;Elliptisch;Steghohlleiter"
+        Format.en = "Rectangular;Circular;Elliptical;Ridged"
+        Format.es = "Rectangular;Circular;Elíptica;Con resaltes"
+        Format.it = "Rettangolare;Circolare;Ellittica;A cresta"
+        Format.fr = "Rectangulaire;Circulaire;Elliptique;À moulures"
+        Value = INDEX(0,Prop.Section.Format)
+
+[Actions]
+Section:  Action = 0
+        Menu.de = "Querschnitt"
+        Menu.en = "Cross-section"
+        Menu.es = "Sección"
+        Menu.it = "Sezione"
+        Menu.fr = "Section"
+Section0:  Action = SETF(GETREF(Prop.Section),"INDEX(0,Prop.Section.Format)")
+        Checked = User.Section=0; FlyoutChild = TRUE
+        Menu.de = "Rechteckig"
+        Menu.en = "Rectangular"
+        Menu.es = "Rectangular"
+        Menu.it = "Rettangolare"
+        Menu.fr = "Rectangulaire"
+Section1:  Action = SETF(GETREF(Prop.Section),"INDEX(1,Prop.Section.Format)")
+        Checked = User.Section=1; FlyoutChild = TRUE
+        Menu.de = "Rund"
+        Menu.en = "Circular"
+        Menu.es = "Circular"
+        Menu.it = "Circolare"
+        Menu.fr = "Circulaire"
+Section2:  Action = SETF(GETREF(Prop.Section),"INDEX(2,Prop.Section.Format)")
+        Checked = User.Section=2; FlyoutChild = TRUE
+        Menu.de = "Elliptisch"
+        Menu.en = "Elliptical"
+        Menu.es = "Elíptica"
+        Menu.it = "Ellittica"
+        Menu.fr = "Elliptique"
+Section3:  Action = SETF(GETREF(Prop.Section),"INDEX(3,Prop.Section.Format)")
+        Checked = User.Section=3; FlyoutChild = TRUE
+        Menu.de = "Steghohlleiter"
+        Menu.en = "Ridged"
+        Menu.es = "Con resaltes"
+        Menu.it = "A cresta"
+        Menu.fr = "À moulures"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Section=0)
+MoveTo  X = Width*0.35; Y = Height*0.32
+LineTo  X = Width*0.65; Y = Height*0.32
+LineTo  X = Width*0.65; Y = Height*0.68
+LineTo  X = Width*0.35; Y = Height*0.68
+LineTo  X = Width*0.35; Y = Height*0.32
+
+[Geometry]
+NoShow = NOT(User.Section=1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.6; B = Height*0.5; C = Width*0.5; D = Height*0.7
+
+[Geometry]
+NoShow = NOT(User.Section=2)
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width*0.6471; Y = Height*0.5351
+LineTo  X = Width*0.6386; Y = Height*0.5689
+LineTo  X = Width*0.6247; Y = Height*0.6
+LineTo  X = Width*(12.121/20); Y = Height*0.6273
+LineTo  X = Width*(11.667/20); Y = Height*0.6497
+LineTo  X = Width*0.5574; Y = Height*0.6663
+LineTo  X = Width*(10.585/20); Y = Height*0.6765
+LineTo  X = Width*0.5; Y = Height*0.68
+LineTo  X = Width*(9.415/20); Y = Height*0.6765
+LineTo  X = Width*0.4426; Y = Height*0.6663
+LineTo  X = Width*(8.333/20); Y = Height*0.6497
+LineTo  X = Width*(7.879/20); Y = Height*0.6273
+LineTo  X = Width*0.3753; Y = Height*0.6
+LineTo  X = Width*0.3614; Y = Height*0.5689
+LineTo  X = Width*0.3529; Y = Height*0.5351
+LineTo  X = Width*0.35; Y = Height*0.5
+LineTo  X = Width*0.3529; Y = Height*0.4649
+LineTo  X = Width*0.3614; Y = Height*0.4311
+LineTo  X = Width*0.3753; Y = Height*0.4
+LineTo  X = Width*(7.879/20); Y = Height*0.3727
+LineTo  X = Width*(8.333/20); Y = Height*0.3503
+LineTo  X = Width*0.4426; Y = Height*0.3337
+LineTo  X = Width*(9.415/20); Y = Height*0.3235
+LineTo  X = Width*0.5; Y = Height*0.32
+LineTo  X = Width*(10.585/20); Y = Height*0.3235
+LineTo  X = Width*0.5574; Y = Height*0.3337
+LineTo  X = Width*(11.667/20); Y = Height*0.3503
+LineTo  X = Width*(12.121/20); Y = Height*0.3727
+LineTo  X = Width*0.6247; Y = Height*0.4
+LineTo  X = Width*0.6386; Y = Height*0.4311
+LineTo  X = Width*0.6471; Y = Height*0.4649
+LineTo  X = Width*0.65; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Section=3)
+MoveTo  X = Width*0.35; Y = Height*0.3
+LineTo  X = Width*0.46; Y = Height*0.3
+LineTo  X = Width*0.46; Y = Height*0.4
+LineTo  X = Width*0.54; Y = Height*0.4
+LineTo  X = Width*0.54; Y = Height*0.3
+LineTo  X = Width*0.65; Y = Height*0.3
+LineTo  X = Width*0.65; Y = Height*0.7
+LineTo  X = Width*0.54; Y = Height*0.7
+LineTo  X = Width*0.54; Y = Height*0.6
+LineTo  X = Width*0.46; Y = Height*0.6
+LineTo  X = Width*0.46; Y = Height*0.7
+LineTo  X = Width*0.35; Y = Height*0.7
+LineTo  X = Width*0.35; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Section<>1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Section=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.5
+MoveTo  X = Width*0.6; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

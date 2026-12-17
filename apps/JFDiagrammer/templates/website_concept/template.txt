@@ -1,0 +1,19 @@
+# Erzeugt von templates/make_web_templates.py (JD39) -- nicht von Hand ändern.
+# Konzeptionelle Website (JD39, VL-74): Aufbau und Datenflüsse einer geplanten Website, A4 bzw. Letter quer.
+# Startdiagramm: ein Onlineshop.  Quellformat: ../README.md
+template: Conceptual Web Site
+file: website_concept
+name.de: Konzeptionelle Website
+name.en: Conceptual web site
+name.es: Sitio web conceptual
+name.it: Sito web concettuale
+name.fr: Site web conceptuel
+description.de: Aufbau und Datenflüsse einer geplanten Website: Seiten, Gruppen, Formulare, Übergänge zu anderen Systemen.
+description.en: Structure and data flows of a planned web site: pages, groups, forms, passages to other systems.
+description.es: Estructura y flujos de datos de un sitio web previsto: páginas, grupos, formularios, pasos a otros sistemas.
+description.it: Struttura e flussi di dati di un sito previsto: pagine, gruppi, moduli, passaggi verso altri sistemi.
+description.fr: Structure et flux de données d'un site web prévu : pages, groupes, formulaires, passages vers d'autres systèmes.
+category: software
+order: 97
+stencils: web_concept, web_sitemap
+starters: sample

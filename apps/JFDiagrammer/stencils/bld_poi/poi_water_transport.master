@@ -1,0 +1,167 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Wasserverkehr (SH-189): Schiff (Fähre) von der Seite (Rumpf, Aufbau mit Fenstern als Löchern, Brücke, Schornstein),
+# darunter eine Welle, je mit Fuge.
+master: Water transport pin
+name.de: Wasserverkehr
+name.en: Water transport
+name.es: Transporte acuático
+name.it: Trasporto per via d'acqua
+name.fr: Transport par voie d'eau
+prompt.de: Wasserverkehr: Fähranleger oder Schiffsanlegestelle; die Spitze zeigt den Ort.
+prompt.en: Water transport: a ferry terminal or boat landing; the tip marks the place.
+prompt.es: Transporte acuático: embarcadero de ferry o barco; la punta marca el lugar.
+prompt.it: Trasporto per via d'acqua: imbarco traghetti o battelli; la punta indica il luogo.
+prompt.fr: Transport par voie d'eau : embarcadère de ferry ou de bateau ; la pointe marque le lieu.
+keywords.de: Wasserverkehr, Fähre, Schiff, Anleger, Hafen, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: water transport, ferry, ship, boat, pier, point of interest, POI, pin, map marker, site plan
+keywords.es: ferry, barco, embarcadero, puerto, punto de interés, pin, marcador, plano
+keywords.it: traghetto, nave, battello, imbarcadero, punto di interesse, pin, segnaposto, mappa
+keywords.fr: ferry, bateau, navire, embarcadère, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Rumpf
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.14; Y = Height*0.45
+LineTo  X = Width*0.86; Y = Height*0.45
+LineTo  X = Width*0.77; Y = Height*0.29
+LineTo  X = Width*0.21; Y = Height*0.29
+LineTo  X = Width*0.14; Y = Height*0.45
+
+# Aufbau
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.48
+LineTo  X = Width*0.67; Y = Height*0.48
+LineTo  X = Width*0.67; Y = Height*0.6
+LineTo  X = Width*0.25; Y = Height*0.6
+LineTo  X = Width*0.25; Y = Height*0.48
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.52
+LineTo  X = Width*0.36; Y = Height*0.52
+LineTo  X = Width*0.36; Y = Height*0.56
+LineTo  X = Width*0.3; Y = Height*0.56
+LineTo  X = Width*0.3; Y = Height*0.52
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.43; Y = Height*0.52
+LineTo  X = Width*0.49; Y = Height*0.52
+LineTo  X = Width*0.49; Y = Height*0.56
+LineTo  X = Width*0.43; Y = Height*0.56
+LineTo  X = Width*0.43; Y = Height*0.52
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.56; Y = Height*0.52
+LineTo  X = Width*0.62; Y = Height*0.52
+LineTo  X = Width*0.62; Y = Height*0.56
+LineTo  X = Width*0.56; Y = Height*0.56
+LineTo  X = Width*0.56; Y = Height*0.52
+
+# Brücke
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.33; Y = Height*0.63
+LineTo  X = Width*0.55; Y = Height*0.63
+LineTo  X = Width*0.55; Y = Height*0.71
+LineTo  X = Width*0.33; Y = Height*0.71
+LineTo  X = Width*0.33; Y = Height*0.63
+
+# Schornstein
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.6; Y = Height*0.63
+LineTo  X = Width*0.7; Y = Height*0.63
+LineTo  X = Width*0.72; Y = Height*0.8
+LineTo  X = Width*0.62; Y = Height*0.8
+LineTo  X = Width*0.6; Y = Height*0.63
+
+# Welle
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.14; Y = Height*0.21
+LineTo  X = Width*0.212; Y = Height*0.245
+LineTo  X = Width*0.284; Y = Height*0.21
+LineTo  X = Width*0.356; Y = Height*0.245
+LineTo  X = Width*0.428; Y = Height*0.21
+LineTo  X = Width*0.5; Y = Height*0.245
+LineTo  X = Width*0.572; Y = Height*0.21
+LineTo  X = Width*0.644; Y = Height*0.245
+LineTo  X = Width*0.716; Y = Height*0.21
+LineTo  X = Width*0.788; Y = Height*0.245
+LineTo  X = Width*0.86; Y = Height*0.21
+LineTo  X = Width*0.86; Y = Height*0.165
+LineTo  X = Width*0.788; Y = Height*0.2
+LineTo  X = Width*0.716; Y = Height*0.165
+LineTo  X = Width*0.644; Y = Height*0.2
+LineTo  X = Width*0.572; Y = Height*0.165
+LineTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.428; Y = Height*0.165
+LineTo  X = Width*0.356; Y = Height*0.2
+LineTo  X = Width*0.284; Y = Height*0.165
+LineTo  X = Width*0.212; Y = Height*0.2
+LineTo  X = Width*0.14; Y = Height*0.165
+LineTo  X = Width*0.14; Y = Height*0.21

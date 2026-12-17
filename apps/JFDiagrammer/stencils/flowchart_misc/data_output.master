@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Ausgabe (SH-022, eigene Darstellung, anders als der SDL-Ausgang): das Parallelogramm der Daten nach ISO 5807 mit
+# einem kleinen Blockpfeil nach rechts unten rechts (Ink), der die Richtung nach außen zeigt.
+master: Data output
+name.de: Ausgabe
+name.en: Data output
+name.es: Salida de datos
+name.it: Output dati
+name.fr: Sortie de données
+prompt.de: Daten, die der Ablauf an einen Empfänger ausgibt.
+prompt.en: Data the flow hands out to a recipient.
+prompt.es: Datos que el flujo entrega a un destinatario.
+prompt.it: Dati che il flusso consegna a un destinatario.
+prompt.fr: Données que le flux remet à un destinataire.
+keywords.de: Ausgabe, Daten, Empfänger, Export, Parallelogramm, Pfeil
+keywords.en: output, data, recipient, export, parallelogram, arrow
+keywords.es: salida, datos, destinatario, exportar, paralelogramo
+keywords.it: output, dati, destinatario, esportazione, parallelogramma
+keywords.fr: sortie, données, destinataire, export, parallélogramme
+text.de: Ausgabe
+text.en: Output
+text.es: Salida
+text.it: Output
+text.fr: Sortie
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.76
+TxtHeight = Height*0.63
+TxtPinX = Width*0.5
+TxtPinY = Height*0.635
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.9167; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.0833; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.8333; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.1667; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+MoveTo  X = Width*0.56; Y = Height*0.18
+LineTo  X = Width*0.7; Y = Height*0.18
+LineTo  X = Width*0.7; Y = Height*0.12
+LineTo  X = Width*0.8; Y = Height*0.22
+LineTo  X = Width*0.7; Y = Height*0.32
+LineTo  X = Width*0.7; Y = Height*0.26
+LineTo  X = Width*0.56; Y = Height*0.26
+LineTo  X = Width*0.56; Y = Height*0.18

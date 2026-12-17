@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Standregal (SH-198; Deutung: freistehendes Doppelregal, von beiden Seiten zugänglich): 2,10 x 1,00 m; zwei Felder je
+# Seite (Fachböden 1,00 x 0,48 m als Flächen mit Fugen), die Rahmen und die Mitte als Linien.
+master: Double-sided shelving
+name.de: Standregal
+name.en: Double-sided shelving
+name.es: Estantería doble
+name.it: Scaffale bifronte
+name.fr: Rayonnage double face
+prompt.de: Freistehendes Doppelregal von oben, von beiden Seiten zugänglich: zwei Felder je Seite, in echter Größe.
+prompt.en: Free-standing double-sided shelving from above, open to both sides: two bays per side, in real size.
+prompt.es: Estantería doble independiente vista desde arriba, accesible por ambos lados, a tamaño real.
+prompt.it: Scaffale bifronte autoportante visto dall'alto, accessibile dai due lati, in scala reale.
+prompt.fr: Rayonnage double face autoportant vu de dessus, accessible des deux côtés, en taille réelle.
+keywords.de: Standregal, Doppelregal, Regal, freistehend, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: shelving, double-sided shelving, free-standing rack, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: estantería, doble cara, almacén, logística interna, fábrica, nave
+keywords.it: scaffale, bifronte, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: rayonnage, double face, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 2100 mm
+Width.us = 82.67717 in
+Height = 1000 mm
+Height.us = 39.37008 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Fachböden
+[Geometry]
+MoveTo  X = Width*0.015; Y = 0
+LineTo  X = Width*0.485; Y = 0
+LineTo  X = Width*0.485; Y = Height*0.475
+LineTo  X = Width*0.015; Y = Height*0.475
+LineTo  X = Width*0.015; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.015; Y = Height*0.525
+LineTo  X = Width*0.485; Y = Height*0.525
+LineTo  X = Width*0.485; Y = Height
+LineTo  X = Width*0.015; Y = Height
+LineTo  X = Width*0.015; Y = Height*0.525
+
+[Geometry]
+MoveTo  X = Width*0.515; Y = 0
+LineTo  X = Width*0.985; Y = 0
+LineTo  X = Width*0.985; Y = Height*0.475
+LineTo  X = Width*0.515; Y = Height*0.475
+LineTo  X = Width*0.515; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.515; Y = Height*0.525
+LineTo  X = Width*0.985; Y = Height*0.525
+LineTo  X = Width*0.985; Y = Height
+LineTo  X = Width*0.515; Y = Height
+LineTo  X = Width*0.515; Y = Height*0.525
+
+# Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# Mitte (Rücken an Rücken)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

@@ -1,0 +1,165 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Kopie von stencils/sw_gane_sarson/gs_external_entity.master (gleicher NameU): Visio: Externe Entität 1; Gane-Sarson.
+# Externe Einheit nach Gane-Sarson: Quadrat 25 x 25 mm (US 1 x 1 in), dahinter ein zweites 2 mm nach links oben
+# versetzt (Teile Back und Front); Kopie (Prop.Duplicate): Schrägstrich unten rechts.  Visio: „Schnittstelle“.
+master: Gane-Sarson external entity
+name.de: Externe Einheit
+name.en: External entity
+name.es: Entidad externa
+name.it: Entità esterna
+name.fr: Entité externe
+prompt.de: Externe Einheit (Gane-Sarson): ein Quadrat mit doppelter Kante oben und links; eine Kopie bekommt einen Schrägstrich unten rechts.
+prompt.en: External entity (Gane-Sarson): a square with a double edge at the top and left; a duplicate gets a slash at the bottom right.
+prompt.es: Entidad externa (Gane-Sarson): un cuadrado con doble borde arriba y a la izquierda; un duplicado lleva una barra abajo a la derecha.
+prompt.it: Entità esterna (Gane-Sarson): un quadrato con doppio bordo in alto e a sinistra; un duplicato ha una barra in basso a destra.
+prompt.fr: Entité externe (Gane-Sarson) : un carré à double bord en haut et à gauche ; un doublon porte une barre en bas à droite.
+keywords.de: externe Einheit, Schnittstelle, Gane-Sarson, Quelle, Senke, DFD
+keywords.en: external entity, interface, Gane-Sarson, source, sink, DFD
+keywords.es: entidad externa, interfaz, Gane-Sarson, DFD
+keywords.it: entità esterna, interfaccia, Gane-Sarson, DFD
+keywords.fr: entité externe, interface, Gane-Sarson, DFD
+text.de: Kunde
+text.en: Customer
+text.es: Cliente
+text.it: Cliente
+text.fr: Client
+
+[Shape]
+Width = 25 mm
+Width.us = 1 in
+Height = 25 mm
+Height.us = 1 in
+TxtPinX = (Width+User.D)*0.5
+TxtPinY = (Height-User.D)*0.5
+TxtWidth = Width-User.D
+TxtHeight = Height-User.D
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+# der Versatz der hinteren Kante
+D:                  Value = 2 mm
+                    Value.us = 0.08 in
+msvShapeCategories: Value = "DFD;External;GaneSarson"
+
+[Property]
+Duplicate:  Type = 3; Value = FALSE
+           Label.de = "Kopie"
+           Label.en = "Duplicate"
+           Label.es = "Duplicado"
+           Label.it = "Duplicato"
+           Label.fr = "Doublon"
+           Prompt.de = "Die Einheit steht mehrmals im Diagramm (Schrägstrich)"
+           Prompt.en = "The entity appears more than once (slash)"
+           Prompt.es = "La entidad aparece más de una vez (barra)"
+           Prompt.it = "L'entità compare più volte (barra)"
+           Prompt.fr = "L'entité apparaît plusieurs fois (barre)"
+
+[Actions]
+Duplicate:  Action = SETF(GETREF(Prop.Duplicate),NOT(Prop.Duplicate))
+            Checked = Prop.Duplicate
+            Menu.de = "Kopie"
+            Menu.en = "Duplicate"
+            Menu.es = "Duplicado"
+            Menu.it = "Duplicato"
+            Menu.fr = "Doublon"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Back]
+
+[Shape]
+PinX = GUARD((Sheet.1!Width-Sheet.1!User.D)*0.5)
+PinY = GUARD((Sheet.1!Height+Sheet.1!User.D)*0.5)
+Width = GUARD(Sheet.1!Width-Sheet.1!User.D)
+Height = GUARD(Sheet.1!Height-Sheet.1!User.D)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Front]
+
+[Shape]
+PinX = GUARD((Sheet.1!Width+Sheet.1!User.D)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.D)*0.5)
+Width = GUARD(Sheet.1!Width-Sheet.1!User.D)
+Height = GUARD(Sheet.1!Height-Sheet.1!User.D)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der Rand des vorderen Quadrats aus der Verbinder-Liste: in Kontrast weiß, trennt die Kanten
+[Part Seam]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+PinX = GUARD((Sheet.1!Width+Sheet.1!User.D)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.D)*0.5)
+Width = GUARD(Sheet.1!Width-Sheet.1!User.D)
+Height = GUARD(Sheet.1!Height-Sheet.1!User.D)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der Schrägstrich einer Kopie
+[Part Mark]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!Prop.Duplicate)
+MoveTo  X = Width-Sheet.1!User.D*2.5; Y = 0
+LineTo  X = Width; Y = Sheet.1!User.D*2.5

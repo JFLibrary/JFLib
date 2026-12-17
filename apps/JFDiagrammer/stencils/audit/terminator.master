@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_audit.py (JD36) -- nicht von Hand ändern.
+# Ende (SH-035): die Grenzstelle nach ISO 5807, ein Rechteck mit Halbkreisen an den Enden.
+master: Terminator
+name.de: Ende
+name.en: Terminator
+name.es: Terminador
+name.it: Terminatore
+name.fr: Terminaison
+prompt.de: Anfang oder Ende des Ablaufs (ISO 5807).
+prompt.en: Start or end of the flow (ISO 5807).
+prompt.es: Inicio o fin del flujo (ISO 5807).
+prompt.it: Inizio o fine del flusso (ISO 5807).
+prompt.fr: Début ou fin du flux (ISO 5807).
+keywords.de: Ende, Start, Anfang, Grenzstelle, Stadion
+keywords.en: end, start, terminator, terminal, stadium
+keywords.es: fin, inicio, terminador, estadio
+keywords.it: fine, inizio, terminatore, stadio
+keywords.fr: fin, début, terminaison, stade
+text.de: Ende
+text.en: End
+text.es: Fin
+text.it: Fine
+text.fr: Fin
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.66
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart;Terminator"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0+MIN(Height*0.5,(Width-0)*0.5); Y = 0
+LineTo  X = Width-MIN(Height*0.5,(Width-0)*0.5); Y = 0
+ArcTo  X = Width-MIN(Height*0.5,(Width-0)*0.5); Y = Height; A = MIN(Height*0.5,(Width-0)*0.5)
+LineTo  X = 0+MIN(Height*0.5,(Width-0)*0.5); Y = Height
+ArcTo  X = 0+MIN(Height*0.5,(Width-0)*0.5); Y = 0; A = MIN(Height*0.5,(Width-0)*0.5)

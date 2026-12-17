@@ -1,0 +1,44 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD43: the flowchart norms and the older software notations -- Weitere Shapes ›
+# Flussdiagramm lists IDEF0, SDL and the miscellaneous flowchart shapes, › Software und Datenbank
+# EXPRESS-G, Jackson, ORM-Diagramm and ROOM; Datei › Neu › Flussdiagramm shows IDEF0-Diagramm and
+# SDL-Diagramm; "Beispiel: Auftrag abwickeln" opens with the IDEF0 shapes and the sample on its form
+click button:"Weitere Shapes"
+click "Flussdiagramm"
+expect menuitem:"IDEF0-Diagramm-Shapes" exists
+expect menuitem:"Verschiedene Flussdiagramm-Shapes" exists
+click "SDL-Diagramm-Shapes"
+expect tab:"SDL-Diagramm-Shapes" selected
+expect button:"Zustand" exists
+click button:"Weitere Shapes"
+click "Software und Datenbank"
+expect menuitem:"EXPRESS-G" exists
+expect menuitem:"Jackson" exists
+expect menuitem:"ROOM" exists
+click "ORM-Diagramm"
+expect tab:"ORM-Diagramm" selected
+expect button:"Binär" exists
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Flussdiagramm"
+expect button:"SDL-Diagramm" exists
+expect button:"IDEF0-Diagramm" exists
+click button:"IDEF0-Diagramm"
+expect button:"Beispiel: Auftrag abwickeln" exists
+click button:"Beispiel: Auftrag abwickeln"
+click button:"Erstellen"
+expect tab:"Start" selected
+expect tab:"IDEF0-Diagramm-Shapes" selected
+expect listitem:"Auftrag prüfen" exists
+expect listitem:"Ware kommissionieren" exists
+expect listitem:"Ware versenden" exists
+shot build/JFDiagrammer-idef0-sample.png
+# an arrow drawn with the connector tool from the upper right into the lower left of "Ware versenden":
+# the box takes glue at its points only (GlueType 8), so the end sits on its nearest ICOM point, the
+# lowest input I3 on the left side, and the way goes round to it (glued to the whole box, it would
+# dock on the side facing the begin)
+cmd 4401
+drag 1060,470 889,582
+expect listitem:"Sheet.39" selected
+expect listitem:"Sheet.39" rect 867 475 186 108
+shot build/JFDiagrammer-idef0-glue.png

@@ -1,0 +1,143 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Eingebettetes Dokument: Blatt 30 x 35 mm (US 1,25 x 1,5 in), Ecke 6 mm, sein Name oben links vom Eselsohr; unten
+# mittig das eingebettete Blatt (0,6 x Breite, 0,5 x Höhe, 3 mm über dem Rand) als Teil Embedded mit eigenem Text,
+# dunkler (SHADE 25), sein Eselsohr SHADE 60; die Flächen liegen übereinander, deshalb Teile.
+# Visio: „Eingebettetes Dokument“.
+master: OLE embedded document
+name.de: Eingebettetes Dokument
+name.en: Embedded document
+name.es: Documento incrustado
+name.it: Documento incorporato
+name.fr: Document incorporé
+prompt.de: Eingebettetes Dokument: ein Dokument, in dem ein Objekt aus einem anderen Programm sitzt; Name des Objekts per zweitem Klick.
+prompt.en: Embedded document: a document holding an object from another program; the object's name with a second click.
+prompt.es: Documento incrustado: un documento que contiene un objeto de otro programa; el nombre del objeto con un segundo clic.
+prompt.it: Documento incorporato: un documento che contiene un oggetto di un altro programma; il nome dell'oggetto con un secondo clic.
+prompt.fr: Document incorporé : un document contenant un objet d'un autre programme ; le nom de l'objet par un second clic.
+keywords.de: eingebettet, Dokument, Objekt, Verbunddokument, OLE, COM
+keywords.en: embedded, document, object, compound document, OLE, COM
+keywords.es: incrustado, documento, objeto, documento compuesto, OLE
+keywords.it: incorporato, documento, oggetto, documento composito, OLE
+keywords.fr: incorporé, document, objet, document composite, OLE
+text.de: Dokument
+text.en: Document
+text.es: Documento
+text.it: Documento
+text.fr: Document
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 35 mm
+Height.us = 1.5 in
+TxtPinX = (Width-User.F)*0.5
+TxtPinY = (User.IB+User.IH+Height)*0.5
+TxtWidth = Width-User.F
+TxtHeight = Height-User.IB-User.IH
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+DisplayMode = 1
+
+[User]
+# die Größe des Eselsohrs
+F:                  Value = MIN(6 mm,Width*0.3,Height*0.3)
+                    Value.us = MIN(0.25 in,Width*0.3,Height*0.3)
+# die Breite des eingebetteten Blatts
+IW:                 Value = Width*0.6
+# seine Höhe
+IH:                 Value = Height*0.5
+# sein Abstand zum unteren Rand
+IB:                 Value = MIN(3 mm,Height*0.1)
+                    Value.us = MIN(0.125 in,Height*0.1)
+msvShapeCategories: Value = "COM;Document"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-User.F
+LineTo  X = Width-User.F; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Eselsohr (SHADE 40: in Kontrast ohne Linien sichtbar)
+[Part Fold]
+
+[Shape]
+LockTextEdit = 1
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL("FillColor"),40))
+FillBkgnd = FillForegnd
+
+[Geometry]
+MoveTo  X = Width-Sheet.1!User.F; Y = Height
+LineTo  X = Width-Sheet.1!User.F; Y = Height-Sheet.1!User.F
+LineTo  X = Width; Y = Height-Sheet.1!User.F
+LineTo  X = Width-Sheet.1!User.F; Y = Height
+
+# das eingebettete Blatt (dunkler: SHADE 25)
+[Part Embedded]
+text.de: Objekt
+text.en: Object
+text.es: Objeto
+text.it: Oggetto
+text.fr: Objet
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!User.IB+Sheet.1!User.IH*0.5)
+Width = GUARD(Sheet.1!User.IW)
+Height = GUARD(Sheet.1!User.IH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL("FillColor"),25))
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = (Height-Sheet.1!User.F*0.6)*0.5
+TxtWidth = Width
+TxtHeight = Height-Sheet.1!User.F*0.6
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-Sheet.1!User.F*0.6
+LineTo  X = Width-Sheet.1!User.F*0.6; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Eselsohr (SHADE 60: in Kontrast ohne Linien sichtbar)
+[Part EmbeddedFold]
+
+[Shape]
+LockTextEdit = 1
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL("FillColor"),60))
+FillBkgnd = FillForegnd
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!User.IB+Sheet.1!User.IH*0.5)
+Width = GUARD(Sheet.1!User.IW)
+Height = GUARD(Sheet.1!User.IH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+
+[Geometry]
+MoveTo  X = Width-Sheet.1!User.F*0.6; Y = Height
+LineTo  X = Width-Sheet.1!User.F*0.6; Y = Height-Sheet.1!User.F*0.6
+LineTo  X = Width; Y = Height-Sheet.1!User.F*0.6
+LineTo  X = Width-Sheet.1!User.F*0.6; Y = Height

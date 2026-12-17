@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Management Console
+name.de: AWS Management Console
+name.en: AWS Management Console
+name.es: Consola de administración de AWS
+name.it: Console di gestione AWS
+name.fr: Console de gestion AWS
+prompt.de: AWS Management Console: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Management Console: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Consola de administración de AWS: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Console di gestione AWS: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Console de gestion AWS : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Management Console, AWS, Allgemein, Management, Console
+keywords.en: AWS Management Console, AWS, General, Management, Console
+keywords.es: Consola de administración de AWS, AWS, General, Management, Console
+keywords.it: Console di gestione AWS, AWS, Generale, Management, Console
+keywords.fr: Console de gestion AWS, AWS, Général, Management, Console
+text.de: AWS Management Console
+text.en: AWS Management Console
+text.es: Consola de administración de AWS
+text.it: Console di gestione AWS
+text.fr: Console de gestion AWS
+line_style: Connector
+svg: Res_AWS-Management-Console_48_Light.svg
+include: ../aws_common/icon.inc

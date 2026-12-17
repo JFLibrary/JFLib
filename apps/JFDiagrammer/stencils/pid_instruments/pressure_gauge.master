@@ -1,0 +1,159 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Manometer (Deutung, nach dem üblichen Bildzeichen): Zifferblatt Ø 8 mm mit Zeiger auf einem Stutzen,
+# Verbindungspunkt unten; Membran-Druckmittler als Variante.  Visio: Druckmesser (Untertypen).
+master: Pressure gauge
+name.de: Manometer
+name.en: Pressure gauge
+name.es: Manómetro
+name.it: Manometro
+name.fr: Manomètre
+prompt.de: Örtliches Manometer: Zifferblatt mit Zeiger auf einem Rohrstutzen; der Verbindungspunkt unten klebt an Leitung oder Behälter. Varianten im Kontextmenü.
+prompt.en: Local pressure gauge: a dial with a pointer on a stub; the connection point below glues to a pipe or vessel. Variants in the context menu.
+prompt.es: Manómetro local: esfera con aguja sobre una toma; el punto de conexión inferior se pega a la tubería o al recipiente. Variantes en el menú contextual.
+prompt.it: Manometro locale: quadrante con lancetta su un attacco; il punto di connessione in basso si incolla a tubazione o recipiente. Varianti nel menu contestuale.
+prompt.fr: Manomètre local : cadran à aiguille sur un piquage ; le point de connexion du bas se colle à la tuyauterie ou au réservoir. Variantes dans le menu contextuel.
+keywords.de: Manometer, Druckmesser, Druckanzeige, PI, Druckmittler, örtlich, ISA 5.1
+keywords.en: pressure gauge, manometer, pressure indicator, PI, diaphragm seal, local, ISA 5.1
+keywords.es: manómetro, indicador de presión, PI, separador de membrana, ISA 5.1
+keywords.it: manometro, indicatore di pressione, PI, separatore, ISA 5.1
+keywords.fr: manomètre, indicateur de pression, PI, séparateur, ISA 5.1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+Seal:  Value = MAX(0,LOOKUP(Prop.Seal,Prop.Seal.Format))
+
+[Property]
+Seal:  Type = 1
+        Label.de = "Anschluss"
+        Label.en = "Connection"
+        Label.es = "Conexión"
+        Label.it = "Attacco"
+        Label.fr = "Raccordement"
+        Prompt.de = "Direkt oder über einen Membran-Druckmittler"
+        Prompt.en = "Direct or through a diaphragm seal"
+        Prompt.es = "Directa o con separador de membrana"
+        Prompt.it = "Diretto o con separatore a membrana"
+        Prompt.fr = "Directe ou par séparateur à membrane"
+        Format.de = "Direkt;Membran-Druckmittler"
+        Format.en = "Direct;Diaphragm seal"
+        Format.es = "Directa;Separador de membrana"
+        Format.it = "Diretto;Separatore a membrana"
+        Format.fr = "Directe;Séparateur à membrane"
+        Value = INDEX(0,Prop.Seal.Format)
+
+[Actions]
+Seal:  Action = 0
+        Menu.de = "Anschluss"
+        Menu.en = "Connection"
+        Menu.es = "Conexión"
+        Menu.it = "Attacco"
+        Menu.fr = "Raccordement"
+Seal0:  Action = SETF(GETREF(Prop.Seal),"INDEX(0,Prop.Seal.Format)")
+        Checked = User.Seal=0; FlyoutChild = TRUE
+        Menu.de = "Direkt"
+        Menu.en = "Direct"
+        Menu.es = "Directa"
+        Menu.it = "Diretto"
+        Menu.fr = "Directe"
+Seal1:  Action = SETF(GETREF(Prop.Seal),"INDEX(1,Prop.Seal.Format)")
+        Checked = User.Seal=1; FlyoutChild = TRUE
+        Menu.de = "Membran-Druckmittler"
+        Menu.en = "Diaphragm seal"
+        Menu.es = "Separador de membrana"
+        Menu.it = "Separatore a membrana"
+        Menu.fr = "Séparateur à membrane"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.6; A = Width*0.9; B = Height*0.6; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(User.Seal=1)
+MoveTo  X = Width*0.3; Y = 0
+LineTo  X = Width*0.7; Y = 0
+LineTo  X = Width*0.7; Y = Height*0.15
+LineTo  X = Width*0.3; Y = Height*0.15
+LineTo  X = Width*0.3; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Seal=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Seal=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.5; Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.6
+LineTo  X = Width*0.6674; Y = Height*0.7545
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.76; Y = Height*0.84
+LineTo  X = Width*0.6198; Y = Height*0.7854
+LineTo  X = Width*0.6944; Y = Height*0.7046
+LineTo  X = Width*0.76; Y = Height*0.84

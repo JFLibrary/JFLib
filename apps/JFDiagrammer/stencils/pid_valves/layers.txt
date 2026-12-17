@@ -1,0 +1,6 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Pipelines
+
+[valve, gate_valve, globe_valve, ball_valve, check_valve, control_valve, safety_valve, three_way_valve, butterfly_valve, diaphragm_valve, needle_valve, angle_valve, float_valve, flanged_valve, plug_valve, pressure_reducing_valve, four_way_valve, valve_manifold]
+layer: Valve

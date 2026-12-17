@@ -1,0 +1,538 @@
+# Erzeugt von stencils/make_house_of_quality.py (JD36) -- nicht von Hand ändern.
+# Spaltenblock (SH-042): Spalten mit gedrehter Beschriftung (C1…C10) und Zellen.
+master: Column block
+name.de: Spaltenblock
+name.en: Column block
+name.es: Bloque de columnas
+name.it: Blocco di colonne
+name.fr: Bloc de colonnes
+prompt.de: Mehrere Spalten mit gedrehter Beschriftung und Zellen; Zahl in den Shape-Daten.
+prompt.en: Several columns with turned labels and cells; numbers in the shape data.
+prompt.es: Varias columnas con rótulo girado y celdas.
+prompt.it: Più colonne con etichetta ruotata e celle.
+prompt.fr: Plusieurs colonnes avec libellé tourné et cellules.
+keywords.de: Spalten, Block, Merkmale, QFD
+keywords.en: columns, block, features, QFD
+keywords.es: columnas, bloque
+keywords.it: colonne, blocco
+keywords.fr: colonnes, bloc
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+Width = 40 mm
+Width.us = 1.6 in
+Height = 52 mm
+Height.us = 2.08 in
+
+[User]
+# die Zahl der Zeilen (1 bis 10) und der Spalten
+N: Value = MIN(MAX(ROUND(Prop.Rows,0),1),10)
+M: Value = MIN(MAX(ROUND(Prop.Columns,0),1),10)
+# die Breiten der Spalte der Anforderungen und der Gewichte, die Höhe der Spaltenköpfe und der Zeilen darunter
+WL: Value = 0 mm
+    Value.us = 0 in
+WW: Value = 0 mm
+    Value.us = 0 in
+HC: Value = 28 mm
+    Value.us = 1.12 in
+HB: Value = 0 mm
+    Value.us = 0 in
+# das Raster: linker Rand, Zellbreite, unterer Rand, Zeilenhöhe, oberer Rand, Dachhöhe
+X0: Value = User.WL+User.WW
+C: Value = MAX((Width-User.X0-0 mm)/User.M,2 mm)
+   Value.us = MAX((Width-User.X0-0 mm)/User.M,0.08 in)
+YB: Value = 0 mm
+RH: Value = 0 mm
+R: Value = MAX((Height-User.YB-User.HC-User.RH)/User.N,2 mm)
+   Value.us = MAX((Height-User.YB-User.HC-User.RH)/User.N,0.08 in)
+YM: Value = User.YB+User.N*User.R
+
+[Property]
+Rows: Type = 2
+      Label.de = "Zeilen"
+      Label.en = "Rows"
+      Label.es = "Filas"
+      Label.it = "Righe"
+      Label.fr = "Lignes"
+      Prompt.de = "Anzahl der Zeilen"
+      Prompt.en = "Number of rows"
+      Prompt.es = "Número de filas"
+      Prompt.it = "Numero di righe"
+      Prompt.fr = "Nombre de lignes"
+      Format = "0"
+      Value = 3
+Columns: Type = 2
+         Label.de = "Spalten"
+         Label.en = "Columns"
+         Label.es = "Columnas"
+         Label.it = "Colonne"
+         Label.fr = "Colonnes"
+         Prompt.de = "Anzahl der Spalten"
+         Prompt.en = "Number of columns"
+         Prompt.es = "Número de columnas"
+         Prompt.it = "Numero di colonne"
+         Prompt.fr = "Nombre de colonnes"
+         Format = "0"
+         Value = 5
+
+[Part Back]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.X0; Y = Sheet.1!User.YM
+LineTo  X = Width; Y = Sheet.1!User.YM
+LineTo  X = Width; Y = Sheet.1!User.YM+Sheet.1!User.HC
+LineTo  X = Sheet.1!User.X0; Y = Sheet.1!User.YM+Sheet.1!User.HC
+LineTo  X = Sheet.1!User.X0; Y = Sheet.1!User.YM
+
+[Part C1]
+text.de: Merkmal 1
+text.en: Feature 1
+text.es: Característica 1
+text.it: Caratteristica 1
+text.fr: Caractéristique 1
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!User.X0+0*Sheet.1!User.C+Sheet.1!User.X0+0*Sheet.1!User.C+Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!User.YM+Sheet.1!User.YM+Sheet.1!User.HC)*0.5)
+Width = GUARD(Sheet.1!User.X0+0*Sheet.1!User.C+Sheet.1!User.C-(Sheet.1!User.X0+0*Sheet.1!User.C))
+Height = GUARD(Sheet.1!User.YM+Sheet.1!User.HC-(Sheet.1!User.YM))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Height
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = 1>Sheet.1!User.M
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part C2]
+text.de: Merkmal 2
+text.en: Feature 2
+text.es: Característica 2
+text.it: Caratteristica 2
+text.fr: Caractéristique 2
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!User.X0+1*Sheet.1!User.C+Sheet.1!User.X0+1*Sheet.1!User.C+Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!User.YM+Sheet.1!User.YM+Sheet.1!User.HC)*0.5)
+Width = GUARD(Sheet.1!User.X0+1*Sheet.1!User.C+Sheet.1!User.C-(Sheet.1!User.X0+1*Sheet.1!User.C))
+Height = GUARD(Sheet.1!User.YM+Sheet.1!User.HC-(Sheet.1!User.YM))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Height
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = 2>Sheet.1!User.M
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part C3]
+text.de: Merkmal 3
+text.en: Feature 3
+text.es: Característica 3
+text.it: Caratteristica 3
+text.fr: Caractéristique 3
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!User.X0+2*Sheet.1!User.C+Sheet.1!User.X0+2*Sheet.1!User.C+Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!User.YM+Sheet.1!User.YM+Sheet.1!User.HC)*0.5)
+Width = GUARD(Sheet.1!User.X0+2*Sheet.1!User.C+Sheet.1!User.C-(Sheet.1!User.X0+2*Sheet.1!User.C))
+Height = GUARD(Sheet.1!User.YM+Sheet.1!User.HC-(Sheet.1!User.YM))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Height
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = 3>Sheet.1!User.M
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part C4]
+text.de: Merkmal 4
+text.en: Feature 4
+text.es: Característica 4
+text.it: Caratteristica 4
+text.fr: Caractéristique 4
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!User.X0+3*Sheet.1!User.C+Sheet.1!User.X0+3*Sheet.1!User.C+Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!User.YM+Sheet.1!User.YM+Sheet.1!User.HC)*0.5)
+Width = GUARD(Sheet.1!User.X0+3*Sheet.1!User.C+Sheet.1!User.C-(Sheet.1!User.X0+3*Sheet.1!User.C))
+Height = GUARD(Sheet.1!User.YM+Sheet.1!User.HC-(Sheet.1!User.YM))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Height
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = 4>Sheet.1!User.M
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part C5]
+text.de: Merkmal 5
+text.en: Feature 5
+text.es: Característica 5
+text.it: Caratteristica 5
+text.fr: Caractéristique 5
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!User.X0+4*Sheet.1!User.C+Sheet.1!User.X0+4*Sheet.1!User.C+Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!User.YM+Sheet.1!User.YM+Sheet.1!User.HC)*0.5)
+Width = GUARD(Sheet.1!User.X0+4*Sheet.1!User.C+Sheet.1!User.C-(Sheet.1!User.X0+4*Sheet.1!User.C))
+Height = GUARD(Sheet.1!User.YM+Sheet.1!User.HC-(Sheet.1!User.YM))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Height
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = 5>Sheet.1!User.M
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part C6]
+text.de: Merkmal 6
+text.en: Feature 6
+text.es: Característica 6
+text.it: Caratteristica 6
+text.fr: Caractéristique 6
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!User.X0+5*Sheet.1!User.C+Sheet.1!User.X0+5*Sheet.1!User.C+Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!User.YM+Sheet.1!User.YM+Sheet.1!User.HC)*0.5)
+Width = GUARD(Sheet.1!User.X0+5*Sheet.1!User.C+Sheet.1!User.C-(Sheet.1!User.X0+5*Sheet.1!User.C))
+Height = GUARD(Sheet.1!User.YM+Sheet.1!User.HC-(Sheet.1!User.YM))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Height
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = 6>Sheet.1!User.M
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part C7]
+text.de: Merkmal 7
+text.en: Feature 7
+text.es: Característica 7
+text.it: Caratteristica 7
+text.fr: Caractéristique 7
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!User.X0+6*Sheet.1!User.C+Sheet.1!User.X0+6*Sheet.1!User.C+Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!User.YM+Sheet.1!User.YM+Sheet.1!User.HC)*0.5)
+Width = GUARD(Sheet.1!User.X0+6*Sheet.1!User.C+Sheet.1!User.C-(Sheet.1!User.X0+6*Sheet.1!User.C))
+Height = GUARD(Sheet.1!User.YM+Sheet.1!User.HC-(Sheet.1!User.YM))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Height
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = 7>Sheet.1!User.M
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part C8]
+text.de: Merkmal 8
+text.en: Feature 8
+text.es: Característica 8
+text.it: Caratteristica 8
+text.fr: Caractéristique 8
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!User.X0+7*Sheet.1!User.C+Sheet.1!User.X0+7*Sheet.1!User.C+Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!User.YM+Sheet.1!User.YM+Sheet.1!User.HC)*0.5)
+Width = GUARD(Sheet.1!User.X0+7*Sheet.1!User.C+Sheet.1!User.C-(Sheet.1!User.X0+7*Sheet.1!User.C))
+Height = GUARD(Sheet.1!User.YM+Sheet.1!User.HC-(Sheet.1!User.YM))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Height
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = 8>Sheet.1!User.M
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part C9]
+text.de: Merkmal 9
+text.en: Feature 9
+text.es: Característica 9
+text.it: Caratteristica 9
+text.fr: Caractéristique 9
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!User.X0+8*Sheet.1!User.C+Sheet.1!User.X0+8*Sheet.1!User.C+Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!User.YM+Sheet.1!User.YM+Sheet.1!User.HC)*0.5)
+Width = GUARD(Sheet.1!User.X0+8*Sheet.1!User.C+Sheet.1!User.C-(Sheet.1!User.X0+8*Sheet.1!User.C))
+Height = GUARD(Sheet.1!User.YM+Sheet.1!User.HC-(Sheet.1!User.YM))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Height
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = 9>Sheet.1!User.M
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part C10]
+text.de: Merkmal 10
+text.en: Feature 10
+text.es: Característica 10
+text.it: Caratteristica 10
+text.fr: Caractéristique 10
+line_style: Connector
+
+[Shape]
+PinX = GUARD((Sheet.1!User.X0+9*Sheet.1!User.C+Sheet.1!User.X0+9*Sheet.1!User.C+Sheet.1!User.C)*0.5)
+PinY = GUARD((Sheet.1!User.YM+Sheet.1!User.YM+Sheet.1!User.HC)*0.5)
+Width = GUARD(Sheet.1!User.X0+9*Sheet.1!User.C+Sheet.1!User.C-(Sheet.1!User.X0+9*Sheet.1!User.C))
+Height = GUARD(Sheet.1!User.YM+Sheet.1!User.HC-(Sheet.1!User.YM))
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Height
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+HideText = 10>Sheet.1!User.M
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Lines]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(1,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(1,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(2,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(2,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(3,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(3,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(4,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(4,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(5,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(5,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(6,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(6,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(7,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(7,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(8,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(8,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(9,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(9,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM
+LineTo  X = Width; Y = Sheet.1!User.YM
+MoveTo  X = Sheet.1!User.X0; Y = Sheet.1!User.YM+Sheet.1!User.HC
+LineTo  X = Width; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0; Y = 0
+LineTo  X = Sheet.1!User.X0; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(1,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(1,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(2,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(2,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(3,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(3,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(4,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(4,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(5,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(5,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(6,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(6,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(7,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(7,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(8,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(8,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(9,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(9,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Sheet.1!User.YM+Sheet.1!User.HC

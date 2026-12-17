@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 16" width="128" height="64"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Straight road 2, isometric</title>
+  <polygon class="top" points="16,0 0,8 3.52,9.76 19.52,1.76" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="28.48,6.24 12.48,14.24 16,16 32,8" fill="#D8E1EA" stroke="none"/>
+  <polygon class="side" points="19.52,1.76 3.52,9.76 12.48,14.24 28.48,6.24" fill="#6C8EB1" stroke="none"/>
+  <polygon class="screen" points="22.08,4.64 17.28,7.04 17.92,7.36 22.72,4.96" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="14.08,8.64 9.28,11.04 9.92,11.36 14.72,8.96" fill="#ECF0F5" stroke="none"/>
+</svg>

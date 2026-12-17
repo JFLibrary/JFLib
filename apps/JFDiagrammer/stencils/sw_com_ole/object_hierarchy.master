@@ -1,0 +1,316 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Objekthierarchie 150 px hoch: oben die Wurzel 150 x 40 px (Fläche der Gruppe, ihr Text), unten 2 bis 4 Unterobjekte
+# zu 125 px je Platz (Kasten 115 x 40 px, Teile mit eigenem Text), die Gruppe ist Zahl x 125 px breit; flacher als
+# 150 px werden die Kästen niedriger (höchstens 0,3 x Höhe).  Mechanik der Leisten aus JD39 (wf_controls.bar:
+# Prop.Count, Strecken ändert die Platzbreite, Punkt rechts oben fügt Unterobjekte hinzu); die Linien Stamm,
+# Querbalken und je Unterobjekt ein Ast im Teil Lines (Verbinder-Liste, Äste über der Zahl mit NoShow).
+# Visio: „Objekthierarchie“.
+master: Object hierarchy
+name.de: Objekthierarchie
+name.en: Object hierarchy
+name.es: Jerarquía de objetos
+name.it: Gerarchia di oggetti
+name.fr: Hiérarchie d'objets
+prompt.de: Objekthierarchie: ein Objekt und die Objekte darunter als Baum; die Zahl der Unterobjekte (2 bis 4) steht in den Shape-Daten, der gelbe Punkt rechts oben fügt welche hinzu, ihre Namen per zweitem Klick.
+prompt.en: Object hierarchy: an object and the objects below it as a tree; the number of child objects (2 to 4) is in the shape data, the yellow handle at the top right adds some, their names with a second click.
+prompt.es: Jerarquía de objetos: un objeto y los objetos que dependen de él como árbol; el número de subobjetos (2 a 4) está en los datos de forma, el controlador amarillo arriba a la derecha añade más, sus nombres con un segundo clic.
+prompt.it: Gerarchia di oggetti: un oggetto e gli oggetti sotto di esso ad albero; il numero di sottooggetti (da 2 a 4) è nei dati forma, la maniglia gialla in alto a destra ne aggiunge, i nomi con un secondo clic.
+prompt.fr: Hiérarchie d'objets : un objet et les objets qui en dépendent en arbre ; le nombre de sous-objets (2 à 4) est dans les données de forme, la poignée jaune en haut à droite en ajoute, leurs noms par un second clic.
+keywords.de: Objekthierarchie, Baum, Objekt, Unterobjekt, Hierarchie, COM, OLE
+keywords.en: object hierarchy, tree, object, child object, hierarchy, COM, OLE
+keywords.es: jerarquía de objetos, árbol, objeto, subobjeto, COM, OLE
+keywords.it: gerarchia di oggetti, albero, oggetto, sottooggetto, COM, OLE
+keywords.fr: hiérarchie d'objets, arbre, objet, sous-objet, COM, OLE
+text.de: Anwendung
+text.en: Application
+text.es: Aplicación
+text.it: Applicazione
+text.fr: Application
+
+[Shape]
+Height = 30 mm
+Height.us = 1.2 in
+Width = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = Height-User.CH*0.5
+TxtWidth = User.RW
+TxtHeight = User.CH
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Höhe der Kästen (Wurzel und Unterobjekte)
+CH:                 Value = MIN(User.P*40,Height*0.3)
+# die Breite der Wurzel
+RW:                 Value = MIN(User.P*150,Width)
+# die Zahl der Elemente (2 bis 4, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),4)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 25 mm
+                    Value.us = 1 in
+# fester Rand vor den Elementen
+E0:                 Value = 0
+# feste Ränder zusammen
+E:                  Value = 0
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Width-User.E)/User.N
+msvShapeCategories: Value = "COM;Hierarchy"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 3
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Unterobjekte (2 bis 4)"
+       Prompt.en = "Number of child objects (2 to 4)"
+       Prompt.es = "Número de subobjetos (de 2 a 4)"
+       Prompt.it = "Numero di sottooggetti (da 2 a 4)"
+       Prompt.fr = "Nombre de sous-objets (2 à 4)"
+
+[Controls]
+Count:  X = SETATREF(Prop.Count,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-User.E)/User.IS,0),2),4)))*User.IS+User.E; Y = Height
+        XDyn = Controls.Count; YDyn = Controls.Count.Y
+        XCon = 0; YCon = 1; CanGlue = FALSE
+        Tip.de = "Elemente hinzufügen oder entfernen"
+        Tip.en = "Add or remove items"
+        Tip.es = "Agregar o quitar elementos"
+        Tip.it = "Aggiungi o togli elementi"
+        Tip.fr = "Ajouter ou supprimer des éléments"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# die Wurzel
+[Geometry]
+MoveTo  X = Width*0.5-User.RW*0.5; Y = Height-User.CH
+LineTo  X = Width*0.5+User.RW*0.5; Y = Height-User.CH
+LineTo  X = Width*0.5+User.RW*0.5; Y = Height
+LineTo  X = Width*0.5-User.RW*0.5; Y = Height
+LineTo  X = Width*0.5-User.RW*0.5; Y = Height-User.CH
+
+[Part Item1]
+text.de: Objekt 1
+text.en: Object 1
+text.es: Objeto 1
+text.it: Oggetto 1
+text.fr: Objet 1
+
+[Shape]
+HideText = Sheet.1!User.N<1
+PinX = GUARD(Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!User.CH*0.5)
+Width = GUARD(Sheet.1!User.S1-Sheet.1!User.P*10)
+Height = GUARD(Sheet.1!User.CH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<1
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item2]
+text.de: Objekt 2
+text.en: Object 2
+text.es: Objeto 2
+text.it: Oggetto 2
+text.fr: Objet 2
+
+[Shape]
+HideText = Sheet.1!User.N<2
+PinX = GUARD(Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!User.CH*0.5)
+Width = GUARD(Sheet.1!User.S1-Sheet.1!User.P*10)
+Height = GUARD(Sheet.1!User.CH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<2
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item3]
+text.de: Objekt 3
+text.en: Object 3
+text.es: Objeto 3
+text.it: Oggetto 3
+text.fr: Objet 3
+
+[Shape]
+HideText = Sheet.1!User.N<3
+PinX = GUARD(Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!User.CH*0.5)
+Width = GUARD(Sheet.1!User.S1-Sheet.1!User.P*10)
+Height = GUARD(Sheet.1!User.CH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<3
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item4]
+text.de: Objekt 4
+text.en: Object 4
+text.es: Objeto 4
+text.it: Oggetto 4
+text.fr: Objet 4
+
+[Shape]
+HideText = Sheet.1!User.N<4
+PinX = GUARD(Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!User.CH*0.5)
+Width = GUARD(Sheet.1!User.S1-Sheet.1!User.P*10)
+Height = GUARD(Sheet.1!User.CH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = Sheet.1!User.N<4
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Linien von der Wurzel zu den Unterobjekten (auf der Seite: Verbinder-Liste)
+[Part Lines]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LockTextEdit = 1
+
+# Stamm, Querbalken und die Äste der ersten beiden
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height-Sheet.1!User.CH
+LineTo  X = Width*0.5; Y = Height*0.5
+MoveTo  X = Sheet.1!User.S1*0.5; Y = Height*0.5
+LineTo  X = Sheet.1!User.S1*(Sheet.1!User.N-0.5); Y = Height*0.5
+MoveTo  X = Sheet.1!User.S1*0.5; Y = Height*0.5
+LineTo  X = Sheet.1!User.S1*0.5; Y = Sheet.1!User.CH
+MoveTo  X = Sheet.1!User.S1*1.5; Y = Height*0.5
+LineTo  X = Sheet.1!User.S1*1.5; Y = Sheet.1!User.CH
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<3
+MoveTo  X = Sheet.1!User.S1*2.5; Y = Height*0.5
+LineTo  X = Sheet.1!User.S1*2.5; Y = Sheet.1!User.CH
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<4
+MoveTo  X = Sheet.1!User.S1*3.5; Y = Height*0.5
+LineTo  X = Sheet.1!User.S1*3.5; Y = Sheet.1!User.CH

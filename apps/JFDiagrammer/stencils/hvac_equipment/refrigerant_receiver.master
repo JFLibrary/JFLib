@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Kältemittelsammler (SH-184, Visio: Kühlmittelbehälter): liegender Behälter 40 x 20 mm mit gewölbten Böden
+# (wie JD38s liegender Behälter), der Flüssigkeitsstand als Linie mit dem Dreieck darüber (ISO 10628-2; Deutung).
+master: HVAC refrigerant receiver
+name.de: Kältemittelsammler
+name.en: Refrigerant receiver
+name.es: Recipiente de refrigerante
+name.it: Ricevitore di liquido
+name.fr: Réservoir de liquide
+prompt.de: Kältemittelsammler (Flüssigkeitsbehälter) nach ISO 10628 und DIN EN 1861: liegender Behälter mit Flüssigkeitsstand; Kältemittel oben ein, unten aus.
+prompt.en: Refrigerant receiver (liquid receiver) to ISO 10628 and EN 1861: horizontal vessel with its liquid level; refrigerant in at the top, out at the bottom.
+prompt.es: Recipiente de refrigerante (de líquido) según ISO 10628 y EN 1861: recipiente horizontal con nivel de líquido; refrigerante entra arriba y sale abajo.
+prompt.it: Ricevitore di liquido refrigerante secondo ISO 10628 ed EN 1861: recipiente orizzontale con il livello; refrigerante entra in alto ed esce in basso.
+prompt.fr: Réservoir de liquide frigorigène selon l'ISO 10628 et l'EN 1861 : réservoir horizontal avec niveau de liquide ; frigorigène entrant en haut, sortant en bas.
+keywords.de: Kältemittelsammler, Kältemittelbehälter, Kühlmittelbehälter, Sammler, Flüssigkeitssammler, Kälteanlage, HLK
+keywords.en: refrigerant receiver, liquid receiver, coolant tank, receiver, refrigeration, HVAC
+keywords.es: recipiente de refrigerante, recipiente de líquido, refrigeración
+keywords.it: ricevitore di liquido, serbatoio refrigerante, refrigerazione
+keywords.fr: réservoir de liquide, bouteille accumulatrice, froid
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "HVAC;Equipment"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.125; Y = 0
+LineTo  X = Width*0.875; Y = 0
+EllipticalArcTo  X = Width*0.875; Y = Height; A = Width; B = Height*0.5; C = 0 deg; D = Width/Height*0.25
+LineTo  X = Width*0.125; Y = Height
+EllipticalArcTo  X = Width*0.125; Y = 0; A = 0; B = Height*0.5; C = 0 deg; D = Width/Height*0.25
+LineTo  X = Width*0.125; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.0057; Y = Height*0.35
+LineTo  X = Width*0.9943; Y = Height*0.35
+MoveTo  X = Width*0.4625; Y = Height*0.45
+LineTo  X = Width*0.5375; Y = Height*0.45
+LineTo  X = Width*0.5; Y = Height*0.35
+LineTo  X = Width*0.4625; Y = Height*0.45

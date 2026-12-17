@@ -1,0 +1,153 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Bildschirm eines Tablets 768 x 1024 px (153,6 x 204,8 mm); Größen im Kontextmenü (600 × 960 bis 834 × 1194),
+# Querformat tauscht die Seiten.  Ein Container fester Größe; der Name des Bildschirms steht darüber.
+# Kein Visio-Gegenstück (dort nur Telefonrahmen); ergänzt, weil Tablets zu den üblichen Rahmen gehören.
+master: Tablet screen
+name.de: Tablet-Bildschirm
+name.en: Tablet screen
+name.es: Pantalla de tableta
+name.it: Schermo tablet
+name.fr: Écran de tablette
+prompt.de: Der Bildschirm eines Tablets in einer üblichen Größe; was Sie darauf ablegen, gehört dazu. Größe und Querformat im Kontextmenü.
+prompt.en: A tablet screen in a usual size; what you drop on it belongs to it. Size and landscape are in the shortcut menu.
+prompt.es: La pantalla de una tableta en un tamaño habitual; lo que coloque encima le pertenece. Tamaño y horizontal en el menú contextual.
+prompt.it: Lo schermo di un tablet in una dimensione consueta; ciò che vi rilasci ne fa parte. Dimensioni e orizzontale nel menu di scelta rapida.
+prompt.fr: L'écran d'une tablette dans une taille usuelle ; ce que vous y déposez lui appartient. Taille et paysage dans le menu contextuel.
+keywords.de: Bildschirm, Rahmen, Tablet, mobil, App
+keywords.en: screen, frame, tablet, mobile, app
+keywords.es: pantalla, marco, tableta, móvil
+keywords.it: schermo, cornice, tablet, mobile
+keywords.fr: écran, cadre, tablette, mobile
+text.de: Startseite
+text.en: Home screen
+text.es: Pantalla de inicio
+text.it: Schermata iniziale
+text.fr: Écran d'accueil
+
+[Shape]
+Width = 153.6 mm
+Width.us = 6.144 in
+Height = 204.8 mm
+Height.us = 8.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+ObjType = 4
+TxtPinX = 0
+TxtPinY = Height+User.P*6
+TxtWidth = Width
+TxtHeight = User.P*22
+TxtLocPinX = 0
+TxtLocPinY = 0
+TxtAngle = 0 deg
+VerticalAlign = 2
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                                Value = 0.2 mm
+                                  Value.us = 0.008 in
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Wireframe;Frame"
+msvSDContainerMargin:             Value = 0
+msvSDContainerResize:             Value = 0
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "None"
+JFD_HeadingSize:                  Value = 0
+# die Größe in Pixeln (Bildschirmgröße)
+Wpx:                              Value = ROUND(Width/User.P,0)
+Hpx:                              Value = ROUND(Height/User.P,0)
+
+[Actions]
+Size:  Action = 0
+         Menu.de = "Bildschirmgröße"
+         Menu.en = "Screen size"
+         Menu.es = "Tamaño de pantalla"
+         Menu.it = "Dimensioni schermo"
+         Menu.fr = "Taille d'écran"
+Size0:  Action = IF(Width>Height,SETF(GETREF(Width),"User.P*960")+SETF(GETREF(Height),"User.P*600"),SETF(GETREF(Width),"User.P*600")+SETF(GETREF(Height),"User.P*960"))
+        Checked = OR(AND(ABS(Width/User.P-600)<0.5,ABS(Height/User.P-960)<0.5),AND(ABS(Width/User.P-960)<0.5,ABS(Height/User.P-600)<0.5)); FlyoutChild = TRUE
+        Menu.de = "600 × 960"
+        Menu.en = "600 × 960"
+        Menu.es = "600 × 960"
+        Menu.it = "600 × 960"
+        Menu.fr = "600 × 960"
+Size1:  Action = IF(Width>Height,SETF(GETREF(Width),"User.P*1024")+SETF(GETREF(Height),"User.P*768"),SETF(GETREF(Width),"User.P*768")+SETF(GETREF(Height),"User.P*1024"))
+        Checked = OR(AND(ABS(Width/User.P-768)<0.5,ABS(Height/User.P-1024)<0.5),AND(ABS(Width/User.P-1024)<0.5,ABS(Height/User.P-768)<0.5)); FlyoutChild = TRUE
+        Menu.de = "768 × 1024"
+        Menu.en = "768 × 1024"
+        Menu.es = "768 × 1024"
+        Menu.it = "768 × 1024"
+        Menu.fr = "768 × 1024"
+Size2:  Action = IF(Width>Height,SETF(GETREF(Width),"User.P*1280")+SETF(GETREF(Height),"User.P*800"),SETF(GETREF(Width),"User.P*800")+SETF(GETREF(Height),"User.P*1280"))
+        Checked = OR(AND(ABS(Width/User.P-800)<0.5,ABS(Height/User.P-1280)<0.5),AND(ABS(Width/User.P-1280)<0.5,ABS(Height/User.P-800)<0.5)); FlyoutChild = TRUE
+        Menu.de = "800 × 1280"
+        Menu.en = "800 × 1280"
+        Menu.es = "800 × 1280"
+        Menu.it = "800 × 1280"
+        Menu.fr = "800 × 1280"
+Size3:  Action = IF(Width>Height,SETF(GETREF(Width),"User.P*1194")+SETF(GETREF(Height),"User.P*834"),SETF(GETREF(Width),"User.P*834")+SETF(GETREF(Height),"User.P*1194"))
+        Checked = OR(AND(ABS(Width/User.P-834)<0.5,ABS(Height/User.P-1194)<0.5),AND(ABS(Width/User.P-1194)<0.5,ABS(Height/User.P-834)<0.5)); FlyoutChild = TRUE
+        Menu.de = "834 × 1194"
+        Menu.en = "834 × 1194"
+        Menu.es = "834 × 1194"
+        Menu.it = "834 × 1194"
+        Menu.fr = "834 × 1194"
+Landscape:  Action = SETF(GETREF(Width),"User.P*"&User.Hpx)+SETF(GETREF(Height),"User.P*"&User.Wpx)
+            Checked = Width>Height
+            Menu.de = "Querformat"
+            Menu.en = "Landscape"
+            Menu.es = "Horizontal"
+            Menu.it = "Orizzontale"
+            Menu.fr = "Paysage"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)

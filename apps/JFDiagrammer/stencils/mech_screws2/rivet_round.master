@@ -1,0 +1,247 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Halbrundniet (DIN 660 für d1 2 bis 8 mm: dk = 1,75 d, k = 0,6 d; DIN 124 für 10 bis 24 mm: dk und k aus der
+# Normtabelle): Setzkopf als Kugelabschnitt dk x k, Schaft d1 x l; mit Schließkopf (Shape-Daten, Kontextmenü) der
+# geschlagene Niet mit gleich geformtem Schließkopf, l dann die Klemmlänge.  Visio: Halbrundniet.
+master: Round head rivet
+name.de: Halbrundniet
+name.en: Round head rivet
+name.es: Remache de cabeza redonda
+name.it: Rivetto a testa tonda
+name.fr: Rivet à tête ronde
+prompt.de: Halbrundniet nach DIN 660 (d1 bis 8 mm) bzw. DIN 124 (ab 10 mm) in Ansicht, auf Wunsch mit Schließkopf; maßstäblich aus Durchmesser und Länge.
+prompt.en: Round head rivet to DIN 660 (d1 up to 8 mm) or DIN 124 (from 10 mm) in side view, the closing head on request; to scale from diameter and length.
+prompt.es: Remache de cabeza redonda según DIN 660 (hasta 8 mm) o DIN 124 (desde 10 mm) en vista, con cabeza de cierre a petición; a escala.
+prompt.it: Rivetto a testa tonda secondo DIN 660 (fino a 8 mm) o DIN 124 (da 10 mm) in vista, a richiesta con testa di chiusura; in scala.
+prompt.fr: Rivet à tête ronde selon la DIN 660 (jusqu'à 8 mm) ou la DIN 124 (dès 10 mm) en vue, tête de fermeture sur demande ; à l'échelle.
+keywords.de: Halbrundniet, Niet, Vollniet, DIN 660, DIN 124, Schließkopf, Halbrundniet
+keywords.en: round head rivet, button head rivet, rivet, solid rivet, DIN 660, DIN 124
+keywords.es: remache de cabeza redonda, remache, remache macizo, DIN 660, DIN 124
+keywords.it: rivetto a testa tonda, rivetto, rivetto pieno, DIN 660, DIN 124
+keywords.fr: rivet à tête ronde, rivet, rivet plein, DIN 660, DIN 124
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.K*(1+User.SC)+User.L)
+Height = GUARD(User.DK)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Index in der Größenliste
+I: Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+# Länge l
+L: Value = Prop.Length*1 mm
+# Schaftdurchmesser d1
+DD: Value = (IF(User.I=0,2,IF(User.I=1,2.5,IF(User.I=2,3,IF(User.I=3,4,IF(User.I=4,5,IF(User.I=5,6,IF(User.I=6,8,IF(User.I=7,10,IF(User.I=8,12,IF(User.I=9,16,IF(User.I=10,20,24))))))))))))*1 mm
+# Kopfdurchmesser dk
+DK: Value = (IF(User.I=0,3.5,IF(User.I=1,4.4,IF(User.I=2,5.2,IF(User.I=3,7,IF(User.I=4,8.8,IF(User.I=5,10.5,IF(User.I=6,14,IF(User.I=7,16,IF(User.I=8,19,IF(User.I=9,25,IF(User.I=10,32,40))))))))))))*1 mm
+# Kopfhöhe k
+K: Value = (IF(User.I=0,1.2,IF(User.I=1,1.5,IF(User.I=2,1.8,IF(User.I=3,2.4,IF(User.I=4,3,IF(User.I=5,3.6,IF(User.I=6,4.8,IF(User.I=7,6.5,IF(User.I=8,7.5,IF(User.I=9,10,IF(User.I=10,13,16))))))))))))*1 mm
+# 1 mit Schließkopf
+SC: Value = IF(Prop.Set,1,0)
+
+[Property]
+Size: Type = 1
+      Label.de = "Nenndurchmesser d1 (mm)"
+      Label.en = "Nominal diameter d1 (mm)"
+      Label.es = "Diámetro nominal d1 (mm)"
+      Label.it = "Diametro nominale d1 (mm)"
+      Label.fr = "Diamètre nominal d1 (mm)"
+      Prompt.de = "Schaftdurchmesser des Niets nach der Norm"
+      Prompt.en = "Shank diameter of the rivet to the standard"
+      Prompt.es = "Diámetro de la caña según la norma"
+      Prompt.it = "Diametro del gambo secondo la norma"
+      Prompt.fr = "Diamètre de la tige selon la norme"
+      Format.de = "2;2,5;3;4;5;6;8;10;12;16;20;24"
+      Format.en = "2;2.5;3;4;5;6;8;10;12;16;20;24"
+      Format.es = "2;2,5;3;4;5;6;8;10;12;16;20;24"
+      Format.it = "2;2,5;3;4;5;6;8;10;12;16;20;24"
+      Format.fr = "2;2,5;3;4;5;6;8;10;12;16;20;24"
+      Value = INDEX(5,Prop.Size.Format)
+Length: Type = 2
+        Label.de = "Schaftlänge l (mm)"
+        Label.en = "Shank length l (mm)"
+        Label.es = "Longitud de la caña l (mm)"
+        Label.it = "Lunghezza del gambo l (mm)"
+        Label.fr = "Longueur de tige l (mm)"
+        Prompt.de = "Länge unter dem Kopf; mit Schließkopf die Klemmlänge"
+        Prompt.en = "Length under the head; with the closing head the grip length"
+        Prompt.es = "Longitud bajo la cabeza; con cabeza de cierre, la longitud de apriete"
+        Prompt.it = "Lunghezza sotto la testa; con testa di chiusura, lo spessore serrato"
+        Prompt.fr = "Longueur sous tête ; avec tête de fermeture, l'épaisseur serrée"
+        Value = 20
+Set: Type = 3
+     Label.de = "Schließkopf"
+     Label.en = "Closing head"
+     Label.es = "Cabeza de cierre"
+     Label.it = "Testa di chiusura"
+     Label.fr = "Tête de fermeture"
+     Prompt.de = "Ja: der geschlagene Niet mit Schließkopf von der Form des Setzkopfs"
+     Prompt.en = "Yes: the set rivet with a closing head of the head's form"
+     Prompt.es = "Sí: el remache colocado con cabeza de cierre de la misma forma"
+     Prompt.it = "Sì: il rivetto ribadito con testa di chiusura della stessa forma"
+     Prompt.fr = "Oui : le rivet posé avec une tête de fermeture de la même forme"
+     Value = FALSE
+
+[Actions]
+Size: Action = 0
+      Menu.de = "Nenndurchmesser"
+      Menu.en = "Nominal diameter"
+      Menu.es = "Diámetro nominal"
+      Menu.it = "Diametro nominale"
+      Menu.fr = "Diamètre nominal"
+Size0: Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+       Checked = User.I=0; FlyoutChild = TRUE
+       Menu.de = "2"
+       Menu.en = "2"
+       Menu.es = "2"
+       Menu.it = "2"
+       Menu.fr = "2"
+Size1: Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+       Checked = User.I=1; FlyoutChild = TRUE
+       Menu.de = "2,5"
+       Menu.en = "2.5"
+       Menu.es = "2,5"
+       Menu.it = "2,5"
+       Menu.fr = "2,5"
+Size2: Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+       Checked = User.I=2; FlyoutChild = TRUE
+       Menu.de = "3"
+       Menu.en = "3"
+       Menu.es = "3"
+       Menu.it = "3"
+       Menu.fr = "3"
+Size3: Action = SETF(GETREF(Prop.Size),"INDEX(3,Prop.Size.Format)")
+       Checked = User.I=3; FlyoutChild = TRUE
+       Menu.de = "4"
+       Menu.en = "4"
+       Menu.es = "4"
+       Menu.it = "4"
+       Menu.fr = "4"
+Size4: Action = SETF(GETREF(Prop.Size),"INDEX(4,Prop.Size.Format)")
+       Checked = User.I=4; FlyoutChild = TRUE
+       Menu.de = "5"
+       Menu.en = "5"
+       Menu.es = "5"
+       Menu.it = "5"
+       Menu.fr = "5"
+Size5: Action = SETF(GETREF(Prop.Size),"INDEX(5,Prop.Size.Format)")
+       Checked = User.I=5; FlyoutChild = TRUE
+       Menu.de = "6"
+       Menu.en = "6"
+       Menu.es = "6"
+       Menu.it = "6"
+       Menu.fr = "6"
+Size6: Action = SETF(GETREF(Prop.Size),"INDEX(6,Prop.Size.Format)")
+       Checked = User.I=6; FlyoutChild = TRUE
+       Menu.de = "8"
+       Menu.en = "8"
+       Menu.es = "8"
+       Menu.it = "8"
+       Menu.fr = "8"
+Size7: Action = SETF(GETREF(Prop.Size),"INDEX(7,Prop.Size.Format)")
+       Checked = User.I=7; FlyoutChild = TRUE
+       Menu.de = "10"
+       Menu.en = "10"
+       Menu.es = "10"
+       Menu.it = "10"
+       Menu.fr = "10"
+Size8: Action = SETF(GETREF(Prop.Size),"INDEX(8,Prop.Size.Format)")
+       Checked = User.I=8; FlyoutChild = TRUE
+       Menu.de = "12"
+       Menu.en = "12"
+       Menu.es = "12"
+       Menu.it = "12"
+       Menu.fr = "12"
+Size9: Action = SETF(GETREF(Prop.Size),"INDEX(9,Prop.Size.Format)")
+       Checked = User.I=9; FlyoutChild = TRUE
+       Menu.de = "16"
+       Menu.en = "16"
+       Menu.es = "16"
+       Menu.it = "16"
+       Menu.fr = "16"
+Size10: Action = SETF(GETREF(Prop.Size),"INDEX(10,Prop.Size.Format)")
+        Checked = User.I=10; FlyoutChild = TRUE
+        Menu.de = "20"
+        Menu.en = "20"
+        Menu.es = "20"
+        Menu.it = "20"
+        Menu.fr = "20"
+Size11: Action = SETF(GETREF(Prop.Size),"INDEX(11,Prop.Size.Format)")
+        Checked = User.I=11; FlyoutChild = TRUE
+        Menu.de = "24"
+        Menu.en = "24"
+        Menu.es = "24"
+        Menu.it = "24"
+        Menu.fr = "24"
+Set: Action = SETF(GETREF(Prop.Set),NOT(Prop.Set))
+     Checked = Prop.Set
+     Menu.de = "Schließkopf"
+     Menu.en = "Closing head"
+     Menu.es = "Cabeza de cierre"
+     Menu.it = "Testa di chiusura"
+     Menu.fr = "Tête de fermeture"
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = User.K; Y = Height*0.5-User.DK*0.5
+EllipticalArcTo  X = User.K; Y = Height*0.5+User.DK*0.5; A = 0 mm; B = Height*0.5; C = 0 deg; D = 1
+LineTo  X = User.K; Y = Height*0.5-User.DK*0.5
+
+[Geometry]
+NoShow = NOT(Prop.Set)
+MoveTo  X = User.K*2+User.L-(User.K); Y = Height*0.5-User.DK*0.5
+EllipticalArcTo  X = User.K*2+User.L-(User.K); Y = Height*0.5+User.DK*0.5; A = User.K*2+User.L-(0); B = Height*0.5; C = 0 deg; D = 1
+LineTo  X = User.K*2+User.L-(User.K); Y = Height*0.5-User.DK*0.5
+
+[Geometry]
+MoveTo  X = User.K; Y = Height*0.5-User.DD*0.5
+LineTo  X = User.K+User.L; Y = Height*0.5-User.DD*0.5
+LineTo  X = User.K+User.L; Y = Height*0.5+User.DD*0.5
+LineTo  X = User.K; Y = Height*0.5+User.DD*0.5
+LineTo  X = User.K; Y = Height*0.5-User.DD*0.5
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

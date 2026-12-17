@@ -6,7 +6,8 @@
 // schemes= as URL types; browser=1: http and https as the web URL type and the web documents with
 // their system types, so macOS lists the app as a web browser; the languages of src/locales/ui.tsv
 // as the bundle's localizations: without them macOS takes the app for an English one and VoiceOver
-// reads its texts with an English voice), the icon as NAME.icns from res/app_*.png, signed ad hoc;
+// reads its texts with an English voice), the icon as NAME.icns from res/app_*.png, the licences of
+// every crate it is built from in Contents/Resources/licenses (as the other packages), signed ad hoc;
 // with `sandbox`
 // in PERMISSIONS the App Sandbox and the entitlements its rules need.  The same bundle as the JFLib
 // repository's tools/apple.py mac_bundle.  On a Mac only (Apple's SDK, codesign).  --run starts it
@@ -21,7 +22,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::cargo;
+use crate::cargo::{self, Project};
+use crate::notices;
 use crate::pkgmeta::{self, Meta, xml};
 
 /// Apple Silicon and Intel Macs: a bundle holds both programs, joined by lipo (docs/INTEL_MAC.md, decision 1a)
@@ -73,7 +75,7 @@ pub(crate) fn run_cmd(args: &[String]) -> Result<(), String> {
     let out = p.target_dir.join("jflib-mac");
     fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let exe = universal(&exes, &out.join(".universal"))?;
-    let app = bundle(&p.package.dir, &p.package.version, &exe, &out)?;
+    let app = bundle(&p, &p.package.version, &exe, &out)?;
     println!("{}", app.display());
     if run {
         let st = Command::new("open").arg("-W").arg("-n").arg(&app).arg("--args").args(&app_args).status()
@@ -111,8 +113,22 @@ pub(crate) fn universal(exes: &[PathBuf], dir: &Path) -> Result<PathBuf, String>
     Ok(out)
 }
 
-/// the program exe as out/NAME.app: Contents/MacOS/NAME, Info.plist, Resources/NAME.icns, signed
-pub(crate) fn bundle(dir: &Path, version: &str, exe: &Path, out: &Path) -> Result<PathBuf, String> {
+/// files (<relative path>, contents) below dir, with the folders they need
+fn write_files(dir: &Path, files: &[(String, Vec<u8>)]) -> Result<(), String> {
+    for (rel, data) in files {
+        let to = dir.join(rel);
+        if let Some(d) = to.parent() {
+            fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+        }
+        fs::write(&to, data).map_err(|e| format!("{}: {e}", to.display()))?;
+    }
+    Ok(())
+}
+
+/// the program exe as out/NAME.app: Contents/MacOS/NAME, Info.plist, Resources/NAME.icns and
+/// Resources/licenses (the fonts' and the crates' licences go with every copy), signed
+pub(crate) fn bundle(p: &Project, version: &str, exe: &Path, out: &Path) -> Result<PathBuf, String> {
+    let dir = &p.package.dir;
     let name = exe.file_name().and_then(|n| n.to_str()).ok_or("the program has no name")?.to_string();
     let app = out.join(format!("{name}.app"));
     let _ = fs::remove_dir_all(&app);
@@ -122,8 +138,9 @@ pub(crate) fn bundle(dir: &Path, version: &str, exe: &Path, out: &Path) -> Resul
     fs::copy(exe, macos.join(&name)).map_err(|e| format!("{}: {e}", exe.display()))?;
     let meta = Meta::read(dir);
     let icns = icns(dir)?;
+    let res = contents.join("Resources");
+    write_files(&res.join("licenses"), &notices::files(p, TRIPLE)?)?;
     if let Some(i) = &icns {
-        let res = contents.join("Resources");
         fs::create_dir_all(&res).map_err(|e| e.to_string())?;
         fs::write(res.join(format!("{name}.icns")), i).map_err(|e| e.to_string())?;
     }
@@ -492,6 +509,16 @@ fn entitlements(perms: Option<&[(String, Vec<String>)]>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn licences_keep_their_folders() {
+        let dir = std::env::temp_dir().join(format!("cargo-jflib-licences-{}", std::process::id()));
+        let files = [("style-1.0.0/OFL.txt".to_string(), b"ofl".to_vec()), ("a-1.0.0/licenses/b/LICENSE".to_string(), b"b".to_vec())];
+        write_files(&dir, &files).unwrap();
+        assert_eq!(fs::read(dir.join("style-1.0.0").join("OFL.txt")).unwrap(), b"ofl");
+        assert_eq!(fs::read(dir.join("a-1.0.0").join("licenses").join("b").join("LICENSE")).unwrap(), b"b");
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn plist_and_entitlements() {

@@ -14,7 +14,13 @@
 //                                     the shape to where it ended
 //   insert(tx, eng, owner, shape, connector, gap) -> Inserted   split, the shape lined up with
 //                                     the one before it, the shapes after it moved on as far as
-//                                     the room needs
+//                                     the room needs; an inline shape: insert_inline
+//   in_line(doc, shape)               (JD38) User.JFD_InLine: a valve or fitting that sits in the
+//                                     pipe it splits
+//   insert_inline(tx, eng, owner, shape, connector) -> Inserted   (JD38) the shape turned along
+//                                     the nearest piece of the way and moved onto it (the middle of
+//                                     its first two connection points), the connector split there
+//                                     and glued to those points; nothing else moves
 //   downstream(doc, owner, shape, stop) -> shapes   what follows a shape through connectors
 //   plow(tx, eng, owner, shapes, gap) -> moved   placeable shapes under the dropped ones move
 //                                     away (PlowCode / ShapePlowCode)
@@ -78,7 +84,7 @@ use alloc::vec::Vec;
 
 use crate::document::{Document, Owner, PageRef, ShapeRef, SheetRef};
 use crate::edit::{EditError, Transaction};
-use crate::formula::Engine;
+use crate::formula::{math, Engine};
 use crate::glue::{self, End, Target};
 use crate::shape::ShapeKind;
 use crate::sheet::CellAddr;
@@ -239,6 +245,109 @@ pub fn split(tx: &mut Transaction, eng: &mut Engine, c: ShapeRef, s: ShapeRef) -
     Ok(n)
 }
 
+/// (JD38) whether a shape sits in the line it splits instead of being lined up in a flow:
+/// User.JFD_InLine (valves, fittings and inline instruments of the process engineering stencils)
+pub fn in_line(doc: &Document, s: ShapeRef) -> bool {
+    let (Some(sec), Some(row), Some(val)) = (doc.sym("User"), doc.sym("JFD_InLine"), doc.sym("Value")) else { return false };
+    let a = CellAddr::row(crate::sheet::SecKey::one(sec), crate::sheet::RowKey::Named(row), val);
+    doc.resolve(SheetRef::Shape(s), &a).num().is_some_and(|v| v != 0.0)
+}
+
+/// (JD38) put an inline shape `s` (in_line) into connector `c` where it was dropped: turned so that
+/// a pipe arrives at its first connection point (the inlet, along its DirX/DirY; without one from
+/// the inlet to the second, the outlet) along the nearest straight piece of the connector's way in
+/// the direction Begin -> End, moved so that the middle of inlet and outlet (an angle valve: the
+/// inlet) lies on that piece (where the shape's middle falls on it), the connector split there: `c` ends at the inlet, a copy
+/// of it (without text) runs from the outlet to where `c` ended, both glued to the points (static
+/// glue).  Nothing else moves.  A shape with fewer than two connection points is split in as
+/// split() does -> the new connector and the moved shapes (`s`)
+pub fn insert_inline(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, c: ShapeRef) -> Result<Inserted, EditError> {
+    if s.owner != owner || c.owner != owner || !splittable(tx.doc(), c) || glue::is_one_d(tx.doc(), s) {
+        return Err(EditError::Invalid);
+    }
+    let points = |doc: &Document| -> Option<([f64; 2], [f64; 2], u32, u32)> {
+        let p = glue::connection_points(doc, s);
+        (p.len() >= 2).then(|| (p[0].at, p[1].at, p[0].row, p[1].row))
+    };
+    // the way a pipe arrives at the inlet: its direction into the shape, else inlet -> outlet
+    let inward = |doc: &Document| -> Option<[f64; 2]> {
+        let p = glue::connection_points(doc, s);
+        let (a, b) = (p.first()?, p.get(1)?);
+        a.dir.filter(|d| d[0].abs() + d[1].abs() > 1e-9).or(Some([b.at[0] - a.at[0], b.at[1] - a.at[1]]))
+    };
+    // the nearest piece of the way to the shape's middle
+    let (a, b) = {
+        let doc = tx.doc();
+        let mid = ops::frame(doc, s).centre();
+        let way = glue::path(doc, c);
+        let mut best: Option<(f64, [f64; 2], [f64; 2])> = None;
+        for w in way.windows(2) {
+            if (w[1][0] - w[0][0]).abs() + (w[1][1] - w[0][1]).abs() < 1e-9 {
+                continue;
+            }
+            let d = seg_dist(mid, w[0], w[1]);
+            if best.is_none_or(|x| d < x.0) {
+                best = Some((d, w[0], w[1]));
+            }
+        }
+        match (best, points(doc)) {
+            (Some((_, a, b)), Some(_)) => (a, b),
+            _ => {
+                let n = split(tx, eng, c, s)?;
+                return Ok(Inserted { connector: n, moved: Vec::new() });
+            }
+        }
+    };
+    let len = crate::geometry::sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]));
+    let u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+    let along = structure::carried(tx.doc(), &[s]);
+    // turned so that the pipe arrives at the inlet along the piece (an angle valve: its outlet
+    // then leaves to the side)
+    let v = inward(tx.doc()).ok_or(EditError::Invalid)?;
+    let turn = math::atan2(u[1], u[0]) - math::atan2(v[1], v[0]);
+    let (sn, cs) = math::sincos(turn);
+    let turn = math::atan2(sn, cs);
+    if turn.abs() > 1e-9 {
+        let centre = ops::frame(tx.doc(), s).centre();
+        ops::rotate_shapes(tx, eng, &[s], centre, turn)?;
+    }
+    // onto the piece: the middle of inlet and outlet when they lie on its line (a straight-through
+    // valve), else the inlet
+    let (p1, p2, r1, r2) = points(tx.doc()).ok_or(EditError::Invalid)?;
+    let across = ((p2[0] - p1[0]) * u[1] - (p2[1] - p1[1]) * u[0]).abs();
+    let m = if across < 1e-6 { [(p1[0] + p2[0]) * 0.5, (p1[1] + p2[1]) * 0.5] } else { p1 };
+    let t = ((m[0] - a[0]) * u[0] + (m[1] - a[1]) * u[1]).clamp(0.0, len);
+    let d = [a[0] + u[0] * t - m[0], a[1] + u[1] * t - m[1]];
+    if d[0].abs() > 1e-12 || d[1].abs() > 1e-12 {
+        ops::move_shapes(tx, eng, &along, d)?;
+    }
+    let (p1, p2, _, _) = points(tx.doc()).ok_or(EditError::Invalid)?;
+    // the split: the copy without its text from the outlet to the old End
+    let (g, ep) = {
+        let doc = tx.doc();
+        (glue::glued(doc, c), glue::ends(doc, c).ok_or(EditError::Invalid)?.1)
+    };
+    let clip = ops::copy(tx.doc(), &[c]);
+    let made = ops::paste(tx, eng, owner, &clip, [0.0, 0.0])?;
+    let n = *made.first().ok_or(EditError::NoShape)?;
+    if has_text(tx.doc(), n) {
+        tx.set_text(n, None)?;
+        tx.drop_section(SheetRef::Shape(n), crate::sheet::SecKey::one(crate::names::FIELD))?;
+        eng.recalc(tx, &[SheetRef::Shape(n)])?;
+    }
+    glue::glue(tx, eng, c, End::End, p1, Target::Point { shape: s, row: r1 })?;
+    glue::glue(tx, eng, n, End::Begin, p2, Target::Point { shape: s, row: r2 })?;
+    glue::glue(tx, eng, n, End::End, ep, g[1])?;
+    let mut deps = glue::dependents(tx.doc(), owner, &[s]);
+    for x in [c, n] {
+        if !deps.contains(&x) {
+            deps.push(x);
+        }
+    }
+    glue::update(tx, eng, &deps)?;
+    Ok(Inserted { connector: n, moved: alloc::vec![s] })
+}
+
 /// what insert did
 #[derive(Clone, Debug, PartialEq)]
 pub struct Inserted {
@@ -312,6 +421,10 @@ pub fn downstream(doc: &Document, owner: Owner, from: ShapeRef, stop: &[ShapeRef
 /// spaced from it, the shapes after it moved on along the flow where the room is short (`gap`:
 /// the page's spacing in x and y) -> the new connector and what moved; connectors follow
 pub fn insert(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, c: ShapeRef, gap: [f64; 2]) -> Result<Inserted, EditError> {
+    // (JD38) a valve sits in the pipe where it was dropped
+    if in_line(tx.doc(), s) {
+        return insert_inline(tx, eng, owner, s, c);
+    }
     let (up, down, k, sign) = {
         let doc = tx.doc();
         let g = glue::glued(doc, c);

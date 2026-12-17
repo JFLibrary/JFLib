@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Container Service (resource)
+name.de: Amazon Elastic Container Service (Ressource)
+name.en: Amazon Elastic Container Service (resource)
+name.es: Amazon Elastic Container Service (recurso)
+name.it: Amazon Elastic Container Service (risorsa)
+name.fr: Amazon Elastic Container Service (ressource)
+prompt.de: Amazon Elastic Container Service (Ressource): AWS-Ressource (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Container Service (resource): AWS resource (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Container Service (recurso): Recurso de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Container Service (risorsa): Risorsa AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Container Service (ressource) : Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Container Service (Ressource), AWS, Container, Elastic, Service, resource
+keywords.en: Amazon Elastic Container Service (resource), AWS, Containers, Elastic, Container, Service, resource
+keywords.es: Amazon Elastic Container Service (recurso), AWS, Contenedores, Elastic, Container, Service, resource
+keywords.it: Amazon Elastic Container Service (risorsa), AWS, Container, Elastic, Service, resource
+keywords.fr: Amazon Elastic Container Service (ressource), AWS, Conteneurs, Elastic, Container, Service, resource
+text.de: Amazon Elastic Container Service (Ressource)
+text.en: Amazon Elastic Container Service (resource)
+text.es: Amazon Elastic Container Service (recurso)
+text.it: Amazon Elastic Container Service (risorsa)
+text.fr: Amazon Elastic Container Service (ressource)
+line_style: Connector
+svg: Res_Amazon-Elastic-Container-Service_Service_48.svg
+include: ../aws_common/icon.inc

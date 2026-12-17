@@ -1,0 +1,61 @@
+# Erzeugt von stencils/make_fault_tree.py (JD36) -- nicht von Hand ändern.
+# Bedingtes Ereignis (SH-037): ein Oval mit der Bedingung darin (IEC 61025).
+master: Conditional event
+name.de: Bedingtes Ereignis
+name.en: Conditional event
+name.es: Evento condicional
+name.it: Evento condizionale
+name.fr: Événement conditionnel
+prompt.de: Die Bedingung eines Sperrgatters oder eines Prioritäts-UND-Gatters (IEC 61025).
+prompt.en: The condition of an inhibit gate or a priority AND gate (IEC 61025).
+prompt.es: La condición de una puerta de inhibición o de una puerta Y con prioridad (IEC 61025).
+prompt.it: La condizione di una porta di inibizione o di una porta AND con priorità (IEC 61025).
+prompt.fr: La condition d'une porte d'inhibition ou d'une porte ET prioritaire (CEI 61025).
+keywords.de: Bedingung, bedingt, Ellipse, Sperrgatter
+keywords.en: condition, conditional, oval, inhibit
+keywords.es: condición, elipse
+keywords.it: condizione, ellisse
+keywords.fr: condition, ellipse
+text.de: Bedingung
+text.en: Condition
+text.es: Condición
+text.it: Condizione
+text.fr: Condition
+
+[Shape]
+Width = 28 mm
+Width.us = 1.1 in
+Height = 14 mm
+Height.us = 0.55 in
+TxtWidth = Width*0.84
+TxtHeight = Height*0.9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "FaultTree;Event"
+
+[Property]
+Probability: Type = 2
+             Label.de = "Wahrscheinlichkeit"
+             Label.en = "Probability"
+             Label.es = "Probabilidad"
+             Label.it = "Probabilità"
+             Label.fr = "Probabilité"
+             Prompt.de = "Eintrittswahrscheinlichkeit des Ereignisses"
+             Prompt.en = "Probability of the event"
+             Prompt.es = "Probabilidad del evento"
+             Prompt.it = "Probabilità dell'evento"
+             Prompt.fr = "Probabilité de l'événement"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

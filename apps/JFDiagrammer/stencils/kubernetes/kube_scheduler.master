@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# kube-scheduler (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: kube-scheduler
+name.de: kube-scheduler
+name.en: kube-scheduler
+name.es: kube-scheduler
+name.it: kube-scheduler
+name.fr: kube-scheduler
+prompt.de: kube-scheduler: Komponente der Steuerungsebene. Verteilt neue Pods auf die Knoten. Offizielles Kubernetes-Symbol ohne seine Kurzbeschriftung (Apache-2.0).
+prompt.en: kube-scheduler: Control plane component. Assigns new pods to nodes. Official Kubernetes icon without its short label (Apache-2.0).
+prompt.es: kube-scheduler: Componente del plano de control. Asigna los pods nuevos a los nodos. Icono oficial de Kubernetes sin su etiqueta corta (Apache-2.0).
+prompt.it: kube-scheduler: Componente del piano di controllo. Assegna i nuovi pod ai nodi. Icona ufficiale di Kubernetes senza la sua etichetta breve (Apache-2.0).
+prompt.fr: kube-scheduler: Composant du plan de contrôle. Affecte les nouveaux pods aux nœuds. Icône officielle de Kubernetes sans son étiquette courte (Apache-2.0).
+keywords.de: kube-scheduler, Kubernetes, k8s, Scheduler, sched, Steuerungsebene
+keywords.en: kube-scheduler, Kubernetes, k8s, scheduler, sched, control plane
+keywords.es: kube-scheduler, Kubernetes, k8s, scheduler, sched, plano de control
+keywords.it: kube-scheduler, Kubernetes, k8s, scheduler, sched, piano di controllo
+keywords.fr: kube-scheduler, Kubernetes, k8s, ordonnanceur, sched, plan de contrôle
+text.de: kube-scheduler
+text.en: kube-scheduler
+text.es: kube-scheduler
+text.it: kube-scheduler
+text.fr: kube-scheduler
+line_style: Connector
+svg: sched-nolabel.svg
+include: ../k8s_common/icon.inc

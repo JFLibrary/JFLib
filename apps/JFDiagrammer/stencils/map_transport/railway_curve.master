@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Schienenkurve (SH-220, JD48): Viertelkreis um die linke untere Ecke mit dem Linienmuster der Schienen, Radius = Breite
+# weniger 1 mm (Papier); ein Verbindungspunkt an jedem Ende.
+master: Map railway curve
+name.de: Schienenkurve
+name.en: Railway curve
+name.es: Curva de vía
+name.it: Curva del binario
+name.fr: Courbe de voie
+prompt.de: Viertelkreis eines Gleises; Schienen kleben an seinen Enden.
+prompt.en: Quarter circle of a track; railways glue to its ends.
+prompt.es: Cuarto de círculo de una vía; las vías se pegan a sus extremos.
+prompt.it: Quarto di cerchio di un binario; i binari si incollano alle sue estremità.
+prompt.fr: Quart de cercle d'une voie ; les voies se collent à ses extrémités.
+keywords.de: Schienen, Gleis, Kurve, Eisenbahn, Karte, Wegbeschreibung
+keywords.en: railway, track, curve, train, map, directions
+keywords.es: vía, curva, ferrocarril, mapa, indicaciones
+keywords.it: binario, curva, ferrovia, mappa, indicazioni
+keywords.fr: voie ferrée, courbe, train, carte, itinéraire
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+LockAspect = 1
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+LineWeight = 0.5 pt
+LinePattern = USE("Map railway pattern")
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+FillPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# der Radius des Gleises
+R: Value = MAX(Width-1 mm*User.S,1 mm)
+   Value.us = MAX(Width-0.04 in*User.S,0.04 in)
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Connection]
+Row  X = User.R; Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = User.R; DirX = 1; DirY = 0
+
+# das Gleis (Linienmuster)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.R; Y = 0
+ArcTo  X = 0; Y = User.R; A = User.R*0.29289

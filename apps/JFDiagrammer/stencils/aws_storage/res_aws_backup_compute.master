@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Compute
+name.de: AWS Backup Compute
+name.en: AWS Backup Compute
+name.es: AWS Backup Compute
+name.it: AWS Backup Compute
+name.fr: AWS Backup Compute
+prompt.de: AWS Backup Compute: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Compute: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Compute: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Compute: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Compute : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Compute, AWS, Speicher, Backup, Compute
+keywords.en: AWS Backup Compute, AWS, Storage, Backup, Compute
+keywords.es: AWS Backup Compute, AWS, Almacenamiento, Backup, Compute
+keywords.it: AWS Backup Compute, AWS, Archiviazione, Backup, Compute
+keywords.fr: AWS Backup Compute, AWS, Stockage, Backup, Compute
+text.de: AWS Backup Compute
+text.en: AWS Backup Compute
+text.es: AWS Backup Compute
+text.it: AWS Backup Compute
+text.fr: AWS Backup Compute
+line_style: Connector
+svg: Res_AWS-Backup_Compute_48.svg
+include: ../aws_common/icon.inc

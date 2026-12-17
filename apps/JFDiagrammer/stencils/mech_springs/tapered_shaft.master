@@ -1,0 +1,214 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Kegeliges Wellenende (ISO 3040 Kegelangabe; Kegel 1:10 wie ISO 775 voreingestellt): Wellenstück d mit Bruchlinie
+# links, Länge d/2, daran der Kegel der Länge l bis d - l/x; die Kegelangabe ist die Beschriftung (Feld aus dem
+# Verhältnis) auf einer dünnen Bezugslinie mit dem Kegelsymbol davor (Dreieck, Spitze zum kleinen Durchmesser, die
+# Bezugslinie durch seine Mitte: Deutung des Bilds in ISO 3040) und einer Hinweislinie mit Pfeil auf die Mantellinie;
+# der gelbe Punkt verschiebt die Angabe.  Visio: Kegelwelle.
+master: Tapered shaft end
+name.de: Kegeliges Wellenende
+name.en: Tapered shaft end
+name.es: Extremo de eje cónico
+name.it: Estremità d'albero conica
+name.fr: Bout d'arbre conique
+prompt.de: Kegeliges Wellenende mit Kegelangabe nach ISO 3040 (Symbol und Verhältnis 1:x an der Bezugslinie), maßstäblich aus Durchmesser, Kegellänge und Kegelverhältnis.
+prompt.en: Tapered shaft end with taper indication to ISO 3040 (symbol and ratio 1:x on the reference line), to scale from diameter, taper length and ratio.
+prompt.es: Extremo de eje cónico con indicación de conicidad según ISO 3040 (símbolo y relación 1:x), a escala según diámetro, longitud y conicidad.
+prompt.it: Estremità d'albero conica con indicazione di conicità secondo ISO 3040 (simbolo e rapporto 1:x), in scala da diametro, lunghezza e conicità.
+prompt.fr: Bout d'arbre conique avec indication de conicité selon l'ISO 3040 (symbole et rapport 1:x), à l'échelle selon diamètre, longueur et conicité.
+keywords.de: Kegel, Wellenende, Kegelangabe, Kegelverhältnis, ISO 3040, ISO 775, Kegelwelle
+keywords.en: taper, cone, shaft end, taper indication, rate of taper, ISO 3040, ISO 775
+keywords.es: cono, extremo de eje, conicidad, indicación de conicidad, ISO 3040, ISO 775
+keywords.it: cono, estremità d'albero, conicità, indicazione di conicità, ISO 3040, ISO 775
+keywords.fr: cône, bout d'arbre, conicité, indication de conicité, ISO 3040, ISO 775
+text.de: 1:{fld 0}
+text.en: 1:{fld 0}
+text.es: 1:{fld 0}
+text.it: 1:{fld 0}
+text.fr: 1:{fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.LS+User.LT)
+Height = GUARD(User.DD)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# großer Durchmesser d
+DD: Value = MAX(Prop.Diam*1 mm,1 mm)
+# Kegellänge l
+LT: Value = MAX(Prop.TLength*1 mm,1 mm)
+# Kegelverhältnis 1:x
+X: Value = MAX(1,Prop.Ratio)
+# kleiner Durchmesser
+DS: Value = MAX(User.DD-User.LT/User.X,User.DD*0.1)
+# Länge des zylindrischen Wellenstücks
+LS: Value = User.DD*0.5
+# Platz des Kegelsymbols
+SW: Value = TxtHeight*1.3
+# linkes Ende der Bezugslinie (Platz für das Symbol)
+RL: Value = Controls.Row_1-TxtWidth*0.5-(User.SW)
+# Höhe der Bezugslinie unter dem Text
+RY: Value = Controls.Row_1.Y-TxtHeight*0.5
+# Anfang der Hinweislinie
+RX: Value = IF(User.LS+User.LT*0.5<Controls.Row_1,User.RL,Controls.Row_1+TxtWidth*0.5)
+# Richtung der Hinweislinie
+RA: Value = ATAN2((Height*0.5+(User.DD+User.DS)*0.25)-User.RY,(User.LS+User.LT*0.5)-User.RX)
+
+[Property]
+Diam: Type = 2
+      Label.de = "Durchmesser d (mm)"
+      Label.en = "Diameter d (mm)"
+      Label.es = "Diámetro d (mm)"
+      Label.it = "Diametro d (mm)"
+      Label.fr = "Diamètre d (mm)"
+      Prompt.de = "Durchmesser der Welle am großen Kegelende"
+      Prompt.en = "Shaft diameter at the large end of the taper"
+      Prompt.es = "Diámetro del eje en el extremo mayor"
+      Prompt.it = "Diametro dell'albero all'estremità maggiore"
+      Prompt.fr = "Diamètre de l'arbre au grand bout du cône"
+      Value = 20
+TLength: Type = 2
+         Label.de = "Kegellänge l (mm)"
+         Label.en = "Taper length l (mm)"
+         Label.es = "Longitud del cono l (mm)"
+         Label.it = "Lunghezza del cono l (mm)"
+         Label.fr = "Longueur du cône l (mm)"
+         Prompt.de = "Länge des Kegels"
+         Prompt.en = "Length of the taper"
+         Prompt.es = "Longitud del cono"
+         Prompt.it = "Lunghezza del cono"
+         Prompt.fr = "Longueur du cône"
+         Value = 30
+Ratio: Type = 2
+       Label.de = "Kegelverhältnis 1:x"
+       Label.en = "Rate of taper 1:x"
+       Label.es = "Conicidad 1:x"
+       Label.it = "Conicità 1:x"
+       Label.fr = "Conicité 1:x"
+       Prompt.de = "x in 1:x (Durchmesserabnahme 1 mm auf x mm Länge)"
+       Prompt.en = "x in 1:x (diameter falls 1 mm over x mm)"
+       Prompt.es = "x en 1:x (el diámetro baja 1 mm en x mm)"
+       Prompt.it = "x in 1:x (il diametro cala di 1 mm su x mm)"
+       Prompt.fr = "x dans 1:x (le diamètre diminue de 1 mm sur x mm)"
+       Value = 10
+
+[Field]
+Row  Value = User.X; Format = "0"; Type = 2
+
+[Controls]
+Row_1: X = Width*0.75; Y = Height+4 mm+TxtHeight*0.5
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0 mm; Y = 0 mm
+LineTo  X = User.LS; Y = 0 mm
+LineTo  X = Width; Y = Height*0.5-User.DS*0.5
+LineTo  X = Width; Y = Height*0.5+User.DS*0.5
+LineTo  X = User.LS; Y = Height
+LineTo  X = 0 mm; Y = Height
+EllipticalArcTo  X = 0 mm; Y = Height+(0-(Height))*0.38; A = 0+MIN(Height*0.06,1.5 mm); B = Height+(0-(Height))*0.18; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = Height+(0-(Height))*0.75; A = 0-MIN(Height*0.06,1.5 mm)*0.8; B = Height+(0-(Height))*0.57; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = 0 mm; A = 0+MIN(Height*0.06,1.5 mm)*0.6; B = Height+(0-(Height))*0.88; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0 mm; Y = Height
+LineTo  X = User.LS; Y = Height
+LineTo  X = Width; Y = Height*0.5+User.DS*0.5
+LineTo  X = Width; Y = Height*0.5-User.DS*0.5
+LineTo  X = User.LS; Y = 0 mm
+LineTo  X = 0 mm; Y = 0 mm
+MoveTo  X = User.LS; Y = 0 mm
+LineTo  X = User.LS; Y = Height
+
+[Part Thin]
+# dünne Linien (ISO 128: Gewindegrund, ISO 6410) in halber Linienbreite
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0 mm; Y = Sheet.1!Height
+EllipticalArcTo  X = 0 mm; Y = Sheet.1!Height+(0-(Sheet.1!Height))*0.38; A = 0+MIN(Sheet.1!Height*0.06,1.5 mm); B = Sheet.1!Height+(0-(Sheet.1!Height))*0.18; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = Sheet.1!Height+(0-(Sheet.1!Height))*0.75; A = 0-MIN(Sheet.1!Height*0.06,1.5 mm)*0.8; B = Sheet.1!Height+(0-(Sheet.1!Height))*0.57; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = 0 mm; A = 0+MIN(Sheet.1!Height*0.06,1.5 mm)*0.6; B = Sheet.1!Height+(0-(Sheet.1!Height))*0.88; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.RL; Y = Sheet.1!User.RY
+LineTo  X = Sheet.1!Controls.Row_1+Sheet.1!TxtWidth*0.5; Y = Sheet.1!User.RY
+MoveTo  X = Sheet.1!User.RX; Y = Sheet.1!User.RY
+LineTo  X = Sheet.1!User.LS+Sheet.1!User.LT*0.5; Y = Sheet.1!Height*0.5+(Sheet.1!User.DD+Sheet.1!User.DS)*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.RL+Sheet.1!User.SW*0.1; Y = Sheet.1!User.RY-Sheet.1!TxtHeight*0.25
+LineTo  X = Sheet.1!User.RL+Sheet.1!User.SW*0.85; Y = Sheet.1!User.RY
+LineTo  X = Sheet.1!User.RL+Sheet.1!User.SW*0.1; Y = Sheet.1!User.RY+Sheet.1!TxtHeight*0.25
+LineTo  X = Sheet.1!User.RL+Sheet.1!User.SW*0.1; Y = Sheet.1!User.RY-Sheet.1!TxtHeight*0.25
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5
+
+[Part Ink]
+# volle Flächen in der Linienfarbe (Pfeilspitzen der Hinweislinien)
+[Shape]
+LineColor = Sheet.1!LineColor
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.LS+Sheet.1!User.LT*0.5; Y = Sheet.1!Height*0.5+(Sheet.1!User.DD+Sheet.1!User.DS)*0.25
+LineTo  X = Sheet.1!User.LS+Sheet.1!User.LT*0.5-COS(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale+SIN(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale; Y = Sheet.1!Height*0.5+(Sheet.1!User.DD+Sheet.1!User.DS)*0.25-SIN(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale-COS(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale
+LineTo  X = Sheet.1!User.LS+Sheet.1!User.LT*0.5-COS(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale-SIN(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale; Y = Sheet.1!Height*0.5+(Sheet.1!User.DD+Sheet.1!User.DS)*0.25-SIN(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale+COS(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale
+LineTo  X = Sheet.1!User.LS+Sheet.1!User.LT*0.5; Y = Sheet.1!Height*0.5+(Sheet.1!User.DD+Sheet.1!User.DS)*0.25

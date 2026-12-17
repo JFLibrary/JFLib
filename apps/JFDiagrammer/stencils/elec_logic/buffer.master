@@ -1,0 +1,116 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Puffer (IEC 60617-12): Rechteck 10 x 8 mm mit 1; im Kontextmenü das Dreieck des Treiberausgangs
+# (verstärkter Ausgang) rechts oben im Kasten.
+master: Buffer
+name.de: Puffer (Treiber)
+name.en: Buffer (driver)
+name.es: Búfer (excitador)
+name.it: Buffer (driver)
+name.fr: Tampon (amplificateur)
+prompt.de: Puffer ohne Invertierung nach IEC 60617-12: ein Kasten mit 1; als Treiber mit dem Dreieck am Ausgang. Varianten im Kontextmenü.
+prompt.en: Non-inverting buffer to IEC 60617-12: a box with 1; as a driver with the triangle at the output. Variants in the context menu.
+prompt.es: Búfer no inversor según IEC 60617-12: un rectángulo con 1; como excitador con el triángulo en la salida. Variantes en el menú contextual.
+prompt.it: Buffer non invertente secondo IEC 60617-12: un rettangolo con 1; come driver con il triangolo all'uscita. Varianti nel menu contestuale.
+prompt.fr: Tampon non inverseur selon la CEI 60617-12 : un rectangle avec 1 ; en amplificateur avec le triangle à la sortie. Variantes dans le menu contextuel.
+keywords.de: Puffer, Treiber, Verstärker, Buffer, Driver, Logik, IEC 60617-12
+keywords.en: buffer, driver, amplifier, logic, IEC 60617-12
+keywords.es: búfer, excitador, amplificador, lógica, IEC 60617-12
+keywords.it: buffer, driver, amplificatore, logica, IEC 60617-12
+keywords.fr: tampon, amplificateur, buffer, logique, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Driver:  Value = IF(Prop.Driver,1,0)
+
+[Property]
+Driver:  Type = 3
+        Label.de = "Treiber"
+        Label.en = "Driver"
+        Label.es = "Excitador"
+        Label.it = "Driver"
+        Label.fr = "Amplificateur"
+        Prompt.de = "Mit dem Kennzeichen für verstärkten Ausgang (Dreieck)"
+        Prompt.en = "With the qualifier for an amplified output (triangle)"
+        Prompt.es = "Con el símbolo de salida amplificada (triángulo)"
+        Prompt.it = "Con il simbolo di uscita amplificata (triangolo)"
+        Prompt.fr = "Avec le symbole de sortie amplifiée (triangle)"
+        Value = FALSE
+
+[Actions]
+Driver:  Action = SETF(GETREF(Prop.Driver),NOT(Prop.Driver))
+        Checked = User.Driver=1
+        Menu.de = "Treiberausgang"
+        Menu.en = "Driver output"
+        Menu.es = "Salida de excitador"
+        Menu.it = "Uscita driver"
+        Menu.fr = "Sortie amplificateur"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.4775; Y = Height*0.578
+LineTo  X = Width*0.5135; Y = Height*0.65
+LineTo  X = Width*0.5135; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Driver=1)
+NoFill = TRUE
+MoveTo  X = Width*0.61; Y = Height*0.76
+LineTo  X = Width*0.71; Y = Height*0.66
+LineTo  X = Width*0.61; Y = Height*0.56

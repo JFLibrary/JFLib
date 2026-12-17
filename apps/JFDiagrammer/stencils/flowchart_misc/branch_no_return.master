@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Kopie von stencils/tqm/branch_no_return.master (gleicher NameU): Visio: Zweig: ohne Rückkehr.
+# Zweig ohne Rückkehr (SH-043, in Visio „Zweig: ohne Rückkehr“): ein 1D-Shape mit aufrechtem Kasten; die Linie
+# geht vom Anfang senkrecht weg und waagrecht zum Ende (in Anteilen des Kastens, RelLineTo), Pfeilspitze des
+# Designs am Ende.  Eigene Darstellung.
+master: Branch without return
+name.de: Zweig ohne Rückkehr
+name.en: Branch without return
+name.es: Rama sin retorno
+name.it: Ramo senza ritorno
+name.fr: Branche sans retour
+prompt.de: Ein Nebenweg, der seitlich abzweigt und dort endet; die Enden ziehen.
+prompt.en: A side path that branches off and ends there; drag the ends.
+prompt.es: Un camino lateral que se separa y termina allí; arrastre los extremos.
+prompt.it: Un percorso laterale che si dirama e finisce lì; trascina le estremità.
+prompt.fr: Un chemin latéral qui bifurque et s'y termine ; faites glisser les extrémités.
+keywords.de: Zweig, Abzweig, Nebenweg, Ende, Ausstieg, Pfeil
+keywords.en: branch, side path, exit, end, spur, arrow
+keywords.es: rama, desvío, salida, fin, flecha
+keywords.it: ramo, deviazione, uscita, fine, freccia
+keywords.fr: branche, dérivation, sortie, fin, flèche
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 2.5 mm
+BeginY.us = 0.1 in
+EndX = 30 mm
+EndX.us = 1.2 in
+EndY = 17.5 mm
+EndY.us = 0.7 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = THEMEVAL("ConnectorEnd",13)
+ObjType = 4
+GlueType = 2
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 1
+RelLineTo  X = 1; Y = 1

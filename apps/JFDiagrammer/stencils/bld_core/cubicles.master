@@ -1,0 +1,166 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# WC-Kabinen (SH-180; Visio: „Kabinen“): Reihe von N Kabinen (Prop.Count, 1 bis 8) über die Breite, je 90 x 150 cm: Trennwände
+# (Linien), vorn je eine Tür mit Viertelkreis nach außen, hinten an der Wand ein WC (Becken und Spülkasten); überzählige
+# Teile deckungsgleich mit der letzten Kabine.
+master: Toilet cubicles
+name.de: WC-Kabinen
+name.en: Toilet cubicles
+name.es: Cabinas de aseo
+name.it: Box WC
+name.fr: Cabines WC
+prompt.de: Reihe von WC-Kabinen in echter Größe mit Trennwänden, Türen und WCs; die Zahl der Kabinen in den Shape-Daten.
+prompt.en: Row of toilet cubicles in real size with partitions, doors and toilets; the number of cubicles in the shape data.
+prompt.es: Fila de cabinas de aseo a tamaño real; número de cabinas en los datos.
+prompt.it: Fila di box WC in scala reale; numero di box nei dati.
+prompt.fr: Rangée de cabines WC en taille réelle ; nombre de cabines dans les données.
+keywords.de: WC-Kabinen, Kabine, Trennwand, Toilettenanlage, Sanitär, Bad, WC-Anlage, Gebäudekern, DIN 18022
+keywords.en: toilet cubicles, cubicle, partition, washroom, sanitary, bathroom, washroom, building core
+keywords.es: cabinas, aseos, sanitario, baño, aseos
+keywords.it: box WC, servizi, sanitario, bagno, servizi
+keywords.fr: cabines WC, sanitaires, sanitaire, salle de bains, toilettes
+scale: 1:50
+
+[Shape]
+Width = 2700 mm
+Width.us = 106.29921 in
+Height = 1500 mm
+Height.us = 59.05512 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+# Kabinen, begrenzt
+N: Value = MIN(MAX(INT(Prop.Count),1),8)
+
+[Property]
+Count: Type = 2
+       Label.de = "Kabinen"
+       Label.en = "Cubicles"
+       Label.es = "Cabinas"
+       Label.it = "Box"
+       Label.fr = "Cabines"
+       Prompt.de = "Anzahl der Kabinen (1 bis 8)"
+       Prompt.en = "Number of cubicles (1 to 8)"
+       Prompt.es = "Número de cabinas (1 a 8)"
+       Prompt.it = "Numero di box (da 1 a 8)"
+       Prompt.fr = "Nombre de cabines (1 à 8)"
+       Format = "0"
+       Value = 3
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Umriss
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Trennwände
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*MIN(1,User.N-1)/User.N; Y = 0
+LineTo  X = Width*MIN(1,User.N-1)/User.N; Y = Height
+MoveTo  X = Width*MIN(2,User.N-1)/User.N; Y = 0
+LineTo  X = Width*MIN(2,User.N-1)/User.N; Y = Height
+MoveTo  X = Width*MIN(3,User.N-1)/User.N; Y = 0
+LineTo  X = Width*MIN(3,User.N-1)/User.N; Y = Height
+MoveTo  X = Width*MIN(4,User.N-1)/User.N; Y = 0
+LineTo  X = Width*MIN(4,User.N-1)/User.N; Y = Height
+MoveTo  X = Width*MIN(5,User.N-1)/User.N; Y = 0
+LineTo  X = Width*MIN(5,User.N-1)/User.N; Y = Height
+MoveTo  X = Width*MIN(6,User.N-1)/User.N; Y = 0
+LineTo  X = Width*MIN(6,User.N-1)/User.N; Y = Height
+MoveTo  X = Width*MIN(7,User.N-1)/User.N; Y = 0
+LineTo  X = Width*MIN(7,User.N-1)/User.N; Y = Height
+
+# Türen nach außen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.15; Y = 0
+LineTo  X = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.15; Y = -Width/User.N*0.7
+EllipticalArcTo  X = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7; Y = 0; A = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7*0.70711; B = -Width/User.N*0.7*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.15; Y = 0
+LineTo  X = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.15; Y = -Width/User.N*0.7
+EllipticalArcTo  X = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7; Y = 0; A = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7*0.70711; B = -Width/User.N*0.7*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.15; Y = 0
+LineTo  X = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.15; Y = -Width/User.N*0.7
+EllipticalArcTo  X = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7; Y = 0; A = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7*0.70711; B = -Width/User.N*0.7*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.15; Y = 0
+LineTo  X = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.15; Y = -Width/User.N*0.7
+EllipticalArcTo  X = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7; Y = 0; A = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7*0.70711; B = -Width/User.N*0.7*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.15; Y = 0
+LineTo  X = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.15; Y = -Width/User.N*0.7
+EllipticalArcTo  X = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7; Y = 0; A = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7*0.70711; B = -Width/User.N*0.7*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.15; Y = 0
+LineTo  X = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.15; Y = -Width/User.N*0.7
+EllipticalArcTo  X = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7; Y = 0; A = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7*0.70711; B = -Width/User.N*0.7*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.15; Y = 0
+LineTo  X = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.15; Y = -Width/User.N*0.7
+EllipticalArcTo  X = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7; Y = 0; A = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7*0.70711; B = -Width/User.N*0.7*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.15; Y = 0
+LineTo  X = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.15; Y = -Width/User.N*0.7
+EllipticalArcTo  X = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7; Y = 0; A = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.15+Width/User.N*0.7*0.70711; B = -Width/User.N*0.7*0.70711; C = 0 deg; D = 1
+
+# WC-Becken
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.5; Y = Height*0.73; A = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.5+Width/User.N*0.2; B = Height*0.73; C = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.5; D = Height*0.73+Height*0.12
+Ellipse  X = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.5; Y = Height*0.73; A = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.5+Width/User.N*0.2; B = Height*0.73; C = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.5; D = Height*0.73+Height*0.12
+Ellipse  X = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.5; Y = Height*0.73; A = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.5+Width/User.N*0.2; B = Height*0.73; C = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.5; D = Height*0.73+Height*0.12
+Ellipse  X = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.5; Y = Height*0.73; A = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.5+Width/User.N*0.2; B = Height*0.73; C = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.5; D = Height*0.73+Height*0.12
+Ellipse  X = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.5; Y = Height*0.73; A = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.5+Width/User.N*0.2; B = Height*0.73; C = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.5; D = Height*0.73+Height*0.12
+Ellipse  X = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.5; Y = Height*0.73; A = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.5+Width/User.N*0.2; B = Height*0.73; C = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.5; D = Height*0.73+Height*0.12
+Ellipse  X = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.5; Y = Height*0.73; A = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.5+Width/User.N*0.2; B = Height*0.73; C = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.5; D = Height*0.73+Height*0.12
+Ellipse  X = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.5; Y = Height*0.73; A = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.5+Width/User.N*0.2; B = Height*0.73; C = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.5; D = Height*0.73+Height*0.12
+
+# Spülkästen an der Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+LineTo  X = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.88
+LineTo  X = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.98
+LineTo  X = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.98
+LineTo  X = Width*MIN(0,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+MoveTo  X = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+LineTo  X = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.88
+LineTo  X = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.98
+LineTo  X = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.98
+LineTo  X = Width*MIN(1,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+MoveTo  X = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+LineTo  X = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.88
+LineTo  X = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.98
+LineTo  X = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.98
+LineTo  X = Width*MIN(2,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+MoveTo  X = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+LineTo  X = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.88
+LineTo  X = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.98
+LineTo  X = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.98
+LineTo  X = Width*MIN(3,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+MoveTo  X = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+LineTo  X = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.88
+LineTo  X = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.98
+LineTo  X = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.98
+LineTo  X = Width*MIN(4,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+MoveTo  X = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+LineTo  X = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.88
+LineTo  X = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.98
+LineTo  X = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.98
+LineTo  X = Width*MIN(5,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+MoveTo  X = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+LineTo  X = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.88
+LineTo  X = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.98
+LineTo  X = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.98
+LineTo  X = Width*MIN(6,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+MoveTo  X = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88
+LineTo  X = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.88
+LineTo  X = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.75; Y = Height*0.98
+LineTo  X = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.98
+LineTo  X = Width*MIN(7,User.N-1)/User.N+Width/User.N*0.25; Y = Height*0.88

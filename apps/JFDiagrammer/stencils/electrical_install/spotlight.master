@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Strahler (SH-E03): kleine Leuchte (Kreis mit Kreuz) unten, der Lichtkegel nach oben (von der Wand weg).
+# Visio (SH-175, Elektrik und Telekommunikation): Spotleuchten.
 master: Spotlight
 name.de: Strahler
 name.en: Spotlight
@@ -11,8 +12,8 @@ prompt.en: Spotlight (directed light) after DIN EN 60617-11; the beam shows the 
 prompt.es: Foco (luz dirigida) según DIN EN 60617-11; el haz indica la dirección.
 prompt.it: Faretto (luce orientata) secondo DIN EN 60617-11; il fascio indica la direzione.
 prompt.fr: Spot (lumière dirigée) selon DIN EN 60617-11 ; le faisceau indique la direction.
-keywords.de: Strahler, Spot, Scheinwerfer, Einbaustrahler, Leuchte, Licht, Elektro, Installation
-keywords.en: spotlight, spot, floodlight, downlight, luminaire, light, electrical, installation
+keywords.de: Strahler, Spot, Scheinwerfer, Einbaustrahler, Leuchte, Licht, Elektro, Installation, Spotleuchten
+keywords.en: spotlight, spot, floodlight, downlight, luminaire, light, electrical, installation, spot lights
 keywords.es: foco, proyector, luminaria, luz, instalación
 keywords.it: faretto, proiettore, lampada, luce, impianto
 keywords.fr: spot, projecteur, luminaire, lumière, installation

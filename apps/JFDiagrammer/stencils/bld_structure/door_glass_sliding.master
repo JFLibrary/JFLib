@@ -1,0 +1,86 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Glasschiebetür (SH-212): zwei Flügel als Doppellinien (Glas) auf zwei Schienen, überlappend in der Mitte, Pfeil am
+# schiebbaren Flügel (Papiergröße).
+master: Glass sliding door
+name.de: Glasschiebetür
+name.en: Glass sliding door
+name.es: Puerta corredera de vidrio
+name.it: Porta scorrevole in vetro
+name.fr: Porte coulissante vitrée
+prompt.de: Hebeschiebetür aus Glas: ein fester und ein schiebbarer Flügel auf zwei Schienen; rastet in eine Wand ein.
+prompt.en: Glass sliding door: a fixed and a sliding leaf on two tracks; snaps into a wall.
+prompt.es: Puerta corredera de vidrio: una hoja fija y otra corredera.
+prompt.it: Porta scorrevole in vetro: un'anta fissa e una scorrevole.
+prompt.fr: Porte coulissante vitrée : un vantail fixe et un coulissant.
+keywords.de: Glasschiebetür, Hebeschiebetür, Terrassentür, Glas, Tür, Öffnung, Grundriss, Rohbau, DIN 1356
+keywords.en: glass sliding door, patio door, glass, door, opening, floor plan, shell
+keywords.es: corredera de vidrio, vidrio, puerta, hueco, plano
+keywords.it: scorrevole in vetro, vetro, porta, vano, pianta
+keywords.fr: coulissante vitrée, baie, verre, porte, baie, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 2505 mm
+EndX.us = 100 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Door"
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# halber Abstand der Glaslinien auf dem Papier
+G: Value = 0.4 mm*User.S
+   Value.us = 0.016 in*User.S
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# zwei Glasflügel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.35-User.G
+LineTo  X = Width*0.55; Y = Height*0.35-User.G
+MoveTo  X = 0; Y = Height*0.35+User.G
+LineTo  X = Width*0.55; Y = Height*0.35+User.G
+MoveTo  X = Width*0.45; Y = Height*0.65-User.G
+LineTo  X = Width; Y = Height*0.65-User.G
+MoveTo  X = Width*0.45; Y = Height*0.65+User.G
+LineTo  X = Width; Y = Height*0.65+User.G
+
+# Pfeil (Schieberichtung)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.6; Y = Height*0.65+2 mm*User.S
+LineTo  X = Width*0.85; Y = Height*0.65+2 mm*User.S
+MoveTo  X = Width*0.6+1.2 mm*User.S; Y = Height*0.65+2 mm*User.S+1.2 mm*User.S*0.5
+LineTo  X = Width*0.6; Y = Height*0.65+2 mm*User.S
+LineTo  X = Width*0.6+1.2 mm*User.S; Y = Height*0.65+2 mm*User.S-1.2 mm*User.S*0.5

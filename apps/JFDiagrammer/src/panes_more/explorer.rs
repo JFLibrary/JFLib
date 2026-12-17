@@ -11,6 +11,9 @@
 //                              page, a shape or a layer (right click, the menu key)
 //   can_delete(app) / delete(app, ui)   EXPLORER_DELETE: the chosen shape or page deleted
 //
+// (JD50) A master's menu: Master-Shape bearbeiten, Master-Eigenschaften, Symbol bearbeiten (choosing
+// a master makes it the target of those commands, master_edit.rs); the styles' and a style's:
+// Formatvorlage definieren (MS-08).
 // The menus hold the commands that exist: a page Seite umbenennen, Seite löschen, Seite
 // einrichten; a shape Shape-Name (its name and properties), Löschen, Größe und Position; a layer
 // Ebeneneigenschaften.  Masters, styles, patterns and designs have none yet (their editing is
@@ -28,7 +31,7 @@ use diagram_core::{Document, Owner, PageRef, RowKey, ShapeRef};
 use ui::i18n::{self, t};
 use ui::*;
 
-use crate::commands::{EXPLORER_DELETE, LAYER_PROPERTIES, PAGE_DELETE, PAGE_RENAME, PAGE_SETUP, PANE_SIZEPOS, SHAPE_NAME};
+use crate::commands::{EXPLORER_DELETE, LAYER_PROPERTIES, MASTER_EDIT, MASTER_ICON, MASTER_PROPS, PAGE_DELETE, PAGE_RENAME, PAGE_SETUP, PANE_SIZEPOS, SHAPE_NAME, STYLE_DEFINE};
 use crate::Diagrammer;
 
 const ID: u32 = 0xCD00;
@@ -194,6 +197,9 @@ fn build(doc: &Document, name: &str, open: &BTreeSet<u64>) -> Vec<Node> {
 static PAGE_MENU: [Mi; 4] = [Mi::Cmd(PAGE_RENAME), Mi::Cmd(PAGE_DELETE), Mi::Sep, Mi::Cmd(PAGE_SETUP)];
 static SHAPE_MENU: [Mi; 4] = [Mi::Cmd(SHAPE_NAME), Mi::Cmd(EXPLORER_DELETE), Mi::Sep, Mi::Cmd(PANE_SIZEPOS)];
 static LAYER_MENU: [Mi; 1] = [Mi::Cmd(LAYER_PROPERTIES)];
+// (JD50)
+static MASTER_MENU: [Mi; 3] = [Mi::Cmd(MASTER_EDIT), Mi::Cmd(MASTER_PROPS), Mi::Cmd(MASTER_ICON)];
+static STYLE_MENU: [Mi; 1] = [Mi::Cmd(STYLE_DEFINE)];
 
 // the menu of a node (None: it has none)
 fn menu_of(k: u64) -> Option<&'static [Mi]> {
@@ -201,6 +207,8 @@ fn menu_of(k: u64) -> Option<&'static [Mi]> {
         K_PAGE => Some(&PAGE_MENU),
         K_SHAPE => Some(&SHAPE_MENU),
         K_LAYER | K_LAYERS => Some(&LAYER_MENU),
+        K_MASTER => Some(&MASTER_MENU),
+        K_STYLE | K_STYLES => Some(&STYLE_MENU),
         _ => None,
     }
 }
@@ -273,6 +281,13 @@ fn page_of(app: &Diagrammer, k: u64) -> Option<(PageRef, usize)> {
 
 // a node chosen: its page shown, its shape selected
 fn choose(app: &mut Diagrammer, ui: &mut Ui, k: u64) {
+    // (JD50) a master: the target of Master-Shape bearbeiten, Master-Eigenschaften, Symbol bearbeiten
+    if kind(k) == K_MASTER {
+        if let Some(m) = chosen_master(app) {
+            crate::master_edit::pick(app, m);
+        }
+        return;
+    }
     let Some((page, tab)) = page_of(app, k) else { return };
     if kind(k) == K_SHAPE {
         let s = ShapeRef { owner: Owner::Page(page), slot: part_b(k) };
@@ -280,6 +295,18 @@ fn choose(app: &mut Diagrammer, ui: &mut Ui, k: u64) {
     } else if kind(k) == K_PAGE || app.page_index() != tab {
         crate::cmds_text::show_shape(app, ui, tab, None);
     }
+}
+
+/// (JD50) the master chosen in the tree
+pub(crate) fn chosen_master(app: &Diagrammer) -> Option<diagram_core::MasterRef> {
+    let k = app.more.panes.explorer.tree.cur.filter(|&k| kind(k) == K_MASTER)?;
+    app.opened.as_ref()?.doc.masters().nth(part_b(k) as usize)
+}
+
+/// (JD50) the style chosen in the tree
+pub(crate) fn chosen_style(app: &Diagrammer) -> Option<diagram_core::StyleRef> {
+    let k = app.more.panes.explorer.tree.cur.filter(|&k| kind(k) == K_STYLE)?;
+    app.opened.as_ref()?.doc.styles().nth(part_b(k) as usize)
 }
 
 /// EXPLORER_DELETE can run: a shape or a page is chosen

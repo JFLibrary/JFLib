@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Brandmelder und Feuerwehr (SH-163, JD45; Visio: Auslöser und Melder, nicht im Material): Melder, Signalgeber
+# und Einrichtungen für die Feuerwehr als Plansymbole in Rot nach der Art von DIN 14034-6 (Deutung, siehe
+# sym_fire.py).  Geschrieben von make_building.py aus bld_common/sym_fire*.py.
+stencil: Fire Detection
+file: bld_fire
+name.de: Brandmelder und Feuerwehr
+name.en: Fire Detection and Fire Brigade
+name.es: Detección de incendios y bomberos
+name.it: Rivelazione incendi e vigili del fuoco
+name.fr: Détection incendie et pompiers
+category: building
+masters: smoke_detector, heat_detector, manual_call_point, fire_panel, flame_detector, sounder, multi_sensor_detector, beam_smoke_detector, aspirating_detector, visual_alarm, sounder_beacon, voice_alarm_speaker, fire_brigade_panel, fire_brigade_indicator, key_safe, release_switch, smoke_vent_control, sprinkler_head, sprinkler_station, door_holder
+quick: 4

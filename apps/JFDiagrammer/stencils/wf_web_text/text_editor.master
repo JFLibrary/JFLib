@@ -1,0 +1,300 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Text-Editor 320 x 160 px: Werkzeugleiste 32 px (Teile Bold, Italic, Underline; Listen- und Linksymbole), darunter
+# der Text.  Visio: „Text-Editor“ (SH-234, SH-240).
+master: Text editor
+name.de: Text-Editor
+name.en: Text editor
+name.es: Editor de texto
+name.it: Editor di testo
+name.fr: Éditeur de texte
+prompt.de: Ein Textbereich mit Werkzeugleiste für Fett, Kursiv, Unterstrichen, Listen und Links.
+prompt.en: A text area with a toolbar for bold, italic, underline, lists and links.
+prompt.es: Un área de texto con barra de herramientas para negrita, cursiva, subrayado, listas y vínculos.
+prompt.it: Un'area di testo con barra degli strumenti per grassetto, corsivo, sottolineato, elenchi e collegamenti.
+prompt.fr: Une zone de texte avec barre d'outils pour gras, italique, souligné, listes et liens.
+keywords.de: Text-Editor, Textbereich, Rich Text, Werkzeugleiste, Eingabe
+keywords.en: text editor, text area, rich text, toolbar, input
+keywords.es: editor de texto, área de texto, barra de herramientas
+keywords.it: editor di testo, area di testo, barra degli strumenti
+keywords.fr: éditeur de texte, zone de texte, barre d'outils
+text.de: Schreiben Sie hier Ihren Text …
+text.en: Write your text here …
+text.es: Escriba aquí su texto …
+text.it: Scrivi qui il tuo testo …
+text.fr: Écrivez votre texte ici …
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = 32 mm
+Height.us = 1.28 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*12
+TxtPinY = Height-User.P*40
+TxtWidth = Width-User.P*24
+TxtHeight = Height-User.P*48
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Text"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #A6A6A6; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)
+
+# unter der Werkzeugleiste
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.P*32
+ArcTo  X = Width; Y = Height-User.P*32; A = MIN(User.P*0.8,SQRT((Width)^2+(Height-User.P*32-(Height-User.P*32))^2)*0.02)
+
+# Listen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*118; Y = Height-User.P*16+User.P*-4
+ArcTo  X = User.P*130; Y = Height-User.P*16+User.P*-4; A = MIN(User.P*0.6,SQRT((User.P*130-User.P*118)^2+(Height-User.P*16+User.P*-4-(Height-User.P*16+User.P*-4))^2)*0.02)
+MoveTo  X = User.P*118; Y = Height-User.P*16+User.P*0
+ArcTo  X = User.P*130; Y = Height-User.P*16+User.P*0; A = -MIN(User.P*0.6,SQRT((User.P*130-User.P*118)^2+(Height-User.P*16+User.P*0-(Height-User.P*16+User.P*0))^2)*0.02)
+MoveTo  X = User.P*118; Y = Height-User.P*16+User.P*4
+ArcTo  X = User.P*130; Y = Height-User.P*16+User.P*4; A = MIN(User.P*0.6,SQRT((User.P*130-User.P*118)^2+(Height-User.P*16+User.P*4-(Height-User.P*16+User.P*4))^2)*0.02)
+MoveTo  X = User.P*158; Y = Height-User.P*16+User.P*-4
+ArcTo  X = User.P*170; Y = Height-User.P*16+User.P*-4; A = -MIN(User.P*0.6,SQRT((User.P*170-User.P*158)^2+(Height-User.P*16+User.P*-4-(Height-User.P*16+User.P*-4))^2)*0.02)
+MoveTo  X = User.P*158; Y = Height-User.P*16+User.P*0
+ArcTo  X = User.P*170; Y = Height-User.P*16+User.P*0; A = MIN(User.P*0.6,SQRT((User.P*170-User.P*158)^2+(Height-User.P*16+User.P*0-(Height-User.P*16+User.P*0))^2)*0.02)
+MoveTo  X = User.P*158; Y = Height-User.P*16+User.P*4
+ArcTo  X = User.P*170; Y = Height-User.P*16+User.P*4; A = -MIN(User.P*0.6,SQRT((User.P*170-User.P*158)^2+(Height-User.P*16+User.P*4-(Height-User.P*16+User.P*4))^2)*0.02)
+
+# die Punkte der Aufzählung
+[Geometry]
+Ellipse  X = User.P*114; Y = Height-User.P*16+User.P*4; A = User.P*115; B = Height-User.P*16+User.P*4; C = User.P*114; D = Height-User.P*16+User.P*5
+Ellipse  X = User.P*114; Y = Height-User.P*16+User.P*0; A = User.P*115; B = Height-User.P*16+User.P*0; C = User.P*114; D = Height-User.P*16+User.P*1
+Ellipse  X = User.P*114; Y = Height-User.P*16+User.P*-4; A = User.P*115; B = Height-User.P*16+User.P*-4; C = User.P*114; D = Height-User.P*16+User.P*-3
+
+# Link
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*196; Y = Height-User.P*16
+ArcTo  X = User.P*204; Y = Height-User.P*16+User.P*3; A = -User.P*2
+LineTo  X = User.P*208; Y = Height-User.P*16+User.P*3
+MoveTo  X = User.P*202; Y = Height-User.P*16-User.P*3
+LineTo  X = User.P*198; Y = Height-User.P*16-User.P*3
+ArcTo  X = User.P*194; Y = Height-User.P*16; A = -User.P*2
+
+[Part Bold]
+text.de: B
+text.en: B
+text.es: B
+text.it: B
+text.fr: B
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*20)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*16)
+Width = GUARD(Sheet.1!User.P*24)
+Height = GUARD(Sheet.1!User.P*24)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 9 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Italic]
+text.de: I
+text.en: I
+text.es: I
+text.it: I
+text.fr: I
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*48)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*16)
+Width = GUARD(Sheet.1!User.P*24)
+Height = GUARD(Sheet.1!User.P*24)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 9 pt; Style = 2
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Underline]
+text.de: U
+text.en: U
+text.es: U
+text.it: U
+text.fr: U
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*76)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*16)
+Width = GUARD(Sheet.1!User.P*24)
+Height = GUARD(Sheet.1!User.P*24)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 9 pt; Style = 4
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

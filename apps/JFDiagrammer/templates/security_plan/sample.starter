@@ -1,0 +1,135 @@
+# Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Bürogeschoss“ (VL-63, JD45): Geschoss 20 x 12 m mit Flur; Kamera am Eingang mit Blickfeld
+# in den Flur, Schwenkkamera im Flur, Kartenleser und Türöffner an Serverraum und Eingang, Bewegungs- und
+# Glasbruchmelder, Rauchmelder, Handfeuermelder und Brandmelderzentrale.
+starter: sample
+name.de: Beispiel: Bürogeschoss
+name.en: Sample: Office floor
+name.es: Ejemplo: planta de oficinas
+name.it: Esempio: piano uffici
+name.fr: Exemple : étage de bureaux
+description.de: Ein Sicherheits- und Zutrittsplan im Maßstab 1:100: Kameras mit Blickfeld, Kartenleser und Türöffner, Melder der Einbruch- und Brandmeldeanlage, Zentrale.
+description.en: A security and access plan at 1:100: cameras with their field of view, card readers and door strikes, intruder and fire detectors, panel.
+description.es: Un plano de seguridad y acceso a escala 1:100: cámaras, lectores, detectores y central.
+description.it: Una pianta di sicurezza e accessi in scala 1:100: telecamere, lettori, rivelatori e centrale.
+description.fr: Un plan de sûreté et d'accès à l'échelle 1:100 : caméras, lecteurs, détecteurs et centrale.
+
+[Shapes]
+wall1: Stencil = "walls"; Master = "Wall"
+       BeginX = 11000 mm; BeginX.us = 389.764 in; BeginY = 9000 mm; BeginY.us = 318.898 in
+       EndX = 31000 mm; EndX.us = 1098.425 in; EndY = 9000 mm; EndY.us = 318.898 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall2: Stencil = "walls"; Master = "Wall"
+       BeginX = 31000 mm; BeginX.us = 1098.425 in; BeginY = 9000 mm; BeginY.us = 318.898 in
+       EndX = 31000 mm; EndX.us = 1098.425 in; EndY = 21000 mm; EndY.us = 744.094 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall3: Stencil = "walls"; Master = "Wall"
+       BeginX = 31000 mm; BeginX.us = 1098.425 in; BeginY = 21000 mm; BeginY.us = 744.094 in
+       EndX = 11000 mm; EndX.us = 389.764 in; EndY = 21000 mm; EndY.us = 744.094 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall4: Stencil = "walls"; Master = "Wall"
+       BeginX = 11000 mm; BeginX.us = 389.764 in; BeginY = 21000 mm; BeginY.us = 744.094 in
+       EndX = 11000 mm; EndX.us = 389.764 in; EndY = 9000 mm; EndY.us = 318.898 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+c1: Stencil = "walls"; Master = "Wall"
+    BeginX = 11000 mm; BeginX.us = 389.764 in; BeginY = 14000 mm; BeginY.us = 496.063 in
+    EndX = 31000 mm; EndX.us = 1098.425 in; EndY = 14000 mm; EndY.us = 496.063 in
+    Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+c2: Stencil = "walls"; Master = "Wall"
+    BeginX = 11000 mm; BeginX.us = 389.764 in; BeginY = 16000 mm; BeginY.us = 566.929 in
+    EndX = 31000 mm; EndX.us = 1098.425 in; EndY = 16000 mm; EndY.us = 566.929 in
+    Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+r1: Stencil = "walls"; Master = "Wall"
+    BeginX = 18000 mm; BeginX.us = 637.795 in; BeginY = 16000 mm; BeginY.us = 566.929 in
+    EndX = 18000 mm; EndX.us = 637.795 in; EndY = 21000 mm; EndY.us = 744.094 in
+    Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+r2: Stencil = "walls"; Master = "Wall"
+    BeginX = 25000 mm; BeginX.us = 885.827 in; BeginY = 16000 mm; BeginY.us = 566.929 in
+    EndX = 25000 mm; EndX.us = 885.827 in; EndY = 21000 mm; EndY.us = 744.094 in
+    Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+r3: Stencil = "walls"; Master = "Wall"
+    BeginX = 21000 mm; BeginX.us = 744.094 in; BeginY = 9000 mm; BeginY.us = 318.898 in
+    EndX = 21000 mm; EndX.us = 744.094 in; EndY = 14000 mm; EndY.us = 496.063 in
+    Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+entry: Stencil = "walls"; Master = "Door"
+       BeginX = 11000 mm; BeginX.us = 389.764 in; BeginY = 14500 mm; BeginY.us = 513.78 in
+       EndX = 11000 mm; EndX.us = 389.764 in; EndY = 15500 mm; EndY.us = 549.213 in
+door1: Stencil = "walls"; Master = "Door"
+       BeginX = 14000 mm; BeginX.us = 496.063 in; BeginY = 16000 mm; BeginY.us = 566.929 in
+       EndX = 15010 mm; EndX.us = 531.85 in; EndY = 16000 mm; EndY.us = 566.929 in
+door2: Stencil = "walls"; Master = "Door"
+       BeginX = 21000 mm; BeginX.us = 744.094 in; BeginY = 16000 mm; BeginY.us = 566.929 in
+       EndX = 22010 mm; EndX.us = 779.882 in; EndY = 16000 mm; EndY.us = 566.929 in
+door3: Stencil = "walls"; Master = "Door"
+       BeginX = 28000 mm; BeginX.us = 992.126 in; BeginY = 16000 mm; BeginY.us = 566.929 in
+       EndX = 29010 mm; EndX.us = 1027.913 in; EndY = 16000 mm; EndY.us = 566.929 in
+door4: Stencil = "walls"; Master = "Door"
+       BeginX = 16000 mm; BeginX.us = 566.929 in; BeginY = 14000 mm; BeginY.us = 496.063 in
+       EndX = 17010 mm; EndX.us = 602.717 in; EndY = 14000 mm; EndY.us = 496.063 in
+door5: Stencil = "walls"; Master = "Door"
+       BeginX = 25000 mm; BeginX.us = 885.827 in; BeginY = 14000 mm; BeginY.us = 496.063 in
+       EndX = 26010 mm; EndX.us = 921.614 in; EndY = 14000 mm; EndY.us = 496.063 in
+win1: Stencil = "walls"; Master = "Window"
+      BeginX = 13000 mm; BeginX.us = 460.63 in; BeginY = 21000 mm; BeginY.us = 744.094 in
+      EndX = 15000 mm; EndX.us = 531.496 in; EndY = 21000 mm; EndY.us = 744.094 in
+win2: Stencil = "walls"; Master = "Window"
+      BeginX = 20000 mm; BeginX.us = 708.661 in; BeginY = 21000 mm; BeginY.us = 744.094 in
+      EndX = 22000 mm; EndX.us = 779.528 in; EndY = 21000 mm; EndY.us = 744.094 in
+win3: Stencil = "walls"; Master = "Window"
+      BeginX = 27000 mm; BeginX.us = 956.693 in; BeginY = 21000 mm; BeginY.us = 744.094 in
+      EndX = 29000 mm; EndX.us = 1027.559 in; EndY = 21000 mm; EndY.us = 744.094 in
+cam1: Stencil = "bld_video"; Master = "Surveillance camera"
+      PinX = 11600 mm; PinX.us = 411.024 in; PinY = 15000 mm; PinY.us = 531.496 in
+      Prop.Range = 12 m; Prop.Range.us = 40 ft
+      Prop.ViewAngle = 50
+cam2: Stencil = "bld_video"; Master = "PTZ camera"
+      PinX = 24000 mm; PinX.us = 850.394 in; PinY = 15000 mm; PinY.us = 531.496 in
+      Prop.Range = 4 m; Prop.Range.us = 13 ft
+      Prop.Name = "K2"
+reader1: Stencil = "bld_access"; Master = "Card reader"
+         PinX = 12500 mm; PinX.us = 442.913 in; PinY = 14520 mm; PinY.us = 514.488 in
+         Prop.Name = "Z1"
+reader2: Stencil = "bld_access"; Master = "Card reader"
+         PinX = 26600 mm; PinX.us = 942.52 in; PinY = 13480 mm; PinY.us = 477.638 in
+         Prop.Name = "Z2"
+         Angle = 180 deg
+lock2: Stencil = "bld_access"; Master = "Electric lock"
+       PinX = 27200 mm; PinX.us = 963.78 in; PinY = 13480 mm; PinY.us = 477.638 in
+       Prop.Name = "Z2"
+       Angle = 180 deg
+pir1: Stencil = "bld_video"; Master = "Intruder motion detector"
+      PinX = 14500 mm; PinX.us = 513.78 in; PinY = 20400 mm; PinY.us = 722.835 in
+      Angle = 180 deg
+glass1: Stencil = "bld_video"; Master = "Glass break detector"
+        PinX = 21000 mm; PinX.us = 744.094 in; PinY = 20400 mm; PinY.us = 722.835 in
+smoke1: Stencil = "bld_fire"; Master = "Point smoke detector"
+        PinX = 14500 mm; PinX.us = 513.78 in; PinY = 11500 mm; PinY.us = 407.48 in
+        Prop.Name = "1/1"
+smoke2: Stencil = "bld_fire"; Master = "Point smoke detector"
+        PinX = 14500 mm; PinX.us = 513.78 in; PinY = 18500 mm; PinY.us = 655.512 in
+        Prop.Name = "1/2"
+smoke3: Stencil = "bld_fire"; Master = "Point smoke detector"
+        PinX = 21500 mm; PinX.us = 761.811 in; PinY = 18500 mm; PinY.us = 655.512 in
+        Prop.Name = "1/3"
+smoke4: Stencil = "bld_fire"; Master = "Point smoke detector"
+        PinX = 28000 mm; PinX.us = 992.126 in; PinY = 18500 mm; PinY.us = 655.512 in
+        Prop.Name = "1/4"
+smoke5: Stencil = "bld_fire"; Master = "Point smoke detector"
+        PinX = 26000 mm; PinX.us = 921.26 in; PinY = 11500 mm; PinY.us = 407.48 in
+        Prop.Name = "1/5"
+mcp: Stencil = "bld_fire"; Master = "Manual fire alarm button"
+     PinX = 13600 mm; PinX.us = 481.89 in; PinY = 14520 mm; PinY.us = 514.488 in
+panel: Stencil = "bld_fire"; Master = "Fire alarm panel"
+       PinX = 12300 mm; PinX.us = 435.827 in; PinY = 16900 mm; PinY.us = 598.819 in
+north: Stencil = "annotations"; Master = "North arrow 1"
+       PinX = 36000 mm; PinX.us = 1275.591 in; PinY = 24000 mm; PinY.us = 850.394 in
+scale: Stencil = "annotations"; Master = "Drawing scale"
+       PinX = 33000 mm; PinX.us = 1169.291 in; PinY = 4000 mm; PinY.us = 141.732 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 15000 mm; PinX.us = 531.496 in; PinY = 4500 mm; PinY.us = 159.449 in
+     Width = 18000 mm; Width.us = 637.795 in; Height = 3000 mm; Height.us = 106.299 in
+     Text.de = "Tipp: Reichweite und Blickwinkel einer Kamera stehen in ihren Shape-Daten; drehen Sie die Kamera in die Blickrichtung. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: a camera's range and angle of view are in its shape data; turn the camera to its direction of view. You can delete this note."
+     Text.es = "Consejo: alcance y ángulo de la cámara en sus datos; gírela hacia donde mira. Puede eliminar esta nota."
+     Text.it = "Suggerimento: portata e angolo della telecamera nei suoi dati; ruotarla nella direzione di ripresa. È possibile eliminare questa nota."
+     Text.fr = "Astuce : portée et angle de la caméra dans ses données ; tournez-la dans sa direction de vue. Vous pouvez supprimer cette note."

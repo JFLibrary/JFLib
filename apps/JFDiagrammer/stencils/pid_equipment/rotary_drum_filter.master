@@ -1,0 +1,108 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Trommelfilter (ISO 10628-2, Drehfilter): Trommel Ø 22 mm mit dem Filtertuch (innerer Kreis), sie taucht
+# in den Trog (im Teil Cover davor, seine Oberkante ist der Trübespiegel); Kasten 40 x 30 mm.  Trübe links
+# in den Trog, Filtrat über die Achse nach oben, der Kuchen rechts über den Schaber (Deutung).
+# Visio: Drehfilter.
+master: Rotary drum filter
+name.de: Trommelfilter
+name.en: Rotary drum filter
+name.es: Filtro de tambor rotativo
+name.it: Filtro a tamburo rotante
+name.fr: Filtre à tambour rotatif
+prompt.de: Trommelfilter (Drehfilter) nach ISO 10628: die Filtertrommel taucht in den Trog; Trübe links in den Trog, Filtrat über die Achse nach oben, der Kuchen rechts über den Schaber.
+prompt.en: Rotary drum filter to ISO 10628: the filter drum dips into the trough; slurry into the trough on the left, filtrate up through the axis, the cake on the right over the scraper.
+prompt.es: Filtro de tambor rotativo según ISO 10628: el tambor filtrante se sumerge en la cuba; suspensión a la izquierda, filtrado por el eje hacia arriba, la torta a la derecha por el rascador.
+prompt.it: Filtro a tamburo rotante secondo ISO 10628: il tamburo filtrante pesca nella vasca; torbida a sinistra, filtrato attraverso l'asse verso l'alto, il pannello a destra sul raschiatore.
+prompt.fr: Filtre à tambour rotatif selon l'ISO 10628 : le tambour filtrant plonge dans l'auge ; boue à gauche, filtrat par l'axe vers le haut, le gâteau à droite par le racleur.
+keywords.de: Trommelfilter, Drehfilter, Vakuumtrommelfilter, Zellenfilter, Filterkuchen, Schaber, ISO 10628
+keywords.en: rotary drum filter, rotary filter, vacuum drum filter, filter cake, scraper, ISO 10628
+keywords.es: filtro de tambor rotativo, filtro rotatorio, filtro de vacío, torta, rascador, ISO 10628
+keywords.it: filtro a tamburo rotante, filtro rotativo, filtro sottovuoto, pannello, raschiatore, ISO 10628
+keywords.fr: filtre à tambour rotatif, filtre rotatif, filtre sous vide, gâteau, racleur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*(1/6); DirX = 1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width; Y = Height*(2/3); DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.775; B = Height*0.5; C = Width*0.5; D = Height*(13/15)
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.735; B = Height*0.5; C = Width*0.5; D = Height*0.8133
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5325; B = Height*0.5; C = Width*0.5; D = Height*0.5433
+MoveTo  X = Width*0.5; Y = Height*0.5433
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width*0.7663; Y = Height*0.6154
+LineTo  X = Width; Y = Height*(2/3)
+
+[Part Cover]
+
+[Shape]
+# getönt und umrandet wie das Symbol, über dessen eigener Geometrie (Flächen, die andere überdecken)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = Sheet.1!LinePattern
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillForegnd
+FillPattern = Sheet.1!FillPattern
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*(13/30)
+LineTo  X = 0; Y = Height*(2/15)
+LineTo  X = Width*0.1; Y = 0
+LineTo  X = Width*0.9; Y = 0
+LineTo  X = Width; Y = Height*(2/15)
+LineTo  X = Width; Y = Height*(13/30)
+LineTo  X = 0; Y = Height*(13/30)

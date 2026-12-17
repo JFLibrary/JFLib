@@ -1,0 +1,141 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Trittmatte (SH-211; Visio: „Druckschalter“): Matte (Umriss) mit sechs Rippen, darüber ein gefüllter Pfeil nach
+# unten für den Druck.
+master: Pressure mat
+name.de: Trittmatte
+name.en: Pressure mat
+name.es: Alfombra de presión
+name.it: Tappeto a pressione
+name.fr: Tapis contact
+prompt.de: Trittmatte: Matte mit Schaltkontakt, die meldet, wenn jemand darauf tritt.
+prompt.en: Pressure mat: mat with a switch contact that reports when someone steps on it.
+prompt.es: Alfombra de presión: alfombra con contacto que avisa cuando alguien la pisa.
+prompt.it: Tappeto a pressione: tappeto con contatto che segnala quando qualcuno lo calpesta.
+prompt.fr: Tapis contact: tapis à contact qui signale quand quelqu'un marche dessus.
+keywords.de: Trittmatte, Schaltmatte, Druckschalter, Kontaktmatte, Videoüberwachung, Video, Sicherheit, Sicherheitsplan
+keywords.en: pressure mat, switch mat, pressure switch, contact mat, video surveillance, CCTV, video, security, security plan
+keywords.es: alfombra de presión, interruptor de presión, videovigilancia, CCTV, vídeo, seguridad
+keywords.it: tappeto a pressione, pedana sensibile, videosorveglianza, TVCC, video, sicurezza
+keywords.fr: tapis contact, tapis sensible, vidéosurveillance, vidéo, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung im Plan (der Text am Symbol)"
+      Prompt.en = "Label in the plan (the text at the symbol)"
+      Prompt.es = "Nombre en el plano"
+      Prompt.it = "Nome nel piano"
+      Prompt.fr = "Nom sur le plan"
+      Value = "M1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Matte
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.04; Y = Height*0.04
+LineTo  X = Width*0.96; Y = Height*0.04
+LineTo  X = Width*0.96; Y = Height*0.42
+LineTo  X = Width*0.04; Y = Height*0.42
+LineTo  X = Width*0.04; Y = Height*0.04
+
+# Rippen
+[Geometry]
+MoveTo  X = Width*0.12; Y = Height*0.1
+LineTo  X = Width*0.18; Y = Height*0.1
+LineTo  X = Width*0.18; Y = Height*0.36
+LineTo  X = Width*0.12; Y = Height*0.36
+LineTo  X = Width*0.12; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.31; Y = Height*0.1
+LineTo  X = Width*0.31; Y = Height*0.36
+LineTo  X = Width*0.25; Y = Height*0.36
+LineTo  X = Width*0.25; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.38; Y = Height*0.1
+LineTo  X = Width*0.44; Y = Height*0.1
+LineTo  X = Width*0.44; Y = Height*0.36
+LineTo  X = Width*0.38; Y = Height*0.36
+LineTo  X = Width*0.38; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.51; Y = Height*0.1
+LineTo  X = Width*0.57; Y = Height*0.1
+LineTo  X = Width*0.57; Y = Height*0.36
+LineTo  X = Width*0.51; Y = Height*0.36
+LineTo  X = Width*0.51; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.64; Y = Height*0.1
+LineTo  X = Width*0.7; Y = Height*0.1
+LineTo  X = Width*0.7; Y = Height*0.36
+LineTo  X = Width*0.64; Y = Height*0.36
+LineTo  X = Width*0.64; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.77; Y = Height*0.1
+LineTo  X = Width*0.83; Y = Height*0.1
+LineTo  X = Width*0.83; Y = Height*0.36
+LineTo  X = Width*0.77; Y = Height*0.36
+LineTo  X = Width*0.77; Y = Height*0.1
+
+# Pfeil: Druck von oben
+[Geometry]
+MoveTo  X = Width*0.44; Y = Height*0.96
+LineTo  X = Width*0.56; Y = Height*0.96
+LineTo  X = Width*0.56; Y = Height*0.68
+LineTo  X = Width*0.7; Y = Height*0.68
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.68
+LineTo  X = Width*0.44; Y = Height*0.68
+LineTo  X = Width*0.44; Y = Height*0.96

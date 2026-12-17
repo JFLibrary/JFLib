@@ -1,0 +1,65 @@
+# Erzeugt von stencils/make_fault_tree.py (JD36) -- nicht von Hand ändern.
+# Sperrgatter (SH-037): ein Sechseck mit Spitzen oben und unten (IEC 61025); die Bedingung (Bedingtes Ereignis)
+# klebt am Verbindungspunkt rechts.
+master: Inhibit gate
+name.de: Sperrgatter
+name.en: Inhibit gate
+name.es: Puerta de inhibición
+name.it: Porta di inibizione
+name.fr: Porte d'inhibition
+prompt.de: Das Ereignis darüber tritt ein, wenn das Eingangsereignis eintritt und die Bedingung rechts erfüllt ist (IEC 61025).
+prompt.en: The event above occurs when the input event occurs and the condition on the right holds (IEC 61025).
+prompt.es: El evento superior ocurre cuando ocurre el evento de entrada y se cumple la condición de la derecha (IEC 61025).
+prompt.it: L'evento superiore si verifica quando si verifica l'evento di ingresso ed è soddisfatta la condizione a destra (IEC 61025).
+prompt.fr: L'événement supérieur survient lorsque l'événement d'entrée survient et que la condition à droite est remplie (CEI 61025).
+keywords.de: Sperrgatter, Bedingung, Sechseck, Fehlerbaum
+keywords.en: inhibit gate, condition, hexagon, fault tree
+keywords.es: inhibición, condición, hexágono
+keywords.it: inibizione, condizione, esagono
+keywords.fr: inhibition, condition, hexagone
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 16 mm
+Height.us = 0.64 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = -1 mm
+TxtPinX.us = -0.04 in
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth
+TxtLocPinY = TxtHeight*0.5
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+SelectMode = 0
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "FaultTree;Gate"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.5; Y = 0

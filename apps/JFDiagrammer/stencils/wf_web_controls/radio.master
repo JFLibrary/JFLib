@@ -1,0 +1,99 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Optionsfeld 160 x 24 px: Kreis 16 px, Punkt wenn gewählt (Prop.Selected), Beschriftung rechts.
+# Visio: „Optionsfeld“ (SH-233, SH-239).
+master: Option button
+name.de: Optionsfeld
+name.en: Option button
+name.es: Botón de opción
+name.it: Pulsante di opzione
+name.fr: Case d'option
+prompt.de: Ein Optionsfeld mit Beschriftung, gewählt oder nicht (Kontextmenü).
+prompt.en: An option button with its label, chosen or not (shortcut menu).
+prompt.es: Un botón de opción con su etiqueta, elegido o no (menú contextual).
+prompt.it: Un pulsante di opzione con etichetta, scelto o no (menu di scelta rapida).
+prompt.fr: Une case d'option avec son libellé, choisie ou non (menu contextuel).
+keywords.de: Optionsfeld, Radiobutton, Auswahl, Option
+keywords.en: option button, radio button, choice, option
+keywords.es: botón de opción, radio, elección
+keywords.it: pulsante di opzione, radio, scelta
+keywords.fr: case d'option, bouton radio, choix
+text.de: Option
+text.en: Option
+text.es: Opción
+text.it: Opzione
+text.fr: Option
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+Selected:  Type = 3; Value = TRUE
+          Label.de = "Gewählt"
+          Label.en = "Chosen"
+          Label.es = "Elegido"
+          Label.it = "Scelto"
+          Label.fr = "Choisie"
+          Prompt.de = "Ob die Option gewählt ist"
+          Prompt.en = "Whether the option is chosen"
+          Prompt.es = "Si la opción está elegida"
+          Prompt.it = "Se l'opzione è scelta"
+          Prompt.fr = "Si l'option est choisie"
+
+[Actions]
+Selected:  Action = SETF(GETREF(Prop.Selected),NOT(Prop.Selected))
+           Checked = Prop.Selected
+           Menu.de = "Gewählt"
+           Menu.en = "Chosen"
+           Menu.es = "Elegido"
+           Menu.it = "Scelto"
+           Menu.fr = "Choisie"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*8; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*8
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Prop.Selected)
+Ellipse  X = User.P*8; Y = Height*0.5; A = User.P*8+User.P*4; B = Height*0.5; C = User.P*8; D = Height*0.5+User.P*4

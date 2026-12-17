@@ -1,0 +1,90 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Kompakter Pickup (SH-176; SH-164 „Kleiner Pickup“): 5,10 x 1,85 m, Einzelkabine; Ladefläche 2,00 m
+# hinten mit Bordwänden (oben offen: Loch), Kabine mit Haube mit Fuge davor.
+master: Compact pickup
+name.de: Kompakter Pickup
+name.en: Compact pickup
+name.es: Pick-up compacta
+name.it: Pick-up compatto
+name.fr: Pick-up compact
+prompt.de: Pickup mit Einzelkabine und langer, offener Ladefläche. Von oben, maßstäblich (5,1 x 1,85 m), die Fahrtrichtung nach rechts.
+prompt.en: Pickup with a single cab and a long open bed. Top view, to scale (5.1 x 1.85 m), driving to the right.
+prompt.es: Pick-up de cabina simple con caja abierta larga. Vista superior, a escala (5,1 x 1,85 m), hacia la derecha.
+prompt.it: Pick-up a cabina singola con cassone lungo. Vista dall'alto, in scala (5,1 x 1,85 m), verso destra.
+prompt.fr: Pick-up à cabine simple avec longue benne ouverte. Vue de dessus, à l'échelle (5,1 x 1,85 m), vers la droite.
+keywords.de: Pickup, Pritsche, Ladefläche, Geländewagen, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: pickup, pickup truck, cargo bed, utility vehicle, vehicle, top view, traffic, site plan, to scale
+keywords.es: pick-up, camioneta, caja de carga, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: pick-up, cassone, fuoristrada, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: pick-up, benne, plateau, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 5100 mm
+Width.us = 200.7874 in
+Height = 2070 mm
+Height.us = 81.49606 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Ladefläche: Bordwände
+[Geometry]
+MoveTo  X = 0; Y = Height*0.05314
+LineTo  X = Width*0.39216-User.J*0.5; Y = Height*0.05314
+LineTo  X = Width*0.39216-User.J*0.5; Y = Height*0.94686
+LineTo  X = 0; Y = Height*0.94686
+LineTo  X = 0; Y = Height*0.05314
+
+# Ladefläche, oben offen (Loch)
+[Geometry]
+MoveTo  X = Width*0.01765; Y = Height*0.09662
+LineTo  X = Width*0.37451; Y = Height*0.09662
+LineTo  X = Width*0.37451; Y = Height*0.90338
+LineTo  X = Width*0.01765; Y = Height*0.90338
+LineTo  X = Width*0.01765; Y = Height*0.09662
+
+# Kabine mit Haube
+[Geometry]
+MoveTo  X = Width*0.40588+User.J*0.5; Y = Height*0.05314
+LineTo  X = Width*0.92157; Y = Height*0.05314
+LineTo  X = Width; Y = Height*0.24638
+LineTo  X = Width; Y = Height*0.75362
+LineTo  X = Width*0.92157; Y = Height*0.94686
+LineTo  X = Width*0.40588+User.J*0.5; Y = Height*0.94686
+LineTo  X = Width*0.39216+User.J*0.5; Y = Height*0.91304
+LineTo  X = Width*0.39216+User.J*0.5; Y = Height*0.08696
+LineTo  X = Width*0.40588+User.J*0.5; Y = Height*0.05314
+
+# Heckscheibe der Kabine (Loch)
+[Geometry]
+MoveTo  X = Width*0.41765; Y = Height*0.19614
+LineTo  X = Width*0.43725; Y = Height*0.19614
+LineTo  X = Width*0.43725; Y = Height*0.80386
+LineTo  X = Width*0.41765; Y = Height*0.80386
+LineTo  X = Width*0.41765; Y = Height*0.19614
+
+# Windschutzscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.69608; Y = Height*0.17826
+LineTo  X = Width*0.77451; Y = Height*0.12464
+LineTo  X = Width*0.77451; Y = Height*0.87536
+LineTo  X = Width*0.69608; Y = Height*0.82174
+LineTo  X = Width*0.69608; Y = Height*0.17826
+
+# Spiegel
+[Geometry]
+MoveTo  X = Width*0.68235; Y = 0
+LineTo  X = Width*0.70588; Y = 0
+LineTo  X = Width*0.70588; Y = Height*0.05314-User.J
+LineTo  X = Width*0.68235; Y = Height*0.05314-User.J
+LineTo  X = Width*0.68235; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.68235; Y = Height*0.94686+User.J
+LineTo  X = Width*0.70588; Y = Height*0.94686+User.J
+LineTo  X = Width*0.70588; Y = Height
+LineTo  X = Width*0.68235; Y = Height
+LineTo  X = Width*0.68235; Y = Height*0.94686+User.J

@@ -93,7 +93,7 @@ pub enum Cmd {
 
 impl Cmd {
     /// the record size of the asm (cmd_alloc: rounded up to 8 bytes)
-    fn size(&self) -> u32 {
+    pub(crate) fn size(&self) -> u32 {
         let n = match self {
             Cmd::Rect { .. } | Cmd::Icon { .. } | Cmd::Circle { .. } | Cmd::Clip { .. } => 24,
             Cmd::RRect { .. } | Cmd::Image { .. } => 40,

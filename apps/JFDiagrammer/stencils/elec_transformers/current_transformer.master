@@ -1,0 +1,161 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Stromwandler (IEC 60617-6): Kasten 20 x 20 mm, der Primärleiter senkrecht durch (Anschlüsse oben und unten).
+# Kreisform: ein Kreis 6 mm auf dem Leiter, die Sekundärleitung nach rechts; Wicklungsform: Kern als Strich
+# neben dem Leiter, die Sekundärwicklung (drei Halbkreise) mit zwei Anschlüssen rechts; zwei Kerne: zwei
+# Kreise mit je einer Sekundärleitung.  Darstellung im Kontextmenü; in der Kreisform liegen beide
+# Sekundärpunkte in der Mitte.  Visios „Aktueller Transformator (3)“ (Fehlübersetzung von „current
+# transformer“), die drei Formen als Wahl.
+master: Current transformer
+name.de: Stromwandler
+name.en: Current transformer
+name.es: Transformador de corriente
+name.it: Trasformatore di corrente
+name.fr: Transformateur de courant
+prompt.de: Stromwandler nach IEC 60617-6: der Primärleiter gerade durch, die Sekundärseite nach rechts; Kreisform, Wicklungsform oder mit zwei Kernen. Varianten im Kontextmenü.
+prompt.en: Current transformer to IEC 60617-6: the primary conductor straight through, the secondary to the right; circle form, winding form or with two cores. Variants in the context menu.
+prompt.es: Transformador de corriente según IEC 60617-6: el conductor primario recto, el secundario a la derecha; forma de círculo, de devanado o con dos núcleos. Variantes en el menú contextual.
+prompt.it: Trasformatore di corrente secondo IEC 60617-6: il conduttore primario diritto, il secondario a destra; forma a cerchio, ad avvolgimento o con due nuclei. Varianti nel menu contestuale.
+prompt.fr: Transformateur de courant selon la CEI 60617-6 : le conducteur primaire droit, le secondaire à droite ; forme à cercle, à enroulement ou à deux noyaux. Variantes dans le menu contextuel.
+keywords.de: Stromwandler, Messwandler, Wandler, Durchsteckwandler, Schutzwandler, IEC 60617-6
+keywords.en: current transformer, CT, instrument transformer, bushing transformer, protection CT, IEC 60617-6
+keywords.es: transformador de corriente, TC, transformador de medida, transformador de protección, IEC 60617-6
+keywords.it: trasformatore di corrente, TA, trasformatore di misura, trasformatore di protezione, IEC 60617-6
+keywords.fr: transformateur de courant, TC, transformateur de mesure, tore, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Transformer"
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Darstellung"
+        Label.en = "Form"
+        Label.es = "Representación"
+        Label.it = "Rappresentazione"
+        Label.fr = "Représentation"
+        Prompt.de = "Kreisform, Wicklungsform oder zwei Kerne (Kreisform)"
+        Prompt.en = "Circle form, winding form or two cores (circle form)"
+        Prompt.es = "Forma de círculo, de devanado o dos núcleos (círculos)"
+        Prompt.it = "Forma a cerchio, ad avvolgimento o due nuclei (cerchi)"
+        Prompt.fr = "Forme à cercle, à enroulement ou deux noyaux (cercles)"
+        Format.de = "Kreisform;Wicklungsform;Zwei Kerne"
+        Format.en = "Circles;Windings;Two cores"
+        Format.es = "Círculos;Devanados;Dos núcleos"
+        Format.it = "Cerchi;Avvolgimenti;Due nuclei"
+        Format.fr = "Cercles;Enroulements;Deux noyaux"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Darstellung"
+        Menu.en = "Form"
+        Menu.es = "Representación"
+        Menu.it = "Rappresentazione"
+        Menu.fr = "Représentation"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Kreisform"
+        Menu.en = "Circles"
+        Menu.es = "Círculos"
+        Menu.it = "Cerchi"
+        Menu.fr = "Cercles"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Wicklungsform"
+        Menu.en = "Windings"
+        Menu.es = "Devanados"
+        Menu.it = "Avvolgimenti"
+        Menu.fr = "Enroulements"
+Form2:  Action = SETF(GETREF(Prop.Form),"INDEX(2,Prop.Form.Format)")
+        Checked = User.Form=2; FlyoutChild = TRUE
+        Menu.de = "Zwei Kerne"
+        Menu.en = "Two cores"
+        Menu.es = "Dos núcleos"
+        Menu.it = "Due nuclei"
+        Menu.fr = "Deux noyaux"
+
+[Controls]
+Row_1:  X = -1 mm-0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = IF(User.Form=0,Height*0.5,Height*0.75); DirX = -1; DirY = 0
+Row  X = Width; Y = IF(User.Form=0,Height*0.5,Height*0.25); DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.65; B = Height*0.5; C = Width*0.5; D = Height*0.65
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+NoFill = TRUE
+MoveTo  X = Width*0.615; Y = Height*0.25
+LineTo  X = Width*0.615; Y = Height*0.75
+MoveTo  X = Width*0.75; Y = Height*0.3
+EllipticalArcTo  X = Width*0.75; Y = Height*(8.667/20); A = Width*(13.667/20); B = Height*(7.333/20); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.75; Y = Height*(11.333/20); A = Width*(13.667/20); B = Height*0.5; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.75; Y = Height*0.7; A = Width*(13.667/20); B = Height*(12.667/20); C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.75; Y = Height*0.7
+LineTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+MoveTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Form=2)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.75; A = Width*0.64; B = Height*0.75; C = Width*0.5; D = Height*0.89
+Ellipse  X = Width*0.5; Y = Height*0.25; A = Width*0.64; B = Height*0.25; C = Width*0.5; D = Height*0.39
+MoveTo  X = Width*0.64; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+MoveTo  X = Width*0.64; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25

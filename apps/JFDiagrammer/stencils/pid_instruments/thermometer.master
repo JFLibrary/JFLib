@@ -1,0 +1,134 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Thermometer (Deutung): Röhre mit Fühlerkugel und drei Skalenstrichen, Verbindungspunkt unten; Schutzrohr
+# als Variante.  Visio: Thermometer (Untertypen).
+master: Thermometer
+name.de: Thermometer
+name.en: Thermometer
+name.es: Termómetro
+name.it: Termometro
+name.fr: Thermomètre
+prompt.de: Örtliches Thermometer: Fühler mit Skala; der Verbindungspunkt unten klebt an Leitung oder Behälter; Schutzrohr im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Local thermometer: a bulb with a scale; the connection point below glues to a pipe or vessel; thermowell in the context menu. Variants in the context menu.
+prompt.es: Termómetro local: bulbo con escala; el punto de conexión inferior se pega a la tubería o al recipiente; vaina en el menú contextual. Variantes en el menú contextual.
+prompt.it: Termometro locale: bulbo con scala; il punto di connessione in basso si incolla a tubazione o recipiente; pozzetto nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Thermomètre local : bulbe avec échelle ; le point de connexion du bas se colle à la tuyauterie ou au réservoir ; doigt de gant dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Thermometer, Temperaturanzeige, TI, Schutzrohr, Fühler, örtlich, ISA 5.1
+keywords.en: thermometer, temperature indicator, TI, thermowell, bulb, local, ISA 5.1
+keywords.es: termómetro, indicador de temperatura, TI, vaina, ISA 5.1
+keywords.it: termometro, indicatore di temperatura, TI, pozzetto, ISA 5.1
+keywords.fr: thermomètre, indicateur de température, TI, doigt de gant, ISA 5.1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+Well:  Value = IF(Prop.Well,1,0)
+
+[Property]
+Well:  Type = 3
+        Label.de = "Schutzrohr"
+        Label.en = "Thermowell"
+        Label.es = "Vaina"
+        Label.it = "Pozzetto"
+        Label.fr = "Doigt de gant"
+        Prompt.de = "Mit oder ohne Schutzrohr"
+        Prompt.en = "With or without a thermowell"
+        Prompt.es = "Con o sin vaina"
+        Prompt.it = "Con o senza pozzetto"
+        Prompt.fr = "Avec ou sans doigt de gant"
+        Value = FALSE
+
+[Actions]
+Well:  Action = SETF(GETREF(Prop.Well),NOT(Prop.Well))
+        Checked = User.Well=1
+        Menu.de = "Mit Schutzrohr"
+        Menu.en = "With thermowell"
+        Menu.es = "Con vaina"
+        Menu.it = "Con pozzetto"
+        Menu.fr = "Avec doigt de gant"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.4; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height
+LineTo  X = Width*0.4; Y = Height
+LineTo  X = Width*0.4; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.6; Y = Height*0.5
+LineTo  X = Width*0.7; Y = Height*0.5
+MoveTo  X = Width*0.6; Y = Height*0.7
+LineTo  X = Width*0.7; Y = Height*0.7
+MoveTo  X = Width*0.6; Y = Height*0.9
+LineTo  X = Width*0.7; Y = Height*0.9
+
+[Geometry]
+NoShow = NOT(User.Well=1)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.4
+LineTo  X = Width*0.3; Y = Height*0.05
+LineTo  X = Width*0.7; Y = Height*0.05
+LineTo  X = Width*0.7; Y = Height*0.4
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.2; A = Width*0.64; B = Height*0.2; C = Width*0.5; D = Height*0.34

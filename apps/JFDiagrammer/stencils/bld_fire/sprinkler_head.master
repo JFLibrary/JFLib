@@ -1,0 +1,147 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Sprinklerkopf (SH-163, Deutung nach der Art von DIN 14034-6): roter Kreis wie die Melder, darin ein hängender
+# Sprinkler von der Seite (Gewinde, Bügel und Sprühteller als eine Figur, das Glasfass im Fenster des Bügels) mit drei
+# Tropfen.
+master: Sprinkler head
+name.de: Sprinklerkopf
+name.en: Sprinkler head
+name.es: Rociador
+name.it: Testina sprinkler
+name.fr: Tête de sprinkler
+prompt.de: Sprinklerkopf: Sprinkler der Löschanlage mit Glasfass, öffnet bei Hitze.
+prompt.en: Sprinkler head: sprinkler of the extinguishing system with a glass bulb, opens with heat.
+prompt.es: Rociador: se abre con el calor (ampolla de vidrio).
+prompt.it: Testina sprinkler: si apre con il calore (bulbo di vetro).
+prompt.fr: Tête de sprinkler : s'ouvre à la chaleur (ampoule de verre).
+keywords.de: Sprinkler, Sprinklerkopf, Sprinkleranlage, Löschanlage, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: sprinkler, sprinkler head, sprinkler system, extinguishing, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: rociador, sprinkler, extinción, sistema de detección de incendios, protección contra incendios
+keywords.it: sprinkler, testina, impianto di spegnimento, impianto rivelazione incendi, antincendio
+keywords.fr: sprinkler, tête, extinction automatique, système de détection incendie, sécurité incendie
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Kreis (weiß gefüllt)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.42; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.42
+
+[Part Sign]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+# Sprinkler: Gewinde, Bügel und Sprühteller
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4392; Y = Height*0.8244
+LineTo  X = Width*0.5608; Y = Height*0.8244
+LineTo  X = Width*0.5608; Y = Height*0.718
+LineTo  X = Width*0.6216; Y = Height*0.718
+LineTo  X = Width*0.6216; Y = Height*0.4292
+LineTo  X = Width*0.728; Y = Height*0.4292
+LineTo  X = Width*0.728; Y = Height*0.3608
+LineTo  X = Width*0.272; Y = Height*0.3608
+LineTo  X = Width*0.272; Y = Height*0.4292
+LineTo  X = Width*0.3784; Y = Height*0.4292
+LineTo  X = Width*0.3784; Y = Height*0.718
+LineTo  X = Width*0.4392; Y = Height*0.718
+LineTo  X = Width*0.4392; Y = Height*0.8244
+MoveTo  X = Width*0.4468; Y = Height*0.4292
+LineTo  X = Width*0.5532; Y = Height*0.4292
+LineTo  X = Width*0.5532; Y = Height*0.6648
+LineTo  X = Width*0.4468; Y = Height*0.6648
+LineTo  X = Width*0.4468; Y = Height*0.4292
+
+# Glasfass (im Fenster des Bügels)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5266; Y = Height*0.547
+LineTo  X = Width*0.52458; Y = Height*0.57608
+LineTo  X = Width*0.51881; Y = Height*0.60074
+LineTo  X = Width*0.51018; Y = Height*0.61721
+LineTo  X = Width*0.5; Y = Height*0.623
+LineTo  X = Width*0.48982; Y = Height*0.61721
+LineTo  X = Width*0.48119; Y = Height*0.60074
+LineTo  X = Width*0.47542; Y = Height*0.57608
+LineTo  X = Width*0.4734; Y = Height*0.547
+LineTo  X = Width*0.47542; Y = Height*0.51792
+LineTo  X = Width*0.48119; Y = Height*0.49326
+LineTo  X = Width*0.48982; Y = Height*0.47679
+LineTo  X = Width*0.5; Y = Height*0.471
+LineTo  X = Width*0.51018; Y = Height*0.47679
+LineTo  X = Width*0.51881; Y = Height*0.49326
+LineTo  X = Width*0.52458; Y = Height*0.51792
+LineTo  X = Width*0.5266; Y = Height*0.547
+
+# drei Tropfen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.386; Y = Height*0.2392
+LineTo  X = Width*0.38091; Y = Height*0.2582
+LineTo  X = Width*0.367; Y = Height*0.27211
+LineTo  X = Width*0.348; Y = Height*0.2772
+LineTo  X = Width*0.329; Y = Height*0.27211
+LineTo  X = Width*0.31509; Y = Height*0.2582
+LineTo  X = Width*0.31; Y = Height*0.2392
+LineTo  X = Width*0.31509; Y = Height*0.2202
+LineTo  X = Width*0.329; Y = Height*0.20629
+LineTo  X = Width*0.348; Y = Height*0.2012
+LineTo  X = Width*0.367; Y = Height*0.20629
+LineTo  X = Width*0.38091; Y = Height*0.2202
+LineTo  X = Width*0.386; Y = Height*0.2392
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.538; Y = Height*0.2012
+LineTo  X = Width*0.53291; Y = Height*0.2202
+LineTo  X = Width*0.519; Y = Height*0.23411
+LineTo  X = Width*0.5; Y = Height*0.2392
+LineTo  X = Width*0.481; Y = Height*0.23411
+LineTo  X = Width*0.46709; Y = Height*0.2202
+LineTo  X = Width*0.462; Y = Height*0.2012
+LineTo  X = Width*0.46709; Y = Height*0.1822
+LineTo  X = Width*0.481; Y = Height*0.16829
+LineTo  X = Width*0.5; Y = Height*0.1632
+LineTo  X = Width*0.519; Y = Height*0.16829
+LineTo  X = Width*0.53291; Y = Height*0.1822
+LineTo  X = Width*0.538; Y = Height*0.2012
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.69; Y = Height*0.2392
+LineTo  X = Width*0.68491; Y = Height*0.2582
+LineTo  X = Width*0.671; Y = Height*0.27211
+LineTo  X = Width*0.652; Y = Height*0.2772
+LineTo  X = Width*0.633; Y = Height*0.27211
+LineTo  X = Width*0.61909; Y = Height*0.2582
+LineTo  X = Width*0.614; Y = Height*0.2392
+LineTo  X = Width*0.61909; Y = Height*0.2202
+LineTo  X = Width*0.633; Y = Height*0.20629
+LineTo  X = Width*0.652; Y = Height*0.2012
+LineTo  X = Width*0.671; Y = Height*0.20629
+LineTo  X = Width*0.68491; Y = Height*0.2202
+LineTo  X = Width*0.69; Y = Height*0.2392

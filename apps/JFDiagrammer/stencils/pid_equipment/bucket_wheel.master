@@ -1,0 +1,156 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Becherrad (ISO 10628-2, Deutung): Rad Ø 18 mm mit Nabe und vier Speichen, am Umfang acht Becher, nach außen
+# weiter werdend (Teil Cover, sie sitzen auf dem Radkranz; bis Ø 24,8 mm, Kasten 30 x 30 mm).  Es schöpft
+# unten und gibt oben ab.  Visio: Förderrad.
+master: Bucket wheel
+name.de: Becherrad
+name.en: Bucket wheel
+name.es: Rueda de cangilones
+name.it: Ruota a tazze
+name.fr: Roue à godets
+prompt.de: Becherrad (Schöpfrad) nach ISO 10628: das Rad mit Bechern am Umfang; es schöpft unten und gibt oben ab.
+prompt.en: Bucket wheel to ISO 10628: the wheel with buckets round its rim; it picks up at the bottom and delivers at the top.
+prompt.es: Rueda de cangilones según ISO 10628: la rueda con cangilones en su periferia; recoge abajo y entrega arriba.
+prompt.it: Ruota a tazze secondo ISO 10628: la ruota con tazze sulla periferia; preleva in basso e scarica in alto.
+prompt.fr: Roue à godets selon l'ISO 10628 : la roue avec des godets à sa périphérie ; elle puise en bas et livre en haut.
+keywords.de: Becherrad, Förderrad, Schöpfrad, Schaufelrad, Fördertechnik, ISO 10628
+keywords.en: bucket wheel, conveyor wheel, scoop wheel, bucket, conveying, ISO 10628
+keywords.es: rueda de cangilones, noria, rueda transportadora, cangilón, transporte, ISO 10628
+keywords.it: ruota a tazze, ruota a pale, ruota elevatrice, tazza, trasporto, ISO 10628
+keywords.fr: roue à godets, noria, roue élévatrice, godet, manutention, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.8; B = Height*0.5; C = Width*0.5; D = Height*0.8
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.55; B = Height*0.5; C = Width*0.5; D = Height*0.55
+MoveTo  X = Width*0.55; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.55
+LineTo  X = Width*0.5; Y = Height*0.8
+MoveTo  X = Width*0.45; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.45
+LineTo  X = Width*0.5; Y = Height*0.2
+
+[Part Cover]
+
+[Shape]
+# getönt und umrandet wie das Symbol, über dessen eigener Geometrie (Flächen, die andere überdecken)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = Sheet.1!LinePattern
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillForegnd
+FillPattern = Sheet.1!FillPattern
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.7839; Y = Height*0.4601
+LineTo  X = Width*0.9043; Y = Height*0.4141
+LineTo  X = Width*0.9043; Y = Height*0.5859
+LineTo  X = Width*0.7839; Y = Height*0.5399
+LineTo  X = Width*0.7839; Y = Height*0.4601
+
+[Geometry]
+MoveTo  X = Width*0.7289; Y = Height*0.6725
+LineTo  X = Width*0.8467; Y = Height*0.7251
+LineTo  X = Width*0.7251; Y = Height*0.8467
+LineTo  X = Width*0.6725; Y = Height*0.7289
+LineTo  X = Width*0.7289; Y = Height*0.6725
+
+[Geometry]
+MoveTo  X = Width*0.5399; Y = Height*0.7839
+LineTo  X = Width*0.5859; Y = Height*0.9043
+LineTo  X = Width*0.4141; Y = Height*0.9043
+LineTo  X = Width*0.4601; Y = Height*0.7839
+LineTo  X = Width*0.5399; Y = Height*0.7839
+
+[Geometry]
+MoveTo  X = Width*0.3275; Y = Height*0.7289
+LineTo  X = Width*0.2749; Y = Height*0.8467
+LineTo  X = Width*0.1534; Y = Height*0.7251
+LineTo  X = Width*0.2711; Y = Height*0.6725
+LineTo  X = Width*0.3275; Y = Height*0.7289
+
+[Geometry]
+MoveTo  X = Width*0.2161; Y = Height*0.5399
+LineTo  X = Width*0.0957; Y = Height*0.5859
+LineTo  X = Width*0.0957; Y = Height*0.4141
+LineTo  X = Width*0.2161; Y = Height*0.4601
+LineTo  X = Width*0.2161; Y = Height*0.5399
+
+[Geometry]
+MoveTo  X = Width*0.2711; Y = Height*0.3275
+LineTo  X = Width*0.1534; Y = Height*0.2749
+LineTo  X = Width*0.2749; Y = Height*0.1534
+LineTo  X = Width*0.3275; Y = Height*0.2711
+LineTo  X = Width*0.2711; Y = Height*0.3275
+
+[Geometry]
+MoveTo  X = Width*0.4601; Y = Height*0.2161
+LineTo  X = Width*0.4141; Y = Height*0.0957
+LineTo  X = Width*0.5859; Y = Height*0.0957
+LineTo  X = Width*0.5399; Y = Height*0.2161
+LineTo  X = Width*0.4601; Y = Height*0.2161
+
+[Geometry]
+MoveTo  X = Width*0.6725; Y = Height*0.2711
+LineTo  X = Width*0.7251; Y = Height*0.1534
+LineTo  X = Width*0.8467; Y = Height*0.2749
+LineTo  X = Width*0.7289; Y = Height*0.3275
+LineTo  X = Width*0.6725; Y = Height*0.2711

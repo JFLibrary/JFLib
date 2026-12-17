@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon ElastiCache for Valkey
+name.de: Amazon ElastiCache for Valkey
+name.en: Amazon ElastiCache for Valkey
+name.es: Amazon ElastiCache for Valkey
+name.it: Amazon ElastiCache for Valkey
+name.fr: Amazon ElastiCache for Valkey
+prompt.de: Amazon ElastiCache for Valkey: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon ElastiCache for Valkey: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon ElastiCache for Valkey: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon ElastiCache for Valkey: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon ElastiCache for Valkey : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon ElastiCache for Valkey, AWS, Datenbanken, ElastiCache, for, Valkey
+keywords.en: Amazon ElastiCache for Valkey, AWS, Databases, ElastiCache, for, Valkey
+keywords.es: Amazon ElastiCache for Valkey, AWS, Bases de datos, ElastiCache, for, Valkey
+keywords.it: Amazon ElastiCache for Valkey, AWS, Database, ElastiCache, for, Valkey
+keywords.fr: Amazon ElastiCache for Valkey, AWS, Bases de données, ElastiCache, for, Valkey
+text.de: Amazon ElastiCache for Valkey
+text.en: Amazon ElastiCache for Valkey
+text.es: Amazon ElastiCache for Valkey
+text.it: Amazon ElastiCache for Valkey
+text.fr: Amazon ElastiCache for Valkey
+line_style: Connector
+svg: Res_Amazon-ElastiCache_ElastiCache-for-Valkey_48.svg
+include: ../aws_common/icon.inc

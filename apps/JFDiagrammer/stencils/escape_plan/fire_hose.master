@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Löschschlauch (SH-E08): eigenes Piktogramm, die Trommel als Ringe um eine Nabe (fünf Kreise, je ein Abschnitt,
+# gerade-ungerade gefüllt), der Schlauch unten tangential heraus, das Strahlrohr mit Fuge; Rot nach ISO 3864-1.
+master: Fire hose reel
+name.de: Löschschlauch
+name.en: Fire hose reel
+name.es: Manguera contra incendios
+name.it: Naspo antincendio
+name.fr: Robinet d'incendie armé
+prompt.de: Brandschutzzeichen: eine Schlauchtrommel mit Strahlrohr; Rot nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Fire equipment sign: a hose reel with its nozzle; red after ISO 3864-1, own pictogram.
+prompt.es: Señal de equipo contra incendios: una devanadera con lanza; rojo según ISO 3864-1, pictograma propio.
+prompt.it: Segnale antincendio: un naspo con lancia; rosso secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de matériel d'incendie: un dévidoir avec sa lance; rouge selon ISO 3864-1, pictogramme propre.
+keywords.de: Löschschlauch, Wandhydrant, Schlauchtrommel, Schlauch, Brandschutz, Brandschutzzeichen
+keywords.en: fire hose reel, hose reel, fire hose, hydrant, fire safety, fire sign
+keywords.es: manguera contra incendios, boca de incendio, devanadera, manguera, señal
+keywords.it: naspo antincendio, idrante a muro, manichetta, tubo, segnale
+keywords.fr: robinet d'incendie armé, RIA, dévidoir, tuyau d'incendie, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Schlauchwindungen: abwechselnd gefüllte Ringe (gerade-ungerade)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.4; Y = Height*0.56; A = Width*0.4+Width*0.3; B = Height*0.56; C = Width*0.4; D = Height*0.56+Width*0.3
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.4; Y = Height*0.56; A = Width*0.4+Width*0.24; B = Height*0.56; C = Width*0.4; D = Height*0.56+Width*0.24
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.4; Y = Height*0.56; A = Width*0.4+Width*0.18; B = Height*0.56; C = Width*0.4; D = Height*0.56+Width*0.18
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.4; Y = Height*0.56; A = Width*0.4+Width*0.12; B = Height*0.56; C = Width*0.4; D = Height*0.56+Width*0.12
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.4; Y = Height*0.56; A = Width*0.4+Width*0.06; B = Height*0.56; C = Width*0.4; D = Height*0.56+Width*0.06
+
+# Schlauch
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.26
+LineTo  X = Width*0.7; Y = Height*0.26
+LineTo  X = Width*0.7; Y = Height*0.2
+LineTo  X = Width*0.4; Y = Height*0.2
+LineTo  X = Width*0.4; Y = Height*0.26
+
+# Strahlrohr
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.73; Y = Height*0.19
+LineTo  X = Width*0.73; Y = Height*0.27
+LineTo  X = Width*0.88; Y = Height*0.25
+LineTo  X = Width*0.88; Y = Height*0.21
+LineTo  X = Width*0.73; Y = Height*0.19

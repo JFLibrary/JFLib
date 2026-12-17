@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DataZone
+name.de: Amazon DataZone
+name.en: Amazon DataZone
+name.es: Amazon DataZone
+name.it: Amazon DataZone
+name.fr: Amazon DataZone
+prompt.de: Amazon DataZone: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DataZone: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DataZone: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DataZone: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DataZone : Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DataZone, AWS, Analyse, DataZone
+keywords.en: Amazon DataZone, AWS, Analytics, DataZone
+keywords.es: Amazon DataZone, AWS, Análisis, DataZone
+keywords.it: Amazon DataZone, AWS, Analisi, DataZone
+keywords.fr: Amazon DataZone, AWS, Analytique, DataZone
+text.de: Amazon DataZone
+text.en: Amazon DataZone
+text.es: Amazon DataZone
+text.it: Amazon DataZone
+text.fr: Amazon DataZone
+line_style: Connector
+svg: Arch_Amazon-DataZone_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Zwischenstecker (SH-E05): Adapter in einer Wandsteckdose mit eigener Steckdose und beleuchteter Taste.
+# Rolle: Aktor, Ocker.
+master: Smart plug
+name.de: Zwischenstecker
+name.en: Smart plug
+name.es: Enchufe inteligente
+name.it: Presa intelligente
+name.fr: Prise connectée
+prompt.de: Zwischenstecker für die Steckdose: schaltet das angesteckte Gerät und misst oft seinen Verbrauch.
+prompt.en: Smart plug for the socket: switches the device plugged into it and often measures its consumption.
+prompt.es: Enchufe inteligente para la toma: conmuta el aparato conectado y a menudo mide su consumo.
+prompt.it: Presa intelligente per la presa a muro: commuta l'apparecchio collegato e spesso ne misura il consumo.
+prompt.fr: Prise connectée pour la prise murale : commute l'appareil branché et mesure souvent sa consommation.
+keywords.de: Zwischenstecker, Steckdose, Schaltsteckdose, Energiemessung, Matter, Aktor
+keywords.en: smart plug, socket, switched outlet, energy metering, Matter, actuator
+keywords.es: enchufe inteligente, toma, medición de energía, Matter, actuador
+keywords.it: presa intelligente, presa, misura dell'energia, Matter, attuatore
+keywords.fr: prise connectée, prise, prise commandée, mesure d'énergie, Matter, actionneur
+text.de: Zwischenstecker\n{fld 0}
+text.en: Smart plug\n{fld 0}
+text.es: Enchufe inteligente\n{fld 0}
+text.it: Presa intelligente\n{fld 0}
+text.fr: Prise connectée\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/smart_plug.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "Thread"
+        Value.en = "Thread"
+        Value.es = "Thread"
+        Value.it = "Thread"
+        Value.fr = "Thread"

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Fire TV
+name.de: AWS IoT Fire TV
+name.en: AWS IoT Fire TV
+name.es: AWS IoT Fire TV
+name.it: AWS IoT Fire TV
+name.fr: AWS IoT Fire TV
+prompt.de: AWS IoT Fire TV: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Fire TV: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Fire TV: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Fire TV: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Fire TV : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Fire TV, AWS, Internet der Dinge, IoT, Fire
+keywords.en: AWS IoT Fire TV, AWS, Internet of Things, IoT, Fire
+keywords.es: AWS IoT Fire TV, AWS, Internet de las cosas, IoT, Fire
+keywords.it: AWS IoT Fire TV, AWS, Internet delle cose, IoT, Fire
+keywords.fr: AWS IoT Fire TV, AWS, Internet des objets, IoT, Fire
+text.de: AWS IoT Fire TV
+text.en: AWS IoT Fire TV
+text.es: AWS IoT Fire TV
+text.it: AWS IoT Fire TV
+text.fr: AWS IoT Fire TV
+line_style: Connector
+svg: Res_AWS-IoT_Fire_TV_48.svg
+include: ../aws_common/icon.inc

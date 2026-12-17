@@ -1,0 +1,197 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Badewanne (SH-205, Visio: Bad, Bad (seitl.), Endansicht): Draufsicht 1700 x 750 mm, Wannenrand, die Wanne als
+# Loch mit runder Kopfseite, der Ablauf als Punkt darin; Seitenansicht 1700 x 600 mm und Stirnansicht 750 x 600 mm:
+# Wannenrand, Wannenkörper, zwei Füße (Deutung).  Anschlüsse an der Wand über dem Ablauf: 1 Kaltwasser,
+# 2 Warmwasser (links davon), 3 Abwasser.
+master: Sanitary bathtub
+name.de: Badewanne
+name.en: Bathtub
+name.es: Bañera
+name.it: Vasca da bagno
+name.fr: Baignoire
+prompt.de: Badewanne in echter Größe: Draufsicht, Seitenansicht oder Stirnansicht; an der Wand Kaltwasser, Warmwasser und Abwasser.
+prompt.en: Bathtub in real size: plan, side or end view; cold water, hot water and waste at the wall.
+prompt.es: Bañera a tamaño real: en planta, de lado o de frente; agua fría, caliente y desagüe en la pared.
+prompt.it: Vasca da bagno in grandezza reale: in pianta, di lato o di testa; acqua fredda, calda e scarico alla parete.
+prompt.fr: Baignoire en taille réelle : en plan, de côté ou de bout ; eau froide, eau chaude et évacuation au mur.
+keywords.de: Badewanne, Wanne, Bad, seitlich, Endansicht, Sanitär, Bad, Grundriss, DIN 1356
+keywords.en: bathtub, bath, tub, side view, end view, plumbing, bathroom, floor plan
+keywords.es: bañera, baño, sanitario, baño, plano
+keywords.it: vasca, bagno, sanitari, bagno, pianta
+keywords.fr: baignoire, bain, sanitaire, salle de bain, plan
+scale: 1:50
+
+[Shape]
+Width = 1700 mm
+Width.us = 67 in
+Height = 750 mm
+Height.us = 30 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Sanitary"
+View: Value = MAX(0,LOOKUP(Prop.View,Prop.View.Format))
+# Breite und Höhe jeder Ansicht (echte Maße, Konstanten: beim Ablegen außerhalb des Achterbereichs
+# mit dem Shape umgerechnet); BW und BH die der aktuellen, die das Kontextmenü einsetzt
+W0: Value = 1700 mm
+    Value.us = 67 in
+H0: Value = 750 mm
+    Value.us = 30 in
+W1: Value = 1700 mm
+    Value.us = 67 in
+H1: Value = 600 mm
+    Value.us = 24 in
+W2: Value = 750 mm
+    Value.us = 30 in
+H2: Value = 600 mm
+    Value.us = 24 in
+BW: Value = IF(User.View=0,User.W0,IF(User.View=1,User.W1,User.W2))
+BH: Value = IF(User.View=0,User.H0,IF(User.View=1,User.H1,User.H2))
+
+[Property]
+View: Type = 1
+      Label.de = "Ansicht"
+      Label.en = "View"
+      Label.es = "Vista"
+      Label.it = "Vista"
+      Label.fr = "Vue"
+      Prompt.de = "Draufsicht, Seitenansicht (Längsseite) oder Stirnansicht"
+      Prompt.en = "Plan view, side view (long side) or end view"
+      Prompt.es = "Vista en planta, lateral (lado largo) o frontal"
+      Prompt.it = "Vista in pianta, laterale (lato lungo) o di testa"
+      Prompt.fr = "Vue en plan, latérale (grand côté) ou de bout"
+      Format.de = "Draufsicht;Seitenansicht;Stirnansicht"
+      Format.en = "Plan view;Side view;End view"
+      Format.es = "Vista en planta;Vista lateral;Vista frontal"
+      Format.it = "Vista in pianta;Vista laterale;Vista di testa"
+      Format.fr = "Vue en plan;Vue latérale;Vue de bout"
+      Value = INDEX(0,Prop.View.Format)
+
+[Actions]
+View: Action = 0
+      Menu.de = "Ansicht"
+      Menu.en = "View"
+      Menu.es = "Vista"
+      Menu.it = "Vista"
+      Menu.fr = "Vue"
+View0: Action = SETF(GETREF(Prop.View),"INDEX(0,Prop.View.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.View=0; FlyoutChild = TRUE
+       Menu.de = "Draufsicht"
+       Menu.en = "Plan view"
+       Menu.es = "Vista en planta"
+       Menu.it = "Vista in pianta"
+       Menu.fr = "Vue en plan"
+View1: Action = SETF(GETREF(Prop.View),"INDEX(1,Prop.View.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.View=1; FlyoutChild = TRUE
+       Menu.de = "Seitenansicht"
+       Menu.en = "Side view"
+       Menu.es = "Vista lateral"
+       Menu.it = "Vista laterale"
+       Menu.fr = "Vue latérale"
+View2: Action = SETF(GETREF(Prop.View),"INDEX(2,Prop.View.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.View=2; FlyoutChild = TRUE
+       Menu.de = "Stirnansicht"
+       Menu.en = "End view"
+       Menu.es = "Vista frontal"
+       Menu.it = "Vista di testa"
+       Menu.fr = "Vue de bout"
+
+[Connection]
+Row  X = IF(User.View=2,0,Width*0.16); Y = IF(User.View=2,Height*0.95,Height); DirX = IF(User.View=2,1,0); DirY = IF(User.View=2,0,-1)
+Row  X = IF(User.View=2,0,Width*0.08); Y = IF(User.View=2,Height*0.85,Height); DirX = IF(User.View=2,1,0); DirY = IF(User.View=2,0,-1)
+Row  X = IF(User.View=2,0,Width*0.12); Y = IF(User.View=0,Height,IF(User.View=1,0,Height*0.1)); DirX = IF(User.View=2,1,0); DirY = IF(User.View=0,-1,IF(User.View=1,1,0))
+
+# Draufsicht: Wannenrand
+[Geometry]
+NoShow = NOT(User.View=0)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Wanne (Loch)
+[Geometry]
+NoShow = NOT(User.View=0)
+MoveTo  X = Width*0.06; Y = Height*0.12
+LineTo  X = Width*0.75; Y = Height*0.12
+EllipticalArcTo  X = Width*0.75; Y = Height*0.88; A = Width*0.95; B = Height*0.5; C = 0 deg; D = Width/Height*0.5263
+LineTo  X = Width*0.06; Y = Height*0.88
+LineTo  X = Width*0.06; Y = Height*0.12
+
+# Ablauf (in der Wanne: wieder gefüllt)
+[Geometry]
+NoShow = NOT(User.View=0)
+Ellipse  X = Width*0.12; Y = Height*0.5; A = Width*0.12+Width*0.02; B = Height*0.5; C = Width*0.12; D = Height*0.5+Width*0.02
+
+# Seitenansicht: Wannenrand
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = 0; Y = Height*0.9
+LineTo  X = Width; Y = Height*0.9
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.9
+
+# Wannenkörper
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = Width*0.0588; Y = Height*0.2
+LineTo  X = Width*0.9412; Y = Height*0.2
+LineTo  X = Width*0.9941; Y = Height*0.9-User.J*1
+LineTo  X = Width*0.0059; Y = Height*0.9-User.J*1
+LineTo  X = Width*0.0588; Y = Height*0.2
+
+# Füße
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = Width*0.1176; Y = 0
+LineTo  X = Width*0.1882; Y = 0
+LineTo  X = Width*0.1882; Y = Height*0.2-User.J*1
+LineTo  X = Width*0.1176; Y = Height*0.2-User.J*1
+LineTo  X = Width*0.1176; Y = 0
+
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = Width*0.8118; Y = 0
+LineTo  X = Width*0.8824; Y = 0
+LineTo  X = Width*0.8824; Y = Height*0.2-User.J*1
+LineTo  X = Width*0.8118; Y = Height*0.2-User.J*1
+LineTo  X = Width*0.8118; Y = 0
+
+# Stirnansicht: Wannenrand
+[Geometry]
+NoShow = NOT(User.View=2)
+MoveTo  X = 0; Y = Height*0.9
+LineTo  X = Width; Y = Height*0.9
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.9
+
+# Wannenkörper
+[Geometry]
+NoShow = NOT(User.View=2)
+MoveTo  X = Width*0.1467; Y = Height*0.2
+LineTo  X = Width*0.8533; Y = Height*0.2
+LineTo  X = Width*0.9867; Y = Height*0.9-User.J*1
+LineTo  X = Width*0.0133; Y = Height*0.9-User.J*1
+LineTo  X = Width*0.1467; Y = Height*0.2
+
+# Füße
+[Geometry]
+NoShow = NOT(User.View=2)
+MoveTo  X = Width*0.24; Y = 0
+LineTo  X = Width*0.4; Y = 0
+LineTo  X = Width*0.4; Y = Height*0.2-User.J*1
+LineTo  X = Width*0.24; Y = Height*0.2-User.J*1
+LineTo  X = Width*0.24; Y = 0
+
+[Geometry]
+NoShow = NOT(User.View=2)
+MoveTo  X = Width*0.6; Y = 0
+LineTo  X = Width*0.76; Y = 0
+LineTo  X = Width*0.76; Y = Height*0.2-User.J*1
+LineTo  X = Width*0.6; Y = Height*0.2-User.J*1
+LineTo  X = Width*0.6; Y = 0

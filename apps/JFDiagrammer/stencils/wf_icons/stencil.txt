@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-228 Allgemeine Symbole (Drahtmodell)
+stencil: Wireframe UI icons
+file: wf_icons
+name.de: UI-Symbole
+name.en: UI icons
+name.es: Iconos de interfaz
+name.it: Icone di interfaccia
+name.fr: Icônes d'interface
+category: wireframe
+masters: back, forward, expand, collapse, add, remove, zoom_in, zoom_out, search, find, lock, permission, security, privacy, sort, filter, tools, configure, wizard_icon, properties, flag, tag, calendar, date, time, event, document, script, folder, attachment, database_icon, hard_disk, cloud_icon, user, add_user, contact, network, internet, link, wireless, favorite, like, share, shopping_cart, credit_card, receipt, rss, email, sent, reply, reply_all, comment, chat, unread_message, feedback, notification, emoticon, history, refresh, home, stop_hand, location, map_icon, pin, save, print, edit, format, copy, cut, paste, delete, undo, redo, upload, download, information, faq, more

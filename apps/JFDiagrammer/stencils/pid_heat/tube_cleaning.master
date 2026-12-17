@@ -1,0 +1,112 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Automatische Rohrreinigung (ISO 10628-2, Deutung): Gehäuse 20 x 10 mm in der Leitung mit dem V-förmigen
+# Kugelfangsieb (gestrichelt) und drei Kugeln; der Kugelaustritt unten.  Setzt sich in die Leitung (Eintritt
+# links, Austritt rechts).  Visio: Autom. Rohrbeschickung/-reinigung.
+master: Automatic tube cleaning
+name.de: Rohrreinigungsanlage
+name.en: Automatic tube cleaning
+name.es: Limpieza automática de tubos
+name.it: Pulizia automatica dei tubi
+name.fr: Nettoyage automatique des tubes
+prompt.de: Automatische Rohrreinigung (Kugelumlauf) nach ISO 10628: Kugelfangsieb in der Kühlwasserleitung, die Kugeln zurück unten; setzt sich in die Leitung.
+prompt.en: Automatic tube cleaning (ball circulation) to ISO 10628: ball strainer in the cooling water line, the balls back at the bottom; sits in the pipe.
+prompt.es: Limpieza automática de tubos (circulación de bolas) según ISO 10628: filtro de bolas en la línea de agua de refrigeración, retorno de bolas abajo; se inserta en la tubería.
+prompt.it: Pulizia automatica dei tubi (circolazione di sfere) secondo ISO 10628: filtro raccogli-sfere nella linea dell'acqua di raffreddamento, ritorno delle sfere in basso; si inserisce nella tubazione.
+prompt.fr: Nettoyage automatique des tubes (circulation de billes) selon l'ISO 10628 : filtre à billes dans la conduite d'eau de refroidissement, retour des billes en bas ; s'insère dans la tuyauterie.
+keywords.de: Rohrreinigung, Kugelumlauf, Kugelfangsieb, Taprogge, Reinigungskugeln, ISO 10628
+keywords.en: tube cleaning, ball cleaning system, ball strainer, sponge balls, ISO 10628
+keywords.es: limpieza de tubos, bolas de limpieza, filtro de bolas, ISO 10628
+keywords.it: pulizia dei tubi, sfere di pulizia, filtro raccogli-sfere, ISO 10628
+keywords.fr: nettoyage des tubes, billes de nettoyage, filtre à billes, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.725
+LineTo  X = Width*0.1399; Y = Height*0.6802
+MoveTo  X = Width*0.172; Y = Height*0.644
+LineTo  X = Width*0.2119; Y = Height*0.5991
+MoveTo  X = Width*0.2441; Y = Height*0.5629
+LineTo  X = Width*0.2839; Y = Height*0.5181
+MoveTo  X = Width*0.3161; Y = Height*0.4819
+LineTo  X = Width*0.3559; Y = Height*0.4371
+MoveTo  X = Width*0.3881; Y = Height*0.4009
+LineTo  X = Width*0.428; Y = Height*0.356
+MoveTo  X = Width*0.4601; Y = Height*0.3198
+LineTo  X = Width*0.5; Y = Height*0.275
+MoveTo  X = Width*0.9; Y = Height*0.725
+LineTo  X = Width*0.8601; Y = Height*0.6802
+MoveTo  X = Width*0.828; Y = Height*0.644
+LineTo  X = Width*0.7881; Y = Height*0.5991
+MoveTo  X = Width*0.7559; Y = Height*0.5629
+LineTo  X = Width*0.7161; Y = Height*0.5181
+MoveTo  X = Width*0.6839; Y = Height*0.4819
+LineTo  X = Width*0.6441; Y = Height*0.4371
+MoveTo  X = Width*0.6119; Y = Height*0.4009
+LineTo  X = Width*0.572; Y = Height*0.356
+MoveTo  X = Width*0.5399; Y = Height*0.3198
+LineTo  X = Width*0.5; Y = Height*0.275
+Ellipse  X = Width*0.5; Y = Height*0.44; A = Width*0.55; B = Height*0.44; C = Width*0.5; D = Height*0.49
+Ellipse  X = Width*0.4; Y = Height*0.61; A = Width*0.45; B = Height*0.61; C = Width*0.4; D = Height*0.66
+Ellipse  X = Width*0.6; Y = Height*0.61; A = Width*0.65; B = Height*0.61; C = Width*0.6; D = Height*0.66
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = 0

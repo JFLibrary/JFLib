@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Schema (SH-279, EXPRESS-G): ein Kasten mit einer waagrechten Linie auf halber Höhe, der Name in der oberen
+# Hälfte.
+master: Schema
+name.de: Schema
+name.en: Schema
+name.es: Esquema
+name.it: Schema
+name.fr: Schéma
+prompt.de: Ein Schema im Schema-Diagramm: der Name oben; USE- und REFERENCE-Linien verbinden die Schemas.
+prompt.en: A schema in a schema-level diagram: the name at the top; USE and REFERENCE lines join the schemas.
+prompt.es: Un esquema en un diagrama de esquemas: el nombre arriba; las líneas USE y REFERENCE unen los esquemas.
+prompt.it: Uno schema in un diagramma di schemi: il nome in alto; le linee USE e REFERENCE collegano gli schemi.
+prompt.fr: Un schéma dans un diagramme de schémas : le nom en haut ; des lignes USE et REFERENCE relient les schémas.
+keywords.de: Schema, SCHEMA, Schema-Diagramm, USE, REFERENCE, EXPRESS-G
+keywords.en: schema, SCHEMA, schema-level diagram, USE, REFERENCE, EXPRESS-G
+keywords.es: esquema, SCHEMA, diagrama de esquemas
+keywords.it: schema, SCHEMA, diagramma di schemi
+keywords.fr: schéma, SCHEMA, diagramme de schémas
+text.de: schema
+text.en: schema
+text.es: esquema
+text.it: schema
+text.fr: schéma
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 40 mm
+Width.us = 1.5 in
+Height = 20 mm
+Height.us = 0.75 in
+ObjType = 1
+TxtWidth = Width*0.92
+TxtHeight = Height*0.5
+TxtPinX = Width*0.5
+TxtPinY = Height*0.75
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "EXPRESS-G;Schema"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die waagrechte Linie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

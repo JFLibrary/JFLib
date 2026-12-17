@@ -1,0 +1,502 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Bezugsstelle (ISO 5459): Kreis Ø12 mm, waagrecht geteilt; oben die Größe der Zielfläche (Feld, 8 pt, beim Zielpunkt
+# ausgeblendet), unten Buchstabe und Nummer (Feld, 10 pt).  Hinweislinie vom Kreisrand zum gelben Punkt; dort der Zielpunkt
+# (Kreuz), die Ziellinie (Kreuz an beiden Enden, das zweite am Punkt „Ende der Ziellinie“, dazwischen eine Volllinie)
+# oder die Zielfläche (Ø8 schraffiert, Rand Strich-Zweipunktlinie).  Die Hinweislinie endet nach ISO 5459 am
+# Zielzeichen ohne Pfeil (Deutung); eine Pfeilspitze ist einschaltbar.  Visio: Bezugsziele.
+master: Datum target
+name.de: Bezugsstelle
+name.en: Datum target
+name.es: Referencia parcial
+name.it: Riferimento parziale
+name.fr: Référence partielle
+prompt.de: Bezugsstelle nach ISO 5459: geteilter Kreis mit Größe und Bezeichnung, Hinweislinie zum Zielpunkt, zur Ziellinie oder zur Zielfläche.
+prompt.en: Datum target to ISO 5459: a divided circle with size and designation, a leader to the target point, line or area.
+prompt.es: Referencia parcial según ISO 5459: círculo dividido con tamaño y designación, línea de referencia al punto, la línea o el área objetivo.
+prompt.it: Riferimento parziale secondo ISO 5459: cerchio diviso con dimensione e designazione, linea di richiamo al punto, alla linea o all'area.
+prompt.fr: Référence partielle selon l'ISO 5459 : cercle divisé avec dimension et désignation, ligne de repère vers le point, la ligne ou la surface cible.
+keywords.de: Bezugsstelle, Bezugsziel, Bezugsstellenrahmen, Zielpunkt, Zielfläche, ISO 5459
+keywords.en: datum target, datum target frame, target point, target line, target area, ISO 5459
+keywords.es: referencia parcial, objetivo de referencia, punto objetivo, área objetivo, ISO 5459
+keywords.it: riferimento parziale, punto di riferimento, area di riferimento, ISO 5459, GD&T
+keywords.fr: référence partielle, cible de référence, point cible, surface cible, ISO 5459
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(12*User.U)
+Height = GUARD(12*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+Tx: Value = Controls.Target
+Ty: Value = Controls.Target.Y
+Ex: Value = Controls.LineEnd
+Ey: Value = Controls.LineEnd.Y
+# 0 Zielpunkt, 1 Ziellinie, 2 Zielfläche
+V: Value = MAX(0,LOOKUP(Prop.TargetType,Prop.TargetType.Format))
+Dx: Value = User.Tx-6*User.U
+Dy: Value = User.Ty-6*User.U
+# Abstand des gelben Punkts von der Kreismitte
+D: Value = MAX(SQRT(User.Dx^2+User.Dy^2),0.001*User.U)
+# Anfang der Hinweislinie am Kreisrand
+Sx: Value = 6*User.U+6*User.U*User.Dx/User.D
+Sy: Value = 6*User.U+6*User.U*User.Dy/User.D
+# an der Zielfläche endet die Hinweislinie an ihrem Rand
+Cut: Value = IF(User.V=2,4*User.U,0)
+Lx: Value = User.Tx-User.Cut*User.Dx/User.D
+Ly: Value = User.Ty-User.Cut*User.Dy/User.D
+
+[Property]
+Label: Type = 0
+       Label.de = "Bezeichnung"
+       Label.en = "Designation"
+       Label.es = "Designación"
+       Label.it = "Designazione"
+       Label.fr = "Désignation"
+       Prompt.de = "Bezugsbuchstabe und Nummer der Bezugsstelle, etwa A1"
+       Prompt.en = "Datum letter and number of the target, e.g. A1"
+       Prompt.es = "Letra de referencia y número, p. ej. A1"
+       Prompt.it = "Lettera di riferimento e numero, ad es. A1"
+       Prompt.fr = "Lettre de référence et numéro, par ex. A1"
+       Value = "A1"
+Size: Type = 0
+      Label.de = "Größe"
+      Label.en = "Size"
+      Label.es = "Tamaño"
+      Label.it = "Dimensione"
+      Label.fr = "Dimension"
+      Prompt.de = "Größe der Zielfläche, etwa Ø8 (beim Zielpunkt ausgeblendet)"
+      Prompt.en = "Size of the target area, e.g. Ø8 (hidden for a target point)"
+      Prompt.es = "Tamaño del área objetivo, p. ej. Ø8 (oculto para un punto)"
+      Prompt.it = "Dimensione dell'area, ad es. Ø8 (nascosta per un punto)"
+      Prompt.fr = "Dimension de la surface cible, par ex. Ø8 (masquée pour un point)"
+      Value = "Ø8"
+TargetType: Type = 1
+            Label.de = "Art der Bezugsstelle"
+            Label.en = "Target type"
+            Label.es = "Tipo de objetivo"
+            Label.it = "Tipo di riferimento parziale"
+            Label.fr = "Type de cible"
+            Prompt.de = "Was an der Spitze der Hinweislinie liegt"
+            Prompt.en = "What the leader points to"
+            Prompt.es = "A qué apunta la línea"
+            Prompt.it = "Che cosa indica la linea di richiamo"
+            Prompt.fr = "Ce que désigne la ligne de repère"
+            Format.de = "Zielpunkt;Ziellinie;Zielfläche"
+            Format.en = "Target point;Target line;Target area"
+            Format.es = "Punto objetivo;Línea objetivo;Área objetivo"
+            Format.it = "Punto di riferimento;Linea di riferimento;Area di riferimento"
+            Format.fr = "Point cible;Ligne cible;Surface cible"
+            Value = INDEX(2,Prop.TargetType.Format)
+Arrow: Type = 3
+       Label.de = "Pfeilspitze"
+       Label.en = "Arrowhead"
+       Label.es = "Punta de flecha"
+       Label.it = "Punta di freccia"
+       Label.fr = "Pointe de flèche"
+       Prompt.de = "Ja: die Hinweislinie endet mit einer Pfeilspitze"
+       Prompt.en = "Yes: the leader ends with an arrowhead"
+       Prompt.es = "Sí: la línea termina en flecha"
+       Prompt.it = "Sì: la linea termina con una freccia"
+       Prompt.fr = "Oui : la ligne se termine par une flèche"
+       Value = FALSE
+
+[Actions]
+TargetType: Action = 0
+            Menu.de = "Art der Bezugsstelle"
+            Menu.en = "Target type"
+            Menu.es = "Tipo de objetivo"
+            Menu.it = "Tipo di riferimento parziale"
+            Menu.fr = "Type de cible"
+TargetType0: Action = SETF(GETREF(Prop.TargetType),"INDEX(0,Prop.TargetType.Format)")
+             Checked = User.V=0; FlyoutChild = TRUE
+             Menu.de = "Zielpunkt"
+             Menu.en = "Target point"
+             Menu.es = "Punto objetivo"
+             Menu.it = "Punto di riferimento"
+             Menu.fr = "Point cible"
+TargetType1: Action = SETF(GETREF(Prop.TargetType),"INDEX(1,Prop.TargetType.Format)")
+             Checked = User.V=1; FlyoutChild = TRUE
+             Menu.de = "Ziellinie"
+             Menu.en = "Target line"
+             Menu.es = "Línea objetivo"
+             Menu.it = "Linea di riferimento"
+             Menu.fr = "Ligne cible"
+TargetType2: Action = SETF(GETREF(Prop.TargetType),"INDEX(2,Prop.TargetType.Format)")
+             Checked = User.V=2; FlyoutChild = TRUE
+             Menu.de = "Zielfläche"
+             Menu.en = "Target area"
+             Menu.es = "Área objetivo"
+             Menu.it = "Area di riferimento"
+             Menu.fr = "Surface cible"
+Arrow: Action = SETF(GETREF(Prop.Arrow),NOT(Prop.Arrow))
+       Checked = Prop.Arrow
+       Menu.de = "Pfeilspitze"
+       Menu.en = "Arrowhead"
+       Menu.es = "Punta de flecha"
+       Menu.it = "Punta di freccia"
+       Menu.fr = "Pointe de flèche"
+
+[Controls]
+Target: X = 22*User.U; Y = -8*User.U
+        XDyn = Controls.Target; YDyn = Controls.Target.Y
+        XCon = 0; YCon = 0; CanGlue = FALSE
+        Tip.de = "Bezugsstelle auf das Werkstück ziehen"
+        Tip.en = "Drag the target onto the part"
+        Tip.es = "Arrastre el objetivo a la pieza"
+        Tip.it = "Trascina il riferimento sul pezzo"
+        Tip.fr = "Faites glisser la cible sur la pièce"
+LineEnd: X = 40*User.U; Y = -8*User.U
+         XDyn = Controls.LineEnd; YDyn = Controls.LineEnd.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Ende der Ziellinie (nur bei Ziellinie)"
+         Tip.en = "End of the target line (target line only)"
+         Tip.es = "Fin de la línea objetivo (solo línea)"
+         Tip.it = "Fine della linea di riferimento (solo linea)"
+         Tip.fr = "Fin de la ligne cible (ligne seulement)"
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 6*User.U; Y = 6*User.U; A = 6*User.U+6*User.U; B = 6*User.U; C = 6*User.U; D = 6*User.U+6*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 6*User.U
+LineTo  X = 12*User.U; Y = 6*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.Sx; Y = User.Sy
+LineTo  X = User.Lx; Y = User.Ly
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Prop.Arrow)
+MoveTo  X = User.Lx; Y = User.Ly
+LineTo  X = User.Lx-(User.Dx/User.D)*3*User.U-(User.Dy/User.D)*0.9*User.U; Y = User.Ly-(User.Dy/User.D)*3*User.U+(User.Dx/User.D)*0.9*User.U
+LineTo  X = User.Lx-(User.Dx/User.D)*3*User.U+(User.Dy/User.D)*0.9*User.U; Y = User.Ly-(User.Dy/User.D)*3*User.U-(User.Dx/User.D)*0.9*User.U
+LineTo  X = User.Lx; Y = User.Ly
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V<2)
+MoveTo  X = User.Tx-1.2*User.U; Y = User.Ty-1.2*User.U
+LineTo  X = User.Tx+1.2*User.U; Y = User.Ty+1.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V<2)
+MoveTo  X = User.Tx-1.2*User.U; Y = User.Ty+1.2*User.U
+LineTo  X = User.Tx+1.2*User.U; Y = User.Ty-1.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=1)
+MoveTo  X = User.Ex-1.2*User.U; Y = User.Ey-1.2*User.U
+LineTo  X = User.Ex+1.2*User.U; Y = User.Ey+1.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=1)
+MoveTo  X = User.Ex-1.2*User.U; Y = User.Ey+1.2*User.U
+LineTo  X = User.Ex+1.2*User.U; Y = User.Ey-1.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=1)
+MoveTo  X = User.Tx; Y = User.Ty
+LineTo  X = User.Ex; Y = User.Ey
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-3.7785*User.U; Y = User.Ty+1.3127*User.U
+LineTo  X = User.Tx-1.3127*User.U; Y = User.Ty+3.7785*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-3.9598*User.U; Y = User.Ty-0.5657*User.U
+LineTo  X = User.Tx+0.5657*User.U; Y = User.Ty+3.9598*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-3.5467*User.U; Y = User.Ty-1.8496*User.U
+LineTo  X = User.Tx+1.8496*User.U; Y = User.Ty+3.5467*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-2.8284*User.U; Y = User.Ty-2.8284*User.U
+LineTo  X = User.Tx+2.8284*User.U; Y = User.Ty+2.8284*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-1.8496*User.U; Y = User.Ty-3.5467*User.U
+LineTo  X = User.Tx+3.5467*User.U; Y = User.Ty+1.8496*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-0.5657*User.U; Y = User.Ty-3.9598*User.U
+LineTo  X = User.Tx+3.9598*User.U; Y = User.Ty+0.5657*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+1.3127*User.U; Y = User.Ty-3.7785*User.U
+LineTo  X = User.Tx+3.7785*User.U; Y = User.Ty-1.3127*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+4*User.U; Y = User.Ty
+EllipticalArcTo  X = User.Tx+3.6252*User.U; Y = User.Ty+1.6905*User.U; A = User.Tx+3.9052*User.U; B = User.Ty+0.8658*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+3.4985*User.U; Y = User.Ty+1.9392*User.U
+EllipticalArcTo  X = User.Tx+3.3547*User.U; Y = User.Ty+2.1786*User.U; A = User.Tx+3.4287*User.U; B = User.Ty+2.0602*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+3.1945*User.U; Y = User.Ty+2.4073*User.U
+EllipticalArcTo  X = User.Tx+3.0188*User.U; Y = User.Ty+2.6242*User.U; A = User.Tx+3.1086*User.U; B = User.Ty+2.5173*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+2.8284*User.U; Y = User.Ty+2.8284*User.U
+EllipticalArcTo  X = User.Tx+1.3681*User.U; Y = User.Ty+3.7588*User.U; A = User.Tx+2.1492*User.U; B = User.Ty+3.3736*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+1.1025*User.U; Y = User.Ty+3.845*User.U
+EllipticalArcTo  X = User.Tx+0.8316*User.U; Y = User.Ty+3.9126*User.U; A = User.Tx+0.9677*User.U; B = User.Ty+3.8812*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+0.5567*User.U; Y = User.Ty+3.9611*User.U
+EllipticalArcTo  X = User.Tx+0.279*User.U; Y = User.Ty+3.9903*User.U; A = User.Tx+0.4181*User.U; B = User.Ty+3.9781*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx; Y = User.Ty+4*User.U
+EllipticalArcTo  X = User.Tx-1.6905*User.U; Y = User.Ty+3.6252*User.U; A = User.Tx-0.8658*User.U; B = User.Ty+3.9052*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-1.9392*User.U; Y = User.Ty+3.4985*User.U
+EllipticalArcTo  X = User.Tx-2.1786*User.U; Y = User.Ty+3.3547*User.U; A = User.Tx-2.0602*User.U; B = User.Ty+3.4287*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-2.4073*User.U; Y = User.Ty+3.1945*User.U
+EllipticalArcTo  X = User.Tx-2.6242*User.U; Y = User.Ty+3.0188*User.U; A = User.Tx-2.5173*User.U; B = User.Ty+3.1086*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-2.8284*User.U; Y = User.Ty+2.8284*User.U
+EllipticalArcTo  X = User.Tx-3.7588*User.U; Y = User.Ty+1.3681*User.U; A = User.Tx-3.3736*User.U; B = User.Ty+2.1492*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-3.845*User.U; Y = User.Ty+1.1025*User.U
+EllipticalArcTo  X = User.Tx-3.9126*User.U; Y = User.Ty+0.8316*User.U; A = User.Tx-3.8812*User.U; B = User.Ty+0.9677*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-3.9611*User.U; Y = User.Ty+0.5567*User.U
+EllipticalArcTo  X = User.Tx-3.9903*User.U; Y = User.Ty+0.279*User.U; A = User.Tx-3.9781*User.U; B = User.Ty+0.4181*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-4*User.U; Y = User.Ty
+EllipticalArcTo  X = User.Tx-3.6252*User.U; Y = User.Ty-1.6905*User.U; A = User.Tx-3.9052*User.U; B = User.Ty-0.8658*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-3.4985*User.U; Y = User.Ty-1.9392*User.U
+EllipticalArcTo  X = User.Tx-3.3547*User.U; Y = User.Ty-2.1786*User.U; A = User.Tx-3.4287*User.U; B = User.Ty-2.0602*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-3.1945*User.U; Y = User.Ty-2.4073*User.U
+EllipticalArcTo  X = User.Tx-3.0188*User.U; Y = User.Ty-2.6242*User.U; A = User.Tx-3.1086*User.U; B = User.Ty-2.5173*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-2.8284*User.U; Y = User.Ty-2.8284*User.U
+EllipticalArcTo  X = User.Tx-1.3681*User.U; Y = User.Ty-3.7588*User.U; A = User.Tx-2.1492*User.U; B = User.Ty-3.3736*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-1.1025*User.U; Y = User.Ty-3.845*User.U
+EllipticalArcTo  X = User.Tx-0.8316*User.U; Y = User.Ty-3.9126*User.U; A = User.Tx-0.9677*User.U; B = User.Ty-3.8812*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx-0.5567*User.U; Y = User.Ty-3.9611*User.U
+EllipticalArcTo  X = User.Tx-0.279*User.U; Y = User.Ty-3.9903*User.U; A = User.Tx-0.4181*User.U; B = User.Ty-3.9781*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx; Y = User.Ty-4*User.U
+EllipticalArcTo  X = User.Tx+1.6905*User.U; Y = User.Ty-3.6252*User.U; A = User.Tx+0.8658*User.U; B = User.Ty-3.9052*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+1.9392*User.U; Y = User.Ty-3.4985*User.U
+EllipticalArcTo  X = User.Tx+2.1786*User.U; Y = User.Ty-3.3547*User.U; A = User.Tx+2.0602*User.U; B = User.Ty-3.4287*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+2.4073*User.U; Y = User.Ty-3.1945*User.U
+EllipticalArcTo  X = User.Tx+2.6242*User.U; Y = User.Ty-3.0188*User.U; A = User.Tx+2.5173*User.U; B = User.Ty-3.1086*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+2.8284*User.U; Y = User.Ty-2.8284*User.U
+EllipticalArcTo  X = User.Tx+3.7588*User.U; Y = User.Ty-1.3681*User.U; A = User.Tx+3.3736*User.U; B = User.Ty-2.1492*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+3.845*User.U; Y = User.Ty-1.1025*User.U
+EllipticalArcTo  X = User.Tx+3.9126*User.U; Y = User.Ty-0.8316*User.U; A = User.Tx+3.8812*User.U; B = User.Ty-0.9677*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=2)
+MoveTo  X = User.Tx+3.9611*User.U; Y = User.Ty-0.5567*User.U
+EllipticalArcTo  X = User.Tx+3.9903*User.U; Y = User.Ty-0.279*User.U; A = User.Tx+3.9781*User.U; B = User.Ty-0.4181*User.U; C = 0 deg; D = 1
+
+[Part Size]
+# die Größe der Zielfläche (obere Hälfte), nicht beim Zielpunkt
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!User.U*8.7)
+Width = GUARD(Sheet.1!User.U*9)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = Sheet.1!User.V=0
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.Size; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Label]
+# Buchstabe und Nummer (untere Hälfte)
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!User.U*3.3)
+Width = GUARD(Sheet.1!User.U*9)
+Height = GUARD(Sheet.1!User.U*4.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.Label; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

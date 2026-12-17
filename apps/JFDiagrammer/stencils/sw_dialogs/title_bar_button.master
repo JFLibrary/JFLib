@@ -1,0 +1,216 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Titelleistenknopf 24 x 20 px: graue Schaltfläche (fest) mit dunklem Zeichen (Teil Glyph): Kreuz, Strich,
+# Fenster, zwei Fenster oder Fragezeichen; die Art über Shape-Daten und Kontextmenü (Prop.Kind).  Grau wie die
+# klassischen Knöpfe, damit er auf der Titelleiste in der Akzentfarbe wie auf grauer Fläche steht.
+# Visio: „Dialogfeld-Schaltfläche“.
+master: Title bar button
+name.de: Titelleistenknopf
+name.en: Title bar button
+name.es: Botón de barra de título
+name.it: Pulsante della barra del titolo
+name.fr: Bouton de barre de titre
+prompt.de: Ein Knopf der Titelleiste: Schließen, Minimieren, Maximieren, Wiederherstellen oder Hilfe; die Art wählen Sie im Kontextmenü.
+prompt.en: A title bar button: close, minimize, maximize, restore or help; choose the kind from the shortcut menu.
+prompt.es: Un botón de la barra de título: cerrar, minimizar, maximizar, restaurar o ayuda; elija el tipo en el menú contextual.
+prompt.it: Un pulsante della barra del titolo: chiudi, riduci a icona, ingrandisci, ripristina o guida; scegli il tipo dal menu di scelta rapida.
+prompt.fr: Un bouton de barre de titre : fermer, réduire, agrandir, restaurer ou aide ; choisissez le type dans le menu contextuel.
+keywords.de: Titelleistenknopf, Schließen, Minimieren, Maximieren, Hilfe, Fenster, Windows
+keywords.en: title bar button, close, minimize, maximize, help, window, Windows
+keywords.es: botón, cerrar, minimizar, maximizar, ayuda, Windows
+keywords.it: pulsante, chiudi, riduci a icona, ingrandisci, guida, Windows
+keywords.fr: bouton, fermer, réduire, agrandir, aide, Windows
+
+[Shape]
+Width = 4.8 mm
+Width.us = 0.192 in
+Height = 4 mm
+Height.us = 0.16 in
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #E3E3E3
+FillBkgnd = #E3E3E3
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# 0 Schließen, 1 Minimieren, 2 Maximieren, 3 Wiederherstellen, 4 Hilfe
+K:                  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Kind:  Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Schließen, Minimieren, Maximieren, Wiederherstellen oder Hilfe"
+      Prompt.en = "Close, minimize, maximize, restore or help"
+      Prompt.es = "Cerrar, minimizar, maximizar, restaurar o ayuda"
+      Prompt.it = "Chiudi, riduci a icona, ingrandisci, ripristina o guida"
+      Prompt.fr = "Fermer, réduire, agrandir, restaurer ou aide"
+      Format.de = "Schließen;Minimieren;Maximieren;Wiederherstellen;Hilfe"
+      Format.en = "Close;Minimize;Maximize;Restore;Help"
+      Format.es = "Cerrar;Minimizar;Maximizar;Restaurar;Ayuda"
+      Format.it = "Chiudi;Riduci a icona;Ingrandisci;Ripristina;Guida"
+      Format.fr = "Fermer;Réduire;Agrandir;Restaurer;Aide"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+       Menu.de = "Art"
+       Menu.en = "Kind"
+       Menu.es = "Tipo"
+       Menu.it = "Tipo"
+       Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.K=0; FlyoutChild = TRUE
+        Menu.de = "Schließen"
+        Menu.en = "Close"
+        Menu.es = "Cerrar"
+        Menu.it = "Chiudi"
+        Menu.fr = "Fermer"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.K=1; FlyoutChild = TRUE
+        Menu.de = "Minimieren"
+        Menu.en = "Minimize"
+        Menu.es = "Minimizar"
+        Menu.it = "Riduci a icona"
+        Menu.fr = "Réduire"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.K=2; FlyoutChild = TRUE
+        Menu.de = "Maximieren"
+        Menu.en = "Maximize"
+        Menu.es = "Maximizar"
+        Menu.it = "Ingrandisci"
+        Menu.fr = "Agrandir"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.K=3; FlyoutChild = TRUE
+        Menu.de = "Wiederherstellen"
+        Menu.en = "Restore"
+        Menu.es = "Restaurar"
+        Menu.it = "Ripristina"
+        Menu.fr = "Restaurer"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.K=4; FlyoutChild = TRUE
+        Menu.de = "Hilfe"
+        Menu.en = "Help"
+        Menu.es = "Ayuda"
+        Menu.it = "Guida"
+        Menu.fr = "Aide"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Zeichen der Art (dunkel)
+[Part Glyph]
+
+[Shape]
+LineColor = #404040
+LineWeight = 1.25 pt
+LinePattern = 1
+FillForegnd = #404040
+FillBkgnd = #404040
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# Schließen: das Kreuz
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.K<>0
+MoveTo  X = Width*0.5-User.P*4; Y = Height*0.5-User.P*4
+LineTo  X = Width*0.5+User.P*4; Y = Height*0.5+User.P*4
+MoveTo  X = Width*0.5-User.P*4; Y = Height*0.5+User.P*4
+LineTo  X = Width*0.5+User.P*4; Y = Height*0.5-User.P*4
+
+# Minimieren: der Strich unten
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.K<>1
+MoveTo  X = Width*0.5-User.P*4; Y = Height*0.5-User.P*3.5
+LineTo  X = Width*0.5+User.P*4; Y = Height*0.5-User.P*3.5
+
+# Maximieren: das Fenster
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.K<>2
+MoveTo  X = Width*0.5-User.P*4; Y = Height*0.5-User.P*4
+LineTo  X = Width*0.5+User.P*4; Y = Height*0.5-User.P*4
+LineTo  X = Width*0.5+User.P*4; Y = Height*0.5+User.P*4
+LineTo  X = Width*0.5-User.P*4; Y = Height*0.5+User.P*4
+LineTo  X = Width*0.5-User.P*4; Y = Height*0.5-User.P*4
+
+# Maximieren: seine Titelleiste
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.K<>2
+MoveTo  X = Width*0.5-User.P*4; Y = Height*0.5+User.P*3
+LineTo  X = Width*0.5+User.P*4; Y = Height*0.5+User.P*3
+
+# Wiederherstellen: das vordere Fenster
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.K<>3
+MoveTo  X = Width*0.5-User.P*4; Y = Height*0.5-User.P*4
+LineTo  X = Width*0.5+User.P*2; Y = Height*0.5-User.P*4
+LineTo  X = Width*0.5+User.P*2; Y = Height*0.5+User.P*2
+LineTo  X = Width*0.5-User.P*4; Y = Height*0.5+User.P*2
+LineTo  X = Width*0.5-User.P*4; Y = Height*0.5-User.P*4
+
+# Wiederherstellen: das hintere Fenster
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.K<>3
+MoveTo  X = Width*0.5-User.P*2; Y = Height*0.5+User.P*2
+LineTo  X = Width*0.5-User.P*2; Y = Height*0.5+User.P*4
+LineTo  X = Width*0.5+User.P*4; Y = Height*0.5+User.P*4
+LineTo  X = Width*0.5+User.P*4; Y = Height*0.5-User.P*2
+LineTo  X = Width*0.5+User.P*2; Y = Height*0.5-User.P*2
+
+# Hilfe: der Bogen des Fragezeichens
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.K<>4
+MoveTo  X = Width*0.5-User.P*2.4; Y = Height*0.5+User.P*2.4
+EllipticalArcTo  X = Width*0.5+User.P*2.4; Y = Height*0.5+User.P*2.4; A = Width*0.5; B = Height*0.5+User.P*4.8; C = 0 deg; D = 1
+LineTo  X = Width*0.5; Y = Height*0.5-User.P*0.4
+LineTo  X = Width*0.5; Y = Height*0.5-User.P*2
+
+# Hilfe: der Punkt
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.K<>4
+Ellipse  X = Width*0.5; Y = Height*0.5-User.P*4.6; A = Width*0.5+User.P; B = Height*0.5-User.P*4.6; C = Width*0.5; D = Height*0.5-User.P*4.6+User.P

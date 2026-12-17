@@ -1,0 +1,33 @@
+# Erzeugt von templates/make_notation_templates.py (JD43) -- nicht von Hand ändern.
+# SDL-Diagramm (VL-25, JD43): die SDL-Shapes und die verschiedenen Flussdiagramm-Shapes, A4 bzw. Letter hoch, Text 8 pt;
+# ein Startdiagramm mit einem Prozess.
+template: SDL Diagram
+file: sdl
+name.de: SDL-Diagramm
+name.en: SDL Diagram
+name.es: Diagrama SDL
+name.it: Diagramma SDL
+name.fr: Diagramme SDL
+description.de: Prozesse in der Specification and Description Language (ITU-T Z.100): Zustände, Signale und Übergänge.
+description.en: Processes in the Specification and Description Language (ITU-T Z.100): states, signals and transitions.
+description.es: Procesos en el lenguaje SDL (UIT-T Z.100): estados, señales y transiciones.
+description.it: Processi nel linguaggio SDL (ITU-T Z.100): stati, segnali e transizioni.
+description.fr: Processus en langage SDL (UIT-T Z.100) : états, signaux et transitions.
+category: flowchart
+order: 47
+stencils: sdl, flowchart_misc
+active: sdl
+starters: sample
+
+[PageSheet]
+PageWidth = 210 mm
+PageWidth.us = 8.5 in
+PageHeight = 297 mm
+PageHeight.us = 11 in
+PrintPageOrientation = 1
+
+[Style Normal]
+Char.Size = 8 pt
+
+[Style Connector]
+Char.Size = 8 pt

@@ -1,0 +1,97 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Operationsverstärker (IEC 60617-13): Rechteck 20 x 18 mm, oben das Kennzeichen Verstärker (Dreieck) mit ∞
+# (sehr hohe Verstärkung), Eingänge links (− oben, + unten), Ausgang rechts in der Mitte.
+master: Operational amplifier
+name.de: Operationsverstärker
+name.en: Operational amplifier
+name.es: Amplificador operacional
+name.it: Amplificatore operazionale
+name.fr: Amplificateur opérationnel
+prompt.de: Operationsverstärker nach IEC 60617-13: ein Kasten mit dem Verstärkerdreieck und ∞, invertierender Eingang oben.
+prompt.en: Operational amplifier to IEC 60617-13: a box with the amplifier triangle and ∞, the inverting input at the top.
+prompt.es: Amplificador operacional según IEC 60617-13: un rectángulo con el triángulo de amplificador y ∞, la entrada inversora arriba.
+prompt.it: Amplificatore operazionale secondo IEC 60617-13: un rettangolo con il triangolo dell'amplificatore e ∞, l'ingresso invertente in alto.
+prompt.fr: Amplificateur opérationnel selon la CEI 60617-13 : un rectangle avec le triangle d'amplificateur et ∞, l'entrée inverseuse en haut.
+keywords.de: Operationsverstärker, OPV, OP, Verstärker, Differenzverstärker, analog, IEC 60617-13
+keywords.en: operational amplifier, op-amp, opamp, amplifier, differential amplifier, analogue, IEC 60617-13
+keywords.es: amplificador operacional, AO, amplificador, diferencial, analógico, IEC 60617-13
+keywords.it: amplificatore operazionale, AO, amplificatore, differenziale, analogico, IEC 60617-13
+keywords.fr: amplificateur opérationnel, AOP, amplificateur, différentiel, analogique, CEI 60617-13
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.05
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width*(5/30); Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*(5/30); Y = Height*0.25
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*(13.51/30); Y = Height*0.6
+LineTo  X = Width*(15.61/30); Y = Height*0.675
+LineTo  X = Width*(13.51/30); Y = Height*0.75
+LineTo  X = Width*(13.51/30); Y = Height*0.6
+Ellipse  X = Width*(16.69/30); Y = Height*0.675; A = Width*(17.29/30); B = Height*0.675; C = Width*(16.69/30); D = Height*0.705
+Ellipse  X = Width*(17.89/30); Y = Height*0.675; A = Width*(18.49/30); B = Height*0.675; C = Width*(17.89/30); D = Height*0.705
+MoveTo  X = Width*0.2234; Y = Height*0.75
+LineTo  X = Width*(7.898/30); Y = Height*0.75
+MoveTo  X = Width*(6.572/30); Y = Height*0.25
+LineTo  X = Width*0.2676; Y = Height*0.25
+MoveTo  X = Width*(7.3/30); Y = Height*0.2136
+LineTo  X = Width*(7.3/30); Y = Height*0.2864

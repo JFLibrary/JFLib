@@ -1,0 +1,88 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Schachtdeckel (SH-214, Visio: „Einsteigesc…“; NameU „Manhole cover“, „Manhole“ ist vergeben): Schachtabdeckung nach
+# DIN EN 124, lichte Weite 625 mm; Rahmen 0,85 x 0,85 m mit rundem Loch (Ø 660 mm), darin der Deckel mit Fuge, im Deckel
+# acht Lüftungsöffnungen und zwei Aushebeschlitze (Löcher).  Deutung: Einsteigeschacht als seine Abdeckung von oben.
+master: Manhole cover
+name.de: Schachtdeckel
+name.en: Manhole cover
+name.es: Tapa de registro
+name.it: Chiusino
+name.fr: Tampon de regard
+prompt.de: Schachtabdeckung von oben: quadratischer Rahmen mit rundem Deckel (lichte Weite 625 mm), Lüftungs- und Aushebeöffnungen.
+prompt.en: Manhole cover from above: square frame with a round lid (clear opening 625 mm), vent holes and lifting slots.
+prompt.es: Tapa de registro vista desde arriba: marco cuadrado con tapa redonda (paso libre 625 mm), orificios de ventilación y de elevación.
+prompt.it: Chiusino visto dall'alto: telaio quadrato con coperchio rotondo (luce netta 625 mm), fori di aerazione e di sollevamento.
+prompt.fr: Tampon de regard vu de dessus : cadre carré avec couvercle rond (passage libre 625 mm), trous d'aération et de levage.
+keywords.de: Schachtdeckel, Kanaldeckel, Schachtabdeckung, Kanalisation, Verkehr, Straße, Parkplatz, Lageplan
+keywords.en: manhole cover, sewer, inspection chamber, traffic, road, car park, site plan
+keywords.es: tapa de registro, alcantarilla, pozo, tráfico, calle, aparcamiento
+keywords.it: chiusino, tombino, pozzetto, fognatura, traffico, strada, parcheggio
+keywords.fr: tampon, regard, égout, circulation, route, parking
+scale: 1:100
+
+[Shape]
+Width = 850 mm
+Width.us = 33.46457 in
+Height = 850 mm
+Height.us = 33.46457 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Rahmen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Rahmen innen (Loch)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.38824; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.38824
+
+# Deckel
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.38824-User.J; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.38824-User.J
+
+# Lüftungsöffnungen (Löcher)
+[Geometry]
+Ellipse  X = Width*0.67391; Y = Height*0.57203; A = Width*0.67391+Width*0.02118; B = Height*0.57203; C = Width*0.67391; D = Height*0.57203+Height*0.02118
+
+[Geometry]
+Ellipse  X = Width*0.57203; Y = Height*0.67391; A = Width*0.57203+Width*0.02118; B = Height*0.67391; C = Width*0.57203; D = Height*0.67391+Height*0.02118
+
+[Geometry]
+Ellipse  X = Width*0.42797; Y = Height*0.67391; A = Width*0.42797+Width*0.02118; B = Height*0.67391; C = Width*0.42797; D = Height*0.67391+Height*0.02118
+
+[Geometry]
+Ellipse  X = Width*0.32609; Y = Height*0.57203; A = Width*0.32609+Width*0.02118; B = Height*0.57203; C = Width*0.32609; D = Height*0.57203+Height*0.02118
+
+[Geometry]
+Ellipse  X = Width*0.32609; Y = Height*0.42797; A = Width*0.32609+Width*0.02118; B = Height*0.42797; C = Width*0.32609; D = Height*0.42797+Height*0.02118
+
+[Geometry]
+Ellipse  X = Width*0.42797; Y = Height*0.32609; A = Width*0.42797+Width*0.02118; B = Height*0.32609; C = Width*0.42797; D = Height*0.32609+Height*0.02118
+
+[Geometry]
+Ellipse  X = Width*0.57203; Y = Height*0.32609; A = Width*0.57203+Width*0.02118; B = Height*0.32609; C = Width*0.57203; D = Height*0.32609+Height*0.02118
+
+[Geometry]
+Ellipse  X = Width*0.67391; Y = Height*0.42797; A = Width*0.67391+Width*0.02118; B = Height*0.42797; C = Width*0.67391; D = Height*0.42797+Height*0.02118
+
+# Aushebeschlitze (Löcher)
+[Geometry]
+MoveTo  X = Width*0.17059; Y = Height*0.48353
+LineTo  X = Width*0.24118; Y = Height*0.48353
+LineTo  X = Width*0.24118; Y = Height*0.51647
+LineTo  X = Width*0.17059; Y = Height*0.51647
+LineTo  X = Width*0.17059; Y = Height*0.48353
+
+[Geometry]
+MoveTo  X = Width*0.75882; Y = Height*0.48353
+LineTo  X = Width*0.82941; Y = Height*0.48353
+LineTo  X = Width*0.82941; Y = Height*0.51647
+LineTo  X = Width*0.75882; Y = Height*0.51647
+LineTo  X = Width*0.75882; Y = Height*0.48353

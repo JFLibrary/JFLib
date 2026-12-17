@@ -1,0 +1,110 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Kühlaggregat (Deutung, eigene Darstellung): Gehäuse 20 x 20 mm mit einem Eiskristall (drei Linien, je zwei
+# Zweige an den Enden); je zwei Stutzen links und rechts.  Visio: Kühlschränke (Fehlübersetzung).
+master: Refrigeration unit
+name.de: Kühlaggregat
+name.en: Refrigeration unit
+name.es: Unidad de refrigeración
+name.it: Gruppo frigorifero
+name.fr: Groupe frigorifique
+prompt.de: Kühlaggregat (Kältemaschine) nach ISO 10628: ein Gehäuse mit dem Kältezeichen; Kaltwasser links, Rückkühlung rechts.
+prompt.en: Refrigeration unit (chiller) to ISO 10628: a housing with the cold sign; chilled water left, heat rejection right.
+prompt.es: Unidad de refrigeración (enfriadora) según ISO 10628: una carcasa con el signo de frío; agua fría a la izquierda, disipación a la derecha.
+prompt.it: Gruppo frigorifero (refrigeratore) secondo ISO 10628: un involucro con il segno del freddo; acqua refrigerata a sinistra, smaltimento a destra.
+prompt.fr: Groupe frigorifique (refroidisseur) selon l'ISO 10628 : un boîtier avec le signe du froid ; eau glacée à gauche, rejet de chaleur à droite.
+keywords.de: Kühlaggregat, Kältemaschine, Kälteanlage, Kühlschränke, Kaltwasser, Chiller, ISO 10628
+keywords.en: refrigeration unit, chiller, refrigerating machine, cooling unit, chilled water, ISO 10628
+keywords.es: unidad de refrigeración, enfriadora, máquina frigorífica, agua fría, ISO 10628
+keywords.it: gruppo frigorifero, refrigeratore, macchina frigorifera, acqua refrigerata, ISO 10628
+keywords.fr: groupe frigorifique, refroidisseur, machine frigorifique, eau glacée, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width*1.3; Y = Height*1.15
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+Row  X = Width; Y = Height*0.75; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.5; Y = Height*0.85
+MoveTo  X = Width*0.1969; Y = Height*0.325
+LineTo  X = Width*0.8031; Y = Height*0.675
+MoveTo  X = Width*0.8031; Y = Height*0.325
+LineTo  X = Width*0.1969; Y = Height*0.675
+MoveTo  X = Width*0.6819; Y = Height*0.605
+LineTo  X = Width*0.8025; Y = Height*0.5837
+MoveTo  X = Width*0.6819; Y = Height*0.605
+LineTo  X = Width*0.7238; Y = Height*0.7201
+MoveTo  X = Width*0.5; Y = Height*0.71
+LineTo  X = Width*0.5787; Y = Height*0.8038
+MoveTo  X = Width*0.5; Y = Height*0.71
+LineTo  X = Width*0.4213; Y = Height*0.8038
+MoveTo  X = Width*0.3181; Y = Height*0.605
+LineTo  X = Width*0.2762; Y = Height*0.7201
+MoveTo  X = Width*0.3181; Y = Height*0.605
+LineTo  X = Width*0.1975; Y = Height*0.5837
+MoveTo  X = Width*0.3181; Y = Height*0.395
+LineTo  X = Width*0.1975; Y = Height*0.4163
+MoveTo  X = Width*0.3181; Y = Height*0.395
+LineTo  X = Width*0.2762; Y = Height*0.2799
+MoveTo  X = Width*0.5; Y = Height*0.29
+LineTo  X = Width*0.4213; Y = Height*0.1962
+MoveTo  X = Width*0.5; Y = Height*0.29
+LineTo  X = Width*0.5787; Y = Height*0.1962
+MoveTo  X = Width*0.6819; Y = Height*0.395
+LineTo  X = Width*0.7238; Y = Height*0.2799
+MoveTo  X = Width*0.6819; Y = Height*0.395
+LineTo  X = Width*0.8025; Y = Height*0.4163

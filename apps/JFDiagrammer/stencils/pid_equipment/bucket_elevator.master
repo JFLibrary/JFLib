@@ -1,0 +1,178 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Becherwerk (ISO 10628-2): Schacht 20 x 50 mm, Kopf- und Fußtrommel Ø 10 mm, der Gurt als zwei Linien mit
+# Bechern (voll): links aufwärts offen nach oben, rechts abwärts gekippt.  Aufgabe unten links, Abwurf oben
+# rechts.  Visio: Aufzug/Hebezeug 1/2.
+master: Bucket elevator
+name.de: Becherwerk
+name.en: Bucket elevator
+name.es: Elevador de cangilones
+name.it: Elevatore a tazze
+name.fr: Élévateur à godets
+prompt.de: Becherwerk (Senkrechtförderer) nach ISO 10628: Gurt oder Kette mit Bechern um zwei Trommeln im Schacht; Aufgabe unten links, Abwurf oben rechts.
+prompt.en: Bucket elevator to ISO 10628: belt or chain with buckets round two pulleys in the casing; feed bottom left, discharge top right.
+prompt.es: Elevador de cangilones según ISO 10628: banda o cadena con cangilones alrededor de dos tambores en la caja; alimentación abajo a la izquierda, descarga arriba a la derecha.
+prompt.it: Elevatore a tazze secondo ISO 10628: nastro o catena con tazze attorno a due tamburi nel cassone; alimentazione in basso a sinistra, scarico in alto a destra.
+prompt.fr: Élévateur à godets selon l'ISO 10628 : bande ou chaîne à godets autour de deux tambours dans la gaine ; alimentation en bas à gauche, déchargement en haut à droite.
+keywords.de: Becherwerk, Becherelevator, Senkrechtförderer, Aufzug, Hebezeug, Elevator, ISO 10628
+keywords.en: bucket elevator, elevator, vertical conveyor, lift, ISO 10628
+keywords.es: elevador de cangilones, elevador, noria, transportador vertical, ISO 10628
+keywords.it: elevatore a tazze, elevatore, noria, trasportatore verticale, ISO 10628
+keywords.fr: élévateur à godets, élévateur, noria, transporteur vertical, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 50 mm
+Height.us = 2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.1; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.9; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.86; A = Width*0.75; B = Height*0.86; C = Width*0.5; D = Height*0.96
+Ellipse  X = Width*0.5; Y = Height*0.14; A = Width*0.75; B = Height*0.14; C = Width*0.5; D = Height*0.24
+MoveTo  X = Width*0.25; Y = Height*0.14
+LineTo  X = Width*0.25; Y = Height*0.86
+MoveTo  X = Width*0.75; Y = Height*0.14
+LineTo  X = Width*0.75; Y = Height*0.86
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.86; A = Width*0.54; B = Height*0.86; C = Width*0.5; D = Height*0.876
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.14; A = Width*0.54; B = Height*0.14; C = Width*0.5; D = Height*0.156
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.26
+LineTo  X = Width*0.25; Y = Height*0.304
+LineTo  X = Width*0.12; Y = Height*0.304
+LineTo  X = Width*0.155; Y = Height*0.26
+LineTo  X = Width*0.25; Y = Height*0.26
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.38
+LineTo  X = Width*0.25; Y = Height*0.424
+LineTo  X = Width*0.12; Y = Height*0.424
+LineTo  X = Width*0.155; Y = Height*0.38
+LineTo  X = Width*0.25; Y = Height*0.38
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.544
+LineTo  X = Width*0.12; Y = Height*0.544
+LineTo  X = Width*0.155; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.62
+LineTo  X = Width*0.25; Y = Height*0.664
+LineTo  X = Width*0.12; Y = Height*0.664
+LineTo  X = Width*0.155; Y = Height*0.62
+LineTo  X = Width*0.25; Y = Height*0.62
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.74
+LineTo  X = Width*0.25; Y = Height*0.784
+LineTo  X = Width*0.12; Y = Height*0.784
+LineTo  X = Width*0.155; Y = Height*0.74
+LineTo  X = Width*0.25; Y = Height*0.74
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.26
+LineTo  X = Width*0.88; Y = Height*0.26
+LineTo  X = Width*0.845; Y = Height*0.304
+LineTo  X = Width*0.75; Y = Height*0.304
+LineTo  X = Width*0.75; Y = Height*0.26
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.38
+LineTo  X = Width*0.88; Y = Height*0.38
+LineTo  X = Width*0.845; Y = Height*0.424
+LineTo  X = Width*0.75; Y = Height*0.424
+LineTo  X = Width*0.75; Y = Height*0.38
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width*0.88; Y = Height*0.5
+LineTo  X = Width*0.845; Y = Height*0.544
+LineTo  X = Width*0.75; Y = Height*0.544
+LineTo  X = Width*0.75; Y = Height*0.5
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.62
+LineTo  X = Width*0.88; Y = Height*0.62
+LineTo  X = Width*0.845; Y = Height*0.664
+LineTo  X = Width*0.75; Y = Height*0.664
+LineTo  X = Width*0.75; Y = Height*0.62
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.74
+LineTo  X = Width*0.88; Y = Height*0.74
+LineTo  X = Width*0.845; Y = Height*0.784
+LineTo  X = Width*0.75; Y = Height*0.784
+LineTo  X = Width*0.75; Y = Height*0.74

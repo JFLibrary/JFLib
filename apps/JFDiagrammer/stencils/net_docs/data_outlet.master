@@ -1,0 +1,166 @@
+# Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
+# Datendose (SH-E13): Gruppe in Papiergröße (14 x 9 mm; Masterseite 1:1, auf einem Grundriss per Achterregel
+# gleich groß auf dem Papier, alles andere Anteile des Kastens).  Das Master-Shape zeichnet die Platte und das
+# Beschriftungsfeld (Prop.Outlet), das Teil Jacks die Buchsen A und B; je Buchse ein Verbindungspunkt.
+master: Data outlet
+name.de: Datendose
+name.en: Data outlet
+name.es: Toma de datos
+name.it: Presa dati
+name.fr: Prise réseau
+prompt.de: Datendose in Papiergröße für Grundrisse mit zwei Buchsen A (links) und B (rechts): der Text zeigt die Dosennummer, Raum und Belegung der Buchsen stehen in den Shape-Daten.
+prompt.en: Data outlet in paper size for floor plans with two jacks A (left) and B (right): the text shows the outlet number, room and the jacks' assignment are in the shape data.
+prompt.es: Toma de datos a tamaño de papel para planos con dos conectores A (izquierda) y B (derecha): el texto muestra el número de la toma, la sala y la asignación están en los datos.
+prompt.it: Presa dati in formato carta per planimetrie con due prese A (sinistra) e B (destra): il testo mostra il numero della presa, stanza e assegnazione sono nei dati.
+prompt.fr: Prise réseau au format papier pour les plans avec deux prises A (gauche) et B (droite) : le texte montre le numéro de la prise, la salle et l'affectation sont dans les données.
+keywords.de: Datendose, Netzwerkdose, Anschlussdose, RJ45, Grundriss, Portbelegung, Verkabelung
+keywords.en: data outlet, network outlet, wall outlet, RJ45, floor plan, port assignment, cabling
+keywords.es: toma de datos, toma de red, RJ45, plano, asignación de puertos, cableado
+keywords.it: presa dati, presa di rete, RJ45, planimetria, assegnazione porte, cablaggio
+keywords.fr: prise réseau, prise RJ45, prise murale, plan, affectation des ports, câblage
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 9 mm
+Height.us = 0.36 in
+DisplayMode = 1
+SelectMode = 0
+FillForegnd = #F7F8FA
+FillBkgnd = #F7F8FA
+FillPattern = 1
+LineColor = #2E343B
+LineWeight = 0.75 pt
+LinePattern = 1
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.74444
+TxtWidth = Width*0.71429
+TxtHeight = Height*0.28889
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Property]
+Outlet: Type = 0
+        Label.de = "Dose"
+        Label.en = "Outlet"
+        Label.es = "Toma"
+        Label.it = "Presa"
+        Label.fr = "Prise"
+        Prompt.de = "Nummer der Dose, steht auf der Dose"
+        Prompt.en = "Number of the outlet, shown on it"
+        Prompt.es = "Número de la toma, se muestra en ella"
+        Prompt.it = "Numero della presa, mostrato su di essa"
+        Prompt.fr = "Numéro de la prise, affiché dessus"
+        Value = "1.01"
+Room: Type = 0
+      Label.de = "Raum"
+      Label.en = "Room"
+      Label.es = "Sala"
+      Label.it = "Stanza"
+      Label.fr = "Salle"
+      Prompt.de = "Raum der Dose"
+      Prompt.en = "Room of the outlet"
+      Prompt.es = "Sala de la toma"
+      Prompt.it = "Stanza della presa"
+      Prompt.fr = "Salle de la prise"
+      Value = ""
+PortA: Type = 0
+       Label.de = "Buchse A"
+       Label.en = "Jack A"
+       Label.es = "Conector A"
+       Label.it = "Presa A"
+       Label.fr = "Prise A"
+       Prompt.de = "Wohin Buchse A (links) gepatcht ist, z. B. PP-A 13"
+       Prompt.en = "Where jack A (left) is patched to, e.g. PP-A 13"
+       Prompt.es = "Adónde está parcheado el conector A (izquierda), p. ej. PP-A 13"
+       Prompt.it = "Dove è permutata la presa A (sinistra), ad es. PP-A 13"
+       Prompt.fr = "Où est brassée la prise A (gauche), p. ex. PP-A 13"
+       Value = ""
+PortB: Type = 0
+       Label.de = "Buchse B"
+       Label.en = "Jack B"
+       Label.es = "Conector B"
+       Label.it = "Presa B"
+       Label.fr = "Prise B"
+       Prompt.de = "Wohin Buchse B (rechts) gepatcht ist, z. B. PP-A 13"
+       Prompt.en = "Where jack B (right) is patched to, e.g. PP-A 13"
+       Prompt.es = "Adónde está parcheado el conector B (derecha), p. ej. PP-A 13"
+       Prompt.it = "Dove è permutata la presa B (destra), ad es. PP-A 13"
+       Prompt.fr = "Où est brassée la prise B (droite), p. ex. PP-A 13"
+       Value = ""
+
+[Field]
+Row  Value = Prop.Outlet; Format = "@"; Type = 0
+
+[Character]
+Row  Size = 6 pt; Style = 1; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.28571; Y = Height*0.32222; DirX = 0; DirY = 0
+Row  X = Width*0.71429; Y = Height*0.32222; DirX = 0; DirY = 0
+
+# die Platte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Beschriftungsfeld
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.14286; Y = Height*0.6
+LineTo  X = Width*0.85714; Y = Height*0.6
+LineTo  X = Width*0.85714; Y = Height*0.88889
+LineTo  X = Width*0.14286; Y = Height*0.88889
+LineTo  X = Width*0.14286; Y = Height*0.6
+
+[Part Jacks]
+
+[Shape]
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+
+# Buchse A
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.13571; Y = Height*0.52222
+LineTo  X = Width*0.43571; Y = Height*0.52222
+LineTo  X = Width*0.43571; Y = Height*0.18889
+LineTo  X = Width*0.35; Y = Height*0.18889
+LineTo  X = Width*0.35; Y = Height*0.12222
+LineTo  X = Width*0.22143; Y = Height*0.12222
+LineTo  X = Width*0.22143; Y = Height*0.18889
+LineTo  X = Width*0.13571; Y = Height*0.18889
+LineTo  X = Width*0.13571; Y = Height*0.52222
+
+# Buchse B
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.56429; Y = Height*0.52222
+LineTo  X = Width*0.86429; Y = Height*0.52222
+LineTo  X = Width*0.86429; Y = Height*0.18889
+LineTo  X = Width*0.77857; Y = Height*0.18889
+LineTo  X = Width*0.77857; Y = Height*0.12222
+LineTo  X = Width*0.65; Y = Height*0.12222
+LineTo  X = Width*0.65; Y = Height*0.18889
+LineTo  X = Width*0.56429; Y = Height*0.18889
+LineTo  X = Width*0.56429; Y = Height*0.52222

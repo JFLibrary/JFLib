@@ -1,0 +1,171 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Prozentregler 280 x 24 px: Bahn (240 px), gefüllter Teil und Griff beim Wert (Prop.Value, Steuerpunkt), rechts der
+# Wert in Prozent (Feld).  Visio: „Prozentsatz-Schieberegler“ (SH-239).
+master: Percent slider
+name.de: Prozentregler
+name.en: Percent slider
+name.es: Control de porcentaje
+name.it: Cursore percentuale
+name.fr: Curseur de pourcentage
+prompt.de: Ein Schieberegler mit dem Prozentwert rechts daneben; ziehen Sie den gelben Steuerpunkt.
+prompt.en: A slider with its percentage to its right; drag the yellow control handle.
+prompt.es: Un control deslizante con el porcentaje a la derecha; arrastre el controlador amarillo.
+prompt.it: Un cursore con la percentuale a destra; trascina la maniglia gialla.
+prompt.fr: Un curseur avec son pourcentage à droite ; faites glisser la poignée jaune.
+keywords.de: Schieberegler, Prozent, Regler, Wert, Lautstärke
+keywords.en: slider, percent, value, volume
+keywords.es: control deslizante, porcentaje, valor
+keywords.it: cursore, percentuale, valore
+keywords.fr: curseur, pourcentage, valeur
+text.de: {fld 0} %
+text.en: {fld 0} %
+text.es: {fld 0} %
+text.it: {fld 0} %
+text.fr: {fld 0} %
+
+[Shape]
+Width = 56 mm
+Width.us = 2.24 in
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = Width-User.P*44
+TxtPinY = Height*0.5
+TxtWidth = User.P*44
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Bahn zwischen den Griffmitten
+Sp:                 Value = Width-User.P*64
+X:                  Value = User.P*8+User.Sp*MIN(MAX(Prop.Value,0),100)/100
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+Value:  Type = 2; Format = "0"; Value = 40
+       Label.de = "Wert"
+       Label.en = "Value"
+       Label.es = "Valor"
+       Label.it = "Valore"
+       Label.fr = "Valeur"
+       Prompt.de = "Wert von 0 bis 100"
+       Prompt.en = "Value from 0 to 100"
+       Prompt.es = "Valor de 0 a 100"
+       Prompt.it = "Valore da 0 a 100"
+       Prompt.fr = "Valeur de 0 à 100"
+
+[Controls]
+Value:  X = SETATREF(Prop.Value,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-User.P*8)/(User.Sp)*100,0),0),100)))/100*(User.Sp)+User.P*8; Y = Height*0.5
+        XDyn = Controls.Value; YDyn = Controls.Value.Y
+        XCon = 0; YCon = 1; CanGlue = FALSE
+        Tip.de = "Wert einstellen"
+        Tip.en = "Set the value"
+        Tip.es = "Ajustar el valor"
+        Tip.it = "Imposta il valore"
+        Tip.fr = "Régler la valeur"
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Field]
+Row  Value = Prop.Value; Format = "0"; Type = 2
+
+# die Bahn
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*8; Y = Height*0.5-User.P*2
+ArcTo  X = Width-User.P*56; Y = Height*0.5-User.P*2; A = MIN(User.P*1.3,(Width-User.P*56-User.P*8)*0.025)
+ArcTo  X = Width-User.P*56; Y = Height*0.5+User.P*2; A = MIN(User.P*0.9,(Height*0.5+User.P*2-(Height*0.5-User.P*2))*0.05)
+ArcTo  X = User.P*8; Y = Height*0.5+User.P*2; A = -MIN(User.P*1.3,(Width-User.P*56-User.P*8)*0.025)
+ArcTo  X = User.P*8; Y = Height*0.5-User.P*2; A = -MIN(User.P*0.9,(Height*0.5+User.P*2-(Height*0.5-User.P*2))*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*8-(MIN(User.P*2.5,(Width-User.P*56-User.P*8)*0.08)*0.2); Y = Height*0.5-User.P*2
+ArcTo  X = Width-User.P*56+MIN(User.P*2.5,(Width-User.P*56-User.P*8)*0.08)*0.8; Y = Height*0.5-User.P*2; A = MIN(User.P*1.3,(Width-User.P*56-User.P*8)*0.025)
+MoveTo  X = Width-User.P*56; Y = Height*0.5-User.P*2-(MIN(User.P*2.5,(Height*0.5+User.P*2-(Height*0.5-User.P*2))*0.12)*0.9)
+ArcTo  X = Width-User.P*56; Y = Height*0.5+User.P*2+MIN(User.P*2.5,(Height*0.5+User.P*2-(Height*0.5-User.P*2))*0.12)*0.2; A = MIN(User.P*0.9,(Height*0.5+User.P*2-(Height*0.5-User.P*2))*0.05)
+MoveTo  X = Width-User.P*56+MIN(User.P*2.5,(Width-User.P*56-User.P*8)*0.08)*0.8; Y = Height*0.5+User.P*2
+ArcTo  X = User.P*8-(MIN(User.P*2.5,(Width-User.P*56-User.P*8)*0.08)*0.3); Y = Height*0.5+User.P*2; A = -MIN(User.P*1.3,(Width-User.P*56-User.P*8)*0.025)
+MoveTo  X = User.P*8; Y = Height*0.5+User.P*2+MIN(User.P*2.5,(Height*0.5+User.P*2-(Height*0.5-User.P*2))*0.12)*0.3
+ArcTo  X = User.P*8; Y = Height*0.5-User.P*2-(MIN(User.P*2.5,(Height*0.5+User.P*2-(Height*0.5-User.P*2))*0.12)*0.9); A = -MIN(User.P*0.9,(Height*0.5+User.P*2-(Height*0.5-User.P*2))*0.05)
+
+[Part Fill]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# der gefüllte Teil
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*8; Y = Height*0.5-User.P*2
+LineTo  X = Sheet.1!User.X; Y = Height*0.5-User.P*2
+LineTo  X = Sheet.1!User.X; Y = Height*0.5+User.P*2
+LineTo  X = User.P*8; Y = Height*0.5+User.P*2
+LineTo  X = User.P*8; Y = Height*0.5-User.P*2
+
+[Part Knob]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+Ellipse  X = Sheet.1!User.X; Y = Height*0.5; A = Sheet.1!User.X+User.P*8; B = Height*0.5; C = Sheet.1!User.X; D = Height*0.5+User.P*8

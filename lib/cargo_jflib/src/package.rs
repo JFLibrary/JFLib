@@ -837,7 +837,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
                     let dir = app.work.join(s).join("mac");
                     fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
                     let exe = crate::mac::universal(&exes, &dir.join(".universal"))?;
-                    let bundle = crate::mac::bundle(&p.package.dir, &app.version, &exe, &dir)?;
+                    let bundle = crate::mac::bundle(&p, &app.version, &exe, &dir)?;
                     let file = if app.styles.len() > 1 { format!("{}-{}-{s}-universal.dmg", app.name, app.version) }
                                else { format!("{}-{}-universal.dmg", app.name, app.version) };
                     let out = app.dist.join(file);

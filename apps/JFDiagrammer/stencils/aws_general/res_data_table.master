@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Data Table
+name.de: Datentabelle
+name.en: Data Table
+name.es: Tabla de datos
+name.it: Tabella dati
+name.fr: Table de données
+prompt.de: Datentabelle: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Data Table: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Tabla de datos: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Tabella dati: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Table de données : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Datentabelle, AWS, Allgemein, Data, Table
+keywords.en: Data Table, AWS, General, Data, Table
+keywords.es: Tabla de datos, AWS, General, Data, Table
+keywords.it: Tabella dati, AWS, Generale, Data, Table
+keywords.fr: Table de données, AWS, Général, Data, Table
+text.de: Datentabelle
+text.en: Data Table
+text.es: Tabla de datos
+text.it: Tabella dati
+text.fr: Table de données
+line_style: Connector
+svg: Res_Data-Table_48_Light.svg
+include: ../aws_common/icon.inc

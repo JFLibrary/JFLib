@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Textcursor: Mauszeiger 32 x 32 px, weiß mit dunklem Umriss.
+# Motiv: Textbalken (I).
+# Visio: „Textcursor“.
+master: Text pointer
+name.de: Textcursor
+name.en: Text select
+name.es: Selección de texto
+name.it: Selezione testo
+name.fr: Sélection de texte
+prompt.de: Mauszeiger „Textcursor“ für Bildschirmentwürfe.
+prompt.en: “Text select” mouse pointer for screen mock-ups.
+prompt.es: Puntero «Selección de texto» para maquetas de pantalla.
+prompt.it: Puntatore «Selezione testo» per bozze di schermate.
+prompt.fr: Pointeur « Sélection de texte » pour les maquettes d'écran.
+keywords.de: Mauszeiger, Textcursor, Textbalken, Text auswählen, Einfügemarke
+keywords.en: mouse pointer, text select, I-beam, text cursor, insertion point
+keywords.es: puntero, selección de texto, cursor de texto, barra en I, punto de inserción
+keywords.it: puntatore, selezione testo, cursore di testo, barra a I, punto di inserimento
+keywords.fr: pointeur, sélection de texte, curseur de texte, barre en I, point d'insertion
+svg: pointer_text.svg
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

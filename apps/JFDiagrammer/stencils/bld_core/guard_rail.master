@@ -1,0 +1,256 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Geländer (SH-180; Visio: „Schutzgelä…“): 1D, Holm als Fläche, Pfosten (6 x 6 cm, Linien) an den Enden und etwa alle
+# 1 m (Zahl aus der Länge, höchstens 40 Felder).
+master: Guard rail
+name.de: Geländer
+name.en: Guard rail
+name.es: Barandilla
+name.it: Parapetto
+name.fr: Garde-corps
+prompt.de: Geländer in echter Größe: Holm mit Pfosten etwa alle 1 m; ziehen Sie die Enden.
+prompt.en: Guard rail in real size: rail with posts about every metre; drag the ends.
+prompt.es: Barandilla a tamaño real con postes cada metro.
+prompt.it: Parapetto in scala reale con montanti ogni metro.
+prompt.fr: Garde-corps en taille réelle avec poteaux tous les mètres.
+keywords.de: Geländer, Schutzgeländer, Brüstung, Absturzsicherung, Treppe, Stufen, Lauflinie, Treppenhaus, Gebäudekern, DIN 1356
+keywords.en: guard rail, balustrade, railing, stairs, staircase, steps, walking line, building core
+keywords.es: barandilla, antepecho, escalera, peldaños, línea de huella, núcleo
+keywords.it: parapetto, ringhiera, scala, gradini, linea di passo, nucleo
+keywords.fr: garde-corps, balustrade, escalier, marches, ligne de foulée, noyau
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 200 mm
+BeginY.us = 8 in
+EndX = 3120 mm
+EndX.us = 126 in
+EndY = 200 mm
+EndY.us = 8 in
+Height = 60 mm
+Height.us = 2.3622 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Felder zwischen den Pfosten (etwa 1 m)
+N: Value = MIN(MAX(INT(Width/(1000 mm)),1),40)
+   Value.us = MIN(MAX(INT(Width/(40 in)),1),40)
+
+# Holm
+[Geometry]
+MoveTo  X = 0; Y = Height*0.35
+LineTo  X = Width; Y = Height*0.35
+LineTo  X = Width; Y = Height*0.65
+LineTo  X = 0; Y = Height*0.65
+LineTo  X = 0; Y = Height*0.35
+
+# Pfosten (über N deckungsgleich mit dem letzten)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*MIN(0,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(0,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(0,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(0,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(0,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(1,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(1,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(1,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(1,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(1,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(2,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(2,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(2,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(2,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(2,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(3,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(3,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(3,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(3,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(3,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(4,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(4,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(4,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(4,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(4,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(5,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(5,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(5,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(5,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(5,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(6,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(6,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(6,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(6,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(6,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(7,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(7,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(7,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(7,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(7,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(8,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(8,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(8,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(8,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(8,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(9,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(9,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(9,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(9,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(9,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(10,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(10,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(10,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(10,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(10,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(11,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(11,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(11,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(11,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(11,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(12,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(12,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(12,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(12,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(12,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(13,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(13,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(13,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(13,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(13,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(14,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(14,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(14,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(14,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(14,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(15,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(15,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(15,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(15,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(15,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(16,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(16,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(16,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(16,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(16,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(17,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(17,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(17,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(17,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(17,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(18,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(18,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(18,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(18,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(18,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(19,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(19,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(19,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(19,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(19,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(20,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(20,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(20,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(20,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(20,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(21,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(21,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(21,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(21,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(21,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(22,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(22,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(22,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(22,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(22,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(23,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(23,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(23,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(23,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(23,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(24,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(24,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(24,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(24,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(24,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(25,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(25,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(25,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(25,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(25,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(26,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(26,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(26,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(26,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(26,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(27,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(27,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(27,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(27,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(27,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(28,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(28,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(28,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(28,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(28,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(29,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(29,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(29,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(29,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(29,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(30,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(30,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(30,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(30,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(30,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(31,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(31,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(31,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(31,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(31,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(32,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(32,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(32,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(32,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(32,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(33,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(33,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(33,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(33,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(33,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(34,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(34,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(34,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(34,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(34,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(35,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(35,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(35,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(35,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(35,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(36,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(36,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(36,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(36,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(36,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(37,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(37,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(37,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(37,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(37,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(38,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(38,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(38,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(38,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(38,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(39,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(39,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(39,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(39,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(39,User.N)/User.N-Height*0.5; Y = 0
+MoveTo  X = Width*MIN(40,User.N)/User.N-Height*0.5; Y = 0
+LineTo  X = Width*MIN(40,User.N)/User.N+Height*0.5; Y = 0
+LineTo  X = Width*MIN(40,User.N)/User.N+Height*0.5; Y = Height
+LineTo  X = Width*MIN(40,User.N)/User.N-Height*0.5; Y = Height
+LineTo  X = Width*MIN(40,User.N)/User.N-Height*0.5; Y = 0

@@ -77,6 +77,9 @@ pub(crate) const SECTIONS: &[(&str, &str, SecKind)] = &[
     ("Scratch", "Scratch", SecKind::Indexed),
     // (JD15) text fields: the Value formula a "{fld N}" mark in the text shows
     ("Field", "Field", SecKind::Indexed),
+    // (JD37) the builder's own: a colour of the `svg:` drawing written as a formula (Color, Value);
+    // no ShapeSheet section of its own (README: Farben der Grafik aus Formeln)
+    ("SvgColors", "SvgColors", SecKind::Indexed),
 ];
 
 /// the row types of a Geometry section

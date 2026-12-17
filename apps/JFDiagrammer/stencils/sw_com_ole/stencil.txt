@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# SH-242 COM und OLE
+stencil: COM and OLE
+file: sw_com_ole
+name.de: COM und OLE
+name.en: COM and OLE
+name.es: COM y OLE
+name.it: COM e OLE
+name.fr: COM et OLE
+category: sw
+masters: com_object, com_interface, reference, weak_reference, vtable, process_boundary, ole_server, object_hierarchy, object_model, com_connector, ole_document, embedded_document, ole_folder, ole_folder_open, com_data_store, com_boundary

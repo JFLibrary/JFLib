@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Visualisierung (SH-E05): Wanddisplay mit den Kacheln einer Bedienoberfläche.
+# Rolle: Systemgerät, Netzwerk-Blau.
+master: Touch panel
+name.de: Visualisierung
+name.en: Touch panel
+name.es: Panel táctil
+name.it: Pannello touch
+name.fr: Écran tactile
+prompt.de: Bediengerät mit Touchscreen an der Wand: zeigt Räume, Werte und Szenen und bedient sie.
+prompt.en: Wall touch panel: shows rooms, values and scenes and operates them.
+prompt.es: Panel táctil de pared: muestra estancias, valores y escenas y permite manejarlos.
+prompt.it: Pannello touch a parete: mostra stanze, valori e scenari e permette di comandarli.
+prompt.fr: Écran tactile mural : affiche pièces, valeurs et scènes et permet de les commander.
+keywords.de: Visualisierung, Touchpanel, Bildschirm, Bedienung, Display, Wand
+keywords.en: touch panel, visualisation, display, screen, control, wall
+keywords.es: panel táctil, visualización, pantalla, mando, pared
+keywords.it: pannello touch, visualizzazione, display, schermo, comando
+keywords.fr: écran tactile, visualisation, écran, commande, mur
+text.de: Visualisierung\n{fld 0}
+text.en: Touch panel\n{fld 0}
+text.es: Panel táctil\n{fld 0}
+text.it: Pannello touch\n{fld 0}
+text.fr: Écran tactile\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/touch_panel.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX IP"
+        Value.en = "KNX IP"
+        Value.es = "KNX IP"
+        Value.it = "KNX IP"
+        Value.fr = "KNX IP"

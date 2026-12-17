@@ -1,0 +1,34 @@
+# Erzeugt von templates/make_svc_templates.py (JD44) -- nicht von Hand ändern.
+# HLK-Plan (VL-62, JD44): A3 quer 1:50 (US Tabloid, 1/4" = 1'-0"), HLK-Kanäle vorn, dazu Luftdurchlässe, HLK-Geräte,
+# Wände, Bemaßung, Anmerkungen und Titelblöcke; ein Startdiagramm mit der Lüftung der Wohnung aus dem Grundriss.
+template: HVAC Plan
+file: hvac_plan
+name.de: HLK-Plan
+name.en: HVAC Plan
+name.es: Plano de climatización
+name.it: Pianta HVAC
+name.fr: Plan CVC
+description.de: Lüftungs- und Klimapläne im Maßstab 1:50: Kanäle und Formstücke in echter Größe, Klappen und Volumenstromregler docken in den Kanal, Luftdurchlässe mit Luftart und Volumenstrom.
+description.en: Ventilation and air conditioning plans at a scale of 1:50: ducts and fittings in real size, dampers and VAV boxes dock into the duct, air terminals with kind of air and air flow.
+description.es: Planos de ventilación y climatización a escala 1:50: conductos y accesorios a tamaño real, compuertas y reguladores acoplados al conducto, difusores con tipo de aire y caudal.
+description.it: Piante di ventilazione e climatizzazione in scala 1:50: canali e raccordi in grandezza reale, serrande e regolatori agganciati al canale, diffusori con tipo di aria e portata.
+description.fr: Plans de ventilation et de climatisation à l'échelle 1:50 : gaines et raccords en taille réelle, registres et régulateurs insérés dans la gaine, diffuseurs avec type d'air et débit.
+category: maps
+order: 85
+stencils: hvac_ducts, hvac_diffusers, hvac_equipment, walls, dimensions, annotations, title_blocks
+active: hvac_ducts
+registers: plan
+starters: sample
+
+[PageSheet]
+PageWidth = 21000 mm
+PageHeight = 14850 mm
+PageScale = 1 mm
+DrawingScale = 50 mm
+DrawingScaleType = 4
+PageWidth.us = 816 in
+PageHeight.us = 528 in
+PageScale.us = 0.25 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2

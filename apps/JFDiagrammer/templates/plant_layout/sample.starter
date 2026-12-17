@@ -1,0 +1,121 @@
+# Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Fertigungshalle“ (VL-63, JD45): Halle 30 x 18 m mit Stützen im Raster 7,50 x 6,00 m, links
+# die Fertigung (Drehmaschinen, Bohrmaschine, Werkbänke, Kompressor), rechts das Lager (Palettenregale, Stapler), unten
+# Rolltor und Ladebucht, eine Rollenbahn dazwischen.
+starter: sample
+name.de: Beispiel: Fertigungshalle
+name.en: Sample: Production hall
+name.es: Ejemplo: nave de producción
+name.it: Esempio: capannone di produzione
+name.fr: Exemple : halle de production
+description.de: Ein Fabrikplan im Maßstab 1:100: Halle mit Stützenraster, Maschinen, Lager mit Regalen, Stapler, Rollenbahn, Rolltor und Ladebucht.
+description.en: A plant layout at 1:100: hall with a column grid, machines, storage with racks, forklift, roller conveyor, roller shutter and loading bay.
+description.es: Un plano de planta a escala 1:100: nave, máquinas, almacén, carretilla, transportador y muelle.
+description.it: Un layout di stabilimento in scala 1:100: capannone, macchine, magazzino, carrello, rulliera e baia.
+description.fr: Un plan d'usine à l'échelle 1:100 : halle, machines, stockage, chariot, convoyeur et quai.
+
+[Shapes]
+wall1: Stencil = "bld_structure"; Master = "Wall (structure)"
+       BeginX = 5000 mm; BeginX.us = 177.165 in; BeginY = 6000 mm; BeginY.us = 212.598 in
+       EndX = 35000 mm; EndX.us = 1240.157 in; EndY = 6000 mm; EndY.us = 212.598 in
+       Prop.Thickness = 300 mm; Prop.Thickness.us = 12 in
+wall2: Stencil = "bld_structure"; Master = "Wall (structure)"
+       BeginX = 35000 mm; BeginX.us = 1240.157 in; BeginY = 6000 mm; BeginY.us = 212.598 in
+       EndX = 35000 mm; EndX.us = 1240.157 in; EndY = 24000 mm; EndY.us = 850.394 in
+       Prop.Thickness = 300 mm; Prop.Thickness.us = 12 in
+wall3: Stencil = "bld_structure"; Master = "Wall (structure)"
+       BeginX = 35000 mm; BeginX.us = 1240.157 in; BeginY = 24000 mm; BeginY.us = 850.394 in
+       EndX = 5000 mm; EndX.us = 177.165 in; EndY = 24000 mm; EndY.us = 850.394 in
+       Prop.Thickness = 300 mm; Prop.Thickness.us = 12 in
+wall4: Stencil = "bld_structure"; Master = "Wall (structure)"
+       BeginX = 5000 mm; BeginX.us = 177.165 in; BeginY = 24000 mm; BeginY.us = 850.394 in
+       EndX = 5000 mm; EndX.us = 177.165 in; EndY = 6000 mm; EndY.us = 212.598 in
+       Prop.Thickness = 300 mm; Prop.Thickness.us = 12 in
+gate: Stencil = "bld_warehouse"; Master = "Roller shutter door"
+      BeginX = 26000 mm; BeginX.us = 921.26 in; BeginY = 6000 mm; BeginY.us = 212.598 in
+      EndX = 30000 mm; EndX.us = 1062.992 in; EndY = 6000 mm; EndY.us = 212.598 in
+door: Stencil = "bld_structure"; Master = "Door (structure)"
+      BeginX = 7000 mm; BeginX.us = 248.031 in; BeginY = 6000 mm; BeginY.us = 212.598 in
+      EndX = 8010 mm; EndX.us = 283.819 in; EndY = 6000 mm; EndY.us = 212.598 in
+col1: Stencil = "bld_structure"; Master = "Rectangular column"
+      PinX = 12500 mm; PinX.us = 442.913 in; PinY = 12000 mm; PinY.us = 425.197 in
+col2: Stencil = "bld_structure"; Master = "Rectangular column"
+      PinX = 12500 mm; PinX.us = 442.913 in; PinY = 18000 mm; PinY.us = 637.795 in
+col3: Stencil = "bld_structure"; Master = "Rectangular column"
+      PinX = 20000 mm; PinX.us = 708.661 in; PinY = 12000 mm; PinY.us = 425.197 in
+col4: Stencil = "bld_structure"; Master = "Rectangular column"
+      PinX = 20000 mm; PinX.us = 708.661 in; PinY = 18000 mm; PinY.us = 637.795 in
+col5: Stencil = "bld_structure"; Master = "Rectangular column"
+      PinX = 27500 mm; PinX.us = 974.409 in; PinY = 12000 mm; PinY.us = 425.197 in
+col6: Stencil = "bld_structure"; Master = "Rectangular column"
+      PinX = 27500 mm; PinX.us = 974.409 in; PinY = 18000 mm; PinY.us = 637.795 in
+axisA: Stencil = "bld_structure"; Master = "Grid line"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 12000 mm; BeginY.us = 425.197 in
+       EndX = 35500 mm; EndX.us = 1257.874 in; EndY = 12000 mm; EndY.us = 425.197 in
+       Text.de = "A"
+       Text.en = "A"
+       Text.es = "A"
+       Text.it = "A"
+       Text.fr = "A"
+axisB: Stencil = "bld_structure"; Master = "Grid line"
+       BeginX = 2500 mm; BeginX.us = 88.583 in; BeginY = 18000 mm; BeginY.us = 637.795 in
+       EndX = 35500 mm; EndX.us = 1257.874 in; EndY = 18000 mm; EndY.us = 637.795 in
+       Text.de = "B"
+       Text.en = "B"
+       Text.es = "B"
+       Text.it = "B"
+       Text.fr = "B"
+lathe1: Stencil = "bld_machines"; Master = "CNC lathe"
+        PinX = 8000 mm; PinX.us = 283.465 in; PinY = 20500 mm; PinY.us = 726.378 in
+op1: Stencil = "bld_machines"; Master = "Operator"
+     PinX = 8000 mm; PinX.us = 283.465 in; PinY = 19300 mm; PinY.us = 683.858 in
+lathe2: Stencil = "bld_machines"; Master = "CNC lathe"
+        PinX = 8000 mm; PinX.us = 283.465 in; PinY = 15500 mm; PinY.us = 549.213 in
+op2: Stencil = "bld_machines"; Master = "Operator"
+     PinX = 8000 mm; PinX.us = 283.465 in; PinY = 14300 mm; PinY.us = 506.693 in
+drill: Stencil = "bld_machines"; Master = "Pillar drill"
+       PinX = 14500 mm; PinX.us = 513.78 in; PinY = 21500 mm; PinY.us = 761.811 in
+bench1: Stencil = "bld_machines"; Master = "Workbench"
+        PinX = 16500 mm; PinX.us = 584.646 in; PinY = 22900 mm; PinY.us = 811.417 in
+bench2: Stencil = "bld_machines"; Master = "Workbench"
+        PinX = 16500 mm; PinX.us = 584.646 in; PinY = 15000 mm; PinY.us = 531.496 in
+comp: Stencil = "bld_machines"; Master = "Air compressor"
+      PinX = 6200 mm; PinX.us = 219.685 in; PinY = 8000 mm; PinY.us = 283.465 in
+rack1: Stencil = "bld_logistics"; Master = "Pallet rack"
+       PinX = 25500 mm; PinX.us = 903.543 in; PinY = 22500 mm; PinY.us = 797.244 in
+rackb1: Stencil = "bld_logistics"; Master = "Pallet rack"
+        PinX = 30500 mm; PinX.us = 1080.709 in; PinY = 22500 mm; PinY.us = 797.244 in
+rack2: Stencil = "bld_logistics"; Master = "Pallet rack"
+       PinX = 25500 mm; PinX.us = 903.543 in; PinY = 19500 mm; PinY.us = 690.945 in
+rackb2: Stencil = "bld_logistics"; Master = "Pallet rack"
+        PinX = 30500 mm; PinX.us = 1080.709 in; PinY = 19500 mm; PinY.us = 690.945 in
+rack3: Stencil = "bld_logistics"; Master = "Pallet rack"
+       PinX = 25500 mm; PinX.us = 903.543 in; PinY = 16500 mm; PinY.us = 584.646 in
+rackb3: Stencil = "bld_logistics"; Master = "Pallet rack"
+        PinX = 30500 mm; PinX.us = 1080.709 in; PinY = 16500 mm; PinY.us = 584.646 in
+rack4: Stencil = "bld_logistics"; Master = "Pallet rack"
+       PinX = 25500 mm; PinX.us = 903.543 in; PinY = 13500 mm; PinY.us = 478.346 in
+rackb4: Stencil = "bld_logistics"; Master = "Pallet rack"
+        PinX = 30500 mm; PinX.us = 1080.709 in; PinY = 13500 mm; PinY.us = 478.346 in
+forklift: Stencil = "bld_logistics"; Master = "Electric forklift"
+          PinX = 23000 mm; PinX.us = 814.961 in; PinY = 10000 mm; PinY.us = 354.331 in
+conv: Stencil = "bld_logistics"; Master = "Roller conveyor"
+      PinX = 20000 mm; PinX.us = 708.661 in; PinY = 9000 mm; PinY.us = 318.898 in
+      Angle = 90 deg
+pallet: Stencil = "bld_logistics"; Master = "Euro pallet"
+        PinX = 20000 mm; PinX.us = 708.661 in; PinY = 11000 mm; PinY.us = 389.764 in
+bay: Stencil = "bld_warehouse"; Master = "Loading bay"
+     PinX = 28000 mm; PinX.us = 992.126 in; PinY = 4000 mm; PinY.us = 141.732 in
+     Angle = 180 deg
+north: Stencil = "annotations"; Master = "North arrow 1"
+       PinX = 38500 mm; PinX.us = 1364.173 in; PinY = 25000 mm; PinY.us = 885.827 in
+scale: Stencil = "annotations"; Master = "Drawing scale"
+       PinX = 33000 mm; PinX.us = 1169.291 in; PinY = 2500 mm; PinY.us = 88.583 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 14000 mm; PinX.us = 496.063 in; PinY = 2500 mm; PinY.us = 88.583 in
+     Width = 16000 mm; Width.us = 566.929 in; Height = 2600 mm; Height.us = 92.126 in
+     Text.de = "Tipp: Maschinen und Regale sind in echter Größe; Wände, Stützen und Rasterachsen kommen aus Wände, Rohbau und Tragwerk. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: machines and racks are in real size; walls, columns and grid lines come from Walls, Shell and Structure. You can delete this note."
+     Text.es = "Consejo: máquinas y estanterías a tamaño real. Puede eliminar esta nota."
+     Text.it = "Suggerimento: macchine e scaffali in scala reale. È possibile eliminare questa nota."
+     Text.fr = "Astuce : machines et rayonnages en taille réelle. Vous pouvez supprimer cette note."

@@ -1668,7 +1668,8 @@ impl Ft {
         self.st_font(&format!("{FX}cid.otf"), "cid.otf", 0, 1, &cps_cid, &pairs);
         // ---- compare with expected.txt
         match plat::read_file(&format!("{FX}expected.txt")) {
-            Some(e) => {
+            Some(mut e) => {
+                e.retain(|&c| c != b'\r');
                 if e != self.ob {
                     self.st_fail += 1;
                     out("selftest: output differs from expected.txt (actual output follows)\n");

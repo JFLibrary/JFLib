@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_audit.py (JD36) -- nicht von Hand ändern.
+# Auditdiagramm-Shapes (SH-035, JD36): Prüfabläufe mit den Grundsymbolen nach ISO 5807 (Normform, F2),
+# Prüfmarken im Kontextmenü, Prüf- und Vergleichszeichen, Titelblock und Notiz (eigene Darstellung).
+stencil: Audit Diagram Shapes
+file: audit
+name.de: Auditdiagramm-Shapes
+name.en: Audit diagram shapes
+name.es: Formas de diagrama de auditoría
+name.it: Forme per diagrammi di revisione
+name.fr: Formes de diagramme d'audit
+category: business
+masters: marked_process, decision, marked_document, in_out, manual_operation, terminator, process, document, divided_process, multiple_processes, process_shadow, lined_document, multiple_documents, manual_input, display, file, data_transmission, database, stored_data, magnetic_tape, disk_1, disk_2, check_1, check_2, compare_1, compare_2, event, divided_event, cross_reference, on_page_reference, off_page_reference, title_block, note
+quick: 6

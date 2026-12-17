@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Volume (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Volume
+name.de: Volume
+name.en: Volume
+name.es: Volume
+name.it: Volume
+name.fr: Volume
+prompt.de: Volume: Kubernetes-Ressource. Ein Speicher, den die Container eines Pods einbinden. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Volume: Kubernetes resource. Storage that the containers of a pod mount. Official Kubernetes icon (Apache-2.0).
+prompt.es: Volume: Recurso de Kubernetes. Almacenamiento que montan los contenedores de un pod. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Volume: Risorsa Kubernetes. Memoria che i container di un pod montano. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Volume: Ressource Kubernetes. Un stockage que montent les conteneurs d'un pod. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Volume, Kubernetes, k8s, Speicher, Laufwerk, vol
+keywords.en: Volume, Kubernetes, k8s, storage, disk, vol
+keywords.es: Volume, Kubernetes, k8s, almacenamiento, disco, vol
+keywords.it: Volume, Kubernetes, k8s, memoria, disco, vol
+keywords.fr: Volume, Kubernetes, k8s, stockage, disque, vol
+text.de: Volume
+text.en: Volume
+text.es: Volume
+text.it: Volume
+text.fr: Volume
+line_style: Connector
+svg: vol.svg
+include: ../k8s_common/icon.inc

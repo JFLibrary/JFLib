@@ -1,0 +1,65 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schlauchleitung (ISO 1219-1): 1D-Shape (Enden kleben an den Anschlüssen, GlueType 2), ein Bogen (ArcTo) durch den
+# gelben Punkt unter der Mitte, anfangs 15 % der Länge Durchhang; Linie 2 der Verbinder-Liste wie die Symbole.
+# Visio: Flexible Linie.
+master: Flexible line
+name.de: Schlauchleitung
+name.en: Flexible line
+name.es: Línea flexible
+name.it: Linea flessibile
+name.fr: Conduite flexible
+prompt.de: Schlauchleitung nach ISO 1219-1: ein Bogen, dessen Enden an den Anschlüssen kleben; der gelbe Punkt ändert den Durchhang.
+prompt.en: Flexible line (hose) to ISO 1219-1: an arc whose ends glue to the ports; the yellow handle changes its sag.
+prompt.es: Línea flexible (manguera) según ISO 1219-1: un arco cuyos extremos se pegan a las conexiones; el punto amarillo cambia la curvatura.
+prompt.it: Linea flessibile (tubo) secondo ISO 1219-1: un arco le cui estremità si incollano alle connessioni; il punto giallo cambia la curvatura.
+prompt.fr: Conduite flexible (tuyau) selon l'ISO 1219-1 : un arc dont les extrémités se collent aux orifices ; le point jaune change la flèche.
+keywords.de: Schlauchleitung, Schlauch, flexible Leitung, Hydraulikschlauch, bewegliche Verbindung, ISO 1219
+keywords.en: flexible line, hose, flexible hose, hydraulic hose, moving connection, ISO 1219
+keywords.es: línea flexible, manguera, tubo flexible, conexión móvil, ISO 1219
+keywords.it: linea flessibile, tubo flessibile, manichetta, collegamento mobile, ISO 1219
+keywords.fr: conduite flexible, tuyau, flexible, flexible hydraulique, liaison mobile, ISO 1219
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 10 mm
+BeginY.us = 0.4 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 10 mm
+EndY.us = 0.4 in
+Height = 0 mm
+Height.us = 0 in
+GlueType = 2
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "Fluid;Line"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+ArcTo  X = Width; Y = Height*0.5; A = Height*0.5-Controls.Row_1.Y
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height*0.5-Width*0.15
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = 1; YCon = 2; CanGlue = FALSE
+       Tip.de = "Durchhang ändern"
+       Tip.en = "Change the sag"
+       Tip.es = "Cambiar la curvatura"
+       Tip.it = "Cambia la curvatura"
+       Tip.fr = "Modifier la flèche"

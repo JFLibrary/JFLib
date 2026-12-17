@@ -1,0 +1,329 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Druckbegrenzungsventil (ISO 1219-1, liegend): Feld 20 mm, der Pfeil versetzt zu den Anschlüssen (in Ruhe
+# geschlossen), Steuerleitung vom Eingang 1 unten an das Feld, Feder oben, einstellbar mit Schrägpfeil.  Einstellung
+# (Kontextmenü): direkt; vorgesteuert mit Vorsteuerstufe (volles Dreieck) und Leckleitung zum Ausgang (Deutung der
+# vereinfachten Form); proportional mit Proportionalmagnet über der Feder.  Visio: Überdr.ventil, Überdr.ventil 2,
+# Überdr.-ventil (E).
+master: Pressure relief valve
+name.de: Druckbegrenzungsventil
+name.en: Pressure relief valve
+name.es: Válvula limitadora de presión
+name.it: Valvola limitatrice di pressione
+name.fr: Limiteur de pression
+prompt.de: Druckbegrenzungsventil nach ISO 1219-1: öffnet von links nach rechts, wenn der Eingangsdruck die Federkraft übersteigt; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Pressure relief valve to ISO 1219-1: it opens from left to right when the inlet pressure exceeds the spring force; sits in the line. Variants in the context menu.
+prompt.es: Válvula limitadora de presión según ISO 1219-1: abre de izquierda a derecha cuando la presión de entrada supera la fuerza del resorte; se inserta en la línea. Variantes en el menú contextual.
+prompt.it: Valvola limitatrice di pressione secondo ISO 1219-1: apre da sinistra a destra quando la pressione d'ingresso supera la forza della molla; si inserisce nella linea. Varianti nel menu contestuale.
+prompt.fr: Limiteur de pression selon l'ISO 1219-1 : il s'ouvre de gauche à droite quand la pression d'entrée dépasse la force du ressort ; s'insère dans la ligne. Variantes dans le menu contextuel.
+keywords.de: Druckbegrenzungsventil, Überdruckventil, Sicherheitsventil, DBV, Druckventil, proportional, ISO 1219
+keywords.en: pressure relief valve, relief valve, safety valve, pressure valve, proportional, pilot-operated, ISO 1219
+keywords.es: válvula limitadora de presión, válvula de alivio, válvula de seguridad, proporcional, ISO 1219
+keywords.it: valvola limitatrice di pressione, valvola di massima, valvola di sicurezza, proporzionale, ISO 1219
+keywords.fr: limiteur de pression, soupape de sûreté, valve de surpression, proportionnel, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 40 mm
+Height.us = 1.6 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+JFD_InLine:  Value = TRUE
+Control:  Value = MAX(0,LOOKUP(Prop.Control,Prop.Control.Format))
+Adjustable:  Value = IF(Prop.Adjustable,1,0)
+
+[Property]
+Control:  Type = 1
+        Label.de = "Einstellung"
+        Label.en = "Setting"
+        Label.es = "Ajuste"
+        Label.it = "Regolazione"
+        Label.fr = "Réglage"
+        Prompt.de = "Wie der Druck eingestellt wird: Feder direkt, vorgesteuert (Vorsteuerstufe) oder elektrisch proportional"
+        Prompt.en = "How the pressure is set: spring directly, pilot-operated (pilot stage) or electrically proportional"
+        Prompt.es = "Cómo se ajusta la presión: resorte directo, pilotada (etapa piloto) o proporcional eléctrica"
+        Prompt.it = "Come si regola la pressione: molla diretta, pilotata (stadio pilota) o proporzionale elettrica"
+        Prompt.fr = "Comment la pression est réglée : ressort direct, piloté (étage pilote) ou proportionnel électrique"
+        Format.de = "Direkt gesteuert;Vorgesteuert;Proportional, elektrisch"
+        Format.en = "Direct;Pilot-operated;Proportional, electric"
+        Format.es = "Directa;Pilotada;Proporcional, eléctrica"
+        Format.it = "Diretta;Pilotata;Proporzionale, elettrica"
+        Format.fr = "Directe;Pilotée;Proportionnelle, électrique"
+        Value = INDEX(0,Prop.Control.Format)
+Adjustable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Adjustable"
+        Label.es = "Regulable"
+        Label.it = "Regolabile"
+        Label.fr = "Réglable"
+        Prompt.de = "Ja: der Pfeil der Einstellbarkeit quer über die Drossel"
+        Prompt.en = "Yes: the arrow of adjustability across the throttle"
+        Prompt.es = "Sí: la flecha de regulación cruza el estrangulador"
+        Prompt.it = "Sì: la freccia di regolazione attraversa lo strozzatore"
+        Prompt.fr = "Oui : la flèche de réglage traverse l'étrangleur"
+        Value = TRUE
+
+[Actions]
+Control:  Action = 0
+        Menu.de = "Einstellung"
+        Menu.en = "Setting"
+        Menu.es = "Ajuste"
+        Menu.it = "Regolazione"
+        Menu.fr = "Réglage"
+Control0:  Action = SETF(GETREF(Prop.Control),"INDEX(0,Prop.Control.Format)")
+        Checked = User.Control=0; FlyoutChild = TRUE
+        Menu.de = "Direkt gesteuert"
+        Menu.en = "Direct"
+        Menu.es = "Directa"
+        Menu.it = "Diretta"
+        Menu.fr = "Directe"
+Control1:  Action = SETF(GETREF(Prop.Control),"INDEX(1,Prop.Control.Format)")
+        Checked = User.Control=1; FlyoutChild = TRUE
+        Menu.de = "Vorgesteuert"
+        Menu.en = "Pilot-operated"
+        Menu.es = "Pilotada"
+        Menu.it = "Pilotata"
+        Menu.fr = "Pilotée"
+Control2:  Action = SETF(GETREF(Prop.Control),"INDEX(2,Prop.Control.Format)")
+        Checked = User.Control=2; FlyoutChild = TRUE
+        Menu.de = "Proportional, elektrisch"
+        Menu.en = "Proportional, electric"
+        Menu.es = "Proporcional, eléctrica"
+        Menu.it = "Proporzionale, elettrica"
+        Menu.fr = "Proportionnelle, électrique"
+Adjustable:  Action = SETF(GETREF(Prop.Adjustable),NOT(Prop.Adjustable))
+        Checked = User.Adjustable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Adjustable"
+        Menu.es = "Regulable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Réglable"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.25; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.2875; Y = Height*0.375
+LineTo  X = Width*0.6575; Y = Height*0.375
+MoveTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.125; Y = Height*0.47
+MoveTo  X = Width*0.125; Y = Height*0.4425
+LineTo  X = Width*0.125; Y = Height*0.4125
+MoveTo  X = Width*0.125; Y = Height*0.385
+LineTo  X = Width*0.125; Y = Height*0.355
+MoveTo  X = Width*0.125; Y = Height*0.3275
+LineTo  X = Width*0.125; Y = Height*0.2975
+MoveTo  X = Width*0.125; Y = Height*0.27
+LineTo  X = Width*0.125; Y = Height*0.24
+MoveTo  X = Width*0.125; Y = Height*0.2125
+LineTo  X = Width*0.125; Y = Height*0.1825
+MoveTo  X = Width*0.125; Y = Height*0.155
+LineTo  X = Width*0.125; Y = Height*0.125
+MoveTo  X = Width*0.125; Y = Height*0.125
+LineTo  X = Width*0.155; Y = Height*0.125
+MoveTo  X = Width*0.1825; Y = Height*0.125
+LineTo  X = Width*0.2125; Y = Height*0.125
+MoveTo  X = Width*0.24; Y = Height*0.125
+LineTo  X = Width*0.27; Y = Height*0.125
+MoveTo  X = Width*0.2975; Y = Height*0.125
+LineTo  X = Width*0.3275; Y = Height*0.125
+MoveTo  X = Width*0.355; Y = Height*0.125
+LineTo  X = Width*0.385; Y = Height*0.125
+MoveTo  X = Width*0.4125; Y = Height*0.125
+LineTo  X = Width*0.4425; Y = Height*0.125
+MoveTo  X = Width*0.47; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.125
+MoveTo  X = Width*0.5; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.155
+MoveTo  X = Width*0.5; Y = Height*0.22
+LineTo  X = Width*0.5; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Control=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.55; Y = Height*0.7667
+LineTo  X = Width*0.45; Y = Height*0.8
+LineTo  X = Width*0.55; Y = Height*0.8333
+LineTo  X = Width*0.45; Y = Height*0.8667
+LineTo  X = Width*0.55; Y = Height*0.9
+LineTo  X = Width*0.45; Y = Height*0.9333
+LineTo  X = Width*0.5; Y = Height*0.95
+
+[Geometry]
+NoShow = NOT(AND(User.Adjustable=1,User.Control=0))
+NoFill = TRUE
+MoveTo  X = Width*0.375; Y = Height*0.7375
+LineTo  X = Width*0.5977; Y = Height*0.9496
+
+[Geometry]
+NoShow = NOT(User.Control=1)
+NoFill = TRUE
+MoveTo  X = Width*0.375; Y = Height*0.75
+LineTo  X = Width*0.625; Y = Height*0.75
+LineTo  X = Width*0.625; Y = Height*0.8375
+LineTo  X = Width*0.375; Y = Height*0.8375
+MoveTo  X = Width*0.5; Y = Height*0.8375
+LineTo  X = Width*0.55; Y = Height*0.85
+LineTo  X = Width*0.45; Y = Height*0.875
+LineTo  X = Width*0.55; Y = Height*0.9
+LineTo  X = Width*0.45; Y = Height*0.925
+LineTo  X = Width*0.55; Y = Height*0.95
+LineTo  X = Width*0.45; Y = Height*0.975
+LineTo  X = Width*0.5; Y = Height*0.9875
+
+[Geometry]
+NoShow = NOT(AND(User.Adjustable=1,User.Control=1))
+NoFill = TRUE
+MoveTo  X = Width*0.3875; Y = Height*0.825
+LineTo  X = Width*0.5691; Y = Height*0.9662
+
+[Geometry]
+NoShow = NOT(User.Control=1)
+NoFill = TRUE
+MoveTo  X = Width*0.625; Y = Height*0.7937
+LineTo  X = Width*0.655; Y = Height*0.7937
+MoveTo  X = Width*0.68; Y = Height*0.7937
+LineTo  X = Width*0.71; Y = Height*0.7937
+MoveTo  X = Width*0.735; Y = Height*0.7937
+LineTo  X = Width*0.765; Y = Height*0.7937
+MoveTo  X = Width*0.79; Y = Height*0.7937
+LineTo  X = Width*0.82; Y = Height*0.7937
+MoveTo  X = Width*0.845; Y = Height*0.7937
+LineTo  X = Width*0.875; Y = Height*0.7937
+MoveTo  X = Width*0.875; Y = Height*0.7937
+LineTo  X = Width*0.875; Y = Height*0.7638
+MoveTo  X = Width*0.875; Y = Height*0.7328
+LineTo  X = Width*0.875; Y = Height*0.7028
+MoveTo  X = Width*0.875; Y = Height*(43/64)
+LineTo  X = Width*0.875; Y = Height*0.6419
+MoveTo  X = Width*0.875; Y = Height*0.6109
+LineTo  X = Width*0.875; Y = Height*0.5809
+MoveTo  X = Width*0.875; Y = Height*0.55
+LineTo  X = Width*0.875; Y = Height*0.52
+
+[Geometry]
+NoShow = NOT(User.Control=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.55; Y = Height*0.7583
+LineTo  X = Width*0.45; Y = Height*0.775
+LineTo  X = Width*0.55; Y = Height*0.7917
+LineTo  X = Width*0.45; Y = Height*0.8083
+LineTo  X = Width*0.55; Y = Height*0.825
+LineTo  X = Width*0.45; Y = Height*0.8417
+LineTo  X = Width*0.5; Y = Height*0.85
+MoveTo  X = Width*0.4; Y = Height*0.85
+LineTo  X = Width*0.6; Y = Height*0.85
+LineTo  X = Width*0.6; Y = Height*0.9875
+LineTo  X = Width*0.4; Y = Height*0.9875
+MoveTo  X = Width*0.4; Y = Height*0.85
+LineTo  X = Width*0.6; Y = Height*0.9875
+MoveTo  X = Width*0.3375; Y = Height*0.8375
+LineTo  X = Width*0.6133; Y = Height*0.9754
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.7125; Y = Height*0.375
+LineTo  X = Width*0.6475; Y = Height*0.4
+LineTo  X = Width*0.6475; Y = Height*0.35
+LineTo  X = Width*0.7125; Y = Height*0.375
+
+[Geometry]
+Ellipse  X = Width*0.125; Y = Height*0.5; A = Width*0.145; B = Height*0.5; C = Width*0.125; D = Height*0.52
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Adjustable=1,Sheet.1!User.Control=0))
+MoveTo  X = Width*0.6375; Y = Height*0.9875
+LineTo  X = Width*0.5732; Y = Height*0.9608
+LineTo  X = Width*0.6077; Y = Height*0.9246
+LineTo  X = Width*0.6375; Y = Height*0.9875
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Control=1)
+MoveTo  X = Width*0.5; Y = Height*0.8275
+LineTo  X = Width*0.46; Y = Height*0.7625
+LineTo  X = Width*0.54; Y = Height*0.7625
+LineTo  X = Width*0.5; Y = Height*0.8275
+
+[Geometry]
+NoShow = NOT(AND(Sheet.1!User.Adjustable=1,Sheet.1!User.Control=1))
+MoveTo  X = Width*0.6125; Y = Height
+LineTo  X = Width*0.5458; Y = Height*0.9798
+LineTo  X = Width*0.5765; Y = Height*0.9404
+LineTo  X = Width*0.6125; Y = Height
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Control=2)
+MoveTo  X = Width*0.6625; Y = Height
+LineTo  X = Width*0.5932; Y = Height*0.9933
+LineTo  X = Width*0.6155; Y = Height*0.9486
+LineTo  X = Width*0.6625; Y = Height

@@ -1,0 +1,118 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Leiter (IEC 60617-3): eine gerade Linie (1D, die Enden kleben an Anschlüssen), ohne Kennzeichen.  Zustand
+# im Kontextmenü: vorhanden oder geplant (künftige Leitung, IEC 60617-11: gestrichelt, LinePattern 2).
+master: Conductor
+name.de: Leiter
+name.en: Conductor
+name.es: Conductor
+name.it: Conduttore
+name.fr: Conducteur
+prompt.de: Leiter (Leitung) nach IEC 60617-3 als gerade Linie zwischen zwei Anschlüssen; geplant gestrichelt (IEC 60617-11). Varianten im Kontextmenü.
+prompt.en: Conductor (line) to IEC 60617-3 as a straight line between two terminals; dashed when planned (IEC 60617-11). Variants in the context menu.
+prompt.es: Conductor (línea) según IEC 60617-3 como línea recta entre dos terminales; discontinuo si está previsto (IEC 60617-11). Variantes en el menú contextual.
+prompt.it: Conduttore (linea) secondo IEC 60617-3 come linea retta tra due terminali; tratteggiato se previsto (IEC 60617-11). Varianti nel menu contestuale.
+prompt.fr: Conducteur (ligne) selon la CEI 60617-3 en ligne droite entre deux bornes ; en tirets s'il est prévu (CEI 60617-11). Variantes dans le menu contextuel.
+keywords.de: Leiter, Leitung, Verbindung, gerade, geplant, künftig, gestrichelt, IEC 60617-3
+keywords.en: conductor, line, connection, straight, planned, future, dashed, IEC 60617-3
+keywords.es: conductor, línea, conexión, recta, prevista, futura, IEC 60617-3
+keywords.it: conduttore, linea, collegamento, diritta, prevista, futura, IEC 60617-3
+keywords.fr: conducteur, ligne, liaison, droite, prévue, future, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+# eine gerade Leitung (1D) zwischen den Enden, kein Verbinder: die Kennzeichen sitzen in ihrer Mitte
+BeginX = 0 mm
+BeginY = 3 mm
+BeginY.us = 0.12 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 3 mm
+EndY.us = 0.12 in
+Height = 6 mm
+Height.us = 0.24 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+# geplant (künftig): gestrichelt
+LinePattern = IF(User.Status=1,2,1)
+
+[User]
+msvShapeCategories:  Value = "Electrical;Conductor"
+Status:  Value = MAX(0,LOOKUP(Prop.Status,Prop.Status.Format))
+
+[Property]
+Status:  Type = 1
+        Label.de = "Zustand"
+        Label.en = "Status"
+        Label.es = "Estado"
+        Label.it = "Stato"
+        Label.fr = "État"
+        Prompt.de = "Vorhanden oder geplant (künftig, gestrichelt)"
+        Prompt.en = "Existing or planned (future, dashed)"
+        Prompt.es = "Existente o prevista (futura, discontinua)"
+        Prompt.it = "Esistente o prevista (futura, tratteggiata)"
+        Prompt.fr = "Existante ou prévue (future, en tirets)"
+        Format.de = "Vorhanden;Geplant"
+        Format.en = "Existing;Planned"
+        Format.es = "Existente;Prevista"
+        Format.it = "Esistente;Prevista"
+        Format.fr = "Existante;Prévue"
+        Value = INDEX(0,Prop.Status.Format)
+
+[Actions]
+Status:  Action = 0
+        Menu.de = "Zustand"
+        Menu.en = "Status"
+        Menu.es = "Estado"
+        Menu.it = "Stato"
+        Menu.fr = "État"
+Status0:  Action = SETF(GETREF(Prop.Status),"INDEX(0,Prop.Status.Format)")
+        Checked = User.Status=0; FlyoutChild = TRUE
+        Menu.de = "Vorhanden"
+        Menu.en = "Existing"
+        Menu.es = "Existente"
+        Menu.it = "Esistente"
+        Menu.fr = "Existante"
+Status1:  Action = SETF(GETREF(Prop.Status),"INDEX(1,Prop.Status.Format)")
+        Checked = User.Status=1; FlyoutChild = TRUE
+        Menu.de = "Geplant"
+        Menu.en = "Planned"
+        Menu.es = "Prevista"
+        Menu.it = "Prevista"
+        Menu.fr = "Prévue"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

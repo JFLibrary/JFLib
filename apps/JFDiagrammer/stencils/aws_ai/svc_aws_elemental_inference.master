@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental Inference
+name.de: AWS Elemental Inference
+name.en: AWS Elemental Inference
+name.es: AWS Elemental Inference
+name.it: AWS Elemental Inference
+name.fr: AWS Elemental Inference
+prompt.de: AWS Elemental Inference: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental Inference: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental Inference: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental Inference: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental Inference : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental Inference, AWS, Künstliche Intelligenz, Elemental, Inference
+keywords.en: AWS Elemental Inference, AWS, Artificial Intelligence, Elemental, Inference
+keywords.es: AWS Elemental Inference, AWS, Inteligencia artificial, Elemental, Inference
+keywords.it: AWS Elemental Inference, AWS, Intelligenza artificiale, Elemental, Inference
+keywords.fr: AWS Elemental Inference, AWS, Intelligence artificielle, Elemental, Inference
+text.de: AWS Elemental Inference
+text.en: AWS Elemental Inference
+text.es: AWS Elemental Inference
+text.it: AWS Elemental Inference
+text.fr: AWS Elemental Inference
+line_style: Connector
+svg: Arch_AWS-Elemental-Inference_48.svg
+include: ../aws_common/icon.inc

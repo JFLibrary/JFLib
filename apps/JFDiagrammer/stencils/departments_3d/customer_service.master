@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Kundendienst 3D (SH-010, JD37): Daten und Texte wie departments/customer_service, Grafik customer_service.svg
+master: Customer service 3-D
+name.de: Kundendienst
+name.en: Customer service
+name.es: Atención al cliente
+name.it: Assistenza clienti
+name.fr: Service client
+prompt.de: Der Kundendienst beantwortet Fragen und hilft bei Problemen.
+prompt.en: Customer service answers questions and helps with problems.
+prompt.es: El servicio de atención al cliente responde a las consultas y ayuda con los problemas.
+prompt.it: L'assistenza clienti risponde alle domande e aiuta a risolvere i problemi.
+prompt.fr: Le service client répond aux questions et aide à résoudre les problèmes.
+keywords.de: Kundendienst, Kundenservice, Support, Hotline, Callcenter, Headset
+keywords.en: customer service, support, help desk, hotline, call center, headset
+keywords.es: atención al cliente, soporte, servicio de asistencia, centro de llamadas, auriculares
+keywords.it: assistenza clienti, supporto, servizio clienti, call center, cuffie
+keywords.fr: service client, assistance, support, hotline, centre d'appels, casque
+text.de: Kundendienst
+text.en: Customer service
+text.es: Atención al cliente
+text.it: Assistenza clienti
+text.fr: Service client
+line_style: Connector
+svg: customer_service.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+

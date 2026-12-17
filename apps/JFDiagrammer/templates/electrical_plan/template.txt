@@ -17,6 +17,7 @@ category: maps
 order: 83
 stencils: electrical_install, walls, dimensions, annotations, title_blocks
 active: electrical_install
+registers: plan
 starters: sample
 
 [PageSheet]

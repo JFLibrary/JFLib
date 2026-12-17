@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Switch actuator: a DIN-rail module with terminals and an open switching contact</title>
+  <rect class="body" x="14" y="4" width="36" height="40" rx="2" fill="#F7F8FA"/>
+  <g class="port" fill="#4F555D" stroke="none">
+    <rect x="17.5" y="6.5" width="5" height="4" rx="0.5"/><rect x="25" y="6.5" width="5" height="4" rx="0.5"/><rect x="34" y="6.5" width="5" height="4" rx="0.5"/><rect x="41.5" y="6.5" width="5" height="4" rx="0.5"/>
+    <rect x="17.5" y="37.5" width="5" height="4" rx="0.5"/><rect x="25" y="37.5" width="5" height="4" rx="0.5"/><rect x="34" y="37.5" width="5" height="4" rx="0.5"/><rect x="41.5" y="37.5" width="5" height="4" rx="0.5"/>
+  </g>
+  <rect class="shade" x="18" y="14" width="28" height="20" rx="1" fill="#DCDFE3" stroke-width="1"/>
+  <path class="tint" d="M21 28H26.5L36.5 21.5M37 28H43" stroke="#A0703C" stroke-width="2"/>
+  <circle class="tint" cx="26.5" cy="28" r="1.6" fill="#A0703C" stroke="none"/>
+  <circle class="tint" cx="37" cy="28" r="1.6" fill="#A0703C" stroke="none"/>
+  <circle class="ok" cx="21.5" cy="17.5" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

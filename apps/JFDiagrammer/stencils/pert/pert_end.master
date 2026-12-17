@@ -1,0 +1,164 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Ende (SH-265, JD40): ein Ereignisknoten ohne Dauer; zeigt seinen Zeitpunkt (FAZ).
+master: PERT end
+name.de: Ende
+name.en: End
+name.es: Fin
+name.it: Fine
+name.fr: Fin
+prompt.de: Das Ende des Netzplans (Dauer 0); zeigt die Projektdauer.
+prompt.en: The network's end (duration 0); shows the project's duration.
+prompt.es: El final de la red (duración 0); muestra la duración del proyecto.
+prompt.it: La fine del reticolo (durata 0); mostra la durata del progetto.
+prompt.fr: La fin du réseau (durée 0) ; montre la durée du projet.
+keywords.de: Start, Ende, Ereignis, PERT, Netzplan
+keywords.en: start, end, event, PERT, network
+keywords.es: inicio, fin, evento, PERT, red
+keywords.it: inizio, fine, evento, PERT, reticolo
+keywords.fr: début, fin, événement, PERT, réseau
+text.de: Ende\n{cp 1}{fld 0}
+text.en: End\n{cp 1}{fld 0}
+text.es: Fin\n{cp 1}{fld 0}
+text.it: Fine\n{cp 1}{fld 0}
+text.fr: Fin\n{cp 1}{fld 0}
+
+[Shape]
+Width = 26 mm
+Width.us = 1.04 in
+Height = 14 mm
+Height.us = 0.56 in
+QuickStyleLineColor = IF(User.JFD_PCrit,103,100)
+QuickStyleFillColor = IF(User.JFD_PCrit,103,100)
+LineWeight = IF(User.JFD_PCrit,2 pt,1 pt)
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_PNode:  Value = 3
+JFD_PCrit:  Value = Prop.TF<=0
+
+[Property]
+Nr:  Type = 0
+        Label.de = "Nummer"
+        Label.en = "Number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Die Nummer"
+        Prompt.en = "The number"
+        Prompt.es = "El número"
+        Prompt.it = "Il numero"
+        Prompt.fr = "Le numéro"
+        Value = ""
+Duration:  Type = 2; Format = "0"
+        Label.de = "Dauer"
+        Label.en = "Duration"
+        Label.es = "Duración"
+        Label.it = "Durata"
+        Label.fr = "Durée"
+        Prompt.de = "Ein Ereignis dauert nicht"
+        Prompt.en = "An event takes no time"
+        Prompt.es = "Un evento no dura"
+        Prompt.it = "Un evento non dura"
+        Prompt.fr = "Un événement ne dure pas"
+        Value = GUARD(0)
+ES:  Type = 2; Format = "0"
+        Label.de = "Frühester Anfang"
+        Label.en = "Early start"
+        Label.es = "Inicio más cercano"
+        Label.it = "Inizio al più presto"
+        Label.fr = "Début au plus tôt"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = 0
+EF:  Type = 2; Format = "0"
+        Label.de = "Frühestes Ende"
+        Label.en = "Early finish"
+        Label.es = "Fin más cercano"
+        Label.it = "Fine al più presto"
+        Label.fr = "Fin au plus tôt"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = GUARD(Prop.ES)
+LS:  Type = 2; Format = "0"
+        Label.de = "Spätester Anfang"
+        Label.en = "Late start"
+        Label.es = "Inicio más lejano"
+        Label.it = "Inizio al più tardi"
+        Label.fr = "Début au plus tard"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = GUARD(Prop.LF)
+LF:  Type = 2; Format = "0"
+        Label.de = "Spätestes Ende"
+        Label.en = "Late finish"
+        Label.es = "Fin más lejano"
+        Label.it = "Fine al più tardi"
+        Label.fr = "Fin au plus tard"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = GUARD(Prop.EF)
+TF:  Type = 2; Format = "0"
+        Label.de = "Gesamtpuffer"
+        Label.en = "Total float"
+        Label.es = "Holgura total"
+        Label.it = "Margine totale"
+        Label.fr = "Marge totale"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = GUARD(Prop.LS-Prop.ES)
+FF:  Type = 2; Format = "0"
+        Label.de = "Freier Puffer"
+        Label.en = "Free float"
+        Label.es = "Holgura libre"
+        Label.it = "Margine libero"
+        Label.fr = "Marge libre"
+        Prompt.de = "Von der App berechnet"
+        Prompt.en = "Computed by the app"
+        Prompt.es = "Calculado por la aplicación"
+        Prompt.it = "Calcolato dall'app"
+        Prompt.fr = "Calculé par l'application"
+        Value = GUARD(0)
+
+[Field]
+Row  Value = Prop.ES; Type = 2; Format = "0"
+
+[Character]
+Row  Style = 1; Size = 9 pt
+Row  Style = 0; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Height*0.5; Y = 0
+LineTo  X = Width-Height*0.5; Y = 0
+EllipticalArcTo  X = Width-Height*0.5; Y = Height; A = Width; B = Height*0.5; C = 0 deg; D = 1
+LineTo  X = Height*0.5; Y = Height
+EllipticalArcTo  X = Height*0.5; Y = 0; A = 0; B = Height*0.5; C = 0 deg; D = 1

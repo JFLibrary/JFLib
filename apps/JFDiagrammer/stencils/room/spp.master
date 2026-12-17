@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Dienstpunkt (SH-282, ROOM, Service Provision Point): ein kleiner Kreis auf dem oberen Rand einer
+# Akteurreferenz (gefüllt in der Linienfarbe) oder der Akteurklasse (hohl, Schalter Am Klassenrand); die
+# Schichtverbindung endet an ihm.  Vier Verbindungspunkte auf dem Kreis.
+master: Service provision point
+name.de: Dienstpunkt (SPP)
+name.en: Service provision point
+name.es: Punto de servicio (SPP)
+name.it: Punto di servizio (SPP)
+name.fr: Point de service (SPP)
+prompt.de: Ein Dienst, den ein Akteur der Schicht darüber anbietet, auf dem oberen Rand; hohl am Rand der Akteurklasse (Kontextmenü).
+prompt.en: A service an actor provides to the layer above, on the upper border; hollow on the border of the actor class (context menu).
+prompt.es: Un servicio que un actor ofrece a la capa superior, en el borde superior; hueco en el borde de la clase (menú contextual).
+prompt.it: Un servizio che un attore offre allo strato superiore, sul bordo superiore; vuoto sul bordo della classe (menu contestuale).
+prompt.fr: Un service qu'un acteur offre à la couche supérieure, sur le bord supérieur ; creux sur le bord de la classe (menu contextuel).
+keywords.de: SPP, Dienst, Dienstpunkt, Schicht, Service, ROOM
+keywords.en: SPP, service, service provision point, layer, ROOM
+keywords.es: SPP, servicio, capa, ROOM
+keywords.it: SPP, servizio, strato, ROOM
+keywords.fr: SPP, service, couche, ROOM
+line_style: Connector
+
+[Shape]
+Width = 3 mm
+Width.us = 0.12 in
+Height = 3 mm
+Height.us = 0.12 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 4
+HideText = TRUE
+FillForegnd = IF(Prop.OnClass,THEMEGUARD(THEMEVAL("Light")),LineColor)
+FillBkgnd = FillForegnd
+FillPattern = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ROOM;SPP"
+
+[Property]
+OnClass: Type = 3
+         Label.de = "Am Klassenrand"
+         Label.en = "On the class border"
+         Label.es = "En el borde de la clase"
+         Label.it = "Sul bordo della classe"
+         Label.fr = "Sur le bord de la classe"
+         Prompt.de = "Am Rand der Akteurklasse hohl, an einer Akteurreferenz gefüllt"
+         Prompt.en = "Hollow on the border of the actor class, filled on an actor reference"
+         Prompt.es = "Hueco en el borde de la clase de actor, relleno en una referencia de actor"
+         Prompt.it = "Vuoto sul bordo della classe di attori, pieno su un riferimento ad attore"
+         Prompt.fr = "Creux sur le bord de la classe d'acteurs, plein sur une référence d'acteur"
+         Value = FALSE
+
+[Actions]
+OnClass: Action = SETF(GETREF(Prop.OnClass),NOT(Prop.OnClass))
+         Checked = Prop.OnClass
+         Menu.de = "Am Klassenrand"
+         Menu.en = "On the class border"
+         Menu.es = "En el borde de la clase"
+         Menu.it = "Sul bordo della classe"
+         Menu.fr = "Sur le bord de la classe"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

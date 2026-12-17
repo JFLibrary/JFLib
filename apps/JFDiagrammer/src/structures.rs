@@ -51,6 +51,8 @@ pub(crate) struct Structs {
     pub marks: Vec<(ShapeRef, usize)>,
     /// new flowcharts are vertical (Funktionsübergreifendes Flussdiagramm › Ausrichtung)
     pub cff_vertical: bool,
+    /// (JD52) the question of Einfügen › Seite (the lanes onto the new page?)
+    pub cff_page: ui::Shared<i32>,
     /// the drawing's switch for the Verbindungspfeile (Ansicht; DocumentSheet
     /// User.msvNoAutoConnect); the widget shows them when the option allows them too
     pub arrows: bool,
@@ -147,7 +149,9 @@ pub(crate) fn callout_point(tx: &mut Transaction, eng: &mut Engine, owner: Owner
 /// after a resize or a turn of `shapes`: lists, flowcharts and sizes (no membership)
 pub(crate) fn changed(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[ShapeRef]) -> Result<(), EditError> {
     crate::rack::resized(tx, eng, owner, shapes)?;
-    settle(tx, eng, owner, shapes, false)
+    settle(tx, eng, owner, shapes, false)?;
+    // (JD38) a tag typed: the process lists of the page
+    crate::legend::lists(tx, eng, owner)
 }
 
 fn settle(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[ShapeRef], membership: bool) -> Result<(), EditError> {

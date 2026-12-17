@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Vorbereitung (SH-022, ISO 5807 „preparation“): ein langgezogenes Sechseck mit Spitzen links und rechts.
+master: Preparation
+name.de: Vorbereitung
+name.en: Preparation
+name.es: Preparación
+name.it: Preparazione
+name.fr: Préparation
+prompt.de: Eine Vorbereitung, die den folgenden Ablauf einstellt, etwa eine Schleife beginnen oder einen Schalter setzen (ISO 5807).
+prompt.en: A preparation that sets up what follows, such as starting a loop or setting a switch (ISO 5807).
+prompt.es: Una preparación que dispone lo que sigue, como iniciar un bucle o poner un conmutador (ISO 5807).
+prompt.it: Una preparazione che predispone ciò che segue, come avviare un ciclo o impostare un interruttore (ISO 5807).
+prompt.fr: Une préparation qui règle la suite, comme commencer une boucle ou positionner un commutateur (ISO 5807).
+keywords.de: Vorbereitung, Initialisierung, Sechseck, Schleife, Schalter
+keywords.en: preparation, initialization, hexagon, loop, switch
+keywords.es: preparación, inicialización, hexágono, bucle
+keywords.it: preparazione, inizializzazione, esagono, ciclo
+keywords.fr: préparation, initialisation, hexagone, boucle
+text.de: Vorbereitung
+text.en: Preparation
+text.es: Preparación
+text.it: Preparazione
+text.fr: Préparation
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.76
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.15; Y = 0
+LineTo  X = Width*0.85; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.85; Y = Height
+LineTo  X = Width*0.15; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = 0

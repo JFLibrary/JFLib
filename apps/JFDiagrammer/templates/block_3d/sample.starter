@@ -1,0 +1,70 @@
+# Erzeugt von templates/make_3d_templates.py (JD37) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Systemaufbau“ (VL-12, 3D-Blockdiagramm): drei 3D-Blöcke mit offenen Pfeilen, eine
+# Basis als waagrechter Balken und eine Säule, ein Tipp zum Steuerpunkt für Tiefe und Richtung.
+starter: sample
+name.de: Beispiel: Systemaufbau
+name.en: Sample: System layers
+name.es: Ejemplo: capas del sistema
+name.it: Esempio: livelli del sistema
+name.fr: Exemple : couches du système
+description.de: Drei Blöcke mit offenen Pfeilen auf einer Basis, zum Abwandeln.
+description.en: Three blocks with open arrows on a base, to adapt.
+description.es: Tres bloques con flechas abiertas sobre una base, para adaptar.
+description.it: Tre blocchi con frecce aperte su una base, da adattare.
+description.fr: Trois blocs avec des flèches ouvertes sur une base, à adapter.
+
+[Shapes]
+title: Stencil = "standard"; Master = "Text box"
+       PinX = 148 mm; PinX.us = 5.244 in; PinY = 190 mm; PinY.us = 6.732 in
+       Width = 200 mm; Width.us = 7.087 in; Height = 10 mm; Height.us = 0.354 in
+       Text.de = "Systemaufbau"
+       Text.en = "System layers"
+       Text.es = "Capas del sistema"
+       Text.it = "Livelli del sistema"
+       Text.fr = "Couches du système"
+b1: Stencil = "blocks_3d"; Master = "Square block"
+    PinX = 60 mm; PinX.us = 2.126 in; PinY = 128 mm; PinY.us = 4.535 in
+    Width = 44 mm; Width.us = 1.559 in; Height = 38 mm; Height.us = 1.346 in
+    Text.de = "Daten"
+    Text.en = "Data"
+    Text.es = "Datos"
+    Text.it = "Dati"
+    Text.fr = "Données"
+b2: Stencil = "blocks_3d"; Master = "Square block"
+    PinX = 148 mm; PinX.us = 5.244 in; PinY = 128 mm; PinY.us = 4.535 in
+    Width = 44 mm; Width.us = 1.559 in; Height = 38 mm; Height.us = 1.346 in
+    Text.de = "Logik"
+    Text.en = "Logic"
+    Text.es = "Lógica"
+    Text.it = "Logica"
+    Text.fr = "Logique"
+b3: Stencil = "blocks_3d"; Master = "Square block"
+    PinX = 236 mm; PinX.us = 8.362 in; PinY = 128 mm; PinY.us = 4.535 in
+    Width = 44 mm; Width.us = 1.559 in; Height = 38 mm; Height.us = 1.346 in
+    Text.de = "Oberfläche"
+    Text.en = "Interface"
+    Text.es = "Interfaz"
+    Text.it = "Interfaccia"
+    Text.fr = "Interface"
+a1: Stencil = "blocks_3d"; Master = "Arrow right, open"
+    PinX = 104 mm; PinX.us = 3.685 in; PinY = 125 mm; PinY.us = 4.429 in
+    Width = 34 mm; Width.us = 1.205 in; Height = 20 mm; Height.us = 0.709 in
+a2: Stencil = "blocks_3d"; Master = "Arrow right, open"
+    PinX = 192 mm; PinX.us = 6.803 in; PinY = 125 mm; PinY.us = 4.429 in
+    Width = 34 mm; Width.us = 1.205 in; Height = 20 mm; Height.us = 0.709 in
+base: Stencil = "blocks_3d"; Master = "Horizontal bar"
+      PinX = 148 mm; PinX.us = 5.244 in; PinY = 84 mm; PinY.us = 2.976 in
+      Width = 232 mm; Width.us = 8.22 in; Height = 16 mm; Height.us = 0.567 in
+      Text.de = "Plattform"
+      Text.en = "Platform"
+      Text.es = "Plataforma"
+      Text.it = "Piattaforma"
+      Text.fr = "Plateforme"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 230 mm; PinX.us = 8.15 in; PinY = 40 mm; PinY.us = 1.417 in
+     Width = 110 mm; Width.us = 3.898 in; Height = 26 mm; Height.us = 0.921 in
+     Text.de = "Tipp: Der gelbe Steuerpunkt in der Mitte eines Blocks ändert Tiefe und Richtung; ziehen Sie ihn nach links oder unten, zeigt der Block die andere Seite. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: The yellow control handle in the middle of a block changes its depth and direction; drag it to the left or down to show the other side. You can delete this note."
+     Text.es = "Consejo: el controlador amarillo en el centro de un bloque cambia la profundidad y la dirección; arrástrelo a la izquierda o hacia abajo para mostrar el otro lado. Puede eliminar esta nota."
+     Text.it = "Suggerimento: la maniglia gialla al centro di un blocco cambia profondità e direzione; trascinarla a sinistra o in basso per mostrare l'altro lato. È possibile eliminare questa nota."
+     Text.fr = "Astuce : la poignée jaune au centre d'un bloc modifie la profondeur et la direction ; faites-la glisser vers la gauche ou vers le bas pour montrer l'autre côté. Vous pouvez supprimer cette note."

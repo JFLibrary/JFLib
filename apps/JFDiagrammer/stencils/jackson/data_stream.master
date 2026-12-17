@@ -1,0 +1,49 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Datenstrom (SH-280, JSD): ein kleiner Kreis (15 mm) mit dem Namen des Stroms zwischen zwei Prozessen.
+master: Data stream
+name.de: Datenstrom
+name.en: Data stream
+name.es: Flujo de datos
+name.it: Flusso di dati
+name.fr: Flux de données
+prompt.de: Ein Datenstrom zwischen zwei Prozessen im JSD-Systemspezifikationsdiagramm: der eine schreibt, der andere liest.
+prompt.en: A data stream between two processes in a JSD system specification diagram: one writes, the other reads.
+prompt.es: Un flujo de datos entre dos procesos en un diagrama de especificación del sistema JSD: uno escribe, el otro lee.
+prompt.it: Un flusso di dati tra due processi in un diagramma di specifica del sistema JSD: uno scrive, l'altro legge.
+prompt.fr: Un flux de données entre deux processus dans un diagramme de spécification du système JSD : l'un écrit, l'autre lit.
+keywords.de: Datenstrom, JSD, Kreis, Nachricht, Puffer
+keywords.en: data stream, JSD, circle, message, buffer
+keywords.es: flujo de datos, JSD, círculo, mensaje
+keywords.it: flusso di dati, JSD, cerchio, messaggio
+keywords.fr: flux de données, JSD, cercle, message
+text.de: D
+text.en: D
+text.es: D
+text.it: D
+text.fr: D
+
+[Shape]
+Width = 15 mm
+Width.us = 0.625 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width*0.8
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "JSD;DataStream"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Identity Access Management Permissions
+name.de: AWS Identity Access Management Permissions
+name.en: AWS Identity Access Management Permissions
+name.es: AWS Identity Access Management Permissions
+name.it: AWS Identity Access Management Permissions
+name.fr: AWS Identity Access Management Permissions
+prompt.de: AWS Identity Access Management Permissions: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Identity Access Management Permissions: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Identity Access Management Permissions: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Identity Access Management Permissions: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management Permissions : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Identity Access Management Permissions, AWS, Sicherheit und Identität, Identity, Access, Management, Permissions
+keywords.en: AWS Identity Access Management Permissions, AWS, Security, Identity & Compliance, Identity, Access, Management, Permissions
+keywords.es: AWS Identity Access Management Permissions, AWS, Seguridad e identidad, Identity, Access, Management, Permissions
+keywords.it: AWS Identity Access Management Permissions, AWS, Sicurezza e identità, Identity, Access, Management, Permissions
+keywords.fr: AWS Identity Access Management Permissions, AWS, Sécurité et identité, Identity, Access, Management, Permissions
+text.de: AWS Identity Access Management Permissions
+text.en: AWS Identity Access Management Permissions
+text.es: AWS Identity Access Management Permissions
+text.it: AWS Identity Access Management Permissions
+text.fr: AWS Identity Access Management Permissions
+line_style: Connector
+svg: Res_AWS-Identity-Access-Management_Permissions_48.svg
+include: ../aws_common/icon.inc

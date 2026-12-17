@@ -1,0 +1,61 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Häufigkeitseinschränkung (SH-281, ORM 2; Visio: Frequenzeinschränkung): der Wert als kleiner Text
+# (Text Only, 8 pt) neben der Rolle, mit dem gepunkteten Einschränkungsverbinder an sie.
+master: Frequency constraint
+name.de: Häufigkeitseinschränkung
+name.en: Frequency constraint
+name.es: Restricción de frecuencia
+name.it: Vincolo di frequenza
+name.fr: Contrainte de fréquence
+prompt.de: Wie oft eine Instanz die Rolle spielt, etwa 2, ≤ 2 oder 2..5; mit dem Einschränkungsverbinder an die Rolle.
+prompt.en: How often an instance plays the role, such as 2, ≤ 2 or 2..5; joined to the role with the constraint connector.
+prompt.es: Cuántas veces una instancia desempeña el rol, como 2, ≤ 2 o 2..5; unida al rol con el conector de restricción.
+prompt.it: Quante volte un'istanza svolge il ruolo, come 2, ≤ 2 o 2..5; collegato al ruolo con il connettore di vincolo.
+prompt.fr: Combien de fois une instance joue le rôle, comme 2, ≤ 2 ou 2..5 ; relié au rôle par le connecteur de contrainte.
+keywords.de: Häufigkeit, Frequenz, Anzahl, Einschränkung, ORM
+keywords.en: frequency, occurrence, number, constraint, ORM
+keywords.es: frecuencia, número, restricción, ORM
+keywords.it: frequenza, numero, vincolo, ORM
+keywords.fr: fréquence, nombre, contrainte, ORM
+text.de: ≤ 2
+text.en: ≤ 2
+text.es: ≤ 2
+text.it: ≤ 2
+text.fr: ≤ 2
+style: Text Only
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 5 mm
+Height.us = 0.2 in
+ObjType = 4
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

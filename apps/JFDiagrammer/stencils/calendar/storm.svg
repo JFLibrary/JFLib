@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Storm: a cloud in strong wind gusts</title>
+  <path class="tint" d="M22 12.5H37A3.5 3.5 0 1 0 33.5 9" stroke="#4F7396" stroke-width="2.5"/>
+  <path class="tint" d="M26 20.5H42" stroke="#4F7396" stroke-width="2.5"/>
+  <path class="shade" d="M10 24A5 5 0 1 1 10.52 14.03A8 8 0 0 1 26.36 12.03A6 6 0 1 1 27 24Z" fill="#DCDFE3" stroke="none"/>
+  <path class="ink" d="M10 24A5 5 0 1 1 10.52 14.03A8 8 0 0 1 26.36 12.03A6 6 0 1 1 27 24Z"/>
+  <path class="tint" d="M5 30H35A4 4 0 1 1 31 34" stroke="#4F7396" stroke-width="2.5"/>
+  <path class="tint" d="M11 39H27" stroke="#4F7396" stroke-width="2.5"/>
+</svg>

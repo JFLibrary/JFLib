@@ -60,7 +60,7 @@ use alloc::vec::Vec;
 
 use diagram_core::geometry::Xform;
 use diagram_core::{glue, hit, ops, CellAddr, Document, Owner, PageRef, RowKey, SecKey, ShapeKind, ShapeRef, SheetRef, Unit, Value};
-use ui::i18n::t;
+use ui::i18n::{t, tf};
 use ui::*;
 
 use crate::commands::*;
@@ -306,6 +306,10 @@ pub(crate) fn model(app: &mut Diagrammer) {
         }
         if s.header().kind == ShapeKind::Group {
             flags |= SEF_GROUP;
+        }
+        // (JD43) GlueType 8: ends glue to its points only (an IDEF0 arrow stays on its side)
+        if glue::points_only(doc, r) {
+            flags |= SEF_POINTS;
         }
         flags |= lock_flags(&ops::locks(eng, doc, r));
         flags |= layered;
@@ -832,6 +836,36 @@ fn ruler(app: &mut Diagrammer, ui: &mut Ui, vertical: bool) {
     }
 }
 
+/// a guide through `at` (page coordinates) at `angle` (radians: 0 horizontal) with the
+/// document's guide style -> the guide (the rulers' guides; (JD51) a wall's guide)
+pub(crate) fn new_guide(tx: &mut diagram_core::Transaction, page: PageRef, at: [f64; 2], angle: f64, style: Option<u32>) -> Result<ShapeRef, diagram_core::EditError> {
+    let s = tx.add_shape(Owner::Page(page), None, ShapeKind::Guide)?;
+    let sh = SheetRef::Shape(s);
+    let set = |tx: &mut diagram_core::Transaction, n: &str, v: f64, u: Unit| {
+        let a = tx.single(n);
+        tx.set_length(sh, &a, v, u)
+    };
+    set(tx, "PinX", at[0], Unit::Inches)?;
+    set(tx, "PinY", at[1], Unit::Inches)?;
+    set(tx, "Width", 0.0, Unit::Inches)?;
+    set(tx, "Height", 0.0, Unit::Inches)?;
+    set(tx, "LocPinX", 0.0, Unit::Inches)?;
+    set(tx, "LocPinY", 0.0, Unit::Inches)?;
+    set(tx, "Angle", angle, Unit::Radians)?;
+    if style.is_some() {
+        tx.set_shape_styles(s, diagram_core::StyleRefs { line: style, fill: style, text: style })?;
+    }
+    let a = tx.add_section(sh, "Geometry")?;
+    let nf = tx.intern("NoFill");
+    tx.set_constant(sh, &CellAddr::section(a, nf), Value::Num(1.0), None)?;
+    let row = tx.add_row(sh, a, Some(RowKey::Index(1)), Some("InfiniteLine"))?;
+    for (n, v) in [("X", 0.0), ("Y", 0.0), ("A", 1.0), ("B", 0.0)] {
+        let c = tx.intern(n);
+        tx.set_length(sh, &CellAddr::row(a, row, c), v, Unit::Inches)?;
+    }
+    Ok(s)
+}
+
 // a guide dropped from a ruler: horizontal (from the top ruler) at world y, or vertical at x
 fn add_guide(app: &mut Diagrammer, ui: &mut Ui, horizontal: bool, at: f32) {
     app.guide_drag = None;
@@ -839,36 +873,9 @@ fn add_guide(app: &mut Diagrammer, ui: &mut Ui, horizontal: bool, at: f32) {
     let p = geo.page(if horizontal { [0.0, at] } else { [at, 0.0] });
     let Some(o) = app.opened.as_mut() else { return };
     let style = o.doc.settings.default_guide_style;
-    let r = edit_doc::edit(o, t("Führungslinie"), true, |tx, eng| {
-        let s = tx.add_shape(Owner::Page(page), None, ShapeKind::Guide)?;
-        let sh = SheetRef::Shape(s);
-        let set = |tx: &mut diagram_core::Transaction, n: &str, v: f64, u: Unit| {
-            let a = tx.single(n);
-            tx.set_length(sh, &a, v, u)
-        };
-        set(tx, "PinX", if horizontal { 0.0 } else { p[0] }, Unit::Inches)?;
-        set(tx, "PinY", if horizontal { p[1] } else { 0.0 }, Unit::Inches)?;
-        set(tx, "Width", 0.0, Unit::Inches)?;
-        set(tx, "Height", 0.0, Unit::Inches)?;
-        set(tx, "LocPinX", 0.0, Unit::Inches)?;
-        set(tx, "LocPinY", 0.0, Unit::Inches)?;
-        set(tx, "Angle", if horizontal { 0.0 } else { core::f64::consts::FRAC_PI_2 }, Unit::Radians)?;
-        if style.is_some() {
-            tx.set_shape_styles(s, diagram_core::StyleRefs { line: style, fill: style, text: style })?;
-        }
-        let gname = tx.intern("Geometry");
-        let sk = SecKey { name: gname, index: 0 };
-        let a = tx.add_section(sh, "Geometry")?;
-        let _ = sk;
-        let nf = tx.intern("NoFill");
-        tx.set_constant(sh, &CellAddr::section(a, nf), Value::Num(1.0), None)?;
-        let row = tx.add_row(sh, a, Some(RowKey::Index(1)), Some("InfiniteLine"))?;
-        for (n, v) in [("X", 0.0), ("Y", 0.0), ("A", 1.0), ("B", 0.0)] {
-            let c = tx.intern(n);
-            tx.set_length(sh, &CellAddr::row(a, row, c), v, Unit::Inches)?;
-        }
-        let _ = eng;
-        Ok(())
+    let r = edit_doc::edit(o, t("Führungslinie"), true, |tx, _eng| {
+        let (at, angle) = if horizontal { ([0.0, p[1]], 0.0) } else { ([p[0], 0.0], core::f64::consts::FRAC_PI_2) };
+        new_guide(tx, page, at, angle, style).map(|_| ())
     });
     if let Err(e) = r {
         app.error = Some((String::from(t("Die Führungslinie lässt sich nicht anlegen.")), format!("{e:?}")));
@@ -973,7 +980,43 @@ pub(crate) fn hit_at(doc: &Document, d: &diagram_core::render::Drawing, geo: &Ge
 // ---------------------------------------------------------------- what the user did
 
 /// apply an event of the edit layer
+/// (JD50, SL-10) the drag kind of shapes dragged from the page into a stencil (the selection)
+pub(crate) const DT_PAGE_SHAPES: u32 = DT_USER0 << 6;
+
+// (JD50, SL-10) a live move of the selection whose pointer reaches the Shapes panel while an
+// editable stencil is open there: the move's preview goes back, the gesture ends, and the shapes
+// are dragged on as a copy (the stencil's drop makes a master of them; elsewhere nothing happens)
+// -> it became a drag
+fn drag_to_panel(app: &mut Diagrammer, ui: &mut Ui) -> bool {
+    let r = app.stencils.panel_rect;
+    let (mx, my) = ui.mouse();
+    let over = r[2] > 0 && mx >= r[0] && my >= r[1] && mx < r[0] + r[2] && my < r[1] + r[3];
+    if !over || !app.panes.shown(crate::panes::P_SHAPES) || crate::master_edit::is_open(app) {
+        return false;
+    }
+    if !app.stencils.open.iter().any(|&k| app.stencils.get(k).is_some_and(|l| l.editable)) {
+        return false;
+    }
+    let shapes = selected(app);
+    let Some(o) = app.opened.as_mut() else { return false };
+    let label = match shapes.as_slice() {
+        [one] => shape_label(&o.doc, *one),
+        many => tf("{} Shapes", &[&alloc::format!("{}", many.len())]),
+    };
+    edit_doc::cancel(o);
+    app.se.cancel_gesture();
+    let mut d = DragData::of_app(DT_PAGE_SHAPES, &[1]);
+    d.label = label;
+    d.effects = DE_COPY;
+    ui.drag_begin(crate::panes::ID_CANVAS, d);
+    ui.repass();
+    true
+}
+
 pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
+    if matches!(ev, SeEv::Move { done: false, .. }) && drag_to_panel(app, ui) {
+        return;
+    }
     // (JD9) the click of an armed tile (SE_PLACE): the shape goes there (stencils_drop.rs)
     if let SeEv::Draw { tool: SE_PLACE, a, .. } = ev {
         crate::stencils_drop::clicked(app, ui, a);
@@ -1021,6 +1064,8 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
     let (splits, heal, conn_master) = (crate::autoconn::split_on(app), crate::autoconn::heal_on(app), crate::autoconn::tool_master(app));
     let mut hint: Option<Option<ShapeRef>> = None;
     let mut drawn = false;
+    // (JD52, RK-02) Bildtools › Zuschneiden: a grip on a picture crops it
+    let crop = app.pictools.crop;
     let Some(o) = app.opened.as_mut() else { return };
     let r: Result<(), diagram_core::EditError> = match ev {
         SeEv::Select => Ok(()),
@@ -1042,6 +1087,8 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
                 crate::orgchart_ui::moved(tx, eng, owner, &shapes, done)?;
                 // (JD33) a marker onto the timeline near it, a timeline's markers along
                 crate::timeline_ui::moved(tx, eng, &shapes, done)?;
+                // (JD40) a calendar entry onto the day under it
+                crate::schedule_ui::moved(tx, eng, &shapes, done)?;
                 Ok(c)
             });
             r.map(|c| hint = Some(if done { None } else { c }))
@@ -1079,7 +1126,9 @@ pub(crate) fn apply(app: &mut Diagrammer, ui: &mut Ui, ev: SeEv) {
             let shapes = refs(&keys);
             let single = shapes.len() == 1 && o.doc.shape(shapes[0]).is_some();
             edit_doc::edit(o, t("Größe ändern"), done, |tx, eng| {
-                if single && keys.len() == 1 && app_frame_matches(tx.doc(), &geo, shapes[0], &from) {
+                if single && keys.len() == 1 && crop && ops::is_picture(tx.doc(), shapes[0]) {
+                    ops::crop_frame(tx, eng, shapes[0], &frame_of(&geo, &to))?;
+                } else if single && keys.len() == 1 && app_frame_matches(tx.doc(), &geo, shapes[0], &from) {
                     ops::set_frame(tx, eng, shapes[0], &frame_of(&geo, &to))?;
                 } else {
                     let (a, b) = (geo.page(from.o), geo.page(from.at(1.0, 1.0)));

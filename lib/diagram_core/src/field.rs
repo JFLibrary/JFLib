@@ -1343,5 +1343,53 @@ pub fn document_fields(doc: &Document) -> Vec<(SheetRef, CellAddr)> {
     out
 }
 
+/// (JD51) the text of `shape` shows its shape data rows `rows` (Prop.<row>), one per line, as
+/// fields: Field rows 0 .. n-1 of the shape's own (an instance's master rows from n on stay, no
+/// mark shows them) read the rows' values, in the format of their type (a text "@", a date
+/// "{<200>}", others the general format); rows the shape lacks are left out, without any the text
+/// is empty -> the rows shown
+pub fn show_data(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, rows: &[&str]) -> Result<Vec<String>, EditError> {
+    let sheet = SheetRef::Shape(shape);
+    let present: Vec<(String, f64)> = {
+        let doc = tx.doc();
+        let have = doc.shape_data(sheet);
+        rows.iter()
+            .filter(|r| have.iter().any(|h| h.name().is_some_and(|n| n == **r)))
+            .map(|r| {
+                let ty = doc.sym(r).map_or(0.0, |rs| doc.resolve(sheet, &CellAddr::row(SecKey::one(names::PROPERTY), RowKey::Named(rs), names::TYPE)).num().unwrap_or(0.0));
+                (String::from(*r), ty)
+            })
+            .collect()
+    };
+    let mut cells = Vec::new();
+    for (ix, (row, ty)) in present.iter().enumerate() {
+        let ix = ix as u32;
+        let sk = SecKey::one(names::FIELD);
+        if !tx.doc().has_row(sheet, sk, RowKey::Index(ix)) {
+            tx.add_row(sheet, sk, Some(RowKey::Index(ix)), None)?;
+        }
+        let (kind, format) = match *ty as i32 {
+            5 => (Kind::Date, "{<200>}"),
+            2 => (Kind::Number, "esc(1)"),
+            6 => (Kind::Duration, "esc(1)"),
+            7 => (Kind::Currency, "esc(1)"),
+            _ => (Kind::Text, "@"),
+        };
+        let (first, unit) = match kind {
+            Kind::Text => (Value::Text(tx.intern("")), Some(Unit::Str)),
+            _ => (Value::Num(0.0), None),
+        };
+        tx.set_constant(sheet, &field_addr(ix, names::VALUE), first, unit)?;
+        tx.set_formula(sheet, &field_addr(ix, names::VALUE), &alloc::format!("Prop.{row}"))?;
+        tx.set_string(sheet, &field_addr(ix, names::FORMAT), format)?;
+        tx.set_constant(sheet, &field_addr(ix, names::TYPE), Value::Num(kind.code()), None)?;
+        cells.push((sheet, field_addr(ix, names::VALUE)));
+    }
+    let marks: Vec<String> = (0..present.len()).map(|i| alloc::format!("{MARK_OPEN}{i}{MARK_CLOSE}")).collect();
+    crate::ops::set_text(tx, eng, shape, marked(&marks.join("\n")))?;
+    eng.recalc_cells(tx, &cells)?;
+    Ok(present.into_iter().map(|p| p.0).collect())
+}
+
 #[cfg(test)]
 mod tests;

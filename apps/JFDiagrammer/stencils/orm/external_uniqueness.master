@@ -1,0 +1,90 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Externe Eindeutigkeit (SH-281, ORM 2; Visio: Ext. Eindeutigkts.einschränkung): ein Kreis mit einem
+# waagrechten Strich von Rand zu Rand; bevorzugter Bezeichner (Schalter): der Doppelstrich.
+master: External uniqueness constraint
+name.de: Externe Eindeutigkeit
+name.en: External uniqueness
+name.es: Unicidad externa
+name.it: Unicità esterna
+name.fr: Unicité externe
+prompt.de: Die Rollen verschiedener Faktentypen sind zusammen eindeutig (Kreis mit Strich); bevorzugt im Kontextmenü.
+prompt.en: The roles of several fact types are unique together (circle with a bar); preferred in the context menu.
+prompt.es: Los roles de varios tipos de hecho son únicos en conjunto (círculo con barra); preferido en el menú contextual.
+prompt.it: I ruoli di più tipi di fatto sono unici insieme (cerchio con barra); preferito nel menu contestuale.
+prompt.fr: Les rôles de plusieurs types de fait sont uniques ensemble (cercle barré) ; préféré dans le menu contextuel.
+keywords.de: externe Eindeutigkeit, Einschränkung, Kreis, Strich, ORM
+keywords.en: external uniqueness, constraint, circle, bar, ORM
+keywords.es: unicidad externa, restricción, círculo, barra, ORM
+keywords.it: unicità esterna, vincolo, cerchio, barra, ORM
+keywords.fr: unicité externe, contrainte, cercle, barre, ORM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+ObjType = 1
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Property]
+Preferred: Type = 3
+           Label.de = "Bevorzugter Bezeichner"
+           Label.en = "Preferred identifier"
+           Label.es = "Identificador preferido"
+           Label.it = "Identificatore preferito"
+           Label.fr = "Identifiant préféré"
+           Prompt.de = "Die Einschränkung identifiziert den Objekttyp (Doppelstrich)"
+           Prompt.en = "The constraint identifies the object type (double bar)"
+           Prompt.es = "La restricción identifica el tipo de objeto (doble barra)"
+           Prompt.it = "Il vincolo identifica il tipo di oggetto (doppia barra)"
+           Prompt.fr = "La contrainte identifie le type d'objet (double barre)"
+           Value = FALSE
+
+[Actions]
+Preferred: Action = SETF(GETREF(Prop.Preferred),NOT(Prop.Preferred))
+           Checked = Prop.Preferred
+           Menu.de = "Bevorzugter Bezeichner"
+           Menu.en = "Preferred identifier"
+           Menu.es = "Identificador preferido"
+           Menu.it = "Identificatore preferito"
+           Menu.fr = "Identifiant préféré"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = Prop.Preferred
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.Preferred)
+MoveTo  X = Width*0.00817; Y = Height*0.41
+LineTo  X = Width*0.99183; Y = Height*0.41
+MoveTo  X = Width*0.00817; Y = Height*0.59
+LineTo  X = Width*0.99183; Y = Height*0.59

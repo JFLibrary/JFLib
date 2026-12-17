@@ -1,0 +1,14 @@
+# AWS Anwendungsintegration (SH-105, JD32): AWS-Original (CC BY-ND 2.0), geschrieben von make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31; nicht von Hand ändern.
+stencil: AWS Application Integration
+file: awsint
+name.de: AWS Anwendungsintegration
+name.en: AWS Application Integration
+name.es: AWS Integración de aplicaciones
+name.it: AWS Integrazione delle applicazioni
+name.fr: AWS Intégration d'applications
+category: aws
+masters: svc_amazon_simple_queue_service, svc_amazon_simple_notification_service, svc_amazon_eventbridge, svc_aws_step_functions, svc_amazon_mq, svc_amazon_appflow, svc_amazon_managed_workflows_for_apache_airflow, svc_aws_appsync, svc_aws_b2b_data_interchange, svc_aws_express_workflows, res_amazon_eventbridge_custom_event_bus, res_amazon_eventbridge_default_event_bus, res_amazon_eventbridge_event, res_amazon_eventbridge_pipes, res_amazon_eventbridge_rule, res_amazon_eventbridge_saas_partner_event, res_amazon_eventbridge_scheduler, res_amazon_eventbridge_schema, res_amazon_eventbridge_schema_registry, res_amazon_mq_broker, res_amazon_simple_notification_service_email_notification, res_amazon_simple_notification_service_http_notification, res_amazon_simple_notification_service_topic, res_amazon_simple_queue_service_message, res_amazon_simple_queue_service_queue, cat_application_integration_category
+quick: 6
+language: en
+notice: AWS Architecture Icons (Icon package 2026-07-31) © Amazon Web Services, Inc. or its affiliates. Licensed under the Creative Commons Attribution-NoDerivs 2.0 Generic licence (CC BY-ND 2.0), https://creativecommons.org/licenses/by-nd/2.0/ . The icons are unchanged; JFDiagrammer only converts their SVG drawing into shape geometry. AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates.

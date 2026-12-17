@@ -443,3 +443,38 @@ fn spacing_reads_the_page() {
     f.cell(SheetRef::Page(f.page), "AvenueSizeX", 0.5);
     assert!(close(spacing(&f.doc, f.page)[0], 0.5));
 }
+
+// (JD38) a shape with User.JFD_InLine (a valve) dropped onto a connector sits in its line where it
+// fell along it: the connector ends at its first point, the copy starts at its second and keeps the
+// old end; the shapes before and after stay
+#[test]
+fn inline_shape_sits_in_the_line() {
+    let mut f = fx();
+    let a = f.rect([1.0, 5.0], [1.0, 1.0], false);
+    let b = f.rect([9.0, 5.0], [1.0, 1.0], false);
+    let c = f.join(a, b);
+    let v = f.rect([5.0, 5.2], [0.8, 0.4], true);
+    {
+        let mut tx = f.doc.transaction("inline");
+        let sk = SecKey::one(tx.intern("User"));
+        let rk = RowKey::Named(tx.intern("JFD_InLine"));
+        tx.add_row(SheetRef::Shape(v), sk, Some(rk), None).unwrap();
+        let va = CellAddr::row(sk, rk, tx.intern("Value"));
+        tx.set_constant(SheetRef::Shape(v), &va, Value::Num(1.0), None).unwrap();
+        tx.commit();
+    }
+    assert!(in_line(&f.doc, v));
+    let (ma, mb) = (f.mid(a), f.mid(b));
+    let mut tx = f.doc.transaction("Ablegen");
+    let r = insert(&mut tx, &mut f.eng, f.owner, v, c, [0.3, 0.3]).unwrap();
+    tx.commit();
+    let m = f.mid(v);
+    assert!(close(m[0], 5.0) && close(m[1], 5.0), "{m:?}");
+    assert_eq!((f.mid(a), f.mid(b)), (ma, mb));
+    assert_eq!(r.moved, vec![v]);
+    let p = glue::connection_points(&f.doc, v);
+    assert!(matches!(glue::glued(&f.doc, c)[1], Target::Point { shape, row } if shape == v && row == p[0].row));
+    let g = glue::glued(&f.doc, r.connector);
+    assert!(matches!(g[0], Target::Point { shape, row } if shape == v && row == p[1].row));
+    assert!(matches!(g[1], Target::Shape(s) if s == b));
+}

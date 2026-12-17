@@ -1,0 +1,133 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Termin (SH-264, JD40): ein Block mit Uhrzeit und Betreff; calendar::attach schreibt Lage und Größe aus seinem Datum.
+master: Appointment
+name.de: Termin
+name.en: Appointment
+name.es: Cita
+name.it: Appuntamento
+name.fr: Rendez-vous
+prompt.de: Ein Termin mit Uhrzeit und Betreff. Auf ein Kalenderblatt gelegt, setzt er sich auf seinen Tag (im Wochen- und Tagesblatt auf seine Uhrzeit) und folgt, wenn sich Monat oder Woche des Blatts ändern.
+prompt.en: An appointment with a time and a subject. Dropped onto a calendar sheet it goes to its day (on a week or day sheet to its time) and follows when the sheet's month or week changes.
+prompt.es: Una cita con hora y asunto. Colocada en una hoja de calendario va a su día (en una hoja semanal o diaria a su hora) y sigue cuando cambia el mes o la semana de la hoja.
+prompt.it: Un appuntamento con ora e oggetto. Rilasciato su un foglio di calendario va al suo giorno (su un foglio settimanale o giornaliero alla sua ora) e segue quando cambia il mese o la settimana del foglio.
+prompt.fr: Un rendez-vous avec une heure et un objet. Déposé sur une feuille de calendrier, il va à son jour (sur une feuille de semaine ou de jour à son heure) et suit quand le mois ou la semaine de la feuille change.
+keywords.de: Termin, Besprechung, Uhrzeit, Kalender, Eintrag, Ereignis
+keywords.en: appointment, meeting, time, calendar, entry, event
+keywords.es: cita, reunión, hora, calendario, entrada, evento
+keywords.it: appuntamento, riunione, ora, calendario, voce, evento
+keywords.fr: rendez-vous, réunion, heure, calendrier, entrée, événement
+text.de: {fld 0} {cp 1}{fld 1}
+text.en: {fld 0} {cp 1}{fld 1}
+text.es: {fld 0} {cp 1}{fld 1}
+text.it: {fld 0} {cp 1}{fld 1}
+text.fr: {fld 0} {cp 1}{fld 1}
+
+[Shape]
+Width = 22 mm
+Width.us = 0.88 in
+Height = 4.5 mm
+Height.us = 0.18 in
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(TINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+LineColor = THEMEGUARD(THEMEVAL(QuickStyleLineColor))
+LineWeight = 0.5 pt
+HideText = NOT(User.JFD_CShown)
+VerticalAlign = 0
+LeftMargin = 0.7 mm
+RightMargin = 0.5 mm
+TopMargin = 0.3 mm
+BottomMargin = 0 mm
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_CEntry:  Value = 1
+JFD_CSlot:  Value = 0
+JFD_CShown:  Value = TRUE
+JFD_CHG:  Value = MAX(User.U*4.5,TEXTHEIGHT(TheText,Width))
+JFD_COff:  Value = 0 mm
+    Value.us = 0 in
+JFD_CTimeMask:  Value.de = "H:mm"
+        Value.en = "h:mm tt"
+        Value.es = "H:mm"
+        Value.it = "H:mm"
+        Value.fr = "H:mm"
+
+[Property]
+Subject:  Type = 0
+        Label.de = "Betreff"
+        Label.en = "Subject"
+        Label.es = "Asunto"
+        Label.it = "Oggetto"
+        Label.fr = "Objet"
+        Prompt.de = "Worum es geht"
+        Prompt.en = "What it is about"
+        Prompt.es = "De qué se trata"
+        Prompt.it = "Di che cosa si tratta"
+        Prompt.fr = "De quoi il s'agit"
+        Value.de = "Besprechung"
+        Value.en = "Meeting"
+        Value.es = "Reunión"
+        Value.it = "Riunione"
+        Value.fr = "Réunion"
+Start:  Type = 5; Format = "dd.MM.yyyy HH:mm"
+        Label.de = "Beginn"
+        Label.en = "Start"
+        Label.es = "Inicio"
+        Label.it = "Inizio"
+        Label.fr = "Début"
+        Prompt.de = "Tag und Uhrzeit des Beginns"
+        Prompt.en = "Day and time of the start"
+        Prompt.es = "Día y hora del inicio"
+        Prompt.it = "Giorno e ora dell'inizio"
+        Prompt.fr = "Jour et heure du début"
+        Value = DATETIME(46027+10/24)
+End:  Type = 5; Format = "dd.MM.yyyy HH:mm"
+        Label.de = "Ende"
+        Label.en = "End"
+        Label.es = "Fin"
+        Label.it = "Fine"
+        Label.fr = "Fin"
+        Prompt.de = "Tag und Uhrzeit des Endes"
+        Prompt.en = "Day and time of the end"
+        Prompt.es = "Día y hora del fin"
+        Prompt.it = "Giorno e ora della fine"
+        Prompt.fr = "Jour et heure de la fin"
+        Value = DATETIME(46027+11/24)
+Location:  Type = 0
+        Label.de = "Ort"
+        Label.en = "Location"
+        Label.es = "Lugar"
+        Label.it = "Luogo"
+        Label.fr = "Lieu"
+        Prompt.de = "Wo der Termin stattfindet"
+        Prompt.en = "Where it takes place"
+        Prompt.es = "Dónde tiene lugar"
+        Prompt.it = "Dove si svolge"
+        Prompt.fr = "Où il a lieu"
+        Value = ""
+
+[Field]
+Row  Value = DATETIME(Prop.Start); Unit = date; Type = 5; Format = User.JFD_CTimeMask
+Row  Value = Prop.Subject; Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 7 pt
+Row  Style = 0; Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoShow = NOT(User.JFD_CShown)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Clean Rooms
+name.de: AWS Clean Rooms
+name.en: AWS Clean Rooms
+name.es: AWS Clean Rooms
+name.it: AWS Clean Rooms
+name.fr: AWS Clean Rooms
+prompt.de: AWS Clean Rooms: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Clean Rooms: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Clean Rooms: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Clean Rooms: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Clean Rooms : Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Clean Rooms, AWS, Analyse, Clean, Rooms
+keywords.en: AWS Clean Rooms, AWS, Analytics, Clean, Rooms
+keywords.es: AWS Clean Rooms, AWS, Análisis, Clean, Rooms
+keywords.it: AWS Clean Rooms, AWS, Analisi, Clean, Rooms
+keywords.fr: AWS Clean Rooms, AWS, Analytique, Clean, Rooms
+text.de: AWS Clean Rooms
+text.en: AWS Clean Rooms
+text.es: AWS Clean Rooms
+text.it: AWS Clean Rooms
+text.fr: AWS Clean Rooms
+line_style: Connector
+svg: Arch_AWS-Clean-Rooms_48.svg
+include: ../aws_common/icon.inc

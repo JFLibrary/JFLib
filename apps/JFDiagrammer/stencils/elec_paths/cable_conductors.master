@@ -1,0 +1,327 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Leiter in einem Kabel (IEC 60617-3, einpolig): die Linie mit der Schlaufe des Kabels (Oval 2,2 x 5 mm)
+# rechts der Mitte und links davon die Leiterzahl wie bei der Leitergruppe (Schrägstriche bis 5, sonst ein
+# Strich mit der Zahl).  Leiterzahl 2-9 und Darstellung im Kontextmenü, voreingestellt 3 Striche.  Unsicher:
+# die Schlaufe in einpoliger Darstellung (IEC zeigt sie um mehrere Linien).
+master: Conductors in a cable
+name.de: Leiter in einem Kabel
+name.en: Conductors in a cable
+name.es: Conductores en un cable
+name.it: Conduttori in un cavo
+name.fr: Conducteurs dans un câble
+prompt.de: Leiter in einem Kabel nach IEC 60617-3: die Schlaufe des Kabels um die Linie und die Zahl der Leiter als Striche oder Zahl. Varianten im Kontextmenü.
+prompt.en: Conductors in a cable to IEC 60617-3: the cable's loop round the line and the number of conductors as strokes or a number. Variants in the context menu.
+prompt.es: Conductores en un cable según IEC 60617-3: el lazo del cable alrededor de la línea y el número de conductores en trazos o cifra. Variantes en el menú contextual.
+prompt.it: Conduttori in un cavo secondo IEC 60617-3: l'anello del cavo intorno alla linea e il numero di conduttori come tratti o cifra. Varianti nel menu contestuale.
+prompt.fr: Conducteurs dans un câble selon la CEI 60617-3 : la boucle du câble autour de la ligne et le nombre de conducteurs en traits ou en chiffre. Variantes dans le menu contextuel.
+keywords.de: Kabel, Leiter in einem Kabel, mehradrig, Adern, Kabel mit n Leitern, IEC 60617-3
+keywords.en: cable, conductors in a cable, multicore, cores, multi-conductor cable, IEC 60617-3
+keywords.es: cable, conductores en un cable, multipolar, hilos, IEC 60617-3
+keywords.it: cavo, conduttori in un cavo, multipolare, anime, IEC 60617-3
+keywords.fr: câble, conducteurs dans un câble, multiconducteur, âmes, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+# eine gerade Leitung (1D) zwischen den Enden, kein Verbinder: die Kennzeichen sitzen in ihrer Mitte
+BeginX = 0 mm
+BeginY = 3 mm
+BeginY.us = 0.12 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 3 mm
+EndY.us = 0.12 in
+Height = 6 mm
+Height.us = 0.24 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Conductor"
+Conductors:  Value = MAX(0,LOOKUP(Prop.Conductors,Prop.Conductors.Format))
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+N:  Value = User.Conductors+2
+
+[Property]
+Conductors:  Type = 1
+        Label.de = "Leiter"
+        Label.en = "Conductors"
+        Label.es = "Conductores"
+        Label.it = "Conduttori"
+        Label.fr = "Conducteurs"
+        Prompt.de = "Anzahl der Leiter im Kabel"
+        Prompt.en = "Number of conductors in the cable"
+        Prompt.es = "Número de conductores en el cable"
+        Prompt.it = "Numero di conduttori nel cavo"
+        Prompt.fr = "Nombre de conducteurs dans le câble"
+        Format.de = "2;3;4;5;6;7;8;9"
+        Format.en = "2;3;4;5;6;7;8;9"
+        Format.es = "2;3;4;5;6;7;8;9"
+        Format.it = "2;3;4;5;6;7;8;9"
+        Format.fr = "2;3;4;5;6;7;8;9"
+        Value = INDEX(1,Prop.Conductors.Format)
+Form:  Type = 1
+        Label.de = "Darstellung"
+        Label.en = "Form"
+        Label.es = "Representación"
+        Label.it = "Rappresentazione"
+        Label.fr = "Représentation"
+        Prompt.de = "Je Leiter ein Strich (bis 5) oder ein Strich mit der Zahl"
+        Prompt.en = "A stroke per conductor (up to 5) or one stroke with the number"
+        Prompt.es = "Un trazo por conductor (hasta 5) o un trazo con el número"
+        Prompt.it = "Un tratto per conduttore (fino a 5) o un tratto con il numero"
+        Prompt.fr = "Un trait par conducteur (jusqu'à 5) ou un trait avec le nombre"
+        Format.de = "Striche;Zahl"
+        Format.en = "Strokes;Number"
+        Format.es = "Trazos;Número"
+        Format.it = "Tratti;Numero"
+        Format.fr = "Traits;Nombre"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Conductors:  Action = 0
+        Menu.de = "Leiter"
+        Menu.en = "Conductors"
+        Menu.es = "Conductores"
+        Menu.it = "Conduttori"
+        Menu.fr = "Conducteurs"
+Conductors0:  Action = SETF(GETREF(Prop.Conductors),"INDEX(0,Prop.Conductors.Format)")
+        Checked = User.Conductors=0; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Conductors1:  Action = SETF(GETREF(Prop.Conductors),"INDEX(1,Prop.Conductors.Format)")
+        Checked = User.Conductors=1; FlyoutChild = TRUE
+        Menu.de = "3"
+        Menu.en = "3"
+        Menu.es = "3"
+        Menu.it = "3"
+        Menu.fr = "3"
+Conductors2:  Action = SETF(GETREF(Prop.Conductors),"INDEX(2,Prop.Conductors.Format)")
+        Checked = User.Conductors=2; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+Conductors3:  Action = SETF(GETREF(Prop.Conductors),"INDEX(3,Prop.Conductors.Format)")
+        Checked = User.Conductors=3; FlyoutChild = TRUE
+        Menu.de = "5"
+        Menu.en = "5"
+        Menu.es = "5"
+        Menu.it = "5"
+        Menu.fr = "5"
+Conductors4:  Action = SETF(GETREF(Prop.Conductors),"INDEX(4,Prop.Conductors.Format)")
+        Checked = User.Conductors=4; FlyoutChild = TRUE
+        Menu.de = "6"
+        Menu.en = "6"
+        Menu.es = "6"
+        Menu.it = "6"
+        Menu.fr = "6"
+Conductors5:  Action = SETF(GETREF(Prop.Conductors),"INDEX(5,Prop.Conductors.Format)")
+        Checked = User.Conductors=5; FlyoutChild = TRUE
+        Menu.de = "7"
+        Menu.en = "7"
+        Menu.es = "7"
+        Menu.it = "7"
+        Menu.fr = "7"
+Conductors6:  Action = SETF(GETREF(Prop.Conductors),"INDEX(6,Prop.Conductors.Format)")
+        Checked = User.Conductors=6; FlyoutChild = TRUE
+        Menu.de = "8"
+        Menu.en = "8"
+        Menu.es = "8"
+        Menu.it = "8"
+        Menu.fr = "8"
+Conductors7:  Action = SETF(GETREF(Prop.Conductors),"INDEX(7,Prop.Conductors.Format)")
+        Checked = User.Conductors=7; FlyoutChild = TRUE
+        Menu.de = "9"
+        Menu.en = "9"
+        Menu.es = "9"
+        Menu.it = "9"
+        Menu.fr = "9"
+Form:  Action = 0
+        Menu.de = "Darstellung"
+        Menu.en = "Form"
+        Menu.es = "Representación"
+        Menu.it = "Rappresentazione"
+        Menu.fr = "Représentation"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Striche"
+        Menu.en = "Strokes"
+        Menu.es = "Trazos"
+        Menu.it = "Tratti"
+        Menu.fr = "Traits"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Zahl"
+        Menu.en = "Number"
+        Menu.es = "Número"
+        Menu.it = "Numero"
+        Menu.fr = "Nombre"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(AND(User.Form=0,User.N=2))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.7833; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.4833; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.5167; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.2167; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(AND(OR(User.Form=1,User.N>5),User.N=2))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.1468; Y = Height*(5.426/6)
+EllipticalArcTo  X = Width*0.5+Height*-0.0685; Y = Height*0.974; A = Width*0.5+Height*-0.118; B = Height*(5.705/6); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*0.0265; Y = Height*(5.578/6); A = Width*0.5+Height*-0.0143; B = Height*0.966; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*0.0235; Y = Height*0.825; A = Width*0.5+Height*0.0407; B = Height*(5.261/6); C = 0 deg; D = 1
+LineTo  X = Width*0.5+Height*-0.15; Y = Height*(3.65/6)
+LineTo  X = Width*0.5+Height*0.0407; Y = Height*(3.65/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Form=0,User.N=3))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.9167; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.6167; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.65; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.35; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.3833; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.0833; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(AND(OR(User.Form=1,User.N>5),User.N=3))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.1345; Y = Height*(5.545/6)
+EllipticalArcTo  X = Width*0.5+Height*-0.0295; Y = Height*(5.828/6); A = Width*0.5+Height*-0.0907; B = Height*(5.804/6); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*0.0323; Y = Height*(5.245/6); A = Width*0.5+Height*0.0195; B = Height*(5.606/6); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*-0.0547; Y = Height*0.799; A = Width*0.5+Height*0.0028; B = Height*0.8205; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*0.0397; Y = Height*0.7175; A = Width*0.5+Height*0.0077; B = Height*(4.655/6); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*-0.0273; Y = Height*(3.674/6); A = Width*0.5+Height*0.0257; B = Height*0.6525; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*-0.141; Y = Height*(3.98/6); A = Width*0.5+Height*-0.0937; B = Height*(3.7/6); C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(AND(User.Form=0,User.N=4))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-1.05; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.75; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.7833; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.4833; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.5167; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.2167; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.25; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.05; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(AND(OR(User.Form=1,User.N>5),User.N=4))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*0.004; Y = Height*(3.65/6)
+LineTo  X = Width*0.5+Height*0.004; Y = Height*0.975
+LineTo  X = Width*0.5+Height*-0.15; Y = Height*(4.31/6)
+LineTo  X = Width*0.5+Height*0.0553; Y = Height*(4.31/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Form=0,User.N=5))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-1.1833; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.8833; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.9167; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.6167; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.65; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.35; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.3833; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.0833; Y = Height*0.8
+MoveTo  X = Width*0.5+Height*-0.1167; Y = Height*0.2
+LineTo  X = Width*0.5+Height*0.1833; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(AND(OR(User.Form=1,User.N>5),User.N=5))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*0.026; Y = Height*0.975
+LineTo  X = Width*0.5+Height*-0.1207; Y = Height*0.975
+LineTo  X = Width*0.5+Height*-0.1097; Y = Height*(4.882/6)
+EllipticalArcTo  X = Width*0.5+Height*0.0407; Y = Height*(4.64/6); A = Width*0.5+Height*-0.0262; B = Height*(4.948/6); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*0.0003; Y = Height*0.623; A = Width*0.5+Height*0.0517; B = Height*(4.139/6); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*-0.15; Y = Height*(3.98/6); A = Width*0.5+Height*-0.0832; B = Height*0.612; C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(AND(OR(User.Form=1,User.N>5),User.N=6))
+NoFill = TRUE
+Ellipse  X = Width*0.5+Height*-0.0547; Y = Height*(4.244/6); A = Width*0.5+Height*-0.0547+Height*0.0953; B = Height*(4.244/6); C = Width*0.5+Height*-0.0547; D = Height*(4.244/6)+Height*0.0953
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*(4.244/6)
+LineTo  X = Width*0.5+Height*-0.15; Y = Height*0.865
+EllipticalArcTo  X = Width*0.5+Height*-0.0867; Y = Height*(5.759/6); A = Width*0.5+Height*-0.1327; B = Height*0.922; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*0.0253; Y = Height*(5.626/6); A = Width*0.5+Height*-0.0273; B = Height*(5.794/6); C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(AND(OR(User.Form=1,User.N>5),User.N=7))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.15; Y = Height*0.975
+LineTo  X = Width*0.5+Height*0.0407; Y = Height*0.975
+LineTo  X = Width*0.5+Height*-0.0913; Y = Height*(3.65/6)
+
+[Geometry]
+NoShow = NOT(AND(OR(User.Form=1,User.N>5),User.N=8))
+NoFill = TRUE
+Ellipse  X = Width*0.5+Height*-0.051; Y = Height*(5.344/6); A = Width*0.5+Height*-0.051+Height*0.0843; B = Height*(5.344/6); C = Width*0.5+Height*-0.051; D = Height*(5.344/6)+Height*0.0843
+Ellipse  X = Width*0.5+Height*-0.051; Y = Height*(4.244/6); A = Width*0.5+Height*-0.051+Height*0.099; B = Height*(4.244/6); C = Width*0.5+Height*-0.051; D = Height*(4.244/6)+Height*0.099
+
+[Geometry]
+NoShow = NOT(AND(OR(User.Form=1,User.N>5),User.N=9))
+NoFill = TRUE
+Ellipse  X = Width*0.5+Height*-0.0547; Y = Height*0.876; A = Width*0.5+Height*-0.0547+Height*0.0953; B = Height*0.876; C = Width*0.5+Height*-0.0547; D = Height*0.876+Height*0.0953
+MoveTo  X = Width*0.5+Height*0.0407; Y = Height*0.876
+LineTo  X = Width*0.5+Height*0.0407; Y = Height*(4.31/6)
+EllipticalArcTo  X = Width*0.5+Height*-0.0227; Y = Height*0.6235; A = Width*0.5+Height*0.0233; B = Height*(3.968/6); C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+Height*-0.1347; Y = Height*(3.874/6); A = Width*0.5+Height*-0.082; B = Height*(3.706/6); C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(OR(User.Form=1,User.N>5))
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*-0.65; Y = Height*0.2
+LineTo  X = Width*0.5+Height*-0.35; Y = Height*0.8
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5+Height*0.3167; Y = Height*(1.6/6)
+LineTo  X = Width*0.5+Height*0.3167; Y = Height*(4.4/6)
+EllipticalArcTo  X = Width*0.5+Height*0.6833; Y = Height*(4.4/6); A = Width*0.5+Height*0.5; B = Height*(5.5/6); C = 0 deg; D = 1
+LineTo  X = Width*0.5+Height*0.6833; Y = Height*(1.6/6)
+EllipticalArcTo  X = Width*0.5+Height*0.3167; Y = Height*(1.6/6); A = Width*0.5+Height*0.5; B = Height*(0.5/6); C = 0 deg; D = 1

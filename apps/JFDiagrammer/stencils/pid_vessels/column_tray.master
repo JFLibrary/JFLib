@@ -1,0 +1,132 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Kolonnenboden (ISO 10628-2): eine Linie 20 mm in der Mitte eines Kastens 20 x 10 mm (so liegt sie auf dem
+# Raster), durchgezogen oder gestrichelt (Striche als Geometrie).  Ohne Verbindungspunkte: er liegt in der
+# Kolonne.  Visio: Kolonnenboden (gestr.), Kolonnenboden (mass.).
+master: Column tray
+name.de: Kolonnenboden
+name.en: Column tray
+name.es: Plato de columna
+name.it: Piatto di colonna
+name.fr: Plateau de colonne
+prompt.de: Kolonnenboden nach ISO 10628: eine Linie quer durch die Kolonne, durchgezogen oder gestrichelt; in eine Kolonne setzen. Varianten im Kontextmenü.
+prompt.en: Column tray to ISO 10628: a line across the column, solid or dashed; put it into a column. Variants in the context menu.
+prompt.es: Plato de columna según ISO 10628: una línea a través de la columna, continua o discontinua; colóquelo en una columna. Variantes en el menú contextual.
+prompt.it: Piatto di colonna secondo ISO 10628: una linea attraverso la colonna, continua o tratteggiata; mettetelo in una colonna. Varianti nel menu contestuale.
+prompt.fr: Plateau de colonne selon l'ISO 10628 : une ligne en travers de la colonne, pleine ou en pointillés ; placez-le dans une colonne. Variantes dans le menu contextuel.
+keywords.de: Kolonnenboden, Boden, Glockenboden, Siebboden, Ventilboden, Kolonne, ISO 10628
+keywords.en: column tray, tray, plate, bubble cap tray, sieve tray, valve tray, ISO 10628
+keywords.es: plato, plato de columna, plato perforado, plato de campanas, ISO 10628
+keywords.it: piatto, piatto di colonna, piatto forato, piatto a campanelle, ISO 10628
+keywords.fr: plateau, plateau de colonne, plateau perforé, plateau à calottes, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+Style:  Value = MAX(0,LOOKUP(Prop.Style,Prop.Style.Format))
+
+[Property]
+Style:  Type = 1
+        Label.de = "Darstellung"
+        Label.en = "Style"
+        Label.es = "Estilo"
+        Label.it = "Stile"
+        Label.fr = "Style"
+        Prompt.de = "Durchgezogen oder gestrichelt"
+        Prompt.en = "Solid or dashed"
+        Prompt.es = "Continuo o discontinuo"
+        Prompt.it = "Continuo o tratteggiato"
+        Prompt.fr = "Plein ou en pointillés"
+        Format.de = "Durchgezogen;Gestrichelt"
+        Format.en = "Solid;Dashed"
+        Format.es = "Continuo;Discontinuo"
+        Format.it = "Continuo;Tratteggiato"
+        Format.fr = "Plein;En pointillés"
+        Value = INDEX(0,Prop.Style.Format)
+
+[Actions]
+Style:  Action = 0
+        Menu.de = "Darstellung"
+        Menu.en = "Style"
+        Menu.es = "Estilo"
+        Menu.it = "Stile"
+        Menu.fr = "Style"
+Style0:  Action = SETF(GETREF(Prop.Style),"INDEX(0,Prop.Style.Format)")
+        Checked = User.Style=0; FlyoutChild = TRUE
+        Menu.de = "Durchgezogen"
+        Menu.en = "Solid"
+        Menu.es = "Continuo"
+        Menu.it = "Continuo"
+        Menu.fr = "Plein"
+Style1:  Action = SETF(GETREF(Prop.Style),"INDEX(1,Prop.Style.Format)")
+        Checked = User.Style=1; FlyoutChild = TRUE
+        Menu.de = "Gestrichelt"
+        Menu.en = "Dashed"
+        Menu.es = "Discontinuo"
+        Menu.it = "Tratteggiato"
+        Menu.fr = "En pointillés"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Style=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Style=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.075; Y = Height*0.5
+MoveTo  X = Width*0.1321; Y = Height*0.5
+LineTo  X = Width*0.2071; Y = Height*0.5
+MoveTo  X = Width*0.2643; Y = Height*0.5
+LineTo  X = Width*0.3393; Y = Height*0.5
+MoveTo  X = Width*0.3964; Y = Height*0.5
+LineTo  X = Width*0.4714; Y = Height*0.5
+MoveTo  X = Width*0.5286; Y = Height*0.5
+LineTo  X = Width*0.6036; Y = Height*0.5
+MoveTo  X = Width*0.6607; Y = Height*0.5
+LineTo  X = Width*0.7357; Y = Height*0.5
+MoveTo  X = Width*0.7929; Y = Height*0.5
+LineTo  X = Width*0.8679; Y = Height*0.5
+MoveTo  X = Width*0.925; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

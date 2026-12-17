@@ -1,0 +1,230 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Schaltstufe bzw. Markierstufe (IEC 60617-9, abgehender Verkehr über eine bzw. mehrere Koppelstufen): ein
+# Rahmen 32 x 16 mm im Kasten 40 x 20 mm, darin eine Koppelstufe (Quadrat 8 mm mit Kreuz) oder drei (6 mm)
+# auf der Leitung von links nach rechts.  Art (Schaltstufe, Markierstufe mit M) und Zahl der Koppelstufen
+# im Kontextmenü.  Visios „Schaltstufe“ und „Signalstufe“ (als Markierstufe gedeutet).  Unsicher: die Form,
+# das M der Markierstufe (eigene Annahme).
+master: Switching stage
+name.de: Schaltstufe
+name.en: Switching stage
+name.es: Etapa de conmutación
+name.it: Stadio di commutazione
+name.fr: Étage de commutation
+prompt.de: Schalt- oder Markierstufe nach IEC 60617-9: abgehender Verkehr über eine oder mehrere Koppelstufen (Quadrate mit Kreuz) in einem Rahmen. Varianten im Kontextmenü.
+prompt.en: Switching or marking stage to IEC 60617-9: outgoing calls via one or several connecting stages (squares with a cross) in a frame. Variants in the context menu.
+prompt.es: Etapa de conmutación o de marcación según IEC 60617-9: llamadas salientes a través de una o varias etapas de conexión (cuadrados con cruz) en un marco. Variantes en el menú contextual.
+prompt.it: Stadio di commutazione o di marcatura secondo IEC 60617-9: chiamate uscenti attraverso uno o più stadi di connessione (quadrati con croce) in una cornice. Varianti nel menu contestuale.
+prompt.fr: Étage de commutation ou de marquage selon la CEI 60617-9 : appels sortants par un ou plusieurs étages de connexion (carrés avec croix) dans un cadre. Variantes dans le menu contextuel.
+keywords.de: Schaltstufe, Wahlstufe, Markierstufe, Signalstufe, Koppelstufe, Vermittlung, abgehender Verkehr, IEC 60617-9
+keywords.en: switching stage, marking stage, signal stage, connecting stage, exchange, outgoing calls, IEC 60617-9
+keywords.es: etapa de conmutación, etapa de marcación, etapa de conexión, central, llamadas salientes, IEC 60617-9
+keywords.it: stadio di commutazione, stadio di marcatura, stadio di connessione, centrale, chiamate uscenti, IEC 60617-9
+keywords.fr: étage de commutation, étage de marquage, étage de connexion, central, appels sortants, CEI 60617-9
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+Stages:  Value = MAX(0,LOOKUP(Prop.Stages,Prop.Stages.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Schaltstufe oder Markierstufe (Kennbuchstabe M)"
+        Prompt.en = "Switching stage or marking stage (letter M)"
+        Prompt.es = "Etapa de conmutación o de marcación (letra M)"
+        Prompt.it = "Stadio di commutazione o di marcatura (lettera M)"
+        Prompt.fr = "Étage de commutation ou de marquage (lettre M)"
+        Format.de = "Schaltstufe;Markierstufe"
+        Format.en = "Switching stage;Marking stage"
+        Format.es = "Conmutación;Marcación"
+        Format.it = "Commutazione;Marcatura"
+        Format.fr = "Commutation;Marquage"
+        Value = INDEX(0,Prop.Kind.Format)
+Stages:  Type = 1
+        Label.de = "Koppelstufen"
+        Label.en = "Connecting stages"
+        Label.es = "Etapas de conexión"
+        Label.it = "Stadi di connessione"
+        Label.fr = "Étages de connexion"
+        Prompt.de = "Über eine Koppelstufe oder über mehrere (drei gezeichnet)"
+        Prompt.en = "Via one connecting stage or via several (three drawn)"
+        Prompt.es = "A través de una etapa de conexión o de varias (tres dibujadas)"
+        Prompt.it = "Attraverso uno stadio di connessione o più (tre disegnati)"
+        Prompt.fr = "Par un étage de connexion ou par plusieurs (trois dessinés)"
+        Format.de = "Eine;Mehrere"
+        Format.en = "One;Several"
+        Format.es = "Una;Varias"
+        Format.it = "Uno;Più"
+        Format.fr = "Un;Plusieurs"
+        Value = INDEX(0,Prop.Stages.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Schaltstufe"
+        Menu.en = "Switching stage"
+        Menu.es = "Conmutación"
+        Menu.it = "Commutazione"
+        Menu.fr = "Commutation"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Markierstufe"
+        Menu.en = "Marking stage"
+        Menu.es = "Marcación"
+        Menu.it = "Marcatura"
+        Menu.fr = "Marquage"
+Stages:  Action = 0
+        Menu.de = "Koppelstufen"
+        Menu.en = "Connecting stages"
+        Menu.es = "Etapas de conexión"
+        Menu.it = "Stadi di connessione"
+        Menu.fr = "Étages de connexion"
+Stages0:  Action = SETF(GETREF(Prop.Stages),"INDEX(0,Prop.Stages.Format)")
+        Checked = User.Stages=0; FlyoutChild = TRUE
+        Menu.de = "Eine"
+        Menu.en = "One"
+        Menu.es = "Una"
+        Menu.it = "Uno"
+        Menu.fr = "Un"
+Stages1:  Action = SETF(GETREF(Prop.Stages),"INDEX(1,Prop.Stages.Format)")
+        Checked = User.Stages=1; FlyoutChild = TRUE
+        Menu.de = "Mehrere"
+        Menu.en = "Several"
+        Menu.es = "Varias"
+        Menu.it = "Più"
+        Menu.fr = "Plusieurs"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.1; Y = Height*0.5
+MoveTo  X = Width*0.9; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Stages=0)
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height*0.7
+LineTo  X = Width*0.4; Y = Height*0.7
+LineTo  X = Width*0.4; Y = Height*0.3
+MoveTo  X = Width*0.4; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height*0.7
+MoveTo  X = Width*0.4; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.3
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.5
+MoveTo  X = Width*0.6; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Stages=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.65
+LineTo  X = Width*0.2; Y = Height*0.65
+LineTo  X = Width*0.2; Y = Height*0.35
+MoveTo  X = Width*0.2; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.65
+MoveTo  X = Width*0.2; Y = Height*0.65
+LineTo  X = Width*0.35; Y = Height*0.35
+MoveTo  X = Width*0.425; Y = Height*0.35
+LineTo  X = Width*0.575; Y = Height*0.35
+LineTo  X = Width*0.575; Y = Height*0.65
+LineTo  X = Width*0.425; Y = Height*0.65
+LineTo  X = Width*0.425; Y = Height*0.35
+MoveTo  X = Width*0.425; Y = Height*0.35
+LineTo  X = Width*0.575; Y = Height*0.65
+MoveTo  X = Width*0.425; Y = Height*0.65
+LineTo  X = Width*0.575; Y = Height*0.35
+MoveTo  X = Width*0.65; Y = Height*0.35
+LineTo  X = Width*0.8; Y = Height*0.35
+LineTo  X = Width*0.8; Y = Height*0.65
+LineTo  X = Width*0.65; Y = Height*0.65
+LineTo  X = Width*0.65; Y = Height*0.35
+MoveTo  X = Width*0.65; Y = Height*0.35
+LineTo  X = Width*0.8; Y = Height*0.65
+MoveTo  X = Width*0.65; Y = Height*0.65
+LineTo  X = Width*0.8; Y = Height*0.35
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.35; Y = Height*0.5
+LineTo  X = Width*0.425; Y = Height*0.5
+MoveTo  X = Width*0.575; Y = Height*0.5
+LineTo  X = Width*0.65; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.1578; Y = Height*0.71
+LineTo  X = Width*0.1578; Y = Height*0.83
+LineTo  X = Width*0.18; Y = Height*0.752
+LineTo  X = Width*0.2022; Y = Height*0.83
+LineTo  X = Width*0.2022; Y = Height*0.71

@@ -1,0 +1,240 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Spindelende (Trapezgewinde ISO 2904 / DIN 103, d3 = d - (P + 2 ac)): Spindel d mit Bruchlinie links, Gewinde über
+# die Gewindelänge b am rechten Ende, vereinfacht nach ISO 6410: Kerndurchmesser d3 dünn, Gewindeende als breite
+# Linie quer über den Nenndurchmesser, Fase 45° bis d3.  Visio: Spindelende.
+master: Spindle thread end
+name.de: Spindelende mit Gewinde
+name.en: Spindle thread end
+name.es: Extremo de husillo roscado
+name.it: Estremità di vite con filettatura
+name.fr: Bout de vis-mère fileté
+prompt.de: Gewindeende einer Spindel mit Trapezgewinde nach ISO 2904 in der vereinfachten Darstellung nach ISO 6410, maßstäblich aus Gewinde, Länge und Gewindelänge.
+prompt.en: Threaded end of a spindle with trapezoidal thread to ISO 2904 in the simplified representation of ISO 6410, to scale from thread, length and thread length.
+prompt.es: Extremo roscado de un husillo con rosca trapecial según ISO 2904, representación simplificada según ISO 6410, a escala.
+prompt.it: Estremità filettata di una vite con filettatura trapezoidale secondo ISO 2904, rappresentazione semplificata secondo ISO 6410, in scala.
+prompt.fr: Bout fileté d'une vis-mère à filetage trapézoïdal selon l'ISO 2904, représentation simplifiée selon l'ISO 6410, à l'échelle.
+keywords.de: Spindel, Gewindespindel, Trapezgewinde, Tr, ISO 2904, DIN 103, ISO 6410, Spindelende
+keywords.en: spindle, lead screw, trapezoidal thread, Tr, ISO 2904, ISO 6410, thread end
+keywords.es: husillo, rosca trapecial, Tr, ISO 2904, ISO 6410, extremo roscado
+keywords.it: vite madre, filettatura trapezoidale, Tr, ISO 2904, ISO 6410, estremità filettata
+keywords.fr: vis-mère, filetage trapézoïdal, Tr, ISO 2904, ISO 6410, bout fileté
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.L)
+Height = GUARD(User.D)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Index in der Größenliste
+I: Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+# Länge l
+L: Value = Prop.Length*1 mm
+# Nenndurchmesser d
+D: Value = (IF(User.I=0,10,IF(User.I=1,12,IF(User.I=2,16,IF(User.I=3,20,IF(User.I=4,24,IF(User.I=5,28,IF(User.I=6,32,IF(User.I=7,36,40)))))))))*1 mm
+# Kerndurchmesser d3
+D3: Value = (IF(User.I=0,7.5,IF(User.I=1,8.5,IF(User.I=2,11.5,IF(User.I=3,15.5,IF(User.I=4,18.5,IF(User.I=5,22.5,IF(User.I=6,25,IF(User.I=7,29,32)))))))))*1 mm
+# Fase
+C: Value = (User.D-User.D3)*0.5
+# Gewindelänge b
+B: Value = MIN(MAX(Prop.Thread*1 mm,User.C),User.L)
+
+[Property]
+Size: Type = 1
+      Label.de = "Trapezgewinde"
+      Label.en = "Trapezoidal thread"
+      Label.es = "Rosca trapecial"
+      Label.it = "Filettatura trapezoidale"
+      Label.fr = "Filetage trapézoïdal"
+      Prompt.de = "Nenndurchmesser × Steigung nach ISO 2904"
+      Prompt.en = "Nominal diameter × pitch to ISO 2904"
+      Prompt.es = "Diámetro nominal × paso según ISO 2904"
+      Prompt.it = "Diametro nominale × passo secondo ISO 2904"
+      Prompt.fr = "Diamètre nominal × pas selon l'ISO 2904"
+      Format = "Tr10×2;Tr12×3;Tr16×4;Tr20×4;Tr24×5;Tr28×5;Tr32×6;Tr36×6;Tr40×7"
+      Value = INDEX(3,Prop.Size.Format)
+Length: Type = 2
+        Label.de = "Länge l (mm)"
+        Label.en = "Length l (mm)"
+        Label.es = "Longitud l (mm)"
+        Label.it = "Lunghezza l (mm)"
+        Label.fr = "Longueur l (mm)"
+        Prompt.de = "Nennlänge in Millimetern"
+        Prompt.en = "Nominal length in millimetres"
+        Prompt.es = "Longitud nominal en milímetros"
+        Prompt.it = "Lunghezza nominale in millimetri"
+        Prompt.fr = "Longueur nominale en millimètres"
+        Value = 60
+Thread: Type = 2
+        Label.de = "Gewindelänge b (mm)"
+        Label.en = "Thread length b (mm)"
+        Label.es = "Longitud roscada b (mm)"
+        Label.it = "Lunghezza filettata b (mm)"
+        Label.fr = "Longueur filetée b (mm)"
+        Prompt.de = "Länge des Gewindes am Ende"
+        Prompt.en = "Length of the thread at the end"
+        Prompt.es = "Longitud de la rosca en el extremo"
+        Prompt.it = "Lunghezza della filettatura all'estremità"
+        Prompt.fr = "Longueur du filetage au bout"
+        Value = 40
+
+[Actions]
+Size: Action = 0
+      Menu.de = "Trapezgewinde"
+      Menu.en = "Trapezoidal thread"
+      Menu.es = "Rosca trapecial"
+      Menu.it = "Filettatura trapezoidale"
+      Menu.fr = "Filetage trapézoïdal"
+Size0: Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+       Checked = User.I=0; FlyoutChild = TRUE
+       Menu.de = "Tr10×2"
+       Menu.en = "Tr10×2"
+       Menu.es = "Tr10×2"
+       Menu.it = "Tr10×2"
+       Menu.fr = "Tr10×2"
+Size1: Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+       Checked = User.I=1; FlyoutChild = TRUE
+       Menu.de = "Tr12×3"
+       Menu.en = "Tr12×3"
+       Menu.es = "Tr12×3"
+       Menu.it = "Tr12×3"
+       Menu.fr = "Tr12×3"
+Size2: Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+       Checked = User.I=2; FlyoutChild = TRUE
+       Menu.de = "Tr16×4"
+       Menu.en = "Tr16×4"
+       Menu.es = "Tr16×4"
+       Menu.it = "Tr16×4"
+       Menu.fr = "Tr16×4"
+Size3: Action = SETF(GETREF(Prop.Size),"INDEX(3,Prop.Size.Format)")
+       Checked = User.I=3; FlyoutChild = TRUE
+       Menu.de = "Tr20×4"
+       Menu.en = "Tr20×4"
+       Menu.es = "Tr20×4"
+       Menu.it = "Tr20×4"
+       Menu.fr = "Tr20×4"
+Size4: Action = SETF(GETREF(Prop.Size),"INDEX(4,Prop.Size.Format)")
+       Checked = User.I=4; FlyoutChild = TRUE
+       Menu.de = "Tr24×5"
+       Menu.en = "Tr24×5"
+       Menu.es = "Tr24×5"
+       Menu.it = "Tr24×5"
+       Menu.fr = "Tr24×5"
+Size5: Action = SETF(GETREF(Prop.Size),"INDEX(5,Prop.Size.Format)")
+       Checked = User.I=5; FlyoutChild = TRUE
+       Menu.de = "Tr28×5"
+       Menu.en = "Tr28×5"
+       Menu.es = "Tr28×5"
+       Menu.it = "Tr28×5"
+       Menu.fr = "Tr28×5"
+Size6: Action = SETF(GETREF(Prop.Size),"INDEX(6,Prop.Size.Format)")
+       Checked = User.I=6; FlyoutChild = TRUE
+       Menu.de = "Tr32×6"
+       Menu.en = "Tr32×6"
+       Menu.es = "Tr32×6"
+       Menu.it = "Tr32×6"
+       Menu.fr = "Tr32×6"
+Size7: Action = SETF(GETREF(Prop.Size),"INDEX(7,Prop.Size.Format)")
+       Checked = User.I=7; FlyoutChild = TRUE
+       Menu.de = "Tr36×6"
+       Menu.en = "Tr36×6"
+       Menu.es = "Tr36×6"
+       Menu.it = "Tr36×6"
+       Menu.fr = "Tr36×6"
+Size8: Action = SETF(GETREF(Prop.Size),"INDEX(8,Prop.Size.Format)")
+       Checked = User.I=8; FlyoutChild = TRUE
+       Menu.de = "Tr40×7"
+       Menu.en = "Tr40×7"
+       Menu.es = "Tr40×7"
+       Menu.it = "Tr40×7"
+       Menu.fr = "Tr40×7"
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0 mm; Y = 0 mm
+LineTo  X = Width-User.C; Y = 0 mm
+LineTo  X = Width; Y = Height*0.5-User.D3*0.5
+LineTo  X = Width; Y = Height*0.5+User.D3*0.5
+LineTo  X = Width-User.C; Y = Height
+LineTo  X = 0 mm; Y = Height
+EllipticalArcTo  X = 0 mm; Y = Height+(0-(Height))*0.38; A = 0+MIN(Height*0.06,1.5 mm); B = Height+(0-(Height))*0.18; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = Height+(0-(Height))*0.75; A = 0-MIN(Height*0.06,1.5 mm)*0.8; B = Height+(0-(Height))*0.57; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = 0 mm; A = 0+MIN(Height*0.06,1.5 mm)*0.6; B = Height+(0-(Height))*0.88; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0 mm; Y = Height
+LineTo  X = Width-User.C; Y = Height
+LineTo  X = Width; Y = Height*0.5+User.D3*0.5
+LineTo  X = Width; Y = Height*0.5-User.D3*0.5
+LineTo  X = Width-User.C; Y = 0 mm
+LineTo  X = 0 mm; Y = 0 mm
+MoveTo  X = Width-User.B; Y = 0 mm
+LineTo  X = Width-User.B; Y = Height
+
+[Part Thin]
+# dünne Linien (ISO 128: Gewindegrund, ISO 6410) in halber Linienbreite
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0 mm; Y = Sheet.1!Height
+EllipticalArcTo  X = 0 mm; Y = Sheet.1!Height+(0-(Sheet.1!Height))*0.38; A = 0+MIN(Sheet.1!Height*0.06,1.5 mm); B = Sheet.1!Height+(0-(Sheet.1!Height))*0.18; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = Sheet.1!Height+(0-(Sheet.1!Height))*0.75; A = 0-MIN(Sheet.1!Height*0.06,1.5 mm)*0.8; B = Sheet.1!Height+(0-(Sheet.1!Height))*0.57; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = 0 mm; A = 0+MIN(Sheet.1!Height*0.06,1.5 mm)*0.6; B = Sheet.1!Height+(0-(Sheet.1!Height))*0.88; C = 0 deg; D = 1
+MoveTo  X = Sheet.1!Width-Sheet.1!User.B; Y = Sheet.1!Height*0.5-Sheet.1!User.D3*0.5
+LineTo  X = Sheet.1!Width-Sheet.1!User.C; Y = Sheet.1!Height*0.5-Sheet.1!User.D3*0.5
+MoveTo  X = Sheet.1!Width-Sheet.1!User.B; Y = Sheet.1!Height*0.5+Sheet.1!User.D3*0.5
+LineTo  X = Sheet.1!Width-Sheet.1!User.C; Y = Sheet.1!Height*0.5+Sheet.1!User.D3*0.5
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

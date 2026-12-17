@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Alexa Skill
+name.de: AWS IoT Alexa Skill
+name.en: AWS IoT Alexa Skill
+name.es: AWS IoT Alexa Skill
+name.it: AWS IoT Alexa Skill
+name.fr: AWS IoT Alexa Skill
+prompt.de: AWS IoT Alexa Skill: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Alexa Skill: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Alexa Skill: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Alexa Skill: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Alexa Skill : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Alexa Skill, AWS, Internet der Dinge, IoT, Alexa, Skill
+keywords.en: AWS IoT Alexa Skill, AWS, Internet of Things, IoT, Alexa, Skill
+keywords.es: AWS IoT Alexa Skill, AWS, Internet de las cosas, IoT, Alexa, Skill
+keywords.it: AWS IoT Alexa Skill, AWS, Internet delle cose, IoT, Alexa, Skill
+keywords.fr: AWS IoT Alexa Skill, AWS, Internet des objets, IoT, Alexa, Skill
+text.de: AWS IoT Alexa Skill
+text.en: AWS IoT Alexa Skill
+text.es: AWS IoT Alexa Skill
+text.it: AWS IoT Alexa Skill
+text.fr: AWS IoT Alexa Skill
+line_style: Connector
+svg: Res_AWS-IoT_Alexa_Skill_48.svg
+include: ../aws_common/icon.inc

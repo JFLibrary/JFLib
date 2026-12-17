@@ -1,0 +1,50 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Mischen (SH-022, ANSI X3.5 „collate“; Visio: Sortierer): zwei Dreiecke Spitze an Spitze (Sanduhr), ein Umriss.
+master: Collate
+name.de: Mischen
+name.en: Collate
+name.es: Intercalar
+name.it: Fusione ordinata
+name.fr: Interclassement
+prompt.de: Zwei oder mehr Datenbestände zu einem mischen und wieder trennen (ANSI X3.5).
+prompt.en: Merging two or more sets of data into one and separating them again (ANSI X3.5).
+prompt.es: Intercalar dos o más conjuntos de datos y volver a separarlos (ANSI X3.5).
+prompt.it: Fondere due o più insiemi di dati e separarli di nuovo (ANSI X3.5).
+prompt.fr: Interclasser deux ensembles de données ou plus et les séparer à nouveau (ANSI X3.5).
+keywords.de: Mischen, Sanduhr, Zusammenführen, Trennen
+keywords.en: collate, hourglass, merge, separate
+keywords.es: intercalar, reloj de arena
+keywords.it: fusione, clessidra
+keywords.fr: interclassement, sablier
+
+[Shape]
+Width = 24 mm
+Width.us = 1 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.25; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width; Y = 0
+LineTo  X = 0; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = 0; Y = Height

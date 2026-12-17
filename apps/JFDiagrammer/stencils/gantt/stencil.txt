@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Gantt-Diagramm-Shapes (SH-263, JD40): Rahmen, Vorgang, Meilenstein, Sammelvorgang, Verknüpfung, Spalte, lose Balken,
+# Heute-Linie, Titel, Legende, zwei Beschriftungen (Kopien aus callouts); das Skalenfeld ist verborgen.  Schnell-Shapes: die ersten fünf.
+stencil: Gantt Chart Shapes
+file: gantt
+name.de: Gantt-Diagramm-Shapes
+name.en: Gantt Chart Shapes
+name.es: Formas de diagrama de Gantt
+name.it: Forme per diagrammi di Gantt
+name.fr: Formes de diagramme de Gantt
+category: schedule
+masters: gantt_chart, task, milestone, summary_task, gantt_link, gantt_column, task_bar, milestone_symbol, summary_bar, gantt_today, gantt_title, gantt_legend, callout_side_box_90, callout_side_line, gantt_tick
+quick: 5

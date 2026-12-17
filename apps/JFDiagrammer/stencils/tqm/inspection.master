@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Prüfung (SH-043): das Quadrat der ASME-Arbeitsablaufsymbole, Text darunter.
+master: Inspection
+name.de: Prüfung
+name.en: Inspection
+name.es: Inspección
+name.it: Ispezione
+name.fr: Contrôle
+prompt.de: Eine Prüfung von Menge oder Qualität (ASME-Symbol).
+prompt.en: A check of quantity or quality (ASME symbol).
+prompt.es: Una inspección de cantidad o calidad (símbolo ASME).
+prompt.it: Un controllo di quantità o qualità (simbolo ASME).
+prompt.fr: Un contrôle de quantité ou de qualité (symbole ASME).
+keywords.de: Prüfung, Kontrolle, Qualität, Quadrat, ASME, TQM
+keywords.en: inspection, check, quality, square, ASME, TQM
+keywords.es: inspección, control, calidad, cuadrado
+keywords.it: ispezione, controllo, qualità, quadrato
+keywords.fr: contrôle, inspection, qualité, carré
+text.de: Prüfung
+text.en: Inspection
+text.es: Inspección
+text.it: Ispezione
+text.fr: Contrôle
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 14 mm
+Height.us = 0.56 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "TQM"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

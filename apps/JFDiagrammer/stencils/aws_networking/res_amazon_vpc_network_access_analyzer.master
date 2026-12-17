@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon VPC Network Access Analyzer
+name.de: Amazon VPC Network Access Analyzer
+name.en: Amazon VPC Network Access Analyzer
+name.es: Amazon VPC Network Access Analyzer
+name.it: Amazon VPC Network Access Analyzer
+name.fr: Amazon VPC Network Access Analyzer
+prompt.de: Amazon VPC Network Access Analyzer: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon VPC Network Access Analyzer: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon VPC Network Access Analyzer: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon VPC Network Access Analyzer: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Network Access Analyzer : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon VPC Network Access Analyzer, AWS, Netzwerk und Auslieferung, VPC, Network, Access, Analyzer
+keywords.en: Amazon VPC Network Access Analyzer, AWS, Networking & Content Delivery, VPC, Network, Access, Analyzer
+keywords.es: Amazon VPC Network Access Analyzer, AWS, Redes y entrega de contenido, VPC, Network, Access, Analyzer
+keywords.it: Amazon VPC Network Access Analyzer, AWS, Reti e distribuzione di contenuti, VPC, Network, Access, Analyzer
+keywords.fr: Amazon VPC Network Access Analyzer, AWS, Réseau et diffusion de contenu, VPC, Network, Access, Analyzer
+text.de: Amazon VPC Network Access Analyzer
+text.en: Amazon VPC Network Access Analyzer
+text.es: Amazon VPC Network Access Analyzer
+text.it: Amazon VPC Network Access Analyzer
+text.fr: Amazon VPC Network Access Analyzer
+line_style: Connector
+svg: Res_Amazon-VPC_Network-Access-Analyzer_48.svg
+include: ../aws_common/icon.inc

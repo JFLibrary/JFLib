@@ -1,0 +1,90 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Ordner: 30 x 25 mm (US 1,25 x 1 in), keine Fläche der Gruppe; Teil Back (Rückwand mit Reiter 4 mm, SHADE 30) und Teil
+# Front (Vorderseite 1,5 mm unter der Rückwand); der Text der Gruppe steht vorn (DisplayMode nicht gesetzt).
+# Visio: „Ordner“.
+master: OLE folder
+name.de: Ordner
+name.en: Folder
+name.es: Carpeta
+name.it: Cartella
+name.fr: Dossier
+prompt.de: Ordner: ein geschlossener Ordner mit Reiter; der Text ist sein Name.
+prompt.en: Folder: a closed folder with a tab; the text is its name.
+prompt.es: Carpeta: una carpeta cerrada con pestaña; el texto es su nombre.
+prompt.it: Cartella: una cartella chiusa con linguetta; il testo è il suo nome.
+prompt.fr: Dossier : un dossier fermé avec onglet ; le texte est son nom.
+keywords.de: Ordner, Verzeichnis, Dateien, Ablage, OLE, COM
+keywords.en: folder, directory, files, storage, OLE, COM
+keywords.es: carpeta, directorio, archivos, OLE, COM
+keywords.it: cartella, directory, file, OLE, COM
+keywords.fr: dossier, répertoire, fichiers, OLE, COM
+text.de: Ordner
+text.en: Folder
+text.es: Carpeta
+text.it: Cartella
+text.fr: Dossier
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 25 mm
+Height.us = 1 in
+TxtPinX = Width*0.5
+TxtPinY = User.HF*0.5
+TxtWidth = Width-User.S*2
+TxtHeight = User.HF
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+# die Höhe des Reiters
+T:                  Value = MIN(4 mm,Height*0.25)
+                    Value.us = MIN(0.16 in,Height*0.25)
+# ohne Schräge
+S:                  Value = 0
+# die Höhe der Vorderseite
+HF:                 Value = Height-User.T-MIN(1.5 mm,Height*0.1)
+                    Value.us = Height-User.T-MIN(0.06 in,Height*0.1)
+msvShapeCategories: Value = "COM;Folder"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# die Rückwand mit dem Reiter (dunkler: SHADE 30)
+[Part Back]
+
+[Shape]
+LockTextEdit = 1
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL("FillColor"),30))
+FillBkgnd = FillForegnd
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width-Sheet.1!User.S; Y = 0
+LineTo  X = Width-Sheet.1!User.S; Y = Height-Sheet.1!User.T
+LineTo  X = Width*0.35+Sheet.1!User.T; Y = Height-Sheet.1!User.T
+LineTo  X = Width*0.35; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Vorderseite
+[Part Front]
+
+[Shape]
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width-Sheet.1!User.S; Y = 0
+LineTo  X = Width; Y = Sheet.1!User.HF
+LineTo  X = Sheet.1!User.S; Y = Sheet.1!User.HF
+LineTo  X = 0; Y = 0

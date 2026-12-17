@@ -1,0 +1,128 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Behälter geschlossen (ISO 1219-1): geschlossenes Rechteck 20 x 8 mm, Leitung von oben, endet unter oder über dem
+# Flüssigkeitsspiegel (Kontextmenü).  Visio: Dichter Behälter.
+master: Closed tank
+name.de: Behälter, geschlossen
+name.en: Closed tank
+name.es: Depósito cerrado
+name.it: Serbatoio chiuso
+name.fr: Réservoir fermé
+prompt.de: Geschlossener Behälter nach ISO 1219-1 (unter Druck oder dicht), die Leitung kommt von oben. Varianten im Kontextmenü.
+prompt.en: Closed tank to ISO 1219-1 (pressurized or sealed), the line enters from above. Variants in the context menu.
+prompt.es: Depósito cerrado según ISO 1219-1 (presurizado o estanco), la línea entra por arriba. Variantes en el menú contextual.
+prompt.it: Serbatoio chiuso secondo ISO 1219-1 (in pressione o stagno), la linea entra dall'alto. Varianti nel menu contestuale.
+prompt.fr: Réservoir fermé selon l'ISO 1219-1 (sous pression ou étanche), la conduite entre par le haut. Variantes dans le menu contextuel.
+keywords.de: Behälter, geschlossen, dichter Behälter, Druckbehälter, Tank, Hydraulik, ISO 1219
+keywords.en: closed tank, sealed tank, pressurized reservoir, tank, hydraulics, ISO 1219
+keywords.es: depósito cerrado, depósito estanco, depósito presurizado, hidráulica, ISO 1219
+keywords.it: serbatoio chiuso, serbatoio stagno, serbatoio pressurizzato, oleodinamica, ISO 1219
+keywords.fr: réservoir fermé, réservoir étanche, réservoir pressurisé, hydraulique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Tank"
+Mouth:  Value = MAX(0,LOOKUP(Prop.Mouth,Prop.Mouth.Format))
+
+[Property]
+Mouth:  Type = 1
+        Label.de = "Leitungsende"
+        Label.en = "Line end"
+        Label.es = "Extremo de la línea"
+        Label.it = "Estremità della linea"
+        Label.fr = "Extrémité de la conduite"
+        Prompt.de = "Ob die Leitung unter oder über dem Flüssigkeitsspiegel endet (ISO 1219-1)"
+        Prompt.en = "Whether the line ends below or above the fluid level (ISO 1219-1)"
+        Prompt.es = "Si la línea termina por debajo o por encima del nivel (ISO 1219-1)"
+        Prompt.it = "Se la linea termina sotto o sopra il livello (ISO 1219-1)"
+        Prompt.fr = "Si la conduite se termine sous ou au-dessus du niveau (ISO 1219-1)"
+        Format.de = "Unter dem Spiegel;Über dem Spiegel"
+        Format.en = "Below the level;Above the level"
+        Format.es = "Bajo el nivel;Sobre el nivel"
+        Format.it = "Sotto il livello;Sopra il livello"
+        Format.fr = "Sous le niveau;Au-dessus du niveau"
+        Value = INDEX(0,Prop.Mouth.Format)
+
+[Actions]
+Mouth:  Action = 0
+        Menu.de = "Leitungsende"
+        Menu.en = "Line end"
+        Menu.es = "Extremo de la línea"
+        Menu.it = "Estremità della linea"
+        Menu.fr = "Extrémité de la conduite"
+Mouth0:  Action = SETF(GETREF(Prop.Mouth),"INDEX(0,Prop.Mouth.Format)")
+        Checked = User.Mouth=0; FlyoutChild = TRUE
+        Menu.de = "Unter dem Spiegel"
+        Menu.en = "Below the level"
+        Menu.es = "Bajo el nivel"
+        Menu.it = "Sotto il livello"
+        Menu.fr = "Sous le niveau"
+Mouth1:  Action = SETF(GETREF(Prop.Mouth),"INDEX(1,Prop.Mouth.Format)")
+        Checked = User.Mouth=1; FlyoutChild = TRUE
+        Menu.de = "Über dem Spiegel"
+        Menu.en = "Above the level"
+        Menu.es = "Sobre el nivel"
+        Menu.it = "Sopra il livello"
+        Menu.fr = "Au-dessus du niveau"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.8
+LineTo  X = 0; Y = Height*0.8
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Mouth=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.Mouth=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.6

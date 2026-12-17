@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Braket Noise Simulator
+name.de: Amazon Braket Noise Simulator
+name.en: Amazon Braket Noise Simulator
+name.es: Amazon Braket Noise Simulator
+name.it: Amazon Braket Noise Simulator
+name.fr: Amazon Braket Noise Simulator
+prompt.de: Amazon Braket Noise Simulator: AWS-Ressource (Quantentechnik). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Braket Noise Simulator: AWS resource (Quantum Technologies). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Braket Noise Simulator: Recurso de AWS (Tecnologías cuánticas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Braket Noise Simulator: Risorsa AWS (Tecnologie quantistiche). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Braket Noise Simulator : Ressource AWS (Technologies quantiques). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Braket Noise Simulator, AWS, Quantentechnik, Braket, Noise, Simulator
+keywords.en: Amazon Braket Noise Simulator, AWS, Quantum Technologies, Braket, Noise, Simulator
+keywords.es: Amazon Braket Noise Simulator, AWS, Tecnologías cuánticas, Braket, Noise, Simulator
+keywords.it: Amazon Braket Noise Simulator, AWS, Tecnologie quantistiche, Braket, Noise, Simulator
+keywords.fr: Amazon Braket Noise Simulator, AWS, Technologies quantiques, Braket, Noise, Simulator
+text.de: Amazon Braket Noise Simulator
+text.en: Amazon Braket Noise Simulator
+text.es: Amazon Braket Noise Simulator
+text.it: Amazon Braket Noise Simulator
+text.fr: Amazon Braket Noise Simulator
+line_style: Connector
+svg: Res_Amazon-Braket_Noise-Simulator_48.svg
+include: ../aws_common/icon.inc

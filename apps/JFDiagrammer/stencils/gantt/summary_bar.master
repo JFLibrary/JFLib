@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Sammelbalken (SH-263, JD40): ein loser Balken; auf ein Gantt-Diagramm gelegt, macht die App daraus eine Zeile.
+master: Summary bar
+name.de: Sammelbalken
+name.en: Summary bar
+name.es: Barra de resumen
+name.it: Barra di riepilogo
+name.fr: Barre récapitulative
+prompt.de: Ein Balken mit Enden nach unten, für eine Phase. Auf ein Gantt-Diagramm gelegt, wird er dort ein Sammelvorgang.
+prompt.en: A bar with ends pointing down, for a phase. Dropped onto a Gantt chart it becomes a summary task there.
+prompt.es: Una barra con los extremos hacia abajo, para una fase. Colocada en un diagrama de Gantt se convierte en una tarea de resumen.
+prompt.it: Una barra con le estremità verso il basso, per una fase. Rilasciata su un diagramma di Gantt diventa un'attività di riepilogo.
+prompt.fr: Une barre aux bouts tournés vers le bas, pour une phase. Déposée sur un diagramme de Gantt, elle y devient une tâche récapitulative.
+keywords.de: Sammelbalken, Phase, Gantt, Zusammenfassung
+keywords.en: summary bar, phase, Gantt, summary
+keywords.es: barra de resumen, fase, Gantt, resumen
+keywords.it: barra di riepilogo, fase, Gantt, sommario
+keywords.fr: barre récapitulative, phase, Gantt, synthèse
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 4 mm
+Height.us = 0.16 in
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFillColor = 106
+QuickStyleFontMatrix = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+LinePattern = 0
+TxtPinX = Width+User.U*1
+TxtPinY = Height*0.5
+TxtWidth = User.U*30
+TxtHeight = User.U*5
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_GBar:  Value = 2
+
+[Character]
+Row  Size = 8 pt; Color = THEMEGUARD(THEMEVAL("Dark"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = 0
+LineTo  X = Width-MIN(Height*0.6,Width*0.5); Y = Height*0.45
+LineTo  X = MIN(Height*0.6,Width*0.5); Y = Height*0.45
+LineTo  X = 0; Y = 0

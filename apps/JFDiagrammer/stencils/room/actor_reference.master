@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Akteurreferenz (SH-282, ROOM): ein Kasten mit dem Namen, Ports kommen auf den Rand.
+master: Actor reference
+name.de: Akteurreferenz
+name.en: Actor reference
+name.es: Referencia de actor
+name.it: Riferimento ad attore
+name.fr: Référence d'acteur
+prompt.de: Ein Akteur in der Struktur einer Akteurklasse; Ports auf seinem Rand.
+prompt.en: An actor in the structure of an actor class; ports on its border.
+prompt.es: Un actor en la estructura de una clase de actor; puertos en su borde.
+prompt.it: Un attore nella struttura di una classe di attori; porte sul bordo.
+prompt.fr: Un acteur dans la structure d'une classe d'acteurs ; ports sur son bord.
+keywords.de: Akteur, Referenz, Kapsel, Struktur, ROOM
+keywords.en: actor, reference, capsule, structure, ROOM
+keywords.es: actor, referencia, cápsula, ROOM
+keywords.it: attore, riferimento, capsula, ROOM
+keywords.fr: acteur, référence, capsule, ROOM
+text.de: akteur : Klasse
+text.en: actor : Class
+text.es: actor : Clase
+text.it: attore : Classe
+text.fr: acteur : Classe
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 40 mm
+Width.us = 1.5 in
+Height = 25 mm
+Height.us = 1 in
+TxtWidth = Width*0.9
+TxtHeight = Height*0.9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ROOM;Actor"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

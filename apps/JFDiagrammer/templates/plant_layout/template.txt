@@ -1,0 +1,34 @@
+# Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
+# Fabrikplan (VL-63, JD45): A3 quer 1:100 (US: Tabloid, 1/8" = 1'-0"), Maschinen, Lager und Verteilung, Lager,
+# Rohbau und Gebäudekern; ein Startdiagramm mit einer Fertigungshalle.
+template: Plant Layout
+file: plant_layout
+name.de: Fabrikplan
+name.en: Plant Layout
+name.es: Plano de planta industrial
+name.it: Layout di stabilimento
+name.fr: Plan d'usine
+description.de: Fabrikpläne im Maßstab 1:100: Halle mit Stützenraster, Maschinen, Lager, Förderer, Krane und Flurförderzeuge in echter Größe.
+description.en: Plant layouts at 1:100: hall with a column grid, machines, storage, conveyors, cranes and industrial trucks in real size.
+description.es: Planos de planta industrial a escala 1:100: nave, máquinas, almacén, transportadores y carretillas a tamaño real.
+description.it: Layout di stabilimento in scala 1:100: capannone, macchine, magazzino, trasportatori e carrelli in scala reale.
+description.fr: Plans d'usine à l'échelle 1:100 : halle, machines, stockage, convoyeurs et chariots en taille réelle.
+category: maps
+order: 88
+stencils: bld_machines, bld_logistics, bld_warehouse, bld_structure, bld_core, annotations
+active: bld_machines
+registers: plan
+starters: sample
+
+[PageSheet]
+PageWidth = 42000 mm
+PageHeight = 29700 mm
+PageScale = 1 mm
+DrawingScale = 100 mm
+DrawingScaleType = 4
+PageWidth.us = 1632 in
+PageHeight.us = 1056 in
+PageScale.us = 0.125 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2

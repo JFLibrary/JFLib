@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Greengrass Stream Manager
+name.de: AWS IoT Greengrass Stream Manager
+name.en: AWS IoT Greengrass Stream Manager
+name.es: AWS IoT Greengrass Stream Manager
+name.it: AWS IoT Greengrass Stream Manager
+name.fr: AWS IoT Greengrass Stream Manager
+prompt.de: AWS IoT Greengrass Stream Manager: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Greengrass Stream Manager: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Greengrass Stream Manager: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Greengrass Stream Manager: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Greengrass Stream Manager : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Greengrass Stream Manager, AWS, Internet der Dinge, IoT, Greengrass, Stream, Manager
+keywords.en: AWS IoT Greengrass Stream Manager, AWS, Internet of Things, IoT, Greengrass, Stream, Manager
+keywords.es: AWS IoT Greengrass Stream Manager, AWS, Internet de las cosas, IoT, Greengrass, Stream, Manager
+keywords.it: AWS IoT Greengrass Stream Manager, AWS, Internet delle cose, IoT, Greengrass, Stream, Manager
+keywords.fr: AWS IoT Greengrass Stream Manager, AWS, Internet des objets, IoT, Greengrass, Stream, Manager
+text.de: AWS IoT Greengrass Stream Manager
+text.en: AWS IoT Greengrass Stream Manager
+text.es: AWS IoT Greengrass Stream Manager
+text.it: AWS IoT Greengrass Stream Manager
+text.fr: AWS IoT Greengrass Stream Manager
+line_style: Connector
+svg: Res_AWS-IoT-Greengrass_Stream-Manager_48.svg
+include: ../aws_common/icon.inc

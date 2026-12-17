@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kabelverbindung (SH-211): 1D-Linie in Papiermaß wie die Leitung von JD31 (make_install.wiring), die Linie aus der
+# Verbinder-Liste; an beiden Enden ein gefüllter Punkt (Anschluss, 1,2 mm), die Bezeichnung (Prop.Name, leer)
+# über der Mitte.
+master: Cable connection
+name.de: Kabelverbindung
+name.en: Cable connection
+name.es: Conexión por cable
+name.it: Collegamento via cavo
+name.fr: Liaison câblée
+prompt.de: Kabelverbindung: Kabel zwischen Kamera, Rekorder und Monitor; die Enden kleben an den Symbolen, die Bezeichnung über der Linie.
+prompt.en: Cable connection: cable between camera, recorder and monitor; the ends glue to the symbols, the label above the line.
+prompt.es: Conexión por cable: cable entre cámara, grabador y monitor; los extremos se pegan a los símbolos.
+prompt.it: Collegamento via cavo: cavo tra telecamera, registratore e monitor; le estremità si incollano ai simboli.
+prompt.fr: Liaison câblée: câble entre caméra, enregistreur et moniteur ; les extrémités se collent aux symboles.
+keywords.de: Kabel, Kabelverbindung, Videokabel, Leitung, Videoüberwachung, Video, Sicherheit, Sicherheitsplan
+keywords.en: cable, cable connection, video cable, wiring, video surveillance, CCTV, video, security, security plan
+keywords.es: cable, conexión, cable de vídeo, videovigilancia, CCTV, vídeo, seguridad
+keywords.it: cavo, collegamento, cavo video, videosorveglianza, TVCC, video, sicurezza
+keywords.fr: câble, liaison, câble vidéo, vidéosurveillance, vidéo, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 2.5 mm
+BeginX.us = 0.1 in
+BeginY = 2.5 mm
+BeginY.us = 0.1 in
+EndX = 42.5 mm
+EndX.us = 1.7 in
+EndY = 2.5 mm
+EndY.us = 0.1 in
+Height = 0 mm
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+FillPattern = 1
+TxtPinX = Width*0.5
+TxtPinY = 0.6 mm*User.S
+TxtPinY.us = 0.024 in*User.S
+TxtWidth = 30 mm*User.S
+TxtWidth.us = 1.2 in*User.S
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = 0
+VerticalAlign = 2
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Zeichnungs- zu Papiermaß
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Halbmesser der Anschlusspunkte
+Dr: Value = 0.6 mm*User.S
+    Value.us = 0.024 in*User.S
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Bezeichnung"
+      Label.en = "Label"
+      Label.es = "Etiqueta"
+      Label.it = "Etichetta"
+      Label.fr = "Repère"
+      Prompt.de = "Bezeichnung des Kabels (Nummer, Typ), der Text über der Linie"
+      Prompt.en = "Label of the cable (number, type), the text above the line"
+      Prompt.es = "Etiqueta del cable (número, tipo)"
+      Prompt.it = "Etichetta del cavo (numero, tipo)"
+      Prompt.fr = "Repère du câble (numéro, type)"
+      Value = ""
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# das Kabel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# Anschluss am Anfang
+[Geometry]
+NoLine = TRUE
+Ellipse  X = 0; Y = 0; A = 0+User.Dr; B = 0; C = 0; D = 0+User.Dr
+
+# Anschluss am Ende
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width; Y = 0; A = Width+User.Dr; B = 0; C = Width; D = 0+User.Dr

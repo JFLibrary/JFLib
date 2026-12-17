@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# SH-243 Cursor
+stencil: Cursors
+file: sw_cursors
+name.de: Cursor
+name.en: Cursors
+name.es: Cursores
+name.it: Cursori
+name.fr: Curseurs
+category: sw
+masters: cursor_select, cursor_move, cursor_busy, cursor_link, cursor_resize_v, cursor_resize_h, cursor_resize_d1, cursor_resize_d2, cursor_text, cursor_precision, cursor_background, cursor_unavailable, cursor_help, cursor_quickinfo

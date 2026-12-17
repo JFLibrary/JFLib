@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Health Dashboard
+name.de: AWS Health Dashboard
+name.en: AWS Health Dashboard
+name.es: AWS Health Dashboard
+name.it: AWS Health Dashboard
+name.fr: AWS Health Dashboard
+prompt.de: AWS Health Dashboard: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Health Dashboard: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Health Dashboard: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Health Dashboard: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Health Dashboard : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Health Dashboard, AWS, Verwaltung und Steuerung, Health, Dashboard
+keywords.en: AWS Health Dashboard, AWS, Management & Governance, Health, Dashboard
+keywords.es: AWS Health Dashboard, AWS, Administración y gobernanza, Health, Dashboard
+keywords.it: AWS Health Dashboard, AWS, Gestione e governance, Health, Dashboard
+keywords.fr: AWS Health Dashboard, AWS, Gestion et gouvernance, Health, Dashboard
+text.de: AWS Health Dashboard
+text.en: AWS Health Dashboard
+text.es: AWS Health Dashboard
+text.it: AWS Health Dashboard
+text.fr: AWS Health Dashboard
+line_style: Connector
+svg: Arch_AWS-Health-Dashboard_48.svg
+include: ../aws_common/icon.inc

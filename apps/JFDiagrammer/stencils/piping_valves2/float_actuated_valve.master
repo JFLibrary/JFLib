@@ -1,0 +1,682 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Ventil mit Schwimmer (SH-204, Visio: Schwimmer…): Antrieb Schwimmer; Punkt 3 am Spindelkopf.  Das selbsttätige
+# Schwimmerventil ohne Wahl des Antriebs ist JD38s, in Ventile 1.
+# Ventil mit Antrieb (SH-204, JD44; ISO 10628-2, Antriebe nach ISO 10628-2 und ISA 5.1): JD38s Durchgangsform
+# im unteren Teil des Kastens 10 x 20 mm (Punkte 1/2 auf 5 mm), die Spindel in der Mitte, darüber der Antrieb bis
+# an den oberen Rand, Punkt 3 oben am Antrieb (Gewicht und Schwimmer: am Spindelkopf auf 15 mm, wo der Hebel
+# ansetzt; Schnellschlusshebel: in der Ecke; ohne Antrieb: Mitte des Körpers), immer im 5-mm-Raster.
+# Antriebe im Kontextmenü: Membran, Elektromotor, Magnet, Kolben, Hand (JD38s Zeichnung, aus sym_valves), Feder
+# (Zickzack), Gewicht mit Hebel (Lager links, volle Kugel), Lastgewicht (voller Block auf der Spindel), Schwimmer
+# (Kreis am Hebel wie JD38s Schwimmerventil), Kettenrad (Rad mit Nabe, die Kette gestrichelt), Getriebe mit Handrad
+# (Kasten mit zwei Zahnrädern, das Handrad seitlich), Elektrisch (Kasten mit E), Fernbetätigt (Kasten mit dem
+# Zickzackpfeil eines Signals aus der Ferne), Schnellschlusshebel (Hebel 45 Grad mit Lager), Gestänge (Stange mit
+# Kurbel, die Gelenke als volle Punkte wie ISA 5.1s mechanische Verbindung), Ohne.  Bauart wie JD38s Stellventil
+# (Ventil, Armatur allgemein, Kugelhahn, Klappe); „Einstellbar“: Pfeil schräg durch den Körper.
+# Deutung: Feder, Gewicht, Last, Kettenrad, Getriebe, Elektrisch, Fernbetätigt, Schnellschluss, Gestänge und der
+# Pfeil sind nicht aus einem Normtext übernommen, sondern nach dem Brauch der Normzeichen gezeichnet.
+master: Building float actuated valve
+name.de: Ventil mit Schwimmer
+name.en: Float actuated valve
+name.es: Válvula de flotador
+name.it: Valvola a galleggiante
+name.fr: Vanne à flotteur
+prompt.de: Ventil, das ein Schwimmer am Hebel betätigt, nach ISO 10628-2. Die Wirkungslinie klebt oben am Antrieb; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Valve operated by a float on a lever to ISO 10628-2. The signal line glues to the top of the actuator; sits in the pipe. Variants in the context menu.
+prompt.es: Válvula accionada por un flotador en una palanca según ISO 10628-2. La línea de señal se pega arriba, en el accionamiento; se inserta en la tubería. Variantes en el menú contextual.
+prompt.it: Valvola azionata da un galleggiante su una leva secondo ISO 10628-2. La linea di segnale si incolla in alto, all'attuatore; si inserisce nella tubazione. Varianti nel menu contestuale.
+prompt.fr: Vanne actionnée par un flotteur sur un levier selon l'ISO 10628-2. La ligne de signal se colle en haut, à l'actionneur ; s'insère dans la tuyauterie. Variantes dans le menu contextuel.
+keywords.de: Schwimmer, Schwimmerventil, Niveau, Füllstand, Stellventil, Antrieb, Stellantrieb, ISO 10628, ISA 5.1
+keywords.en: float, float valve, level, ball cock, valve, actuator, actuated valve, ISO 10628, ISA 5.1
+keywords.es: flotador, nivel, válvula, accionamiento, actuador, ISO 10628
+keywords.it: galleggiante, livello, valvola, attuatore, azionamento, ISO 10628
+keywords.fr: flotteur, niveau, vanne, actionneur, servomoteur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Valve"
+JFD_InLine:  Value = TRUE
+Actuator:  Value = MAX(0,LOOKUP(Prop.Actuator,Prop.Actuator.Format))
+Body:  Value = MAX(0,LOOKUP(Prop.Body,Prop.Body.Format))
+Adjustable:  Value = IF(Prop.Adjustable,1,0)
+
+[Property]
+Actuator:  Type = 1
+        Label.de = "Antrieb"
+        Label.en = "Actuator"
+        Label.es = "Accionamiento"
+        Label.it = "Attuatore"
+        Label.fr = "Actionneur"
+        Prompt.de = "Der Antrieb über dem Ventil (ISO 10628-2, ISA 5.1)"
+        Prompt.en = "The actuator above the valve (ISO 10628-2, ISA 5.1)"
+        Prompt.es = "El accionamiento sobre la válvula (ISO 10628-2, ISA 5.1)"
+        Prompt.it = "L'attuatore sopra la valvola (ISO 10628-2, ISA 5.1)"
+        Prompt.fr = "L'actionneur au-dessus de la vanne (ISO 10628-2, ISA 5.1)"
+        Format.de = "Membran;Elektromotor;Magnet;Kolben;Hand;Feder;Gewicht mit Hebel;Lastgewicht;Schwimmer;Kettenrad;Getriebe mit Handrad;Elektrisch;Fernbetätigt;Schnellschlusshebel;Gestänge;Ohne"
+        Format.en = "Diaphragm;Electric motor;Solenoid;Piston;Manual;Spring;Lever and weight;Dead weight;Float;Chain wheel;Gear and handwheel;Electric;Remote;Quick-acting lever;Linkage;None"
+        Format.es = "Diafragma;Motor eléctrico;Solenoide;Pistón;Manual;Muelle;Contrapeso con palanca;Peso muerto;Flotador;Rueda de cadena;Reductor con volante;Eléctrico;Remoto;Palanca de cierre rápido;Varillaje;Ninguno"
+        Format.it = "Membrana;Motore elettrico;Solenoide;Pistone;Manuale;Molla;Leva con peso;Peso diretto;Galleggiante;Volantino a catena;Riduttore con volantino;Elettrico;Comando a distanza;Leva a chiusura rapida;Leveraggio;Nessuno"
+        Format.fr = "Membrane;Moteur électrique;Solénoïde;Piston;Manuel;Ressort;Levier à contrepoids;Poids mort;Flotteur;Volant à chaîne;Réducteur à volant;Électrique;Télécommandé;Levier à fermeture rapide;Tringlerie;Aucun"
+        Value = INDEX(8,Prop.Actuator.Format)
+Body:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Body"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart des Ventils unter dem Antrieb"
+        Prompt.en = "The kind of valve under the actuator"
+        Prompt.es = "El tipo de válvula bajo el accionamiento"
+        Prompt.it = "Il tipo di valvola sotto l'attuatore"
+        Prompt.fr = "Le type de vanne sous l'actionneur"
+        Format.de = "Ventil;Armatur allgemein;Kugelhahn;Klappe"
+        Format.en = "Globe valve;Valve;Ball valve;Butterfly valve"
+        Format.es = "Válvula de globo;Válvula;Válvula de bola;Válvula de mariposa"
+        Format.it = "Valvola a globo;Valvola;Valvola a sfera;Valvola a farfalla"
+        Format.fr = "Robinet à soupape;Robinet;Robinet à boisseau sphérique;Robinet à papillon"
+        Value = INDEX(1,Prop.Body.Format)
+Adjustable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Adjustable"
+        Label.es = "Regulable"
+        Label.it = "Regolabile"
+        Label.fr = "Réglable"
+        Prompt.de = "Der Pfeil schräg durch den Körper: das Ventil ist einstellbar (Regel- oder Regulierventil)"
+        Prompt.en = "The arrow across the body: the valve is adjustable (control or regulating valve)"
+        Prompt.es = "La flecha oblicua sobre el cuerpo: la válvula es regulable (válvula de regulación)"
+        Prompt.it = "La freccia obliqua sul corpo: la valvola è regolabile (valvola di regolazione)"
+        Prompt.fr = "La flèche oblique sur le corps : la vanne est réglable (vanne de réglage)"
+        Value = FALSE
+
+[Actions]
+Actuator:  Action = 0
+        Menu.de = "Antrieb"
+        Menu.en = "Actuator"
+        Menu.es = "Accionamiento"
+        Menu.it = "Attuatore"
+        Menu.fr = "Actionneur"
+Actuator0:  Action = SETF(GETREF(Prop.Actuator),"INDEX(0,Prop.Actuator.Format)")
+        Checked = User.Actuator=0; FlyoutChild = TRUE
+        Menu.de = "Membran"
+        Menu.en = "Diaphragm"
+        Menu.es = "Diafragma"
+        Menu.it = "Membrana"
+        Menu.fr = "Membrane"
+Actuator1:  Action = SETF(GETREF(Prop.Actuator),"INDEX(1,Prop.Actuator.Format)")
+        Checked = User.Actuator=1; FlyoutChild = TRUE
+        Menu.de = "Elektromotor"
+        Menu.en = "Electric motor"
+        Menu.es = "Motor eléctrico"
+        Menu.it = "Motore elettrico"
+        Menu.fr = "Moteur électrique"
+Actuator2:  Action = SETF(GETREF(Prop.Actuator),"INDEX(2,Prop.Actuator.Format)")
+        Checked = User.Actuator=2; FlyoutChild = TRUE
+        Menu.de = "Magnet"
+        Menu.en = "Solenoid"
+        Menu.es = "Solenoide"
+        Menu.it = "Solenoide"
+        Menu.fr = "Solénoïde"
+Actuator3:  Action = SETF(GETREF(Prop.Actuator),"INDEX(3,Prop.Actuator.Format)")
+        Checked = User.Actuator=3; FlyoutChild = TRUE
+        Menu.de = "Kolben"
+        Menu.en = "Piston"
+        Menu.es = "Pistón"
+        Menu.it = "Pistone"
+        Menu.fr = "Piston"
+Actuator4:  Action = SETF(GETREF(Prop.Actuator),"INDEX(4,Prop.Actuator.Format)")
+        Checked = User.Actuator=4; FlyoutChild = TRUE
+        Menu.de = "Hand"
+        Menu.en = "Manual"
+        Menu.es = "Manual"
+        Menu.it = "Manuale"
+        Menu.fr = "Manuel"
+Actuator5:  Action = SETF(GETREF(Prop.Actuator),"INDEX(5,Prop.Actuator.Format)")
+        Checked = User.Actuator=5; FlyoutChild = TRUE
+        Menu.de = "Feder"
+        Menu.en = "Spring"
+        Menu.es = "Muelle"
+        Menu.it = "Molla"
+        Menu.fr = "Ressort"
+Actuator6:  Action = SETF(GETREF(Prop.Actuator),"INDEX(6,Prop.Actuator.Format)")
+        Checked = User.Actuator=6; FlyoutChild = TRUE
+        Menu.de = "Gewicht mit Hebel"
+        Menu.en = "Lever and weight"
+        Menu.es = "Contrapeso con palanca"
+        Menu.it = "Leva con peso"
+        Menu.fr = "Levier à contrepoids"
+Actuator7:  Action = SETF(GETREF(Prop.Actuator),"INDEX(7,Prop.Actuator.Format)")
+        Checked = User.Actuator=7; FlyoutChild = TRUE
+        Menu.de = "Lastgewicht"
+        Menu.en = "Dead weight"
+        Menu.es = "Peso muerto"
+        Menu.it = "Peso diretto"
+        Menu.fr = "Poids mort"
+Actuator8:  Action = SETF(GETREF(Prop.Actuator),"INDEX(8,Prop.Actuator.Format)")
+        Checked = User.Actuator=8; FlyoutChild = TRUE
+        Menu.de = "Schwimmer"
+        Menu.en = "Float"
+        Menu.es = "Flotador"
+        Menu.it = "Galleggiante"
+        Menu.fr = "Flotteur"
+Actuator9:  Action = SETF(GETREF(Prop.Actuator),"INDEX(9,Prop.Actuator.Format)")
+        Checked = User.Actuator=9; FlyoutChild = TRUE
+        Menu.de = "Kettenrad"
+        Menu.en = "Chain wheel"
+        Menu.es = "Rueda de cadena"
+        Menu.it = "Volantino a catena"
+        Menu.fr = "Volant à chaîne"
+Actuator10:  Action = SETF(GETREF(Prop.Actuator),"INDEX(10,Prop.Actuator.Format)")
+        Checked = User.Actuator=10; FlyoutChild = TRUE
+        Menu.de = "Getriebe mit Handrad"
+        Menu.en = "Gear and handwheel"
+        Menu.es = "Reductor con volante"
+        Menu.it = "Riduttore con volantino"
+        Menu.fr = "Réducteur à volant"
+Actuator11:  Action = SETF(GETREF(Prop.Actuator),"INDEX(11,Prop.Actuator.Format)")
+        Checked = User.Actuator=11; FlyoutChild = TRUE
+        Menu.de = "Elektrisch"
+        Menu.en = "Electric"
+        Menu.es = "Eléctrico"
+        Menu.it = "Elettrico"
+        Menu.fr = "Électrique"
+Actuator12:  Action = SETF(GETREF(Prop.Actuator),"INDEX(12,Prop.Actuator.Format)")
+        Checked = User.Actuator=12; FlyoutChild = TRUE
+        Menu.de = "Fernbetätigt"
+        Menu.en = "Remote"
+        Menu.es = "Remoto"
+        Menu.it = "Comando a distanza"
+        Menu.fr = "Télécommandé"
+Actuator13:  Action = SETF(GETREF(Prop.Actuator),"INDEX(13,Prop.Actuator.Format)")
+        Checked = User.Actuator=13; FlyoutChild = TRUE
+        Menu.de = "Schnellschlusshebel"
+        Menu.en = "Quick-acting lever"
+        Menu.es = "Palanca de cierre rápido"
+        Menu.it = "Leva a chiusura rapida"
+        Menu.fr = "Levier à fermeture rapide"
+Actuator14:  Action = SETF(GETREF(Prop.Actuator),"INDEX(14,Prop.Actuator.Format)")
+        Checked = User.Actuator=14; FlyoutChild = TRUE
+        Menu.de = "Gestänge"
+        Menu.en = "Linkage"
+        Menu.es = "Varillaje"
+        Menu.it = "Leveraggio"
+        Menu.fr = "Tringlerie"
+Actuator15:  Action = SETF(GETREF(Prop.Actuator),"INDEX(15,Prop.Actuator.Format)")
+        Checked = User.Actuator=15; FlyoutChild = TRUE
+        Menu.de = "Ohne"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+Body:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Body"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Body0:  Action = SETF(GETREF(Prop.Body),"INDEX(0,Prop.Body.Format)")
+        Checked = User.Body=0; FlyoutChild = TRUE
+        Menu.de = "Ventil"
+        Menu.en = "Globe valve"
+        Menu.es = "Válvula de globo"
+        Menu.it = "Valvola a globo"
+        Menu.fr = "Robinet à soupape"
+Body1:  Action = SETF(GETREF(Prop.Body),"INDEX(1,Prop.Body.Format)")
+        Checked = User.Body=1; FlyoutChild = TRUE
+        Menu.de = "Armatur allgemein"
+        Menu.en = "Valve"
+        Menu.es = "Válvula"
+        Menu.it = "Valvola"
+        Menu.fr = "Robinet"
+Body2:  Action = SETF(GETREF(Prop.Body),"INDEX(2,Prop.Body.Format)")
+        Checked = User.Body=2; FlyoutChild = TRUE
+        Menu.de = "Kugelhahn"
+        Menu.en = "Ball valve"
+        Menu.es = "Válvula de bola"
+        Menu.it = "Valvola a sfera"
+        Menu.fr = "Robinet à boisseau sphérique"
+Body3:  Action = SETF(GETREF(Prop.Body),"INDEX(3,Prop.Body.Format)")
+        Checked = User.Body=3; FlyoutChild = TRUE
+        Menu.de = "Klappe"
+        Menu.en = "Butterfly valve"
+        Menu.es = "Válvula de mariposa"
+        Menu.it = "Valvola a farfalla"
+        Menu.fr = "Robinet à papillon"
+Adjustable:  Action = SETF(GETREF(Prop.Adjustable),NOT(Prop.Adjustable))
+        Checked = User.Adjustable=1
+        Menu.de = "Einstellbar (Pfeil)"
+        Menu.en = "Adjustable (arrow)"
+        Menu.es = "Regulable (flecha)"
+        Menu.it = "Regolabile (freccia)"
+        Menu.fr = "Réglable (flèche)"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+Row  X = IF(User.Actuator=13,Width,Width*0.5); Y = IF(User.Actuator=15,Height*0.25,IF(OR(User.Actuator=6,User.Actuator=8),Height*0.75,Height)); DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = 0; Y = Height*0.375
+LineTo  X = 0; Y = Height*0.125
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.125
+
+[Geometry]
+NoShow = NOT(User.Actuator=0)
+MoveTo  X = Width*0.05; Y = Height*0.75
+LineTo  X = Width*0.95; Y = Height*0.75
+EllipticalArcTo  X = Width*0.05; Y = Height*0.75; A = Width*0.5; B = Height; C = 0 deg; D = Width/Height*2
+LineTo  X = Width*0.05; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=1)
+Ellipse  X = Width*0.5; Y = Height*0.875; A = Width*0.75; B = Height*0.875; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(User.Actuator=2)
+MoveTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=3)
+MoveTo  X = Width*0.2; Y = Height*0.75
+LineTo  X = Width*0.8; Y = Height*0.75
+LineTo  X = Width*0.8; Y = Height
+LineTo  X = Width*0.2; Y = Height
+LineTo  X = Width*0.2; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=6)
+MoveTo  X = Width*0.05; Y = Height*0.675
+LineTo  X = Width*0.25; Y = Height*0.675
+LineTo  X = Width*0.15; Y = Height*0.75
+LineTo  X = Width*0.05; Y = Height*0.675
+
+[Geometry]
+NoShow = NOT(User.Actuator=8)
+Ellipse  X = Width*0.75; Y = Height*0.9; A = Width*0.95; B = Height*0.9; C = Width*0.75; D = Height
+
+[Geometry]
+NoShow = NOT(User.Actuator=9)
+Ellipse  X = Width*0.5; Y = Height*0.875; A = Width*0.75; B = Height*0.875; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(User.Actuator=10)
+MoveTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=11)
+MoveTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=12)
+MoveTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=4)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Actuator=1)
+NoFill = TRUE
+MoveTo  X = Width*0.4286; Y = Height*0.825
+LineTo  X = Width*0.4286; Y = Height*0.925
+LineTo  X = Width*0.5; Y = Height*0.8679
+LineTo  X = Width*0.5714; Y = Height*0.925
+LineTo  X = Width*0.5714; Y = Height*0.825
+
+[Geometry]
+NoShow = NOT(User.Actuator=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5714; Y = Height*0.9143
+LineTo  X = Width*0.5429; Y = Height*0.925
+LineTo  X = Width*0.4571; Y = Height*0.925
+LineTo  X = Width*0.4286; Y = Height*0.9107
+LineTo  X = Width*0.4286; Y = Height*0.8893
+LineTo  X = Width*0.4571; Y = Height*0.875
+LineTo  X = Width*0.5429; Y = Height*0.875
+LineTo  X = Width*0.5714; Y = Height*0.8607
+LineTo  X = Width*0.5714; Y = Height*0.8393
+LineTo  X = Width*0.5429; Y = Height*0.825
+LineTo  X = Width*0.4571; Y = Height*0.825
+LineTo  X = Width*0.4286; Y = Height*0.8357
+
+[Geometry]
+NoShow = NOT(User.Actuator=3)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.875
+LineTo  X = Width*0.8; Y = Height*0.875
+
+[Geometry]
+NoShow = NOT(User.Actuator=4)
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height
+LineTo  X = Width*0.85; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Body=3)
+NoFill = TRUE
+MoveTo  X = Width*0.36; Y = Height*0.16
+LineTo  X = Width*0.64; Y = Height*0.34
+
+[Geometry]
+NoShow = NOT(User.Actuator=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=3)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=9)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=10)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=11)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=12)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=13)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=8)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=5)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.7; Y = Height*0.7375
+LineTo  X = Width*0.3; Y = Height*0.8125
+LineTo  X = Width*0.7; Y = Height*0.8875
+LineTo  X = Width*0.3; Y = Height*0.9625
+LineTo  X = Width*0.5; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Actuator=6)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+MoveTo  X = Width*0.15; Y = Height*0.75
+LineTo  X = Width*0.95; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Actuator=7)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(User.Actuator=8)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.6086; Y = Height*0.8293
+
+[Geometry]
+NoShow = NOT(User.Actuator=9)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.875
+LineTo  X = Width*0.25; Y = Height*0.83
+MoveTo  X = Width*0.25; Y = Height*0.7987
+LineTo  X = Width*0.25; Y = Height*0.7537
+MoveTo  X = Width*0.25; Y = Height*0.7225
+LineTo  X = Width*0.25; Y = Height*0.6775
+MoveTo  X = Width*0.25; Y = Height*0.6462
+LineTo  X = Width*0.25; Y = Height*0.6013
+MoveTo  X = Width*0.25; Y = Height*0.57
+LineTo  X = Width*0.25; Y = Height*0.525
+MoveTo  X = Width*0.75; Y = Height*0.875
+LineTo  X = Width*0.75; Y = Height*0.83
+MoveTo  X = Width*0.75; Y = Height*0.7987
+LineTo  X = Width*0.75; Y = Height*0.7537
+MoveTo  X = Width*0.75; Y = Height*0.7225
+LineTo  X = Width*0.75; Y = Height*0.6775
+MoveTo  X = Width*0.75; Y = Height*0.6462
+LineTo  X = Width*0.75; Y = Height*0.6013
+MoveTo  X = Width*0.75; Y = Height*0.57
+LineTo  X = Width*0.75; Y = Height*0.525
+MoveTo  X = Width*0.25; Y = Height*0.525
+LineTo  X = Width*0.34; Y = Height*0.525
+MoveTo  X = Width*0.455; Y = Height*0.525
+LineTo  X = Width*0.545; Y = Height*0.525
+MoveTo  X = Width*0.66; Y = Height*0.525
+LineTo  X = Width*0.75; Y = Height*0.525
+
+[Geometry]
+NoShow = NOT(User.Actuator=10)
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = Height*0.875
+LineTo  X = Width*0.95; Y = Height*0.875
+MoveTo  X = Width*0.95; Y = Height*0.775
+LineTo  X = Width*0.95; Y = Height*0.975
+Ellipse  X = Width*0.425; Y = Height*0.875; A = Width*0.515; B = Height*0.875; C = Width*0.425; D = Height*0.92
+Ellipse  X = Width*0.595; Y = Height*0.875; A = Width*0.675; B = Height*0.875; C = Width*0.595; D = Height*0.915
+
+[Geometry]
+NoShow = NOT(User.Actuator=11)
+NoFill = TRUE
+MoveTo  X = Width*0.5714; Y = Height*0.925
+LineTo  X = Width*0.4286; Y = Height*0.925
+LineTo  X = Width*0.4286; Y = Height*0.825
+LineTo  X = Width*0.5714; Y = Height*0.825
+MoveTo  X = Width*0.4286; Y = Height*0.875
+LineTo  X = Width*0.5429; Y = Height*0.875
+
+[Geometry]
+NoShow = NOT(User.Actuator=12)
+NoFill = TRUE
+MoveTo  X = Width*0.67; Y = Height*0.965
+LineTo  X = Width*0.43; Y = Height*0.885
+LineTo  X = Width*0.57; Y = Height*0.865
+MoveTo  X = Width*0.57; Y = Height*0.865
+LineTo  X = Width*0.4348; Y = Height*0.8199
+
+[Geometry]
+NoShow = NOT(User.Actuator=13)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Actuator=14)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width*0.5; Y = Height*0.825
+LineTo  X = Width*0.85; Y = Height*0.825
+
+[Geometry]
+NoShow = NOT(User.Adjustable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.075; Y = Height*0.0375
+LineTo  X = Width*0.7977; Y = Height*0.3989
+
+[Part Cover]
+
+[Shape]
+# getönt und umrandet wie das Symbol, über dessen eigener Geometrie (Flächen, die andere überdecken)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = Sheet.1!LinePattern
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillForegnd
+FillPattern = Sheet.1!FillPattern
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Body=2)
+Ellipse  X = Width*0.5; Y = Height*0.25; A = Width*0.68; B = Height*0.25; C = Width*0.5; D = Height*0.34
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Body=0)
+Ellipse  X = Width*0.5; Y = Height*0.25; A = Width*0.61; B = Height*0.25; C = Width*0.5; D = Height*0.305
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Actuator=6)
+Ellipse  X = Width*0.75; Y = Height*0.85; A = Width*0.95; B = Height*0.85; C = Width*0.75; D = Height*0.95
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Actuator=7)
+MoveTo  X = Width*0.3; Y = Height*0.8
+LineTo  X = Width*0.7; Y = Height*0.8
+LineTo  X = Width*0.7; Y = Height
+LineTo  X = Width*0.3; Y = Height
+LineTo  X = Width*0.3; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Actuator=9)
+Ellipse  X = Width*0.5; Y = Height*0.875; A = Width*0.55; B = Height*0.875; C = Width*0.5; D = Height*0.9
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Actuator=12)
+MoveTo  X = Width*0.33; Y = Height*0.785
+LineTo  X = Width*0.4798; Y = Height*0.7989
+LineTo  X = Width*0.4132; Y = Height*0.8488
+LineTo  X = Width*0.33; Y = Height*0.785
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Actuator=13)
+Ellipse  X = Width*0.5; Y = Height*0.75; A = Width*0.56; B = Height*0.75; C = Width*0.5; D = Height*0.78
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Actuator=13)
+Ellipse  X = Width*0.93; Y = Height*0.965; A = Width; B = Height*0.965; C = Width*0.93; D = Height
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Actuator=14)
+Ellipse  X = Width*0.5; Y = Height*0.65; A = Width*0.56; B = Height*0.65; C = Width*0.5; D = Height*0.68
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Actuator=14)
+Ellipse  X = Width*0.5; Y = Height*0.825; A = Width*0.56; B = Height*0.825; C = Width*0.5; D = Height*0.855
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Actuator=14)
+Ellipse  X = Width*0.85; Y = Height*0.825; A = Width*0.91; B = Height*0.825; C = Width*0.85; D = Height*0.855
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Adjustable=1)
+MoveTo  X = Width*0.925; Y = Height*0.4625
+LineTo  X = Width*0.7341; Y = Height*0.4165
+LineTo  X = Width*0.8331; Y = Height*0.367
+LineTo  X = Width*0.925; Y = Height*0.4625

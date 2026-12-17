@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Start: a triangle pointing right from a starting line</title>
+  <path class="ink" d="M9 7V41" stroke-width="3"/>
+  <path class="tint" d="M16 8L41 24L16 40Z" fill="#3E8A86" stroke="none"/>
+  <path class="ink" d="M16 8L41 24L16 40Z"/>
+</svg>

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DynamoDB
+name.de: Amazon DynamoDB
+name.en: Amazon DynamoDB
+name.es: Amazon DynamoDB
+name.it: Amazon DynamoDB
+name.fr: Amazon DynamoDB
+prompt.de: Amazon DynamoDB: AWS-Dienst (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DynamoDB: AWS service (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DynamoDB: Servicio de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DynamoDB: Servizio AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DynamoDB : Service AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DynamoDB, AWS, Datenbanken, DynamoDB
+keywords.en: Amazon DynamoDB, AWS, Databases, DynamoDB
+keywords.es: Amazon DynamoDB, AWS, Bases de datos, DynamoDB
+keywords.it: Amazon DynamoDB, AWS, Database, DynamoDB
+keywords.fr: Amazon DynamoDB, AWS, Bases de données, DynamoDB
+text.de: Amazon DynamoDB
+text.en: Amazon DynamoDB
+text.es: Amazon DynamoDB
+text.it: Amazon DynamoDB
+text.fr: Amazon DynamoDB
+line_style: Connector
+svg: Arch_Amazon-DynamoDB_48.svg
+include: ../aws_common/icon.inc

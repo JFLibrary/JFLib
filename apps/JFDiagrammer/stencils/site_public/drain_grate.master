@@ -1,0 +1,98 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Straßenablauf (SH-214, Visio: „Abfluss“): Aufsatz 500 x 300 mm (DIN 19583); Rahmen als Ring mit Loch, darin der Rost
+# mit Fuge und sechs Schlitzen quer zur Länge (Löcher).  Deutung: Abfluss als Straßenablauf.
+master: Drain grate
+name.de: Straßenablauf
+name.en: Drain grate
+name.es: Sumidero
+name.it: Caditoia
+name.fr: Avaloir
+prompt.de: Straßenablauf (Gully) von oben, 50 x 30 cm: Rahmen und Rost mit Schlitzen.
+prompt.en: Street drain (gully) from above, 50 x 30 cm: frame and grate with slots.
+prompt.es: Sumidero de calzada visto desde arriba, 50 x 30 cm: marco y rejilla con ranuras.
+prompt.it: Caditoia stradale vista dall'alto, 50 x 30 cm: telaio e griglia con fessure.
+prompt.fr: Avaloir de chaussée vu de dessus, 50 x 30 cm : cadre et grille à fentes.
+keywords.de: Gully, Straßenablauf, Rost, Entwässerung, Verkehr, Straße, Parkplatz, Lageplan
+keywords.en: drain, gully, grating, drainage, traffic, road, car park, site plan
+keywords.es: sumidero, rejilla, imbornal, tráfico, calle, aparcamiento
+keywords.it: caditoia, tombino, griglia, traffico, strada, parcheggio
+keywords.fr: avaloir, grille, bouche d'égout, circulation, route, parking
+scale: 1:100
+
+[Shape]
+Width = 500 mm
+Width.us = 19.68504 in
+Height = 300 mm
+Height.us = 11.81102 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Rahmen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Rahmen innen (Loch)
+[Geometry]
+MoveTo  X = Width*0.08; Y = Height*0.13333
+LineTo  X = Width*0.92; Y = Height*0.13333
+LineTo  X = Width*0.92; Y = Height*0.86667
+LineTo  X = Width*0.08; Y = Height*0.86667
+LineTo  X = Width*0.08; Y = Height*0.13333
+
+# Rost
+[Geometry]
+MoveTo  X = Width*0.08+User.J; Y = Height*0.13333+User.J
+LineTo  X = Width*0.92-User.J; Y = Height*0.13333+User.J
+LineTo  X = Width*0.92-User.J; Y = Height*0.86667-User.J
+LineTo  X = Width*0.08+User.J; Y = Height*0.86667-User.J
+LineTo  X = Width*0.08+User.J; Y = Height*0.13333+User.J
+
+# Schlitze (Löcher)
+[Geometry]
+MoveTo  X = Width*0.194; Y = Height*0.25
+LineTo  X = Width*0.246; Y = Height*0.25
+LineTo  X = Width*0.246; Y = Height*0.75
+LineTo  X = Width*0.194; Y = Height*0.75
+LineTo  X = Width*0.194; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.306; Y = Height*0.25
+LineTo  X = Width*0.358; Y = Height*0.25
+LineTo  X = Width*0.358; Y = Height*0.75
+LineTo  X = Width*0.306; Y = Height*0.75
+LineTo  X = Width*0.306; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.418; Y = Height*0.25
+LineTo  X = Width*0.47; Y = Height*0.25
+LineTo  X = Width*0.47; Y = Height*0.75
+LineTo  X = Width*0.418; Y = Height*0.75
+LineTo  X = Width*0.418; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.53; Y = Height*0.25
+LineTo  X = Width*0.582; Y = Height*0.25
+LineTo  X = Width*0.582; Y = Height*0.75
+LineTo  X = Width*0.53; Y = Height*0.75
+LineTo  X = Width*0.53; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.642; Y = Height*0.25
+LineTo  X = Width*0.694; Y = Height*0.25
+LineTo  X = Width*0.694; Y = Height*0.75
+LineTo  X = Width*0.642; Y = Height*0.75
+LineTo  X = Width*0.642; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.754; Y = Height*0.25
+LineTo  X = Width*0.806; Y = Height*0.25
+LineTo  X = Width*0.806; Y = Height*0.75
+LineTo  X = Width*0.754; Y = Height*0.75
+LineTo  X = Width*0.754; Y = Height*0.25

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Smart plug: an adapter plugged into a wall socket, with its own socket and a lit key</title>
+  <rect class="shade" x="9" y="13" width="46" height="31" rx="3" fill="#DCDFE3"/>
+  <rect class="body" x="17" y="4" width="30" height="38" rx="7" fill="#F7F8FA"/>
+  <circle class="shade" cx="32" cy="19.5" r="10" fill="#DCDFE3"/>
+  <g class="port" fill="#4F555D" stroke="none">
+    <circle cx="27.75" cy="19.5" r="1.75"/><circle cx="36.25" cy="19.5" r="1.75"/>
+    <rect x="30.5" y="10.25" width="3" height="2.25" rx="0.5"/><rect x="30.5" y="26.5" width="3" height="2.25" rx="0.5"/>
+  </g>
+  <circle class="tint" cx="32" cy="35.5" r="2.5" fill="#A0703C" stroke="none"/>
+  <circle class="ok" cx="39.5" cy="35.5" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

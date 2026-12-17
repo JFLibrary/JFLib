@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon WorkDocs SDK
+name.de: Amazon WorkDocs SDK
+name.en: Amazon WorkDocs SDK
+name.es: Amazon WorkDocs SDK
+name.it: Amazon WorkDocs SDK
+name.fr: Amazon WorkDocs SDK
+prompt.de: Amazon WorkDocs SDK: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon WorkDocs SDK: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon WorkDocs SDK: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon WorkDocs SDK: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon WorkDocs SDK : Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon WorkDocs SDK, AWS, Geschäftsanwendungen, WorkDocs, SDK
+keywords.en: Amazon WorkDocs SDK, AWS, Business Applications, WorkDocs, SDK
+keywords.es: Amazon WorkDocs SDK, AWS, Aplicaciones empresariales, WorkDocs, SDK
+keywords.it: Amazon WorkDocs SDK, AWS, Applicazioni aziendali, WorkDocs, SDK
+keywords.fr: Amazon WorkDocs SDK, AWS, Applications d'entreprise, WorkDocs, SDK
+text.de: Amazon WorkDocs SDK
+text.en: Amazon WorkDocs SDK
+text.es: Amazon WorkDocs SDK
+text.it: Amazon WorkDocs SDK
+text.fr: Amazon WorkDocs SDK
+line_style: Connector
+svg: Arch_Amazon-WorkDocs-SDK_48.svg
+include: ../aws_common/icon.inc

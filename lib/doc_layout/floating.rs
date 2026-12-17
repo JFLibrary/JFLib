@@ -21,7 +21,7 @@ fn intersects(a:[i32;4],b:[i32;4])->bool {
 }
 pub(super) fn marker(id:Id,offset:usize,after:i32)->Flow {
     Flow {floating_notes:false,after_floats:false,keeps:Vec::new(),deferred:Some((id,offset,after)),resume:None,regions:Vec::new(),repeat:None,children:Vec::new(),cells:Vec::new(),
-        line:Line{cell:None,bar_tabs:Vec::new(),start:offset,end:offset,paragraph:id,x:0,top:0,height:0,fragments:Vec::new()},
+        line:Line{cell:None,bar_tabs:Vec::new(),start:offset,end:offset,paragraph:id,x:0,top:0,height:0,fragments:Vec::new(),trailing:Vec::new(),wrapped:false},
         before:0,at_top:0,page_break:false,keep_height:0,anchors:Vec::new(),note_start:false}
 }
 pub(super) fn body(d:&Document,bib:&str,m:&mut impl Measure,budget:&mut Budget)->Result<Vec<Flow>,Error>{

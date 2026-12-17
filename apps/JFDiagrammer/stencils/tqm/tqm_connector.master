@@ -1,0 +1,49 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# TQM-Verbinder (SH-043, in Visio „Verbinder“): ein kleiner Kreis 10 mm mit der Sprungmarke darin.
+master: TQM connector
+name.de: TQM-Verbinder
+name.en: TQM connector
+name.es: Conector TQM
+name.it: Connettore TQM
+name.fr: Connecteur TQM
+prompt.de: Eine Sprungstelle: zwei Kreise mit derselben Marke verbinden zwei Stellen des Diagramms.
+prompt.en: A jump point: two circles with the same label join two places of the diagram.
+prompt.es: Un punto de salto: dos círculos con la misma marca unen dos lugares del diagrama.
+prompt.it: Un punto di salto: due cerchi con la stessa etichetta collegano due punti del diagramma.
+prompt.fr: Un point de renvoi : deux cercles avec le même repère relient deux endroits du diagramme.
+keywords.de: Verbinder, Sprungstelle, Konnektor, Kreis, Marke, Verweis
+keywords.en: connector, jump, off-page, circle, label, reference
+keywords.es: conector, salto, círculo, marca, referencia
+keywords.it: connettore, salto, cerchio, etichetta, riferimento
+keywords.fr: connecteur, renvoi, cercle, repère, référence
+text.de: A
+text.en: A
+text.es: A
+text.it: A
+text.fr: A
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

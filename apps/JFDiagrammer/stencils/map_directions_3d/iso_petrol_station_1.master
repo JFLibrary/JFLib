@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Tankstelle 1 (SH-221, JD48): Dach auf zwei Stützen über einer Zapfsäule.
+master: 3-D petrol station 1
+name.de: Tankstelle 1
+name.en: Petrol station 1
+name.es: Gasolinera 1
+name.it: Distributore 1
+name.fr: Station-service 1
+prompt.de: Tankstelle 1: Tankstelle mit Dach und Zapfsäule (isometrisch).
+prompt.en: Petrol station 1: a filling station with its canopy and a pump (isometric).
+prompt.es: Gasolinera 1: una gasolinera con marquesina y surtidor (isométrico).
+prompt.it: Distributore 1: un distributore con pensilina e colonnina (isometrico).
+prompt.fr: Station-service 1 : une station-service avec auvent et pompe (isométrique).
+keywords.de: Tankstelle, Tanken, Zapfsäule, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: petrol station, gas station, pump, 3-D, isometric, directions, map
+keywords.es: gasolinera, surtidor, 3D, isométrico, indicaciones
+keywords.it: distributore, colonnina, 3D, isometrico, indicazioni
+keywords.fr: station-service, pompe, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_petrol_station_1.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 21 mm
+Height.us = 0.84 in
+QuickStyleFillColor = 105
+LocPinX = Width*0.5
+LocPinY = Height*0.2381
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

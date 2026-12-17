@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Stange (ISO 1219-1): schmales Rechteck 2 mm (wie die Kolbenstange der Norm), anders als die offene Doppellinie
+# der Welle; Verbindungspunkte an den Enden.  Visio: Stab.
+master: Rod
+name.de: Stange
+name.en: Rod
+name.es: Varilla
+name.it: Asta
+name.fr: Tige
+prompt.de: Stange nach ISO 1219-1: mechanische Verbindung für Schub und Zug, etwa eine Kolbenstange oder ein Gestänge.
+prompt.en: Rod to ISO 1219-1: a mechanical connection for push and pull, e.g. a piston rod or a linkage.
+prompt.es: Varilla según ISO 1219-1: unión mecánica de empuje y tracción, p. ej. un vástago o una varillaje.
+prompt.it: Asta secondo ISO 1219-1: collegamento meccanico di spinta e trazione, ad es. uno stelo o un tirante.
+prompt.fr: Tige selon l'ISO 1219-1 : liaison mécanique en poussée et traction, par ex. une tige de piston ou une tringlerie.
+keywords.de: Stange, Stab, Gestänge, Kolbenstange, mechanische Verbindung, ISO 1219
+keywords.en: rod, bar, linkage, piston rod, mechanical connection, ISO 1219
+keywords.es: varilla, barra, varillaje, vástago, unión mecánica, ISO 1219
+keywords.it: asta, barra, tirante, stelo, collegamento meccanico, ISO 1219
+keywords.fr: tige, barre, tringlerie, tige de piston, liaison mécanique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.4
+LineTo  X = Width; Y = Height*0.4
+LineTo  X = Width; Y = Height*0.6
+LineTo  X = 0; Y = Height*0.6
+LineTo  X = 0; Y = Height*0.4

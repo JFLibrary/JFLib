@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Proton
+name.de: AWS Proton
+name.en: AWS Proton
+name.es: AWS Proton
+name.it: AWS Proton
+name.fr: AWS Proton
+prompt.de: AWS Proton: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Proton: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Proton: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Proton: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Proton : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Proton, AWS, Verwaltung und Steuerung, Proton
+keywords.en: AWS Proton, AWS, Management & Governance, Proton
+keywords.es: AWS Proton, AWS, Administración y gobernanza, Proton
+keywords.it: AWS Proton, AWS, Gestione e governance, Proton
+keywords.fr: AWS Proton, AWS, Gestion et gouvernance, Proton
+text.de: AWS Proton
+text.en: AWS Proton
+text.es: AWS Proton
+text.it: AWS Proton
+text.fr: AWS Proton
+line_style: Connector
+svg: Arch_AWS-Proton_48.svg
+include: ../aws_common/icon.inc

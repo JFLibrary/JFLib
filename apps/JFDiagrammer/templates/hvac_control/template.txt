@@ -1,0 +1,27 @@
+# Erzeugt von templates/make_svc_templates.py (JD44) -- nicht von Hand ändern.
+# HLK-Steuerungslogik (VL-62, JD44): A3 quer 1:1 (US Tabloid), HLK-Anlagenschema vorn, dazu HLK-Regelung, HLK-Geräte und
+# Ventile 2; ein Startdiagramm mit einer Lüftungsanlage.
+template: HVAC Control Logic Diagram
+file: hvac_control
+name.de: HLK-Steuerungslogik
+name.en: HVAC Control Logic Diagram
+name.es: Lógica de control de climatización
+name.it: Logica di controllo HVAC
+name.fr: Logique de commande CVC
+description.de: Regelschemata von Lüftungs- und Klimaanlagen nach DIN EN 12792: Kanäle mit den Bauteilen, die hineindocken, Fühler und Stellglieder der Gebäudeautomation, Wasserseite mit Pumpen und Ventilen.
+description.en: Control diagrams of ventilation and air conditioning units to EN 12792: ducts with the parts that dock into them, sensors and actuators of building automation, the water side with pumps and valves.
+description.es: Esquemas de control de unidades de ventilación y climatización según EN 12792: conductos con las piezas acopladas, sensores y actuadores, lado de agua con bombas y válvulas.
+description.it: Schemi di regolazione di impianti di ventilazione e climatizzazione secondo EN 12792: canali con i componenti agganciati, sensori e attuatori, lato acqua con pompe e valvole.
+description.fr: Schémas de régulation des centrales de ventilation et de climatisation selon l'EN 12792 : gaines avec les éléments insérés, sondes et actionneurs, côté eau avec pompes et vannes.
+category: maps
+order: 86
+stencils: hvac_schematic, hvac_controls, hvac_equipment, piping_valves2
+active: hvac_schematic
+starters: sample
+
+[PageSheet]
+PageWidth = 420 mm
+PageHeight = 297 mm
+PageWidth.us = 17 in
+PageHeight.us = 11 in
+PrintPageOrientation = 2

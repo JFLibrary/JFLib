@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Cloud Directory
+name.de: Amazon Cloud Directory
+name.en: Amazon Cloud Directory
+name.es: Amazon Cloud Directory
+name.it: Amazon Cloud Directory
+name.fr: Amazon Cloud Directory
+prompt.de: Amazon Cloud Directory: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Cloud Directory: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Cloud Directory: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Cloud Directory: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Cloud Directory : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Cloud Directory, AWS, Sicherheit und Identität, Cloud, Directory
+keywords.en: Amazon Cloud Directory, AWS, Security, Identity & Compliance, Cloud, Directory
+keywords.es: Amazon Cloud Directory, AWS, Seguridad e identidad, Cloud, Directory
+keywords.it: Amazon Cloud Directory, AWS, Sicurezza e identità, Cloud, Directory
+keywords.fr: Amazon Cloud Directory, AWS, Sécurité et identité, Cloud, Directory
+text.de: Amazon Cloud Directory
+text.en: Amazon Cloud Directory
+text.es: Amazon Cloud Directory
+text.it: Amazon Cloud Directory
+text.fr: Amazon Cloud Directory
+line_style: Connector
+svg: Arch_Amazon-Cloud-Directory_48.svg
+include: ../aws_common/icon.inc

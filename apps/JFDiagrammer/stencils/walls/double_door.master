@@ -17,6 +17,8 @@ keywords.es: puerta doble, dos hojas, puerta, apertura, plano
 keywords.it: porta doppia, due ante, porta, apertura, pianta
 keywords.fr: porte double, deux vantaux, porte, ouverture, plan
 scale: 1:50
+layer: Building Envelope, Door
+shape_categories: Door
 
 [Shape]
 BeginX = 120 mm

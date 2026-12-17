@@ -1,0 +1,160 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py: Arbeitsfluss-Objekte 3D (SH-024), Variantenfarbe 101.
+# Zuerst die 2D-Objekte, die der 3D-Satz behält (Texte und Daten von workflow_objects/…), dann die
+# Kiste, dann eigene Master ohne 2D-Vorbild, zuletzt der dynamische Verbinder.
+
+[person] Person 3-D
+from: workflow_objects/person
+svg: person
+color: 101
+
+[customer] Customer 3-D
+from: workflow_objects/customer
+svg: customer
+color: 101
+
+[user] User 3-D
+from: workflow_objects/user
+svg: user
+color: 101
+
+[product] Product 3-D
+from: workflow_objects/product
+svg: product
+color: 101
+
+[document] Document 3-D
+from: workflow_objects/document
+svg: document
+color: 101
+
+[competitor] Competitor 3-D
+from: workflow_objects/competitor
+svg: competitor
+color: 101
+
+[document_stack] Document stack 3-D
+from: workflow_objects/document_stack
+svg: document_stack
+color: 101
+
+[folder_closed] Closed folder 3-D
+from: workflow_objects/folder_closed
+svg: folder_closed
+color: 101
+
+[folder_open] Open folder 3-D
+from: workflow_objects/folder_open
+svg: folder_open
+color: 101
+
+[mail] Mail 3-D
+from: workflow_objects/mail
+svg: mail
+color: 101
+
+[presentation] Presentation 3-D
+from: workflow_objects/presentation
+svg: presentation
+color: 101
+
+[worksheet] Worksheet 3-D
+from: workflow_objects/worksheet
+svg: worksheet
+color: 101
+
+[web_page] Web page 3-D
+from: workflow_objects/web_page
+svg: web_page
+color: 101
+
+[box] Box 3-D
+from: workflow_objects/box
+svg: box
+color: 101
+
+[person_bust] Person bust 3-D
+svg: person_bust
+color: 101
+name: Person – Brustbild | Person – bust | Persona – busto | Persona – mezzobusto | Personne – buste
+prompt: Eine Person als Brustbild mit Kopf und Schultern. | A person shown as a bust, head and shoulders. | Una persona en busto, con cabeza y hombros. | Una persona a mezzobusto, testa e spalle. | Une personne en buste, tête et épaules.
+keywords: Person, Brustbild, Kopf, Schultern, Porträt, Mitarbeiter | person, bust, head and shoulders, portrait, employee | persona, busto, cabeza, hombros, retrato, empleado | persona, mezzobusto, testa, spalle, ritratto, dipendente | personne, buste, tête, épaules, portrait, employé
+
+[carton] Carton 3-D
+svg: carton
+color: 101
+name: Karton | Carton | Caja de cartón | Scatola di cartone | Carton
+prompt: Ein offener Karton mit aufgeklappten Laschen. | An open cardboard box with its flaps folded out. | Una caja de cartón abierta con las solapas desplegadas. | Una scatola di cartone aperta con le alette ripiegate. | Un carton ouvert aux rabats dépliés.
+keywords: Karton, Schachtel, Verpackung, Pappe, offen, Versand | carton, cardboard box, packaging, open box, shipping | caja de cartón, caja, embalaje, cartón, envío | scatola di cartone, scatola, imballaggio, cartone, spedizione | carton, boîte, emballage, carton ouvert, expédition
+
+[cd_rom] CD-ROM 3-D
+svg: cd_rom
+color: 101
+name: CD-ROM | CD-ROM | CD-ROM | CD-ROM | CD-ROM
+prompt: Eine optische Disc mit Daten, aus ihrer Hülle gezogen. | An optical disc with data, pulled out of its case. | Un disco óptico con datos, sacado de su estuche. | Un disco ottico con dati, estratto dalla custodia. | Un disque optique de données, sorti de son boîtier.
+keywords: CD-ROM, CD, Disc, optischer Datenträger, Datenträger, Hülle | CD-ROM, CD, disc, optical disc, storage medium, case | CD-ROM, CD, disco, disco óptico, soporte de datos, estuche | CD-ROM, CD, disco, disco ottico, supporto dati, custodia | CD-ROM, CD, disque, disque optique, support de données, boîtier
+
+[ceo] Chief executive 3-D
+svg: ceo
+color: 101
+name: Geschäftsführung | Chief executive | Dirección general | Direzione generale | Direction générale
+prompt: Die Geschäftsführung, eine Person in Anzug und Krawatte am Schreibtisch. | The chief executive, a person in suit and tie at a desk. | La dirección general, una persona con traje y corbata en su escritorio. | La direzione generale, una persona in giacca e cravatta alla scrivania. | La direction générale, une personne en costume-cravate à son bureau.
+keywords: Geschäftsführung, Geschäftsführer, Vorstand, Leitung, Chef, Schreibtisch | chief executive, CEO, managing director, management, boss, desk | dirección general, director general, gerente, dirección, jefe, escritorio | direzione generale, amministratore delegato, direttore generale, direzione, capo, scrivania | direction générale, directeur général, PDG, direction, patron, bureau
+
+[cfo] Head of finance 3-D
+svg: cfo
+color: 101
+name: Finanzleitung | Head of finance | Dirección financiera | Direzione finanziaria | Direction financière
+prompt: Die Leitung der Finanzen, eine Person im Anzug mit steigendem Balkendiagramm. | The head of finance, a person in a suit with a rising bar chart. | La dirección financiera, una persona con traje y un gráfico de barras ascendente. | La direzione finanziaria, una persona in giacca con un grafico a barre crescente. | La direction financière, une personne en costume avec un histogramme croissant.
+keywords: Finanzleitung, Finanzvorstand, Finanzen, Controlling, Leitung, Diagramm | head of finance, CFO, finance director, finance, controlling, chart | dirección financiera, director financiero, finanzas, control de gestión, gráfico | direzione finanziaria, direttore finanziario, finanza, controllo di gestione, grafico | direction financière, directeur financier, finances, contrôle de gestion, graphique
+
+[pr_lead] Head of public relations 3-D
+svg: pr_lead
+color: 101
+name: Leitung Öffentlichkeitsarbeit | Head of public relations | Dirección de relaciones públicas | Direzione relazioni pubbliche | Direction des relations publiques
+prompt: Die Leitung der Öffentlichkeitsarbeit, eine Person im Anzug mit Megafon. | The head of public relations, a person in a suit with a megaphone. | La dirección de relaciones públicas, una persona con traje y un megáfono. | La direzione relazioni pubbliche, una persona in giacca con un megafono. | La direction des relations publiques, une personne en costume avec un mégaphone.
+keywords: Öffentlichkeitsarbeit, PR, Pressesprecher, Kommunikation, Leitung, Megafon | public relations, PR, press officer, communications, head, megaphone | relaciones públicas, RR. PP., portavoz, comunicación, dirección, megáfono | relazioni pubbliche, PR, portavoce, comunicazione, direzione, megafono | relations publiques, RP, porte-parole, communication, direction, mégaphone
+
+[coo] Head of operations 3-D
+svg: coo
+color: 101
+name: Leitung Betrieb | Head of operations | Dirección de operaciones | Direzione operativa | Direction des opérations
+prompt: Die Leitung des Betriebs, eine Person im Anzug mit Zahnrad. | The head of operations, a person in a suit with a gear. | La dirección de operaciones, una persona con traje y un engranaje. | La direzione operativa, una persona in giacca con un ingranaggio. | La direction des opérations, une personne en costume avec un engrenage.
+keywords: Leitung Betrieb, Betriebsleitung, COO, Betrieb, Abläufe, Zahnrad | head of operations, COO, operations director, operations, processes, gear | dirección de operaciones, director de operaciones, operaciones, procesos, engranaje | direzione operativa, direttore operativo, operazioni, processi, ingranaggio | direction des opérations, directeur des opérations, opérations, processus, engrenage
+
+[data_cassette] Data cartridge 3-D
+svg: data_cassette
+color: 101
+name: Datenkassette | Data cartridge | Cartucho de datos | Cartuccia dati | Cartouche de données
+prompt: Eine Kassette mit Magnetband zum Sichern von Daten. | A cassette with magnetic tape for backing up data. | Un casete con cinta magnética para copias de seguridad de datos. | Una cassetta a nastro magnetico per il backup dei dati. | Une cassette à bande magnétique pour sauvegarder des données.
+keywords: Datenkassette, Kassette, Magnetband, Band, Sicherung, Archiv | data cartridge, cassette, magnetic tape, tape, backup, archive | cartucho de datos, casete, cinta magnética, cinta, copia de seguridad, archivo | cartuccia dati, cassetta, nastro magnetico, nastro, backup, archivio | cartouche de données, cassette, bande magnétique, bande, sauvegarde, archive
+
+[floppy_disk] Floppy disk 3-D
+svg: floppy_disk
+color: 101
+name: Diskette | Floppy disk | Disquete | Dischetto | Disquette
+prompt: Eine Diskette, ein Datenträger zum Speichern oder Weitergeben von Dateien. | A floppy disk, a storage medium for saving or passing on files. | Un disquete, un soporte para guardar o pasar archivos. | Un dischetto, un supporto per salvare o passare file. | Une disquette, un support pour enregistrer ou transmettre des fichiers.
+keywords: Diskette, Floppy, Datenträger, Speichern, Datei | floppy disk, diskette, floppy, storage medium, save, file | disquete, disco flexible, soporte de datos, guardar, archivo | dischetto, floppy disk, supporto dati, salvare, file | disquette, disque souple, support de données, enregistrer, fichier
+
+[spreadsheet] Spreadsheet 3-D
+svg: spreadsheet
+color: 101
+name: Tabellenkalkulation | Spreadsheet | Hoja de cálculo con gráfico | Foglio di calcolo | Tableur
+prompt: Ein Tabellenblatt mit Zahlen und einem Balkendiagramm daraus. | A spreadsheet with figures and a bar chart made from them. | Una hoja de cálculo con cifras y un gráfico de barras hecho con ellas. | Un foglio di calcolo con cifre e un grafico a barre ricavato da esse. | Une feuille de calcul avec des chiffres et un histogramme tiré de ceux-ci.
+keywords: Tabellenkalkulation, Tabelle, Kalkulation, Diagramm, Zahlen, Auswertung | spreadsheet, table, calculation, chart, figures, analysis | hoja de cálculo, tabla, cálculo, gráfico, cifras, análisis | foglio di calcolo, tabella, calcolo, grafico, cifre, analisi | tableur, tableau, calcul, graphique, chiffres, analyse
+
+[usb_stick] USB stick 3-D
+svg: usb_stick
+color: 101
+name: USB-Stick | USB stick | Memoria USB | Chiavetta USB | Clé USB
+prompt: Ein USB-Stick, ein tragbarer Speicher für Dateien. | A USB stick, portable storage for files. | Una memoria USB, almacenamiento portátil para archivos. | Una chiavetta USB, una memoria portatile per i file. | Une clé USB, une mémoire portable pour les fichiers.
+keywords: USB-Stick, USB, Speicherstick, Flash-Speicher, Datenträger, Datei | USB stick, USB, flash drive, memory stick, storage medium, file | memoria USB, USB, pendrive, memoria flash, soporte de datos, archivo | chiavetta USB, USB, pen drive, memoria flash, supporto dati, file | clé USB, USB, mémoire flash, support de données, fichier
+
+[supplier] Supplier 3-D
+svg: supplier
+color: 101
+name: Lieferant | Supplier | Proveedor | Fornitore | Fournisseur
+prompt: Ein Lieferant, der Waren oder Leistungen liefert. | A supplier who delivers goods or services. | Un proveedor que entrega mercancías o servicios. | Un fornitore che consegna merci o servizi. | Un fournisseur qui livre des marchandises ou des services.
+keywords: Lieferant, Zulieferer, Lieferung, Lieferwagen, Beschaffung, Ware | supplier, vendor, delivery, delivery van, procurement, goods | proveedor, suministrador, entrega, furgoneta de reparto, compras, mercancía | fornitore, consegna, furgone, approvvigionamento, merce | fournisseur, livraison, camionnette de livraison, approvisionnement, marchandise
+
+[dynamic_connector] Dynamic connector
+copy: blocks/dynamic_connector

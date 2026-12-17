@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Control Tower
+name.de: AWS Control Tower
+name.en: AWS Control Tower
+name.es: AWS Control Tower
+name.it: AWS Control Tower
+name.fr: AWS Control Tower
+prompt.de: AWS Control Tower: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Control Tower: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Control Tower: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Control Tower: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Control Tower : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Control Tower, AWS, Verwaltung und Steuerung, Control, Tower
+keywords.en: AWS Control Tower, AWS, Management & Governance, Control, Tower
+keywords.es: AWS Control Tower, AWS, Administración y gobernanza, Control, Tower
+keywords.it: AWS Control Tower, AWS, Gestione e governance, Control, Tower
+keywords.fr: AWS Control Tower, AWS, Gestion et gouvernance, Control, Tower
+text.de: AWS Control Tower
+text.en: AWS Control Tower
+text.es: AWS Control Tower
+text.it: AWS Control Tower
+text.fr: AWS Control Tower
+line_style: Connector
+svg: Arch_AWS-Control-Tower_48.svg
+include: ../aws_common/icon.inc

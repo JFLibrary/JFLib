@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental MediaConnect
+name.de: AWS Elemental MediaConnect
+name.en: AWS Elemental MediaConnect
+name.es: AWS Elemental MediaConnect
+name.it: AWS Elemental MediaConnect
+name.fr: AWS Elemental MediaConnect
+prompt.de: AWS Elemental MediaConnect: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental MediaConnect: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental MediaConnect: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental MediaConnect: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental MediaConnect : Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental MediaConnect, AWS, Mediendienste, Elemental, MediaConnect
+keywords.en: AWS Elemental MediaConnect, AWS, Media Services, Elemental, MediaConnect
+keywords.es: AWS Elemental MediaConnect, AWS, Servicios multimedia, Elemental, MediaConnect
+keywords.it: AWS Elemental MediaConnect, AWS, Servizi multimediali, Elemental, MediaConnect
+keywords.fr: AWS Elemental MediaConnect, AWS, Services multimédias, Elemental, MediaConnect
+text.de: AWS Elemental MediaConnect
+text.en: AWS Elemental MediaConnect
+text.es: AWS Elemental MediaConnect
+text.it: AWS Elemental MediaConnect
+text.fr: AWS Elemental MediaConnect
+line_style: Connector
+svg: Arch_AWS-Elemental-MediaConnect_48.svg
+include: ../aws_common/icon.inc

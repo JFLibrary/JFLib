@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Data, 3-D: a stack of data sheets</title>
+  <polygon class="top" points="29,5.5 53,5.5 56,2.5 32,2.5" fill="#D8E1EA"/>
+  <polygon class="side" points="53,5.5 56,2.5 56,33 53,36" fill="#6C8EB1"/>
+  <rect class="screen" x="29" y="5.5" width="24" height="30.5" fill="#ECF0F5"/>
+  <polygon class="top" points="23,9.5 47,9.5 50,6.5 26,6.5" fill="#D8E1EA"/>
+  <polygon class="side" points="47,9.5 50,6.5 50,37.5 47,40.5" fill="#6C8EB1"/>
+  <rect class="screen" x="23" y="9.5" width="24" height="31" fill="#ECF0F5"/>
+  <polygon class="top" points="35,14 38,11 44,17 41,20" fill="#D8E1EA"/>
+  <polygon class="side" points="41,20 44,17 44,41 41,44" fill="#6C8EB1"/>
+  <polygon class="screen" points="16,14 35,14 41,20 41,44 16,44" fill="#ECF0F5"/>
+  <polygon class="front" points="35,14 35,20 41,20" fill="#ACBFD3"/>
+  <rect class="deep" x="19.5" y="18" width="10" height="3.6" fill="#415D7A" stroke="none"/>
+  <polyline class="deep" points="19.5,26 37.5,26" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="19.5,29.5 37.5,29.5" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="19.5,33 37.5,33" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="19.5,36.5 37.5,36.5" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="19.5,40 30,40" stroke="#415D7A" stroke-width="1"/>
+</svg>

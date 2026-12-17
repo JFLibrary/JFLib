@@ -1,0 +1,137 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Komponente (SH-280, JSP): ein Kasten; die Art steht oben rechts: keine Marke (Teil einer Folge), * (Wiederholung),
+# o (Auswahl), gezeichnet im Teil Ink in der Linienfarbe von Body.
+master: JSP component
+name.de: Komponente
+name.en: Component
+name.es: Componente
+name.it: Componente
+name.fr: Composant
+prompt.de: Ein Knoten im JSP-Strukturbaum; die Art (Folge, Wiederholung, Auswahl) wählen Sie im Kontextmenü.
+prompt.en: A node of the JSP structure tree; choose its kind (sequence, iteration, selection) in the context menu.
+prompt.es: Un nodo del árbol de estructura JSP; elija su tipo (secuencia, iteración, selección) en el menú contextual.
+prompt.it: Un nodo dell'albero di struttura JSP; scegli il tipo (sequenza, iterazione, selezione) nel menu contestuale.
+prompt.fr: Un nœud de l'arbre de structure JSP ; choisissez son type (séquence, itération, sélection) dans le menu contextuel.
+keywords.de: JSP, Jackson, Komponente, Struktur, Baum, Folge, Wiederholung, Auswahl
+keywords.en: JSP, Jackson, component, structure, tree, sequence, iteration, selection
+keywords.es: JSP, Jackson, componente, estructura, árbol, secuencia, iteración, selección
+keywords.it: JSP, Jackson, componente, struttura, albero, sequenza, iterazione, selezione
+keywords.fr: JSP, Jackson, composant, structure, arbre, séquence, itération, sélection
+text.de: Komponente
+text.en: Component
+text.es: Componente
+text.it: Componente
+text.fr: Composant
+
+[Shape]
+Width = 35 mm
+Width.us = 1.5 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width*0.84
+TxtHeight = Height*0.9
+TxtPinX = Width*0.45
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ObjType = 1
+ShapeSplit = 1
+
+[User]
+msvShapeCategories: Value = "JSP;Component"
+# die Größe der Marke oben rechts
+M: Value = MIN(3.5 mm,Height*0.3)
+   Value.us = MIN(0.14 in,Height*0.3)
+Kind: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Folge, Wiederholung (*) oder Auswahl (o)"
+      Prompt.en = "Sequence, iteration (*) or selection (o)"
+      Prompt.es = "Secuencia, iteración (*) o selección (o)"
+      Prompt.it = "Sequenza, iterazione (*) o selezione (o)"
+      Prompt.fr = "Séquence, itération (*) ou sélection (o)"
+      Format.de = "Folge;Wiederholung;Auswahl"
+      Format.en = "Sequence;Iteration;Selection"
+      Format.es = "Secuencia;Iteración;Selección"
+      Format.it = "Sequenza;Iterazione;Selezione"
+      Format.fr = "Séquence;Itération;Sélection"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Art"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.Kind=0; FlyoutChild = TRUE
+       Menu.de = "Folge"
+       Menu.en = "Sequence"
+       Menu.es = "Secuencia"
+       Menu.it = "Sequenza"
+       Menu.fr = "Séquence"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.Kind=1; FlyoutChild = TRUE
+       Menu.de = "Wiederholung"
+       Menu.en = "Iteration"
+       Menu.es = "Iteración"
+       Menu.it = "Iterazione"
+       Menu.fr = "Itération"
+Kind2: Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+       Checked = User.Kind=2; FlyoutChild = TRUE
+       Menu.de = "Auswahl"
+       Menu.en = "Selection"
+       Menu.es = "Selección"
+       Menu.it = "Selezione"
+       Menu.fr = "Sélection"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# Wiederholung: *
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Kind<>1
+MoveTo  X = Width-Sheet.1!User.M*0.9+Sheet.1!User.M*0.5*COS(90 deg); Y = Height-Sheet.1!User.M*0.9+Sheet.1!User.M*0.5*SIN(90 deg)
+LineTo  X = Width-Sheet.1!User.M*0.9-Sheet.1!User.M*0.5*COS(90 deg); Y = Height-Sheet.1!User.M*0.9-Sheet.1!User.M*0.5*SIN(90 deg)
+MoveTo  X = Width-Sheet.1!User.M*0.9+Sheet.1!User.M*0.5*COS(30 deg); Y = Height-Sheet.1!User.M*0.9+Sheet.1!User.M*0.5*SIN(30 deg)
+LineTo  X = Width-Sheet.1!User.M*0.9-Sheet.1!User.M*0.5*COS(30 deg); Y = Height-Sheet.1!User.M*0.9-Sheet.1!User.M*0.5*SIN(30 deg)
+MoveTo  X = Width-Sheet.1!User.M*0.9+Sheet.1!User.M*0.5*COS(-30 deg); Y = Height-Sheet.1!User.M*0.9+Sheet.1!User.M*0.5*SIN(-30 deg)
+LineTo  X = Width-Sheet.1!User.M*0.9-Sheet.1!User.M*0.5*COS(-30 deg); Y = Height-Sheet.1!User.M*0.9-Sheet.1!User.M*0.5*SIN(-30 deg)
+
+# Auswahl: o
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Kind<>2
+Ellipse  X = Width-Sheet.1!User.M*0.9; Y = Height-Sheet.1!User.M*0.9; A = Width-Sheet.1!User.M*0.9+Sheet.1!User.M*0.5*0.8; B = Height-Sheet.1!User.M*0.9; C = Width-Sheet.1!User.M*0.9; D = Height-Sheet.1!User.M*0.9+Sheet.1!User.M*0.5*0.8

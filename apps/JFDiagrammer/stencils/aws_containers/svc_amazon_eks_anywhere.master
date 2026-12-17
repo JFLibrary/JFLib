@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EKS Anywhere
+name.de: Amazon EKS Anywhere
+name.en: Amazon EKS Anywhere
+name.es: Amazon EKS Anywhere
+name.it: Amazon EKS Anywhere
+name.fr: Amazon EKS Anywhere
+prompt.de: Amazon EKS Anywhere: AWS-Dienst (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EKS Anywhere: AWS service (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EKS Anywhere: Servicio de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EKS Anywhere: Servizio AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EKS Anywhere : Service AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EKS Anywhere, AWS, Container, EKS, Anywhere
+keywords.en: Amazon EKS Anywhere, AWS, Containers, EKS, Anywhere
+keywords.es: Amazon EKS Anywhere, AWS, Contenedores, EKS, Anywhere
+keywords.it: Amazon EKS Anywhere, AWS, Container, EKS, Anywhere
+keywords.fr: Amazon EKS Anywhere, AWS, Conteneurs, EKS, Anywhere
+text.de: Amazon EKS Anywhere
+text.en: Amazon EKS Anywhere
+text.es: Amazon EKS Anywhere
+text.it: Amazon EKS Anywhere
+text.fr: Amazon EKS Anywhere
+line_style: Connector
+svg: Arch_Amazon-EKS-Anywhere_48.svg
+include: ../aws_common/icon.inc

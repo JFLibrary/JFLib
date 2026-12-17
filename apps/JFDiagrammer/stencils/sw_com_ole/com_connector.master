@@ -1,0 +1,29 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Verbinder: dynamischer Verbinder (rechte Winkel, verlegt von der App), ohne Linienenden (BeginArrow und EndArrow 0).
+# Visio: „Verbinder“.
+master: COM connector
+name.de: Verbinder
+name.en: Connector
+name.es: Conector
+name.it: Connettore
+name.fr: Connecteur
+prompt.de: Verbinder: eine Linie ohne Spitze zwischen zwei Shapes; kleben Sie die Enden an die Shapes.
+prompt.en: Connector: a line without arrowheads between two shapes; glue the ends to the shapes.
+prompt.es: Conector: una línea sin puntas entre dos formas; pegue los extremos a las formas.
+prompt.it: Connettore: una linea senza punte tra due forme; incolla le estremità alle forme.
+prompt.fr: Connecteur : une ligne sans pointes entre deux formes ; collez les extrémités aux formes.
+keywords.de: Verbinder, Linie, Verbindung, verbinden, COM
+keywords.en: connector, line, connection, connect, COM
+keywords.es: conector, línea, conexión, COM
+keywords.it: connettore, linea, collegamento, COM
+keywords.fr: connecteur, ligne, liaison, COM
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+
+[User]
+msvShapeCategories: Value = "COM;Connector"

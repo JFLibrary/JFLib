@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS License Manager
+name.de: AWS License Manager
+name.en: AWS License Manager
+name.es: AWS License Manager
+name.it: AWS License Manager
+name.fr: AWS License Manager
+prompt.de: AWS License Manager: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS License Manager: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS License Manager: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS License Manager: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS License Manager : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS License Manager, AWS, Verwaltung und Steuerung, License, Manager
+keywords.en: AWS License Manager, AWS, Management & Governance, License, Manager
+keywords.es: AWS License Manager, AWS, Administración y gobernanza, License, Manager
+keywords.it: AWS License Manager, AWS, Gestione e governance, License, Manager
+keywords.fr: AWS License Manager, AWS, Gestion et gouvernance, License, Manager
+text.de: AWS License Manager
+text.en: AWS License Manager
+text.es: AWS License Manager
+text.it: AWS License Manager
+text.fr: AWS License Manager
+line_style: Connector
+svg: Arch_AWS-License-Manager_48.svg
+include: ../aws_common/icon.inc

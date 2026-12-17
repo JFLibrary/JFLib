@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# LimitRange (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: LimitRange
+name.de: LimitRange
+name.en: LimitRange
+name.es: LimitRange
+name.it: LimitRange
+name.fr: LimitRange
+prompt.de: LimitRange: Kubernetes-Ressource. Vorgaben und Grenzen für einzelne Pods und Container. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: LimitRange: Kubernetes resource. Defaults and limits for single pods and containers. Official Kubernetes icon (Apache-2.0).
+prompt.es: LimitRange: Recurso de Kubernetes. Valores por defecto y límites para pods y contenedores individuales. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: LimitRange: Risorsa Kubernetes. Valori predefiniti e limiti per singoli pod e container. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: LimitRange: Ressource Kubernetes. Valeurs par défaut et limites pour les pods et conteneurs. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: LimitRange, Kubernetes, k8s, Grenzwerte, Vorgaben, limits
+keywords.en: LimitRange, Kubernetes, k8s, limits, defaults
+keywords.es: LimitRange, Kubernetes, k8s, límites, valores por defecto
+keywords.it: LimitRange, Kubernetes, k8s, limiti, valori predefiniti
+keywords.fr: LimitRange, Kubernetes, k8s, limites, valeurs par défaut
+text.de: LimitRange
+text.en: LimitRange
+text.es: LimitRange
+text.it: LimitRange
+text.fr: LimitRange
+line_style: Connector
+svg: limits.svg
+include: ../k8s_common/icon.inc

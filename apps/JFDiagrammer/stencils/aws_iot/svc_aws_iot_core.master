@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Core
+name.de: AWS IoT Core
+name.en: AWS IoT Core
+name.es: AWS IoT Core
+name.it: AWS IoT Core
+name.fr: AWS IoT Core
+prompt.de: AWS IoT Core: AWS-Dienst (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Core: AWS service (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Core: Servicio de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Core: Servizio AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Core : Service AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Core, AWS, Internet der Dinge, IoT, Core
+keywords.en: AWS IoT Core, AWS, Internet of Things, IoT, Core
+keywords.es: AWS IoT Core, AWS, Internet de las cosas, IoT, Core
+keywords.it: AWS IoT Core, AWS, Internet delle cose, IoT, Core
+keywords.fr: AWS IoT Core, AWS, Internet des objets, IoT, Core
+text.de: AWS IoT Core
+text.en: AWS IoT Core
+text.es: AWS IoT Core
+text.it: AWS IoT Core
+text.fr: AWS IoT Core
+line_style: Connector
+svg: Arch_AWS-IoT-Core_48.svg
+include: ../aws_common/icon.inc

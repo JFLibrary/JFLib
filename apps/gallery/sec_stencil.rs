@@ -295,6 +295,7 @@ pub(crate) fn frame(g: &mut Gal, ui: &mut Ui) {
         results: (!q.is_empty()).then_some(&hits[..]),
         drag_kind: DT_SHAPE,
         more_id: ID_SH_MORE,
+        other_kinds: 0,
         labels: StencilLabels {
             panel: t("Shapes"),
             search: t("Shapes suchen"),
@@ -308,6 +309,8 @@ pub(crate) fn frame(g: &mut Gal, ui: &mut Ui) {
             empty_text: t("Öffnen Sie eine Schablone mit „Weitere Shapes“."),
             no_results_title: t("Keine Shapes gefunden"),
             no_results_text: t("Die Suche prüft die Namen aller offenen Schablonen."),
+            editing: t("bearbeitbar"),
+            changed: t("geändert"),
         },
     };
     ui.next_size(-1, -1);
@@ -368,6 +371,9 @@ pub(crate) fn frame(g: &mut Gal, ui: &mut Ui) {
                 s.dragging = false;
                 String::from(t("Ziehen beendet"))
             }
+            // (JD50) the gallery takes no other drags; the keys an editable stencil leaves to the app
+            StencilEvent::DroppedData { .. } => String::new(),
+            StencilEvent::TileKey { stencil, tile, key } => tf("Taste {} auf {}", &[&format!("{:#x}", key), &name_of(s, stencil, tile)]),
         };
         s.last = line;
     }

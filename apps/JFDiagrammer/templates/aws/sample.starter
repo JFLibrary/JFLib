@@ -1,0 +1,143 @@
+# Startdiagramm „Beispiel: Webanwendung“ (VL-54, JD32): eine Webanwendung in zwei Verfügbarkeitszonen,
+# verschachtelte Gruppenrahmen (AWS Cloud › Region › VPC › Verfügbarkeitszonen › Subnetze, jeder Rahmen
+# Mitglied des äußeren: In = "…") und geklebte Verbinder.  Die Symbole sind die AWS-Originale.
+starter: sample
+name.de: Beispiel: Webanwendung
+name.en: Sample: Web application
+name.es: Ejemplo: aplicación web
+name.it: Esempio: applicazione web
+name.fr: Exemple : application web
+description.de: Eine Webanwendung auf AWS in zwei Verfügbarkeitszonen: CloudFront, Lastverteiler, zwei EC2-Server, eine RDS-Datenbank mit Standby und S3, in Region, VPC und Subnetzen.
+description.en: A web application on AWS in two Availability Zones: CloudFront, a load balancer, two EC2 servers, an RDS database with a standby and S3, in a Region, a VPC and subnets.
+description.es: Una aplicación web en AWS en dos zonas de disponibilidad: CloudFront, un equilibrador de carga, dos servidores EC2, una base de datos RDS con réplica en espera y S3, en una región, una VPC y subredes.
+description.it: Un'applicazione web su AWS in due zone di disponibilità: CloudFront, un bilanciatore del carico, due server EC2, un database RDS con standby e S3, in una regione, un VPC e subnet.
+description.fr: Une application web sur AWS dans deux zones de disponibilité : CloudFront, un équilibreur de charge, deux serveurs EC2, une base de données RDS avec secours et S3, dans une région, un VPC et des sous-réseaux.
+
+[Shapes]
+cloud:  Stencil = "awsgrp"; Master = "AWS Cloud"
+        PinX = 176 mm; PinY = 104 mm; PinX.us = 6.93 in; PinY.us = 4.09 in
+        Width = 178 mm; Height = 190 mm; Width.us = 7.01 in; Height.us = 7.48 in
+region: Stencil = "awsgrp"; Master = "Region"
+        PinX = 189 mm; PinY = 100 mm; PinX.us = 7.44 in; PinY.us = 3.94 in
+        Width = 142 mm; Height = 172 mm; Width.us = 5.59 in; Height.us = 6.77 in
+        Text.de = "Region eu-central-1"
+        Text.en = "Region eu-central-1"
+        Text.es = "Región eu-central-1"
+        Text.it = "Regione eu-central-1"
+        Text.fr = "Région eu-central-1"
+        In = "cloud"
+vpc:    Stencil = "awsgrp"; Master = "VPC"
+        PinX = 177 mm; PinY = 98.5 mm; PinX.us = 6.97 in; PinY.us = 3.88 in
+        Width = 108 mm; Height = 149 mm; Width.us = 4.25 in; Height.us = 5.87 in
+        In = "region"
+aza:    Stencil = "awsgrp"; Master = "Availability Zone"
+        PinX = 152 mm; PinY = 94.5 mm; PinX.us = 5.98 in; PinY.us = 3.72 in
+        Width = 48 mm; Height = 131 mm; Width.us = 1.89 in; Height.us = 5.16 in
+        Text.de = "Verfügbarkeitszone A"
+        Text.en = "Availability Zone A"
+        Text.es = "Zona de disponibilidad A"
+        Text.it = "Zona di disponibilità A"
+        Text.fr = "Zone de disponibilité A"
+        In = "vpc"
+azb:    Stencil = "awsgrp"; Master = "Availability Zone"
+        PinX = 202 mm; PinY = 94.5 mm; PinX.us = 7.95 in; PinY.us = 3.72 in
+        Width = 48 mm; Height = 131 mm; Width.us = 1.89 in; Height.us = 5.16 in
+        Text.de = "Verfügbarkeitszone B"
+        Text.en = "Availability Zone B"
+        Text.es = "Zona de disponibilidad B"
+        Text.it = "Zona di disponibilità B"
+        Text.fr = "Zone de disponibilité B"
+        In = "vpc"
+puba:   Stencil = "awsgrp"; Master = "Public subnet"
+        PinX = 152 mm; PinY = 127.5 mm; PinX.us = 5.98 in; PinY.us = 5.02 in
+        Width = 38 mm; Height = 39 mm; Width.us = 1.5 in; Height.us = 1.54 in
+        In = "aza"
+pubb:   Stencil = "awsgrp"; Master = "Public subnet"
+        PinX = 202 mm; PinY = 127.5 mm; PinX.us = 7.95 in; PinY.us = 5.02 in
+        Width = 38 mm; Height = 39 mm; Width.us = 1.5 in; Height.us = 1.54 in
+        In = "azb"
+priva:  Stencil = "awsgrp"; Master = "Private subnet"
+        PinX = 152 mm; PinY = 68.5 mm; PinX.us = 5.98 in; PinY.us = 2.7 in
+        Width = 38 mm; Height = 69 mm; Width.us = 1.5 in; Height.us = 2.72 in
+        In = "aza"
+privb:  Stencil = "awsgrp"; Master = "Private subnet"
+        PinX = 202 mm; PinY = 68.5 mm; PinX.us = 7.95 in; PinY.us = 2.7 in
+        Width = 38 mm; Height = 69 mm; Width.us = 1.5 in; Height.us = 2.72 in
+        In = "azb"
+users:  Stencil = "awsgen"; Master = "Users"
+        PinX = 66 mm; PinY = 150 mm; PinX.us = 2.6 in; PinY.us = 5.91 in
+cdn:    Stencil = "awsnet"; Master = "Amazon CloudFront"
+        PinX = 100 mm; PinY = 150 mm; PinX.us = 3.94 in; PinY.us = 5.91 in
+        In = "cloud"
+alb:    Stencil = "awsnet"; Master = "Elastic Load Balancing"
+        PinX = 152 mm; PinY = 126 mm; PinX.us = 5.98 in; PinY.us = 4.96 in
+        Text.de = "Lastverteiler"
+        Text.en = "Load balancer"
+        Text.es = "Equilibrador de carga"
+        Text.it = "Bilanciatore del carico"
+        Text.fr = "Équilibreur de charge"
+        In = "puba"
+nat:    Stencil = "awsnet"; Master = "Amazon VPC NAT Gateway"
+        PinX = 202 mm; PinY = 126 mm; PinX.us = 7.95 in; PinY.us = 4.96 in
+        Text.de = "NAT-Gateway"
+        Text.en = "NAT gateway"
+        Text.es = "Puerta de enlace NAT"
+        Text.it = "Gateway NAT"
+        Text.fr = "Passerelle NAT"
+        In = "pubb"
+ec2a:   Stencil = "awscomp"; Master = "Amazon EC2"
+        PinX = 152 mm; PinY = 82 mm; PinX.us = 5.98 in; PinY.us = 3.23 in
+        Text.de = "Webserver A"
+        Text.en = "Web server A"
+        Text.es = "Servidor web A"
+        Text.it = "Server web A"
+        Text.fr = "Serveur web A"
+        In = "priva"
+ec2b:   Stencil = "awscomp"; Master = "Amazon EC2"
+        PinX = 202 mm; PinY = 82 mm; PinX.us = 7.95 in; PinY.us = 3.23 in
+        Text.de = "Webserver B"
+        Text.en = "Web server B"
+        Text.es = "Servidor web B"
+        Text.it = "Server web B"
+        Text.fr = "Serveur web B"
+        In = "privb"
+dba:    Stencil = "awsdb"; Master = "Amazon RDS"
+        PinX = 152 mm; PinY = 50 mm; PinX.us = 5.98 in; PinY.us = 1.97 in
+        Text.de = "Datenbank (primär)"
+        Text.en = "Database (primary)"
+        Text.es = "Base de datos (principal)"
+        Text.it = "Database (primario)"
+        Text.fr = "Base de données (principale)"
+        In = "priva"
+dbb:    Stencil = "awsdb"; Master = "Amazon RDS"
+        PinX = 202 mm; PinY = 50 mm; PinX.us = 7.95 in; PinY.us = 1.97 in
+        Text.de = "Datenbank (Standby)"
+        Text.en = "Database (standby)"
+        Text.es = "Base de datos (en espera)"
+        Text.it = "Database (standby)"
+        Text.fr = "Base de données (secours)"
+        In = "privb"
+s3:     Stencil = "awsstor"; Master = "Amazon Simple Storage Service"
+        PinX = 247 mm; PinY = 140 mm; PinX.us = 9.72 in; PinY.us = 5.51 in
+        Text.de = "Amazon S3"
+        Text.en = "Amazon S3"
+        Text.es = "Amazon S3"
+        Text.it = "Amazon S3"
+        Text.fr = "Amazon S3"
+        In = "region"
+c1:     From = "users"; To = "cdn"
+c2:     From = "cdn"; To = "alb"
+c3:     From = "alb"; To = "ec2a"
+c4:     From = "alb"; To = "ec2b"
+c5:     From = "ec2a"; To = "dba"
+c6:     From = "ec2b"; To = "dbb"
+c7:     From = "dba"; To = "dbb"
+c8:     From = "ec2a"; To = "s3"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 28 mm; PinY = 70 mm; Width = 36 mm; Height = 80 mm
+        PinX.us = 1.1 in; PinY.us = 2.76 in; Width.us = 1.42 in; Height.us = 3.15 in
+        Text.de = "Tipp: Ziehen Sie Dienste aus den AWS-Schablonen in die Rahmen; ein Rahmen nimmt sie auf und wächst mit. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: Drag services from the AWS stencils into the frames; a frame takes them in and grows with them. You can delete this note."
+        Text.es = "Consejo: arrastre servicios de las colecciones de AWS a los marcos; un marco los acoge y crece con ellos. Puede eliminar esta nota."
+        Text.it = "Suggerimento: trascinare i servizi dalle raccolte AWS nelle cornici; una cornice li accoglie e cresce con essi. È possibile eliminare questa nota."
+        Text.fr = "Astuce : faites glisser des services des bibliothèques AWS dans les cadres ; un cadre les accueille et s'agrandit avec eux. Vous pouvez supprimer cette note."

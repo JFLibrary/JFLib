@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Kaizen-Blitz (SH-044): ein Stern mit zwölf unregelmäßigen Zacken in Ziegelrot (Variantenfarbe 4), der Text darin.
+master: Kaizen burst
+name.de: Kaizen-Blitz
+name.en: Kaizen burst
+name.es: Explosión kaizen
+name.it: Esplosione kaizen
+name.fr: Éclair kaizen
+prompt.de: Markiert, wo der Wertstrom verbessert werden soll; die Maßnahme steht darin.
+prompt.en: Marks where the value stream is to be improved; the measure goes inside.
+prompt.es: Marca dónde mejorar el flujo de valor; la medida va dentro.
+prompt.it: Segna dove migliorare il flusso del valore; la misura va all'interno.
+prompt.fr: Marque où améliorer la chaîne de valeur ; la mesure figure à l'intérieur.
+keywords.de: Kaizen, Verbesserung, Blitz, Stern, Maßnahme, Wertstrom
+keywords.en: kaizen, improvement, burst, star, measure, value stream
+keywords.es: kaizen, mejora, explosión
+keywords.it: kaizen, miglioramento, esplosione
+keywords.fr: kaizen, amélioration, éclair
+text.de: Kaizen
+text.en: Kaizen
+text.es: Kaizen
+text.it: Kaizen
+text.fr: Kaizen
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+ObjType = 1
+TxtWidth = Width*0.56
+TxtHeight = Height*0.5
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.41459; Y = Height*0.81876
+LineTo  X = Width*0.285; Y = Height*0.87239
+LineTo  X = Width*0.26665; Y = Height*0.73335
+LineTo  X = Width*0.07998; Y = Height*0.7425
+LineTo  X = Width*0.18124; Y = Height*0.58541
+LineTo  X = Width*0.05; Y = Height*0.5
+LineTo  X = Width*0.18124; Y = Height*0.41459
+LineTo  X = Width*0.06699; Y = Height*0.25
+LineTo  X = Width*0.26665; Y = Height*0.26665
+LineTo  X = Width*0.29; Y = Height*0.13627
+LineTo  X = Width*0.41459; Y = Height*0.18124
+LineTo  X = Width*0.5; Y = Height*0.025
+LineTo  X = Width*0.58541; Y = Height*0.18124
+LineTo  X = Width*0.72; Y = Height*0.11895
+LineTo  X = Width*0.73335; Y = Height*0.26665
+LineTo  X = Width*0.93301; Y = Height*0.25
+LineTo  X = Width*0.81876; Y = Height*0.41459
+LineTo  X = Width*0.93; Y = Height*0.5
+LineTo  X = Width*0.81876; Y = Height*0.58541
+LineTo  X = Width*0.90703; Y = Height*0.735
+LineTo  X = Width*0.73335; Y = Height*0.73335
+LineTo  X = Width*0.725; Y = Height*0.88971
+LineTo  X = Width*0.58541; Y = Height*0.81876
+LineTo  X = Width*0.5; Y = Height

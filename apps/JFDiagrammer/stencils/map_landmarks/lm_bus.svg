@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Bus, 3-D landmark</title>
+  <polygon class="top" points="4,21 50,21 60,11 14,11" fill="#D8E1EA"/>
+  <polygon class="side" points="50,21 60,11 60,27 50,37" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="21" width="46" height="16" fill="#ACBFD3"/>
+  <polygon class="top" points="22,17.5 36,17.5 42,11.5 28,11.5" fill="#D8E1EA"/>
+  <polygon class="side" points="36,17.5 42,11.5 42,13 36,19" fill="#6C8EB1"/>
+  <rect class="front" x="22" y="17.5" width="14" height="1.5" fill="#ACBFD3"/>
+  <rect class="screen" x="6" y="23" width="42" height="6" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="deep" x="4" y="31.5" width="46" height="1.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="8.5" y="23" width="5.5" height="13" fill="#415D7A"/>
+  <polyline class="ink" points="20,23 20,29" stroke-width="0.6"/>
+  <polyline class="ink" points="28,23 28,29" stroke-width="0.6"/>
+  <polyline class="ink" points="36,23 36,29" stroke-width="0.6"/>
+  <polyline class="ink" points="43,23 43,29" stroke-width="0.6"/>
+  <polygon class="screen" points="51.2,21.3 58.8,13.7 58.8,21.2 51.2,28.8" fill="#ECF0F5" stroke-width="0.6"/>
+  <circle class="screen" cx="52.2" cy="31.8" r="0.9" fill="#ECF0F5" stroke-width="0.5"/>
+  <circle class="screen" cx="57.8" cy="26.2" r="0.9" fill="#ECF0F5" stroke-width="0.5"/>
+  <circle class="deep" cx="13" cy="37" r="3.8" fill="#415D7A"/>
+  <circle class="screen" cx="13" cy="37" r="1.71" fill="#ECF0F5" stroke-width="0.6"/>
+  <circle class="deep" cx="41" cy="37" r="3.8" fill="#415D7A"/>
+  <circle class="screen" cx="41" cy="37" r="1.71" fill="#ECF0F5" stroke-width="0.6"/>
+</svg>

@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Kommentarklammer: 30 x 30 mm, links eine geschweifte Klammer 4 mm tief über die ganze Höhe (Viertelkreise mit Radius
+# 2 mm, Spitze in der Mitte nach rechts), rechts daneben der Kommentar, links bündig.  Ein reines Linien-Shape (Linie 2 der
+# Verbinder-Liste in der Variantenfarbe, Text in Schriftstil 1 wie Text außerhalb einer Fläche).  Deutung von Visios
+# „Klammer“ als Kommentar zu mehreren Shapes (die Schleife ist die Wiederholung).  Visio: „Klammer“.
+master: Comment brace
+name.de: Kommentarklammer
+name.en: Comment brace
+name.es: Llave de comentario
+name.it: Graffa di commento
+name.fr: Accolade de commentaire
+prompt.de: Kommentarklammer: eine geschweifte Klammer, die mehrere Shapes umfasst, mit einem Kommentar daneben. Strecken Sie sie auf die Höhe der Shapes.
+prompt.en: Comment brace: a curly brace that spans several shapes, with a comment beside it. Stretch it to the height of the shapes.
+prompt.es: Llave de comentario: una llave que abarca varias formas, con un comentario al lado. Estírela hasta la altura de las formas.
+prompt.it: Graffa di commento: una parentesi graffa che abbraccia più forme, con un commento accanto. Allungala fino all'altezza delle forme.
+prompt.fr: Accolade de commentaire : une accolade qui englobe plusieurs formes, avec un commentaire à côté. Étirez-la à la hauteur des formes.
+keywords.de: Klammer, geschweifte Klammer, Kommentar, Anmerkung, Gruppe, Strukturdiagramm
+keywords.en: brace, curly brace, comment, annotation, group, structure chart
+keywords.es: llave, comentario, anotación, grupo
+keywords.it: graffa, parentesi graffa, commento, annotazione
+keywords.fr: accolade, commentaire, annotation, groupe
+text.de: Kommentar
+text.en: Comment
+text.es: Comentario
+text.it: Commento
+text.fr: Commentaire
+style: Connector
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 30 mm
+Height.us = 1.25 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+BeginArrow = 0
+EndArrow = 0
+TxtPinX = (Width+User.R*2)*0.5+0.5 mm
+TxtPinY = Height*0.5
+TxtWidth = Width-User.R*2-1 mm
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+
+[User]
+# der Radius der Bögen; die Klammer ist 2 R tief
+R:                  Value = MIN(2 mm,Height*0.25)
+                    Value.us = MIN(0.08 in,Height*0.25)
+msvShapeCategories: Value = "StructureChart;Comment"
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# die Klammer
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+ArcTo  X = User.R; Y = Height-User.R; A = -User.R*0.29289
+LineTo  X = User.R; Y = Height*0.5+User.R
+ArcTo  X = User.R*2; Y = Height*0.5; A = User.R*0.29289
+ArcTo  X = User.R; Y = Height*0.5-User.R; A = User.R*0.29289
+LineTo  X = User.R; Y = User.R
+ArcTo  X = 0; Y = 0; A = -User.R*0.29289

@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Statistische Toleranz: ST in einem gestreckten Sechseck 5,4 x 2,6 mm hinter der Toleranz.  Form nach ASME Y14.5 (Deutung:
+# ISO 1101 und ISO 129-1 haben kein eigenes Zeichen dafür).  Visio: Statist. Toleranz.
+master: Statistical tolerance symbol
+name.de: Statistische Toleranz
+name.en: Statistical tolerance symbol
+name.es: Tolerancia estadística
+name.it: Tolleranza statistica
+name.fr: Tolérance statistique
+prompt.de: Zeichen für ein statistisch toleriertes Maß (ST im Sechseck, ASME Y14.5); in Texthöhe (10 pt), zum Setzen hinter die Toleranz.
+prompt.en: Symbol of a statistically toleranced dimension (ST in a hexagon, ASME Y14.5); in text height (10 pt), to put after the tolerance.
+prompt.es: Símbolo de cota con tolerancia estadística (ST en un hexágono, ASME Y14.5); a la altura del texto (10 pt), para poner detrás de la tolerancia.
+prompt.it: Simbolo di quota con tolleranza statistica (ST in un esagono, ASME Y14.5); all'altezza del testo (10 pt), da mettere dopo la tolleranza.
+prompt.fr: Symbole de cote à tolérance statistique (ST dans un hexagone, ASME Y14.5) ; à la hauteur du texte (10 pt), à placer après la tolérance.
+keywords.de: statistische Toleranz, Statist. Toleranz, ST, Tolerierung, Maßzeichen, Symbol, ASME Y14.5
+keywords.en: statistical tolerance, ST, statistical tolerancing, dimensioning symbol, sign, ASME Y14.5
+keywords.es: tolerancia estadística, ST, símbolo de cota, signo, ASME Y14.5
+keywords.it: tolleranza statistica, ST, simbolo di quotatura, segno, ASME Y14.5
+keywords.fr: tolérance statistique, ST, symbole de cotation, signe, ASME Y14.5
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(6*User.U)
+Height = GUARD(3*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0.3*User.U; Y = 1.5*User.U
+LineTo  X = 1.1*User.U; Y = 0.2*User.U
+LineTo  X = 4.9*User.U; Y = 0.2*User.U
+LineTo  X = 5.7*User.U; Y = 1.5*User.U
+LineTo  X = 4.9*User.U; Y = 2.8*User.U
+LineTo  X = 1.1*User.U; Y = 2.8*User.U
+LineTo  X = 0.3*User.U; Y = 1.5*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 2.753*User.U; Y = 2.07*User.U
+EllipticalArcTo  X = 2.256*User.U; Y = 2.339*User.U; A = 2.556*User.U; B = 2.299*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = 1.932*User.U; Y = 1.876*User.U; A = 2.006*User.U; B = 2.169*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = 2.354*User.U; Y = 1.5*User.U; A = 2.071*User.U; B = 1.608*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = 2.776*User.U; Y = 1.124*User.U; A = 2.637*User.U; B = 1.392*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = 2.452*User.U; Y = 0.661*User.U; A = 2.702*User.U; B = 0.831*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = 1.955*User.U; Y = 0.93*User.U; A = 2.152*User.U; B = 0.701*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 3.085*User.U; Y = 2.35*User.U
+LineTo  X = 4.105*User.U; Y = 2.35*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 3.595*User.U; Y = 2.35*User.U
+LineTo  X = 3.595*User.U; Y = 0.65*User.U

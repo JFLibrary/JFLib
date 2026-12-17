@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Lake Formation Data Lake
+name.de: AWS Lake Formation Data Lake
+name.en: AWS Lake Formation Data Lake
+name.es: AWS Lake Formation Data Lake
+name.it: AWS Lake Formation Data Lake
+name.fr: AWS Lake Formation Data Lake
+prompt.de: AWS Lake Formation Data Lake: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Lake Formation Data Lake: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Lake Formation Data Lake: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Lake Formation Data Lake: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Lake Formation Data Lake : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Lake Formation Data Lake, AWS, Analyse, Lake, Formation, Data
+keywords.en: AWS Lake Formation Data Lake, AWS, Analytics, Lake, Formation, Data
+keywords.es: AWS Lake Formation Data Lake, AWS, Análisis, Lake, Formation, Data
+keywords.it: AWS Lake Formation Data Lake, AWS, Analisi, Lake, Formation, Data
+keywords.fr: AWS Lake Formation Data Lake, AWS, Analytique, Lake, Formation, Data
+text.de: AWS Lake Formation Data Lake
+text.en: AWS Lake Formation Data Lake
+text.es: AWS Lake Formation Data Lake
+text.it: AWS Lake Formation Data Lake
+text.fr: AWS Lake Formation Data Lake
+line_style: Connector
+svg: Res_AWS-Lake-Formation_Data-Lake_48.svg
+include: ../aws_common/icon.inc

@@ -34,6 +34,11 @@
 // same way onto the main window's markers (the pointer stays with the floating window); its pin
 // button or a double click docks it where it came from, its close button hides its panels.  Esc
 // cancels a hold and a drag (the release is no click then).
+// A floating window dragged by its title bar (WF_MOVE_SELF, where the platform tells the
+// pointer on the screen) follows the pointer and shows the same markers: released over one or
+// over a tab strip, its panels dock there; elsewhere the window stays where it was moved.  The
+// markers and the preview are drawn over the dragged window too (it covers the place under the
+// pointer).  Esc ends the move where the window is.
 // Keyboard: the tab strip of a group is one focus stop (Left / Right / Home / End switch tabs,
 // the menu key or Shift+F10 open the group's menu with every move), Ctrl+PgDn / Ctrl+PgUp switch
 // tabs while the focus is anywhere in the group, DockState::focus(id) brings a panel forward
@@ -73,6 +78,10 @@ pub const DP_HIDDEN: u32 = 4;
 /// the group (panels that belong together, such as an app's developer tools;
 /// DockState::dock_group_to / float_group)
 pub const DP_GROUP: u32 = 8;
+/// its hide button, the menu row "Ausblenden" and the close button of its floating window do
+/// not hide it: DockState::hide_asked returns its id once, the app asks the user and calls
+/// DockState::hide (a panel the user would not find again, such as a drawing app's shapes)
+pub const DP_ASK: u32 = 16;
 /// floating windows of one dock area at most (fixed: each is a window, WIN_MAX)
 pub const DOCK_FLOAT_MAX: usize = 6;
 
@@ -269,6 +278,8 @@ pub struct DockState {
     hidden: Vec<Hidden>,
     /// a pending DockState::focus (not saved)
     focus_req: u32,
+    /// a DP_ASK panel the user asked to hide (not saved; hide_asked takes it)
+    ask: u32,
 }
 
 impl DockState {
@@ -583,6 +594,13 @@ impl DockState {
         self.put_tabs(s, fl.home_tag, usize::MAX, &fl.group.panels, fl.group.active);
     }
 
+    /// The DP_ASK panel whose hide button (menu row, floating window's close button) the user
+    /// pressed, once: the dock left it shown; DockState::hide when the user confirms.
+    pub fn hide_asked(&mut self) -> Option<u32> {
+        let p = core::mem::take(&mut self.ask);
+        (p != 0).then_some(p)
+    }
+
     // every panel of floating window `slot` hidden (its close button)
     fn hide_float(&mut self, slot: u8) {
         if let Some(f) = self.floats.iter().position(|f| f.slot == slot) {
@@ -840,6 +858,9 @@ struct Drag {
     /// the pointer in the main window (logical px)
     at: [i32; 2],
     seen: u32,
+    /// a floating window dragged by its title bar (src: DOCK_FLOAT, its slot): the window
+    /// follows the pointer, grab is the pointer's offset from its outer top left (DIP)
+    window: bool,
 }
 
 enum Act {
@@ -909,6 +930,12 @@ pub(crate) struct Rt {
     /// the menu opened by a right click (anchored to the pointer)
     menu_point: u32,
     changed: bool,
+    /// (dk_title_drag) a press on the title bar of a floating window: its window, slot and
+    /// the pointer in the main window then (the move starts past the threshold from there)
+    title_press: Option<(u32, usize, [i32; 2])>,
+    /// (dk_title_drag, a headless run) the dragged window's desktop position at the press: a
+    /// script's pointer stays where it is in the window (a real one stays on the screen)
+    title_base: (i32, i32),
 }
 
 impl Rt {
@@ -1000,13 +1027,17 @@ impl Ui {
 
     // a point of the live window (logical px) in the main window (logical px)
     fn dk_main_point(&self, x: i32, y: i32) -> [i32; 2] {
-        let win = self.uiw_cur;
-        if win == 0 {
+        if self.uiw_cur == 0 {
             return [x, y];
         }
+        self.dk_main_point_from(x, y, self.uiw_desk_pos(self.uiw_cur))
+    }
+
+    // dk_main_point with the current window's desktop position (DIP) given
+    fn dk_main_point_from(&self, x: i32, y: i32, desk: (i32, i32)) -> [i32; 2] {
         let px = if self.rtl { self.wp.rt.fb.w - 1 - x } else { x };
         let dpi = self.wp.rt.dpi;
-        let (dx, dy) = self.uiw_desk_pos(win);
+        let (dx, dy) = desk;
         let (mx, my) = (dx + px2dip_at(px, dpi), dy + px2dip_at(y, dpi));
         let mdpi = self.win_dpi(0);
         let (mpx, mpy) = (dp_at(mx, mdpi), dp_at(my, mdpi));
@@ -1042,14 +1073,20 @@ impl Ui {
         for k in 0..rt.wins.len() {
             let w = &mut rt.wins[k];
             if w.used && w.open.get() == 0 {
-                // the user closed the floating window: its panels are hidden
+                // the user closed the floating window: its panels are hidden, unless one of
+                // them asks first (DP_ASK: the window stays, the app asks)
                 w.used = false;
                 w.open.set(1);
-                st.hide_float(k as u8);
-                rt.changed = true;
+                let asks = st.floats.iter().find(|f| f.slot as usize == k).and_then(|f| f.group.panels.iter().copied().find(|&p| rt.flags(p) & DP_ASK != 0));
+                if let Some(p) = asks {
+                    st.ask = p;
+                } else {
+                    st.hide_float(k as u8);
+                    rt.changed = true;
+                }
             }
             if !st.floats.iter().any(|f| f.slot as usize == k) {
-                w.applied = [i32::MIN; 4]; // a later window in this slot gets its own placement
+                rt.wins[k].applied = [i32::MIN; 4]; // a later window in this slot gets its own placement
             }
         }
         // a drag whose widget went away
@@ -1097,7 +1134,7 @@ impl Ui {
         let _src = self.src_scope();
         let (win, id) = *self.m.dock.cur.last()?;
         let mut rt = self.dk_take(win, id);
-        self.dk_close(&mut rt);
+        self.dk_close(&mut rt, st);
         let mut out = None;
         while out.is_none() && rt.next < rt.slots.len() {
             let s = rt.slots[rt.next];
@@ -1143,7 +1180,7 @@ impl Ui {
         let _src = self.src_scope();
         let Some((win, id)) = self.m.dock.cur.pop() else { return false };
         let mut rt = self.dk_take(win, id);
-        self.dk_close(&mut rt);
+        self.dk_close(&mut rt, st);
         self.dk_overlay(&rt, st);
         let acts = core::mem::take(&mut rt.acts);
         for a in acts {
@@ -1697,9 +1734,104 @@ impl Ui {
         let at = self.dk_main_point(mx, my);
         let (px, py) = (self.wp.ctx.press_x, self.wp.ctx.press_y);
         let grab = [self.px2dip(px - hdr[0]), self.px2dip(py - hdr[1])];
-        rt.drag = Some(Drag { panels: panels.to_vec(), active, src, win, wid, grab, size, at, seen: frame });
+        rt.drag = Some(Drag { panels: panels.to_vec(), active, src, win, wid, grab, size, at, seen: frame, window: false });
         self.repass = true;
         true
+    }
+
+    // (WF_MOVE_SELF) floating window k (floats[f]) dragged by its title bar: the window
+    // follows the pointer (placed in the next pass), the main window shows the markers;
+    // released over a marker or a tab strip its panels dock there (dock_end), elsewhere it
+    // stays; Esc ends the move where the window is
+    fn dk_title_drag(&mut self, rt: &mut Rt, st: &mut DockState, f: usize, k: usize, panels: &[u32], active: u32) {
+        let win = self.uiw_cur;
+        let mine = |d: &Drag| d.window && d.src == (DOCK_FLOAT, k as u32) && d.win == win;
+        if !self.uiw_title_held() {
+            if rt.title_press.is_some_and(|t| t.0 == win && t.1 == k) {
+                rt.title_press = None; // a click: nothing moved
+            }
+            if rt.drag.as_ref().is_some_and(mine) {
+                if let Some(d) = rt.drag.take() {
+                    if !matches!(self.dk_target(rt, &d), Target::Float | Target::None) {
+                        rt.acts.push(Act::Drop(d));
+                    }
+                }
+                rt.changed = true;
+                self.repass = true;
+            }
+            return;
+        }
+        if rt.drag.as_ref().is_some_and(|d| !mine(d)) {
+            return; // another drag runs
+        }
+        if self.key(VK_ESCAPE) {
+            if rt.drag.take().is_some() {
+                rt.changed = true;
+            }
+            self.wp.ctx.active = 0; // the release is no click
+            self.repass = true;
+            return;
+        }
+        if rt.title_press.is_none() && rt.drag.is_none() {
+            rt.title_base = self.uiw_desk_pos(win);
+        }
+        let Some(at) = self.dk_pointer_main(rt.title_base) else { return };
+        // the pointer in DIP from the main window's client origin (physical, as a float's rect)
+        let mdpi = self.win_dpi(0);
+        let w0 = self.win_fb(0).w;
+        let phys = if self.rtl { w0 - 1 - at[0] } else { at[0] };
+        let p = [px2dip_at(phys, mdpi), px2dip_at(at[1], mdpi)];
+        let r = st.floats[f].rect;
+        let frame = self.frame;
+        match rt.drag.as_mut() {
+            Some(d) => {
+                d.at = at;
+                d.seen = frame;
+                let (x, y) = (p[0] - d.grab[0], p[1] - d.grab[1]);
+                if [x, y] != [r[0], r[1]] {
+                    st.floats[f].rect[0] = x;
+                    st.floats[f].rect[1] = y;
+                    self.repass = true; // placed in the next pass
+                }
+            }
+            None => {
+                // nothing moves before the pointer is past the threshold from the press (a click
+                // on the title bar docks nothing, also over a tab strip of the main window)
+                let from = match rt.title_press {
+                    Some((w, s, a)) if w == win && s == k => a,
+                    _ => {
+                        rt.title_press = Some((win, k, at));
+                        return;
+                    }
+                };
+                let lim = self.dp(4);
+                if (at[0] - from[0]).abs() <= lim && (at[1] - from[1]).abs() <= lim {
+                    return;
+                }
+                rt.title_press = None;
+                let wid = self.uiw_title_id();
+                // the offset of the press from the window's outer top left
+                let fphys = if self.rtl { w0 - 1 - from[0] } else { from[0] };
+                let grab = [px2dip_at(fphys, mdpi) - r[0], px2dip_at(from[1], mdpi) - r[1]];
+                rt.drag = Some(Drag { panels: panels.to_vec(), active, src: (DOCK_FLOAT, k as u32), win, wid, grab, size: [r[2], r[3]], at, seen: frame, window: true });
+                self.repass = true;
+            }
+        }
+    }
+
+    // the pointer in the main window (logical px): where the platform says it is on the screen
+    // (the window under it moves with it); a headless run: from the current window's pointer,
+    // the window where it was at the press (`base`, DIP) as touch_window_drag counts
+    fn dk_pointer_main(&self, base: (i32, i32)) -> Option<[i32; 2]> {
+        if self.headless {
+            let (mx, my) = self.mouse();
+            return Some(self.dk_main_point_from(mx, my, base));
+        }
+        let c = plat::cursor_screen()?;
+        let o = plat::win_get_rect(self.uiw_pw(0))?;
+        let (x, y) = (c[0] - o[0], c[1] - o[1]);
+        let w0 = self.win_fb(0).w;
+        Some([if self.rtl { w0 - 1 - x } else { x }, y])
     }
 
     // a floating window: placement, window_begin, its tab strip, the content box -> the panel
@@ -1732,11 +1864,12 @@ impl Ui {
         let wid = dock_float_id(rt.id, rt.owner, k);
         let title = rt.title(active);
         let (open, rect) = (rt.wins[k].open.clone(), rt.wins[k].rect.clone());
-        if !self.window_begin(wid, &title, Some(&open), WF_TOOL | WF_RESIZABLE, Some(&rect)) {
+        if !self.window_begin(wid, &title, Some(&open), WF_TOOL | WF_RESIZABLE | WF_MOVE_SELF, Some(&rect)) {
             self.window_end();
             return None;
         }
         rt.wins[k].used = true;
+        self.dk_title_drag(rt, st, f, k, &panels, active);
         let r = self.box_rect();
         let hh = self.dk_metric(SM_DOCK_HDR, HDR).min(r[3]);
         let hdr = [r[0], r[1], r[2], hh];
@@ -1752,7 +1885,7 @@ impl Ui {
     }
 
     // close what dock_next opened: Ctrl+PgDn / Ctrl+PgUp while the focus is in the group
-    fn dk_close(&mut self, rt: &mut Rt) {
+    fn dk_close(&mut self, rt: &mut Rt, st: &DockState) {
         let open = core::mem::take(&mut rt.open);
         if open == 0 {
             return;
@@ -1787,6 +1920,11 @@ impl Ui {
             }
         }
         if open == 2 {
+            // the window dragged by its title bar covers the markers under the pointer: they
+            // and the preview are drawn over it too
+            if rt.drag.as_ref().is_some_and(|d| d.window && gkey(DOCK_FLOAT, d.src.1) == key) {
+                self.dk_overlay_float(rt, st, key);
+            }
             self.window_end();
         }
     }
@@ -1883,8 +2021,8 @@ impl Ui {
             }
             Target::Float => {
                 let fb = &self.wp.rt.fb;
-                if !inside([0, 0, fb.w, fb.h], d.at) {
-                    return None;
+                if d.window || !inside([0, 0, fb.w, fb.h], d.at) {
+                    return None; // (a window dragged by its title bar is its own preview)
                 }
                 Some([d.at[0] - self.dp(d.grab[0]), d.at[1] - self.dp(d.grab[1]), self.dp(d.size[0]), self.dp(d.size[1])])
             }
@@ -1893,6 +2031,30 @@ impl Ui {
 
     // (dock_end, the main window) the drag's preview and markers over everything
     fn dk_overlay(&mut self, rt: &Rt, st: &DockState) {
+        self.dk_overlay_draw(rt, st, &|r| r, true);
+    }
+
+    // (dk_close, the floating window dragged by its title bar, being built) the overlay over
+    // it: the main window's rectangles moved into this window
+    fn dk_overlay_float(&mut self, rt: &Rt, st: &DockState, key: u32) {
+        let Some(fl) = st.floats.iter().find(|fl| gkey(DOCK_FLOAT, fl.slot as u32) == key) else { return };
+        let o = [fl.rect[0], fl.rect[1]];
+        let (mdpi, fdpi) = (self.win_dpi(0), self.wp.rt.dpi);
+        let (w0, fw) = (self.win_fb(0).w, self.wp.rt.fb.w);
+        let rtl = self.rtl;
+        let map = move |r: [i32; 4]| {
+            // main logical px -> main physical px -> DIP from the float's outer origin -> its px
+            let x = if rtl { w0 - r[0] - r[2] } else { r[0] };
+            let q = [px2dip_at(x, mdpi) - o[0], px2dip_at(r[1], mdpi) - o[1], px2dip_at(r[2], mdpi), px2dip_at(r[3], mdpi)];
+            let (x, y, w, h) = (dp_at(q[0], fdpi), dp_at(q[1], fdpi), dp_at(q[2], fdpi), dp_at(q[3], fdpi));
+            [if rtl { fw - x - w } else { x }, y, w, h]
+        };
+        self.dk_overlay_draw(rt, st, &map, false);
+    }
+
+    // the drag's preview and markers, each rectangle through `map`; sems: name the markers
+    // (the main window's overlay)
+    fn dk_overlay_draw(&mut self, rt: &Rt, st: &DockState, map: &dyn Fn([i32; 4]) -> [i32; 4], sems: bool) {
         let Some(d) = rt.drag.clone() else { return };
         let to = self.dk_target(rt, &d);
         let marks = self.dk_marks(rt, &d);
@@ -1901,14 +2063,17 @@ impl Ui {
         let sh = self.style.shell();
         if let Some(r) = self.dk_preview(rt, st, &d, to) {
             let mut sp = Sp { value: (to == Target::Float) as i32, ..Sp::default() };
-            sp.place(r);
+            sp.place(map(r));
             sh.dock_preview(self, &sp);
         }
         for (k, mk) in marks.iter().enumerate() {
             let hover = inside(mk.rect, d.at);
             let mut sp = Sp { value: mk.kind, ev: if hover { EV_HOVER } else { 0 }, ..Sp::default() };
-            sp.place(mk.rect);
+            sp.place(map(mk.rect));
             sh.dock_marker(self, &sp);
+            if !sems {
+                continue;
+            }
             let label = match mk.to {
                 Target::Side(s) => self.dk_side_label(s),
                 _ => tr(mk.label),
@@ -1927,6 +2092,7 @@ impl Ui {
     fn dk_apply(&mut self, rt: &mut Rt, st: &mut DockState, a: Act) {
         match a {
             Act::Activate(p) => st.activate(p),
+            Act::Hide(p) if rt.flags(p) & DP_ASK != 0 => st.ask = p,
             Act::Hide(p) => st.hide(p),
             Act::Collapse(s, on) => st.collapse(s, on),
             Act::Home(slot) => st.dock_home(slot),

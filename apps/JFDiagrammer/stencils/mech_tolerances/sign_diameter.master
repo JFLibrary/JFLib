@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Durchmesserzeichen (ISO 129-1): Kreis Ø2,1 mm, Schrägstrich unter 62° durch die Mitte, 2,6 mm hoch.  Visio: Durchmesser.
+master: Diameter symbol
+name.de: Durchmesserzeichen
+name.en: Diameter symbol
+name.es: Símbolo de diámetro
+name.it: Simbolo di diametro
+name.fr: Symbole de diamètre
+prompt.de: Durchmesserzeichen Ø nach ISO 129-1; in Texthöhe (10 pt), zum Setzen vor die Maßzahl.
+prompt.en: Diameter symbol Ø to ISO 129-1; in text height (10 pt), to put in front of the value.
+prompt.es: Símbolo de diámetro Ø según ISO 129-1; a la altura del texto (10 pt), para poner delante de la cifra.
+prompt.it: Simbolo di diametro Ø secondo ISO 129-1; all'altezza del testo (10 pt), da mettere davanti alla quota.
+prompt.fr: Symbole de diamètre Ø selon l'ISO 129-1 ; à la hauteur du texte (10 pt), à placer devant la cote.
+keywords.de: Durchmesser, Durchmesserzeichen, Ø, Maßzeichen, Symbol, ISO 129-1
+keywords.en: diameter, diameter symbol, Ø, dimensioning symbol, sign, ISO 129-1
+keywords.es: diámetro, Ø, símbolo de cota, signo, ISO 129-1
+keywords.it: diametro, Ø, simbolo di quotatura, segno, ISO 129-1
+keywords.fr: diamètre, Ø, symbole de cotation, signe, ISO 129-1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(3*User.U)
+Height = GUARD(3*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 1.5*User.U; Y = 1.5*User.U; A = 1.5*User.U+1.05*User.U; B = 1.5*User.U; C = 1.5*User.U; D = 1.5*User.U+1.05*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0.82*User.U; Y = 0.22*User.U
+LineTo  X = 2.18*User.U; Y = 2.78*User.U

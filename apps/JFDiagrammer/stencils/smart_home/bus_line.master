@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Busleitung (SH-E05): dynamischer Verbinder in festem Grün (das Buskabel; eine Konvention wie die Kabelfarben der
+# Netzwerk-Dokumentation).
+master: Bus line
+name.de: Busleitung
+name.en: Bus line
+name.es: Línea de bus
+name.it: Linea bus
+name.fr: Ligne de bus
+prompt.de: Busleitung (KNX TP) zwischen Geräten und Kopplern, grün wie das Buskabel.
+prompt.en: Bus line (KNX TP) between devices and couplers, green like the bus cable.
+prompt.es: Línea de bus (KNX TP) entre dispositivos y acopladores, verde como el cable.
+prompt.it: Linea bus (KNX TP) tra dispositivi e accoppiatori, verde come il cavo.
+prompt.fr: Ligne de bus (KNX TP) entre appareils et coupleurs, verte comme le câble.
+keywords.de: Busleitung, KNX, TP, Buskabel, Verbindung
+keywords.en: bus line, KNX, TP, bus cable, connection
+keywords.es: línea de bus, KNX, TP, cable, conexión
+keywords.it: linea bus, KNX, TP, cavo, collegamento
+keywords.fr: ligne de bus, KNX, TP, câble, liaison
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.5 in
+EndY = 20 mm
+EndY.us = 0.75 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LineColor = RGB(76,140,74)
+LinePattern = 1
+LineWeight = 1.75 pt
+TxtWidth = 24 mm
+TxtWidth.us = 1 in
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"

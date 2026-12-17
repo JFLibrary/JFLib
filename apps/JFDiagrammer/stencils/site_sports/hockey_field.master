@@ -1,0 +1,185 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Hockeyfeld (SH-209): Kunstrasen 101,40 x 63,00 m (Auslauf 5 m hinter den Grundlinien, 4 m an den Seiten, gewählt),
+# Spielfeld 91,40 x 55,00 m (FIH Rules of Hockey, Field), Linien weiß 75 mm: Mittellinie, 23-m-Linien, Schusskreise
+# (Viertelkreise 14,63 m um die Torpfosten, verbunden durch 3,66 m), gestrichelte Linie 5 m außerhalb (Striche 0,30 m,
+# Lücken 3,00 m, von der Mitte aus), Strafstoßpunkte 6,475 m vor dem Tor (Ø 150 mm), Marken 300 mm auf der Grundlinie
+# 5 m und 10 m neben den Pfosten, Tore 3,66 m breit, 1,20 m tief.
+master: Hockey field
+name.de: Hockeyfeld
+name.en: Hockey field
+name.es: Campo de hockey
+name.it: Campo da hockey
+name.fr: Terrain de hockey
+prompt.de: Feldhockeyfeld 91,40 x 55,00 m nach FIH mit Schusskreisen, 23-m-Linien, Strafstoßpunkten und Toren.
+prompt.en: Field hockey pitch 91.40 x 55.00 m to FIH rules with shooting circles, 23 m lines, penalty spots and goals.
+prompt.es: Campo de hockey sobre hierba de 91,40 x 55,00 m según la FIH con áreas, líneas de 23 m y porterías.
+prompt.it: Campo da hockey su prato 91,40 x 55,00 m secondo la FIH con cerchi di tiro, linee dei 23 m e porte.
+prompt.fr: Terrain de hockey sur gazon de 91,40 x 55,00 m selon la FIH avec cercles, lignes des 23 m et buts.
+keywords.de: Hockey, Feldhockey, Kunstrasen, FIH, Sport, Sportplatz, Spielfeld, Lageplan
+keywords.en: hockey, field hockey, artificial turf, FIH, sports, sports ground, playing field, site plan
+keywords.es: hockey, hockey sobre hierba, FIH, deporte, campo deportivo, terreno de juego
+keywords.it: hockey, hockey su prato, FIH, sport, campo sportivo, terreno di gioco
+keywords.fr: hockey, hockey sur gazon, FIH, sport, terrain de sport, aire de jeu
+scale: 1:200
+
+[Shape]
+Width = 101400 mm
+Width.us = 3992.12598 in
+Height = 63000 mm
+Height.us = 2480.31496 in
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+QuickStyleFillMatrix = 4
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = MAX(75 mm*MIN(1,MIN(Width/(101400 mm),Height/(63000 mm)))/User.S,0.35 pt)
+LineWeight.us = MAX(2.95276 in*MIN(1,MIN(Width/(3992.12598 in),Height/(2480.31496 in)))/User.S,0.35 pt)
+LineCap = 1
+LinePattern = 1
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Belag
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Seiten- und Grundlinien, Mittellinie, 23-m-Linien
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.04931; Y = Height*0.06349
+LineTo  X = Width*0.95069; Y = Height*0.06349
+LineTo  X = Width*0.95069; Y = Height*0.93651
+LineTo  X = Width*0.04931; Y = Height*0.93651
+LineTo  X = Width*0.04931; Y = Height*0.06349
+MoveTo  X = Width*0.5; Y = Height*0.06349
+LineTo  X = Width*0.5; Y = Height*0.93651
+MoveTo  X = Width*0.27515; Y = Height*0.06349
+LineTo  X = Width*0.27515; Y = Height*0.93651
+MoveTo  X = Width*0.72485; Y = Height*0.06349
+LineTo  X = Width*0.72485; Y = Height*0.93651
+
+# Schusskreis, gestrichelter Kreis, Strafstoßpunkt, Marken, Tor
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.04931; Y = Height*0.76127
+EllipticalArcTo  X = Width*0.19359; Y = Height*0.52905; A = Width*0.15133; B = Height*0.69325; C = 0 deg; D = Width/Height*0.6213
+LineTo  X = Width*0.19359; Y = Height*0.47095
+EllipticalArcTo  X = Width*0.04931; Y = Height*0.23873; A = Width*0.15133; B = Height*0.30675; C = 0 deg; D = Width/Height*0.6213
+MoveTo  X = Width*0.2429; Y = Height*0.49762
+LineTo  X = Width*0.2429; Y = Height*0.50238
+MoveTo  X = Width*0.24246; Y = Height*0.54998
+LineTo  X = Width*0.24224; Y = Height*0.55473
+MoveTo  X = Width*0.24224; Y = Height*0.44527
+LineTo  X = Width*0.24246; Y = Height*0.45002
+MoveTo  X = Width*0.23756; Y = Height*0.60171
+LineTo  X = Width*0.23685; Y = Height*0.60633
+MoveTo  X = Width*0.23685; Y = Height*0.39367
+LineTo  X = Width*0.23756; Y = Height*0.39829
+MoveTo  X = Width*0.22736; Y = Height*0.65138
+LineTo  X = Width*0.22617; Y = Height*0.65574
+MoveTo  X = Width*0.22617; Y = Height*0.34426
+LineTo  X = Width*0.22736; Y = Height*0.34862
+MoveTo  X = Width*0.21213; Y = Height*0.6976
+LineTo  X = Width*0.21051; Y = Height*0.70159
+MoveTo  X = Width*0.21051; Y = Height*0.29841
+LineTo  X = Width*0.21213; Y = Height*0.3024
+MoveTo  X = Width*0.19231; Y = Height*0.73907
+LineTo  X = Width*0.1903; Y = Height*0.74257
+MoveTo  X = Width*0.1903; Y = Height*0.25743
+LineTo  X = Width*0.19231; Y = Height*0.26093
+MoveTo  X = Width*0.16846; Y = Height*0.77462
+LineTo  X = Width*0.16612; Y = Height*0.77753
+MoveTo  X = Width*0.16612; Y = Height*0.22247
+LineTo  X = Width*0.16846; Y = Height*0.22538
+MoveTo  X = Width*0.14125; Y = Height*0.80325
+LineTo  X = Width*0.13864; Y = Height*0.80548
+MoveTo  X = Width*0.13864; Y = Height*0.19452
+LineTo  X = Width*0.14125; Y = Height*0.19675
+MoveTo  X = Width*0.11145; Y = Height*0.82415
+LineTo  X = Width*0.10864; Y = Height*0.82564
+MoveTo  X = Width*0.10864; Y = Height*0.17436
+LineTo  X = Width*0.11145; Y = Height*0.17585
+MoveTo  X = Width*0.0799; Y = Height*0.83672
+LineTo  X = Width*0.07697; Y = Height*0.83744
+MoveTo  X = Width*0.07697; Y = Height*0.16256
+LineTo  X = Width*0.0799; Y = Height*0.16328
+Ellipse  X = Width*0.11317; Y = Height*0.5; A = Width*0.11317+Width*0.00037; B = Height*0.5; C = Width*0.11317; D = Height*0.5+Height*0.0006
+MoveTo  X = Width*0.04931; Y = Height*0.60921
+LineTo  X = Width*0.05227; Y = Height*0.60921
+MoveTo  X = Width*0.04931; Y = Height*0.39079
+LineTo  X = Width*0.05227; Y = Height*0.39079
+MoveTo  X = Width*0.04931; Y = Height*0.68857
+LineTo  X = Width*0.05227; Y = Height*0.68857
+MoveTo  X = Width*0.04931; Y = Height*0.31143
+LineTo  X = Width*0.05227; Y = Height*0.31143
+MoveTo  X = Width*0.04931; Y = Height*0.47056
+LineTo  X = Width*0.03748; Y = Height*0.47056
+LineTo  X = Width*0.03748; Y = Height*0.52944
+LineTo  X = Width*0.04931; Y = Height*0.52944
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.95069; Y = Height*0.76127
+EllipticalArcTo  X = Width*0.80641; Y = Height*0.52905; A = Width*0.84867; B = Height*0.69325; C = 0 deg; D = Width/Height*0.6213
+LineTo  X = Width*0.80641; Y = Height*0.47095
+EllipticalArcTo  X = Width*0.95069; Y = Height*0.23873; A = Width*0.84867; B = Height*0.30675; C = 0 deg; D = Width/Height*0.6213
+MoveTo  X = Width*0.7571; Y = Height*0.49762
+LineTo  X = Width*0.7571; Y = Height*0.50238
+MoveTo  X = Width*0.75754; Y = Height*0.54998
+LineTo  X = Width*0.75776; Y = Height*0.55473
+MoveTo  X = Width*0.75776; Y = Height*0.44527
+LineTo  X = Width*0.75754; Y = Height*0.45002
+MoveTo  X = Width*0.76244; Y = Height*0.60171
+LineTo  X = Width*0.76315; Y = Height*0.60633
+MoveTo  X = Width*0.76315; Y = Height*0.39367
+LineTo  X = Width*0.76244; Y = Height*0.39829
+MoveTo  X = Width*0.77264; Y = Height*0.65138
+LineTo  X = Width*0.77383; Y = Height*0.65574
+MoveTo  X = Width*0.77383; Y = Height*0.34426
+LineTo  X = Width*0.77264; Y = Height*0.34862
+MoveTo  X = Width*0.78787; Y = Height*0.6976
+LineTo  X = Width*0.78949; Y = Height*0.70159
+MoveTo  X = Width*0.78949; Y = Height*0.29841
+LineTo  X = Width*0.78787; Y = Height*0.3024
+MoveTo  X = Width*0.80769; Y = Height*0.73907
+LineTo  X = Width*0.8097; Y = Height*0.74257
+MoveTo  X = Width*0.8097; Y = Height*0.25743
+LineTo  X = Width*0.80769; Y = Height*0.26093
+MoveTo  X = Width*0.83154; Y = Height*0.77462
+LineTo  X = Width*0.83388; Y = Height*0.77753
+MoveTo  X = Width*0.83388; Y = Height*0.22247
+LineTo  X = Width*0.83154; Y = Height*0.22538
+MoveTo  X = Width*0.85875; Y = Height*0.80325
+LineTo  X = Width*0.86136; Y = Height*0.80548
+MoveTo  X = Width*0.86136; Y = Height*0.19452
+LineTo  X = Width*0.85875; Y = Height*0.19675
+MoveTo  X = Width*0.88855; Y = Height*0.82415
+LineTo  X = Width*0.89136; Y = Height*0.82564
+MoveTo  X = Width*0.89136; Y = Height*0.17436
+LineTo  X = Width*0.88855; Y = Height*0.17585
+MoveTo  X = Width*0.9201; Y = Height*0.83672
+LineTo  X = Width*0.92303; Y = Height*0.83744
+MoveTo  X = Width*0.92303; Y = Height*0.16256
+LineTo  X = Width*0.9201; Y = Height*0.16328
+Ellipse  X = Width*0.88683; Y = Height*0.5; A = Width*0.88683+Width*0.00037; B = Height*0.5; C = Width*0.88683; D = Height*0.5+Height*0.0006
+MoveTo  X = Width*0.95069; Y = Height*0.60921
+LineTo  X = Width*0.94773; Y = Height*0.60921
+MoveTo  X = Width*0.95069; Y = Height*0.39079
+LineTo  X = Width*0.94773; Y = Height*0.39079
+MoveTo  X = Width*0.95069; Y = Height*0.68857
+LineTo  X = Width*0.94773; Y = Height*0.68857
+MoveTo  X = Width*0.95069; Y = Height*0.31143
+LineTo  X = Width*0.94773; Y = Height*0.31143
+MoveTo  X = Width*0.95069; Y = Height*0.47056
+LineTo  X = Width*0.96252; Y = Height*0.47056
+LineTo  X = Width*0.96252; Y = Height*0.52944
+LineTo  X = Width*0.95069; Y = Height*0.52944

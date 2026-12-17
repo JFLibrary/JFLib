@@ -536,7 +536,8 @@ fn faults_name_file_and_line() {
     assert_eq!(e.line, line_of(TEMPLATE, "default:"), "{e}");
     let e = with("template.txt", &t("design: Contour", "design: Paisley"));
     assert_eq!(e.line, line_of(TEMPLATE, "design:"), "{e}");
-    let e = with("template.txt", &t("registers: cff", "registers: gantt"));
+    // (JD40 knows gantt and calendar) a register nobody knows
+    let e = with("template.txt", &t("registers: cff", "registers: kanban_board"));
     assert_eq!(e.line, line_of(TEMPLATE, "registers:"), "{e}");
     let e = with("template.txt", &t("Page-1: BackPage = \"Background-1\"", "Page-1: BackPage = \"Page-2\""));
     assert_eq!(e.line, line_of(TEMPLATE, "Page-1: BackPage"), "{e}");
@@ -558,4 +559,221 @@ fn faults_name_file_and_line() {
     let table: Vec<(&str, &str)> = ALL.iter().copied().filter(|(n, _)| *n != "demo.starter").collect();
     let e = build_test(Measure::Metric, &table).unwrap_err();
     assert_eq!((e.file.as_str(), e.line), ("template.txt", line_of(TEMPLATE, "starters:")), "{e}");
+}
+
+// (JD34) a group master whose parts carry shape data (the ports of a patch panel)
+const STRIP: &str = "\
+master: Strip
+name.de: S
+name.en: S
+name.es: S
+name.it: S
+name.fr: S
+prompt.de: p
+prompt.en: p
+prompt.es: p
+prompt.it: p
+prompt.fr: p
+
+[Shape]
+Width = 20 mm
+Width.us = 1 in
+Height = 10 mm
+Height.us = 0.5 in
+
+[Part P1]
+
+[Property]
+Target: Type = 0; Label = \"Ziel\"; Value = \"\"
+
+[Part P2]
+
+[Property]
+Target: Type = 0; Label = \"Ziel\"; Value = \"\"
+Watts: Type = 2; Label = \"W\"; Value = 0\n";
+
+const STRIP_STARTER: &str = "\
+starter: strip
+name.de: Beispiel
+name.en: Sample
+name.es: Ejemplo
+name.it: Esempio
+name.fr: Exemple
+
+[Shapes]
+s: Stencil = \"o\"; Master = \"Strip\"; PinX = 20 mm; PinY = 20 mm; PinX.us = 1 in; PinY.us = 1 in
+   Sub.2.Prop.Target = \"1.01\"; Sub.2.Prop.Watts = 30\n";
+
+fn strip_build(starter: &str) -> Result<Vec<BuiltTemplate>, SourceError> {
+    let files = |n: &str| match n {
+        "stencil.txt" => Some(String::from("stencil: O\nfile: o\nname.de: O\nname.en: O\nname.es: O\nname.it: O\nname.fr: O\ncategory: network\nmasters: strip\n")),
+        "strip.master" => Some(String::from(STRIP)),
+        _ => None,
+    };
+    let st = stencil::build(&files, Measure::Metric).expect("the strip stencil builds");
+    let stencils = move |stem: &str| (stem == "o").then(|| st.doc.clone());
+    let template = ORG_TEMPLATE.replace("registers: orgchart\n", "").replace("starters: chart", "starters: strip");
+    let table = [("template.txt", template.as_str()), ("strip.starter", starter)];
+    build(&files_of(&table), Measure::Metric, &stencils)
+}
+
+#[test]
+fn a_starter_sets_the_shape_data_of_parts() {
+    let forms = strip_build(STRIP_STARTER).unwrap();
+    let doc = &forms[1].doc;
+    let p1 = page_named(doc, "Page-1");
+    let s = doc.top_shapes(Owner::Page(p1)).next().unwrap();
+    let ch: Vec<ShapeRef> = doc.shape(s).unwrap().children().collect();
+    assert_eq!(ch.len(), 2);
+    assert_eq!(prop_text(doc, ch[1], "Target").as_deref(), Some("1.01"));
+    assert_eq!(prop_text(doc, ch[0], "Target").as_deref(), Some(""));
+    let (p, r, v) = (doc.sym("Property").unwrap(), doc.sym("Watts").unwrap(), doc.sym("Value").unwrap());
+    assert_eq!(doc.resolve(SheetRef::Shape(ch[1]), &CellAddr::row(SecKey::one(p), RowKey::Named(r), v)).num(), Some(30.0));
+    // faults: a part the master lacks, a row the part lacks, languages on a part's data
+    let e = strip_build(&STRIP_STARTER.replace("Sub.2.Prop.Watts", "Sub.3.Prop.Watts")).unwrap_err();
+    assert!(e.message.contains("Teil 3") && e.line == 10, "{e}");
+    let e = strip_build(&STRIP_STARTER.replace("Sub.2.Prop.Watts", "Sub.1.Prop.Watts")).unwrap_err();
+    assert!(e.message.contains("Watts"), "{e}");
+    assert!(strip_build(&STRIP_STARTER.replace("Sub.2.Prop.Target = ", "Sub.2.Prop.Target.de = ")).is_err());
+}
+
+// (JD37) a block whose control point VP glues, and a point shape with one connection point
+const VP_BLOCK: &str = "\
+master: Block
+name.de: B
+name.en: B
+name.es: B
+name.it: B
+name.fr: B
+prompt.de: p
+prompt.en: p
+prompt.es: p
+prompt.it: p
+prompt.fr: p
+
+[Shape]
+Width = 20 mm
+Width.us = 1 in
+Height = 10 mm
+Height.us = 0.5 in
+
+[Controls]
+VP:  X = Width+30 mm; Y = Height+30 mm
+     X.us = Width+1 in
+     Y.us = Height+1 in
+     XCon = 2; YCon = 2; CanGlue = TRUE
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = 0\n";
+
+const VP_POINT: &str = "\
+master: Point
+name.de: P
+name.en: P
+name.es: P
+name.it: P
+name.fr: P
+prompt.de: p
+prompt.en: p
+prompt.es: p
+prompt.it: p
+prompt.fr: p
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0; Type = 0\n";
+
+const VP_STARTER: &str = "\
+starter: vp
+name.de: Beispiel
+name.en: Sample
+name.es: Ejemplo
+name.it: Esempio
+name.fr: Exemple
+
+[Shapes]
+vp: Stencil = \"o\"; Master = \"Point\"; PinX = 150 mm; PinY = 150 mm; PinX.us = 6 in; PinY.us = 6 in
+b:  Stencil = \"o\"; Master = \"Block\"; PinX = 40 mm; PinY = 40 mm; PinX.us = 2 in; PinY.us = 2 in
+    Controls.VP.On = \"vp\"\n";
+
+fn vp_build(starter: &str) -> Result<Vec<BuiltTemplate>, SourceError> {
+    let files = |n: &str| match n {
+        "stencil.txt" => Some(String::from("stencil: O\nfile: o\nname.de: O\nname.en: O\nname.es: O\nname.it: O\nname.fr: O\ncategory: general\nmasters: block, point\n")),
+        "block.master" => Some(String::from(VP_BLOCK)),
+        "point.master" => Some(String::from(VP_POINT)),
+        _ => None,
+    };
+    let st = stencil::build(&files, Measure::Metric).expect("the stencil builds");
+    let stencils = move |stem: &str| (stem == "o").then(|| st.doc.clone());
+    let template = ORG_TEMPLATE.replace("registers: orgchart\n", "").replace("starters: chart", "starters: vp");
+    let table = [("template.txt", template.as_str()), ("vp.starter", starter)];
+    build(&files_of(&table), Measure::Metric, &stencils)
+}
+
+#[test]
+fn a_starter_glues_a_control_point() {
+    let forms = vp_build(VP_STARTER).unwrap();
+    let doc = &forms[1].doc;
+    let p1 = page_named(doc, "Page-1");
+    let shapes: Vec<ShapeRef> = doc.top_shapes(Owner::Page(p1)).collect();
+    let (vp, b) = (shapes[0], shapes[1]);
+    let vp_id = doc.shape(vp).unwrap().id();
+    // the control point's X: LOC(PNT(Sheet.N!Connections.X1,...)), at the point's centre
+    let (c, x, rk) = (doc.sym("Control").unwrap(), doc.sym("X").unwrap(), RowKey::Named(doc.sym("VP").unwrap()));
+    let addr = CellAddr::row(SecKey::one(c), rk, x);
+    let r = doc.resolve(SheetRef::Shape(b), &addr);
+    let f = match r.formula() {
+        diagram_core::Formula::Expr(s) => String::from(doc.str(s)),
+        _ => String::new(),
+    };
+    assert!(f.starts_with("LOC(PNT(") && f.contains(&format!("Sheet.{vp_id}!Connections.X1")), "{f}");
+    // local X of the point: 150 mm - (40 mm - 10 mm) = 120 mm
+    assert!((r.num().unwrap() - 120.0 / 25.4).abs() < 1e-6, "{:?}", r.num());
+    // faults: a target that is no earlier row, a control the master lacks, Point without On, Point 0
+    let e = vp_build(&VP_STARTER.replace("Controls.VP.On = \"vp\"", "Controls.VP.On = \"x\"")).unwrap_err();
+    assert!(e.message.contains("keine Zeile x"), "{e}");
+    let e = vp_build(&VP_STARTER.replace("Controls.VP.On", "Controls.VQ.On")).unwrap_err();
+    assert!(e.message.contains("keinen Steuerpunkt VQ"), "{e}");
+    let e = vp_build(&VP_STARTER.replace("Controls.VP.On = \"vp\"", "Controls.VP.Point = 1")).unwrap_err();
+    assert!(e.message.contains("braucht Controls.VP.On"), "{e}");
+    let e = vp_build(&VP_STARTER.replace("Controls.VP.On = \"vp\"", "Controls.VP.On = \"vp\"; Controls.VP.Point = 0")).unwrap_err();
+    assert!(e.message.contains("ab 1"), "{e}");
+}
+
+// (JD51) drawings Visio 16 made from its templates: the add-on of the EventList asks for a register
+#[test]
+fn visio_drawings_ask_for_registers() {
+    use diagram_core::{DocKind, Extra, ExtraItem, Place, Value};
+    fn with_events(targets: &[&str]) -> Document {
+        let mut doc = Document::new(DocKind::Drawing);
+        let items: String = targets.iter().map(|t| format!("<EventItem ID='0' EventCode='1' Action='1' Enabled='1' Target='{t}' TargetArgs=''/>")).collect();
+        let ev = doc.intern(&format!("<EventList>{items}</EventList>"));
+        doc.extras.push(Extra { place: Place::AfterChild(3), item: ExtraItem::Element(ev) });
+        doc
+    }
+    assert_eq!(visio_registers(&with_events(&["Aec", "Aec"])), ["plan"]);
+    assert_eq!(visio_registers(&with_events(&["Aec", "Aec", "FMModel", "FMModel"])), ["space_plan"]);
+    assert_eq!(visio_registers(&with_events(&["PESolution"])), ["process"]);
+    assert_eq!(visio_registers(&with_events(&["GC"])), ["gantt"]);
+    assert_eq!(visio_registers(&with_events(&["ts", "ts"])), ["timeline"]);
+    assert!(visio_registers(&with_events(&["OrgC11", "CFF14", "BRAINSTORM"])).is_empty());
+    assert!(visio_registers(&Document::new(DocKind::Drawing)).is_empty());
+    // the calendar: its document sheet has visCalTimeFormat
+    let mut doc = with_events(&["ts"]);
+    let mut tx = doc.transaction("t");
+    tx.set_user(SheetRef::Document, "visCalTimeFormat", Value::Num(215.0), None).unwrap();
+    tx.commit().unwrap();
+    assert_eq!(visio_registers(&doc), ["calendar"]);
+    // every name is one of ours
+    for r in ["plan", "space_plan", "process", "gantt", "timeline", "calendar"] {
+        assert!(REGISTERS.contains(&r));
+    }
 }

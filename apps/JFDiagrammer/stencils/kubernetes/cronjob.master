@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# CronJob (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: CronJob
+name.de: CronJob
+name.en: CronJob
+name.es: CronJob
+name.it: CronJob
+name.fr: CronJob
+prompt.de: CronJob: Kubernetes-Ressource. Startet Jobs nach einem Zeitplan. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: CronJob: Kubernetes resource. Starts jobs on a schedule. Official Kubernetes icon (Apache-2.0).
+prompt.es: CronJob: Recurso de Kubernetes. Inicia jobs según un horario. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: CronJob: Risorsa Kubernetes. Avvia job secondo una pianificazione. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: CronJob: Ressource Kubernetes. Lance des jobs selon un planning. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: CronJob, Kubernetes, k8s, Zeitplan, Cron, geplant
+keywords.en: CronJob, Kubernetes, k8s, schedule, cron, timed
+keywords.es: CronJob, Kubernetes, k8s, horario, cron, programado
+keywords.it: CronJob, Kubernetes, k8s, pianificazione, cron, programmato
+keywords.fr: CronJob, Kubernetes, k8s, planning, cron, planifié
+text.de: CronJob
+text.en: CronJob
+text.es: CronJob
+text.it: CronJob
+text.fr: CronJob
+line_style: Connector
+svg: cronjob.svg
+include: ../k8s_common/icon.inc

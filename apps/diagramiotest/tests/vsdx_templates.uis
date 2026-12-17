@@ -1,0 +1,2 @@
+#!args --check --only templates
+# diagramiotest --check, the templates' group (tests/vsdx.uis says how the groups are split)

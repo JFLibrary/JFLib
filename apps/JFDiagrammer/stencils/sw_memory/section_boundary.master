@@ -1,0 +1,65 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Abschnittsgrenze: gerade 1D-Linie 40 mm der Verbinder-Liste, gestrichelt (LinePattern 2), ohne Linienenden; der Text
+# (die Adresse) links über der Linie, ab dem Anfang (Block 25 x 5 mm, bleibt beim Drehen waagrecht).
+# Visio: „Abschnittsbegrenzung“.
+master: Memory section boundary
+name.de: Abschnittsgrenze
+name.en: Section boundary
+name.es: Límite de sección
+name.it: Limite di sezione
+name.fr: Limite de section
+prompt.de: Abschnittsgrenze: eine gestrichelte Linie quer über einen Speicherbereich, wo ein Abschnitt endet; der Text ist die Adresse.
+prompt.en: Section boundary: a dashed line across a memory area where a section ends; the text is the address.
+prompt.es: Límite de sección: una línea discontinua a través de un área de memoria donde termina una sección; el texto es la dirección.
+prompt.it: Limite di sezione: una linea tratteggiata attraverso un'area di memoria dove finisce una sezione; il testo è l'indirizzo.
+prompt.fr: Limite de section : une ligne en tirets à travers une zone mémoire où une section se termine ; le texte est l'adresse.
+keywords.de: Abschnittsgrenze, Grenze, Adresse, Speicher, gestrichelt, Linie
+keywords.en: section boundary, boundary, address, memory, dashed, line
+keywords.es: límite de sección, dirección, memoria, discontinua
+keywords.it: limite di sezione, indirizzo, memoria, tratteggiata
+keywords.fr: limite de section, adresse, mémoire, tirets
+text.de: 0x1000
+text.en: 0x1000
+text.es: 0x1000
+text.it: 0x1000
+text.fr: 0x1000
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 2.5 mm
+BeginY.us = 0.1 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 2.5 mm
+EndY.us = 0.1 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 2
+TxtWidth = 25 mm
+TxtWidth.us = 1 in
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinY = Height*0.5+3 mm
+TxtPinY.us = Height*0.5+0.12 in
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+TxtPinX = 0
+TxtLocPinX = 0
+
+[User]
+msvShapeCategories: Value = "Memory;Boundary"
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

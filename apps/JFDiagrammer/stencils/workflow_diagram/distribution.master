@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Verteilung (SH-034, JD36): eigene Grafik im Stil des Symbolsatzes (distribution.svg)
+master: Distribution
+name.de: Verteilung
+name.en: Distribution
+name.es: Distribución
+name.it: Distribuzione
+name.fr: Distribution
+prompt.de: Eine Verteilstelle, die Waren oder Post an mehrere Stellen weitergibt.
+prompt.en: A distribution point that passes goods or mail on to several places.
+prompt.es: Un punto de distribución que reparte mercancías o correo a varios lugares.
+prompt.it: Un punto di distribuzione che smista merci o posta verso più destinazioni.
+prompt.fr: Un point de distribution qui répartit marchandises ou courrier vers plusieurs destinataires.
+keywords.de: Verteilung, Verteilstelle, Auslieferung, Post, Waren
+keywords.en: distribution, dispatch, delivery, mail, goods
+keywords.es: distribución, reparto, entrega, correo
+keywords.it: distribuzione, smistamento, consegna, posta
+keywords.fr: distribution, répartition, livraison, courrier
+text.de: Verteilung
+text.en: Distribution
+text.es: Distribución
+text.it: Distribuzione
+text.fr: Distribution
+line_style: Connector
+svg: distribution.svg
+include: ../workflow_common/icon.inc

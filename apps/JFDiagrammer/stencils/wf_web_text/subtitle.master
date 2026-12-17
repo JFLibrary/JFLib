@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Untertitel 320 x 24 px, 11 pt, linksbündig.  Visio: „Untertitel“ (SH-234, SH-240).
+master: Subtitle
+name.de: Untertitel
+name.en: Subtitle
+name.es: Subtítulo
+name.it: Sottotitolo
+name.fr: Sous-titre
+prompt.de: Eine Unterüberschrift.
+prompt.en: A subheading.
+prompt.es: Un subtítulo.
+prompt.it: Un sottotitolo.
+prompt.fr: Un sous-titre.
+keywords.de: Untertitel, Unterüberschrift, Zwischentitel
+keywords.en: subtitle, subheading
+keywords.es: subtítulo, encabezado
+keywords.it: sottotitolo, sottotitolo di sezione
+keywords.fr: sous-titre, intertitre
+text.de: Untertitel
+text.en: Subtitle
+text.es: Subtítulo
+text.it: Sottotitolo
+text.fr: Sous-titre
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Text"
+
+[Character]
+Row  Color = #404040; Size = 11 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

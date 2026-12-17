@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Ground Station
+name.de: AWS Ground Station
+name.en: AWS Ground Station
+name.es: AWS Ground Station
+name.it: AWS Ground Station
+name.fr: AWS Ground Station
+prompt.de: AWS Ground Station: AWS-Dienst (Satellit). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Ground Station: AWS service (Satellite). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Ground Station: Servicio de AWS (Satélite). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Ground Station: Servizio AWS (Satellite). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Ground Station : Service AWS (Satellite). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Ground Station, AWS, Satellit, Ground, Station
+keywords.en: AWS Ground Station, AWS, Satellite, Ground, Station
+keywords.es: AWS Ground Station, AWS, Satélite, Ground, Station
+keywords.it: AWS Ground Station, AWS, Satellite, Ground, Station
+keywords.fr: AWS Ground Station, AWS, Satellite, Ground, Station
+text.de: AWS Ground Station
+text.en: AWS Ground Station
+text.es: AWS Ground Station
+text.it: AWS Ground Station
+text.fr: AWS Ground Station
+line_style: Connector
+svg: Arch_AWS-Ground-Station_48.svg
+include: ../aws_common/icon.inc

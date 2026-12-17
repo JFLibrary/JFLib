@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Straßen (SH-219, JD48; Visio: Straßen-Shapes): Straßen, Kurven, Kreuzungen und Anschlussstellen für
+# Wegbeschreibungen; Straßen fügen sich an Kreuzungen und aneinander.  Geschrieben von make_directions.py aus
+# dir_common/sym_roads*.py.
+stencil: Road Shapes
+file: map_roads
+name.de: Straßen
+name.en: Roads
+name.es: Carreteras
+name.it: Strade
+name.fr: Routes
+category: directions
+masters: road_square, road_round, road_flexible, curve_1, corner, junction_4, junction_3, roundabout, pattern_centre_line, bridge, curve_2, cloverleaf, diamond, road_break, road_thin
+quick: 4

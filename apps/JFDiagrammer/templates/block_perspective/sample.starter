@@ -1,0 +1,79 @@
+# Erzeugt von templates/make_3d_templates.py (JD37) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Strategie“ (VL-12, Blockdiagramm mit Perspektive): der Fluchtpunkt oben in der
+# Mitte, drei Blöcke mit Pfeilen und eine Plattform; jeder Block klebt mit seinem Fluchtpunkt-Steuerpunkt am
+# Fluchtpunkt, ein Tipp sagt, wie man die Perspektive ändert.
+starter: sample
+name.de: Beispiel: Strategie
+name.en: Sample: Strategy
+name.es: Ejemplo: estrategia
+name.it: Esempio: strategia
+name.fr: Exemple : stratégie
+description.de: Drei Blöcke mit Pfeilen auf einer Plattform, alle auf einen gemeinsamen Fluchtpunkt ausgerichtet.
+description.en: Three blocks with arrows on a platform, all aligned to one vanishing point.
+description.es: Tres bloques con flechas sobre una plataforma, todos alineados a un punto de fuga común.
+description.it: Tre blocchi con frecce su una piattaforma, tutti allineati a un unico punto di fuga.
+description.fr: Trois blocs avec des flèches sur une plateforme, tous alignés sur un point de fuite commun.
+
+[Shapes]
+title: Stencil = "standard"; Master = "Text box"
+       PinX = 148 mm; PinX.us = 5.244 in; PinY = 196 mm; PinY.us = 6.945 in
+       Width = 200 mm; Width.us = 7.087 in; Height = 10 mm; Height.us = 0.354 in
+       Text.de = "Strategie in drei Schritten"
+       Text.en = "Strategy in three steps"
+       Text.es = "Estrategia en tres pasos"
+       Text.it = "Strategia in tre passi"
+       Text.fr = "Stratégie en trois étapes"
+vp: Stencil = "blocks_perspective"; Master = "Vanishing point"
+    PinX = 148 mm; PinX.us = 5.244 in; PinY = 176 mm; PinY.us = 6.236 in
+b1: Stencil = "blocks_perspective"; Master = "Block"
+    PinX = 62 mm; PinX.us = 2.197 in; PinY = 108 mm; PinY.us = 3.827 in
+    Width = 48 mm; Width.us = 1.701 in; Height = 28 mm; Height.us = 0.992 in
+    Text.de = "Analyse"
+    Text.en = "Analysis"
+    Text.es = "Análisis"
+    Text.it = "Analisi"
+    Text.fr = "Analyse"
+    Controls.VanishingPoint.On = "vp"
+b2: Stencil = "blocks_perspective"; Master = "Block"
+    PinX = 148 mm; PinX.us = 5.244 in; PinY = 108 mm; PinY.us = 3.827 in
+    Width = 48 mm; Width.us = 1.701 in; Height = 28 mm; Height.us = 0.992 in
+    Text.de = "Planung"
+    Text.en = "Planning"
+    Text.es = "Planificación"
+    Text.it = "Pianificazione"
+    Text.fr = "Planification"
+    Controls.VanishingPoint.On = "vp"
+b3: Stencil = "blocks_perspective"; Master = "Block"
+    PinX = 234 mm; PinX.us = 8.291 in; PinY = 108 mm; PinY.us = 3.827 in
+    Width = 48 mm; Width.us = 1.701 in; Height = 28 mm; Height.us = 0.992 in
+    Text.de = "Umsetzung"
+    Text.en = "Implementation"
+    Text.es = "Implementación"
+    Text.it = "Attuazione"
+    Text.fr = "Mise en œuvre"
+    Controls.VanishingPoint.On = "vp"
+a1: Stencil = "blocks_perspective"; Master = "Arrow right"
+    PinX = 105 mm; PinX.us = 3.72 in; PinY = 108 mm; PinY.us = 3.827 in
+    Width = 26 mm; Width.us = 0.921 in; Height = 14 mm; Height.us = 0.496 in
+    Controls.VanishingPoint.On = "vp"
+a2: Stencil = "blocks_perspective"; Master = "Arrow right"
+    PinX = 191 mm; PinX.us = 6.768 in; PinY = 108 mm; PinY.us = 3.827 in
+    Width = 26 mm; Width.us = 0.921 in; Height = 14 mm; Height.us = 0.496 in
+    Controls.VanishingPoint.On = "vp"
+base: Stencil = "blocks_perspective"; Master = "Flat block"
+      PinX = 148 mm; PinX.us = 5.244 in; PinY = 66 mm; PinY.us = 2.339 in
+      Width = 236 mm; Width.us = 8.362 in; Height = 8 mm; Height.us = 0.283 in
+      Text.de = "Gemeinsame Grundlage"
+      Text.en = "Common foundation"
+      Text.es = "Base común"
+      Text.it = "Base comune"
+      Text.fr = "Fondation commune"
+      Controls.VanishingPoint.On = "vp"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 230 mm; PinX.us = 8.15 in; PinY = 30 mm; PinY.us = 1.063 in
+     Width = 110 mm; Width.us = 3.898 in; Height = 26 mm; Height.us = 0.921 in
+     Text.de = "Tipp: Jeder Block klebt mit seinem gelben Fluchtpunkt-Steuerpunkt am Fluchtpunkt (Kreuz oben). Verschieben Sie den Fluchtpunkt, ändert sich die Perspektive aller Blöcke. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Each block's yellow vanishing point handle is glued to the vanishing point (the cross at the top). Move the vanishing point to change the perspective of all blocks. You can delete this note."
+     Text.es = "Consejo: el controlador amarillo de punto de fuga de cada bloque está pegado al punto de fuga (la cruz de arriba). Mueva el punto de fuga para cambiar la perspectiva de todos los bloques. Puede eliminar esta nota."
+     Text.it = "Suggerimento: la maniglia gialla del punto di fuga di ogni blocco è incollata al punto di fuga (la croce in alto). Sposti il punto di fuga per cambiare la prospettiva di tutti i blocchi. È possibile eliminare questa nota."
+     Text.fr = "Astuce : la poignée jaune de point de fuite de chaque bloc est collée au point de fuite (la croix en haut). Déplacez le point de fuite pour changer la perspective de tous les blocs. Vous pouvez supprimer cette note."

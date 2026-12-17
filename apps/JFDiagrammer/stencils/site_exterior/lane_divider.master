@@ -1,0 +1,611 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Leitlinie (SH-164; Visio: „Trennlinie“): unterbrochene Linie (Zeichen 340 StVO), Schmalstrich 0,12 m, Strich 3 m und
+# Lücke 6 m wie innerorts und in der Geraden Straße (außerorts 6 m / 12 m: Prop.Dash, Prop.Gap); bis 60 Striche,
+# jeder ein Abschnitt, der erste am Anfang, der letzte am Ende gekürzt; 12 m lang voreingestellt.
+# Weiß (die helle Farbe des Designs) mit einem dünnen Umriss in der Asphaltfarbe (Variantenfarbe 7): sichtbar
+# auf weißem Papier und auf der Fahrbahn; begründete Linienstärke: 12 % der Strichbreite auf dem Papier, höchstens
+# 1 pt, damit der Strich auch bei 1:200 weiß bleibt.  Art KIND_MARK (5): Markierungen verbinden sich Ende an Ende,
+# nichts dockt in sie ein, keine Verbindung mit Straßen.
+master: Lane divider line
+name.de: Leitlinie
+name.en: Broken lane line
+name.es: Línea discontinua
+name.it: Linea tratteggiata
+name.fr: Ligne discontinue
+prompt.de: Unterbrochene Linie (Leitlinie) auf ihrer Achse: ziehen Sie die Enden; Strichbreite, Strich- und Lückenlänge stehen in den Shape-Daten.
+prompt.en: Broken lane line on its axis: drag its ends; line width, dash and gap length are in the shape data.
+prompt.es: Línea discontinua sobre su eje: arrastre los extremos; anchura, trazo y hueco en los datos de forma.
+prompt.it: Linea tratteggiata sul suo asse: trascinarne le estremità; larghezza, tratto e intervallo nei dati della forma.
+prompt.fr: Ligne discontinue sur son axe : faites glisser ses extrémités ; largeur, trait et intervalle dans les données de forme.
+keywords.de: Leitlinie, unterbrochene Linie, gestrichelt, Trennlinie, Fahrbahnmarkierung, Markierung, Straße, Unfallskizze
+keywords.en: broken line, dashed line, lane divider, centre line, road marking, lane line, road, accident sketch
+keywords.es: línea discontinua, línea central, marca vial, calzada, croquis de accidente
+keywords.it: linea tratteggiata, linea di mezzeria, segnaletica orizzontale, carreggiata, schizzo dell'incidente
+keywords.fr: ligne discontinue, ligne médiane, marquage au sol, chaussée, croquis d'accident
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 90 mm
+BeginX.us = 3.54331 in
+BeginY = 150 mm
+BeginY.us = 5.90551 in
+EndX = 12090 mm
+EndX.us = 475.98425 in
+EndY = 150 mm
+EndY.us = 5.90551 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 106
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = MIN(1 pt,Height/User.S*0.12)
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# Art (2 Zäune und Mauern, 3 Wege und Straßen, 4 Hecken): gleiche Arten verbinden sich
+JFD_DockKind: Value = 5
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Strichlänge
+D: Value = MAX(Prop.Dash,10 mm)
+# Strich und Lücke
+P: Value = User.D+MAX(Prop.Gap,10 mm)
+
+[Property]
+Width: Type = 2
+       Label.de = "Strichbreite"
+       Label.en = "Line width"
+       Label.es = "Anchura de la línea"
+       Label.it = "Larghezza della linea"
+       Label.fr = "Largeur de la ligne"
+       Prompt.de = "Breite des Strichs (Schmalstrich 0,12 m, Breitstrich 0,25 m)"
+       Prompt.en = "Width of the line (narrow 0.12 m, wide 0.25 m)"
+       Prompt.es = "Anchura de la línea (estrecha 0,12 m, ancha 0,25 m)"
+       Prompt.it = "Larghezza della linea (stretta 0,12 m, larga 0,25 m)"
+       Prompt.fr = "Largeur de la ligne (étroite 0,12 m, large 0,25 m)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 0.12 m
+       Value.us = 0.4 ft
+Dash: Type = 2
+      Label.de = "Strichlänge"
+      Label.en = "Dash length"
+      Label.es = "Longitud del trazo"
+      Label.it = "Lunghezza del tratto"
+      Label.fr = "Longueur du trait"
+      Prompt.de = "Länge eines Strichs (innerorts 3 m, außerorts 6 m)"
+      Prompt.en = "Length of one dash (3 m in town, 6 m outside)"
+      Prompt.es = "Longitud de un trazo (3 m en ciudad, 6 m fuera)"
+      Prompt.it = "Lunghezza di un tratto (3 m in città, 6 m fuori)"
+      Prompt.fr = "Longueur d'un trait (3 m en ville, 6 m hors agglomération)"
+      Format = "0.## u"
+      Format.us = "0.# u"
+      Value = 3 m
+      Value.us = 9.8 ft
+Gap: Type = 2
+     Label.de = "Lückenlänge"
+     Label.en = "Gap length"
+     Label.es = "Longitud del hueco"
+     Label.it = "Lunghezza dell'intervallo"
+     Label.fr = "Longueur de l'intervalle"
+     Prompt.de = "Länge einer Lücke (innerorts 6 m, außerorts 12 m)"
+     Prompt.en = "Length of one gap (6 m in town, 12 m outside)"
+     Prompt.es = "Longitud de un hueco (6 m en ciudad, 12 m fuera)"
+     Prompt.it = "Lunghezza di un intervallo (6 m in città, 12 m fuori)"
+     Prompt.fr = "Longueur d'un intervalle (6 m en ville, 12 m hors agglomération)"
+     Format = "0.## u"
+     Format.us = "0.# u"
+     Value = 6 m
+     Value.us = 19.7 ft
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# Striche: jeder ein Abschnitt; die hinter dem Ende sind verborgen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = MIN(Width,0+User.D); Y = 0
+LineTo  X = MIN(Width,0+User.D); Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*1
+MoveTo  X = User.P*1; Y = 0
+LineTo  X = MIN(Width,User.P*1+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*1+User.D); Y = Height
+LineTo  X = User.P*1; Y = Height
+LineTo  X = User.P*1; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*2
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = MIN(Width,User.P*2+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*2+User.D); Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*3
+MoveTo  X = User.P*3; Y = 0
+LineTo  X = MIN(Width,User.P*3+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*3+User.D); Y = Height
+LineTo  X = User.P*3; Y = Height
+LineTo  X = User.P*3; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*4
+MoveTo  X = User.P*4; Y = 0
+LineTo  X = MIN(Width,User.P*4+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*4+User.D); Y = Height
+LineTo  X = User.P*4; Y = Height
+LineTo  X = User.P*4; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*5
+MoveTo  X = User.P*5; Y = 0
+LineTo  X = MIN(Width,User.P*5+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*5+User.D); Y = Height
+LineTo  X = User.P*5; Y = Height
+LineTo  X = User.P*5; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*6
+MoveTo  X = User.P*6; Y = 0
+LineTo  X = MIN(Width,User.P*6+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*6+User.D); Y = Height
+LineTo  X = User.P*6; Y = Height
+LineTo  X = User.P*6; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*7
+MoveTo  X = User.P*7; Y = 0
+LineTo  X = MIN(Width,User.P*7+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*7+User.D); Y = Height
+LineTo  X = User.P*7; Y = Height
+LineTo  X = User.P*7; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*8
+MoveTo  X = User.P*8; Y = 0
+LineTo  X = MIN(Width,User.P*8+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*8+User.D); Y = Height
+LineTo  X = User.P*8; Y = Height
+LineTo  X = User.P*8; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*9
+MoveTo  X = User.P*9; Y = 0
+LineTo  X = MIN(Width,User.P*9+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*9+User.D); Y = Height
+LineTo  X = User.P*9; Y = Height
+LineTo  X = User.P*9; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*10
+MoveTo  X = User.P*10; Y = 0
+LineTo  X = MIN(Width,User.P*10+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*10+User.D); Y = Height
+LineTo  X = User.P*10; Y = Height
+LineTo  X = User.P*10; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*11
+MoveTo  X = User.P*11; Y = 0
+LineTo  X = MIN(Width,User.P*11+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*11+User.D); Y = Height
+LineTo  X = User.P*11; Y = Height
+LineTo  X = User.P*11; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*12
+MoveTo  X = User.P*12; Y = 0
+LineTo  X = MIN(Width,User.P*12+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*12+User.D); Y = Height
+LineTo  X = User.P*12; Y = Height
+LineTo  X = User.P*12; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*13
+MoveTo  X = User.P*13; Y = 0
+LineTo  X = MIN(Width,User.P*13+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*13+User.D); Y = Height
+LineTo  X = User.P*13; Y = Height
+LineTo  X = User.P*13; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*14
+MoveTo  X = User.P*14; Y = 0
+LineTo  X = MIN(Width,User.P*14+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*14+User.D); Y = Height
+LineTo  X = User.P*14; Y = Height
+LineTo  X = User.P*14; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*15
+MoveTo  X = User.P*15; Y = 0
+LineTo  X = MIN(Width,User.P*15+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*15+User.D); Y = Height
+LineTo  X = User.P*15; Y = Height
+LineTo  X = User.P*15; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*16
+MoveTo  X = User.P*16; Y = 0
+LineTo  X = MIN(Width,User.P*16+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*16+User.D); Y = Height
+LineTo  X = User.P*16; Y = Height
+LineTo  X = User.P*16; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*17
+MoveTo  X = User.P*17; Y = 0
+LineTo  X = MIN(Width,User.P*17+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*17+User.D); Y = Height
+LineTo  X = User.P*17; Y = Height
+LineTo  X = User.P*17; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*18
+MoveTo  X = User.P*18; Y = 0
+LineTo  X = MIN(Width,User.P*18+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*18+User.D); Y = Height
+LineTo  X = User.P*18; Y = Height
+LineTo  X = User.P*18; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*19
+MoveTo  X = User.P*19; Y = 0
+LineTo  X = MIN(Width,User.P*19+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*19+User.D); Y = Height
+LineTo  X = User.P*19; Y = Height
+LineTo  X = User.P*19; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*20
+MoveTo  X = User.P*20; Y = 0
+LineTo  X = MIN(Width,User.P*20+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*20+User.D); Y = Height
+LineTo  X = User.P*20; Y = Height
+LineTo  X = User.P*20; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*21
+MoveTo  X = User.P*21; Y = 0
+LineTo  X = MIN(Width,User.P*21+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*21+User.D); Y = Height
+LineTo  X = User.P*21; Y = Height
+LineTo  X = User.P*21; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*22
+MoveTo  X = User.P*22; Y = 0
+LineTo  X = MIN(Width,User.P*22+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*22+User.D); Y = Height
+LineTo  X = User.P*22; Y = Height
+LineTo  X = User.P*22; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*23
+MoveTo  X = User.P*23; Y = 0
+LineTo  X = MIN(Width,User.P*23+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*23+User.D); Y = Height
+LineTo  X = User.P*23; Y = Height
+LineTo  X = User.P*23; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*24
+MoveTo  X = User.P*24; Y = 0
+LineTo  X = MIN(Width,User.P*24+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*24+User.D); Y = Height
+LineTo  X = User.P*24; Y = Height
+LineTo  X = User.P*24; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*25
+MoveTo  X = User.P*25; Y = 0
+LineTo  X = MIN(Width,User.P*25+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*25+User.D); Y = Height
+LineTo  X = User.P*25; Y = Height
+LineTo  X = User.P*25; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*26
+MoveTo  X = User.P*26; Y = 0
+LineTo  X = MIN(Width,User.P*26+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*26+User.D); Y = Height
+LineTo  X = User.P*26; Y = Height
+LineTo  X = User.P*26; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*27
+MoveTo  X = User.P*27; Y = 0
+LineTo  X = MIN(Width,User.P*27+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*27+User.D); Y = Height
+LineTo  X = User.P*27; Y = Height
+LineTo  X = User.P*27; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*28
+MoveTo  X = User.P*28; Y = 0
+LineTo  X = MIN(Width,User.P*28+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*28+User.D); Y = Height
+LineTo  X = User.P*28; Y = Height
+LineTo  X = User.P*28; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*29
+MoveTo  X = User.P*29; Y = 0
+LineTo  X = MIN(Width,User.P*29+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*29+User.D); Y = Height
+LineTo  X = User.P*29; Y = Height
+LineTo  X = User.P*29; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*30
+MoveTo  X = User.P*30; Y = 0
+LineTo  X = MIN(Width,User.P*30+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*30+User.D); Y = Height
+LineTo  X = User.P*30; Y = Height
+LineTo  X = User.P*30; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*31
+MoveTo  X = User.P*31; Y = 0
+LineTo  X = MIN(Width,User.P*31+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*31+User.D); Y = Height
+LineTo  X = User.P*31; Y = Height
+LineTo  X = User.P*31; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*32
+MoveTo  X = User.P*32; Y = 0
+LineTo  X = MIN(Width,User.P*32+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*32+User.D); Y = Height
+LineTo  X = User.P*32; Y = Height
+LineTo  X = User.P*32; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*33
+MoveTo  X = User.P*33; Y = 0
+LineTo  X = MIN(Width,User.P*33+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*33+User.D); Y = Height
+LineTo  X = User.P*33; Y = Height
+LineTo  X = User.P*33; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*34
+MoveTo  X = User.P*34; Y = 0
+LineTo  X = MIN(Width,User.P*34+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*34+User.D); Y = Height
+LineTo  X = User.P*34; Y = Height
+LineTo  X = User.P*34; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*35
+MoveTo  X = User.P*35; Y = 0
+LineTo  X = MIN(Width,User.P*35+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*35+User.D); Y = Height
+LineTo  X = User.P*35; Y = Height
+LineTo  X = User.P*35; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*36
+MoveTo  X = User.P*36; Y = 0
+LineTo  X = MIN(Width,User.P*36+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*36+User.D); Y = Height
+LineTo  X = User.P*36; Y = Height
+LineTo  X = User.P*36; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*37
+MoveTo  X = User.P*37; Y = 0
+LineTo  X = MIN(Width,User.P*37+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*37+User.D); Y = Height
+LineTo  X = User.P*37; Y = Height
+LineTo  X = User.P*37; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*38
+MoveTo  X = User.P*38; Y = 0
+LineTo  X = MIN(Width,User.P*38+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*38+User.D); Y = Height
+LineTo  X = User.P*38; Y = Height
+LineTo  X = User.P*38; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*39
+MoveTo  X = User.P*39; Y = 0
+LineTo  X = MIN(Width,User.P*39+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*39+User.D); Y = Height
+LineTo  X = User.P*39; Y = Height
+LineTo  X = User.P*39; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*40
+MoveTo  X = User.P*40; Y = 0
+LineTo  X = MIN(Width,User.P*40+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*40+User.D); Y = Height
+LineTo  X = User.P*40; Y = Height
+LineTo  X = User.P*40; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*41
+MoveTo  X = User.P*41; Y = 0
+LineTo  X = MIN(Width,User.P*41+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*41+User.D); Y = Height
+LineTo  X = User.P*41; Y = Height
+LineTo  X = User.P*41; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*42
+MoveTo  X = User.P*42; Y = 0
+LineTo  X = MIN(Width,User.P*42+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*42+User.D); Y = Height
+LineTo  X = User.P*42; Y = Height
+LineTo  X = User.P*42; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*43
+MoveTo  X = User.P*43; Y = 0
+LineTo  X = MIN(Width,User.P*43+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*43+User.D); Y = Height
+LineTo  X = User.P*43; Y = Height
+LineTo  X = User.P*43; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*44
+MoveTo  X = User.P*44; Y = 0
+LineTo  X = MIN(Width,User.P*44+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*44+User.D); Y = Height
+LineTo  X = User.P*44; Y = Height
+LineTo  X = User.P*44; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*45
+MoveTo  X = User.P*45; Y = 0
+LineTo  X = MIN(Width,User.P*45+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*45+User.D); Y = Height
+LineTo  X = User.P*45; Y = Height
+LineTo  X = User.P*45; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*46
+MoveTo  X = User.P*46; Y = 0
+LineTo  X = MIN(Width,User.P*46+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*46+User.D); Y = Height
+LineTo  X = User.P*46; Y = Height
+LineTo  X = User.P*46; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*47
+MoveTo  X = User.P*47; Y = 0
+LineTo  X = MIN(Width,User.P*47+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*47+User.D); Y = Height
+LineTo  X = User.P*47; Y = Height
+LineTo  X = User.P*47; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*48
+MoveTo  X = User.P*48; Y = 0
+LineTo  X = MIN(Width,User.P*48+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*48+User.D); Y = Height
+LineTo  X = User.P*48; Y = Height
+LineTo  X = User.P*48; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*49
+MoveTo  X = User.P*49; Y = 0
+LineTo  X = MIN(Width,User.P*49+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*49+User.D); Y = Height
+LineTo  X = User.P*49; Y = Height
+LineTo  X = User.P*49; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*50
+MoveTo  X = User.P*50; Y = 0
+LineTo  X = MIN(Width,User.P*50+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*50+User.D); Y = Height
+LineTo  X = User.P*50; Y = Height
+LineTo  X = User.P*50; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*51
+MoveTo  X = User.P*51; Y = 0
+LineTo  X = MIN(Width,User.P*51+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*51+User.D); Y = Height
+LineTo  X = User.P*51; Y = Height
+LineTo  X = User.P*51; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*52
+MoveTo  X = User.P*52; Y = 0
+LineTo  X = MIN(Width,User.P*52+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*52+User.D); Y = Height
+LineTo  X = User.P*52; Y = Height
+LineTo  X = User.P*52; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*53
+MoveTo  X = User.P*53; Y = 0
+LineTo  X = MIN(Width,User.P*53+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*53+User.D); Y = Height
+LineTo  X = User.P*53; Y = Height
+LineTo  X = User.P*53; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*54
+MoveTo  X = User.P*54; Y = 0
+LineTo  X = MIN(Width,User.P*54+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*54+User.D); Y = Height
+LineTo  X = User.P*54; Y = Height
+LineTo  X = User.P*54; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*55
+MoveTo  X = User.P*55; Y = 0
+LineTo  X = MIN(Width,User.P*55+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*55+User.D); Y = Height
+LineTo  X = User.P*55; Y = Height
+LineTo  X = User.P*55; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*56
+MoveTo  X = User.P*56; Y = 0
+LineTo  X = MIN(Width,User.P*56+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*56+User.D); Y = Height
+LineTo  X = User.P*56; Y = Height
+LineTo  X = User.P*56; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*57
+MoveTo  X = User.P*57; Y = 0
+LineTo  X = MIN(Width,User.P*57+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*57+User.D); Y = Height
+LineTo  X = User.P*57; Y = Height
+LineTo  X = User.P*57; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*58
+MoveTo  X = User.P*58; Y = 0
+LineTo  X = MIN(Width,User.P*58+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*58+User.D); Y = Height
+LineTo  X = User.P*58; Y = Height
+LineTo  X = User.P*58; Y = 0
+
+[Geometry]
+NoShow = Width<=User.P*59
+MoveTo  X = User.P*59; Y = 0
+LineTo  X = MIN(Width,User.P*59+User.D); Y = 0
+LineTo  X = MIN(Width,User.P*59+User.D); Y = Height
+LineTo  X = User.P*59; Y = Height
+LineTo  X = User.P*59; Y = 0

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Authenticated User
+name.de: Angemeldeter Benutzer
+name.en: Authenticated User
+name.es: Usuario autenticado
+name.it: Utente autenticato
+name.fr: Utilisateur authentifié
+prompt.de: Angemeldeter Benutzer: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Authenticated User: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Usuario autenticado: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Utente autenticato: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Utilisateur authentifié : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Angemeldeter Benutzer, AWS, Allgemein, Authenticated, User
+keywords.en: Authenticated User, AWS, General, Authenticated, User
+keywords.es: Usuario autenticado, AWS, General, Authenticated, User
+keywords.it: Utente autenticato, AWS, Generale, Authenticated, User
+keywords.fr: Utilisateur authentifié, AWS, Général, Authenticated, User
+text.de: Angemeldeter Benutzer
+text.en: Authenticated User
+text.es: Usuario autenticado
+text.it: Utente autenticato
+text.fr: Utilisateur authentifié
+line_style: Connector
+svg: Res_Authenticated-User_48_Light.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental Delta
+name.de: AWS Elemental Delta
+name.en: AWS Elemental Delta
+name.es: AWS Elemental Delta
+name.it: AWS Elemental Delta
+name.fr: AWS Elemental Delta
+prompt.de: AWS Elemental Delta: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental Delta: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental Delta: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental Delta: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental Delta : Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental Delta, AWS, Mediendienste, Elemental, Delta
+keywords.en: AWS Elemental Delta, AWS, Media Services, Elemental, Delta
+keywords.es: AWS Elemental Delta, AWS, Servicios multimedia, Elemental, Delta
+keywords.it: AWS Elemental Delta, AWS, Servizi multimediali, Elemental, Delta
+keywords.fr: AWS Elemental Delta, AWS, Services multimédias, Elemental, Delta
+text.de: AWS Elemental Delta
+text.en: AWS Elemental Delta
+text.es: AWS Elemental Delta
+text.it: AWS Elemental Delta
+text.fr: AWS Elemental Delta
+line_style: Connector
+svg: Arch_AWS-Elemental-Delta_48.svg
+include: ../aws_common/icon.inc

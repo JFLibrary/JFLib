@@ -1,0 +1,85 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Schaukeln (SH-209): 3,60 x 2,00 m; Querbalken, je Ende zwei schräge Beine (A-Bock) mit Fuge zum Balken, zwei Sitze
+# vor dem Balken (ausgeschwungen).
+master: Swings
+name.de: Schaukeln
+name.en: Swings
+name.es: Columpios
+name.it: Altalene
+name.fr: Balançoires
+prompt.de: Doppelschaukel von oben: Querbalken auf zwei A-Böcken, zwei Sitze.
+prompt.en: Double swing from above: crossbeam on two A-frames, two seats.
+prompt.es: Columpio doble visto desde arriba: travesaño sobre dos caballetes, dos asientos.
+prompt.it: Altalena doppia vista dall'alto: trave su due cavalletti, due sedili.
+prompt.fr: Balançoire double vue de dessus : poutre sur deux chevalets, deux sièges.
+keywords.de: Schaukel, Spielplatz, Spielgerät, Kinder, DIN EN 1176, Sport, Freizeit, Sportanlage, Spielplatz, Lageplan
+keywords.en: swing, playground, play equipment, children, EN 1176, sports, recreation, sports ground, playground, site plan
+keywords.es: columpio, parque infantil, juego, deporte, ocio, instalación deportiva, parque infantil
+keywords.it: altalena, parco giochi, gioco, sport, tempo libero, impianto sportivo, parco giochi
+keywords.fr: balançoire, aire de jeux, jeu, sport, loisirs, équipement sportif, aire de jeux
+scale: 1:100
+
+[Shape]
+Width = 3600 mm
+Width.us = 141.73228 in
+Height = 2000 mm
+Height.us = 78.74016 in
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 5 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+
+# Querbalken
+[Geometry]
+MoveTo  X = Width*0.06944; Y = Height*0.46
+LineTo  X = Width*0.93056; Y = Height*0.46
+LineTo  X = Width*0.93056; Y = Height*0.54
+LineTo  X = Width*0.06944; Y = Height*0.54
+LineTo  X = Width*0.06944; Y = Height*0.46
+
+# A-Bock
+[Geometry]
+MoveTo  X = Width*0.01111; Y = 0
+LineTo  X = Width*0.04444; Y = 0
+LineTo  X = Width*0.06944; Y = Height*0.45-User.J
+LineTo  X = Width*0.03611; Y = Height*0.45-User.J
+LineTo  X = Width*0.01111; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.03611; Y = Height*0.55+User.J
+LineTo  X = Width*0.06944; Y = Height*0.55+User.J
+LineTo  X = Width*0.04444; Y = Height
+LineTo  X = Width*0.01111; Y = Height
+LineTo  X = Width*0.03611; Y = Height*0.55+User.J
+
+[Geometry]
+MoveTo  X = Width*0.98889; Y = 0
+LineTo  X = Width*0.95556; Y = 0
+LineTo  X = Width*0.93056; Y = Height*0.45-User.J
+LineTo  X = Width*0.96389; Y = Height*0.45-User.J
+LineTo  X = Width*0.98889; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.96389; Y = Height*0.55+User.J
+LineTo  X = Width*0.93056; Y = Height*0.55+User.J
+LineTo  X = Width*0.95556; Y = Height
+LineTo  X = Width*0.98889; Y = Height
+LineTo  X = Width*0.96389; Y = Height*0.55+User.J
+
+# Sitz
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.625
+LineTo  X = Width*0.375; Y = Height*0.625
+LineTo  X = Width*0.375; Y = Height*0.715
+LineTo  X = Width*0.25; Y = Height*0.715
+LineTo  X = Width*0.25; Y = Height*0.625
+
+[Geometry]
+MoveTo  X = Width*0.625; Y = Height*0.625
+LineTo  X = Width*0.75; Y = Height*0.625
+LineTo  X = Width*0.75; Y = Height*0.715
+LineTo  X = Width*0.625; Y = Height*0.715
+LineTo  X = Width*0.625; Y = Height*0.625

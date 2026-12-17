@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Sport: a football</title>
+  <circle class="body" cx="24" cy="24" r="19" fill="#F7F8FA" stroke="none"/>
+  <path class="port" d="M24 11.5L17.82 7.01L18.17 5.92A19 19 0 0 1 29.83 5.92L30.18 7.01L24 11.5Z" fill="#4F555D" stroke="none"/>
+  <path class="port" d="M35.89 20.14L38.25 12.87L39.4 12.87A19 19 0 0 1 43 23.95L42.07 24.63L35.89 20.14Z" fill="#4F555D" stroke="none"/>
+  <path class="port" d="M31.35 34.11L38.99 34.11L39.34 35.21A19 19 0 0 1 29.92 42.06L28.99 41.38L31.35 34.11Z" fill="#4F555D" stroke="none"/>
+  <path class="port" d="M16.65 34.11L19.01 41.38L18.08 42.06A19 19 0 0 1 8.66 35.21L9.01 34.11L16.65 34.11Z" fill="#4F555D" stroke="none"/>
+  <path class="port" d="M12.11 20.14L5.93 24.63L5 23.95A19 19 0 0 1 8.6 12.87L9.75 12.87L12.11 20.14Z" fill="#4F555D" stroke="none"/>
+  <path class="port" d="M24 17.5L30.18 21.99L27.82 29.26L20.18 29.26L17.82 21.99Z" fill="#4F555D" stroke="none"/>
+  <path class="ink" d="M24 17.5L24 11.5M30.18 21.99L35.89 20.14M27.82 29.26L31.35 34.11M20.18 29.26L16.65 34.11M17.82 21.99L12.11 20.14"/>
+  <circle class="ink" cx="24" cy="24" r="19" stroke-width="2"/>
+</svg>

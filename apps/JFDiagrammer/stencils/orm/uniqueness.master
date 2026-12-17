@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Eindeutigkeitseinschränkung (SH-281, ORM 2): ein Strich über den Rollen (6 mm = eine Rolle); bevorzugter
+# Bezeichner: der Doppelstrich (Schalter).
+master: Uniqueness constraint
+name.de: Eindeutigkeitseinschränkung
+name.en: Uniqueness constraint
+name.es: Restricción de unicidad
+name.it: Vincolo di unicità
+name.fr: Contrainte d'unicité
+prompt.de: Der Strich über den Rollen, deren Kombination eindeutig ist; ziehen Sie ihn so breit wie die Rollen.
+prompt.en: The bar over the roles whose combination is unique; stretch it as wide as the roles.
+prompt.es: La barra sobre los roles cuya combinación es única; estírela tan ancha como los roles.
+prompt.it: La barra sopra i ruoli la cui combinazione è unica; allungala quanto i ruoli.
+prompt.fr: La barre au-dessus des rôles dont la combinaison est unique ; étirez-la sur la largeur des rôles.
+keywords.de: Eindeutigkeit, Einschränkung, Strich, Schlüssel, ORM
+keywords.en: uniqueness, constraint, bar, key, ORM
+keywords.es: unicidad, restricción, barra, clave, ORM
+keywords.it: unicità, vincolo, barra, chiave, ORM
+keywords.fr: unicité, contrainte, barre, clé, ORM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 6 mm
+Width.us = 0.24 in
+Height = 2 mm
+Height.us = 0.08 in
+ObjType = 4
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Property]
+Preferred: Type = 3
+           Label.de = "Bevorzugter Bezeichner"
+           Label.en = "Preferred identifier"
+           Label.es = "Identificador preferido"
+           Label.it = "Identificatore preferito"
+           Label.fr = "Identifiant préféré"
+           Prompt.de = "Die Einschränkung identifiziert den Objekttyp (Doppelstrich)"
+           Prompt.en = "The constraint identifies the object type (double bar)"
+           Prompt.es = "La restricción identifica el tipo de objeto (doble barra)"
+           Prompt.it = "Il vincolo identifica il tipo di oggetto (doppia barra)"
+           Prompt.fr = "La contrainte identifie le type d'objet (double barre)"
+           Value = FALSE
+
+[Actions]
+Preferred: Action = SETF(GETREF(Prop.Preferred),NOT(Prop.Preferred))
+           Checked = Prop.Preferred
+           Menu.de = "Bevorzugter Bezeichner"
+           Menu.en = "Preferred identifier"
+           Menu.es = "Identificador preferido"
+           Menu.it = "Identificatore preferito"
+           Menu.fr = "Identifiant préféré"
+
+# der Strich
+[Geometry]
+NoFill = TRUE
+NoShow = Prop.Preferred
+MoveTo  X = 0.4 mm; Y = Height*0.5
+LineTo  X = Width-0.4 mm; Y = Height*0.5
+
+# der Doppelstrich
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.Preferred)
+MoveTo  X = 0.4 mm; Y = Height*0.25
+LineTo  X = Width-0.4 mm; Y = Height*0.25
+MoveTo  X = 0.4 mm; Y = Height*0.75
+LineTo  X = Width-0.4 mm; Y = Height*0.75

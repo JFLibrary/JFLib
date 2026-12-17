@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DataZone Data Projects
+name.de: Amazon DataZone Data Projects
+name.en: Amazon DataZone Data Projects
+name.es: Amazon DataZone Data Projects
+name.it: Amazon DataZone Data Projects
+name.fr: Amazon DataZone Data Projects
+prompt.de: Amazon DataZone Data Projects: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DataZone Data Projects: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DataZone Data Projects: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DataZone Data Projects: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DataZone Data Projects : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DataZone Data Projects, AWS, Analyse, DataZone, Data, Projects
+keywords.en: Amazon DataZone Data Projects, AWS, Analytics, DataZone, Data, Projects
+keywords.es: Amazon DataZone Data Projects, AWS, Análisis, DataZone, Data, Projects
+keywords.it: Amazon DataZone Data Projects, AWS, Analisi, DataZone, Data, Projects
+keywords.fr: Amazon DataZone Data Projects, AWS, Analytique, DataZone, Data, Projects
+text.de: Amazon DataZone Data Projects
+text.en: Amazon DataZone Data Projects
+text.es: Amazon DataZone Data Projects
+text.it: Amazon DataZone Data Projects
+text.fr: Amazon DataZone Data Projects
+line_style: Connector
+svg: Res_Amazon-DataZone_Data-Projects_48.svg
+include: ../aws_common/icon.inc

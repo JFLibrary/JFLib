@@ -598,8 +598,12 @@ pub(crate) fn tab_row_button(app: &mut Diagrammer, ui: &mut Ui) {
     }
     ui.next_icon(JD_COMMENTS);
     ui.next_flags(ST_SUBTLE);
+    // lower than the register row (30 DIP), centred in it: its hover box stays clear of the
+    // row's divider, as Visio's button does
+    ui.next_size(0, 24);
     if ui.button(ID_ROW_BUTTON, t("Kommentare")) & EV_ACT != 0 {
         ui.cmd_run(COMMENTS_PANE, 0);
     }
     ui.tooltip(t("Kommentarbereich ein- oder ausblenden"));
+    ui.spacer(4);
 }

@@ -1,0 +1,169 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Golf (SH-216, JD48): Fahne an der Stange über dem Grün (das Loch als Loch), daneben der Ball (eigenes Zeichen).
+master: Map golf
+name.de: Golf
+name.en: Golf
+name.es: Golf
+name.it: Golf
+name.fr: Golf
+prompt.de: Golf: Golfplatz; Piktogramm auf quadratischem Feld, Farben aus dem Design.
+prompt.en: Golf: a golf course; pictogram on a square field, colours from the design.
+prompt.es: Golf: campo de golf; pictograma sobre un campo cuadrado, colores del tema.
+prompt.it: Golf: campo da golf; pittogramma su un campo quadrato, colori del tema.
+prompt.fr: Golf : parcours de golf ; pictogramme sur un champ carré, couleurs du thème.
+keywords.de: Golf, Golfplatz, Fahne, Loch, Golfball, Freizeit, Piktogramm, Karte
+keywords.en: golf, golf course, flag, hole, golf ball, recreation, pictogram, map
+keywords.es: golf, campo de golf, bandera, hoyo, ocio, pictograma, mapa
+keywords.it: golf, campo da golf, bandiera, buca, tempo libero, pittogramma, mappa
+keywords.fr: golf, parcours de golf, drapeau, trou, loisirs, pictogramme, carte
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# das Feld in der Variantenfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Grün, das Loch als Loch
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.86; Y = Height*0.2
+LineTo  X = Width*0.8545; Y = Height*0.2122
+LineTo  X = Width*0.8383; Y = Height*0.2239
+LineTo  X = Width*0.8118; Y = Height*0.235
+LineTo  X = Width*0.7758; Y = Height*0.245
+LineTo  X = Width*0.7314; Y = Height*0.2536
+LineTo  X = Width*0.68; Y = Height*0.2606
+LineTo  X = Width*0.6231; Y = Height*0.2658
+LineTo  X = Width*0.5625; Y = Height*0.2689
+LineTo  X = Width*0.5; Y = Height*0.27
+LineTo  X = Width*0.4375; Y = Height*0.2689
+LineTo  X = Width*0.3769; Y = Height*0.2658
+LineTo  X = Width*0.32; Y = Height*0.2606
+LineTo  X = Width*0.2686; Y = Height*0.2536
+LineTo  X = Width*0.2242; Y = Height*0.245
+LineTo  X = Width*0.1882; Y = Height*0.235
+LineTo  X = Width*0.1617; Y = Height*0.2239
+LineTo  X = Width*0.1455; Y = Height*0.2122
+LineTo  X = Width*0.14; Y = Height*0.2
+LineTo  X = Width*0.1455; Y = Height*0.1878
+LineTo  X = Width*0.1617; Y = Height*0.1761
+LineTo  X = Width*0.1882; Y = Height*0.165
+LineTo  X = Width*0.2242; Y = Height*0.155
+LineTo  X = Width*0.2686; Y = Height*0.1464
+LineTo  X = Width*0.32; Y = Height*0.1394
+LineTo  X = Width*0.3769; Y = Height*0.1342
+LineTo  X = Width*0.4375; Y = Height*0.1311
+LineTo  X = Width*0.5; Y = Height*0.13
+LineTo  X = Width*0.5625; Y = Height*0.1311
+LineTo  X = Width*0.6231; Y = Height*0.1342
+LineTo  X = Width*0.68; Y = Height*0.1394
+LineTo  X = Width*0.7314; Y = Height*0.1464
+LineTo  X = Width*0.7758; Y = Height*0.155
+LineTo  X = Width*0.8118; Y = Height*0.165
+LineTo  X = Width*0.8383; Y = Height*0.1761
+LineTo  X = Width*0.8545; Y = Height*0.1878
+LineTo  X = Width*0.86; Y = Height*0.2
+MoveTo  X = Width*0.47; Y = Height*0.21
+LineTo  X = Width*0.4692; Y = Height*0.2138
+LineTo  X = Width*0.467; Y = Height*0.2175
+LineTo  X = Width*0.4633; Y = Height*0.221
+LineTo  X = Width*0.4583; Y = Height*0.2241
+LineTo  X = Width*0.4521; Y = Height*0.2269
+LineTo  X = Width*0.445; Y = Height*0.2291
+LineTo  X = Width*0.4371; Y = Height*0.2307
+LineTo  X = Width*0.4287; Y = Height*0.2317
+LineTo  X = Width*0.42; Y = Height*0.232
+LineTo  X = Width*0.4113; Y = Height*0.2317
+LineTo  X = Width*0.4029; Y = Height*0.2307
+LineTo  X = Width*0.395; Y = Height*0.2291
+LineTo  X = Width*0.3879; Y = Height*0.2269
+LineTo  X = Width*0.3817; Y = Height*0.2241
+LineTo  X = Width*0.3767; Y = Height*0.221
+LineTo  X = Width*0.373; Y = Height*0.2175
+LineTo  X = Width*0.3708; Y = Height*0.2138
+LineTo  X = Width*0.37; Y = Height*0.21
+LineTo  X = Width*0.3708; Y = Height*0.2062
+LineTo  X = Width*0.373; Y = Height*0.2025
+LineTo  X = Width*0.3767; Y = Height*0.199
+LineTo  X = Width*0.3817; Y = Height*0.1959
+LineTo  X = Width*0.3879; Y = Height*0.1931
+LineTo  X = Width*0.395; Y = Height*0.1909
+LineTo  X = Width*0.4029; Y = Height*0.1893
+LineTo  X = Width*0.4113; Y = Height*0.1883
+LineTo  X = Width*0.42; Y = Height*0.188
+LineTo  X = Width*0.4287; Y = Height*0.1883
+LineTo  X = Width*0.4371; Y = Height*0.1893
+LineTo  X = Width*0.445; Y = Height*0.1909
+LineTo  X = Width*0.4521; Y = Height*0.1931
+LineTo  X = Width*0.4583; Y = Height*0.1959
+LineTo  X = Width*0.4633; Y = Height*0.199
+LineTo  X = Width*0.467; Y = Height*0.2025
+LineTo  X = Width*0.4692; Y = Height*0.2062
+LineTo  X = Width*0.47; Y = Height*0.21
+
+# Fahnenstange
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.3
+LineTo  X = Width*0.44; Y = Height*0.3
+LineTo  X = Width*0.44; Y = Height*0.86
+LineTo  X = Width*0.4; Y = Height*0.86
+LineTo  X = Width*0.4; Y = Height*0.3
+
+# Fahne
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.47; Y = Height*0.86
+LineTo  X = Width*0.8; Y = Height*0.75
+LineTo  X = Width*0.47; Y = Height*0.64
+LineTo  X = Width*0.47; Y = Height*0.86
+
+# Ball
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.66; Y = Height*0.36; A = Width*0.66+Width*0.06; B = Height*0.36; C = Width*0.66; D = Height*0.36+Width*0.06

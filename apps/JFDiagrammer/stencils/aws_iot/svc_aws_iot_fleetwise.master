@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT FleetWise
+name.de: AWS IoT FleetWise
+name.en: AWS IoT FleetWise
+name.es: AWS IoT FleetWise
+name.it: AWS IoT FleetWise
+name.fr: AWS IoT FleetWise
+prompt.de: AWS IoT FleetWise: AWS-Dienst (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT FleetWise: AWS service (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT FleetWise: Servicio de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT FleetWise: Servizio AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT FleetWise : Service AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT FleetWise, AWS, Internet der Dinge, IoT, FleetWise
+keywords.en: AWS IoT FleetWise, AWS, Internet of Things, IoT, FleetWise
+keywords.es: AWS IoT FleetWise, AWS, Internet de las cosas, IoT, FleetWise
+keywords.it: AWS IoT FleetWise, AWS, Internet delle cose, IoT, FleetWise
+keywords.fr: AWS IoT FleetWise, AWS, Internet des objets, IoT, FleetWise
+text.de: AWS IoT FleetWise
+text.en: AWS IoT FleetWise
+text.es: AWS IoT FleetWise
+text.it: AWS IoT FleetWise
+text.fr: AWS IoT FleetWise
+line_style: Connector
+svg: Arch_AWS-IoT-FleetWise_48.svg
+include: ../aws_common/icon.inc

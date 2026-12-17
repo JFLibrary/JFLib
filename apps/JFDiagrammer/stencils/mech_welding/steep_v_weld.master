@@ -1,0 +1,50 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Steilflankennaht (Nr. 17): zwei steile Flanken auf einem Grund 1,4 mm.
+master: Steep-flanked single-V butt weld
+name.de: Steilflankennaht
+name.en: Steep-flanked single-V butt weld
+name.es: Soldadura en V de flancos rectos
+name.it: Saldatura a V a fianchi ripidi
+name.fr: Soudure en V à flancs raides
+prompt.de: Grundsymbol Steilflankennaht nach ISO 2553; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol steep-flanked single-V butt weld to ISO 2553; put its lower edge on a reference line.
+prompt.es: Símbolo elemental soldadura en V de flancos rectos según ISO 2553; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura a V a fianchi ripidi secondo ISO 2553; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure en V à flancs raides selon l'ISO 2553 ; posez son bord inférieur sur une ligne de référence.
+keywords.de: Steilflankennaht, Stumpfnaht, Steilflanke, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: steep-flanked single-V butt weld, butt weld, steep flank, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura en V de flancos rectos, soldadura a tope, flancos rectos, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: saldatura a V a fianchi ripidi, saldatura di testa, fianchi ripidi, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: soudure en V à flancs raides, soudure bout à bout, flancs raides, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 2.2*User.U; Y = 4.4*User.U
+LineTo  X = 3.3*User.U; Y = 0
+LineTo  X = 4.7*User.U; Y = 0
+LineTo  X = 5.8*User.U; Y = 4.4*User.U

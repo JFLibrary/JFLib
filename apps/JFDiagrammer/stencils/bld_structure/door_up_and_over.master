@@ -1,0 +1,108 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Schwingtor (SH-212; Visio: „Kipptor“): Laibungen und das Torblatt in der geöffneten Lage (2,00 m tief unter der Decke)
+# als gestrichelter Kasten (Striche als Geometrie, über der Schnittebene; Deutung von DIN 1356-1).
+master: Up-and-over door
+name.de: Schwingtor
+name.en: Up-and-over door
+name.es: Puerta basculante
+name.it: Porta basculante
+name.fr: Porte basculante
+prompt.de: Garagen-Schwingtor: im Grundriss die geöffnete Lage unter der Decke gestrichelt; rastet in eine Wand ein.
+prompt.en: Up-and-over garage door: in the plan its open position under the ceiling dashed; snaps into a wall.
+prompt.es: Puerta basculante de garaje: la posición abierta en discontinuo.
+prompt.it: Porta basculante da garage: la posizione aperta tratteggiata.
+prompt.fr: Porte de garage basculante : la position ouverte en tirets.
+keywords.de: Schwingtor, Kipptor, Garagentor, Tor, Tür, Öffnung, Grundriss, Rohbau, DIN 1356
+keywords.en: up-and-over door, garage door, tilting door, gate, door, opening, floor plan, shell
+keywords.es: puerta basculante, garaje, puerta, hueco, plano
+keywords.it: porta basculante, garage, porta, vano, pianta
+keywords.fr: porte basculante, garage, porte, baie, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 2620 mm
+EndX.us = 104 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Door"
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# Torblatt geöffnet (gestrichelt)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.01; Y = Height+2000 mm
+LineTo  X = Width*0.07; Y = Height+2000 mm
+MoveTo  X = Width*0.11; Y = Height+2000 mm
+LineTo  X = Width*0.17; Y = Height+2000 mm
+MoveTo  X = Width*0.21; Y = Height+2000 mm
+LineTo  X = Width*0.27; Y = Height+2000 mm
+MoveTo  X = Width*0.31; Y = Height+2000 mm
+LineTo  X = Width*0.37; Y = Height+2000 mm
+MoveTo  X = Width*0.41; Y = Height+2000 mm
+LineTo  X = Width*0.47; Y = Height+2000 mm
+MoveTo  X = Width*0.51; Y = Height+2000 mm
+LineTo  X = Width*0.57; Y = Height+2000 mm
+MoveTo  X = Width*0.61; Y = Height+2000 mm
+LineTo  X = Width*0.67; Y = Height+2000 mm
+MoveTo  X = Width*0.71; Y = Height+2000 mm
+LineTo  X = Width*0.77; Y = Height+2000 mm
+MoveTo  X = Width*0.81; Y = Height+2000 mm
+LineTo  X = Width*0.87; Y = Height+2000 mm
+MoveTo  X = Width*0.91; Y = Height+2000 mm
+LineTo  X = Width*0.97; Y = Height+2000 mm
+MoveTo  X = 0; Y = Height+2000 mm*0.02
+LineTo  X = 0; Y = Height+2000 mm*0.12
+MoveTo  X = Width; Y = Height+2000 mm*0.02
+LineTo  X = Width; Y = Height+2000 mm*0.12
+MoveTo  X = 0; Y = Height+2000 mm*0.18667
+LineTo  X = 0; Y = Height+2000 mm*0.28667
+MoveTo  X = Width; Y = Height+2000 mm*0.18667
+LineTo  X = Width; Y = Height+2000 mm*0.28667
+MoveTo  X = 0; Y = Height+2000 mm*0.35333
+LineTo  X = 0; Y = Height+2000 mm*0.45333
+MoveTo  X = Width; Y = Height+2000 mm*0.35333
+LineTo  X = Width; Y = Height+2000 mm*0.45333
+MoveTo  X = 0; Y = Height+2000 mm*0.52
+LineTo  X = 0; Y = Height+2000 mm*0.62
+MoveTo  X = Width; Y = Height+2000 mm*0.52
+LineTo  X = Width; Y = Height+2000 mm*0.62
+MoveTo  X = 0; Y = Height+2000 mm*0.68667
+LineTo  X = 0; Y = Height+2000 mm*0.78667
+MoveTo  X = Width; Y = Height+2000 mm*0.68667
+LineTo  X = Width; Y = Height+2000 mm*0.78667
+MoveTo  X = 0; Y = Height+2000 mm*0.85333
+LineTo  X = 0; Y = Height+2000 mm*0.95333
+MoveTo  X = Width; Y = Height+2000 mm*0.85333
+LineTo  X = Width; Y = Height+2000 mm*0.95333

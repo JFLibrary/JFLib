@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS WAF Filtering Rule
+name.de: AWS WAF Filtering Rule
+name.en: AWS WAF Filtering Rule
+name.es: AWS WAF Filtering Rule
+name.it: AWS WAF Filtering Rule
+name.fr: AWS WAF Filtering Rule
+prompt.de: AWS WAF Filtering Rule: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS WAF Filtering Rule: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS WAF Filtering Rule: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS WAF Filtering Rule: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS WAF Filtering Rule : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS WAF Filtering Rule, AWS, Sicherheit und Identität, WAF, Filtering, Rule
+keywords.en: AWS WAF Filtering Rule, AWS, Security, Identity & Compliance, WAF, Filtering, Rule
+keywords.es: AWS WAF Filtering Rule, AWS, Seguridad e identidad, WAF, Filtering, Rule
+keywords.it: AWS WAF Filtering Rule, AWS, Sicurezza e identità, WAF, Filtering, Rule
+keywords.fr: AWS WAF Filtering Rule, AWS, Sécurité et identité, WAF, Filtering, Rule
+text.de: AWS WAF Filtering Rule
+text.en: AWS WAF Filtering Rule
+text.es: AWS WAF Filtering Rule
+text.it: AWS WAF Filtering Rule
+text.fr: AWS WAF Filtering Rule
+line_style: Connector
+svg: Res_AWS-WAF_Filtering-Rule_48.svg
+include: ../aws_common/icon.inc

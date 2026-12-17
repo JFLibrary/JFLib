@@ -5,6 +5,9 @@
 //                                    section, User.JFD_WallAxis) and its thickness
 //                                    (User.JFD_WallThickness)
 //   opening_kind(doc, s) -> Option<u8>         User.JFD_Opening: 1 door, 2 window, 3 opening
+//   dock_kind(doc, s) -> f64          (JD44) User.JFD_DockKind: which walls and openings belong
+//                                    together (0 or none: building walls, 1: air ducts; (JD48) 7:
+//                                    roads, 8: metro lines of the map stencils)
 //   Axis / axes(doc, s)              the straight pieces of a wall's axis on the page
 //   Fit / fit(doc, owner, s, reach)  where an opening would sit: the nearest piece of an axis its
 //                                    middle lies on (within half the thickness and `reach`), its
@@ -22,6 +25,9 @@
 //   tidy(tx, eng, wall)              the axis points nothing is glued to any more go
 //   forget(tx, eng, owner, &deleted) (glue::detach) before walls are deleted: the openings in them
 //                                    keep their thickness as a constant
+//   wall_edges(doc, shapes, min, tol) (JD51) Plan › In Wände konvertieren: the straight edges of
+//                                    the shapes' outlines on the page, shared ones once
+//   lay_wall(tx, eng, wall, a, b)    (JD51) a wall's ends free at a and b (join them afterwards)
 //
 // The masters are stencils/walls (make_walls.py; stencils/README.md "Pläne und Grundrisse"): a
 // wall is a 1-D shape on its axis, a room a 2-D shape whose axis is a rectangle; the axis is a
@@ -38,6 +44,18 @@
 //
 // Glue never runs in a circle: a wall's end does not glue to a wall that is glued to it (directly
 // or over others).
+//
+// (JD44) The air ducts of the building services stencils (stencils/hvac_ducts) are walls of another
+// kind (User.JFD_DockKind 1): dampers, silencers and the parts of a control diagram dock into
+// them as doors do into walls, but a door never docks into a duct nor a damper into a wall; walls
+// join walls of their own kind only, and a duct's end only to a connection point of another duct
+// (end to end), never onto its axis (a duct running into the side of another one would draw
+// through it: a branch is a fitting).
+//
+// (JD48) The roads and metro lines of the map stencils (stencils/map_roads, map_transport,
+// map_metro) are walls of kinds 7 and 8: a road's end joins the end of another road or its axis (a
+// junction, like a wall's T), junction shapes carry an axis and points at their arms, and stations,
+// bridges and road breaks dock into them as openings.
 
 use alloc::format;
 use alloc::string::String;
@@ -99,6 +117,17 @@ pub struct Fit {
 const AXIS_CELL: &str = "JFD_WallAxis";
 const THICK_CELL: &str = "JFD_WallThickness";
 const OPENING_CELL: &str = "JFD_Opening";
+const KIND_CELL: &str = "JFD_DockKind";
+/// (JD44) the kind of the air ducts: their ends join end to end only
+const KIND_DUCT: f64 = 1.0;
+
+/// (JD44) the kind of a wall or opening (User.JFD_DockKind; 0 without the cell: building walls,
+/// doors and windows; 1: air ducts and what sits in them; (JD47) 2 fences and garden walls with
+/// their gates, 3 ways and roads with their crossings, 4 hedges, 5 road markings, 6 streams; (JD48)
+/// 7 roads of the maps, 8 metro lines): only the same kind docks and joins
+pub fn dock_kind(doc: &Document, s: ShapeRef) -> f64 {
+    structure::user_num(doc, s, KIND_CELL).unwrap_or(0.0)
+}
 
 /// the number of a wall's axis section (Geometry<n>), None: no wall
 pub fn axis_section(doc: &Document, s: ShapeRef) -> Option<u32> {
@@ -146,9 +175,11 @@ pub fn axes(doc: &Document, s: ShapeRef) -> Vec<Axis> {
     out
 }
 
-// the shapes of the owner that are walls (top level, not deleted), but not `skip`
-fn walls(doc: &Document, owner: Owner, skip: ShapeRef) -> Vec<ShapeRef> {
-    doc.top_shapes(owner).filter(|&s| s != skip && doc.shape(s).is_some_and(|x| !x.is_deleted()) && axis_section(doc, s).is_some()).collect()
+// the shapes of the owner that are walls of `kind` (top level, not deleted), but not `skip`
+fn walls(doc: &Document, owner: Owner, skip: ShapeRef, kind: f64) -> Vec<ShapeRef> {
+    doc.top_shapes(owner)
+        .filter(|&s| s != skip && doc.shape(s).is_some_and(|x| !x.is_deleted()) && axis_section(doc, s).is_some() && dock_kind(doc, s) == kind)
+        .collect()
 }
 
 /// where opening `s` would sit: the nearest axis piece of a wall that its middle lies on (within
@@ -160,7 +191,7 @@ pub fn fit(doc: &Document, owner: Owner, s: ShapeRef, reach: f64) -> Option<Fit>
     let m = [(b[0] + e[0]) * 0.5, (b[1] + e[1]) * 0.5];
     let w = sqrt((e[0] - b[0]) * (e[0] - b[0]) + (e[1] - b[1]) * (e[1] - b[1]));
     let mut best: Option<(f64, Fit)> = None;
-    for wall in walls(doc, owner, s) {
+    for wall in walls(doc, owner, s, dock_kind(doc, s)) {
         let t = thickness(doc, wall).unwrap_or(0.0).abs();
         for ax in axes(doc, wall) {
             let l = ax.len();
@@ -333,6 +364,7 @@ pub fn join(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, r
     }
     let Some((b, e)) = glue::ends(doc, s) else { return Ok(0) };
     let glued = glue::glued(doc, s);
+    let kind = dock_kind(doc, s);
     let mut n = 0;
     for (end, p, g) in [(End::Begin, b, glued[0]), (End::End, e, glued[1])] {
         if g != Target::None {
@@ -340,7 +372,7 @@ pub fn join(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, r
         }
         let doc = tx.doc();
         let mut best: Option<(f64, ShapeRef, Option<u32>, Option<(Axis, f64)>)> = None;
-        for w in walls(doc, owner, s) {
+        for w in walls(doc, owner, s, kind) {
             if leads_to(doc, w, s) {
                 continue;
             }
@@ -352,7 +384,11 @@ pub fn join(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, r
                     best = Some((dd, w, Some(c.row), None));
                 }
             }
-            // its axis under the end
+            // its axis under the end (not for ducts: end to end only; (JD48) roads and metro lines join
+            // onto an axis like walls: a junction)
+            if kind == KIND_DUCT {
+                continue;
+            }
             let t = thickness(doc, w).unwrap_or(0.0).abs();
             for ax in axes(doc, w) {
                 let (along, off) = ax.project(p);
@@ -444,6 +480,39 @@ pub fn docked(tx: &mut Transaction, eng: &mut Engine, owner: Owner, shapes: &[Sh
         }
     }
     Ok(changed)
+}
+
+// ---------------------------------------------------------------- (JD51) Plan › In Wände konvertieren
+
+/// (JD51) the walls the outlines of `shapes` give: the straight edges of their shown geometry on
+/// the page (shapeops::straight_edges), each at least `min` long, an edge two shapes share (either
+/// way round, within `tol`) once, in the order of the shapes and their edges
+pub fn wall_edges(doc: &Document, shapes: &[ShapeRef], min: f64, tol: f64) -> Vec<[[f64; 2]; 2]> {
+    let near = |p: [f64; 2], q: [f64; 2]| (p[0] - q[0]).abs() <= tol && (p[1] - q[1]).abs() <= tol;
+    let mut out: Vec<[[f64; 2]; 2]> = Vec::new();
+    for &s in shapes {
+        for e in crate::shapeops::straight_edges(doc, s) {
+            let (dx, dy) = (e[1][0] - e[0][0], e[1][1] - e[0][1]);
+            if sqrt(dx * dx + dy * dy) < min {
+                continue;
+            }
+            if out.iter().any(|o| near(o[0], e[0]) && near(o[1], e[1]) || near(o[0], e[1]) && near(o[1], e[0])) {
+                continue;
+            }
+            out.push(e);
+        }
+    }
+    out
+}
+
+/// (JD51) a wall laid on an edge: its ends free at `a` and `b` (page coordinates, the pin follows);
+/// join the walls afterwards (docked) so that their corners meet
+pub fn lay_wall(tx: &mut Transaction, eng: &mut Engine, wall: ShapeRef, a: [f64; 2], b: [f64; 2]) -> Result<(), EditError> {
+    if !glue::is_one_d(tx.doc(), wall) {
+        return Err(EditError::Invalid);
+    }
+    glue::glue(tx, eng, wall, End::Begin, a, Target::None)?;
+    glue::glue(tx, eng, wall, End::End, b, Target::None)
 }
 
 #[cfg(test)]

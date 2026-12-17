@@ -1,0 +1,147 @@
+# Erzeugt von templates/make_svc_templates.py (JD44) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Lüftungsanlage“ (VL-62, JD44): oben Außenluft mit Klappe und Filter, Zuluft mit Erhitzer,
+# Kühler und Ventilator; unten Abluft mit Ventilator und Fortluft mit Klappe (die Teile docken beim Bauen in die
+# Kanäle); Temperatur- und Feuchtefühler an der Zuluft, alle Wirklinien zum E/A-Modul; der Heizkreis des Erhitzers mit
+# Dreiwegeventil und Pumpe.
+starter: sample
+name.de: Beispiel: Lüftungsanlage
+name.en: Sample: Air handling unit
+name.es: Ejemplo: unidad de tratamiento de aire
+name.it: Esempio: unità di trattamento aria
+name.fr: Exemple : centrale de traitement d'air
+description.de: Eine Lüftungsanlage mit Außen-, Zu-, Ab- und Fortluft, Filter, Registern, Ventilatoren, Fühlern und dem Heizkreis.
+description.en: An air handling unit with outdoor, supply, extract and exhaust air, filter, coils, fans, sensors and the heating circuit.
+description.es: Una unidad de tratamiento de aire con aire exterior, impulsión, extracción y expulsión, filtro, baterías, ventiladores, sensores y circuito de calefacción.
+description.it: Un'unità di trattamento aria con aria esterna, di mandata, di ripresa ed espulsa, filtro, batterie, ventilatori, sensori e circuito di riscaldamento.
+description.fr: Une centrale de traitement d'air avec air neuf, soufflé, repris et rejeté, filtre, batteries, ventilateurs, sondes et circuit de chauffage.
+
+[Shapes]
+title: Stencil = "standard"; Master = "Text box"
+       PinX = 210 mm; PinX.us = 8.4 in; PinY = 280 mm; PinY.us = 11.2 in
+       Width = 300 mm; Width.us = 12 in; Height = 10 mm; Height.us = 0.4 in
+       Text.de = "Lüftungsanlage – Regelschema"
+       Text.en = "Air handling unit – control diagram"
+       Text.es = "Unidad de tratamiento de aire – esquema de control"
+       Text.it = "Unità di trattamento aria – schema di regolazione"
+       Text.fr = "Centrale de traitement d'air – schéma de régulation"
+aul: Stencil = "hvac_schematic"; Master = "Supply duct"
+     BeginX = 40 mm; BeginX.us = 1.6 in; BeginY = 170 mm; BeginY.us = 6.8 in
+     EndX = 120 mm; EndX.us = 4.8 in; EndY = 170 mm; EndY.us = 6.8 in
+     Actions = "Air1"
+zul: Stencil = "hvac_schematic"; Master = "Supply duct"
+     BeginX = 120 mm; BeginX.us = 4.8 in; BeginY = 170 mm; BeginY.us = 6.8 in
+     EndX = 380 mm; EndX.us = 15.2 in; EndY = 170 mm; EndY.us = 6.8 in
+abl: Stencil = "hvac_schematic"; Master = "Return duct"
+     BeginX = 380 mm; BeginX.us = 15.2 in; BeginY = 90 mm; BeginY.us = 3.6 in
+     EndX = 200 mm; EndX.us = 8 in; EndY = 90 mm; EndY.us = 3.6 in
+fol: Stencil = "hvac_schematic"; Master = "Return duct"
+     BeginX = 200 mm; BeginX.us = 8 in; BeginY = 90 mm; BeginY.us = 3.6 in
+     EndX = 40 mm; EndX.us = 1.6 in; EndY = 90 mm; EndY.us = 3.6 in
+     Actions = "Air4"
+t_aul: Stencil = "standard"; Master = "Text box"
+       PinX = 60 mm; PinX.us = 2.4 in; PinY = 187 mm; PinY.us = 7.48 in
+       Width = 40 mm; Width.us = 1.6 in; Height = 8 mm; Height.us = 0.32 in
+       Text.de = "Außenluft"
+       Text.en = "Outdoor air"
+       Text.es = "Aire exterior"
+       Text.it = "Aria esterna"
+       Text.fr = "Air neuf"
+t_zul: Stencil = "standard"; Master = "Text box"
+       PinX = 360 mm; PinX.us = 14.4 in; PinY = 187 mm; PinY.us = 7.48 in
+       Width = 40 mm; Width.us = 1.6 in; Height = 8 mm; Height.us = 0.32 in
+       Text.de = "Zuluft"
+       Text.en = "Supply air"
+       Text.es = "Aire de impulsión"
+       Text.it = "Aria di mandata"
+       Text.fr = "Air soufflé"
+t_abl: Stencil = "standard"; Master = "Text box"
+       PinX = 360 mm; PinX.us = 14.4 in; PinY = 73 mm; PinY.us = 2.92 in
+       Width = 40 mm; Width.us = 1.6 in; Height = 8 mm; Height.us = 0.32 in
+       Text.de = "Abluft"
+       Text.en = "Extract air"
+       Text.es = "Aire de extracción"
+       Text.it = "Aria di ripresa"
+       Text.fr = "Air repris"
+t_fol: Stencil = "standard"; Master = "Text box"
+       PinX = 60 mm; PinX.us = 2.4 in; PinY = 73 mm; PinY.us = 2.92 in
+       Width = 40 mm; Width.us = 1.6 in; Height = 8 mm; Height.us = 0.32 in
+       Text.de = "Fortluft"
+       Text.en = "Exhaust air"
+       Text.es = "Aire de expulsión"
+       Text.it = "Aria espulsa"
+       Text.fr = "Air rejeté"
+k1: Stencil = "hvac_schematic"; Master = "Control damper"
+    BeginX = 60 mm; BeginX.us = 2.4 in; BeginY = 170 mm; BeginY.us = 6.8 in
+    EndX = 80 mm; EndX.us = 3.2 in; EndY = 170 mm; EndY.us = 6.8 in
+f1: Stencil = "hvac_schematic"; Master = "Air filter"
+    BeginX = 95 mm; BeginX.us = 3.8 in; BeginY = 170 mm; BeginY.us = 6.8 in
+    EndX = 115 mm; EndX.us = 4.6 in; EndY = 170 mm; EndY.us = 6.8 in
+h1: Stencil = "hvac_schematic"; Master = "Heating coil"
+    BeginX = 160 mm; BeginX.us = 6.4 in; BeginY = 170 mm; BeginY.us = 6.8 in
+    EndX = 180 mm; EndX.us = 7.2 in; EndY = 170 mm; EndY.us = 6.8 in
+c1: Stencil = "hvac_schematic"; Master = "Cooling coil"
+    BeginX = 195 mm; BeginX.us = 7.8 in; BeginY = 170 mm; BeginY.us = 6.8 in
+    EndX = 215 mm; EndX.us = 8.6 in; EndY = 170 mm; EndY.us = 6.8 in
+v1: Stencil = "hvac_schematic"; Master = "AHU fan"
+    BeginX = 240 mm; BeginX.us = 9.6 in; BeginY = 170 mm; BeginY.us = 6.8 in
+    EndX = 260 mm; EndX.us = 10.4 in; EndY = 170 mm; EndY.us = 6.8 in
+v2: Stencil = "hvac_schematic"; Master = "AHU fan"
+    BeginX = 300 mm; BeginX.us = 12 in; BeginY = 90 mm; BeginY.us = 3.6 in
+    EndX = 280 mm; EndX.us = 11.2 in; EndY = 90 mm; EndY.us = 3.6 in
+f2: Stencil = "hvac_schematic"; Master = "Air filter"
+    BeginX = 345 mm; BeginX.us = 13.8 in; BeginY = 90 mm; BeginY.us = 3.6 in
+    EndX = 325 mm; EndX.us = 13 in; EndY = 90 mm; EndY.us = 3.6 in
+k2: Stencil = "hvac_schematic"; Master = "Control damper"
+    BeginX = 80 mm; BeginX.us = 3.2 in; BeginY = 90 mm; BeginY.us = 3.6 in
+    EndX = 60 mm; EndX.us = 2.4 in; EndY = 90 mm; EndY.us = 3.6 in
+te: Stencil = "hvac_controls"; Master = "Temperature sensor"
+    PinX = 322.5 mm; PinX.us = 12.9 in; PinY = 210 mm; PinY.us = 8.4 in
+    Prop.Number = "101"
+me: Stencil = "hvac_controls"; Master = "Humidity sensor"
+    PinX = 362.5 mm; PinX.us = 14.5 in; PinY = 210 mm; PinY.us = 8.4 in
+    Prop.Number = "102"
+io: Stencil = "hvac_controls"; Master = "IO module"
+    PinX = 342.5 mm; PinX.us = 13.7 in; PinY = 250 mm; PinY.us = 10 in
+s1: Stencil = "hvac_controls"; Master = "HVAC signal line"; From = "te"; To = "zul"
+s2: Stencil = "hvac_controls"; Master = "HVAC signal line"; From = "me"; To = "zul"
+w1: Stencil = "hvac_controls"; Master = "HVAC electric signal"
+    BeginX = 322.5 mm; BeginX.us = 12.9 in; BeginY = 215 mm; BeginY.us = 8.6 in
+    EndX = 332.5 mm; EndX.us = 13.3 in; EndY = 250 mm; EndY.us = 10 in
+    BeginOn = "te"; BeginPoint = 3; EndOn = "io"; EndPoint = 1
+w2: Stencil = "hvac_controls"; Master = "HVAC electric signal"
+    BeginX = 362.5 mm; BeginX.us = 14.5 in; BeginY = 215 mm; BeginY.us = 8.6 in
+    EndX = 352.5 mm; EndX.us = 14.1 in; EndY = 250 mm; EndY.us = 10 in
+    BeginOn = "me"; BeginPoint = 3; EndOn = "io"; EndPoint = 2
+tv: Stencil = "hvac_schematic"; Master = "HVAC three-way valve"
+    PinX = 170 mm; PinX.us = 6.8 in; PinY = 205 mm; PinY.us = 8.2 in
+    Angle = 90 deg
+    Text.de = "V1"
+    Text.en = "V1"
+    Text.es = "V1"
+    Text.it = "V1"
+    Text.fr = "V1"
+pu: Stencil = "hvac_schematic"; Master = "HVAC pump"
+    PinX = 170 mm; PinX.us = 6.8 in; PinY = 240 mm; PinY.us = 9.6 in
+    Angle = 90 deg
+    Text.de = "P1"
+    Text.en = "P1"
+    Text.es = "P1"
+    Text.it = "P1"
+    Text.fr = "P1"
+r1: Stencil = "hvac_schematic"; Master = "HVAC pipe"
+    BeginX = 170 mm; BeginX.us = 6.8 in; BeginY = 180 mm; BeginY.us = 7.2 in
+    EndX = 170 mm; EndX.us = 6.8 in; EndY = 200 mm; EndY.us = 8 in
+    BeginOn = "h1"; BeginPoint = 3; EndOn = "tv"; EndPoint = 1
+    Actions = "Flow0"
+r2: Stencil = "hvac_schematic"; Master = "HVAC pipe"
+    BeginX = 170 mm; BeginX.us = 6.8 in; BeginY = 210 mm; BeginY.us = 8.4 in
+    EndX = 170 mm; EndX.us = 6.8 in; EndY = 230 mm; EndY.us = 9.2 in
+    BeginOn = "tv"; BeginPoint = 2; EndOn = "pu"; EndPoint = 1
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 95 mm; PinX.us = 3.8 in; PinY = 250 mm; PinY.us = 10 in
+     Width = 110 mm; Width.us = 4.4 in; Height = 25 mm; Height.us = 1 in
+     Text.de = "Tipp: Ziehen Sie Filter, Register, Ventilatoren und Klappen auf einen Kanal: Sie docken hinein und wandern mit ihm. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Drag filters, coils, fans and dampers onto a duct: they dock into it and move with it. You can delete this note."
+     Text.es = "Consejo: arrastre filtros, baterías, ventiladores y compuertas a un conducto: se acoplan y se mueven con él. Puede eliminar esta nota."
+     Text.it = "Suggerimento: trascinare filtri, batterie, ventilatori e serrande su un canale: vi si agganciano e si muovono con esso. È possibile eliminare questa nota."
+     Text.fr = "Astuce : faites glisser filtres, batteries, ventilateurs et registres sur une gaine : ils s'y insèrent et la suivent. Vous pouvez supprimer cette note."

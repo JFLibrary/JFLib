@@ -1,0 +1,116 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kommissionierstapler (SH-198; Visio: „Gabelst. mit Hubkabine“): 3,00 x 1,20 m; Antrieb mit Batterie (abgeschrägt),
+# Hubmast, die Hubkabine als Rahmen mit Standfläche (Loch) und Pult (Linie), davor die Gabel (1,15 m) und die beiden
+# Radarme außen, nebeneinander mit Fugen.
+master: Order picker
+name.de: Kommissionierstapler
+name.en: Order picker
+name.es: Recogepedidos
+name.it: Commissionatore verticale
+name.fr: Préparateur de commandes
+prompt.de: Vertikal-Kommissionierstapler von oben: Antrieb, Hubmast, Hubkabine für den Fahrer, Gabel mit Radarmen rechts, in echter Größe.
+prompt.en: Vertical order picker from above: drive unit, mast, elevating cab for the operator, forks with outriggers on the right, in real size.
+prompt.es: Recogepedidos vertical visto desde arriba: motor, mástil, cabina elevable, horquillas con brazos a la derecha, a tamaño real.
+prompt.it: Commissionatore verticale visto dall'alto: trazione, montante, cabina elevabile, forche con bracci a destra, in scala reale.
+prompt.fr: Préparateur de commandes vertical vu de dessus : moteur, mât, cabine élevable, fourches avec bras à droite, en taille réelle.
+keywords.de: Kommissionierstapler, Hubkabine, Gabelstapler mit Hubkabine, Kommissionierer, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: order picker, elevating cab, picker truck, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: recogepedidos, preparador de pedidos, almacén, logística interna, fábrica, nave
+keywords.it: commissionatore, cabina elevabile, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: préparateur de commandes, cabine élevable, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 3000 mm
+Width.us = 118.11024 in
+Height = 1200 mm
+Height.us = 47.24409 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Antrieb und Batterie
+[Geometry]
+MoveTo  X = 0; Y = Height*0.2
+LineTo  X = Width*0.05; Y = Height*0.08
+LineTo  X = Width*0.28; Y = Height*0.08
+LineTo  X = Width*0.28; Y = Height*0.92
+LineTo  X = Width*0.05; Y = Height*0.92
+LineTo  X = 0; Y = Height*0.8
+LineTo  X = 0; Y = Height*0.2
+
+# Hubmast
+[Geometry]
+MoveTo  X = Width*0.29; Y = Height*0.04
+LineTo  X = Width*0.33; Y = Height*0.04
+LineTo  X = Width*0.33; Y = Height*0.96
+LineTo  X = Width*0.29; Y = Height*0.96
+LineTo  X = Width*0.29; Y = Height*0.04
+
+# Hubkabine (Rahmen)
+[Geometry]
+MoveTo  X = Width*0.34; Y = Height*0.06
+LineTo  X = Width*0.6; Y = Height*0.06
+LineTo  X = Width*0.6; Y = Height*0.94
+LineTo  X = Width*0.34; Y = Height*0.94
+LineTo  X = Width*0.34; Y = Height*0.06
+MoveTo  X = Width*0.38; Y = Height*0.16
+LineTo  X = Width*0.56; Y = Height*0.16
+LineTo  X = Width*0.56; Y = Height*0.84
+LineTo  X = Width*0.38; Y = Height*0.84
+LineTo  X = Width*0.38; Y = Height*0.16
+
+# Zinke
+[Geometry]
+MoveTo  X = Width*0.62; Y = Height*0.25
+LineTo  X = Width*0.98; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.283
+LineTo  X = Width; Y = Height*0.327
+LineTo  X = Width*0.98; Y = Height*0.36
+LineTo  X = Width*0.62; Y = Height*0.36
+LineTo  X = Width*0.62; Y = Height*0.25
+
+# Zinke
+[Geometry]
+MoveTo  X = Width*0.62; Y = Height*0.64
+LineTo  X = Width*0.98; Y = Height*0.64
+LineTo  X = Width; Y = Height*0.673
+LineTo  X = Width; Y = Height*0.717
+LineTo  X = Width*0.98; Y = Height*0.75
+LineTo  X = Width*0.62; Y = Height*0.75
+LineTo  X = Width*0.62; Y = Height*0.64
+
+# Radarm
+[Geometry]
+MoveTo  X = Width*0.62; Y = 0
+LineTo  X = Width*0.95; Y = 0
+LineTo  X = Width*0.95; Y = Height*0.1
+LineTo  X = Width*0.62; Y = Height*0.1
+LineTo  X = Width*0.62; Y = 0
+
+# Radarm
+[Geometry]
+MoveTo  X = Width*0.62; Y = Height*0.9
+LineTo  X = Width*0.95; Y = Height*0.9
+LineTo  X = Width*0.95; Y = Height
+LineTo  X = Width*0.62; Y = Height
+LineTo  X = Width*0.62; Y = Height*0.9
+
+# Bedienpult
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.3
+LineTo  X = Width*0.45; Y = Height*0.3
+LineTo  X = Width*0.45; Y = Height*0.7
+LineTo  X = Width*0.4; Y = Height*0.7
+LineTo  X = Width*0.4; Y = Height*0.3

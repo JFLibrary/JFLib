@@ -60,7 +60,19 @@ fn surface_line(
     }
     ui.text.set_font(old.0, old.1);
     let fallback = carets.first().map_or(rect[0] + scale(line.x), |(_, x)| *x);
-    // Tabs, empty lines and trailing wrap spaces still have logical caret positions.
+    let left = rect[0] + scale(bounds[0]);
+    let right = rect[0] + scale(bounds[0]+bounds[2]);
+    let (left,right)=cell.map_or((left,right),|c|(rect[0]+scale(c.rect[0])+ui.dp(4),rect[0]+scale(c.rect[0]+c.rect[2])-ui.dp(4)));
+    // The caret goes along with spaces at the line's end, past the margin too, but neither into
+    // the next cell, nor a floating table, nor off the page. A wrapped line's last space has no
+    // place of its own here: the caret behind it stands on the next line.
+    let text_end = carets.last().map_or(fallback, |(_, x)| *x);
+    let margin = rect[0] + scale((page.width - page.right) as i32);
+    let limit = if cell.is_some() || right < margin { right } else { rect[0] + rect[2] - 1 }.max(text_end);
+    for &(at, x) in line.trailing.iter().filter(|(at, _)| !line.wrapped || *at < line.end) {
+        carets.push((at, (rect[0] + scale(x)).min(limit)));
+    }
+    // Tabs, empty lines and wrapping spaces still have logical caret positions.
     let mut all = Vec::new();
     let mut x = fallback;
     let mut stops = carets.iter().peekable();
@@ -75,9 +87,6 @@ fn surface_line(
         }
         all.push((at, x));
     }
-    let left = rect[0] + scale(bounds[0]);
-    let right = rect[0] + scale(bounds[0]+bounds[2]);
-    let (left,right)=cell.map_or((left,right),|c|(rect[0]+scale(c.rect[0])+ui.dp(4),rect[0]+scale(c.rect[0]+c.rect[2])-ui.dp(4)));
     TextSurfaceLine {
         start: line.start,
         end: line.end,
@@ -89,12 +98,6 @@ fn surface_line(
         ],
         carets: all,
     }
-}
-fn hit(line: &TextSurfaceLine, x: i32) -> usize {
-    line.carets
-        .iter()
-        .min_by_key(|(_, px)| (i64::from(*px) - i64::from(x)).abs())
-        .map_or(line.start, |(at, _)| *at)
 }
 fn reveal(ui: &mut Ui, viewport: [i32; 4], line: &TextSurfaceLine) {
     let margin = ui.dp(24);
@@ -956,8 +959,8 @@ impl Word {
                     }
                 }) {
                     if let Ok(p) = self.editor.document().text_projection(line.paragraph) {
-                        let line = surface_line(ui, line, rect, layout.settings, &p.text, &fonts, cell,doc_view::text_line_bounds(self.editor.document(),page,line));
-                        let caret = hit(&line, rect[0] + mx);
+                        let surface = surface_line(ui, line, rect, layout.settings, &p.text, &fonts, cell,doc_view::text_line_bounds(self.editor.document(),page,line));
+                        let caret = surface.hit(rect[0] + mx, line.wrapped);
                         clicked = Some((p.paragraph, caret,cell.filter(|c|self.editor.document().table(c.table).is_some_and(|t|c.row<usize::from(t.header_rows))).map(|c|(c.cell,index))));
                     }
                 } else if let Some(cell)=cell {

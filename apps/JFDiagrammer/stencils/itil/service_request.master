@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Serviceanfrage (SH-038, JD36): eigene Grafik im Stil des Symbolsatzes (service_request.svg)
+master: Service request
+name.de: Serviceanfrage
+name.en: Service request
+name.es: Solicitud de servicio
+name.it: Richiesta di servizio
+name.fr: Demande de service
+prompt.de: Eine Anfrage nach einer Standardleistung, etwa Zugang oder Gerät.
+prompt.en: A request for a standard service, such as access or a device.
+prompt.es: Una solicitud de un servicio estándar, como un acceso o un equipo.
+prompt.it: Una richiesta di un servizio standard, come un accesso o un dispositivo.
+prompt.fr: Une demande de prestation standard, par exemple un accès ou un appareil.
+keywords.de: Serviceanfrage, Anfrage, Bestellung, Dienstanforderung, ITIL
+keywords.en: service request, request, order, fulfilment, ITIL
+keywords.es: solicitud, petición, servicio, ITIL
+keywords.it: richiesta, servizio, ordine, ITIL
+keywords.fr: demande, service, requête, ITIL
+text.de: Serviceanfrage
+text.en: Service request
+text.es: Solicitud de servicio
+text.it: Richiesta di servizio
+text.fr: Demande de service
+line_style: Connector
+svg: service_request.svg
+include: ../workflow_common/icon.inc

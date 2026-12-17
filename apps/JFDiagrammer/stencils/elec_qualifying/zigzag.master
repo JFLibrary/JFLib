@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Zickzackschaltung (IEC 60617-6): ein Stern, dessen Arme in der Mitte um 60 Grad abknicken.  Visios
+# „3-Phasen Zickzack“.
+master: Zigzag connection
+name.de: Zickzackschaltung
+name.en: Zigzag connection
+name.es: Conexión en zigzag
+name.it: Collegamento a zigzag
+name.fr: Couplage en zigzag
+prompt.de: Kennzeichen Zickzackschaltung (dreiphasig) nach IEC 60617-6: ein Stern mit geknickten Armen.
+prompt.en: Qualifier zigzag (interconnected star) connection to IEC 60617-6: a star with bent arms.
+prompt.es: Símbolo de conexión en zigzag según IEC 60617-6: una estrella con brazos doblados.
+prompt.it: Simbolo di collegamento a zigzag secondo IEC 60617-6: una stella con bracci piegati.
+prompt.fr: Symbole du couplage en zigzag selon la CEI 60617-6 : une étoile aux bras coudés.
+keywords.de: Zickzack, Zickzackschaltung, Z, dreiphasig, Schaltgruppe, IEC 60617-6
+keywords.en: zigzag, interconnected star, Z, three-phase, vector group, IEC 60617-6
+keywords.es: zigzag, conexión en zigzag, Z, trifásica, grupo de conexión, IEC 60617-6
+keywords.it: zigzag, collegamento a zigzag, Z, trifase, gruppo vettoriale, IEC 60617-6
+keywords.fr: zigzag, couplage en zigzag, Z, triphasé, couplage, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.44
+LineTo  X = Width*0.5; Y = Height*0.693
+LineTo  X = Width*0.3008; Y = Height*0.808
+MoveTo  X = Width*0.5; Y = Height*0.44
+LineTo  X = Width*0.2809; Y = Height*0.3135
+LineTo  X = Width*0.2809; Y = Height*0.0835
+MoveTo  X = Width*0.5; Y = Height*0.44
+LineTo  X = Width*0.7191; Y = Height*0.3135
+LineTo  X = Width*0.9183; Y = Height*0.4285

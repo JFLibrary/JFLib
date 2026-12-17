@@ -1,0 +1,265 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Rohrleitung (SH-201, JD44): JD38s Verbinder mit dem Medium (Farbe, Linienart, Kürzel und Nennweite als Text).
+# Visio: die Leitungen von Rohre 1 ohne eigene Art.
+# Beschriftung anzeigen (ShowLabel, Ja/Nein, Kontextmenü mit Haken): blendet den Text per HideText aus.
+master: Building pipe
+name.de: Rohrleitung
+name.en: Pipe
+name.es: Tubería
+name.it: Tubazione
+name.fr: Tuyauterie
+prompt.de: Rohrleitung als Verbinder: das Medium (Trinkwasser, Heizung, Abwasser, Gas) setzt Farbe, Linienart und Kürzel; Armaturen setzen sich hinein. Varianten im Kontextmenü.
+prompt.en: Pipe as a connector: the medium (drinking water, heating, waste water, gas) sets colour, line type and code; valves sit in it. Variants in the context menu.
+prompt.es: Tubería como conector: el fluido (agua, calefacción, aguas residuales, gas) fija color, tipo de línea y código; las válvulas se insertan en ella. Variantes en el menú contextual.
+prompt.it: Tubazione come connettore: il fluido (acqua, riscaldamento, scarico, gas) imposta colore, tipo di linea e codice; le valvole vi si inseriscono. Varianti nel menu contestuale.
+prompt.fr: Tuyauterie comme connecteur : le fluide (eau, chauffage, eaux usées, gaz) fixe couleur, type de ligne et code ; les robinets s'y insèrent. Variantes dans le menu contextuel.
+keywords.de: Rohrleitung, Leitung, Rohr, Trinkwasser, PWC, PWH, Heizung, Abwasser, Gas, DIN 1988, DIN 1986
+keywords.en: pipe, pipeline, line, drinking water, PWC, PWH, heating, waste water, gas
+keywords.es: tubería, tubo, agua, calefacción, aguas residuales, gas
+keywords.it: tubazione, tubo, acqua, riscaldamento, scarico, gas
+keywords.fr: tuyauterie, tuyau, eau, chauffage, eaux usées, gaz
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 20 mm
+EndY.us = 0.8 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+# wie die Symbole: Linie 2 der Verbinder-Liste in der Variantenfarbe; die Fließrichtung als
+# Linienende (gefülltes Dreieck, ISO 10628) aus den Shape-Daten
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.24 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+# Ventile und Armaturen teilen die Leitung, auf die sie fallen
+ShapeSplittable = 1
+# die Farbe und Linienart des Mediums (feste Farben = Bedeutung), sonst die des Designs
+LineColor = THEMEGUARD(IF(User.Medium=1,RGB(46,139,87),IF(User.Medium=2,RGB(200,16,46),IF(User.Medium=3,RGB(142,68,173),IF(User.Medium=4,RGB(200,16,46),IF(User.Medium=5,RGB(31,95,191),IF(User.Medium=6,RGB(122,82,48),IF(User.Medium=7,RGB(31,95,191),IF(User.Medium=8,RGB(204,153,0),THEMEVAL("LineColor"))))))))))
+LinePattern = IF(User.Medium=1,1,IF(User.Medium=2,1,IF(User.Medium=3,4,IF(User.Medium=4,1,IF(User.Medium=5,2,IF(User.Medium=6,1,IF(User.Medium=7,2,IF(User.Medium=8,1,1))))))))
+BeginArrow = IF(User.Flow=2,4,0)
+EndArrow = IF(User.Flow=1,4,0)
+BeginArrowSize = 2
+EndArrowSize = 2
+# die Beschriftung abschaltbar (Shape-Daten und Kontextmenü: ShowLabel)
+HideText = User.ShowLabel=0
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+Medium:  Value = MAX(0,LOOKUP(Prop.Medium,Prop.Medium.Format))
+Flow:  Value = MAX(0,LOOKUP(Prop.Flow,Prop.Flow.Format))
+Codes:  Value.de = ";PWC;PWH;PWH-C;HVL;HRL;SW;RW;G"
+        Value.en = ";PWC;PWH;PWH-C;HF;HR;WW;RW;G"
+        Value.es = ";PWC;PWH;PWH-C;IC;RC;AR;AP;G"
+        Value.it = ";PWC;PWH;PWH-C;MR;RR;AR;AP;G"
+        Value.fr = ";PWC;PWH;PWH-C;DC;RC;EU;EP;G"
+ShowLabel:  Value = IF(Prop.ShowLabel,1,0)
+
+[Property]
+LineSize:  Type = 0
+        Label.de = "Nennweite"
+        Label.en = "Nominal size"
+        Label.es = "Diámetro nominal"
+        Label.it = "Diametro nominale"
+        Label.fr = "Diamètre nominal"
+        Prompt.de = "Nennweite der Leitung, z. B. DN 20"
+        Prompt.en = "The line's nominal size, e.g. DN 20"
+        Prompt.es = "Diámetro nominal, p. ej. DN 20"
+        Prompt.it = "Diametro nominale, ad es. DN 20"
+        Prompt.fr = "Diamètre nominal, p. ex. DN 20"
+        Value = ""
+ShowLabel:  Type = 3
+        Label.de = "Beschriftung anzeigen"
+        Label.en = "Show label"
+        Label.es = "Mostrar etiqueta"
+        Label.it = "Mostra etichetta"
+        Label.fr = "Afficher l'étiquette"
+        Prompt.de = "Kürzel des Mediums und Nennweite als Text an der Leitung"
+        Prompt.en = "The medium's code and the nominal size as text on the line"
+        Prompt.es = "Código del fluido y diámetro nominal como texto en la línea"
+        Prompt.it = "Codice del fluido e diametro nominale come testo sulla linea"
+        Prompt.fr = "Code du fluide et diamètre nominal en texte sur la ligne"
+        Value = TRUE
+Medium:  Type = 1
+        Label.de = "Medium"
+        Label.en = "Medium"
+        Label.es = "Fluido"
+        Label.it = "Fluido"
+        Label.fr = "Fluide"
+        Prompt.de = "Was die Leitung führt: Farbe, Linienart und Kürzel"
+        Prompt.en = "What the line carries: colour, line type and code"
+        Prompt.es = "Lo que lleva la línea: color, tipo de línea y código"
+        Prompt.it = "Cosa trasporta la linea: colore, tipo di linea e codice"
+        Prompt.fr = "Ce que la ligne transporte : couleur, type de ligne et code"
+        Format.de = "Keines;Trinkwasser kalt;Trinkwasser warm;Zirkulation;Heizung Vorlauf;Heizung Rücklauf;Schmutzwasser;Regenwasser;Gas"
+        Format.en = "None;Cold drinking water;Hot drinking water;Circulation;Heating flow;Heating return;Waste water;Rain water;Gas"
+        Format.es = "Ninguno;Agua fría de consumo;Agua caliente sanitaria;Recirculación;Calefacción ida;Calefacción retorno;Aguas residuales;Aguas pluviales;Gas"
+        Format.it = "Nessuno;Acqua fredda potabile;Acqua calda sanitaria;Ricircolo;Riscaldamento mandata;Riscaldamento ritorno;Acque reflue;Acque piovane;Gas"
+        Format.fr = "Aucun;Eau froide sanitaire;Eau chaude sanitaire;Bouclage;Chauffage départ;Chauffage retour;Eaux usées;Eaux pluviales;Gaz"
+        Value = INDEX(0,Prop.Medium.Format)
+Flow:  Type = 1
+        Label.de = "Fließrichtung"
+        Label.en = "Flow direction"
+        Label.es = "Sentido del flujo"
+        Label.it = "Direzione del flusso"
+        Label.fr = "Sens d'écoulement"
+        Prompt.de = "Der Pfeil der Fließrichtung: ohne, am Ende oder am Anfang der Leitung"
+        Prompt.en = "The flow arrow: none, at the end or at the start of the line"
+        Prompt.es = "La flecha del flujo: ninguna, al final o al principio de la línea"
+        Prompt.it = "La freccia del flusso: nessuna, alla fine o all'inizio della linea"
+        Prompt.fr = "La flèche d'écoulement : aucune, à la fin ou au début de la ligne"
+        Format.de = "Ohne Pfeil;Pfeil am Ende;Pfeil am Anfang"
+        Format.en = "No arrow;Arrow at the end;Arrow at the start"
+        Format.es = "Sin flecha;Flecha al final;Flecha al principio"
+        Format.it = "Senza freccia;Freccia alla fine;Freccia all'inizio"
+        Format.fr = "Sans flèche;Flèche à la fin;Flèche au début"
+        Value = INDEX(1,Prop.Flow.Format)
+
+[Actions]
+ShowLabel:  Action = SETF(GETREF(Prop.ShowLabel),NOT(Prop.ShowLabel))
+        Checked = User.ShowLabel=1
+        Menu.de = "Beschriftung anzeigen"
+        Menu.en = "Show label"
+        Menu.es = "Mostrar etiqueta"
+        Menu.it = "Mostra etichetta"
+        Menu.fr = "Afficher l'étiquette"
+Medium:  Action = 0
+        Menu.de = "Medium"
+        Menu.en = "Medium"
+        Menu.es = "Fluido"
+        Menu.it = "Fluido"
+        Menu.fr = "Fluide"
+Medium0:  Action = SETF(GETREF(Prop.Medium),"INDEX(0,Prop.Medium.Format)")
+        Checked = User.Medium=0; FlyoutChild = TRUE
+        Menu.de = "Keines"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+Medium1:  Action = SETF(GETREF(Prop.Medium),"INDEX(1,Prop.Medium.Format)")
+        Checked = User.Medium=1; FlyoutChild = TRUE
+        Menu.de = "Trinkwasser kalt"
+        Menu.en = "Cold drinking water"
+        Menu.es = "Agua fría de consumo"
+        Menu.it = "Acqua fredda potabile"
+        Menu.fr = "Eau froide sanitaire"
+Medium2:  Action = SETF(GETREF(Prop.Medium),"INDEX(2,Prop.Medium.Format)")
+        Checked = User.Medium=2; FlyoutChild = TRUE
+        Menu.de = "Trinkwasser warm"
+        Menu.en = "Hot drinking water"
+        Menu.es = "Agua caliente sanitaria"
+        Menu.it = "Acqua calda sanitaria"
+        Menu.fr = "Eau chaude sanitaire"
+Medium3:  Action = SETF(GETREF(Prop.Medium),"INDEX(3,Prop.Medium.Format)")
+        Checked = User.Medium=3; FlyoutChild = TRUE
+        Menu.de = "Zirkulation"
+        Menu.en = "Circulation"
+        Menu.es = "Recirculación"
+        Menu.it = "Ricircolo"
+        Menu.fr = "Bouclage"
+Medium4:  Action = SETF(GETREF(Prop.Medium),"INDEX(4,Prop.Medium.Format)")
+        Checked = User.Medium=4; FlyoutChild = TRUE
+        Menu.de = "Heizung Vorlauf"
+        Menu.en = "Heating flow"
+        Menu.es = "Calefacción ida"
+        Menu.it = "Riscaldamento mandata"
+        Menu.fr = "Chauffage départ"
+Medium5:  Action = SETF(GETREF(Prop.Medium),"INDEX(5,Prop.Medium.Format)")
+        Checked = User.Medium=5; FlyoutChild = TRUE
+        Menu.de = "Heizung Rücklauf"
+        Menu.en = "Heating return"
+        Menu.es = "Calefacción retorno"
+        Menu.it = "Riscaldamento ritorno"
+        Menu.fr = "Chauffage retour"
+Medium6:  Action = SETF(GETREF(Prop.Medium),"INDEX(6,Prop.Medium.Format)")
+        Checked = User.Medium=6; FlyoutChild = TRUE
+        Menu.de = "Schmutzwasser"
+        Menu.en = "Waste water"
+        Menu.es = "Aguas residuales"
+        Menu.it = "Acque reflue"
+        Menu.fr = "Eaux usées"
+Medium7:  Action = SETF(GETREF(Prop.Medium),"INDEX(7,Prop.Medium.Format)")
+        Checked = User.Medium=7; FlyoutChild = TRUE
+        Menu.de = "Regenwasser"
+        Menu.en = "Rain water"
+        Menu.es = "Aguas pluviales"
+        Menu.it = "Acque piovane"
+        Menu.fr = "Eaux pluviales"
+Medium8:  Action = SETF(GETREF(Prop.Medium),"INDEX(8,Prop.Medium.Format)")
+        Checked = User.Medium=8; FlyoutChild = TRUE
+        Menu.de = "Gas"
+        Menu.en = "Gas"
+        Menu.es = "Gas"
+        Menu.it = "Gas"
+        Menu.fr = "Gaz"
+Flow:  Action = 0
+        Menu.de = "Fließrichtung"
+        Menu.en = "Flow direction"
+        Menu.es = "Sentido del flujo"
+        Menu.it = "Direzione del flusso"
+        Menu.fr = "Sens d'écoulement"
+Flow0:  Action = SETF(GETREF(Prop.Flow),"INDEX(0,Prop.Flow.Format)")
+        Checked = User.Flow=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Pfeil"
+        Menu.en = "No arrow"
+        Menu.es = "Sin flecha"
+        Menu.it = "Senza freccia"
+        Menu.fr = "Sans flèche"
+Flow1:  Action = SETF(GETREF(Prop.Flow),"INDEX(1,Prop.Flow.Format)")
+        Checked = User.Flow=1; FlyoutChild = TRUE
+        Menu.de = "Pfeil am Ende"
+        Menu.en = "Arrow at the end"
+        Menu.es = "Flecha al final"
+        Menu.it = "Freccia alla fine"
+        Menu.fr = "Flèche à la fin"
+Flow2:  Action = SETF(GETREF(Prop.Flow),"INDEX(2,Prop.Flow.Format)")
+        Checked = User.Flow=2; FlyoutChild = TRUE
+        Menu.de = "Pfeil am Anfang"
+        Menu.en = "Arrow at the start"
+        Menu.es = "Flecha al principio"
+        Menu.it = "Freccia all'inizio"
+        Menu.fr = "Flèche au début"
+
+[Field]
+Row  Value = TRIM(IF(User.Medium=0,"",INDEX(User.Medium,User.Codes))&" "&Prop.LineSize); Type = 0; Format = "@"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

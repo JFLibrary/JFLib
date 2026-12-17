@@ -10,6 +10,9 @@
 //   drag_set(data)                   what is dragged (DragData: text, files, URLs, HTML, a PNG,
 //                                    the app's own kind DT_USER0 << k with bytes, a label shown
 //                                    next to the pointer, the effects the source allows)
+//   drag_begin(id, data) -> started  (JD50; left button held) an internal drag of data starts
+//                                    now for widget id (a canvas whose own gesture reaches
+//                                    another panel); DS_ACTIVE / DS_END come as for a source
 //   drag_out(data) -> started        (left button held) hand data to the platform at once
 //   drag_effect() -> DE_*            how the app's last drag ended (DE_COPY / DE_MOVE /
 //                                    DE_LINK; 0 = cancelled or refused); UIC_DRAG_END says it too
@@ -332,6 +335,25 @@ impl Ui {
             d.phase = PH_IN;
             self.repass = true; // the targets see it in this frame
         }
+    }
+
+    /// (JD50) drag_begin(id, data) -> started: (the left button held, no drag running) an internal
+    /// drag of `data` starts now on behalf of widget `id` -- for a widget with gestures of its
+    /// own, such as a canvas whose move of shapes reaches another panel: the pointer belongs to
+    /// the drag (the release is no click), drag_source(id, 0) reports DS_ACTIVE and DS_END as for
+    /// any source
+    pub fn drag_begin(&mut self, id: u32, data: DragData) -> bool {
+        if id == 0 || data.is_empty() || self.dnd.phase != PH_NONE || self.wp.ctx.mbtn & (1 << BTN_LEFT) == 0 {
+            return false;
+        }
+        let d = &mut self.dnd;
+        d.src = id;
+        d.src_win = self.uiw_cur;
+        d.data = data;
+        d.phase = PH_IN;
+        self.wp.ctx.active = 0;
+        self.repass = true;
+        true
     }
 
     /// drag_out(data) -> started: (the left button held) the platform drags data out of the

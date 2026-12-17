@@ -427,3 +427,27 @@ fn a_permeable_shape_is_no_place_to_turn() {
     assert!(!route::hits_pass([0.0, 0.0], [6.0, 0.0], &wall[0], route::PASS_X));
     assert!(!route::hits_pass([3.0, -2.0], [3.0, 2.0], &wall[0], route::PASS_Y));
 }
+
+// (JD28 follow-up) our organization chart cards 0.394 in apart, a reporting line without line ends: Visio
+// 16 lays the Z half the AvenueSize before the lower card at every gap from 0.25 to 0.6 in (g12, g13)
+#[test]
+fn org_chart_cards_close_together_take_half_the_avenue_size() {
+    let mut f = fx();
+    for c in ["AvenueSizeX", "AvenueSizeY"] {
+        f.set(None, c, 7.5 / 25.4);
+    }
+    f.set(None, "RouteStyle", 3.0);
+    let (w, h) = (1.968503937007874, 0.7874015748031495);
+    // the cards' points, pointing in (as the stencil Organigramm has them)
+    let pts = [[w / 2.0, 0.0, 0.0, 1.0, 0.0], [w, h / 2.0, -1.0, 0.0, 0.0], [w / 2.0, h, 0.0, -1.0, 0.0], [0.0, h / 2.0, 1.0, 0.0, 0.0]];
+    let (ya, yb) = (7.453471708798346, 6.272369346593622);
+    let a = f.rect_points(1, [3.7638686498006186, ya], [w, h], &pts);
+    let b = f.rect_points(2, [2.6615064450762094, yb], [w, h], &pts);
+    let o = f.rect_points(3, [4.866230854525028, yb], [w, h], &pts);
+    for s in [a, b, o] {
+        f.set(Some(s), "ObjType", 1.0);
+    }
+    let c = f.connect_ends((glue::centre(&f.doc, a), Target::Shape(a)), (glue::centre(&f.doc, b), Target::Shape(b)));
+    let (bottom, top) = (ya - h / 2.0, yb + h / 2.0);
+    assert_path(&f.path(c), &[[3.7638686498006186, bottom], [3.7638686498006186, top + STUB], [2.6615064450762094, top + STUB], [2.6615064450762094, top]]);
+}

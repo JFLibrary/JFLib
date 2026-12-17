@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Wasserspiegel (SH-205, Visio: Wasseroberfläche): Papierzeichen 20 x 10 mm -- die Wasserlinie, darauf mit der
+# Spitze ein Dreieck (getönt), darunter zwei kürzer werdende Striche (Deutung nach dem üblichen Zeichen für
+# den Wasserstand).  Papiergröße wie eine Höhenkote: auf jedem Maßstab gleich groß; der Wert als Beschriftung.
+master: Water level mark
+name.de: Wasserspiegel
+name.en: Water level
+name.es: Nivel del agua
+name.it: Livello dell'acqua
+name.fr: Niveau d'eau
+prompt.de: Zeichen für den Wasserspiegel in Papiergröße: das auf der Wasserlinie stehende Dreieck mit zwei kürzer werdenden Strichen darunter; die Höhe als Beschriftung.
+prompt.en: Water level mark in paper size: the triangle standing on the water line with two shortening strokes below; the level as its label.
+prompt.es: Marca del nivel del agua en tamaño de papel: el triángulo sobre la línea de agua con dos trazos debajo; la cota como etiqueta.
+prompt.it: Segno del livello dell'acqua in formato carta: il triangolo sulla linea dell'acqua con due tratti sotto; la quota come etichetta.
+prompt.fr: Repère du niveau d'eau au format papier : le triangle sur la ligne d'eau avec deux traits dessous ; la cote comme étiquette.
+keywords.de: Wasserspiegel, Wasseroberfläche, Wasserstand, Pegel, Niveau, Höhenkote
+keywords.en: water level, water surface, level mark, gauge
+keywords.es: nivel del agua, superficie del agua, cota
+keywords.it: livello dell'acqua, superficie, quota
+keywords.fr: niveau d'eau, surface de l'eau, cote
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Annotation"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = Width*0.375; Y = Height*0.95
+LineTo  X = Width*0.625; Y = Height*0.95
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.375; Y = Height*0.95
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.65; Y = Height*0.35
+MoveTo  X = Width*0.425; Y = Height*0.2
+LineTo  X = Width*0.575; Y = Height*0.2

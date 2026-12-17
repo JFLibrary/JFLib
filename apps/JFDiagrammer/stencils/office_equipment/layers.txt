@@ -1,0 +1,20 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Equipment
+shape_categories: Furniture
+
+[outlet_phone, socket, switch]
+layer: Power/Comm., Electrical Fixture
+shape_categories: Electrical;Installation
+
+[desktop_pc, monitor, keyboard, mouse, terminal, notebook, tablet, tower_pc, hub, monitor_arm, scanner]
+layer: Equipment, Computer
+
+[printer, plotter]
+layer: Equipment, Computer, Printer
+
+[telephone, fax_machine, pbx]
+layer: Equipment, Power/Comm.
+
+[shredder, copier, projector, overhead_projector]
+layer: Equipment, Electrical Appliance

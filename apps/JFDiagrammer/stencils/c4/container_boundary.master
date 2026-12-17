@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# Containergrenze (SH-E02, C4): ein Container (JD10) ohne Fläche, gestrichelt; Name und Art unten links
+# (JFD_HeadingEdge "Bottom").  Ein reines Linien-Shape (style Connector, QuickStyleType 3, Linie 2 der
+# Verbinder-Liste in Variantenfarbe 7): in Designs ohne Shape-Linien (Kontrast) bleibt sie sichtbar.
+# ObjType 4: Beziehungen laufen über sie hinweg.
+master: Container boundary
+name.de: Containergrenze
+name.en: Container boundary
+name.es: Límite del contenedor
+name.it: Confine del container
+name.fr: Limite du conteneur
+prompt.de: Die Grenze eines Containers: legen Sie seine Komponenten hinein, sie wächst mit. Name und Art stehen unten links.
+prompt.en: The boundary of a container: drop its components into it and it grows with them. Name and type are at the bottom left.
+prompt.es: El límite de un contenedor: coloque sus componentes dentro y crece con ellos. Nombre y tipo abajo a la izquierda.
+prompt.it: Il confine di un container: rilascia i suoi componenti al suo interno e cresce con essi. Nome e tipo in basso a sinistra.
+prompt.fr: La limite d'un conteneur : déposez-y ses composants, elle s'agrandit avec eux. Nom et type en bas à gauche.
+keywords.de: C4, Containergrenze, Grenze, Rahmen, Komponenten, Container
+keywords.en: C4, container boundary, boundary, frame, components, container
+keywords.es: C4, límite del contenedor, límite, marco, componentes, contenedor
+keywords.it: C4, confine del container, confine, cornice, componenti, contenitore
+keywords.fr: C4, limite du conteneur, limite, cadre, composants, conteneur
+text.de: Containername\n{cp 1}[Container]
+text.en: Container name\n{cp 1}[Container]
+text.es: Nombre del contenedor\n{cp 1}[Contenedor]
+text.it: Nome del container\n{cp 1}[Container]
+text.fr: Nom du conteneur\n{cp 1}[Conteneur]
+style: Connector
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 80 mm
+Height.us = 3.25 in
+ObjType = 4
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 2
+TxtWidth = MAX(Width-User.Pad*2,0.04 in)
+TxtHeight = User.JFD_HeadingSize
+TxtPinX = Width*0.5
+TxtPinY = User.JFD_HeadingSize*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "C4;ContainerBoundary"
+msvSDContainerMargin:             Value = 5 mm
+                                  Value.us = 0.2 in
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Bottom"
+JFD_HeadingSize:                  Value = GUARD(MAX(10 mm,TEXTHEIGHT(TheText,Width)))
+                                  Value.us = GUARD(MAX(0.4 in,TEXTHEIGHT(TheText,Width)))
+# der Abstand des Texts zum Rahmen
+Pad:                              Value = 2 mm
+                                  Value.us = 0.08 in
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Style = 1; Size = 10 pt
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Kopf unten als Teil wie bei Visios Containern (msvStructureType "Heading", die Innenseite oben):
+# Visio misst den Container aus Mitgliedern und Kopf-Teil, sonst legt es beim Anpassen Mitglieder auf den
+# Namen.  Der Teil zeichnet nichts; der Text gehört der Gruppe.
+[Part Heading]
+style: Connector
+
+[Shape]
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+PinY = GUARD(Sheet.1!User.JFD_HeadingSize*0.5)
+LockTextEdit = 1
+
+[User]
+msvStructureType:           Value = "Heading"
+msvSDContainerHeadingEdge:  Value = "Top"

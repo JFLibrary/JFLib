@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Toilette 1 (SH-188): Spülkasten hinten, davor der Sitz als Ring (Ellipse), eine Fuge.
+master: Toilet
+name.de: Toilette
+name.en: Toilet
+name.es: Inodoro
+name.it: WC
+name.fr: WC
+prompt.de: Stand-WC mit Spülkasten in Draufsicht, maßstäblich: hinten der Kasten, davor die Schüssel mit dem Sitz.
+prompt.en: Floor-standing toilet with cistern in top view, to scale: the cistern behind, the bowl with its seat in front.
+prompt.es: Inodoro de pie con cisterna en planta, a escala: detrás la cisterna, delante la taza con el asiento.
+prompt.it: WC a pavimento con cassetta in pianta, in scala: dietro la cassetta, davanti la tazza con il sedile.
+prompt.fr: WC à poser avec réservoir vu de dessus, à l'échelle : derrière le réservoir, devant la cuvette avec l'abattant.
+keywords.de: Toilette, WC, Klosett, Bad, Sanitär
+keywords.en: toilet, WC, lavatory, bathroom, sanitary
+keywords.es: inodoro, váter, WC, baño, sanitario
+keywords.it: WC, water, gabinetto, bagno, sanitari
+keywords.fr: WC, toilettes, cuvette, salle de bains, sanitaire
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 400 mm
+       Value.us = 15.74803 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 680 mm
+       Value.us = 26.77165 in
+
+# Spülkasten
+[Geometry]
+MoveTo  X = 0; Y = Height*0.73529+User.J*0.5
+LineTo  X = Width; Y = Height*0.73529+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.73529+User.J*0.5
+
+# Sitz
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.36765; A = Width*0.5+Width*0.45-User.J*0.5; B = Height*0.36765; C = Width*0.5; D = Height*0.36765+Height*0.36765-User.J*0.5
+Ellipse  X = Width*0.5; Y = Height*0.33824; A = Width*0.5+Width*0.275; B = Height*0.33824; C = Width*0.5; D = Height*0.33824+Height*0.23529

@@ -1,0 +1,187 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Maximum-Material-Zeichen (ISO 2692, ISO 1101): Kreis Ø3,8 mm wie im Toleranzrahmen, Buchstabe 2 mm (Strichschrift),
+# Liste M, L, R (ISO 2692), E (ISO 14405-1), P, F (ISO 1101).  Visio: Materialzus….
+master: Material condition symbol
+name.de: Maximum-Material-Zeichen
+name.en: Material condition symbol
+name.es: Símbolo de condición de material
+name.it: Simbolo di condizione di materiale
+name.fr: Symbole de condition de matière
+prompt.de: Eingekreistes Zusatzzeichen nach ISO 2692 und ISO 1101, voreingestellt M; L, R, E, P, F im Kontextmenü; in Texthöhe (10 pt), zum Setzen hinter den Toleranzwert oder Bezug.
+prompt.en: Circled modifier to ISO 2692 and ISO 1101, preset M; L, R, E, P, F in the context menu; in text height (10 pt), to put after the tolerance value or datum.
+prompt.es: Modificador en un círculo según ISO 2692 e ISO 1101, M por defecto; L, R, E, P, F en el menú contextual; a la altura del texto (10 pt), para poner detrás del valor o la referencia.
+prompt.it: Modificatore cerchiato secondo ISO 2692 e ISO 1101, M predefinito; L, R, E, P, F nel menu contestuale; all'altezza del testo (10 pt), da mettere dopo il valore o il riferimento.
+prompt.fr: Modificateur cerclé selon l'ISO 2692 et l'ISO 1101, M par défaut ; L, R, E, P, F dans le menu contextuel ; à la hauteur du texte (10 pt), à placer après la valeur ou la référence.
+keywords.de: Maximum-Material-Bedingung, Materialzustand, MMR, Zusatzzeichen, ISO 2692
+keywords.en: maximum material condition, MMC, modifier, material condition, ISO 2692
+keywords.es: máximo material, MMC, modificador, ISO 2692, símbolo
+keywords.it: massimo materiale, MMC, modificatore, ISO 2692, simbolo
+keywords.fr: maximum de matière, MMC, modificateur, ISO 2692, symbole
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(4.2*User.U)
+Height = GUARD(4.2*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+M: Value = MAX(0,LOOKUP(Prop.Modifier,Prop.Modifier.Format))
+
+[Property]
+Modifier: Type = 1
+          Label.de = "Zeichen"
+          Label.en = "Symbol"
+          Label.es = "Símbolo"
+          Label.it = "Simbolo"
+          Label.fr = "Symbole"
+          Prompt.de = "Welches Zusatzzeichen im Kreis steht"
+          Prompt.en = "Which modifier stands in the circle"
+          Prompt.es = "Qué modificador hay en el círculo"
+          Prompt.it = "Quale modificatore sta nel cerchio"
+          Prompt.fr = "Quel modificateur figure dans le cercle"
+          Format.de = "Maximum-Material (M);Minimum-Material (L);Reziprozität (R);Hüllbedingung (E);Projizierte Toleranzzone (P);Freier Zustand (F)"
+          Format.en = "Maximum material (M);Least material (L);Reciprocity (R);Envelope (E);Projected tolerance zone (P);Free state (F)"
+          Format.es = "Máximo material (M);Mínimo material (L);Reciprocidad (R);Envolvente (E);Zona proyectada (P);Estado libre (F)"
+          Format.it = "Massimo materiale (M);Minimo materiale (L);Reciprocità (R);Inviluppo (E);Zona proiettata (P);Stato libero (F)"
+          Format.fr = "Maximum de matière (M);Minimum de matière (L);Réciprocité (R);Enveloppe (E);Zone projetée (P);État libre (F)"
+          Value = INDEX(0,Prop.Modifier.Format)
+
+[Actions]
+Modifier: Action = 0
+          Menu.de = "Zeichen"
+          Menu.en = "Symbol"
+          Menu.es = "Símbolo"
+          Menu.it = "Simbolo"
+          Menu.fr = "Symbole"
+Modifier0: Action = SETF(GETREF(Prop.Modifier),"INDEX(0,Prop.Modifier.Format)")
+           Checked = User.M=0; FlyoutChild = TRUE
+           Menu.de = "Maximum-Material (M)"
+           Menu.en = "Maximum material (M)"
+           Menu.es = "Máximo material (M)"
+           Menu.it = "Massimo materiale (M)"
+           Menu.fr = "Maximum de matière (M)"
+Modifier1: Action = SETF(GETREF(Prop.Modifier),"INDEX(1,Prop.Modifier.Format)")
+           Checked = User.M=1; FlyoutChild = TRUE
+           Menu.de = "Minimum-Material (L)"
+           Menu.en = "Least material (L)"
+           Menu.es = "Mínimo material (L)"
+           Menu.it = "Minimo materiale (L)"
+           Menu.fr = "Minimum de matière (L)"
+Modifier2: Action = SETF(GETREF(Prop.Modifier),"INDEX(2,Prop.Modifier.Format)")
+           Checked = User.M=2; FlyoutChild = TRUE
+           Menu.de = "Reziprozität (R)"
+           Menu.en = "Reciprocity (R)"
+           Menu.es = "Reciprocidad (R)"
+           Menu.it = "Reciprocità (R)"
+           Menu.fr = "Réciprocité (R)"
+Modifier3: Action = SETF(GETREF(Prop.Modifier),"INDEX(3,Prop.Modifier.Format)")
+           Checked = User.M=3; FlyoutChild = TRUE
+           Menu.de = "Hüllbedingung (E)"
+           Menu.en = "Envelope (E)"
+           Menu.es = "Envolvente (E)"
+           Menu.it = "Inviluppo (E)"
+           Menu.fr = "Enveloppe (E)"
+Modifier4: Action = SETF(GETREF(Prop.Modifier),"INDEX(4,Prop.Modifier.Format)")
+           Checked = User.M=4; FlyoutChild = TRUE
+           Menu.de = "Projizierte Toleranzzone (P)"
+           Menu.en = "Projected tolerance zone (P)"
+           Menu.es = "Zona proyectada (P)"
+           Menu.it = "Zona proiettata (P)"
+           Menu.fr = "Zone projetée (P)"
+Modifier5: Action = SETF(GETREF(Prop.Modifier),"INDEX(5,Prop.Modifier.Format)")
+           Checked = User.M=5; FlyoutChild = TRUE
+           Menu.de = "Freier Zustand (F)"
+           Menu.en = "Free state (F)"
+           Menu.es = "Estado libre (F)"
+           Menu.it = "Stato libero (F)"
+           Menu.fr = "État libre (F)"
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 2.1*User.U; Y = 2.1*User.U; A = 2.1*User.U+1.9*User.U; B = 2.1*User.U; C = 2.1*User.U; D = 2.1*User.U+1.9*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=0)
+MoveTo  X = 1.36*User.U; Y = 1.1*User.U
+LineTo  X = 1.36*User.U; Y = 3.1*User.U
+LineTo  X = 2.1*User.U; Y = 1.8*User.U
+LineTo  X = 2.84*User.U; Y = 3.1*User.U
+LineTo  X = 2.84*User.U; Y = 1.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=1)
+MoveTo  X = 1.6*User.U; Y = 3.1*User.U
+LineTo  X = 1.6*User.U; Y = 1.1*User.U
+LineTo  X = 2.6*User.U; Y = 1.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=2)
+MoveTo  X = 1.52*User.U; Y = 1.1*User.U
+LineTo  X = 1.52*User.U; Y = 3.1*User.U
+LineTo  X = 2.16*User.U; Y = 3.1*User.U
+EllipticalArcTo  X = 2.68*User.U; Y = 2.58*User.U; A = 2.528*User.U; B = 2.948*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = 2.16*User.U; Y = 2.06*User.U; A = 2.528*User.U; B = 2.212*User.U; C = 0 deg; D = 1
+LineTo  X = 1.52*User.U; Y = 2.06*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=2)
+MoveTo  X = 2.12*User.U; Y = 2.06*User.U
+LineTo  X = 2.68*User.U; Y = 1.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=3)
+MoveTo  X = 2.62*User.U; Y = 3.1*User.U
+LineTo  X = 1.58*User.U; Y = 3.1*User.U
+LineTo  X = 1.58*User.U; Y = 1.1*User.U
+LineTo  X = 2.62*User.U; Y = 1.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=3)
+MoveTo  X = 1.58*User.U; Y = 2.14*User.U
+LineTo  X = 2.42*User.U; Y = 2.14*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=4)
+MoveTo  X = 1.52*User.U; Y = 1.1*User.U
+LineTo  X = 1.52*User.U; Y = 3.1*User.U
+LineTo  X = 2.16*User.U; Y = 3.1*User.U
+EllipticalArcTo  X = 2.68*User.U; Y = 2.58*User.U; A = 2.528*User.U; B = 2.948*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = 2.16*User.U; Y = 2.06*User.U; A = 2.528*User.U; B = 2.212*User.U; C = 0 deg; D = 1
+LineTo  X = 1.52*User.U; Y = 2.06*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=5)
+MoveTo  X = 2.6*User.U; Y = 3.1*User.U
+LineTo  X = 1.6*User.U; Y = 3.1*User.U
+LineTo  X = 1.6*User.U; Y = 1.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=5)
+MoveTo  X = 1.6*User.U; Y = 2.14*User.U
+LineTo  X = 2.4*User.U; Y = 2.14*User.U

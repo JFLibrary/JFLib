@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Pfeilwegweiser (SH-220, JD48; Visio: Richtungshinweisschild): gelbes Fünfeck mit Spitze nach rechts und schwarzem
+# Rand, der Zielname als Text (fett, schwarz), das Schild lässt sich verbreitern.
+master: Direction arrow sign
+name.de: Pfeilwegweiser
+name.en: Arrow sign
+name.es: Señal de dirección
+name.it: Cartello di direzione
+name.fr: Panneau directionnel
+prompt.de: Wegweiser in Pfeilform: gelbes Schild mit schwarzem Rand, Text = Ziel (StVO Zeichen 415); spiegeln für links.
+prompt.en: Direction sign in the shape of an arrow: yellow with a black border, the text is the destination; flip for left.
+prompt.es: Señal de dirección en forma de flecha: amarilla con borde negro, el texto es el destino.
+prompt.it: Cartello di direzione a freccia: giallo con bordo nero, il testo è la destinazione.
+prompt.fr: Panneau directionnel en flèche : jaune à bord noir, le texte est la destination.
+keywords.de: Wegweiser, Pfeilwegweiser, Richtung, Ziel, Verkehrszeichen, Schild, Straßenverkehr
+keywords.en: direction sign, signpost, arrow, destination, traffic sign, road sign, sign
+keywords.es: señal de dirección, destino, señal de tráfico, señal
+keywords.it: cartello di direzione, destinazione, segnale stradale, cartello
+keywords.fr: panneau directionnel, destination, panneau de signalisation, panneau
+text.de: Ziel
+text.en: Destination
+text.es: Destino
+text.it: Destinazione
+text.fr: Destination
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 5 mm
+Height.us = 0.2 in
+LinePattern = 0
+FillPattern = 0
+ShdwPattern = 0
+SelectMode = 0
+LockAspect = 0
+TxtPinX = Width*0.45
+TxtPinY = Height*0.5
+TxtWidth = Width*0.8
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 7 pt; Style = 1; Color = #1E1E1E
+
+[Part Border]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillBkgnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.86; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.86; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Face]
+
+[Shape]
+FillForegnd = #F6B600
+FillBkgnd = #F6B600
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.02; Y = Height*0.08
+LineTo  X = Width*0.852; Y = Height*0.08
+LineTo  X = Width*0.965; Y = Height*0.5
+LineTo  X = Width*0.852; Y = Height*0.92
+LineTo  X = Width*0.02; Y = Height*0.92
+LineTo  X = Width*0.02; Y = Height*0.08

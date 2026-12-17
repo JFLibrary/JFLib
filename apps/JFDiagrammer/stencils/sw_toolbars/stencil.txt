@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# SH-250 Symbolleisten
+stencil: Toolbars
+file: sw_toolbars
+name.de: Symbolleisten
+name.en: Toolbars
+name.es: Barras de herramientas
+name.it: Barre degli strumenti
+name.fr: Barres d'outils
+category: sw
+masters: menu_bar, menu_bar_item, dropdown_menu, menu_item, menu_separator, cmd_cut, cmd_copy, cmd_paste, cmd_delete, cmd_new, cmd_open, cmd_save, cmd_print, cmd_preview, cmd_edit, cmd_undo, cmd_redo, cmd_move, cmd_view

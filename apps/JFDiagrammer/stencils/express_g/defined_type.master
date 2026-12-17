@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Definierter Typ (SH-279, EXPRESS-G): ein gestrichelter Kasten.
+master: Defined type
+name.de: Definierter Typ
+name.en: Defined type
+name.es: Tipo definido
+name.it: Tipo definito
+name.fr: Type défini
+prompt.de: Ein benannter Typ, der auf einem anderen beruht (TYPE … END_TYPE).
+prompt.en: A named type based on another (TYPE … END_TYPE).
+prompt.es: Un tipo con nombre basado en otro (TYPE … END_TYPE).
+prompt.it: Un tipo con nome basato su un altro (TYPE … END_TYPE).
+prompt.fr: Un type nommé fondé sur un autre (TYPE … END_TYPE).
+keywords.de: definierter Typ, TYPE, gestrichelt, EXPRESS-G
+keywords.en: defined type, TYPE, dashed, EXPRESS-G
+keywords.es: tipo definido, TYPE, discontinuo
+keywords.it: tipo definito, TYPE, tratteggiato
+keywords.fr: type défini, TYPE, pointillé
+text.de: Typ
+text.en: Type
+text.es: Tipo
+text.it: Tipo
+text.fr: Type
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 30 mm
+Width.us = 1.25 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width*0.92
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+LinePattern = 2
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "EXPRESS-G;Type"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

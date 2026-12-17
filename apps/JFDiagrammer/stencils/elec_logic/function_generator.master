@@ -1,0 +1,184 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Funktionsgeber (IEC 60617-13): Rechteck 20 x 18 mm mit dem Kennzeichen f(x); Eingänge im Kontextmenü:
+# einer (links in der Mitte) oder zwei (bei 15 und 5 mm, Kennzeichen f(x,y)); ein nicht gezeigter Eingang
+# hat seinen Punkt auf dem ersten.  Visios „Funktionsgenerator“ und „Funktionsgenerator 2“.
+master: Function generator
+name.de: Funktionsgeber
+name.en: Function generator
+name.es: Generador de funciones
+name.it: Generatore di funzioni
+name.fr: Générateur de fonction
+prompt.de: Funktionsgeber nach IEC 60617-13: das Ausgangssignal ist eine Funktion f(x) des Eingangs, wahlweise f(x,y) zweier Eingänge. Varianten im Kontextmenü.
+prompt.en: Function generator to IEC 60617-13: the output is a function f(x) of the input, or f(x,y) of two inputs. Variants in the context menu.
+prompt.es: Generador de funciones según IEC 60617-13: la salida es una función f(x) de la entrada, o f(x,y) de dos entradas. Variantes en el menú contextual.
+prompt.it: Generatore di funzioni secondo IEC 60617-13: l'uscita è una funzione f(x) dell'ingresso, o f(x,y) di due ingressi. Varianti nel menu contestuale.
+prompt.fr: Générateur de fonction selon la CEI 60617-13 : la sortie est une fonction f(x) de l'entrée, ou f(x,y) de deux entrées. Variantes dans le menu contextuel.
+keywords.de: Funktionsgeber, Funktionsgenerator, Funktion, f(x), Kennlinie, Analogrechner, IEC 60617-13
+keywords.en: function generator, function, f(x), characteristic, analogue computer, IEC 60617-13
+keywords.es: generador de funciones, función, f(x), característica, calculador analógico, IEC 60617-13
+keywords.it: generatore di funzioni, funzione, f(x), caratteristica, calcolatore analogico, IEC 60617-13
+keywords.fr: générateur de fonction, fonction, f(x), caractéristique, calculateur analogique, CEI 60617-13
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Inputs:  Value = MAX(0,LOOKUP(Prop.Inputs,Prop.Inputs.Format))
+
+[Property]
+Inputs:  Type = 1
+        Label.de = "Eingänge"
+        Label.en = "Inputs"
+        Label.es = "Entradas"
+        Label.it = "Ingressi"
+        Label.fr = "Entrées"
+        Prompt.de = "Ein Eingang f(x) oder zwei f(x,y)"
+        Prompt.en = "One input f(x) or two f(x,y)"
+        Prompt.es = "Una entrada f(x) o dos f(x,y)"
+        Prompt.it = "Un ingresso f(x) o due f(x,y)"
+        Prompt.fr = "Une entrée f(x) ou deux f(x,y)"
+        Format.de = "1;2"
+        Format.en = "1;2"
+        Format.es = "1;2"
+        Format.it = "1;2"
+        Format.fr = "1;2"
+        Value = INDEX(0,Prop.Inputs.Format)
+
+[Actions]
+Inputs:  Action = 0
+        Menu.de = "Eingänge"
+        Menu.en = "Inputs"
+        Menu.es = "Entradas"
+        Menu.it = "Ingressi"
+        Menu.fr = "Entrées"
+Inputs0:  Action = SETF(GETREF(Prop.Inputs),"INDEX(0,Prop.Inputs.Format)")
+        Checked = User.Inputs=0; FlyoutChild = TRUE
+        Menu.de = "1"
+        Menu.en = "1"
+        Menu.es = "1"
+        Menu.it = "1"
+        Menu.fr = "1"
+Inputs1:  Action = SETF(GETREF(Prop.Inputs),"INDEX(1,Prop.Inputs.Format)")
+        Checked = User.Inputs=1; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = IF(User.Inputs=1,Height*0.75,Height*0.5); DirX = 1; DirY = 0
+Row  X = 0; Y = IF(User.Inputs=1,Height*0.25,Height*0.5); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.05
+LineTo  X = Width*(25/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.95
+LineTo  X = Width*(5/30); Y = Height*0.05
+
+[Geometry]
+NoShow = NOT(User.Inputs=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Inputs=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width*(5/30); Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*(5/30); Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Inputs=0)
+NoFill = TRUE
+MoveTo  X = Width*0.415; Y = Height*0.425
+LineTo  X = Width*0.415; Y = Height*0.545
+EllipticalArcTo  X = Width*(12.784/30); Y = Height*(11.335/20); A = Width*0.4181; B = Height*0.5587; C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*0.443; Y = Height*(11.125/20); A = Width*(13.072/30); B = Height*0.5658; C = 0 deg; D = Width/Height*0.6667
+MoveTo  X = Width*0.403; Y = Height*0.509
+LineTo  X = Width*0.435; Y = Height*0.509
+MoveTo  X = Width*0.488; Y = Height*(11.507/20)
+EllipticalArcTo  X = Width*0.459; Y = Height*0.5; A = Width*(14.003/30); B = Height*0.5435; C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*0.488; Y = Height*(8.493/20); A = Width*(14.003/30); B = Height*0.4565; C = 0 deg; D = Width/Height*0.6667
+MoveTo  X = Width*0.505; Y = Height*0.425
+LineTo  X = Width*0.551; Y = Height*0.509
+MoveTo  X = Width*0.505; Y = Height*0.509
+LineTo  X = Width*0.551; Y = Height*0.425
+MoveTo  X = Width*0.568; Y = Height*(11.507/20)
+EllipticalArcTo  X = Width*0.597; Y = Height*0.5; A = Width*(17.677/30); B = Height*0.5435; C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*0.568; Y = Height*(8.493/20); A = Width*(17.677/30); B = Height*0.4565; C = 0 deg; D = Width/Height*0.6667
+
+[Geometry]
+NoShow = NOT(User.Inputs=1)
+NoFill = TRUE
+MoveTo  X = Width*0.367; Y = Height*0.425
+LineTo  X = Width*0.367; Y = Height*0.545
+EllipticalArcTo  X = Width*(11.344/30); Y = Height*(11.335/20); A = Width*0.3701; B = Height*0.5587; C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*0.395; Y = Height*(11.125/20); A = Width*(11.632/30); B = Height*0.5658; C = 0 deg; D = Width/Height*0.6667
+MoveTo  X = Width*0.355; Y = Height*0.509
+LineTo  X = Width*0.387; Y = Height*0.509
+MoveTo  X = Width*0.44; Y = Height*(11.507/20)
+EllipticalArcTo  X = Width*0.411; Y = Height*0.5; A = Width*(12.563/30); B = Height*0.5435; C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*0.44; Y = Height*(8.493/20); A = Width*(12.563/30); B = Height*0.4565; C = 0 deg; D = Width/Height*0.6667
+MoveTo  X = Width*0.457; Y = Height*0.425
+LineTo  X = Width*0.503; Y = Height*0.509
+MoveTo  X = Width*0.457; Y = Height*0.509
+LineTo  X = Width*0.503; Y = Height*0.425
+MoveTo  X = Width*0.531; Y = Height*0.437
+LineTo  X = Width*0.523; Y = Height*0.404
+MoveTo  X = Width*0.551; Y = Height*0.509
+LineTo  X = Width*0.575; Y = Height*0.425
+MoveTo  X = Width*0.599; Y = Height*0.509
+LineTo  X = Width*0.563; Y = Height*0.383
+MoveTo  X = Width*0.616; Y = Height*(11.507/20)
+EllipticalArcTo  X = Width*0.645; Y = Height*0.5; A = Width*(19.117/30); B = Height*0.5435; C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*0.616; Y = Height*(8.493/20); A = Width*(19.117/30); B = Height*0.4565; C = 0 deg; D = Width/Height*0.6667

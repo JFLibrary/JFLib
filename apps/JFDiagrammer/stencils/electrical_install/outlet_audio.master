@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Lautsprecheranschluss (SH-175, Visio: Stereoanschluss): Fernmeldesteckdose (Bügel zur Wand offen, Kasten
+# 6 x 9 mm) mit dem Lautsprecher (Rechteck und Trichter) darüber statt einer Kennung (Deutung:
+# Stereoanschluss = Lautsprecher-/Audiodose; IEC 60617 kennzeichnet Fernmeldesteckdosen mit Buchstaben oder
+# dem Lautsprecherzeichen).
+master: Audio outlet
+name.de: Lautsprecheranschluss
+name.en: Loudspeaker outlet
+name.es: Toma de altavoz
+name.it: Presa per altoparlante
+name.fr: Prise haut-parleur
+prompt.de: Lautsprecher- und Audioanschlussdose, Fernmeldesteckdose mit dem Zeichen des Lautsprechers nach DIN EN 60617-11.
+prompt.en: Loudspeaker and audio outlet, a telecommunication outlet marked with the loudspeaker after DIN EN 60617-11.
+prompt.es: Toma de altavoz y audio, toma de telecomunicaciones con el signo del altavoz según DIN EN 60617-11.
+prompt.it: Presa per altoparlante e audio, presa di telecomunicazione con il segno dell'altoparlante secondo DIN EN 60617-11.
+prompt.fr: Prise haut-parleur et audio, prise de télécommunication marquée du haut-parleur selon DIN EN 60617-11.
+keywords.de: Lautsprecheranschluss, Audioanschluss, Stereoanschluss, Lautsprecher, Audio, Fernmeldesteckdose, Kommunikation, Elektro, Installation
+keywords.en: loudspeaker outlet, audio outlet, stereo jack, speaker, telecommunication outlet, communication, electrical, installation
+keywords.es: toma de altavoz, audio, estéreo, toma de telecomunicaciones, comunicación, instalación
+keywords.it: presa altoparlante, audio, stereo, presa di telecomunicazione, comunicazione, impianto
+keywords.fr: prise haut-parleur, audio, stéréo, prise de télécommunication, communication, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 9 mm
+Height.us = 0.36 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Bügel, zur Wand offen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.1; Y = Height*0.4667
+LineTo  X = Width*0.9; Y = Height*0.4667
+LineTo  X = Width*0.9; Y = Height*0.2
+
+# Anschluss von der Wand bis zum Bügel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.4667
+
+# Lautsprecher: Rechteck und Trichter
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.32; Y = Height*0.62
+LineTo  X = Width*0.5; Y = Height*0.62
+LineTo  X = Width*0.5; Y = Height*0.84
+LineTo  X = Width*0.32; Y = Height*0.84
+LineTo  X = Width*0.32; Y = Height*0.62
+MoveTo  X = Width*0.5; Y = Height*0.62
+LineTo  X = Width*0.76; Y = Height*0.54
+LineTo  X = Width*0.76; Y = Height*0.92
+LineTo  X = Width*0.5; Y = Height*0.84

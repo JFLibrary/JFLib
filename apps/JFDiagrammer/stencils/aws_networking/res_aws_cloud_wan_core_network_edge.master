@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cloud WAN Core Network Edge
+name.de: AWS Cloud WAN Core Network Edge
+name.en: AWS Cloud WAN Core Network Edge
+name.es: AWS Cloud WAN Core Network Edge
+name.it: AWS Cloud WAN Core Network Edge
+name.fr: AWS Cloud WAN Core Network Edge
+prompt.de: AWS Cloud WAN Core Network Edge: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Cloud WAN Core Network Edge: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Cloud WAN Core Network Edge: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Cloud WAN Core Network Edge: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Cloud WAN Core Network Edge : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Cloud WAN Core Network Edge, AWS, Netzwerk und Auslieferung, Cloud, WAN, Core, Network
+keywords.en: AWS Cloud WAN Core Network Edge, AWS, Networking & Content Delivery, Cloud, WAN, Core, Network
+keywords.es: AWS Cloud WAN Core Network Edge, AWS, Redes y entrega de contenido, Cloud, WAN, Core, Network
+keywords.it: AWS Cloud WAN Core Network Edge, AWS, Reti e distribuzione di contenuti, Cloud, WAN, Core, Network
+keywords.fr: AWS Cloud WAN Core Network Edge, AWS, Réseau et diffusion de contenu, Cloud, WAN, Core, Network
+text.de: AWS Cloud WAN Core Network Edge
+text.en: AWS Cloud WAN Core Network Edge
+text.es: AWS Cloud WAN Core Network Edge
+text.it: AWS Cloud WAN Core Network Edge
+text.fr: AWS Cloud WAN Core Network Edge
+line_style: Connector
+svg: Res_AWS-Cloud-WAN_Core-Network-Edge_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Athena Data Source Connectors
+name.de: Amazon Athena Data Source Connectors
+name.en: Amazon Athena Data Source Connectors
+name.es: Amazon Athena Data Source Connectors
+name.it: Amazon Athena Data Source Connectors
+name.fr: Amazon Athena Data Source Connectors
+prompt.de: Amazon Athena Data Source Connectors: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Athena Data Source Connectors: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Athena Data Source Connectors: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Athena Data Source Connectors: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Athena Data Source Connectors : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Athena Data Source Connectors, AWS, Analyse, Athena, Data, Source, Connectors
+keywords.en: Amazon Athena Data Source Connectors, AWS, Analytics, Athena, Data, Source, Connectors
+keywords.es: Amazon Athena Data Source Connectors, AWS, Análisis, Athena, Data, Source, Connectors
+keywords.it: Amazon Athena Data Source Connectors, AWS, Analisi, Athena, Data, Source, Connectors
+keywords.fr: Amazon Athena Data Source Connectors, AWS, Analytique, Athena, Data, Source, Connectors
+text.de: Amazon Athena Data Source Connectors
+text.en: Amazon Athena Data Source Connectors
+text.es: Amazon Athena Data Source Connectors
+text.it: Amazon Athena Data Source Connectors
+text.fr: Amazon Athena Data Source Connectors
+line_style: Connector
+svg: Res_Amazon-Athena_Data-Source-Connectors_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,124 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Optischer Signalgeber (SH-163, Deutung nach der Art von DIN 14034-6): rotes Quadrat (Rand), darin eine Leuchte
+# (Sockel, Halbkugel) mit fünf Strahlen.
+master: Visual alarm device
+name.de: Optischer Signalgeber
+name.en: Visual alarm device
+name.es: Señalizador óptico
+name.it: Segnalatore ottico
+name.fr: Diffuseur lumineux
+prompt.de: Optischer Signalgeber: Blitzleuchte der Brandmeldeanlage (für Räume, in denen man die Sirene nicht hört).
+prompt.en: Visual alarm device: flashing beacon of the fire alarm system (for rooms where the sounder cannot be heard).
+prompt.es: Señalizador óptico: luz destellante del sistema de incendios.
+prompt.it: Segnalatore ottico: lampeggiante dell'impianto antincendio.
+prompt.fr: Diffuseur lumineux: flash lumineux du système de détection incendie.
+keywords.de: optischer Signalgeber, Blitzleuchte, Blitz, Warnleuchte, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: visual alarm device, VAD, beacon, strobe, flasher, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: señalizador óptico, baliza, flash, sistema de detección de incendios, protección contra incendios
+keywords.it: segnalatore ottico, lampeggiante, flash, impianto rivelazione incendi, antincendio
+keywords.fr: diffuseur lumineux, flash, feu à éclats, système de détection incendie, sécurité incendie
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Feld (weiß, roter Rand)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Sign]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+# Sockel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.26; Y = Height*0.18
+LineTo  X = Width*0.74; Y = Height*0.18
+LineTo  X = Width*0.74; Y = Height*0.24
+LineTo  X = Width*0.26; Y = Height*0.24
+LineTo  X = Width*0.26; Y = Height*0.18
+
+# Leuchte (Halbkugel)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.7; Y = Height*0.27
+LineTo  X = Width*0.69021; Y = Height*0.3318
+LineTo  X = Width*0.6618; Y = Height*0.38756
+LineTo  X = Width*0.61756; Y = Height*0.4318
+LineTo  X = Width*0.5618; Y = Height*0.46021
+LineTo  X = Width*0.5; Y = Height*0.47
+LineTo  X = Width*0.4382; Y = Height*0.46021
+LineTo  X = Width*0.38244; Y = Height*0.4318
+LineTo  X = Width*0.3382; Y = Height*0.38756
+LineTo  X = Width*0.30979; Y = Height*0.3318
+LineTo  X = Width*0.3; Y = Height*0.27
+LineTo  X = Width*0.7; Y = Height*0.27
+
+# Strahlen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.76398; Y = Height*0.33415
+LineTo  X = Width*0.93312; Y = Height*0.39572
+LineTo  X = Width*0.9126; Y = Height*0.4521
+LineTo  X = Width*0.74346; Y = Height*0.39054
+LineTo  X = Width*0.76398; Y = Height*0.33415
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.67944; Y = Height*0.47396
+LineTo  X = Width*0.78268; Y = Height*0.62141
+LineTo  X = Width*0.73353; Y = Height*0.65583
+LineTo  X = Width*0.63029; Y = Height*0.50838
+LineTo  X = Width*0.67944; Y = Height*0.47396
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.53; Y = Height*0.54
+LineTo  X = Width*0.53; Y = Height*0.72
+LineTo  X = Width*0.47; Y = Height*0.72
+LineTo  X = Width*0.47; Y = Height*0.54
+LineTo  X = Width*0.53; Y = Height*0.54
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.36971; Y = Height*0.50838
+LineTo  X = Width*0.26647; Y = Height*0.65583
+LineTo  X = Width*0.21732; Y = Height*0.62141
+LineTo  X = Width*0.32056; Y = Height*0.47396
+LineTo  X = Width*0.36971; Y = Height*0.50838
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.25654; Y = Height*0.39054
+LineTo  X = Width*0.0874; Y = Height*0.4521
+LineTo  X = Width*0.06688; Y = Height*0.39572
+LineTo  X = Width*0.23602; Y = Height*0.33415
+LineTo  X = Width*0.25654; Y = Height*0.39054

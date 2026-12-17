@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Express Workflows
+name.de: AWS Express Workflows
+name.en: AWS Express Workflows
+name.es: AWS Express Workflows
+name.it: AWS Express Workflows
+name.fr: AWS Express Workflows
+prompt.de: AWS Express Workflows: AWS-Dienst (Anwendungsintegration). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Express Workflows: AWS service (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Express Workflows: Servicio de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Express Workflows: Servizio AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Express Workflows : Service AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Express Workflows, AWS, Anwendungsintegration, Express, Workflows
+keywords.en: AWS Express Workflows, AWS, Application Integration, Express, Workflows
+keywords.es: AWS Express Workflows, AWS, Integración de aplicaciones, Express, Workflows
+keywords.it: AWS Express Workflows, AWS, Integrazione delle applicazioni, Express, Workflows
+keywords.fr: AWS Express Workflows, AWS, Intégration d'applications, Express, Workflows
+text.de: AWS Express Workflows
+text.en: AWS Express Workflows
+text.es: AWS Express Workflows
+text.it: AWS Express Workflows
+text.fr: AWS Express Workflows
+line_style: Connector
+svg: Arch_AWS-Express-Workflows_48.svg
+include: ../aws_common/icon.inc

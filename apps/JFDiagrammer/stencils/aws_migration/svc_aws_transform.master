@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Transform
+name.de: AWS Transform
+name.en: AWS Transform
+name.es: AWS Transform
+name.it: AWS Transform
+name.fr: AWS Transform
+prompt.de: AWS Transform: AWS-Dienst (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Transform: AWS service (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Transform: Servicio de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Transform: Servizio AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Transform : Service AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Transform, AWS, Migration und Modernisierung, Transform
+keywords.en: AWS Transform, AWS, Migration & Modernization, Transform
+keywords.es: AWS Transform, AWS, Migración y modernización, Transform
+keywords.it: AWS Transform, AWS, Migrazione e modernizzazione, Transform
+keywords.fr: AWS Transform, AWS, Migration et modernisation, Transform
+text.de: AWS Transform
+text.en: AWS Transform
+text.es: AWS Transform
+text.it: AWS Transform
+text.fr: AWS Transform
+line_style: Connector
+svg: Arch_AWS-Transform_48.svg
+include: ../aws_common/icon.inc

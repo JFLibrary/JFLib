@@ -1,0 +1,108 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Rippenrohr-Wärmeübertrager (ISO 10628-2, Deutung): Kanal 30 x 20 mm, das Rohr quer hindurch mit 13 Rippen
+# (Striche 6 mm).  Visio: Rippenrohr-WA.
+master: Finned tube heat exchanger
+name.de: Rippenrohr-Wärmeübertrager
+name.en: Finned tube heat exchanger
+name.es: Intercambiador de tubos aleteados
+name.it: Scambiatore a tubi alettati
+name.fr: Échangeur à tubes à ailettes
+prompt.de: Rippenrohr-Wärmeübertrager nach ISO 10628: ein Rippenrohr quer durch den Gas- oder Luftkanal; Rohr links und rechts, Gas unten und oben.
+prompt.en: Finned tube heat exchanger to ISO 10628: a finned tube across the gas or air duct; tube left and right, gas at the bottom and top.
+prompt.es: Intercambiador de tubos aleteados según ISO 10628: un tubo aleteado a través del conducto de gas o aire; tubo a izquierda y derecha, gas abajo y arriba.
+prompt.it: Scambiatore a tubi alettati secondo ISO 10628: un tubo alettato attraverso il condotto del gas o dell'aria; tubo a sinistra e a destra, gas in basso e in alto.
+prompt.fr: Échangeur à tubes à ailettes selon l'ISO 10628 : un tube à ailettes à travers la gaine de gaz ou d'air ; tube à gauche et à droite, gaz en bas et en haut.
+keywords.de: Rippenrohr, Rippenrohr-WA, Lamellen, Lufterhitzer, Economiser, ISO 10628
+keywords.en: finned tube, fin tube exchanger, fins, air heater, economiser, ISO 10628
+keywords.es: tubo aleteado, aletas, calentador de aire, economizador, ISO 10628
+keywords.it: tubo alettato, alette, riscaldatore d'aria, economizzatore, ISO 10628
+keywords.fr: tube à ailettes, ailettes, réchauffeur d'air, économiseur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width*1.15; Y = Height*1.15
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = Width*0.125; Y = 0
+LineTo  X = Width*0.875; Y = 0
+LineTo  X = Width*0.875; Y = Height
+LineTo  X = Width*0.125; Y = Height
+LineTo  X = Width*0.125; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.2; Y = Height*0.35
+LineTo  X = Width*0.2; Y = Height*0.65
+MoveTo  X = Width*0.25; Y = Height*0.35
+LineTo  X = Width*0.25; Y = Height*0.65
+MoveTo  X = Width*0.3; Y = Height*0.35
+LineTo  X = Width*0.3; Y = Height*0.65
+MoveTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.65
+MoveTo  X = Width*0.4; Y = Height*0.35
+LineTo  X = Width*0.4; Y = Height*0.65
+MoveTo  X = Width*0.45; Y = Height*0.35
+LineTo  X = Width*0.45; Y = Height*0.65
+MoveTo  X = Width*0.5; Y = Height*0.35
+LineTo  X = Width*0.5; Y = Height*0.65
+MoveTo  X = Width*0.55; Y = Height*0.35
+LineTo  X = Width*0.55; Y = Height*0.65
+MoveTo  X = Width*0.6; Y = Height*0.35
+LineTo  X = Width*0.6; Y = Height*0.65
+MoveTo  X = Width*0.65; Y = Height*0.35
+LineTo  X = Width*0.65; Y = Height*0.65
+MoveTo  X = Width*0.7; Y = Height*0.35
+LineTo  X = Width*0.7; Y = Height*0.65
+MoveTo  X = Width*0.75; Y = Height*0.35
+LineTo  X = Width*0.75; Y = Height*0.65
+MoveTo  X = Width*0.8; Y = Height*0.35
+LineTo  X = Width*0.8; Y = Height*0.65

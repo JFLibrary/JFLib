@@ -1,0 +1,118 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Einfahrtstor (SH-214, Visio: „Eingangstor“): 1D längs im Zaun wie das Holzzauntor (site_garden.gate: User.JFD_Opening 1,
+# Art Zaun, rastet in Zäune und Gartenmauern ein und nimmt ihre Dicke an), 4,00 m breit; deckt den Zaun ab, Torpfeiler an
+# beiden Enden (Quadrate 2 mm auf dem Papier), zwei Flügel mit Viertelkreisen; die Aufschlagseite im Kontextmenü.
+# Deutung: Eingangstor als zweiflügeliges Einfahrtstor, das in Zäune dockt (site_garden.gate hat einen Flügel).
+master: Entrance gate
+name.de: Einfahrtstor
+name.en: Entrance gate
+name.es: Puerta de entrada
+name.it: Cancello d'ingresso
+name.fr: Portail d'entrée
+prompt.de: Zweiflügeliges Einfahrtstor (4 m): rastet in einen Zaun oder eine Mauer ein; Aufschlagseite im Kontextmenü.
+prompt.en: Double-leaf entrance gate (4 m): snaps into a fence or wall; swing side in the context menu.
+prompt.es: Puerta de entrada de dos hojas (4 m): encaja en una valla o un muro; lado de apertura en el menú contextual.
+prompt.it: Cancello d'ingresso a due ante (4 m): si inserisce in una recinzione o un muro; lato di apertura nel menu contestuale.
+prompt.fr: Portail d'entrée à deux vantaux (4 m) : s'insère dans une clôture ou un mur ; côté d'ouverture dans le menu contextuel.
+keywords.de: Tor, Einfahrtstor, Hoftor, Stadtmobiliar, Außenanlage, Platz, Park, Lageplan
+keywords.en: gate, entrance gate, driveway gate, street furniture, outdoor, square, park, site plan
+keywords.es: puerta, portón, entrada, mobiliario urbano, exterior, plaza, parque
+keywords.it: cancello, cancello carraio, ingresso, arredo urbano, esterno, piazza, parco
+keywords.fr: portail, portail d'entrée, accès, mobilier urbain, extérieur, place, parc
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 150 mm
+BeginX.us = 5.90551 in
+BeginY = 4800 mm
+BeginY.us = 188.97638 in
+EndX = 4150 mm
+EndX.us = 163.38583 in
+EndY = 4800 mm
+EndY.us = 188.97638 in
+Height = 100 mm
+Height.us = 3.93701 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+
+[User]
+# sitzt in dem Streifen, auf den es fällt (diagram_core::plan)
+JFD_Opening: Value = 1
+# nur Streifen dieser Art
+JFD_DockKind: Value = 2
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# halbe Höhe der Abdeckung über der Zaunlinie
+M: Value = MAX(Height*0.5,1 mm*User.S)
+   Value.us = MAX(Height*0.5,0.04 in*User.S)
+# Aufschlag zur einen oder anderen Seite
+D: Value = IF(Prop.OtherSide,-1,1)
+
+[Property]
+OtherSide: Type = 3
+           Label.de = "Aufschlag gegenüber"
+           Label.en = "Opens to the other side"
+           Label.es = "Abre al otro lado"
+           Label.it = "Apre dall'altro lato"
+           Label.fr = "Ouvre de l'autre côté"
+           Prompt.de = "Ja: die Tür schlägt zur anderen Seite der Wand auf"
+           Prompt.en = "Yes: the door swings to the other side of the wall"
+           Prompt.es = "Sí: la puerta abre hacia el otro lado del muro"
+           Prompt.it = "Sì: la porta si apre verso l'altro lato del muro"
+           Prompt.fr = "Oui : la porte s'ouvre vers l'autre côté du mur"
+           Value = FALSE
+
+[Actions]
+OtherSide: Action = SETF(GETREF(Prop.OtherSide),NOT(Prop.OtherSide))
+           Checked = Prop.OtherSide
+           Menu.de = "Aufschlagseite wechseln"
+           Menu.en = "Swing to the other side"
+           Menu.es = "Abrir hacia el otro lado"
+           Menu.it = "Apri dall'altro lato"
+           Menu.fr = "Ouvrir de l'autre côté"
+
+# deckt den Zaun im Tor ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.5-User.M
+LineTo  X = Width; Y = Height*0.5-User.M
+LineTo  X = Width; Y = Height*0.5+User.M
+LineTo  X = 0; Y = Height*0.5+User.M
+LineTo  X = 0; Y = Height*0.5-User.M
+
+# Torpfeiler
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0-1 mm*User.S; Y = Height*0.5-1 mm*User.S
+LineTo  X = 0+1 mm*User.S; Y = Height*0.5-1 mm*User.S
+LineTo  X = 0+1 mm*User.S; Y = Height*0.5+1 mm*User.S
+LineTo  X = 0-1 mm*User.S; Y = Height*0.5+1 mm*User.S
+LineTo  X = 0-1 mm*User.S; Y = Height*0.5-1 mm*User.S
+MoveTo  X = Width-1 mm*User.S; Y = Height*0.5-1 mm*User.S
+LineTo  X = Width+1 mm*User.S; Y = Height*0.5-1 mm*User.S
+LineTo  X = Width+1 mm*User.S; Y = Height*0.5+1 mm*User.S
+LineTo  X = Width-1 mm*User.S; Y = Height*0.5+1 mm*User.S
+LineTo  X = Width-1 mm*User.S; Y = Height*0.5-1 mm*User.S
+
+# zwei Flügel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.5+User.D*Width*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.5*0.70711; B = Height*0.5+User.D*Width*0.5*0.70711; C = 0 deg; D = 1
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5+User.D*Width*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width-Width*0.5*0.70711; B = Height*0.5+User.D*Width*0.5*0.70711; C = 0 deg; D = 1

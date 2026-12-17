@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# U-Naht (Nr. 6): Halbkreis r 2,2 mm auf einem Steg.  Visio: U-Fuge.
+master: Single-U butt weld
+name.de: U-Naht
+name.en: Single-U butt weld
+name.es: Soldadura en U
+name.it: Saldatura a U
+name.fr: Soudure en U
+prompt.de: Grundsymbol U-Naht nach ISO 2553; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol single-U butt weld to ISO 2553; put its lower edge on a reference line.
+prompt.es: Símbolo elemental soldadura en U según ISO 2553; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura a U secondo ISO 2553; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure en U selon l'ISO 2553 ; posez son bord inférieur sur une ligne de référence.
+keywords.de: U-Naht, Stumpfnaht, Tulpennaht, U-Fuge, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: single-U butt weld, butt weld, U groove, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura en U, soldadura a tope, ranura en U, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: saldatura a U, saldatura di testa, cianfrino a U, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: soudure en U, soudure bout à bout, chanfrein en U, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 4*User.U; Y = 0
+LineTo  X = 4*User.U; Y = 2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1.8*User.U; Y = 4.4*User.U
+EllipticalArcTo  X = 6.2*User.U; Y = 4.4*User.U; A = 4*User.U; B = 2.2*User.U; C = 0 deg; D = 1

@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Auftragschweißung (Nr. 21): zwei Halbkreise r 1,6 mm nebeneinander auf der Linie.  Visio: Auftragssch….
+master: Overlay weld
+name.de: Auftragschweißung
+name.en: Overlay weld
+name.es: Recargue por soldadura
+name.it: Riporto di saldatura
+name.fr: Rechargement par soudage
+prompt.de: Grundsymbol Auftragschweißung nach ISO 2553; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol overlay weld to ISO 2553; put its lower edge on a reference line.
+prompt.es: Símbolo elemental recargue por soldadura según ISO 2553; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare riporto di saldatura secondo ISO 2553; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire rechargement par soudage selon l'ISO 2553 ; posez son bord inférieur sur une ligne de référence.
+keywords.de: Auftragschweißung, Auftragsschweißung, Auftragung, Panzerung, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: overlay weld, surfacing, overlay, cladding, weld symbol, elementary symbol, ISO 2553
+keywords.es: recargue por soldadura, recargue, revestimiento, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: riporto di saldatura, riporto, rivestimento, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: rechargement par soudage, rechargement, revêtement, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0.8*User.U; Y = 0
+EllipticalArcTo  X = 4*User.U; Y = 0; A = 2.4*User.U; B = 1.6*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 4*User.U; Y = 0
+EllipticalArcTo  X = 7.2*User.U; Y = 0; A = 5.6*User.U; B = 1.6*User.U; C = 0 deg; D = 1

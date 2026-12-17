@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Gebäude 1 (SH-217, JD48): Bürohaus mit Fensterbändern, verglastem Erdgeschoss und Technikaufbau auf dem
+# Flachdach (eigene Zeichnung).
+master: Map building 1
+name.de: Gebäude 1
+name.en: Building 1
+name.es: Edificio 1
+name.it: Edificio 1
+name.fr: Bâtiment 1
+prompt.de: Gebäude 1: Bürohaus mit Fensterbändern und Flachdach; der gelbe Punkt verschiebt den Namen.
+prompt.en: Building 1: an office block with ribbon windows and a flat roof; the yellow handle moves the name.
+prompt.es: Edificio 1: edificio de oficinas con ventanas corridas y cubierta plana; el punto amarillo mueve el nombre.
+prompt.it: Edificio 1: palazzo per uffici con finestre a nastro e tetto piano; il punto giallo sposta il nome.
+prompt.fr: Bâtiment 1 : immeuble de bureaux à fenêtres en bandeau et toit plat ; la poignée jaune déplace le nom.
+keywords.de: Gebäude, Bürohaus, Büro, Firma, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: building, office, office block, company, directions, map, building, landmark
+keywords.es: edificio, oficinas, empresa, indicaciones, mapa, edificio
+keywords.it: edificio, uffici, azienda, indicazioni, mappa, edificio
+keywords.fr: bâtiment, bureaux, entreprise, itinéraire, carte, bâtiment, repère
+text.de: Gebäude 1
+text.en: Building 1
+text.es: Edificio 1
+text.it: Edificio 1
+text.fr: Bâtiment 1
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_building_1.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 100
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

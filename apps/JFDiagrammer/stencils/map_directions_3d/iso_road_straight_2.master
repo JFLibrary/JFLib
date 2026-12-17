@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Gerade Straße 2 (SH-221, JD48): wie Gerade Straße 1 längs der v-Achse.
+master: 3-D straight road 2
+name.de: Gerade Straße 2
+name.en: Straight road 2
+name.es: Carretera recta 2
+name.it: Strada diritta 2
+name.fr: Route droite 2
+prompt.de: Gerade Straße 2: Straßenkachel, Fahrbahn nach links unten (isometrisch).
+prompt.en: Straight road 2: road tile, the carriageway to the lower left (isometric).
+prompt.es: Carretera recta 2: baldosa de carretera hacia abajo a la izquierda (isométrico).
+prompt.it: Strada diritta 2: tessera di strada verso il basso a sinistra (isometrico).
+prompt.fr: Route droite 2 : dalle de route vers le bas à gauche (isométrique).
+keywords.de: Straße, gerade, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: road, straight, tile, 3-D, isometric, directions, map
+keywords.es: carretera, recta, 3D, isométrico, indicaciones
+keywords.it: strada, diritta, 3D, isometrico, indicazioni
+keywords.fr: route, droite, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_road_straight_2.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.5
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

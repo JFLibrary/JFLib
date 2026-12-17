@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon OpenSearch Service Index
+name.de: Amazon OpenSearch Service Index
+name.en: Amazon OpenSearch Service Index
+name.es: Amazon OpenSearch Service Index
+name.it: Amazon OpenSearch Service Index
+name.fr: Amazon OpenSearch Service Index
+prompt.de: Amazon OpenSearch Service Index: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon OpenSearch Service Index: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon OpenSearch Service Index: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon OpenSearch Service Index: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon OpenSearch Service Index : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon OpenSearch Service Index, AWS, Analyse, OpenSearch, Service, Index
+keywords.en: Amazon OpenSearch Service Index, AWS, Analytics, OpenSearch, Service, Index
+keywords.es: Amazon OpenSearch Service Index, AWS, Análisis, OpenSearch, Service, Index
+keywords.it: Amazon OpenSearch Service Index, AWS, Analisi, OpenSearch, Service, Index
+keywords.fr: Amazon OpenSearch Service Index, AWS, Analytique, OpenSearch, Service, Index
+text.de: Amazon OpenSearch Service Index
+text.en: Amazon OpenSearch Service Index
+text.es: Amazon OpenSearch Service Index
+text.it: Amazon OpenSearch Service Index
+text.fr: Amazon OpenSearch Service Index
+line_style: Connector
+svg: Res_Amazon-OpenSearch-Service_Index_48.svg
+include: ../aws_common/icon.inc

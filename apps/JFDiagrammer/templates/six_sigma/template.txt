@@ -1,0 +1,27 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Six Sigma (VL-36, JD36): A4 quer (US: Letter), Text 8 pt, House of Quality vorn; Startdiagramme House of Quality
+# (vorgewählt) und DMAIC.
+template: Six Sigma
+file: six_sigma
+name.de: Six Sigma
+name.en: Six Sigma
+name.es: Six Sigma
+name.it: Six Sigma
+name.fr: Six Sigma
+description.de: Six-Sigma-Projekte: Flussdiagramme, das House of Quality (QFD) und Ursache-Wirkung-Diagramme.
+description.en: Six Sigma projects: flowcharts, the house of quality (QFD) and cause and effect diagrams.
+description.es: Proyectos Six Sigma: diagramas de flujo, la casa de la calidad (QFD) y diagramas de causa y efecto.
+description.it: Progetti Six Sigma: diagrammi di flusso, la casa della qualità (QFD) e diagrammi causa-effetto.
+description.fr: Projets Six Sigma : organigrammes, la maison de la qualité (QFD) et diagrammes de causes et effets.
+category: business
+order: 81
+stencils: house_of_quality, six_sigma_flow, cause_effect, connectors, callouts
+active: house_of_quality
+starters: house, dmaic
+default: house
+
+[PageSheet]
+PrintPageOrientation = 2
+
+[Style Normal]
+Char.Size = 8 pt

@@ -1,0 +1,35 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Linienmuster mechanische Verbindung (ISA 5.1): je 6 mm ein voller Punkt (Deutung).
+master: PID pattern mechanical
+name.de: Muster mechanisch
+name.en: Pattern mechanical
+name.es: Patrón mecánico
+name.it: Motivo meccanico
+name.fr: Motif mécanique
+prompt.de: Linienmuster
+prompt.en: Line pattern
+prompt.es: Patrón de línea
+prompt.it: Motivo di linea
+prompt.fr: Motif de ligne
+hidden: true
+line_pattern: tile
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 4 mm
+Height.us = 0.16 in
+# schwarz: Visio setzt die Linienfarbe ein
+LineColor = RGB(0,0,0)
+FillForegnd = RGB(0,0,0)
+FillBkgnd = RGB(0,0,0)
+FillPattern = 1
+LinePattern = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.6; B = Height*0.5; C = Width*0.5; D = Height*0.65
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

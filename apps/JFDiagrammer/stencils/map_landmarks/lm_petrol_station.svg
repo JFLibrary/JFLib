@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Petrol station, 3-D landmark</title>
+  <polygon class="top" points="6,14 52,14 62,4 16,4" fill="#D8E1EA"/>
+  <polygon class="deep" points="52,14 62,4 62,8 52,18" fill="#415D7A"/>
+  <rect class="side" x="6" y="14" width="46" height="4" fill="#6C8EB1"/>
+  <rect class="front" x="10" y="18" width="3" height="22" fill="#ACBFD3"/>
+  <rect class="front" x="45" y="18" width="3" height="22" fill="#ACBFD3"/>
+  <polygon class="top" points="24,26 32,26 36,22 28,22" fill="#D8E1EA"/>
+  <polygon class="side" points="32,26 36,22 36,36 32,40" fill="#6C8EB1"/>
+  <rect class="front" x="24" y="26" width="8" height="14" fill="#ACBFD3"/>
+  <rect class="screen" x="26" y="28" width="4" height="4" fill="#ECF0F5" stroke-width="0.6"/>
+  <path class="ink" d="M32 32 L36 32 L36 38"/>
+</svg>

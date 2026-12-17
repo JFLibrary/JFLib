@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# ResourceQuota (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: ResourceQuota
+name.de: ResourceQuota
+name.en: ResourceQuota
+name.es: ResourceQuota
+name.it: ResourceQuota
+name.fr: ResourceQuota
+prompt.de: ResourceQuota: Kubernetes-Ressource. Obergrenzen für Ressourcen in einem Namespace. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: ResourceQuota: Kubernetes resource. Upper limits for resources in a namespace. Official Kubernetes icon (Apache-2.0).
+prompt.es: ResourceQuota: Recurso de Kubernetes. Límites superiores de recursos en un namespace. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: ResourceQuota: Risorsa Kubernetes. Limiti superiori per le risorse in un namespace. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: ResourceQuota: Ressource Kubernetes. Plafonds de ressources dans un namespace. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: ResourceQuota, Kubernetes, k8s, Kontingent, Grenze, Quota
+keywords.en: ResourceQuota, Kubernetes, k8s, quota, limit
+keywords.es: ResourceQuota, Kubernetes, k8s, cuota, límite
+keywords.it: ResourceQuota, Kubernetes, k8s, quota, limite
+keywords.fr: ResourceQuota, Kubernetes, k8s, quota, limite
+text.de: ResourceQuota
+text.en: ResourceQuota
+text.es: ResourceQuota
+text.it: ResourceQuota
+text.fr: ResourceQuota
+line_style: Connector
+svg: quota.svg
+include: ../k8s_common/icon.inc

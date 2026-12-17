@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon VPC Router
+name.de: Amazon VPC Router
+name.en: Amazon VPC Router
+name.es: Amazon VPC Router
+name.it: Amazon VPC Router
+name.fr: Amazon VPC Router
+prompt.de: Amazon VPC Router: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon VPC Router: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon VPC Router: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon VPC Router: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Router : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon VPC Router, AWS, Netzwerk und Auslieferung, VPC, Router
+keywords.en: Amazon VPC Router, AWS, Networking & Content Delivery, VPC, Router
+keywords.es: Amazon VPC Router, AWS, Redes y entrega de contenido, VPC, Router
+keywords.it: Amazon VPC Router, AWS, Reti e distribuzione di contenuti, VPC, Router
+keywords.fr: Amazon VPC Router, AWS, Réseau et diffusion de contenu, VPC, Router
+text.de: Amazon VPC Router
+text.en: Amazon VPC Router
+text.es: Amazon VPC Router
+text.it: Amazon VPC Router
+text.fr: Amazon VPC Router
+line_style: Connector
+svg: Res_Amazon-VPC_Router_48.svg
+include: ../aws_common/icon.inc

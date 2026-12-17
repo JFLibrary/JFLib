@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Detached house, 3-D landmark</title>
+  <polygon class="top" points="14,28 42,28 54,16 26,16" fill="#D8E1EA"/>
+  <polygon class="side" points="42,28 54,16 54,28 42,40" fill="#6C8EB1"/>
+  <rect class="front" x="14" y="28" width="28" height="12" fill="#ACBFD3"/>
+  <polygon class="front" points="14,28 28,18 42,28" fill="#ACBFD3"/>
+  <polygon class="top" points="12,29 27,18.5 41,4.5 26,15" fill="#D8E1EA"/>
+  <polygon class="top" points="27,18.5 42,29 56,15 41,4.5" fill="#D8E1EA"/>
+  <polygon class="deep" points="42,10.5 45,10.5 48,7.5 45,7.5" fill="#415D7A"/>
+  <polygon class="side" points="45,10.5 48,7.5 48,12.5 45,15.5" fill="#6C8EB1"/>
+  <rect class="front" x="42" y="10.5" width="3" height="5" fill="#ACBFD3"/>
+  <rect class="deep" x="17.5" y="32" width="5" height="8" fill="#415D7A"/>
+  <rect class="screen" x="26" y="31.5" width="5" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="34" y="31.5" width="5" height="4.5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="26" y="21.8" width="4" height="3.8" fill="#ECF0F5" stroke-width="0.6"/>
+  <polygon class="deep" points="45,28.5 48,25.5 48,30 45,33" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="49.5,24 52.5,21 52.5,25.5 49.5,28.5" fill="#415D7A" stroke="none"/>
+</svg>

@@ -1,0 +1,48 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Gruppenrahmen; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Security group
+name.de: Sicherheitsgruppe
+name.en: Security group
+name.es: Grupo de seguridad
+name.it: Gruppo di sicurezza
+name.fr: Groupe de sécurité
+prompt.de: Gruppenrahmen der AWS-Architektur (Sicherheitsgruppe): Legen Sie Shapes hinein, er wächst mit.
+prompt.en: AWS architecture group frame (Security group): drop shapes into it and it grows with them.
+prompt.es: Marco de grupo de la arquitectura de AWS (Grupo de seguridad): coloque formas dentro y crecerá con ellas.
+prompt.it: Cornice di gruppo dell'architettura AWS (Gruppo di sicurezza): rilascia le forme al suo interno e cresce con esse.
+prompt.fr: Cadre de groupe de l'architecture AWS (Groupe de sécurité) : déposez-y des formes, il s'agrandit avec elles.
+keywords.de: Sicherheitsgruppe, AWS, Gruppe, Rahmen, Container
+keywords.en: Security group, AWS, group, frame, container
+keywords.es: Grupo de seguridad, AWS, grupo, marco, contenedor
+keywords.it: Gruppo di sicurezza, AWS, gruppo, cornice, contenitore
+keywords.fr: Groupe de sécurité, AWS, groupe, cadre, conteneur
+text.de: Sicherheitsgruppe
+text.en: Security group
+text.es: Grupo de seguridad
+text.it: Gruppo di sicurezza
+text.fr: Groupe de sécurité
+include: ../aws_common/frame.inc
+
+[Shape]
+Width = 70 mm
+Width.us = 2.75 in
+Height = 45 mm
+Height.us = 1.75 in
+LineColor = #DD344C
+LinePattern = 1
+
+[User]
+Icon:                             Value = 0 mm
+                                  Value.us = 0 in
+
+[Character]
+Row  Color = #DD344C; Size = 9 pt
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1

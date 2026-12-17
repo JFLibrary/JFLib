@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CodeGuru
+name.de: Amazon CodeGuru
+name.en: Amazon CodeGuru
+name.es: Amazon CodeGuru
+name.it: Amazon CodeGuru
+name.fr: Amazon CodeGuru
+prompt.de: Amazon CodeGuru: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CodeGuru: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CodeGuru: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CodeGuru: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CodeGuru : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CodeGuru, AWS, Künstliche Intelligenz, CodeGuru
+keywords.en: Amazon CodeGuru, AWS, Artificial Intelligence, CodeGuru
+keywords.es: Amazon CodeGuru, AWS, Inteligencia artificial, CodeGuru
+keywords.it: Amazon CodeGuru, AWS, Intelligenza artificiale, CodeGuru
+keywords.fr: Amazon CodeGuru, AWS, Intelligence artificielle, CodeGuru
+text.de: Amazon CodeGuru
+text.en: Amazon CodeGuru
+text.es: Amazon CodeGuru
+text.it: Amazon CodeGuru
+text.fr: Amazon CodeGuru
+line_style: Connector
+svg: Arch_Amazon-CodeGuru_48.svg
+include: ../aws_common/icon.inc

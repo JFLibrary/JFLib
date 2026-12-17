@@ -1,0 +1,20 @@
+# Erzeugt von templates/make_arch_templates.py (JD34) -- nicht von Hand ändern.
+# Kubernetes-Architektur (JD34, SH-E01): Bilder von Kubernetes-Clustern mit der Schablone Kubernetes (offizielle
+# Symbole, Apache-2.0) und C4-Modell, A4 bzw. Letter quer.  Ein Startdiagramm: eine Webanwendung in einem
+# Namespace.  Quellformat: ../README.md
+template: Kubernetes Architecture
+file: kubernetes
+name.de: Kubernetes-Architektur
+name.en: Kubernetes architecture
+name.es: Arquitectura de Kubernetes
+name.it: Architettura Kubernetes
+name.fr: Architecture Kubernetes
+description.de: Cluster, Namespaces, Workloads, Netzwerk und Speicher mit den offiziellen Kubernetes-Symbolen.
+description.en: Clusters, namespaces, workloads, networking and storage with the official Kubernetes icons.
+description.es: Clústeres, namespaces, cargas de trabajo, red y almacenamiento con los iconos oficiales de Kubernetes.
+description.it: Cluster, namespace, carichi di lavoro, rete e memoria con le icone ufficiali di Kubernetes.
+description.fr: Clusters, namespaces, charges de travail, réseau et stockage avec les icônes officielles de Kubernetes.
+category: software
+order: 93
+stencils: kubernetes, c4
+starters: web_app

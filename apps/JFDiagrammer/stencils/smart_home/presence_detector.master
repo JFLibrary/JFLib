@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Präsenzmelder (SH-E05): Deckenkuppel mit Linse und Erfassungsbereich.
+# Rolle: Sensor, Petrol.
+master: Presence detector
+name.de: Präsenzmelder
+name.en: Presence detector
+name.es: Detector de presencia
+name.it: Rilevatore di presenza
+name.fr: Détecteur de présence
+prompt.de: Präsenz- oder Bewegungsmelder an der Decke: meldet Anwesenheit und Helligkeit.
+prompt.en: Presence or motion detector on the ceiling: reports occupancy and brightness.
+prompt.es: Detector de presencia o movimiento en el techo: informa de ocupación y luminosidad.
+prompt.it: Rilevatore di presenza o movimento a soffitto: segnala presenza e luminosità.
+prompt.fr: Détecteur de présence ou de mouvement au plafond : signale l'occupation et la luminosité.
+keywords.de: Präsenzmelder, Bewegungsmelder, Anwesenheit, Sensor, Decke
+keywords.en: presence detector, motion detector, occupancy, sensor, ceiling
+keywords.es: detector de presencia, movimiento, ocupación, sensor, techo
+keywords.it: rilevatore di presenza, movimento, occupazione, sensore, soffitto
+keywords.fr: détecteur de présence, mouvement, occupation, capteur, plafond
+text.de: Präsenzmelder\n{fld 0}
+text.en: Presence detector\n{fld 0}
+text.es: Detector de presencia\n{fld 0}
+text.it: Rilevatore di presenza\n{fld 0}
+text.fr: Détecteur de présence\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/presence_detector.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

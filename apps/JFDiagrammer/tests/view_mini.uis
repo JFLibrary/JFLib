@@ -3,7 +3,8 @@
 # context menu (Schrift, Größe, F/K/U, Schriftfarbe, Schnellformatvorlagen, Füllung, Linie, Format
 # übertragen, Zeiger, Verbinder einmal, Zeichentools, Textfeld, Text ausrichten, Gruppieren,
 # Ausrichten, Positionieren, Vorder-/Hintergrund, Shape ändern); a button acts and closes the menu,
-# the bar stays while the pointer is near and goes when it is far; Esc on the menu takes the bar
+# the bar stays while the pointer is near and goes when it is far; a button's tooltip lies above the
+# bar's lower row; Esc on the menu takes the bar
 # along; Text ausrichten puts the text top left in one undo step; a text selection made with the
 # mouse shows it too; Datei › Optionen › Allgemein › Minisymbolleiste für die Auswahl anzeigen off:
 # none
@@ -24,6 +25,19 @@ expect menuitem:"Ausschneiden" missing
 expect #4370 checked
 expect #51552 rect 42 266 392 58
 # far away: gone
+move 1100,650
+wait 50
+expect #51552 missing
+# the tooltip of an upper button lies above the lower row (lib/ui tip_raise): its border over the
+# font box, neither the box' border nor Fett's F over it
+rclick 440,330
+move 241,282
+wait 700
+expect text:"In den Vordergrund (Strg+Umschalt+Bild auf)" rect 115 298 252 23
+expect pixel 150 298 #4A525C
+expect pixel 200 319 #2B3036
+expect pixel 227 304 #2B3036
+key esc
 move 1100,650
 wait 50
 expect #51552 missing

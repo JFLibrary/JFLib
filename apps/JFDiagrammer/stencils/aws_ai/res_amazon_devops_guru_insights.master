@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DevOps Guru Insights
+name.de: Amazon DevOps Guru Insights
+name.en: Amazon DevOps Guru Insights
+name.es: Amazon DevOps Guru Insights
+name.it: Amazon DevOps Guru Insights
+name.fr: Amazon DevOps Guru Insights
+prompt.de: Amazon DevOps Guru Insights: AWS-Ressource (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DevOps Guru Insights: AWS resource (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DevOps Guru Insights: Recurso de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DevOps Guru Insights: Risorsa AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DevOps Guru Insights : Ressource AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DevOps Guru Insights, AWS, Künstliche Intelligenz, DevOps, Guru, Insights
+keywords.en: Amazon DevOps Guru Insights, AWS, Artificial Intelligence, DevOps, Guru, Insights
+keywords.es: Amazon DevOps Guru Insights, AWS, Inteligencia artificial, DevOps, Guru, Insights
+keywords.it: Amazon DevOps Guru Insights, AWS, Intelligenza artificiale, DevOps, Guru, Insights
+keywords.fr: Amazon DevOps Guru Insights, AWS, Intelligence artificielle, DevOps, Guru, Insights
+text.de: Amazon DevOps Guru Insights
+text.en: Amazon DevOps Guru Insights
+text.es: Amazon DevOps Guru Insights
+text.it: Amazon DevOps Guru Insights
+text.fr: Amazon DevOps Guru Insights
+line_style: Connector
+svg: Res_Amazon-DevOps-Guru_Insights_48.svg
+include: ../aws_common/icon.inc

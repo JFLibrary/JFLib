@@ -1,0 +1,64 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Externe Häufigkeit (SH-281, ORM 2; Visio: Ext. Frequ.-Einschränkung): ein Kreis mit dem Wert als Text
+# (7 pt) darin.
+master: External frequency constraint
+name.de: Externe Häufigkeit
+name.en: External frequency
+name.es: Frecuencia externa
+name.it: Frequenza esterna
+name.fr: Fréquence externe
+prompt.de: Wie oft eine Kombination über mehrere Faktentypen vorkommt (umkreister Wert).
+prompt.en: How often a combination across several fact types occurs (circled value).
+prompt.es: Cuántas veces aparece una combinación entre varios tipos de hecho (valor en un círculo).
+prompt.it: Quante volte compare una combinazione tra più tipi di fatto (valore cerchiato).
+prompt.fr: Combien de fois une combinaison sur plusieurs types de fait apparaît (valeur encerclée).
+keywords.de: externe Häufigkeit, Frequenz, Kreis, Anzahl, ORM
+keywords.en: external frequency, circle, number, constraint, ORM
+keywords.es: frecuencia externa, círculo, número, ORM
+keywords.it: frequenza esterna, cerchio, numero, ORM
+keywords.fr: fréquence externe, cercle, nombre, ORM
+text.de: ≤ 2
+text.en: ≤ 2
+text.es: ≤ 2
+text.it: ≤ 2
+text.fr: ≤ 2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+ObjType = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Size = 7 pt
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

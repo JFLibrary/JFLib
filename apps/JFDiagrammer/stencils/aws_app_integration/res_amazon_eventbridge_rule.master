@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EventBridge Rule
+name.de: Amazon EventBridge Rule
+name.en: Amazon EventBridge Rule
+name.es: Amazon EventBridge Rule
+name.it: Amazon EventBridge Rule
+name.fr: Amazon EventBridge Rule
+prompt.de: Amazon EventBridge Rule: AWS-Ressource (Anwendungsintegration). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EventBridge Rule: AWS resource (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EventBridge Rule: Recurso de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EventBridge Rule: Risorsa AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EventBridge Rule : Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EventBridge Rule, AWS, Anwendungsintegration, EventBridge, Rule
+keywords.en: Amazon EventBridge Rule, AWS, Application Integration, EventBridge, Rule
+keywords.es: Amazon EventBridge Rule, AWS, Integración de aplicaciones, EventBridge, Rule
+keywords.it: Amazon EventBridge Rule, AWS, Integrazione delle applicazioni, EventBridge, Rule
+keywords.fr: Amazon EventBridge Rule, AWS, Intégration d'applications, EventBridge, Rule
+text.de: Amazon EventBridge Rule
+text.en: Amazon EventBridge Rule
+text.es: Amazon EventBridge Rule
+text.it: Amazon EventBridge Rule
+text.fr: Amazon EventBridge Rule
+line_style: Connector
+svg: Res_Amazon-EventBridge_Rule_48.svg
+include: ../aws_common/icon.inc

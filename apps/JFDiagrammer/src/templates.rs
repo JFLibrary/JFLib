@@ -18,7 +18,8 @@
 //                               in scripts)
 //   save_as(app, ui)            Speichern unter › Als Vorlage: the save dialog in that folder
 //   windows_of_panel(app)       the open stencils as the template's stencil windows (EX-11)
-//   has_register(app, "cff")    a register the drawing's template brought (VL-04)
+//   has_register(app, "cff")    a register the drawing's template brought (VL-04), (JD51) or that
+//                               Visio's template of a Visio drawing brings (its add-on events)
 //   write_builtin(dir)          --write-templates DIR: every embedded .vstx into a folder
 //
 // A template is a .vstx document (diagram_io::template): a new drawing from it keeps its pages,
@@ -373,6 +374,8 @@ const WIZARD_TEMPLATE: &str = "Organization Chart Wizard";
 pub(crate) fn create_from(app: &mut Diagrammer, ui: &mut Ui, mut doc: Document, dir: Option<&str>) {
     let windows = template::stencil_windows(&doc);
     template::to_drawing(&mut doc, stencils::lang());
+    // (JD40) the calendar sheets of a starter show this month in the app's region
+    crate::schedule_ui::from_template(&mut doc);
     let name = crate::edit_doc::next_name();
     // (JD16, DF-05) a drawing from a .vstm keeps its macro project: a .vsdm
     let format = Format { kind: DocKind::Drawing, macros: doc.macros };
@@ -401,7 +404,10 @@ fn open_stencils(app: &mut Diagrammer, ui: &mut Ui, list: &[StencilWindow], dir:
             if let Some(d) = dir {
                 tries.push(format!("{d}/{name}"));
             }
-            tries.push(format!("data://shapes/{name}"));
+            // (JD50) the own stencils in Meine Shapes
+            if let Some(d) = stencils::shapes_dir(ui) {
+                tries.push(format!("{d}/{name}"));
+            }
             tries.into_iter().find(|p| plat::read_file(p).is_some()).and_then(|p| {
                 stencils::open_file(app, ui, &p);
                 app.stencils.loaded.iter().find(|l| l.origin == Origin::File(p.clone())).map(|l| l.key)
@@ -439,7 +445,7 @@ pub(crate) fn windows_of_panel(app: &Diagrammer) -> Vec<StencilWindow> {
             let document = match &l.origin {
                 Origin::Builtin(k) => diagram_io::stencil::file_name(stencils::BUILTIN.get(*k)?.file, region),
                 Origin::File(p) | Origin::New(Some(p)) => p.clone(),
-                Origin::Favorites | Origin::New(None) => return None,
+                Origin::Favorites | Origin::New(None) | Origin::Document => return None,
             };
             Some(StencilWindow { document, active: key == active })
         })
@@ -461,9 +467,13 @@ pub(crate) fn save_as(app: &mut Diagrammer, ui: &mut Ui) {
     ui.repass();
 }
 
-/// whether the drawing's template brought register `name` (VL-04: User.JFD_Registers)
+/// whether the drawing's template brought register `name` (VL-04: User.JFD_Registers), (JD51) or
+/// the drawing is one Visio made from one of its templates that shows that register
+/// (template::visio_registers: its add-on events)
 pub(crate) fn has_register(app: &Diagrammer, name: &str) -> bool {
-    app.opened.as_ref().is_some_and(|o| template::registers(&o.doc).iter().any(|r| r.eq_ignore_ascii_case(name)))
+    app.opened.as_ref().is_some_and(|o| {
+        template::registers(&o.doc).iter().any(|r| r.eq_ignore_ascii_case(name)) || template::visio_registers(&o.doc).iter().any(|r| r.eq_ignore_ascii_case(name))
+    })
 }
 
 /// --write-templates DIR: every embedded .vstx into a folder -> the files written

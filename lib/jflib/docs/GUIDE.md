@@ -903,7 +903,10 @@ if self.tab == 0 {
   change gives a pass. Windows hides the input method's own composition window then (its
   candidate list stays); IBus and Wayland's text input have none. The committed text comes
   through `text_take` as typed text does. The library's code and rich-text editors draw the
-  composition inline too; its text boxes leave it to the input method's window.
+  composition inline too; its text boxes leave it to the input method's window. On Android the
+  on-screen keyboard reaches such a field the same way (the host hands its composition over as
+  the preedit and its commits as typed text, deleting past the composition and Enter as keys);
+  text boxes and `textbox_surface` instead get the keyboard's edits of their mirrored text.
 
   ```rust
   let want = self.page.focus_editable() && inp.ev & EV_FOCUS != 0;
@@ -1017,6 +1020,11 @@ ui.menubar(None);                        // the menu bar of the AppDesc
   this to the document model atomically, reject protected fields there, and rebuild layout
   after `EV_ACT`. `apps/jfWord/rich_ui.rs` shows integration with `doc_layout` source ranges.
   The buffer may span an entire story, with paragraph offsets from `doc_core::StoryText`.
+  Spaces at a line's end need stops of their own (`doc_layout`: `Line::trailing`), so the caret
+  goes along with them and a click behind the text lands behind them. On a line that wraps
+  (`Line::wrapped`, the next line starts at its `end`) give `end` the place of the stop before
+  it: the caret there stands on the next line, and a click behind the text stays on this one.
+  `TextSurfaceLine::hit(x, wrapped)` answers for a click on a canvas below the surface.
   Surface paste normalises CRLF and lone CR to LF; the model decides which inserted breaks
   create paragraphs. Surface replacements exceeding capacity are rejected before deletion,
   not truncated. Set capacity for the displayed projection, including expanded fields and
@@ -2206,6 +2214,10 @@ if (desc.render)(&args, &mut dst) == 0 {
   `jfgui_ANDROID_CONSOLE=1` (`apps/jfWord/tests/android.py`: its self-test and scripts).
   `python tools/android_ci.py` does all of it on an emulator of its own, as the workflow
   `android.yml` does on GitHub; the suite takes these runs too with `jfgui_TEST_ANDROID=S`.
+  The on-screen keyboard is tested through a real `GalleryInputConnection` in instrumentations
+  (`GalleryInstrumentation`: text boxes, `GalleryOwnImeInstrumentation`: a field the app draws
+  itself, jfWord's `JfWordImeInstrumentation`: `textbox_surface`), never with
+  `adb shell input text`: that sends keys and misses everything the keyboard does differently.
 * Look at screenshots (`shot`) with an image viewer or the Read tool; test dark and light and
   150 %. Real windows: `python tools/wincap.py build/win/NAME.exe --out cap.png`,
   `python tools/wslcap.py --title T --out cap.png -- build/linux/NAME`.

@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [win_audio.rs (Windows)](#platwin_audiors-windows) · [linux_audio.rs (Linux)](#platlinux_audiors-linux) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [present_copy.rs](#platpresent_copyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [fuzz.rs](#platfuzzrs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -111,13 +111,13 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [doc_io](#doc_io) -- conservative DOCX interchange and bounded file I/O
   <br>[lib.rs](#doc_io-crate-root) · [bibliography.rs](#doc_iobibliographyrs) · [bibtex.rs](#doc_iobibtexrs) · [clipboard.rs](#doc_ioclipboardrs) · [html_import.rs](#doc_iohtml_importrs) · [fragment.rs](#doc_iofragmentrs) · [exchange.rs](#doc_ioexchangers) · [library.rs](#doc_iolibraryrs) · [preservation.rs](#doc_iopreservationrs) · [preserved_text.rs](#doc_iopreserved_textrs) · [ris.rs](#doc_iorisrs) · [preserved_stories.rs](#doc_iopreserved_storiesrs)
 - [diagram_core](#diagram_core) -- the diagram model: ShapeSheet cells, formulas, geometry, routing and layout
-  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/funcs.rs](#diagram_coresrcformulafuncsrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/timeline.rs](#diagram_coresrctimeliners) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
+  <br>[src/a11y.rs](#diagram_coresrca11yrs) · [src/autoconn.rs](#diagram_coresrcautoconnrs) · [src/background.rs](#diagram_coresrcbackgroundrs) · [src/calendar.rs](#diagram_coresrccalendarrs) · [src/cell.rs](#diagram_coresrccellrs) · [src/comments.rs](#diagram_coresrccommentsrs) · [src/data.rs](#diagram_coresrcdatars) · [src/datagraphic.rs](#diagram_coresrcdatagraphicrs) · [src/datagraphic/legend.rs](#diagram_coresrcdatagraphiclegendrs) · [src/design/mod.rs](#diagram_coresrcdesignmodrs) · [src/design/apply.rs](#diagram_coresrcdesignapplyrs) · [src/design/catalog.rs](#diagram_coresrcdesigncatalogrs) · [src/design/parts.rs](#diagram_coresrcdesignpartsrs) · [src/dock.rs](#diagram_coresrcdockrs) · [src/document.rs](#diagram_coresrcdocumentrs) · [src/edit.rs](#diagram_coresrceditrs) · [src/field.rs](#diagram_coresrcfieldrs) · [src/formula/cellkind.rs](#diagram_coresrcformulacellkindrs) · [src/formula/color.rs](#diagram_coresrcformulacolorrs) · [src/formula/engine.rs](#diagram_coresrcformulaenginers) · [src/formula/eval.rs](#diagram_coresrcformulaevalrs) · [src/formula/funcs.rs](#diagram_coresrcformulafuncsrs) · [src/formula/math.rs](#diagram_coresrcformulamathrs) · [src/formula/parse.rs](#diagram_coresrcformulaparsers) · [src/formula/textnum.rs](#diagram_coresrcformulatextnumrs) · [src/formula/theme.rs](#diagram_coresrcformulathemers) · [src/formula/val.rs](#diagram_coresrcformulavalrs) · [src/formula/xml.rs](#diagram_coresrcformulaxmlrs) · [src/gantt.rs](#diagram_coresrcganttrs) · [src/geometry.rs](#diagram_coresrcgeometryrs) · [src/glue.rs](#diagram_coresrcgluers) · [src/groups.rs](#diagram_coresrcgroupsrs) · [src/hit.rs](#diagram_coresrchitrs) · [src/inherit.rs](#diagram_coresrcinheritrs) · [src/instance.rs](#diagram_coresrcinstancers) · [src/instance/detach.rs](#diagram_coresrcinstancedetachrs) · [src/instance/master_edit.rs](#diagram_coresrcinstancemaster_editrs) · [src/jumps.rs](#diagram_coresrcjumpsrs) · [src/lang.rs](#diagram_coresrclangrs) · [src/layout.rs](#diagram_coresrclayoutrs) · [src/layout/adjust.rs](#diagram_coresrclayoutadjustrs) · [src/names.rs](#diagram_coresrcnamesrs) · [src/navorder.rs](#diagram_coresrcnavorderrs) · [src/ops.rs](#diagram_coresrcopsrs) · [src/ops/arcs.rs](#diagram_coresrcopsarcsrs) · [src/ops/clip.rs](#diagram_coresrcopscliprs) · [src/ops/draw.rs](#diagram_coresrcopsdrawrs) · [src/ops/picture.rs](#diagram_coresrcopspicturers) · [src/ops/points.rs](#diagram_coresrcopspointsrs) · [src/orgchart.rs](#diagram_coresrcorgchartrs) · [src/orgchart/data.rs](#diagram_coresrcorgchartdatars) · [src/page.rs](#diagram_coresrcpagers) · [src/pagesetup.rs](#diagram_coresrcpagesetuprs) · [src/pert.rs](#diagram_coresrcpertrs) · [src/plan.rs](#diagram_coresrcplanrs) · [src/pointglue.rs](#diagram_coresrcpointgluers) · [src/render/mod.rs](#diagram_coresrcrendermodrs) · [src/render/index.rs](#diagram_coresrcrenderindexrs) · [src/render/rebuild.rs](#diagram_coresrcrenderrebuildrs) · [src/render/shadow.rs](#diagram_coresrcrendershadowrs) · [src/render/style.rs](#diagram_coresrcrenderstylers) · [src/render/text.rs](#diagram_coresrcrendertextrs) · [src/render/theme.rs](#diagram_coresrcrenderthemers) · [src/replace.rs](#diagram_coresrcreplacers) · [src/report.rs](#diagram_coresrcreportrs) · [src/report/run.rs](#diagram_coresrcreportrunrs) · [src/report/shape.rs](#diagram_coresrcreportshapers) · [src/route.rs](#diagram_coresrcrouters) · [src/route_edit.rs](#diagram_coresrcroute_editrs) · [src/route_styles.rs](#diagram_coresrcroute_stylesrs) · [src/shapeops.rs](#diagram_coresrcshapeopsrs) · [src/shapeops/frame.rs](#diagram_coresrcshapeopsframers) · [src/timeline.rs](#diagram_coresrctimeliners) · [src/shape.rs](#diagram_coresrcshapers) · [src/structure.rs](#diagram_coresrcstructurers) · [src/structure/cff.rs](#diagram_coresrcstructurecffrs) · [src/structure/edge.rs](#diagram_coresrcstructureedgers) · [src/structure/rel.rs](#diagram_coresrcstructurerelrs) · [src/sheet.rs](#diagram_coresrcsheetrs) · [src/strings.rs](#diagram_coresrcstringsrs) · [src/tags.rs](#diagram_coresrctagsrs) · [src/tools.rs](#diagram_coresrctoolsrs) · [src/tools/array.rs](#diagram_coresrctoolsarrayrs) · [src/tools/dimension.rs](#diagram_coresrctoolsdimensionrs) · [src/tools/number.rs](#diagram_coresrctoolsnumberrs) · [src/units.rs](#diagram_coresrcunitsrs) · [src/views.rs](#diagram_coresrcviewsrs)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
-  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
+  <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/ics.rs](#diagram_iosrcicsrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/stencil_own.rs](#diagram_iosrcstencil_ownrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
-  <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
+  <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs) · [abi.rs](#rtabirs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
-  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/edit/full.rs](#pdfsrceditfullrs) · [src/encrypt.rs](#pdfsrcencryptrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/sign/mod.rs](#pdfsrcsignmodrs) · [src/sign/verify.rs](#pdfsrcsignverifyrs) · [src/shading.rs](#pdfsrcshadingrs)
+  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/edit/full.rs](#pdfsrceditfullrs) · [src/encrypt.rs](#pdfsrcencryptrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/sign/mod.rs](#pdfsrcsignmodrs) · [src/sign/verify.rs](#pdfsrcsignverifyrs) · [src/shading.rs](#pdfsrcshadingrs)
 - [diagram_view](#diagram_view) -- draws diagram pages (the display list of diagram_core) on render2d and gfx
   <br>[src/export/mod.rs](#diagram_viewsrcexportmodrs) · [src/export/pdf.rs](#diagram_viewsrcexportpdfrs) · [src/export/raster.rs](#diagram_viewsrcexportrasterrs) · [src/export/svg.rs](#diagram_viewsrcexportsvgrs) · [src/fonts.rs](#diagram_viewsrcfontsrs) · [src/image.rs](#diagram_viewsrcimagers) · [src/measure.rs](#diagram_viewsrcmeasurers) · [src/view.rs](#diagram_viewsrcviewrs)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
@@ -212,12 +212,12 @@ hclip_text_* / open_folder / open_url (ui-edit).
 - [Date and time input](#date-and-time-input): `time_box`, `weekday_toggles`, `date_picker`, `calendar`
 - [Values and colours](#values-and-colours): `cmd_track`, `decimal_sep`, `set_decimal_sep`, `fmt_f64`, `parse_f64`, `slider_f`, `track_slider`, `prop_slider`, `prop_slider_f`, `angle`, `pan`, `swatch`, `color_picker`, `color_picker_ex`, `color_wheel`, `color_menu`
 - [Windows](#windows): `window_title_height`, `window_begin`, `window_end`, `sync_hook_set`, `window_place`, `window_snap`, `window_rect`, `window_state`, `window_fullscreen`, `window_activate`, `window_destroy`, `window_current`, `window_modal`, `window_pw`
-- [Chrome: title bar, dialogs, info and status bars](#chrome-title-bar-dialogs-info-and-status-bars): `dialog_begin`, `dialog_buttons`, `dialog_end`, `infobar`, `statusbar_begin`, `statusbar_end`, `titlebar_begin`, `titlebar_begin_opt`, `titlebar_begin_overlay`, `titlebar_end`, `titlebar_open`
+- [Chrome: title bar, dialogs, info and status bars](#chrome-title-bar-dialogs-info-and-status-bars): `next_dialog_max`, `dialog_begin`, `dialog_buttons`, `dialog_end`, `infobar`, `statusbar_begin`, `statusbar_end`, `titlebar_begin`, `titlebar_begin_opt`, `titlebar_begin_overlay`, `titlebar_end`, `titlebar_open`
 - [File dialog](#file-dialog): `filedlg`, `filedlg_paths`
 - [Drawing commands](#drawing-commands): `cmd_layer`, `draw_color`, `draw_color_get`, `draw_rect`, `draw_rrect`, `draw_frame`, `cmd_rrect`, `cmd_panel_fx`, `draw_text`, `cmd_text`, `emit_text`, `draw_icon`, `draw_circle`, `draw_line`, `draw_image`, `draw_clip`, `draw_unclip`, `icon_hook`, `cmd_custom`, `cmd_shadow`
 - [Scripts and the widget dump](#scripts-and-the-widget-dump): `dump`
 - [Theme](#theme): `theme_set`, `theme_dark`, `accent_set`, `high_contrast`, `set_contrast`, `set_reduced_motion`, `text_scale`, `font_prefs`, `wheel_lines`, `wheel_chars`, `wheel_notch_px`, `set_text_scale`, `color`, `ts_font`, `ts_line`, `set_theme`, `clear_theme`, `app_theme`, `load_theme`, `styles_add`, `style_names`, `style_name`, `set_style`, `dp_text`, `ts_base`
-- [Cursors, drag and drop, clipboard images, dirty regions](#cursors-drag-and-drop-clipboard-images-dirty-regions): `cursor_new`, `cursor_custom`, `cursor_current`, `cursor_next`, `cursor_replace`, `cursor_free`, `cursor_render`, `drop_count`, `drop_path`, `open_take`, `drop_list`, `drop_pos`, `drop_pos_px`, `drop_window`, `drop_data`, `drop_types`, `drop_text`, `clip_has`, `drag_source`, `drag_set`, `drag_out`, `drag_effect`, `dragging`, `drop_target`, `drop_effect_set`, `drop_accept`, `drag_over`, `drag_over_px`, `drag_allowed`, `drop_defer`, `drop_finish`, `drop_effect`, `clip_set_image`, `clip_get_image`, `dirty_force_full`, `canvas_damage`
+- [Cursors, drag and drop, clipboard images, dirty regions](#cursors-drag-and-drop-clipboard-images-dirty-regions): `cursor_new`, `cursor_custom`, `cursor_current`, `cursor_next`, `cursor_replace`, `cursor_free`, `cursor_render`, `drop_count`, `drop_path`, `open_take`, `drop_list`, `drop_pos`, `drop_pos_px`, `drop_window`, `drop_data`, `drop_types`, `drop_text`, `clip_has`, `drag_source`, `drag_set`, `drag_begin`, `drag_out`, `drag_effect`, `dragging`, `drop_target`, `drop_effect_set`, `drop_accept`, `drag_over`, `drag_over_px`, `drag_allowed`, `drop_defer`, `drop_finish`, `drop_effect`, `clip_set_image`, `clip_get_image`, `dirty_force_full`, `canvas_damage`
 
 ### App, AppDesc, Ui, run, async tasks
 
@@ -280,17 +280,6 @@ Re-exports: `plat::screen::{Monitor, ScreenError}`
   panic check (tests unwind).  `#[cfg(test)] ui::test_main!();` in the crate's lib.rs, also under
   `#![forbid(unsafe_code)]` (the expansion allows no lint: unsafe_code skips external macros).  A
   crate with main! needs none: its main!'s `jfgui_main` links the tests
-
-- **`__ui_panic_check!(...)`**
-  ui::main!'s check of the panic strategy: JFLib's runtime needs `panic = "abort"`, a program with
-  std built with the feature `unwind` may unwind as well.  Not in the unit tests of the crate
-  with main! (`cfg(test)` is the app crate's, where this expands): Cargo builds tests with unwind
-
-- **`__ui_panic_check!(...)`**
-  (see above)
-
-- **`__jfgui_main!(...)`**
-  ui::main!'s `jfgui_main`, without and with std
 
 - **`struct AppDesc`**
   the app descriptor (APP_DESC): title, AF_\* flags, sizes in DIP, accent 0xRRGGBB.  Write
@@ -3163,6 +3152,11 @@ main window, ids of their own in any other).  Tabs of a floating window drag the
 same way onto the main window's markers (the pointer stays with the floating window); its pin
 button or a double click docks it where it came from, its close button hides its panels.  Esc
 cancels a hold and a drag (the release is no click then).
+A floating window dragged by its title bar (WF_MOVE_SELF, where the platform tells the
+pointer on the screen) follows the pointer and shows the same markers: released over one or
+over a tab strip, its panels dock there; elsewhere the window stays where it was moved.  The
+markers and the preview are drawn over the dragged window too (it covers the place under the
+pointer).  Esc ends the move where the window is.
 Keyboard: the tab strip of a group is one focus stop (Left / Right / Home / End switch tabs,
 the menu key or Shift+F10 open the group's menu with every move), Ctrl+PgDn / Ctrl+PgUp switch
 tabs while the focus is anywhere in the group, DockState::focus(id) brings a panel forward
@@ -3195,6 +3189,10 @@ DP_HIDDEN: u32 = 4
 /// the group (panels that belong together, such as an app's developer tools;
 /// DockState::dock_group_to / float_group)
 DP_GROUP: u32 = 8
+/// its hide button, the menu row "Ausblenden" and the close button of its floating window do
+/// not hide it: DockState::hide_asked returns its id once, the app asks the user and calls
+/// DockState::hide (a panel the user would not find again, such as a drawing app's shapes)
+DP_ASK: u32 = 16
 /// floating windows of one dock area at most (fixed: each is a window, WIN_MAX)
 DOCK_FLOAT_MAX: usize = 6
 ```
@@ -3278,6 +3276,9 @@ DOCK_TAB_HOLD: u32 = 1
   float the whole group of the panel in a tool window (rect as for float; its pin button
   docks it back on its side) -> false when every floating window of the area is in use or
   the panel is hidden; a group that floats already only moves to rect
+- **`fn hide_asked(&mut self) -> Option<u32>`**
+  The DP_ASK panel whose hide button (menu row, floating window's close button) the user
+  pressed, once: the dock left it shown; DockState::hide when the user confirms.
 - **`fn collapse(&mut self, side: u8, on: bool)`**
   collapse a side to a rail of icon buttons, or expand it
 - **`fn collapsed(&self, side: u8) -> bool`**
@@ -4290,6 +4291,11 @@ close +3); status bar 0xFFFF7410 .. 0xFFFF7412; edge grips 0xFFFF7430..
 
 **`impl Ui`**
 
+- **`fn next_dialog_max(&mut self, dip: i32)`**
+  The next dialog_begin may grow to `dip` DIP wide instead of the style's SM_DLG_MAX
+  (still inside the window less SM_DLG_MARGIN): for a dialog whose content has a fixed
+  width the style's limit cannot hold (a list beside a column of buttons), which would
+  otherwise reach past the dialog's edge.  It applies to that one call, open or not.
 - **`fn dialog_begin(&mut self, id: u32, title: &str, open: &Shared<i32>) -> bool`**
   ui_dialog_begin(id, title, open) -> true if the dialog is open
 - **`fn dialog_buttons(&mut self, primary: Option<&str>, secondary: Option<&str>, close: Option<&str>) -> u32`**
@@ -5009,6 +5015,9 @@ Sources (the app's own drags):
   drag_set(data)                   what is dragged (DragData: text, files, URLs, HTML, a PNG,
                                    the app's own kind DT_USER0 << k with bytes, a label shown
                                    next to the pointer, the effects the source allows)
+  drag_begin(id, data) -> started  (JD50; left button held) an internal drag of data starts
+                                   now for widget id (a canvas whose own gesture reaches
+                                   another panel); DS_ACTIVE / DS_END come as for a source
   drag_out(data) -> started        (left button held) hand data to the platform at once
   drag_effect() -> DE_*            how the app's last drag ended (DE_COPY / DE_MOVE /
                                    DE_LINK; 0 = cancelled or refused); UIC_DRAG_END says it too
@@ -5084,6 +5093,12 @@ way in like every pointer event; the label next to the pointer is drawn through 
   DS_ACTIVE while its content is dragged, DS_END once afterwards (drag_effect())
 - **`fn drag_set(&mut self, data: DragData)`**
   drag_set(data): the content of the drag that starts (after DS_START, same pass)
+- **`fn drag_begin(&mut self, id: u32, data: DragData) -> bool`**
+  (JD50) drag_begin(id, data) -> started: (the left button held, no drag running) an internal
+  drag of `data` starts now on behalf of widget `id` -- for a widget with gestures of its
+  own, such as a canvas whose move of shapes reaches another panel: the pointer belongs to
+  the drag (the release is no click), drag_source(id, 0) reports DS_ACTIVE and DS_END as for
+  any source
 - **`fn drag_out(&mut self, data: DragData) -> bool`**
   drag_out(data) -> started: (the left button held) the platform drags data out of the
   app right away (DoDragDrop, Xdnd, wl_data_device.start_drag); UIC_DRAG_END at the end
@@ -6259,6 +6274,11 @@ WF_TOUCH_HOLD: u32 = 512  // a finger moves it by the title bar only after resti
 /// window without WM_TRANSIENT_FOR / an xdg_toplevel without a parent); macOS gives it an owned
 /// window for now
 WF_APP: u32 = 1024
+/// its title bar is no drag region for the system: the app moves the window itself while the
+/// title bar is held (a dock's floating window, which docks where it is dropped); where the
+/// platform cannot tell the pointer's place on the screen (plat::cursor_screen: Linux, macOS)
+/// the system moves it as any other
+WF_MOVE_SELF: u32 = 2048
 UWS_OPEN: u32 = 1
 UWS_VISIBLE: u32 = 2
 UWS_ACTIVE: u32 = 4
@@ -7363,9 +7383,6 @@ parent or a loop leaves the record to its rectangle.
   The accessibility tree of the last pass as assistive technology gets it (screen
   readers through AT-SPI2 / UI Automation): every shown window with its nodes (roles,
   names, states, values, rectangles), built from the semantic records (see sem()).
-- **`fn a11y_tree_key(&self) -> u64`**
-  (benchmarks: plattest --test a11y-cost) the key a11y_frame compares with the tree published
-  last: equal keys, equal trees
 - **`fn a11y_request_take(&mut self) -> Option<A11yRequest>`**
   The next request of a screen reader for a record with an id64 (`Sem::id64`), oldest first:
   focus, click, scroll into view, expand / collapse, increment / decrement, a value, a text,
@@ -7512,9 +7529,6 @@ the program: exit code 0 done, 1 failed, 2 not possible here or nothing declared
   (plat::default_browser_request: Windows' Settings at the app's page of the default apps,
   Linux sets it, macOS asks).  Headless runs open nothing: they print
   "ui_default_browser_request" and answer Ok
-
-- **`fn desk_boot(package: Option<&str>) -> Option<i32>`**
-  (main!) PACKAGE, then the switches -> Some(exit code) when one of them ran
 
 - **`fn assoc_switch(pkg: &Package, switch: &str) -> Option<(i32, String)>`**
   run --register / --register-replace / --unregister for pkg -> (exit code, what it says)
@@ -8104,6 +8118,9 @@ SEF_NOSNAP: u32 = 0x4_0000  // moves do not snap to it (the dynamic grid leaves 
 /// (JD21) a member of a "members first" group: a second, slow click on it selects its group
 /// (SeShape::parent)
 SEF_UP: u32 = 0x8_0000
+/// (JD43) ends glue to its connection points only, never to the whole shape (Visio's GlueType 8, the
+/// IDEF0 activity box): a dynamic end dropped inside it takes its nearest connection point
+SEF_POINTS: u32 = 0x10_0000
 /// kinds of SePoint
 SP_CONTROL: u8 = 0
 SP_CONN: u8 = 1
@@ -8289,6 +8306,9 @@ SPF_FREE: u32 = 4
   nothing selected; dynamic grid, glue, snapping and connection arrows on
 - **`fn busy(&self) -> bool`**
   a gesture is in progress
+- **`fn cancel_gesture(&mut self) -> bool`**
+  (JD50) end the live gesture without a result (the app takes its preview back itself, as
+  after SeEv::Cancel): it waits for the release and reports nothing more -> there was one
 - **`fn live(&self) -> bool`**
   a live gesture is in progress (the app shows a preview of it)
 - **`fn right_taken(&self) -> bool`**
@@ -9289,6 +9309,14 @@ The caller paints content; the existing textbox engine handles Unicode, clipboar
   - `end: usize`
   - `rect: [i32; 4]` -- Hit/selection rectangle [x, y, width, height]. It may cover a different page per line.
   - `carets: Vec<(usize, i32)>` -- UTF-8 byte caret stops and their absolute x coordinates, in logical order.
+
+**`impl TextSurfaceLine`**
+
+- **`fn hit(&self, x: i32, wrapped: bool) -> usize`**
+  The caret stop nearest to `x` (absolute px). Of several stops at one place it is the
+  first, at the line's end the last: a click behind the text lands behind everything on the
+  line. `wrapped`: the next line starts at this one's `end` and shows the caret there, so
+  that stop is not preferred.
 
 **`impl Ui`**
 
@@ -10715,7 +10743,8 @@ The bar blocks the pointer under its widgets; its layer lies above the popups' (
 catcher that closes them on a press elsewhere), so a click on the bar reaches its widget while
 a context menu is open -- the app closes the menu (popup_close) when a button acted.  A popup a
 widget of the bar opens (a combo box's list) lies on the popup layer, under the bar: keep such
-widgets in the bar's last row.  The bar's size comes from the previous pass (its box' slot);
+widgets in the bar's last row.  A tooltip of the bar's widgets lies above the bar (the pass end
+raises it, popup.rs tip_raise).  The bar's size comes from the previous pass (its box' slot);
 the first pass places it with no size and draws it, the next one where it belongs.  Record:
 K_BOX "Minisymbolleiste".  One bar at a time per window.
 ```
@@ -10815,9 +10844,6 @@ permissions on the UI side (plat::policy, docs/PERMISSIONS.md, docs/VFS.md)
 The key of plat::policy stays here: apps cannot widen their own permissions or answer
 their own questions.
 ```
-
-- **`fn boot(app: Option<&str>, manifest: Option<&str>, assets: &'static [u8]) -> Result<(), i32>`**
-  (main!) set up the app: its name, its assets (app://), its permissions
 
 **`impl Ui`**
 
@@ -11011,6 +11037,16 @@ no legacy counterpart. Uses normal focus, semantics, popups and style tokens.
   Returns primary EV_\* flags plus EV_OPEN while the dropdown popup is open.
   Tab reaches both parts; Enter/Space activate the focused part. Alt+Down or
   unbound F4 on the main part forwards to the existing dropdown keyboard path.
+- **`fn ribbon_small_split_button( &mut self, id: u32, menu_id: u32, label: &str, menu_label: &str, icon: u32, flags: u32, menu_flags: u32, ) -> u32`**
+  A small (one row) split action: the icon and label run `id`, the chevron at the end
+  opens `menu_id`'s popup.  Both parts share one outline and one hover look, with a
+  hairline between them while the pointer is over either part, so the row reads as one
+  control (two buttons side by side drew two outlines that did not meet).  Both parts
+  are focusable and named for semantics (`menu_label` names the chevron's part);
+  Alt+Down or F4 on either opens the popup.  `menu_flags`: ST_DISABLED disables the
+  chevron's part alone (a menu with nothing usable).  Size: next_size, else the menu
+  button's natural size.  Pair `menu_id` with a flyout; returns the main part's EV_\*
+  plus EV_OPEN while the popup is open.
 - **`fn ribbon_gallery_begin(&mut self, id: u32)`**
   Begin an inset horizontal gallery on an input-colored surface. The caller
   supplies its size and tiles; finish with `box_end`. The whole frame is painted
@@ -11236,7 +11272,13 @@ stencil and tile key), the tile's name as its label, DE_COPY): DragStart, DragEn
 SD_EDITABLE stencil takes tile drags on its title row (appended) and, while it is shown, on
 its tile area (an accent mark shows where): Dropped with the index into its tiles to insert
 before (counted with the dragged tile still in place) and whether it went into the quick
-part; the app moves the tile when it came from the same stencil.
+part; the app moves the tile when it came from the same stencil.  (JD50) It also takes drags
+of StencilPanel::other_kinds (shapes dragged from the app's canvas): DroppedData with the same
+place (the app reads ui.drop_data() in that pass).  Its title shows a pencil (IC_EDIT) before
+the name, and with SD_DIRTY a "*" after it; screen readers hear labels.editing and
+labels.changed as the tab's description.  Keys on a focused tile of an editable stencil that the
+panel does not use come to the app as TileKey (Del, F2, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A,
+Ctrl+Left, Ctrl+Right); other stencils' tiles leave them to the app's shortcuts.
 Screen readers and scripts: the panel is a box named labels.panel; the title rows are tabs
 (K_TAB, selected = active: `click tab:"Allgemein"`, `expect tab:"Allgemein" selected`) --
 a vertical tab list is what the title rows are, and scripts and the platforms' screen
@@ -11266,6 +11308,8 @@ TL_DISABLED: u32 = ST_DISABLED
 /// StencilDef::flags: the stencil takes dropped tiles (favourites, "My shapes"): added and
 /// reordered by the app on StencilEvent::Dropped
 SD_EDITABLE: u32 = 1 << 20
+/// StencilDef::flags: (JD50) changed since it was saved: a "*" after the title
+SD_DIRTY: u32 = 1 << 21
 /// StencilState::view: icons with the names below (the default)
 SV_ICONS_NAMES: u8 = 0
 /// StencilState::view: icons only (the name in the tooltip)
@@ -11305,7 +11349,7 @@ SK_SEARCH: u32 = 0xFFFF_FFFF
   - `key: u32` -- the app's key (below 0xFFFF_FFF0: the SK_\* keys are the panel's)
   - `title: &'a str`
   - `tiles: &'a [StencilTile<'a>]`
-  - `flags: u32` -- SD_EDITABLE
+  - `flags: u32` -- SD_EDITABLE, SD_DIRTY
 
 - **`struct StencilHit<'a>`**
   a hit of the app's search: the tile and the stencil it belongs to
@@ -11327,6 +11371,9 @@ SK_SEARCH: u32 = 0xFFFF_FFFF
   - `empty_text: &'a str`
   - `no_results_title: &'a str` -- the results without a hit
   - `no_results_text: &'a str`
+  - `editing: &'a str` -- (JD50) the description of an editable stencil's title ("bearbeitbar") and of a changed
+    one ("geändert")
+  - `changed: &'a str`
 
 - **`struct StencilPanel<'a>`**
   what stencil_panel shows in a pass
@@ -11334,6 +11381,7 @@ SK_SEARCH: u32 = 0xFFFF_FFFF
   - `results: Option<&'a [StencilHit<'a>]>` -- the hits of StencilState::query: Some while the app searches (the query is not empty)
   - `drag_kind: u32` -- the app's own drag kind of a tile (DT_USER0 &lt;&lt; k)
   - `more_id: u32` -- the widget id of the "More shapes" button (activated: StencilEvent::More)
+  - `other_kinds: u32` -- (JD50) the other drag kinds an editable stencil takes (DroppedData; 0: none)
   - `labels: StencilLabels<'a>`
 
 - **`struct StencilState`**
@@ -11363,6 +11411,11 @@ SK_SEARCH: u32 = 0xFFFF_FFFF
   - `Dropped { stencil: u32, before: usize, quick: bool, from_stencil: u32, from_tile: u32 }` -- a tile was dropped onto the SD_EDITABLE stencil `stencil`: insert it before its tile
     `before` (an index into its tiles, counted with a dragged tile of its own still in
     place; its length = at the end); `quick`: into the quick part
+  - `DroppedData { stencil: u32, before: usize, quick: bool }` -- (JD50) a drag of StencilPanel::other_kinds was dropped onto the SD_EDITABLE stencil: at
+    `before` in its tiles, `quick` into the quick part (its content: ui.drop_data() in this pass)
+  - `TileKey { stencil: u32, tile: u32, key: u32 }` -- (JD50) a key on a focused tile of an SD_EDITABLE stencil that the panel leaves to the app:
+    VK_DELETE, VK_F2, or
+    VK_C, VK_X, VK_V, VK_A, VK_LEFT, VK_RIGHT with MOD_CTRL (key = vk | mods &lt;&lt; 16)
   - `More { at: [i32; 2] }` -- "More shapes" or the empty state's link: the app opens its menu at `at` (window px, the
     lower left corner of the button), ui.menu_popup_at
   - `DragStart { stencil: u32, tile: u32 }` -- a tile began to be dragged
@@ -30589,12 +30642,6 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 
 - **`struct TcpStream`**
 
-- **`fn send_gate_check() -> Option<(bool, bool)>`**
-  (coretest) SendGate's end: a send held, one waiting with an end and one without; the lock is
-  held past that end while the gate comes free, so the first wakes to a free gate after its end.
-  -> (the one with the end ran, the one without ran); right: (false, true).  None: the two did
-  not come to wait in time.  Not API
-
 **`impl TcpStream`**
 
 - **`fn connect(addr: &SocketAddr, timeout_ms: u32) -> NetResult<TcpStream>`**
@@ -32029,17 +32076,6 @@ rules.  A refused bundle or manifest is reported on stderr: exit code 2.
 - **`fn start(b: &rt::boot::Boot) -> Result<(), i32>`**
   (rt::main!, through rt::boot) set a console program up: name, assets, permissions
 
-- **`fn name_and_assets(app: Option<&str>, assets: &'static [u8]) -> Result<(), i32>`**
-  the app's name for its folders and its assets as app:// (Err: a damaged bundle)
-
-- **`fn permissions(manifest: Option<&str>) -> Result<Option<Key>, i32>`**
-  install the app's manifest (None: the app has none, everything stays allowed) and grant
-  the command line's paths; Some(key) for the caller to keep or drop (also without a
-  manifest: policy::take_key)
-
-- **`fn grant_user(key: &Key, path: &str)`**
-  a path the user handed over: a folder with everything below, else the file (with fs.user)
-
 ### `plat/vfs.rs`
 
 Source: [`lib/plat/vfs.rs`](../../../lib/plat/vfs.rs)
@@ -32367,13 +32403,6 @@ DOC_CREATE: u32 = 8
 /// how long a cached name is used without a reported change (µs)
 CACHE_TTL_US: u64 = 60_000_000
 ```
-
-- **`fn listings() -> u64`**
-  (tests) how many folder listings (DocHost::children) the walks of every ContentFs asked for
-
-- **`fn interrupt_next_write(n: u64)`**
-  (tests) the next write of a document stops after n bytes and fails, its journal copy kept
-  -- what a crash in the middle of a write leaves
 
 - **`struct DocInfo`**
   one document as the host describes it
@@ -33640,9 +33669,6 @@ Android / iOS: Unknown and Unavailable.
   - `NotRegistered` -- (default_browser_request) the app is not registered as a web browser here: PACKAGE
     without browser=1, or neither the package nor --register registered this program
 
-- **`fn package_set(text: Option<&str>)`**
-  (ui::main!) keep the built-in PACKAGE text (JFGUI_PACKAGE)
-
 - **`fn package() -> Package`**
   what the app registers: the built-in PACKAGE, else the app's name without types
 
@@ -33736,12 +33762,6 @@ RV_DEFAULT: u8 = 2
 - **`fn assoc_registered() -> Option<String>`**
   the program a registration of this app starts (the record), None without one
 
-- **`fn app_id_boot() -> Option<String>`**
-  (ui::main!) Windows: PACKAGE's app id as the process's explicit AppUserModelID when this
-  program was installed by the setup (install.ini beside it names the id) or registered with
-  --register (the record names this program); jfgui_AUMID=ID gives one, =off none -> the id
-  set.  Other programs (and other systems) keep the id the system derives
-
 - **`fn file_uri_path(arg: &str) -> Option<String>`**
   a local file:// URI as a path ("file:///home/a%20b.txt" -> "/home/a b.txt", Windows
   "file:///C:/a.txt" -> "C:/a.txt"); None for anything else (another host, no URI)
@@ -33749,10 +33769,6 @@ RV_DEFAULT: u8 = 2
 - **`fn console_print(text: &str)`**
   text on stdout, else (Windows, a GUI program started from a console) on the console of
   the parent process
-
-- **`fn hkcu_get(sub: &str, name: Option<&str>) -> Option<String>`** *(Windows)*
-  (tests, Windows) HKCU\\sub: name Some(n) its string value ("" = the default value), None:
-  Some("") when the key exists
 
 ### `plat/recent.rs`
 
@@ -33801,9 +33817,6 @@ list needs --filesystem=xdg-data/recently-used.xbel (PACKAGE flatpak_args=) and 
 then.  Web and Android: false / empty.
 ```
 
-- **`fn recent_os(on: bool)`**
-  (ui::main!) false: add / remove / clear leave the system's list alone (headless runs)
-
 - **`fn recent_add(path: &str) -> bool`**
   put a file the user opened or saved into the system's list of recent files
 
@@ -33815,13 +33828,6 @@ then.  Web and Android: false / empty.
 
 - **`fn recent_clear() -> bool`**
   forget every recent file of this app
-
-- **`fn recent_list_of(id: &str, max: usize) -> Vec<String>`** *(Windows)*
-  (Windows, tests) the recent files of the jump list of AppUserModelID id
-
-- **`fn recent_remove_of(id: &str, path: &str) -> bool`** *(Windows)*
-  (Windows, tests) a file out of the jump list of AppUserModelID id (Explorer's own:
-  Microsoft.Windows.Explorer)
 
 ### `plat/audio.rs`
 
@@ -33984,17 +33990,6 @@ SOUND_NOTIFY: u32 = 5
   the output device's name ("" not known yet)
 - **`fn device_changes(&self) -> u32`**
   how often the stream followed a new default device (or the server moved it)
-- **`fn server_id(&self) -> u32`**
-  (tests) the server's id of the stream: PulseAudio's sink input index (u32::MAX: none)
-- **`fn test_device_change(&self)`**
-  (tests) act as if the default device changed (Windows: reopen on the default device;
-  macOS, iOS: the output unit made anew) or the server went away (Linux: the connection is
-  dropped and made anew); the stream plays on, device_changes() counts it.  Elsewhere
-  nothing happens.
-- **`fn renders(&self) -> u64`**
-  (tests) how often the platform asked this stream for frames: device callbacks (Android,
-  macOS, iOS), buffer top-ups (Windows, Linux), the browser worker's pumps; it stands
-  still while the device does not play (paused, stopped, at the end)
 
 - **`struct Sound`**
   decoded PCM: interleaved f32 samples (cheap to clone: shared)
@@ -34037,22 +34032,6 @@ SOUND_NOTIFY: u32 = 5
   keeps its channels): what lib/game's spatial audio pans with.  From the mixer's next buffer on, as
   set_volume, which sets both
 
-- **`struct MixTest`**
-  (tests, G7b) the mixer of play() without a device: the same code, buffer by buffer, 48 kHz stereo (what
-  lib/game's spatial audio is checked against, sample for sample).  Needs no `audio.output`: nothing is played
-
-**`impl MixTest`**
-
-- **`fn new() -> MixTest`**
-- **`fn play(&mut self, s: &Sound) -> Voice`**
-  a voice as play() starts one: it is mixed from the next render on
-- **`fn render(&mut self, frames: usize) -> Vec<f32>`**
-  the next `frames` frames (stereo, interleaved) as the device's next buffer
-- **`fn voices(&self) -> usize`**
-  voices still in the mixer
-- **`fn rate(&self) -> u32`**
-  the mixer's rate
-
 - **`fn play(s: &Sound) -> Result<Voice, AudioError>`**
   play a sound once, mixed with the other sounds of play() (dropping the Voice lets it play
   on) -> Err(Unavailable) without an output, Err(Denied) without `audio.output`
@@ -34060,10 +34039,6 @@ SOUND_NOTIFY: u32 = 5
 - **`fn play_gains(s: &Sound, left: f32, right: f32) -> Result<Voice, AudioError>`**
   (G7b) play() with the gains of the left and the right channel from its first sample on (Voice::set_gains;
   lib/game's spatial audio starts a far sound quiet, not at full volume for a buffer)
-
-- **`fn mixer_state() -> Option<State>`**
-  (tests) the state of play()'s mixer stream: None before the first sound, Ended after
-  MIX_IDLE_MS of silence (the next play() opens a new stream)
 
 - **`fn play_file(path: &str) -> Result<Voice, AudioError>`**
   play a WAV or Ogg Vorbis file once (see play; without `audio.output` the file is not read)
@@ -34086,118 +34061,6 @@ SOUND_NOTIFY: u32 = 5
 - **`fn available() -> bool`**
   an output device / sound service exists here (a quick probe; false without `audio.output`,
   nothing recorded)
-
-- **`fn level(samples: &[f32], channels: usize, ch: usize, rate: u32, freq: f32) -> f32`**
-  (tests) the amplitude of the sine at freq in channel ch of interleaved frames (Goertzel,
-  Hann window: a full-scale sine reads 1.0)
-
-- **`fn resample(samples: &[f32], channels: usize, from: u32, to: u32) -> Vec<f32>`**
-  (tests) samples converted from one rate to another by the streams' resampler
-
-- **`fn ring_check(n: usize, piece: usize, take: usize, threaded: bool) -> bool`**
-  (tests) the ring of a push stream: n samples written in pieces of `piece` and read in
-  pieces of `take`, by turns or (threaded, Windows / Linux / macOS / iOS) by a writer thread while this one
-  reads -> whether every sample arrived once and in order.  The reader gives up after 20 s
-  (a loaded machine): then it tells the writer to stop, which may wait at a full ring, and
-  the check fails instead of waiting for it forever
-
-- **`fn ring_check_within(n: usize, piece: usize, take: usize, threaded: bool, limit_us: u64) -> bool`**
-  (tests) ring_check with the reader's time limit in µs (a short one: the writer must stop)
-
-- **`fn theme_path(kind: u32) -> Option<String>`** *(Linux)*
-  (tests, Linux) the sound theme's file for a SOUND_\* kind (".disabled": switched off)
-
-### `plat/win_audio.rs` (Windows)
-
-Source: [`lib/plat/win_audio.rs`](../../../lib/plat/win_audio.rs)
-
-```text
-win_audio -- (audio.rs) WASAPI in shared mode: one thread per stream, event-driven
-
-  open(feed, name) -> Dev    the thread (COM multithreaded, "Audio" MMCSS class) opens the
-                             default render device (IMMDeviceEnumerator, eRender / eConsole),
-                             IAudioClient::Initialize in f32 with the stream's rate and
-                             channels (AUTOCONVERTPCM + SRC_DEFAULT_QUALITY: the engine
-                             converts to its mix format), a buffer of Core::dev_ms; open waits
-                             for that first answer (no device: Unavailable)
-  the loop                   waits for the buffer event or a kick; tops the buffer up from
-                             the Feed (GetCurrentPadding / GetBuffer / ReleaseBuffer); pause:
-                             Stop, stop(): Stop + Reset, the end: drained, then Stop
-  default device             an IMMNotificationClient of the thread: OnDefaultDeviceChanged
-                             (render, console) reopens on the new device; an invalidated
-                             device (unplugged) the same; none at all: State::Lost, retried
-                             every second and on the next change
-  system_sound(kind)         PlaySoundW(alias, SND_ALIAS | SND_ASYNC | SND_NODEFAULT |
-                             SND_SYSTEM): the sound scheme's own sound (none assigned: false)
-  Loopback                   (tests) the default render device's mix captured
-                             (AUDCLNT_STREAMFLAGS_LOOPBACK) on a thread of its own
-
-COM objects are used through their vtable slots (as win_spell.rs, win_taskbar.rs).  The
-stream's name is not shown: the volume mixer names the program.
-```
-
-- **`struct Loopback`**
-  (tests) the default render device's mix captured while it runs (WASAPI loopback)
-
-**`impl Loopback`**
-
-- **`fn start() -> Result<Loopback, AudioError>`**
-  start capturing -> Err(Unavailable): no render device
-- **`fn finish(mut self) -> (u32, u16, Vec<f32>)`**
-  stop -> (frames per second, channels, interleaved samples)
-
-### `plat/linux_audio.rs` (Linux)
-
-Source: [`lib/plat/linux_audio.rs`](../../../lib/plat/linux_audio.rs)
-
-```text
-linux_audio -- (audio.rs) sound through a PulseAudio server (pipewire-pulse on current
-desktops, WSLg's server), one connection and thread per stream; the freedesktop sound theme
-
-  open(feed, name) -> Dev   the thread connects (linux_pulse.rs), creates a playback stream
-                            (float32le, the stream's rate and channels, tlength =
-                            Core::dev_ms, ADJUST_LATENCY, no device named: the server's
-                            default -- the server moves the stream when the default changes)
-                            and answers the server's REQUESTs from the Feed; open waits for
-                            that first answer (no server: Unavailable)
-  the loop                  poll on the socket and an eventfd (kicks): pause = CORK, start =
-                            uncork, stop() = cork + FLUSH, the end = DRAIN (its reply: Ended,
-                            corked again); GET_PLAYBACK_LATENCY every 250 ms while playing
-                            (the sink's latency + what the server holds); PLAYBACK_STREAM_MOVED:
-                            the new device's name, device_changes(); UNDERFLOW counts; a killed
-                            stream or a lost connection: State::Lost, reconnected every second
-  system_sound(kind)        org.gnome.desktop.sound from the settings portal: event-sounds off
-                            -> nothing; theme-name (else freedesktop) with its Inherits=, the
-                            names dialog-information / -warning / -error / -question, bell,
-                            message-new-instant (and fallbacks) as .disabled / .oga / .ogg /
-                            .wav in the theme's Directories= (else stereo) below
-                            $XDG_DATA_HOME/sounds and $XDG_DATA_DIRS/sounds; decoded once,
-                            played through play(); no file: None (audio.rs plays a tone)
-                            (jfgui_SOUND_THEME, jfgui_EVENT_SOUNDS=0|1 override the portal)
-
-ALSA (/dev/snd) is not used: without a sound server there is no output (Unavailable).
-```
-
-- **`struct ServerStream`**
-  (tests) a playback stream as the PulseAudio server lists it
-  - `index: u32` -- the sink input (Stream::server_id)
-  - `name: String`
-  - `sink: u32`
-  - `rate: u32`
-  - `channels: u8`
-  - `buffer_us: u64` -- what the server holds and the sink's latency (microseconds)
-  - `sink_us: u64`
-  - `corked: bool`
-  - `props: Vec<(String, String)>`
-
-- **`fn server_streams() -> Option<Vec<ServerStream>>`**
-  (tests) the server's playback streams (GET_SINK_INPUT_INFO_LIST on a connection of its own)
-
-- **`fn server_info() -> Option<(String, String, String)>`**
-  (tests) the server: (its name, its version, the default sink)
-
-- **`fn pulse_selftest() -> Vec<(&'static str, bool)>`**
-  (tests) the wire format against hand-made bytes -> (check, passed)
 
 ### `plat/screen.rs`
 
@@ -34441,37 +34304,6 @@ Unavailable.
   (test aid) a press of the registered shortcut id, as the system would report it -> false
   when id is not registered
 
-### `plat/present_copy.rs`
-
-Source: [`lib/plat/present_copy.rs`](../../../lib/plat/present_copy.rs)
-
-```text
-present_copy -- the copy of a present's dirty rectangles into the window's own pixels:
-Windows' kept DIB section (win_api.rs), X11's MIT-SHM segments, shadow and staging images,
-Wayland's wl_shm buffers and staging image (linux_damage.rs)
-
-  copy_boxes(dst, ds, src, ss, boxes, w, h)   the boxes x0, y0, x1, y1 (exclusive; clipped to
-                    w x h, they may overlap) of src (rows of ss bytes) into dst (rows of ds
-                    bytes), 4 bytes a pixel; rows outside either slice are skipped.  Below
-                    PAR_MIN bytes plain row copies on this thread (no pool round trip); from
-                    PAR_MIN on in row bands on the worker pool (parallel_for; a band is a run of
-                    the target's rows, so no two threads write one row, overlapping boxes
-                    included); from STREAM_MIN on with streaming stores (x86-64: movntdq), fenced
-                    on every thread before the loop returns.  The same bytes either way.
-
-The thresholds are those of gfx's blit (gfx::COPY_PAR_MIN / COPY_STREAM_MIN, measured there): a
-4K frame is 32 MB, source and target together no longer fit the caches, and the target is read
-by someone else next (GDI's BitBlt, the X server, the compositor).  plat has its own streaming
-copy (stream_copy, simd::copy_stream's loop): plat comes before simd in the build order (the
-workspace's members, which build_rs.py's LIBS and the publication follow), so depending on
-simd would move simd below plat and give the published jflib-plat a new dependency, with
-simd's kernels and its compute-crate build, for one loop of 30 lines.
-```
-
-- **`fn present_copy_bench(dst: &mut [u8], ds: usize, src: &[u8], ss: usize, boxes: &[[i32; 4]], w: i32, h: i32)`**
-  (benchmarks: plattest --test present-bench) copy_boxes for a bench outside plat: the boxes
-  (x0, y0, x1, y1) of src into dst as a present copies them
-
 ### `plat/log.rs`
 
 Source: [`lib/plat/log.rs`](../../../lib/plat/log.rs)
@@ -34540,9 +34372,6 @@ LOG_TRACE: u32 = 5
 
 - **`fn log_debug(target: &str, msg: &str)`**
   a LOG_DEBUG line
-
-- **`fn log_fmt(level: u32, target: &str, args: core::fmt::Arguments)`**
-  (log!) a formatted line
 
 - **`log!(...)`**
   log!(LOG_INFO, "target", "format", args...): a line, formatted only when its level is on
@@ -36184,6 +36013,10 @@ callbacks (refresh, hit hook) never hold a reference across a Win32 call.
 - **`fn win_set_rect(w: i32, x: i32, y: i32, cw: i32, ch: i32)`**
   client origin (screen px) and client size; PW_KEEP keeps a field
 
+- **`fn cursor_screen() -> Option<[i32; 2]>`**
+  the pointer on the screen (px, as win_get_rect gives a client origin), asked at any time --
+  also while a window holds the capture and the pointer is outside every window
+
 - **`fn win_get_rect(w: i32) -> Option<[i32; 4]>`**
   client origin (screen px) and client size (minimized: where it was); None: no window
 
@@ -36231,10 +36064,6 @@ callbacks (refresh, hit hook) never hold a reference across a Win32 call.
 
 - **`fn win_set_cursor(w: i32, shape: u32)`**
   CUR_\* shape while the pointer is over window w
-
-- **`fn cursor_probe(shape: u32, dpi: i32) -> (u64, i32)`**
-  (tests) the cursor Windows shows for shape in a window of this dpi: its HCURSOR and, for a
-  drawn one, its width in px (0: a system cursor or cursor_fallback's)
 
 - **`fn cursor_create(px: &[u8], w: i32, h: i32, hot_x: i32, hot_y: i32, _dpi: i32) -> i32`**
   a cursor from w x h premultiplied 0xAARRGGBB pixels (rows of w \* 4 bytes), hot spot in px:
@@ -37529,8 +37358,6 @@ BK_X11: u32 = 2
   - `fn cursor_create(&mut self, px: &[u8], w: i32, h: i32, hot_x: i32, hot_y: i32, dpi: i32) -> i32`
   - `fn cursor_destroy(&mut self, id: i32)`
   - `fn cursor_dpi(&mut self, dpi: i32) -> i32`
-  - `fn cursor_probe(&mut self, _shape: u32, _dpi: i32) -> (u64, i32)`
-    (tests) the cursor shown for shape at dpi and the width of a drawn one
   - `fn clip_set(&mut self, fmt: u32, data: &[u8]) -> bool`
   - `fn clip_set_many(&mut self, entries: &[(u32, &[u8])]) -> bool`
   - `fn clip_get(&mut self, fmt: u32) -> Option<Vec<u8>>`
@@ -37629,11 +37456,6 @@ BK_X11: u32 = 2
 
 - **`fn cursor_dpi(dpi: i32) -> i32`**
   the dpi to draw a cursor for a window of this dpi (no display yet: the dpi itself)
-
-- **`fn cursor_probe(shape: u32, dpi: i32) -> (u64, i32)`**
-  (tests, E3) the cursor shown for shape (CUR_\*) in a window of this dpi: its id (X11: the
-  Cursor; 0 without a display or on Wayland) and, for a drawn one (cursor_art), its width in
-  px (0: a system cursor or cursor_fallback's)
 
 - **`fn clip_set(fmt: u32, data: &[u8]) -> bool`**
 
@@ -39199,10 +39021,6 @@ that never span a call into AppKit (AppKit calls back into the view and the dele
 - **`fn cursor_dpi(dpi: i32) -> i32`**
   the dpi to draw a cursor for a window of this dpi (the window's own)
 
-- **`fn cursor_probe(_shape: u32, _dpi: i32) -> (u64, i32)`**
-  (tests, E3) the cursor shown for shape at dpi and the width of a drawn one: not probed on
-  macOS (NSCursor has the shapes but zoom-in, zoom-out and cell, which drawn_cursor makes)
-
 - **`fn file_dialog(flags: u32, path: &mut String, exts: &[&str]) -> (i32, u32)`**
   the system's Open / Save panel (modal) -> (1 chosen / 0 cancelled / -1 none, index of the chosen
   extension entry).  flags: FD_SAVE, FD_FOLDER (an Open panel for folders), the selected entry in
@@ -40372,10 +40190,6 @@ REQUEST_FULLSCREEN: u32 = 23
 - **`fn cursor_dpi(dpi: i32) -> i32`**
   Cursor scale follows the canvas DPI.
 
-- **`fn cursor_probe(_shape: u32, _dpi: i32) -> (u64, i32)`**
-  (tests, E3) the cursor shown for shape at dpi and the width of a drawn one: none here (the
-  system has the shapes, cursor_fallback's for the rest)
-
 - **`fn popup_anchor(_slot: u32, _anchor: [i32; 4], _kind: u32, _nat: [i32; 2])`**
   The canvas shows popups where the library put them (inside the canvas).
 
@@ -40837,6 +40651,12 @@ This adapter shares the host's single UI thread and never invokes Android under 
 - **`extern "C" fn jfgui_editor_replace(id: u32, len: u32, anchor: u32, caret: u32) -> u32`**
   Queue a bounded, valid editor replacement from the shared JNI input buffer.
 
+- **`extern "C" fn jfgui_preedit(len: u32, caret: u32) -> u32`**
+  A field the app draws itself (ui.richtext, ui.code_editor, a canvas with ime_inline) has the
+  keyboard and no text box is published: GalleryInputConnection hands the keyboard's composition
+  over as the preedit the field draws at its caret (text from the shared JNI input buffer, the
+  caret a byte offset in it; empty: none), as iOS does; the commit comes as text (jfgui_text).
+
 ### `plat/android_edges.rs`
 
 Source: [`lib/plat/android_edges.rs`](../../../lib/plat/android_edges.rs)
@@ -41039,40 +40859,6 @@ list keeps raw bytes (a decoded URI need not be UTF-8); drop_take converts lossi
 
 - **`fn clipimg_split(data: &[u8]) -> Option<(&[u8], &[u8])>`**
   (PNG, BMP) of CLIPIMG bytes (an absent part is empty; None: malformed)
-
-### `plat/fuzz.rs`
-
-Source: [`lib/plat/fuzz.rs`](../../../lib/plat/fuzz.rs)
-
-```text
-fuzz -- the decoders of other programs' data, callable with any bytes: the entry points of
-plattest --test wirefuzz.  Not API (hidden): what they decode is reached through plat's own
-functions; these exist so a corpus of random and mutated bytes can reach every decoder
-without a compositor, a bus or another program.
-
-  clip_wide_text(b)   CF_UNICODETEXT of another program (Windows' clipboard)
-  hdrop(b)            a DROPFILES block (Windows' drops) -> the paths
-  dbus(b)             one D-Bus message (Linux: any client of the session bus can send one)
-  wl_args(msg)        one Wayland event under every event signature (Linux)
-
-clip_html_decode, clip_dib_to_bmp, clip_bmp_fix, clipimg_split and drop_uri_list, the other
-decoders of clipboard and drop data, are plat's API already.  docs/PLAT_INPUTS.md lists every
-way other programs' data comes in.
-```
-
-- **`fn clip_wide_text(b: &[u8]) -> Option<Vec<u8>>`**
-  CF_UNICODETEXT bytes -> UTF-8 (as Windows' clip_get(CLIP_TEXT))
-
-- **`fn hdrop(b: &[u8]) -> Vec<String>`**
-  a DROPFILES block -> its paths (at most 4096, as a drop takes)
-
-- **`fn dbus(b: &[u8]) -> Result<Option<usize>, usize>`** *(Linux)*
-  one D-Bus message from the start of b -> Ok(Some(its length)) / Ok(None) incomplete /
-  Err(bytes to skip, or 0: the connection must close)
-
-- **`fn wl_args(msg: &[u8]) -> usize`** *(Linux)*
-  one Wayland event message (header and body) -> how many of the protocol's event
-  signatures take it
 
 ### `plat/dnd.rs`
 
@@ -42485,6 +42271,11 @@ The OS layers (win_api.rs; linux_disp.rs -> Wayland / X11) implement the win_* c
 
 - **`fn window_cmd(cmd: u32)`**
 
+- **`fn cursor_screen() -> Option<[i32; 2]>`**
+  the pointer on the screen (px, as win_get_rect gives a client origin), asked at any time:
+  Windows (win_api.rs); None here (X11 and macOS could tell it, Wayland cannot), so a window
+  that would follow the pointer itself is moved by the system instead (WF_MOVE_SELF)
+
 - **`fn begin_move()`**
   let the system move the current window (on a button press)
 
@@ -43306,8 +43097,6 @@ KF_RESTART: u32 = 2
 
 - **`trait Value: Sized`**
   the Rust types a key can have: bool, i64, f64, String, usize (choice), u32 (colour)
-  - `fn from_val(v: &Val) -> Option<Self>`
-  - `fn into_val(self) -> Val`
 
 - **`struct Key<T>`**
   a typed key: its description (d) and the Rust type of its value
@@ -49523,10 +49312,6 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   split (HTTP/2 lets it, for compression) joined with "; " into one where the first stood, as
   RFC 9113 8.2.3 asks before HTTP/1.1's view of them (Set-Cookie stays as many fields)
 
-- **`fn quiet_step(quiet_until: Option<u64>, now: u64, timeout_us: u64) -> (Option<u64>, bool)`**
-  a wait's end of quiet (None: no wait) when something comes at `now` -> the next end of quiet
-  (`timeout_us` after it) and whether it came past the one before (the quiet lapsed)
-
 - **`struct H2Client`**
   an HTTP/2 connection a client's requests share
 
@@ -49542,19 +49327,6 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 - **`fn usable(&self) -> bool`**
   the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
   limit of streams leaves it usable: open waits for one of them to end)
-- **`fn test_answers(&self) -> u64`**
-  (tests) the answers (1xx and heads) that came for this connection's requests, all told,
-  gone requests' too
-- **`fn test_quiet(&self, id: u32, head: bool, quiet_until: u64, reads: &[(u64, &[u8])]) -> Option<bool>`**
-  (tests) a thread that waits for the head of stream `id` (else for a piece of its body) until
-  `quiet_until` and does not run while another reads `reads`, each at its time -> whether the
-  stream was quiet too long before what it waits for came
-- **`fn test_place(&self, quiet_until: u64, timeout_us: u64, reads: &[(u64, &[u8])]) -> (bool, bool)`**
-  (tests) a request that waits for a place until `quiet_until` (its timeout `timeout_us`) and does
-  not run while another thread reads `reads`, each at its time -> whether no place came for too
-  long before one did, and whether there is one now
-- **`fn test_places(&self) -> usize`**
-  (tests) the requests waiting for a place under the server's limit now
 - **`fn idle_since(&self) -> Option<u64>`**
   since when no request is open on it (None: one is, or a caller holds it to open one)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)>`**
@@ -49627,7 +49399,6 @@ datagram or timer.
   - `retry: bool` -- a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
   - `max_conns: usize` -- a server: the connections it keeps at once (more are refused)
   - `new_tokens: bool` -- a server: NEW_TOKEN tokens to its clients, for their next connections
-  - `test_after_start_ms: u32` -- (tests) a client waits this long after its thread started, before it looks at connect_by the last time
 
 - **`fn to_addr(a: &SocketAddr) -> Addr`**
   an address as QUIC has it, a link-local IPv6 one with its zone (the interface)
@@ -49635,11 +49406,6 @@ datagram or timer.
 - **`fn from_addr(a: &Addr, v6: bool) -> SocketAddr`**
   the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped), a link-local
   one with its zone
-
-- **`fn heard(from: &SocketAddr, zone: Option<u32>) -> Addr`**
-  where a datagram came from, as a connection takes it.  `zone`: None on a server's; the one a
-  client connected by, 0 without any -- the system picks the interface then, and the zone a
-  datagram comes by is no part of the path
 
 - **`struct Connection`**
   a QUIC connection (a client's, or one a server accepted)
@@ -49660,8 +49426,6 @@ datagram or timer.
 - **`fn early(&self) -> Early`**
 - **`fn resumed(&self) -> bool`**
 - **`fn stats(&self) -> Stats`**
-- **`fn debug_state(&self) -> String`**
-  (tests) the connection's timers and what waits
 - **`fn tokens(&self) -> Vec<Vec<u8>>`**
   a client: the NEW_TOKEN tokens of the server so far (Config::token of a later connection)
 - **`fn closed(&self) -> Option<QuicError>`**
@@ -49688,12 +49452,6 @@ datagram or timer.
   the next stream the peer opened (waits up to the connection's timeout)
 - **`fn reset(&self, id: u64, code: u64) -> Result<(), QuicError>`**
   resets the sending half of a stream
-- **`fn test_wait_by(&self, by: u64) -> Result<(), QuicError>`**
-  (tests) a wait for nothing until `by` -> how it ends
-- **`fn test_moves(&self) -> (u32, u32)`**
-  (tests) a client's moves decided so far: (validated, failed back to the old path)
-- **`fn test_abort_memory(&self, n: usize)`**
-  (tests) how many aborted streams it remembers for flush (MAX_ABORTED; at least 1)
 - **`fn stop(&self, id: u64, code: u64) -> Result<(), QuicError>`**
   asks the peer to stop sending on a stream
 - **`fn key_update(&self)`**
@@ -49710,10 +49468,6 @@ datagram or timer.
   ends the connection with the application's code
 - **`fn wait_closed(&self)`**
   waits until the connection is over (closed by either side, idle)
-
-- **`fn recv_some(sock: &UdpSocket, buf: &mut [u8], max: usize, f: &mut dyn FnMut(&mut [u8], &SocketAddr)) -> usize`**
-  datagrams waiting at `sock`, at most `max` of them, each to `f` -> how many (1 ms waits:
-  plat's 0 would wait without end)
 
 - **`struct Server`**
   a QUIC server: a socket and the connections it accepted
@@ -49768,8 +49522,6 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
   connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
   handshake is complete, or at once when 0-RTT goes (Options::early): safe requests (GET, HEAD,
   OPTIONS, TRACE) go in it, the others once the handshake is complete
-- **`fn test_connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options, setup: &dyn Fn()) -> (Option<QuicError>, bool)`**
-  (tests) connect_told -> its error and whether a datagram went
 - **`fn usable(&self) -> bool`**
   it takes another request (open, no GOAWAY)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)>`**
@@ -49791,9 +49543,6 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
   a 1xx included (processed or not, nobody knows: only an idempotent request should go
   again)
 - **`fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
-- **`fn test_answers(&self) -> u64`**
-  (tests) the answers (1xx and heads) that came for this connection's requests, all told,
-  gone requests' too
 - **`fn finish(&self, id: u64)`**
   the request is done with: a stream not read to its end is cancelled
 - **`fn idle_since(&self) -> Option<u64>`**
@@ -49818,9 +49567,6 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
 - **`fn local_addr(&self) -> SocketAddr`**
 - **`fn connections(&self) -> usize`**
   the connections it has now
-- **`fn test_waiting(&self) -> (usize, usize)`**
-  (tests) the requests that came whole and wait for their connection's thread, and those threads
-  still running
 - **`fn stop(&mut self)`**
   closes every connection and stops, as the TCP server's stop: it waits for the handlers
   running to finish (their answers go nowhere) and no handler starts after it -- a request
@@ -50112,16 +49858,6 @@ MAX_HEARD: usize = 4096
   names on that link and is no answer (RFC 6762 10.1), a record already there is not added
   again, nothing new past MAX_HEARD
 
-- **`fn query_datagrams(questions: &[(String, u16)], id: u16) -> Vec<Vec<u8>>`**
-  a one-shot query of these questions with this id, spread over datagrams of
-  engine::MAX_PACKET (many long names do not fit one)
-
-- **`fn answered(heard: &[Heard], name: &str, types: &[u16], links: Option<&[u32]>) -> bool`**
-  whether one-shot answers tell of a name for these types: a record of them, a CNAME to follow
-  (not when CNAME or ANY is asked for), an NSEC that lacks them -- unless another link's NSEC
-  names them (they are asked for there).  On these links (a CNAME chain's) each must have told;
-  None: any link
-
 - **`fn resolve(host: &str, timeout_ms: u32) -> NetResult<Vec<SocketAddr>>`**
   the addresses of a name under .local (see the top of this file)
 
@@ -50371,19 +50107,8 @@ one thread per family that receives and runs the timers (see mod.rs)
 - **`fn new(service: &str) -> NetResult<Browser>`**
   "\_http.\_tcp" (or "\_printer.\_sub.\_ipp.\_tcp": a subtype).  Denied without net.mdns query
   where it is called (a plugin's scope too): its threads send the queries outside that scope
-- **`fn offline(service: &str, ifaces: Vec<Interface>) -> Browser`**
-  a Browser without sockets or threads on these interfaces, fed by hand (feed, push_event;
-  tests): what it would send fails, as a link that cannot send
-- **`fn feed(&self, data: &[u8], from: SocketAddr, iface: u32)`**
-  a datagram as if it came in on an interface (offline Browsers; tests)
-- **`fn push_event(&self, ev: Event)`**
-  an event into the queue, as the engine's would come (tests: one taken before an overflow)
 - **`fn next(&self, ms: u32) -> Option<Browse>`**
   the next thing seen within ms (0: what is there now) -> None when nothing came
-- **`fn drop_events(&self)`**
-  drop the events that wait, as an overflow of the queue would (tests)
-- **`fn asked(&self) -> Vec<String>`**
-  the names asked for now (the instances' and their hosts')
 
 ### `netio/ocsp.rs`
 
@@ -51045,32 +50770,6 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
 
 **`impl TlsStream`**
 
-- **`fn test_send_empty_record(&self) -> NetResult<()>`**
-  (tests) send an application data record without data
-- **`fn test_key_update(&self, request: bool) -> NetResult<()>`**
-  (tests) a KeyUpdate of our own, `request`: the peer's keys too
-- **`fn test_close_as_v12(&self)`**
-  (tests) from here on this connection closes by TLS 1.2's rules
-- **`fn test_read_seal(&self) -> NetResult<()>`**
-  (tests) as a read that takes a KeyUpdate and seals the answer: owed, not sent yet
-- **`fn test_write_seal(&self, data: &[u8]) -> NetResult<()>`**
-  (tests) as a write before its flush: `data` sealed, not sent yet
-- **`fn test_read_flush(&self) -> NetResult<()>`**
-  (tests) what a reader sends after its read (try_flush: the owed bytes at the front)
-- **`fn test_unsent(&self) -> usize`**
-  (tests) the bytes sealed and not sent yet
-- **`fn test_key_updates(&self) -> u32`**
-  (tests) the peer's KeyUpdates this side took since the last application data
-- **`fn test_now(&self) -> Option<(usize, bool, usize)>`**
-  (tests) as it is now, None while the connection is locked (a test that holds the transport's write
-  must not wait for a lock that write may hold): the bytes sealed and not sent, whether a read
-  sealed some of them (a KeyUpdate's answer), the threads that wait for the write to end
-- **`fn test_seal(&self, data: &[u8]) -> NetResult<u64>`**
-  (tests) the two steps of a write apart: its records sealed -> where they end, then sent (by the
-  deadline that is set then; the writers after it and a flush wait for that)
-- **`fn test_send(&self, end: u64) -> NetResult<()>`**
-- **`fn test_end(&self)`**
-  (tests) the transport's end as a read that ended the connection does it
 - **`fn peer_certs(&self) -> Vec<Cert>`**
   the peer's certificate chain (leaf first)
 - **`fn last_error(&self) -> Option<TlsError>`**
@@ -51225,8 +50924,6 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
   writing then).  What came before it may still wait to be read (has_plain, read_plain)
 - **`fn peer_closed(&self) -> bool`**
   the peer sent close_notify (an orderly end, not a cut connection)
-- **`fn test_force_status(&mut self)`**
-  (tests) a server staples what it keeps even to a client that did not ask
 - **`fn ocsp_response(&self) -> Option<&[u8]>`**
   a client: the OCSP response the server stapled for its certificate (DER)
 - **`fn peer_certs(&self) -> &[Cert]`**
@@ -51236,22 +50933,11 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
 - **`fn suite(&self) -> u16`**
   the negotiated cipher suite
 - **`fn take_out(&mut self) -> Vec<u8>`**
-- **`fn test_close_as_v12(&mut self)`**
-  (tests) from here on this connection closes by TLS 1.2's rules (its records stay as they are)
-- **`fn test_key_updates(&self) -> u32`**
-  (tests) the peer's KeyUpdates taken since the last application data either way
 - **`fn unsent(&self) -> usize`**
   the bytes sealed that take_out has not taken yet
 - **`fn has_plain(&self) -> bool`**
 - **`fn read_plain(&mut self, buf: &mut [u8]) -> usize`**
 - **`fn write_plain(&mut self, data: &[u8]) -> Result<(), TlsError>`**
-- **`fn test_cr_sig_algs(&mut self, algs: Vec<u16>)`**
-  (tests) the signature schemes a server's CertificateRequest lists (empty: all it takes)
-- **`fn test_server_prefs(&mut self, suites: Vec<u16>, groups: Vec<u16>)`**
-  (tests) a server that prefers these suites, in this order, and has only these groups
-  (empty: its own): HelloRetryRequests and suites of SHA-384 between two JFLib programs
-- **`fn test_key_update(&mut self, request: bool) -> Result<(), TlsError>`**
-  (tests) a KeyUpdate of our own (TLS 1.3, established), `request`: the peer is asked to update its keys too
 - **`fn write_empty(&mut self) -> Result<(), TlsError>`**
   (tests) an application data record without data
 - **`fn close(&mut self)`**
@@ -51505,11 +51191,6 @@ FRESH_WINDOW_MS: i64 = 10_000
   the tickets kept (all servers)
 - **`fn is_empty(&self) -> bool`**
   no ticket kept
-- **`fn test_shift(&self, ms: i64)`**
-  (tests) move this cache's clock by `ms`
-- **`fn test_max_early(&self, n: u32)`**
-  (tests) the 0-RTT limit of every kept ticket, as a client that sends more than its
-  ticket allows would believe
 
 - **`type ReplayCheck = Arc<dyn Fn(&[u8]) -> bool + Send + Sync>`**
   the replay check of 0-RTT (Tickets::replay_check): a value unique to a ClientHello with early
@@ -51543,8 +51224,6 @@ FRESH_WINDOW_MS: i64 = 10_000
 - **`fn rotate(&self)`**
   a new key now (keys of their own): the tickets of the previous one are taken for one
   more lifetime, older ones no longer
-- **`fn test_shift(&self, ms: i64)`**
-  (tests) move these tickets' clock by `ms`
 
 ### `netio/tls/staple.rs`
 
@@ -51577,9 +51256,6 @@ MAX_STAPLE: usize = 32 * 1024
 - **`fn new() -> Staples`**
 - **`fn now(&self) -> i64`**
   Unix seconds (tests shift the clock: test_shift)
-- **`fn test_shift(&self, secs: i64)`**
-- **`fn test_insert(&self, leaf: &[u8], der: Vec<u8>)`**
-  (tests) keep any bytes for a leaf, unchecked, current for a day
 - **`fn set(&self, chain: &[Vec<u8>], issuer: Option<&Cert>, der: Vec<u8>) -> Result<Response, String>`**
   keep `der` for the leaf of `chain` (DER, leaf first): checked against the leaf and its
   issuer (`issuer`, which must have signed the leaf, else the certificate of the chain that
@@ -60236,9 +59912,6 @@ ALPN: &str = "h3"
   the request streams that exist now
 - **`fn is_open(&self, stream: u64) -> bool`**
   a request stream is still open (not both ways done, not reset)
-- **`fn test_open_sections(&self) -> usize`**
-  (tests) the sections sent that name the peer's dynamic table and are neither acknowledged nor
-  cancelled
 - **`fn peer_inserts(&self) -> u64`**
   the entries the peer's QPACK encoder has inserted into this side's table so far
 - **`fn recv(&mut self, d: &mut [u8], from: Addr, now: u64)`**
@@ -60253,8 +59926,6 @@ ALPN: &str = "h3"
   entries not inserted yet, those inserts (the peer's encoder stream) -- past it the stream
   is reset with H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
 - **`fn close(&mut self, code: u64, reason: &[u8], now: u64)`**
-- **`fn test_backlog_limit(&mut self, n: usize)`**
-  (tests) the limit of what our unidirectional streams keep unsent (MAX_UNI_BACKLOG)
 - **`fn request(&mut self, fields: &[Field], end: bool) -> Result<u64, H3Error>`**
   a client's request -> its stream
 - **`fn respond(&mut self, stream: u64, fields: &[Field], end: bool) -> Result<(), H3Error>`**
@@ -61041,8 +60712,6 @@ MAX_LOST_TIMES: usize = 4096
   one before counts there; a Retry, RFC 9002 6.3)
 - **`fn can_send(&self, bytes: usize) -> bool`**
 - **`fn on_sent(&mut self, bytes: usize, now: u64, rtt: &Rtt)`**
-- **`fn test_hold(&mut self, until: u64)`**
-  (tests) no packet before `until`
 - **`fn pace_at(&self) -> u64`**
   when the pacer lets the next packet go (now or earlier: at once)
 - **`fn on_acked(&mut self, p: &SentPacket)`**
@@ -61431,40 +61100,6 @@ in, datagrams out, timers, streams for the program, events
   stream_aborted tells the two apart while the connection still has it
 - **`fn timeout(&self) -> Option<u64>`**
   when on_timeout should run next (None: no timer)
-- **`fn test_frames(&mut self, level: Level, payload: &[u8], now: u64)`**
-  (tests, fuzzing) a payload of frames as if a packet of `level` brought it from the peer's
-  current address
-- **`fn test_evicted_span(&mut self, space: usize, lo: u64, hi: u64)`**
-  (tests) a space's span of lost send times let go past its limit set, then the space's
-  flight discarded as when its keys go
-- **`fn test_frames_on_old(&mut self, payload: &[u8], now: u64)`**
-  (tests) as test_frames with a 1-RTT packet, come on the socket a client used before its move
-- **`fn test_responses(&self) -> usize`**
-  (tests) the PATH_RESPONSEs waiting to go on the path in use
-- **`fn test_forget_sent(&mut self, space: usize, pn: u64)`**
-  (tests) the record of a packet sent let go, as an ACK-only one's past MAX_IN_FLIGHT_PACKETS
-- **`fn test_persistent(&mut self, space: usize, lost: &[(u64, SentPacket)]) -> Option<(u64, u64)>`**
-  (tests) packets lost in a space, as an ACK or the timer finds them -> persistent congestion
-- **`fn test_remote_cid(&self, seq: u64) -> Option<(Vec<u8>, [u8; 16])>`**
-  (tests) a connection ID of the peer's as its frame gave it, with the reset token
-- **`fn test_retire(&mut self, seq: u64)`**
-  (tests) a connection ID of the peer's retired by this side (as after a failed move)
-- **`fn test_next_pn(&self, space: usize) -> u64`**
-  (tests) the next packet number of a space (0 Initial, 1 Handshake, 2 1-RTT)
-- **`fn test_key_use(&mut self, count: u64, acked: bool) -> u64`**
-  (tests) the 1-RTT key's use: its packets sealed so far and whether one of them was
-  acknowledged (a key update may go only then) -> the key's confidentiality limit
-- **`fn test_frames_from(&mut self, level: Level, payload: &[u8], from: Addr, dgram_len: u64, now: u64)`**
-  (tests) as test_frames, as if they came in a datagram of `dgram_len` bytes from `from`
-- **`fn test_challenges(&self) -> Vec<([u8; 8], bool)>`**
-  (tests) the data of the path's PATH_CHALLENGEs sent, each with whether it went in 1200
-  bytes
-- **`fn test_rechallenge(&mut self)`**
-  (tests) the path's PATH_CHALLENGE goes again, as when a packet with it was lost
-- **`fn test_hold_pacer(&mut self, until: u64)`**
-  (tests) the pacer holds every packet back until `until`
-- **`fn debug_state(&self) -> String`**
-  (tests) the timers and what waits, as text
 - **`fn on_timeout(&mut self, now: u64)`**
 - **`fn next_on_old_socket(&mut self)`**
   a client that still reads the socket it used before its move (migrate): the datagram recv
@@ -61476,9 +61111,6 @@ in, datagrams out, timers, streams for the program, events
   the next datagram to send by the socket a client used before its move (None: nothing now):
   the PATH_RESPONSEs to the PATH_CHALLENGEs that came there (next_on_old_socket), and nothing
   else, so the server does not take the client to be back there (RFC 9000 9.1)
-- **`fn test_take_limits(&mut self, window: u64)`**
-  (tests) the peer's transport parameters raise its stream windows to `window`, as if they
-  came now (a client in 0-RTT: they wait for 1-RTT)
 - **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
   the next datagram -> its length in `buf` and the address it goes to (None: nothing now;
   timeout() says when to look again)
@@ -63956,10 +63588,6 @@ ZipFs shows an archive as a read-only plat::vfs tree:
   not make smaller, or would pack past `limits.ratio` (a reader with the same limits would
   refuse it), is stored.
 
-- **`fn write_zip64_from(entries: &[Entry], limits: Limits, method: Method, at: u64) -> Result<Vec<u8>, Error>`**
-  For tests: `write_with` that writes ZIP64 records for every size and offset from `at` bytes
-  on, as if `at` were 4 GiB.
-
 - **`struct ZipFs(plat::vfs::MemFs)`**
   A ZIP archive as a read-only plat::vfs provider (mount it under a scheme of its own). The
   parts are checked and decompressed once, within `limits`.
@@ -65592,6 +65220,11 @@ Font measurement is supplied by the caller, so pagination is independent of zoom
   - `top: i32`
   - `height: i32`
   - `fragments: Vec<Fragment>`
+  - `trailing: Vec<(usize, i32)>` -- Spaces at the line's end hang past its aligned text: no fragment, no part in the
+    alignment. The caret's place behind each of them: UTF-8 offset and page x in twips, which
+    may lie past the paragraph's right edge.
+  - `wrapped: bool` -- The paragraph goes on in the next line without a line break: the caret at `end` stands at
+    that line's start.
 
 - **`struct Page`**
   One page; an empty document still produces one page.
@@ -66749,7 +66382,13 @@ placeable shapes move away from a dropped one (PlowCode, PR-09)
                                     the shape to where it ended
   insert(tx, eng, owner, shape, connector, gap) -> Inserted   split, the shape lined up with
                                     the one before it, the shapes after it moved on as far as
-                                    the room needs
+                                    the room needs; an inline shape: insert_inline
+  in_line(doc, shape)               (JD38) User.JFD_InLine: a valve or fitting that sits in the
+                                    pipe it splits
+  insert_inline(tx, eng, owner, shape, connector) -> Inserted   (JD38) the shape turned along
+                                    the nearest piece of the way and moved onto it (the middle of
+                                    its first two connection points), the connector split there
+                                    and glued to those points; nothing else moves
   downstream(doc, owner, shape, stop) -> shapes   what follows a shape through connectors
   plow(tx, eng, owner, shapes, gap) -> moved   placeable shapes under the dropped ones move
                                     away (PlowCode / ShapePlowCode)
@@ -66833,6 +66472,20 @@ Angenommen (the user's check in Visio may correct it):
   without its text is made, `c` ends at `s`, the copy runs from `s` to where `c` ended (with
   that end's glue); both glue to `s` as a whole and route -> the copy.  Invalid: `c` is no
   splittable connector, `s` is 1-D or elsewhere
+
+- **`fn in_line(doc: &Document, s: ShapeRef) -> bool`**
+  (JD38) whether a shape sits in the line it splits instead of being lined up in a flow:
+  User.JFD_InLine (valves, fittings and inline instruments of the process engineering stencils)
+
+- **`fn insert_inline(tx: &mut Transaction, eng: &mut Engine, owner: Owner, s: ShapeRef, c: ShapeRef) -> Result<Inserted, EditError>`**
+  (JD38) put an inline shape `s` (in_line) into connector `c` where it was dropped: turned so that
+  a pipe arrives at its first connection point (the inlet, along its DirX/DirY; without one from
+  the inlet to the second, the outlet) along the nearest straight piece of the connector's way in
+  the direction Begin -> End, moved so that the middle of inlet and outlet (an angle valve: the
+  inlet) lies on that piece (where the shape's middle falls on it), the connector split there: `c` ends at the inlet, a copy
+  of it (without text) runs from the outlet to where `c` ended, both glued to the points (static
+  glue).  Nothing else moves.  A shape with fewer than two connection points is split in as
+  split() does -> the new connector and the moved shapes (`s`)
 
 - **`struct Inserted`**
   what insert did
@@ -66988,6 +66641,166 @@ Visio's rules (Visio 16 itself, its Make Background add-on driven by a script, 2
 
 - **`fn color_formula(doc: &Document, page: PageRef) -> Option<alloc::string::String>`**
   the FillForegnd formula of the background's colour part (None: no background)
+
+### `diagram_core/src/calendar.rs`
+
+Source: [`lib/diagram_core/src/calendar.rs`](../../../lib/diagram_core/src/calendar.rs)
+
+```text
+calendar -- (JD40) calendar sheets (SH-264, VL-81, RK-07 and AS-08 in part): month, several
+weeks, week, day, mini month and year; appointments, multi-day events and symbols that sit on
+their days; the holidays and the first day of the week of a region
+
+  Sheet / sheet_kind(doc, s)    what a calendar sheet is (User.JFD_CSheet)
+  Entry / entry_kind(doc, s)    an appointment, a multi-day event, a symbol, a mark (User.JFD_CEntry)
+  Rule / Region / region(tag)   a region's holidays (fixed dates, Easter offsets, the n-th or last
+                                weekday of a month) and its first day of the week; easter(year),
+                                holidays(&region, year) compute them (the sheets do by formula)
+  set_region(tx, eng, sheet, &region)   a sheet's holidays and week written as formulas
+  set_month / set_date          a sheet's month and year (month, mini month) or its first date
+  date_at(doc, sheet, p)        the day (and on a week or day sheet the time) under a page point
+  attach(tx, eng, e, sheet, at) an entry set onto a sheet: its date from where it was dropped,
+                                then its place, size and visibility follow its dates and the
+                                sheet's by formula (in Visio too); moved / detach / arrange
+  layout_year(tx, eng, year)    the twelve small months of a year (master "Mini month")
+
+All dates in formulas are plain numbers (gantt.rs, head comment).  A sheet's cells that the
+entries read: JFD_CFirst (the first day shown), JFD_CCols, JFD_CRows, JFD_CDays (days shown),
+JFD_CTimed (1: hours down the columns), JFD_CGridX0, JFD_CGridTop (the grid's left and top in the
+sheet), JFD_CCellW, JFD_CCellH (a day; on a timed sheet an hour), JFD_CHourFrom, JFD_CHourTo,
+JFD_CAllDay (the strip for events on a timed sheet).  Holidays: JFD_CH1 .. JFD_CHn (their days in
+the sheet's year: DATE(...) or JFD_CEaster + offset ...), JFD_CHN their names; a day cell's
+User.Hol is the number of its holiday (0: none).
+
+Angenommen (own cells, no Visio counterpart: Visio's calendar shapes live in its add-on): the cell
+names JFD_C..., the holiday tables (national holidays only; the substitute days of some regions
+left out), an entry sitting on a sheet that is not turned.
+```
+
+```rust
+/// the year sheet's month master
+MINI_MONTH_MASTER: &str = "Mini month"
+```
+
+- **`enum Sheet`**
+  what a calendar sheet is
+  - `Month` -- a month of six weeks (1)
+  - `MiniMonth` -- a small month (2)
+  - `Weeks` -- several weeks from a date (3)
+  - `Week` -- seven days with hours (4)
+  - `Day` -- one day with hours (5)
+  - `Year` -- twelve small months (6)
+
+- **`fn sheet_kind(doc: &Document, s: ShapeRef) -> Option<Sheet>`**
+  the kind of a calendar sheet (User.JFD_CSheet)
+
+- **`enum Entry`**
+  what sits on a calendar sheet
+  - `Appointment` -- a block with a time and a subject (1)
+  - `Event` -- a bar over several days (2)
+  - `Symbol` -- a symbol in the corner of a day (3)
+  - `Mark` -- a ring around a day's number (4)
+
+- **`fn entry_kind(doc: &Document, s: ShapeRef) -> Option<Entry>`**
+  the kind of an entry (User.JFD_CEntry)
+
+- **`enum When`**
+  when a holiday is
+  - `Fixed(u32, u32)` -- a day of a month
+  - `Easter(i32)` -- days after Easter Sunday (negative: before)
+  - `Nth(u32, u32, u32)` -- the n-th weekday (1 Monday .. 7 Sunday) of a month
+  - `Last(u32, u32)` -- the last weekday of a month
+
+- **`struct Rule`**
+  a holiday
+  - `name: &'static str` -- its name in the region's language
+  - `when: When` -- when it is
+
+- **`struct Region`**
+  a region's calendar: its first day of the week, its working week and its holidays
+  - `week_start: u32` -- the first day of a week, 1 Monday .. 7 Sunday
+  - `work_first: u32` -- the first working day, 1 Monday .. 7 Sunday
+  - `work_days: u32` -- the number of working days
+  - `holidays: Vec<Rule>` -- the holidays
+
+- **`fn region(tag: &str, week_start: Option<u32>) -> Region`**
+  the calendar of a region (a BCP 47 tag such as "de-DE"; a language alone takes its main
+  region; unknown regions: Monday, no holidays); `week_start` 1 Monday .. 7 Sunday overrides
+  the region's (the app passes its locale's)
+
+- **`fn easter(year: i64) -> f64`**
+  Easter Sunday of a Gregorian year (Meeus/Jones/Butcher; the sheets compute the same)
+
+- **`fn date_of(rule: &Rule, year: i64) -> f64`**
+  the day of a rule in a year
+
+- **`fn holidays(region: &Region, year: i64) -> Vec<(f64, &'static str)>`**
+  a region's holidays in a year: (day, name), in the order of the rules
+
+- **`fn rule_formula(rule: &Rule) -> String`**
+  a rule as a formula of the sheet's cells User.JFD_CY and User.JFD_CEaster (a plain number)
+
+- **`fn set_region(tx: &mut Transaction, eng: &mut Engine, sheet: ShapeRef, region: &Region) -> Result<(), EditError>`**
+  a sheet's first day of the week, working week and holidays written (a year: its months too);
+  the day cells' holiday numbers rewritten for the region's number of holidays
+
+- **`fn set_month(tx: &mut Transaction, eng: &mut Engine, sheet: ShapeRef, year: i64, month: u32) -> Result<(), EditError>`**
+  a month or mini month sheet shows `month` (1 .. 12) of `year`; a year sheet `year`
+
+- **`fn set_date(tx: &mut Transaction, eng: &mut Engine, sheet: ShapeRef, date: f64, weeks: Option<u32>) -> Result<(), EditError>`**
+  a sheet of several weeks, a week or a day shows the period with day `date` (several weeks:
+  `weeks` of them, 1 .. 6)
+
+- **`fn follow(tx: &mut Transaction, eng: &mut Engine, sheet: ShapeRef) -> Result<(), EditError>`**
+  the entries set onto a sheet, recalculated (after its month, date or place changed)
+
+- **`fn date_at(doc: &Document, sheet: ShapeRef, p: [f64; 2]) -> Option<(f64, Option<f64>)>`**
+  the day under page point `p` on a sheet (a plain day number) and, on a week or day sheet, the
+  time of day (hours, in quarters); None off the grid or on a hidden row
+
+- **`fn point_of(doc: &Document, sheet: ShapeRef, day: f64, hour: Option<f64>) -> Option<[f64; 2]>`**
+  the page point in the middle of day `day`'s cell on a sheet (on a timed sheet: of its column at
+  `hour`, else its top); None when the sheet does not show the day
+
+- **`fn sheet_at(doc: &Document, owner: Owner, p: [f64; 2], skip: &[ShapeRef]) -> Option<ShapeRef>`**
+  the sheet under page point `p` (the topmost calendar sheet of `owner` whose grid holds it)
+
+- **`fn sheet_of(doc: &Document, e: ShapeRef) -> Option<ShapeRef>`**
+  the sheet an entry is set onto (the Sheet.N! its User.JFD_CIdx reads)
+
+- **`fn entries(doc: &Document, sheet: ShapeRef) -> Vec<ShapeRef>`**
+  the entries set onto a sheet
+
+- **`fn dates(doc: &Document, e: ShapeRef) -> Option<(f64, f64)>`**
+  an entry's first and last moment (plain day numbers with the time of day)
+
+- **`fn attach(tx: &mut Transaction, eng: &mut Engine, e: ShapeRef, sheet: ShapeRef, at: [f64; 2]) -> Result<(), EditError>`**
+  entry `e` set onto `sheet` at page point `at`: its day (and on a timed sheet its time) from
+  there, keeping its length; then its formulas.  Invalid: not an entry, not a sheet with a grid,
+  `at` off the grid
+
+- **`fn set_entry_dates(tx: &mut Transaction, eng: &mut Engine, e: ShapeRef, start: f64, end: f64) -> Result<(), EditError>`**
+  an entry's dates set (the end of a symbol is its start) and its sheet's entries arranged
+
+- **`fn detach(tx: &mut Transaction, eng: &mut Engine, e: ShapeRef) -> Result<(), EditError>`**
+  entry `e` loose again: its place and size kept as values, nothing reads a sheet
+
+- **`fn moved(tx: &mut Transaction, eng: &mut Engine, e: ShapeRef) -> Result<Option<ShapeRef>, EditError>`**
+  an entry the user moved: onto the sheet under its pin, on the day there, or loose -> the sheet
+
+- **`fn arrange(tx: &mut Transaction, eng: &mut Engine, sheet: ShapeRef) -> Result<(), EditError>`**
+  the entries of a sheet that share a day arranged: the events in slots of their own at the top
+  of their days (User.JFD_CSlot, one bar each), the appointments of a day below them one after the
+  other by their heights (User.JFD_COff), the symbols beside each other from the right
+  (User.JFD_CSlot); each in the order of its start
+
+- **`fn layout_year(tx: &mut Transaction, eng: &mut Engine, year: ShapeRef, lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  the twelve small months of a year sheet laid out anew (master MINI_MONTH_MASTER of the
+  document): four columns, three rows, each one showing its month of the sheet's year by formula
+
+- **`fn visio_weekday(locale_first: u32) -> u32`**
+  a weekday's number as Visio counts it (1 Monday .. 7 Sunday) from a locale's (0 Monday ..
+  6 Sunday)
 
 ### `diagram_core/src/cell.rs`
 
@@ -69145,6 +68958,11 @@ a Del="1" mark; restore_row and restore_section remove it again.
   rename a master (Name and NameU)
 - **`fn set_master_header(&mut self, master: MasterRef, header: MasterHeader) -> Result<(), EditError>`**
   set the master's attributes as a whole
+- **`fn set_master_icon(&mut self, master: MasterRef, icon: Option<Sym>) -> Result<(), EditError>`**
+  (JD50) set the master's icon (the base64 text of its Icon element; None: no icon)
+- **`fn replace_master(&mut self, master: MasterRef, mut new: Master) -> Result<(), EditError>`**
+  (JD50) replace master `master` as a whole by `new` (its contents, sheet, icon and header; the
+  master keeps its slot, place in the order and ID): one step, undo brings the old one back
 - **`fn add_style(&mut self, name: &str, name_u: &str, based_on: StyleRefs) -> Result<StyleRef, EditError>`**
   add a style with the next free style ID, based on `based_on` -> its handle
 - **`fn delete_style(&mut self, style: StyleRef) -> Result<(), EditError>`**
@@ -69433,6 +69251,13 @@ CP_OPEN: &str = "{cp "
   FILENAME(), PAGECOUNT() ...): nothing in the cells tells the engine when these change, so
   whoever changes them (Datei › Eigenschaften, the title blocks of stencils/title_blocks)
   recalculates these cells (Engine::recalc_cells)
+
+- **`fn show_data(tx: &mut Transaction, eng: &mut Engine, shape: ShapeRef, rows: &[&str]) -> Result<Vec<String>, EditError>`**
+  (JD51) the text of `shape` shows its shape data rows `rows` (Prop.&lt;row>), one per line, as
+  fields: Field rows 0 .. n-1 of the shape's own (an instance's master rows from n on stay, no
+  mark shows them) read the rows' values, in the format of their type (a text "@", a date
+  "{&lt;200>}", others the general format); rows the shape lacks are left out, without any the text
+  is empty -> the rows shown
 
 ### `diagram_core/src/formula/cellkind.rs`
 
@@ -70217,6 +70042,326 @@ second root element or a limit ends the tree there.
 - **`fn attr(&self, i: u32, name: &str) -> Option<&str>`**
   an attribute of `i`
 
+### `diagram_core/src/gantt.rs`
+
+Source: [`lib/diagram_core/src/gantt.rs`](../../../lib/diagram_core/src/gantt.rs)
+
+```text
+gantt -- (JD40) Gantt charts (SH-263, VL-82, AS-07 in part): tasks with a start, a finish and a
+duration in working days, a time scale, bars, milestones, summary tasks over the indented tasks
+below them, progress, and finish-to-start links between tasks
+
+  Week / count, nth, finish_of, next_after, working_days   a working week (the first working
+                                weekday and the number of days) and the arithmetic of working
+                                days; the masters' formulas compute the same (formula_count,
+                                formula_nth)
+  is_chart / is_task / chart_of / rows(doc, chart)   a chart (User.JFD_GChart) and its task rows
+                                (User.JFD_GIndex, in that order)
+  Task / task(doc, row) / tasks(doc, chart)   what a row says: number, level, kind, name,
+                                start, finish, duration, complete, resources
+  Config / config / configure   the scale (dates, units, length of a day), the working week, the
+                                table's columns; the ticks laid out anew
+  insert_task / import / delete_tasks / set_level / set_task   rows in and out, indented,
+                                changed; then relink
+  link / unlink / links / predecessors   a link (master LINK_MASTER) glued from the end of one
+                                bar to the start of another
+  relink(tx, eng, chart)        the formulas that follow the structure written anew: a task's
+                                start from its predecessors, a summary row from its children
+  relayout_scale(tx, eng, chart)   the ticks of both bands of the scale (master TICK_MASTER)
+  attach_today / date_at / position_at / suggest   the today line, a page point's date and row
+  scroll_to / scroll_by        (JD51) the scale moved to a day or by one upper period
+
+The chart is a group (master "Gantt chart"); its rows, links and ticks are its members, made
+here from masters the chart names with USE (so they travel with a dropped chart).  A row reads the
+chart through mirror cells (User.JFD_G... = Sheet.N!User.JFD_G...), its place from its number.
+All dates in arithmetic are plain numbers (days since 30.12.1899): Visio 16 types every result
+that reads a date as a date (measured 2026-12-05, notes jd40-terminplan.md); x/DATETIME(1) is the
+plain number, DATETIME(x) the date again.
+
+Working days (a week of K days from weekday F, 1 Monday .. 7 Sunday; E = F + 1 is a day number
+that is such a weekday, as 2 = 1.1.1900 is a Monday):
+  count(x) = K*INT((x-E)/7) + MIN(MODULUS(x-E,7)+1, K)   the working days up to day x
+  nth(G)   = E + 7*INT((G-1)/K) + MODULUS(G-1, K)         the G-th working day
+A task: Start = DATETIME(MAX(SETATREF(User.JFD_GPlan), Sheet.p!User.JFD_GNext ...)) -- typing a
+start sets the plan, a predecessor pushes it; Finish = DATETIME(nth(count(start-1)+duration))
+with SETATREF into Prop.Duration (typing a finish sets the duration); JFD_GNext = the first
+working day after the finish (after a milestone: its own day).  A summary row: start and finish
+the MIN and MAX of its children's, the duration their working days, the progress weighted by
+the children's durations.  Visio computes all of it the same way when a date changes there.
+
+Angenommen (own cells, no Visio counterpart: Visio's Gantt chart lives in its add-on): the cell
+names JFD_G..., the row and link masters, the links being finish-to-start only.
+```
+
+```rust
+/// marks a chart (1)
+CHART: &str = "JFD_GChart"
+/// the row master of a task
+TASK_MASTER: &str = "Gantt task"
+/// the row master of a milestone
+MILESTONE_MASTER: &str = "Gantt milestone"
+/// the row master of a summary task
+SUMMARY_MASTER: &str = "Gantt summary"
+/// the link master
+LINK_MASTER: &str = "Gantt link"
+/// the tick master (hidden)
+TICK_MASTER: &str = "Gantt tick"
+/// the today line
+TODAY_MASTER: &str = "Gantt today"
+/// the chart's structure at the last relink (signature)
+SIG: &str = "JFD_GSig"
+/// a row's number (1 ..)
+INDEX: &str = "JFD_GIndex"
+/// a row's outline level (0 ..)
+LEVEL: &str = "JFD_GLevel"
+/// a row's kind (TaskKind::code)
+KIND: &str = "JFD_GKind"
+/// a task's planned start (the start without predecessors)
+PLAN: &str = "JFD_GPlan"
+/// marks a link (1)
+LINK: &str = "JFD_GLink"
+/// marks a today line (1)
+TODAY: &str = "JFD_GToday"
+/// a tick's band (0 the upper, 1 the lower)
+TICK_BAND: &str = "JFD_TickBand"
+/// the number of the table's columns: No., name, start, finish, duration, complete, resources
+COLUMNS: usize = 7
+```
+
+- **`struct Week`**
+  a working week: `days` days (1 .. 7) from weekday `first` (1 Monday .. 7 Sunday, as Visio's
+  WEEKDAY counts)
+  - `first: u32` -- the first working weekday, 1 Monday .. 7 Sunday
+  - `days: u32` -- the number of working days, 1 .. 7
+
+**`impl Week`**
+
+- **`const MON_FRI: Week = Week { first: 1, days: 5 }`**
+  Monday to Friday
+- **`fn count(self, x: f64) -> f64`**
+  the working days up to day `x` (counted from a fixed day; differences are what count)
+- **`fn nth(self, g: f64) -> f64`**
+  the `g`-th working day (count's inverse on working days)
+- **`fn is_working(self, x: f64) -> bool`**
+  whether day `x` is a working day
+- **`fn working_days(self, start: f64, finish: f64) -> f64`**
+  the working days from `start` to `finish`, both counted
+- **`fn finish_of(self, start: f64, days: f64) -> f64`**
+  the last day of a task that starts on `start` and takes `days` working days (at least one)
+- **`fn next_after(self, finish: f64) -> f64`**
+  the first working day after `finish`
+- **`fn on_or_after(self, x: f64) -> f64`**
+  the first working day on or after `x`
+
+- **`fn formula_count(x: &str) -> String`**
+  count(x) as a formula of the row cells User.JFD_GE and User.JFD_GK (as the masters write it)
+
+- **`fn formula_nth(g: &str) -> String`**
+  nth(g) as a formula of the row cells User.JFD_GE and User.JFD_GK
+
+- **`enum TaskKind`**
+  what a row is
+  - `Task` -- a task with a duration (0)
+  - `Milestone` -- a date without duration (1)
+  - `Summary` -- a row whose dates come from the indented rows below it (2)
+
+**`impl TaskKind`**
+
+- **`fn code(self) -> f64`**
+  the code in User.JFD_GKind
+- **`fn of(x: f64) -> TaskKind`**
+  the kind of a code
+- **`fn master(self) -> &'static str`**
+  the master a new row of this kind is made of
+
+- **`fn is_chart(doc: &Document, s: ShapeRef) -> bool`**
+  whether `s` is a Gantt chart
+
+- **`fn is_task(doc: &Document, s: ShapeRef) -> bool`**
+  whether `s` is a task row (in a chart or loose)
+
+- **`fn is_link(doc: &Document, s: ShapeRef) -> bool`**
+  whether `s` is a link
+
+- **`fn chart_of(doc: &Document, s: ShapeRef) -> Option<ShapeRef>`**
+  the chart a member (a row, a link, a tick, the today line) belongs to
+
+- **`fn rows(doc: &Document, chart: ShapeRef) -> Vec<ShapeRef>`**
+  the task rows of a chart in the order of their numbers
+
+- **`struct Link`**
+  a link of a chart: the link shape, the predecessor's row and the successor's row
+  - `shape: ShapeRef` -- the link shape
+  - `from: ShapeRef` -- the row whose bar end it leaves
+  - `to: ShapeRef` -- the row whose bar start it reaches
+
+- **`fn links(doc: &Document, chart: ShapeRef) -> Vec<Link>`**
+  the links of a chart whose both ends are glued to rows
+
+- **`fn predecessors(doc: &Document, row: ShapeRef) -> Vec<ShapeRef>`**
+  the rows linked into `row` (its predecessors)
+
+- **`struct Task`**
+  what a task row says
+  - `row: ShapeRef` -- the row
+  - `index: u32` -- its number (1 ..)
+  - `level: u32` -- its outline level (0 ..)
+  - `kind: TaskKind` -- task, milestone or summary
+  - `name: String` -- Prop.Name
+  - `start: f64` -- the first day (a plain day number)
+  - `finish: f64` -- the last day
+  - `duration: f64` -- working days
+  - `complete: f64` -- percent done, 0 .. 100
+  - `resources: String` -- Prop.Resources
+
+- **`fn task(doc: &Document, row: ShapeRef) -> Option<Task>`**
+  a task row's data
+
+- **`fn tasks(doc: &Document, chart: ShapeRef) -> Vec<Task>`**
+  the tasks of a chart in their order
+
+- **`struct Config`**
+  a chart's scale, working week and table
+  - `start: f64` -- the first day of the scale (a plain day number)
+  - `end: f64` -- the day after the scale's last day
+  - `major: Scale` -- the upper band's unit
+  - `minor: Scale` -- the lower band's unit
+  - `day_width: f64` -- the length of a day on the page (inches)
+  - `week: Week` -- the working week
+  - `widths: [f64; COLUMNS]` -- the widths of the table's columns (inches; 0: hidden)
+  - `row_height: f64` -- the height of a row (inches)
+  - `head_height: f64` -- the height of the header (inches)
+
+- **`fn config(doc: &Document, chart: ShapeRef) -> Option<Config>`**
+  a chart's configuration as its cells hold it
+
+- **`fn configure(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, cfg: &Config) -> Result<(), EditError>`**
+  Gantt-Optionen: the cells of `cfg` written, the scale laid out anew, the rows recalculated
+
+- **`fn suggest(first: f64, last: f64, width: f64) -> (f64, f64, Scale, Scale, f64)`**
+  a scale for tasks from `first` to `last` (plain day numbers): the scale's first and end day, the
+  units and the length of a day, so that the chart's time part is about `width` inches wide
+
+- **`struct TaskSpec`**
+  a row to make (insert_task, import)
+  - `name: String` -- Prop.Name
+  - `kind: TaskKind` -- task or milestone (a summary row becomes one by its children)
+  - `start: f64` -- the planned first day (a plain day number; moved onto a working day)
+  - `duration: f64` -- working days (a milestone: 0)
+  - `complete: f64` -- percent done
+  - `level: u32` -- outline level
+  - `resources: String` -- Prop.Resources
+  - `preds: Vec<usize>` -- import: the positions (0 ..) of the predecessors among the specs
+
+**`impl TaskSpec`**
+
+- **`fn task(name: &str, start: f64, duration: f64) -> TaskSpec`**
+  a task named `name` from `start` taking `duration` working days
+- **`fn milestone(name: &str, date: f64) -> TaskSpec`**
+  a milestone
+
+- **`fn insert_task(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, at: usize, spec: &TaskSpec, lang: usize) -> Result<ShapeRef, EditError>`**
+  Vorgang einfügen: a row of `spec` at position `at` (0 = first; past the end: last), numbered
+  in, the chart one row higher -> the row
+
+- **`fn import(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, specs: &[TaskSpec], lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  rows of `specs` appended in order, their links (TaskSpec::preds) made -> the rows
+
+- **`fn adopt(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  loose task rows lying on the chart (a template's starter places them so) made its rows: in the
+  order of their places from the top, each one's name (with its translations, the User.JFD_Tr...
+  cells), plan, duration, progress, level and resources taken over, its predecessors from
+  User.JFD_GPreds ("1;2": numbers among these rows); the loose shapes deleted, the scale laid
+  out over the tasks (140 mm) -> the new rows
+
+- **`fn delete_tasks(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, gone: &[ShapeRef]) -> Result<(), EditError>`**
+  Vorgang löschen: rows (and the links at them) deleted, the rest numbered anew
+
+- **`fn set_level(tx: &mut Transaction, eng: &mut Engine, row: ShapeRef, level: u32) -> Result<(), EditError>`**
+  Einzug vergrößern / verkleinern: a row's outline level (at most one deeper than the row above;
+  the rows below that hung under it move with it)
+
+- **`struct TaskEdit`**
+  what set_task changes (None: unchanged)
+  - `name: Option<String>` -- Prop.Name
+  - `start: Option<f64>` -- the planned start
+  - `duration: Option<f64>` -- the duration in working days
+  - `finish: Option<f64>` -- the last day (sets the duration)
+  - `complete: Option<f64>` -- percent done
+  - `resources: Option<String>` -- Prop.Resources
+
+- **`fn set_task(tx: &mut Transaction, eng: &mut Engine, row: ShapeRef, e: &TaskEdit) -> Result<(), EditError>`**
+  a row's data changed; a summary row keeps the dates of its children
+
+- **`fn link(tx: &mut Transaction, eng: &mut Engine, from: ShapeRef, to: ShapeRef) -> Result<ShapeRef, EditError>`**
+  Vorgänge verknüpfen: a link from the end of `from` to the start of `to` (both rows of one
+  chart; a link that would close a circle is refused) -> the link
+
+- **`fn unlink(tx: &mut Transaction, eng: &mut Engine, from: ShapeRef, to: ShapeRef) -> Result<(), EditError>`**
+  Verknüpfung lösen: the links between `from` and `to` (either way) deleted
+
+- **`fn relink(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<(), EditError>`**
+  the formulas that follow the chart's structure written anew: every row's kind (a row with
+  indented rows below it is a summary), a summary row's dates from its children, a task's start
+  from its predecessors; then everything recalculated and the links following
+
+- **`fn signature(doc: &Document, chart: ShapeRef) -> String`**
+  the chart's structure as text: the rows in their order (ID, level, kind of master), the links
+  (from, to); relink keeps it in User.JFD_GSig, repair compares
+
+- **`fn repair(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<bool, EditError>`**
+  after the user deleted rows or links of a chart, or glued links anew: the dangling links
+  deleted, the rows numbered without gaps, the chart's height, and relink when the structure
+  changed -> whether it changed
+
+- **`fn follow(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<(), EditError>`**
+  the chart's rows recalculated in their order (a row reads the rows above and its children
+  below), twice, then the links following their rows
+
+- **`fn scroll_to(cfg: &Config, day: f64) -> Config`**
+  (JD51) Navigation › Zum Anfang, Zum Ende, Zum Vorgang: the scale moved so that it begins with the
+  period of its lower band that holds day `day`, its length in days kept
+
+- **`fn scroll_by(cfg: &Config, later: bool) -> Config`**
+  (JD51) Navigation › Zurück, Weiter: the scale moved by one period of its upper band, earlier
+  (`later` false) or later, its length in days kept; the start goes to the beginning of a period
+
+```rust
+/// (JD51) the widths of the table's columns a chart starts with (mm): No., name, start, finish,
+/// duration, complete, resources (the last two hidden on a new chart)
+COLUMN_WIDTHS_MM: [f64; COLUMNS] = [8.0, 45.0, 17.0, 17.0, 15.0, 19.0, 25.0]
+```
+
+- **`fn periods(start: f64, end: f64, scale: Scale, first: u32) -> Vec<(f64, f64)>`**
+  the periods of `scale` that meet the days `start` .. `end` (end excluded): (first day, first
+  day of the next)
+
+- **`fn relayout_scale(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef) -> Result<Vec<ShapeRef>, EditError>`**
+  the ticks of the scale laid out anew: the old ones deleted, one per period of the upper and the
+  lower band (master TICK_MASTER; a document without it gets none), placed by their dates with
+  formulas (they follow the chart's dates in Visio too) -> the new ticks
+
+- **`fn date_at(doc: &Document, chart: ShapeRef, p: [f64; 2]) -> Option<f64>`**
+  the date (a plain day number, the whole day) at a page point over the chart's scale; None left
+  of the scale or off the chart
+
+- **`fn position_at(doc: &Document, chart: ShapeRef, p: [f64; 2]) -> Option<usize>`**
+  the position (0 ..) a row dropped at page point `p` gets: before the row it lands on, after
+  the last below them, None off the chart
+
+- **`fn attach_today(tx: &mut Transaction, eng: &mut Engine, chart: ShapeRef, t: ShapeRef) -> Result<(), EditError>`**
+  the today line `t` (master TODAY_MASTER) set into the chart: at today's date (NOW(), in Visio
+  too it moves on every day), over the rows
+
+- **`fn format_day(doc: &Document, day: f64, picture: &str) -> String`**
+  the text a format picture makes of a day (the chart's language)
+
+- **`fn span(doc: &Document, chart: ShapeRef) -> Option<(f64, f64)>`**
+  the first and last day of a chart's tasks
+
+- **`fn chart_text(doc: &Document, chart: ShapeRef, name: &str) -> String`**
+  a text of a User cell of the chart (the date picture, the words of the scale)
+
 ### `diagram_core/src/geometry.rs`
 
 Source: [`lib/diagram_core/src/geometry.rs`](../../../lib/diagram_core/src/geometry.rs)
@@ -70441,7 +70586,8 @@ glue -- connection points, glue and the dynamic connector (CN-01..05, CN-12, CN-
   is_one_d / is_connector          a 1-D shape / one that routes (ObjType routable)
   style(doc, shape) -> Style       right angle, straight or curved (its cells, else the page's)
   path(doc, shape) -> points       the drawn way on the page (curves flattened)
-  glue(tx, eng, shape, end, at, to)          put an end at `at` and glue it (Target::None: free)
+  glue(tx, eng, shape, end, at, to)          put an end at `at` and glue it (Target::None: free);
+                                   (JD43) to a shape with GlueType 8 (points_only) at its nearest point
   new_connector(tx, eng, owner, (at, to), (at, to)) / new_line(..)   new 1-D shapes
   dependents(doc, owner, &moved)   the 1-D shapes glued to these shapes (or moved with them)
   update(tx, eng, &shapes)         their ends follow, connectors route again (one gesture)
@@ -70492,7 +70638,7 @@ the other end lies within a side's reach, the point straight opposite it is offe
 (JD15, SS-18) WalkPreference changes none of these ways in Visio: kept, not read.  Obstacles
 are, as in Visio 16 (JD21v), the placeable shapes (ObjType with bit 1, not 4; a group with 8 by
 its placeable members; obstacles()), and for each connector the shapes its ends are glued to;
-the clearance is half the page's AvenueSize (opts_for).  The legs of Visio's right-angle router
+the clearance is half the page's AvenueSize, or more for the connector's line ends (opts_of).  The legs of Visio's right-angle router
 keep out of the way of the other connectors glued to the same shapes (related_lines: Visio
 spreads connectors leaving one side); after a move the connectors a placeable shape now crowds
 route again (crowded).  After routing ConFixedCode becomes 6, 5, 4 or 0
@@ -70566,6 +70712,10 @@ Nothing happens on its own: opening a file routes nothing, only the shapes hande
 - **`fn is_connector(doc: &Document, shape: ShapeRef) -> bool`**
   whether the shape is a dynamic connector: 1-D and routable (ObjType has the routable flag)
 
+- **`fn points_only(doc: &Document, shape: ShapeRef) -> bool`**
+  (JD43) whether nothing glues to the shape as a whole: GlueType with Visio's
+  visGlueTypeNoWalkingTo (8), as the IDEF0 activity box has it (an arrow stays on its side)
+
 - **`fn ends(doc: &Document, shape: ShapeRef) -> Option<([f64; 2], [f64; 2])>`**
   Begin and End of a 1-D shape on the page
 
@@ -70623,7 +70773,7 @@ Nothing happens on its own: opening a file routes nothing, only the shapes hande
 
 - **`fn crowded(doc: &Document, owner: Owner, shapes: &[ShapeRef]) -> Vec<ShapeRef>`**
   (JD21v) the dynamic connectors whose way runs through one of these shapes, or closer to it than
-  the clearance (half the page's AvenueSize), where the shape keeps connectors out (an obstacle:
+  its clearance (half the page's AvenueSize or the reach of its line ends: opts_of), where the shape keeps connectors out (an obstacle:
   placeable, ObjType 1; a group with 8 by its placeable members): after the shapes moved Visio
   routes them again (the counter-check visio-obst-1 [sprd] "beside": a way 0.05 in under a shape
   moved next to it went round it anew); the shapes themselves are not in the list
@@ -70995,6 +71145,10 @@ JFD_QUICK: &str = "JFD_Quick"
 JFD_CATEGORY: &str = "JFD_Category"
 /// JFD_Tr1, JFD_Tr2 ...: "Section.Row.Cell|de|en|es|it|fr" for translated cells of the master shape
 JFD_TR: &str = "JFD_Tr"
+/// (JD52, SH-G02) JFD_Layer1, JFD_Layer2 ... on a master's page sheet: the names of its Layer
+/// rows 0, 1 ... in "de|en|es|it|fr" (a dropped master names the layers it brings in the
+/// language of the drop)
+JFD_LAYER: &str = "JFD_Layer"
 ```
 
 - **`fn lang_index(code: &str) -> Option<usize>`**
@@ -71074,6 +71228,11 @@ JFD_TR: &str = "JFD_Tr"
   LayerMember with the page's indices (Visio's: a master's shapes name the rows of the
   master's Layer section, an instance on a page names the page's)
 
+- **`fn bring_layers_in(tx: &mut Transaction, page: PageRef, master: MasterRef, shape: ShapeRef, lang: Option<usize>) -> Result<(), EditError>`**
+  (JD52, SH-G02) bring_layers with the language of the drop (an index into LANGS): a layer the
+  page gets is named in it when the master's page sheet has its five names (User.JFD_Layer&lt;n>,
+  the stencil build tool's), else as the master's Layer row
+
 - **`fn base64(data: &[u8]) -> String`**
   base64 (RFC 4648, with padding)
 
@@ -71105,6 +71264,59 @@ instance of another master passes on only what it holds itself (Visio's masters 
   make the instance `shape` (a shape with a Master) and its subshapes plain shapes: what they
   inherit from their master shapes becomes their own (see the head of this file); a shape that
   is no instance is left alone
+
+### `diagram_core/src/instance/master_edit.rs`
+
+Source: [`lib/diagram_core/src/instance/master_edit.rs`](../../../lib/diagram_core/src/instance/master_edit.rs)
+
+```text
+master_edit -- (JD50) editing a master as a whole (RK-10, MS-02): its contents as a page to edit
+with every page tool, the edited contents back into the master, its instances brought in line
+
+  master_document(&doc, m) -> Option<(Document, PageRef)>   a copy of the document whose only
+                                    page holds a copy of the master page's sheet, the master's
+                                    shapes (the same IDs, so formulas such as Sheet.5!Width still
+                                    fit) and its glue; named like the master, in the theme of the
+                                    document's first foreground page
+  page_into_master(&mut doc, page, m) -> bool       untracked, the reverse: the page's sheet,
+                                    shapes and glue become master m's contents; the page goes
+  replace_master(&mut tx, target, &src, m)          tracked: master m of document src as the
+                                    new contents of `target` (it keeps its slot, ID and place;
+                                    styles matched by NameU, missing ones and the masters its
+                                    shapes are instances of copied, as import_master does),
+                                    then sync_instances; one undo step with the caller's
+  instances_of(&doc, m) -> Vec<ShapeRef>           the top-level shapes of every page and
+                                    master that are instances of m
+  sync_instances(&mut tx, m) -> Vec<ShapeRef>      after m's structure changed: every instance
+                                    gets a subshape for each new subshape of the master (under
+                                    its counterpart of the master's parent) and loses those whose
+                                    master shape is gone; its kind follows the master shape's
+                                    (a master that became a group) -> the instances
+
+How the app uses it (JFDiagrammer master_edit.rs): a copy of the document with the master as
+its page (master_document) is edited like a drawing; closing turns the page back into the master
+in the copy (page_into_master) and replaces the original's master from the copy
+(replace_master) inside one transaction, with the formula engine's recalc of the instances'
+sheets.  What an instance sets itself stays (MS-10): only the cells it inherits change.
+```
+
+- **`fn master_document(doc: &Document, m: MasterRef) -> Option<(Document, PageRef)>`**
+  a copy of `doc` whose only page is master `m`'s contents (see the head of this file) -> the
+  copy and that page
+
+- **`fn page_into_master(doc: &mut Document, page: PageRef, m: MasterRef) -> bool`**
+  the page's sheet, shapes and glue as the contents of master `m` (untracked); the page is
+  removed -> whether both were there
+
+- **`fn replace_master(tx: &mut Transaction, target: MasterRef, src: &Document, m: MasterRef) -> Result<Vec<ShapeRef>, EditError>`**
+  master `m` of `src` as the new contents of master `target` of tx's document, its instances
+  brought in line (see the head of this file) -> the instances
+
+- **`fn instances_of(doc: &Document, m: MasterRef) -> Vec<ShapeRef>`**
+  the top-level shapes of every page and master of `doc` that are instances of `m`
+
+- **`fn sync_instances(tx: &mut Transaction, m: MasterRef) -> Result<Vec<ShapeRef>, EditError>`**
+  every instance of `m` in line with its structure (see the head of this file) -> the instances
 
 ### `diagram_core/src/jumps.rs`
 
@@ -71684,9 +71896,10 @@ test, since every style in them names one style for all three (JD6).
 
 - **`enum Category`**
   which style sheet a cell inherits from (the style attributes LineStyle, FillStyle, TextStyle)
-  - `Line` -- LineStyle: line cells and the LineGradient section
+  - `Line` -- LineStyle: the line cells except its gradient
   - `Fill` -- FillStyle: fill and effect cells (shadow, bevel, glow, reflection, soft edges, sketch,
-    3D rotation) and the FillGradient section
+    3D rotation), all quick style and theme cells, the line's gradient, the FillGradient and
+    LineGradient sections
   - `Text` -- TextStyle: the Character, Paragraph and Tabs sections and the text block cells
 
 **`impl Category`**
@@ -72199,6 +72412,16 @@ shape that shows it
                                       does not say) in paper inches, times the drawing units
                                       per paper inch, scaled down (proportionally) into `max`
   new_picture(tx, eng, owner, bytes, format, centre, size) -> ShapeRef
+  (JD52, RK-02) is_picture(doc, s)          a Foreign shape with a bitmap
+  picture_cells(tx, eng, shapes, cells)     Brightness, Contrast, Gamma, Transparency, Blur,
+                                      Sharpen, Denoise set (one transaction)
+  picture_rect(doc, s) -> [x, y, w, h]  where the picture lies in the shape (ImgOffsetX/Y,
+                                      ImgWidth/Height, the shape's local units)
+  crop_frame(tx, eng, s, &frame)        Zuschneiden: the shape to `frame`, the picture where it
+                                      was on the page (the Img cells as constants)
+  replace_picture(tx, eng, s, bytes, format, rect)   new bytes for the picture (Bilder
+                                      komprimieren): a new part, the old one gone when no other
+                                      shape shows it; `rect` the new picture's place
 
 How Visio keeps a picture ([MS-VSDX] ForeignData, Foreign shapes): a shape of Type
 "Foreign" with a ForeignData element (ForeignType="Bitmap", CompressionType "PNG", "JPEG",
@@ -72252,6 +72475,25 @@ written for it here, Annahme from [MS-VSDX]'s list of compression types).
   a picture of `format` with these bytes as a Foreign shape of `size` (drawing units) around
   `centre` on top of the owner's shapes; the bytes become a new media part -> the shape (an
   empty size or no bytes: Invalid)
+
+- **`fn is_picture(doc: &Document, s: ShapeRef) -> bool`**
+  whether a shape shows a bitmap (Type Foreign, ForeignType Bitmap or a picture's compression)
+
+- **`fn picture_cells(tx: &mut Transaction, eng: &mut Engine, shapes: &[ShapeRef], cells: &[(&str, f64, Option<crate::units::Unit>)]) -> Result<(), EditError>`**
+  the picture cells of shapes set: (cell, value, unit) each, recalculated
+
+- **`fn picture_rect(doc: &Document, s: ShapeRef) -> [f64; 4]`**
+  where the picture lies in the shape: x, y, width, height in its local coordinates (the
+  shape's box when the cells say nothing)
+
+- **`fn crop_frame(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, to: &super::Frame) -> Result<(), EditError>`**
+  Zuschneiden: the shape gets `to` (a frame of the same turn: a grip dragged), the picture stays
+  where it is on the page -- what lies outside the new box is cut off, a box larger than the
+  picture shows empty space (Visio's crop tool)
+
+- **`fn replace_picture(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, bytes: &[u8], format: PictureFormat, rect: [f64; 4]) -> Result<(), EditError>`**
+  new bytes for the shape's picture: a new part (the old one goes when no other shape shows it),
+  ForeignData's CompressionType after `format`, the picture's place `rect` (local x, y, w, h)
 
 ### `diagram_core/src/ops/points.rs`
 
@@ -72424,6 +72666,10 @@ VISIO_LINE: &str = "{D84F7AF5-C993-11d1-B2E7-006008BD347E}"
 VISIO_KINDS: [Kind; 7] = [Kind::Executive, Kind::Manager, Kind::Position, Kind::Co ...
 /// the card style (User.JFD_OrgStyle): 1 an edge on the left, 2 a band at the top
 STYLE: &str = "JFD_OrgStyle"
+/// (JD49) the style a card is drawn in (User.JFD_OrgDesign: "Coin", "Stone" ...; none: the cards
+/// of SH-049, design ""): Organigramm › Shapes swaps a card's master for the one of the same kind
+/// in another style (set_design)
+DESIGN: &str = "JFD_OrgDesign"
 /// the photo frame of a card (User.JFD_ShowPhoto)
 PHOTO: &str = "JFD_ShowPhoto"
 /// whether a card holds a photo (set_photo, remove_photo): the stencil's placeholder silhouette
@@ -72484,6 +72730,16 @@ FIELDS: [&str; 5] = ["Name", "Title", "Department", "Telephone", "Email"]
 
 - **`fn is_card(doc: &Document, s: ShapeRef) -> bool`**
   whether a shape is a card of an organization chart (ours or Visio's)
+
+- **`fn design(doc: &Document, s: ShapeRef) -> String`**
+  (JD49) the style of a card of ours (User.JFD_OrgDesign, trimmed; "" without it: SH-049's cards)
+
+- **`fn master_design(doc: &Document, m: MasterRef) -> String`**
+  (JD49) the style of a master's cards (design of its shape; "" without one)
+
+- **`fn same_design(a: &str, b: &str) -> bool`**
+  (JD49) whether two style names are the same style (case does not matter; "" and "Cards" are
+  both SH-049's)
 
 - **`fn line_kind(doc: &Document, c: ShapeRef) -> Option<LineKind>`**
   the kind of a line between two cards: User.JFD_OrgLine, an instance of Visio's "Dotted-line
@@ -72581,9 +72837,14 @@ FIELDS: [&str; 5] = ["Name", "Title", "Department", "Telephone", "Email"]
   - `Local(MasterRef)` -- a master of the drawing itself
   - `Stencil(&'a Document, MasterRef)` -- a master of a stencil, taken into the drawing (instance::import_master)
 
+- **`fn is_line_master(doc: &Document, m: MasterRef) -> bool`**
+  whether master `m` is a reporting line of ours: NameU "Reporting line", or (JD49, the styles'
+  "Reporting line Coin" ...) a 1-D master whose shape says User.JFD_OrgLine "Solid"
+
 - **`fn line_master(doc: &Document) -> Option<MasterRef>`**
-  the reporting line master of a stencil or drawing (NameU "Reporting line", else Visio's
-  connector of its organization charts, VISIO_LINE)
+  the reporting line master of a stencil or drawing (NameU "Reporting line", else a master of
+  ours with User.JFD_OrgLine "Solid", else Visio's connector of its organization charts,
+  VISIO_LINE)
 
 - **`fn add_line(tx: &mut Transaction, eng: &mut Engine, owner: Owner, from: ShapeRef, to: ShapeRef, kind: LineKind, src: LineFrom<'_>) -> Result<ShapeRef, EditError>`**
   a new line of `kind` from `from` to `to` (glued to the whole shapes) -> the line
@@ -72716,6 +72977,14 @@ EXPAND: &str = "JFD_OrgExpand"
   JFD_OrgStyle, JFD_ShowPhoto, JFD_OrgCollapsed, JFD_OrgLayers) and the photos -> the new
   cards (a card the master cannot replace stays as it is and is left out)
 
+- **`fn set_design(tx: &mut Transaction, eng: &mut Engine, cards: &[ShapeRef], masters: &BTreeMap<Kind, MasterRef>, design: &str, lang: usize) -> Result<Vec<ShapeRef>, EditError>`**
+  (JD49) Organigramm › Shapes, a style: `cards` replaced by the masters of the drawing `masters`
+  gives for their kinds (a kind it has none for: Position's, else any; the card keeps its kind in
+  User.JFD_OrgKind) -- the same replacement as set_kind, so the tree, the data, the photos and the
+  places stay; the photo frame only on a card that holds a photo (else the new style's own: a
+  style whose mark is the photo's place shows its placeholder) -> the new cards.  Visio's cards and
+  cards already in that style (`design`, same_design) are left out
+
 ### `diagram_core/src/orgchart/data.rs`
 
 Source: [`lib/diagram_core/src/orgchart/data.rs`](../../../lib/diagram_core/src/orgchart/data.rs)
@@ -72828,7 +73097,12 @@ hands the cells over as text.
 - **`fn of(doc: &Document) -> Masters`**
   the masters of `doc` (its own): the cards by what their shape says (User.JFD_OrgKind; a
   master taken in beside Visio's of the same name has another NameU), else by their NameU
-  (Kind::name_u) unless they are Visio's, the line by its NameU ("Reporting line")
+  (Kind::name_u) unless they are Visio's, the line by its NameU ("Reporting line"; JD49: or a
+  style's, super::is_line_master).  A drawing with cards of several styles: the first master
+  of each kind (of_design picks a style)
+- **`fn of_design(doc: &Document, design: &str) -> Masters`**
+  (JD49) the masters of `doc` in style `design` (User.JFD_OrgDesign of the master's shape;
+  "" SH-049's cards, super::same_design), the line as `of` finds it
 
 - **`fn kind_for(persons: &[Person], i: usize) -> Kind`**
   the kind a person's card takes: the table's, else Executive for a root with subordinates,
@@ -73221,6 +73495,76 @@ MIN_SIZE: f64 = 0.1
   YGridOrigin by the same, so the shapes keep their ruler coordinates; a custom size
   (DrawingSizeType 3), the automatic size off -> changed
 
+### `diagram_core/src/pert.rs`
+
+Source: [`lib/diagram_core/src/pert.rs`](../../../lib/diagram_core/src/pert.rs)
+
+```text
+pert -- (JD40) PERT charts (SH-265, VL-82 in part): a network plan of task nodes with a duration
+and the early and late dates and floats as shape data (Netzplantechnik, DIN 69900: FAZ, FEZ, SAZ,
+SEZ, GP, FP), linked by connectors
+
+  is_node / nodes(doc, owner) / edges(doc, owner)   the nodes of a page (User.JFD_PNode 1 task,
+                                2 start, 3 end; 4 a summary frame) and the connectors glued from
+                                one node to another
+  schedule(durations, edges) -> Vec<Times>   the forward and backward pass (early start 0 at
+                                the nodes without predecessors, the project's end at those
+                                without successors); None for a circle
+  relink(tx, eng, owner)        the formulas of every node written from the links: ES = MAX of
+                                the predecessors' EF, LF = MIN of the successors' LS (the
+                                project's end at the last nodes), FF = MIN of the successors' ES
+                                - EF; EF, LS and TF are the masters' formulas.  A summary frame
+                                takes MIN ES and MAX EF of the nodes in it.  Visio recalculates
+                                the network itself when a duration changes there.
+
+Angenommen (own cells: Visio's PERT shapes only hold text): the cell names Prop.ES ... and
+JFD_PNode, finish-to-start links without lag, time units counted from 0.
+```
+
+```rust
+/// the kind of a node: 1 a task, 2 the start, 3 the end, 4 a summary frame (User.JFD_PNode)
+NODE: &str = "JFD_PNode"
+```
+
+- **`fn is_node(doc: &Document, s: ShapeRef) -> bool`**
+  whether `s` is a node of the network (a task, the start or the end)
+
+- **`fn is_summary(doc: &Document, s: ShapeRef) -> bool`**
+  whether `s` is a summary frame
+
+- **`fn nodes(doc: &Document, owner: Owner) -> Vec<ShapeRef>`**
+  the nodes of a page (top-level shapes and those in groups and containers)
+
+- **`fn edges(doc: &Document, owner: Owner) -> Vec<(ShapeRef, ShapeRef, ShapeRef)>`**
+  the links of a page: (connector, from node, to node) for every 1-D shape glued from a node to
+  another
+
+- **`struct Times`**
+  a node's times
+  - `es: f64` -- early start (FAZ)
+  - `ef: f64` -- early finish (FEZ)
+  - `ls: f64` -- late start (SAZ)
+  - `lf: f64` -- late finish (SEZ)
+  - `tf: f64` -- total float (GP)
+  - `ff: f64` -- free float (FP)
+
+- **`fn schedule(durations: &[f64], edges: &[(usize, usize)]) -> Option<Vec<Times>>`**
+  the forward and backward pass over nodes with these durations and links (from, to) -> the
+  times in the nodes' order; None when the links make a circle
+
+- **`fn duration(doc: &Document, s: ShapeRef) -> f64`**
+  a node's duration
+
+- **`fn times(doc: &Document, s: ShapeRef) -> Option<Times>`**
+  a node's times as its shape data hold them
+
+- **`fn relink(tx: &mut Transaction, eng: &mut Engine, owner: Owner) -> Result<(), EditError>`**
+  the formulas of the network on `owner` written from its links (see the module comment) and
+  recalculated in the order of the network; a circle is refused (EditError::Invalid), nothing written
+
+- **`fn would_circle(doc: &Document, owner: Owner, from: ShapeRef, to: ShapeRef) -> bool`**
+  whether linking `from` to `to` would close a circle
+
 ### `diagram_core/src/plan.rs`
 
 Source: [`lib/diagram_core/src/plan.rs`](../../../lib/diagram_core/src/plan.rs)
@@ -73233,6 +73577,9 @@ plan -- (JD31) walls, rooms and the doors, windows and openings in them (SH-213,
                                    section, User.JFD_WallAxis) and its thickness
                                    (User.JFD_WallThickness)
   opening_kind(doc, s) -> Option<u8>         User.JFD_Opening: 1 door, 2 window, 3 opening
+  dock_kind(doc, s) -> f64          (JD44) User.JFD_DockKind: which walls and openings belong
+                                   together (0 or none: building walls, 1: air ducts; (JD48) 7:
+                                   roads, 8: metro lines of the map stencils)
   Axis / axes(doc, s)              the straight pieces of a wall's axis on the page
   Fit / fit(doc, owner, s, reach)  where an opening would sit: the nearest piece of an axis its
                                    middle lies on (within half the thickness and `reach`), its
@@ -73250,6 +73597,9 @@ plan -- (JD31) walls, rooms and the doors, windows and openings in them (SH-213,
   tidy(tx, eng, wall)              the axis points nothing is glued to any more go
   forget(tx, eng, owner, &deleted) (glue::detach) before walls are deleted: the openings in them
                                    keep their thickness as a constant
+  wall_edges(doc, shapes, min, tol) (JD51) Plan › In Wände konvertieren: the straight edges of
+                                   the shapes' outlines on the page, shared ones once
+  lay_wall(tx, eng, wall, a, b)    (JD51) a wall's ends free at a and b (join them afterwards)
 
 The masters are stencils/walls (make_walls.py; stencils/README.md "Pläne und Grundrisse"): a
 wall is a 1-D shape on its axis, a room a 2-D shape whose axis is a rectangle; the axis is a
@@ -73266,6 +73616,18 @@ when the room is resized.  The opening's Height reads the wall's thickness by a 
 
 Glue never runs in a circle: a wall's end does not glue to a wall that is glued to it (directly
 or over others).
+
+(JD44) The air ducts of the building services stencils (stencils/hvac_ducts) are walls of another
+kind (User.JFD_DockKind 1): dampers, silencers and the parts of a control diagram dock into
+them as doors do into walls, but a door never docks into a duct nor a damper into a wall; walls
+join walls of their own kind only, and a duct's end only to a connection point of another duct
+(end to end), never onto its axis (a duct running into the side of another one would draw
+through it: a branch is a fitting).
+
+(JD48) The roads and metro lines of the map stencils (stencils/map_roads, map_transport,
+map_metro) are walls of kinds 7 and 8: a road's end joins the end of another road or its axis (a
+junction, like a wall's T), junction shapes carry an axis and points at their arms, and stations,
+bridges and road breaks dock into them as openings.
 ```
 
 - **`struct Axis`**
@@ -73281,6 +73643,12 @@ or over others).
   - `wall: ShapeRef`
   - `axis: Axis`
   - `d: [f64; 2]` -- the distances along the axis piece of Begin and End
+
+- **`fn dock_kind(doc: &Document, s: ShapeRef) -> f64`**
+  (JD44) the kind of a wall or opening (User.JFD_DockKind; 0 without the cell: building walls,
+  doors and windows; 1: air ducts and what sits in them; (JD47) 2 fences and garden walls with
+  their gates, 3 ways and roads with their crossings, 4 hedges, 5 road markings, 6 streams; (JD48)
+  7 roads of the maps, 8 metro lines): only the same kind docks and joins
 
 - **`fn axis_section(doc: &Document, s: ShapeRef) -> Option<u32>`**
   the number of a wall's axis section (Geometry&lt;n>), None: no wall
@@ -73326,6 +73694,15 @@ or over others).
   after a drop or a move of `shapes`: openings dock into the walls they lie on, walls join the
   walls their free ends lie on -> the shapes that changed (connectors and glued shapes follow in
   the app)
+
+- **`fn wall_edges(doc: &Document, shapes: &[ShapeRef], min: f64, tol: f64) -> Vec<[[f64; 2]; 2]>`**
+  (JD51) the walls the outlines of `shapes` give: the straight edges of their shown geometry on
+  the page (shapeops::straight_edges), each at least `min` long, an edge two shapes share (either
+  way round, within `tol`) once, in the order of the shapes and their edges
+
+- **`fn lay_wall(tx: &mut Transaction, eng: &mut Engine, wall: ShapeRef, a: [f64; 2], b: [f64; 2]) -> Result<(), EditError>`**
+  (JD51) a wall laid on an edge: its ends free at `a` and `b` (page coordinates, the pin follows);
+  join the walls afterwards (docked) so that their corners meet
 
 ### `diagram_core/src/pointglue.rs`
 
@@ -73582,7 +73959,8 @@ inches (geometry times PageScale / DrawingScale).
   - `Effects` -- 3D, bevel, glow, reflection, soft edges, sketch: left out
   - `CustomLinePattern` -- a line pattern of a master (LinePattern above 23): drawn solid
   - `Guide` -- a guide: not drawn
-  - `SimpleShadow` -- (JD22) an inner shadow (the page's ShdwType 3): drawn as a simple one
+  - `SimpleShadow` -- (JD22) an inner shadow (the page's ShdwType 3) was drawn as a simple one; it is drawn as
+    an inner shadow now (`SoftItem::inner`) and no longer noted
 
 - **`struct Item`**
   one thing to draw
@@ -73614,6 +73992,8 @@ inches (geometry times PageScale / DrawingScale).
   - `color: u32` -- 0xAARRGGBB
   - `blur: f64` -- the blur's size (paper inches); 0: a hard edge (a transparent shadow of several parts, or
     a picture's, whose alpha only the drawing side knows)
+  - `inner: Option<[f64; 2]>` -- an inner shadow, its offset (paper inches): what the parts cover where the parts, moved
+    against the offset, do not (that blurred); it lies over the shape
 
 **`impl SoftItem`**
 
@@ -73669,6 +74049,34 @@ inches (geometry times PageScale / DrawingScale).
   - `source: ImageSource`
   - `format: String` -- what ForeignData says it is (CompressionType, ForeignType), lower case: "png", "jpeg",
     "emf", "wmf", "bmp", "gif", "tiff" ... ("" unknown); the drawing side looks at the bytes
+  - `adjust: Adjust` -- (JD52, RK-02) the picture cells: Brightness, Contrast, Gamma, Transparency
+
+- **`struct Adjust`**
+  (JD52, RK-02) a picture's corrections, as its shape's cells hold them (Visio's Image
+  Properties): Brightness and Contrast 0 to 1 (0.5: as it is), Gamma (1: as it is),
+  Transparency 0 to 1.  How they act (Office's picture corrections; Visio 16 reads the cells but
+  its PNG and SVG exports leave all but Transparency out, so its own look is not measured):
+  each channel x (0 to 1) becomes ((x - 0.5) \* k + 0.5 + (Brightness - 0.5)) ^ (1 / Gamma),
+  with k = 1 / (1 - c) for c = Contrast - 0.5 above 0 and 1 + 2c below it (0.5 halves the
+  contrast, 1 doubles it); the alpha times 1 - Transparency.  Blur, Sharpen and Denoise are
+  kept, not drawn
+  - `brightness: f64`
+  - `contrast: f64`
+  - `gamma: f64`
+  - `transparency: f64`
+
+**`impl Adjust`**
+
+- **`fn is_identity(&self) -> bool`**
+  the cells change nothing
+- **`fn key(&self) -> [u64; 4]`**
+  a key for caches (the four values' bits)
+- **`fn table(&self) -> [u8; 256]`**
+  the 256 values a channel takes (0 to 255 -> 0 to 255)
+- **`fn alpha(&self) -> f64`**
+  the alpha factor (1 - Transparency)
+- **`fn pixel(&self, t: &[u8; 256], px: u32) -> u32`**
+  a straight (not premultiplied) ARGB pixel corrected; `t` = table()
 
 - **`enum ImageSource`**
   - `Part(Sym)` -- a part of the package: Document::parts, by name
@@ -73760,7 +74168,7 @@ shadow -- (JD22, FM-04) what casts a shape's shadow, where it lies and how soft 
   fade(kind, a)                    every alpha of an item times a / 255
   extent(items, margin) -> box     the box an oblique shadow stands on
   Shadow { kind, offset, scale, angle, blur }   a shadow as the cells give it: simple (1),
-                                  oblique (2), inner (3, drawn as a simple one); the offset
+                                  oblique (2), inner (3); the offset
                                   and the blur in paper inches, the angle in radians
   PageShadow::default()            the page's default shadow (Page Properties: ShdwOffsetX/Y,
                                   ShdwType, ShdwObliqueAngle, ShdwScaleFactor) when the page
@@ -73802,12 +74210,15 @@ An oblique shadow: the shape cast onto a plane standing upright behind it from i
 point (half the line's width below the geometry; a text only where nothing else casts): a
 point h above it goes to h * scale along the oblique direction from there, then the offset.
 Lines keep one width (the square root of what the map does to areas; Visio maps them too).
-An inner shadow (3) is drawn as a simple one (Note::SimpleShadow).
+An inner shadow (3; ShapeShdwType 0 on a page with ShdwType 3) lies over all the shape draws,
+its text too: what casts it, where it is not covered by itself moved against the offset; the
+blur softens that edge only.  Magnification and oblique angle do not count (Visio 16,
+2026-12-03).
 ```
 
 - **`struct Shadow`**
   a shadow's geometry and softness
-  - `kind: u32` -- 1 simple, 2 oblique, 3 inner (drawn as simple)
+  - `kind: u32` -- 1 simple, 2 oblique, 3 inner
   - `offset: [f64; 2]` -- paper inches, y up
   - `scale: f64` -- the magnification (1: as large as the shape)
   - `angle: f64` -- the oblique direction (radians, 0 straight up, clockwise)
@@ -74606,8 +75017,9 @@ How orthogonal finds its way (deterministic, no state between calls):
    Arriving at the far end against its direction costs a bend, turning back two.
 5. Only the obstacles near the two ends take part at first (a window around them); when the
    way crosses one left out, the window grows to hold the way and the search runs again (the
-   third round takes all).  A way that cannot be found (an end inside an obstacle) comes from
-   the glued boxes alone, else from a plain L.
+   third round takes all).  (JD28 follow-up) No way: half the clearance, a quarter, an eighth.
+   A way that cannot be found (an end inside an obstacle) comes from the glued boxes alone (at
+   the full clearance), else from a plain L.
 6. Points on one line merge: the result has the two ends and the corners only; the middle
    piece of a Z moves halfway between the pieces around it where that stays clear.
 ```
@@ -74833,7 +75245,7 @@ drawings with obstacles, permeable shapes, WalkPreference, ConFixedCode; visio-r
 visio-route-3, our drawing after a move: 63 of 100 ways the same; visio-obst-1 / -2, what Visio
 routes around and how it spreads connectors, then 76 of 100, the rest below under "Not here").
 A is the connector's begin shape, B its end shape (both glued dynamically); "the stub" is half
-the page's AvenueSize (route clearance, glue::opts_for: 3.75 mm by default;
+the page's AvenueSize (route clearance, glue::opts_of: 3.75 mm by default;
 AvenueSize 0.5 in gave 0.25 in, LineToNode 0.4 in nothing); "overlap" means the two boxes share
 a stretch along an axis:
 * The direction of a style decides nothing but its axis: bottom to top lays the same ways as top
@@ -74883,12 +75295,11 @@ a stretch along an axis:
 Angenommen: past an obstacle such ends keep the rules from before (by_ports: the sides of the
 direction, the right-angle search); a stub longer than the gap gives the middle; Visio's only
 data had the parent at the begin (organization chart before B, flowchart after A are taken as
-before the end and after the begin).  Not here: in our own drawings Visio laid the stubs of
-organization chart and flowchart larger (0.264 in for our connectors, 0.189 in for its own
-there; 0.148 in in its drawings, half the AvenueSize): Visio reads our page's AvenueSize as
-7.5 mm, and 0.264 stayed with AvenueSize 0.375 in, LineToNode 0.4 in and without arrows
-(visio-obst-2 [stub]) -- unexplained, the drawing's theme is left; the counter-check of our
-drawing after the moves: 76 of 100 ways the same, the other 24 these stubs.  Two connectors
+before the end and after the begin).  (JD28 follow-up) In our own drawings Visio laid the stubs
+larger, 0.264 in instead of half the AvenueSize (visio-obst-2 [stub]: after the moves 76 of 100
+ways the same, the other 24 these stubs): the connector's line ends -- in the NetLab design 13,
+medium, on 1 pt -- make the stub and the distance from obstacles 1.8 times the longer end
+(glue::opts_of).  Two connectors
 between the same two shapes: when one end moves Visio left the first where it was (the second
 avoided it), here both are routed again.
 ```
@@ -74962,6 +75373,8 @@ aktualisieren (SP-16)
                                            shape's around its geometry (frame.rs)
   geometry_bounds(doc, shape) -> Option<[f64; 4]>  the box of a shape's geometry in its own
                                            coordinates: arcs by their extremes (frame.rs)
+  straight_edges(doc, shape) -> Vec<[a, b]>  (JD51) the straight edges of its shown geometry on
+                                           the page (Plan › In Wände konvertieren)
 
 How an operation works:
 * Each input shape becomes an operand in page coordinates: its Geometry sections (hidden ones,
@@ -75016,6 +75429,11 @@ details in the JD21 notes):
   - `Fragment` -- Fragmentieren (Fragment): a shape for every region the outlines and lines make
   - `Intersect` -- Schneiden (Intersect): what all of them cover
   - `Subtract` -- Subtrahieren (Subtract): the primary shape without the others
+
+- **`fn straight_edges(doc: &Document, shape: ShapeRef) -> Vec<[[f64; 2]; 2]>`**
+  (JD51) the straight edges of a shape's shown geometry in page coordinates (a group's own and its
+  members'): the lines of every sub-path, a closed one's closing edge too; arcs and curves left
+  out (Plan › In Wände konvertieren)
 
 - **`fn available(doc: &Document, shapes: &[ShapeRef], op: Operation) -> bool`**
   whether `op` can run on these shapes (shapes[0] the primary one): Vereinigen and
@@ -75880,6 +76298,12 @@ structure::cff -- the cross-functional flowchart (ST-05): lanes and phases in a 
                                      (JFDiagrammer's "cff"): pool, both lists, the lanes and
                                      phases, laid out from `top_left`; create_with takes a
                                      lane or phase already on the page along (a dropped one)
+  rtl(doc, &cff) / set_direction(tx, eng, &cff, rtl)   (JD52, RK-03) Richtung: left to right
+                                     or right to left (below)
+  reorient(tx, eng, &src, &cff, lang) -> (Cff, moved)  (JD52, RK-03) Ausrichtung of a
+                                     flowchart that is there: rebuilt in the other orientation
+  copy_to(tx, eng, &src, &cff, page, top_left, lang) -> Cff   (JD52, RK-03) Einfügen › Seite:
+                                     the same lanes and phases, empty, on another page
 
 Visio's structure, kept so that Visio recognises it (research in jd10-strukturen.md):
 
@@ -75907,6 +76331,12 @@ phase takes what is left), or the widest lane without phases.  The phases keep t
 and span the phase row and every lane.  Vertical flowcharts are the same turned: lanes side by
 side, the phases one above the other.  Lanes and phases carry their shapes; a shape in both
 moves by the larger of the two moves on each axis (once, not twice).
+
+(JD52) Right to left (Richtung, for writing that runs so): a horizontal flowchart has the lanes'
+headings on the right and the phases from right to left (the phase list's direction 1), a
+vertical one the lanes from right to left (the lane list's direction 1) and the phases'
+headings on the right.  The list directions are Visio's cells, so Visio's lists keep the order;
+the headings follow User.JFD_HeadingEdge of JFDiagrammer's lanes and phases (layout sets it).
 ```
 
 - **`struct Cff`**
@@ -75971,6 +76401,26 @@ M_PHASE_LIST: &str = "Phase List"
 - **`fn create_with( tx: &mut Transaction, eng: &mut Engine, src: &Document, page: PageRef, top_left: [f64; 2], horizontal: bool, lane: Option<ShapeRef>, phase: Option<ShapeRef>, lanes: usize, phases: usize, lang: usize, ) -> Result<Cff, EditError>`**
   create with a lane or a phase already on the page (one dropped outside any flowchart) as the
   first lane or phase; the others are new
+
+- **`fn rtl(doc: &Document, f: &Cff) -> bool`**
+  whether the flowchart reads from right to left (the phase list's direction of a horizontal
+  flowchart, the lane list's of a vertical one, is Visio's 1)
+
+- **`fn set_direction(tx: &mut Transaction, eng: &mut Engine, f: &Cff, rtl: bool) -> Result<Vec<ShapeRef>, EditError>`**
+  Richtung: left to right or right to left (the list's direction, the headings), laid out
+  again -> the shapes that moved
+
+- **`fn copy_to(tx: &mut Transaction, eng: &mut Engine, src: &Document, f: &Cff, page: PageRef, top_left: [f64; 2], lang: usize) -> Result<Cff, EditError>`**
+  Einfügen › Seite (Visio: „Klicken Sie auf OK, um die Funktionsbänder … auf das neue Blatt zu
+  kopieren“): the flowchart's lanes and phases, empty, as a new flowchart on `page` at
+  `top_left`: their texts, depths and lengths, the look and the switches, the direction
+
+- **`fn reorient(tx: &mut Transaction, eng: &mut Engine, src: &Document, f: &Cff, lang: usize) -> Result<(Cff, Vec<ShapeRef>), EditError>`**
+  Ausrichtung of a flowchart that is there: rebuilt in the other orientation from its top left
+  corner with its lanes' texts, depths and look, its phases' texts and lengths, its switches and
+  direction; the shapes in it keep their place in their lane and phase (the offset across the
+  lane and along the phase, from where the flow begins) and join the new ones -> the new
+  flowchart and the shapes that moved (connectors glued to them are the caller's)
 
 ### `diagram_core/src/structure/edge.rs`
 
@@ -76343,6 +76793,38 @@ flooded with texts that all fall on one slot).
   the number of texts in the table
 - **`fn is_empty(&self) -> bool`**
   whether the table holds nothing but the empty text and the known names
+
+### `diagram_core/src/tags.rs`
+
+Source: [`lib/diagram_core/src/tags.rs`](../../../lib/diagram_core/src/tags.rs)
+
+```text
+tags -- (JD51) the tags of process components (Verfahrenstechnik › Neu nummerieren, Tagformat
+anwenden, Tagformat bearbeiten in JFDiagrammer): a tag format is a text with one run of '#' where
+the number goes ("B-###": B-001, B-002 ... B-999, B-1000), without a run the number follows the
+text ("PI" -> PI1)
+
+  format(pattern, n)        the tag of number n
+  number_of(pattern, tag)   the number of a tag of that format (None: not of that format)
+  valid(pattern)            a usable format: not empty, at most one run of '#', no ';' '=' '|'
+  numbers(start, step, k)   the numbers of k components counted from start in steps
+
+Angenommen: the formats are our own (Visio's P&ID keeps its tag formats in its add-on); the run
+of '#' gives the least number of digits, more digits are written as they come.
+```
+
+- **`fn valid(pattern: &str) -> bool`**
+  whether `pattern` can be a tag format: not empty, at most one run of '#', none of the
+  characters the formats are stored with (';', '=', '|')
+
+- **`fn format(pattern: &str, n: u32) -> String`**
+  the tag of number `n` in format `pattern`
+
+- **`fn number_of(pattern: &str, tag: &str) -> Option<u32>`**
+  the number of `tag` when it is a tag of format `pattern` (the digits where the run is)
+
+- **`fn numbers(start: u32, step: u32, k: usize) -> Vec<u32>`**
+  the numbers of `k` components counted from `start` in steps of `step` (at least 1)
 
 ### `diagram_core/src/tools.rs`
 
@@ -76824,6 +77306,7 @@ format follows the public specification [MS-VSDX]; no code of other implementati
                       .vtx template) into the same model: cells with formula and value,
                       sections, masters, pages, pictures as parts, fonts by name, document
                       properties, windows, the macro project; vdx::kind_of, vdx::sniff
+  ics::read(text, utc_offset)   (JD40) the events of an iCalendar file for the calendar sheets
   header_footer::read(&doc) / write(tx, Some(&hf)) / expand(text, &fields)
                       (JD22, PR-04) the headers and footers of printed sheets: the
                       HeaderFooter element typed (texts with escape codes, margins, font,
@@ -77128,6 +77611,48 @@ DEFAULT_MARGIN: f64 = 0.25
 - **`fn expand(text: &str, f: &Fields) -> String`**
   the text with its escape codes replaced
 
+### `diagram_io/src/ics.rs`
+
+Source: [`lib/diagram_io/src/ics.rs`](../../../lib/diagram_io/src/ics.rs)
+
+```text
+ics -- (JD40, RK-07, AS-08 in part) the events of an iCalendar file (RFC 5545, .ics) for the
+calendar sheets: Termine importieren (instead of Visio's import from Outlook, NO-10)
+
+  read(text, utc_offset) -> Result<Vec<Event>, Error>   the VEVENTs of a calendar: summary,
+                      location, start and end (days since 30.12.1899, local time), whether it
+                      lasts whole days
+  decode(bytes) -> String   the file's text (UTF-8, a BOM dropped; else Windows-1252)
+
+Read are lines unfolded (a line starting with a space or a tab continues the one before), the
+properties SUMMARY, LOCATION, DTSTART, DTEND, DURATION with their values unescaped (\n \, \; \\).
+DTSTART;VALUE=DATE:20261211 is a whole day; DTEND of whole days is the day after the last (RFC
+5545 3.6.1), DURATION (P1D, PT1H30M, P1W) where DTEND is missing.  Times with Z are UTC and get
+`utc_offset` (local minus UTC, days); times with TZID or without a zone count as local.  Not read:
+repetitions (RRULE: the first occurrence only), alarms, time zone tables (VTIMEZONE), to-dos.
+Limits: 4 MiB of text, 100 000 events.
+```
+
+- **`struct Event`**
+  an event of the calendar
+  - `summary: String` -- SUMMARY
+  - `location: String` -- LOCATION
+  - `start: f64` -- the start, days since 30.12.1899 (local time)
+  - `end: f64` -- the end: the last moment; a whole-day event its last day (start of that day)
+  - `all_day: bool` -- it lasts whole days (DTSTART with VALUE=DATE)
+
+- **`enum Error`**
+  why a file is no calendar
+  - `NotACalendar` -- no BEGIN:VCALENDAR
+  - `TooLarge` -- more than the limits allow
+
+- **`fn decode(bytes: &[u8]) -> String`**
+  the text of a file: UTF-8 (a BOM dropped), else Windows-1252 read as Latin-1
+
+- **`fn read(text: &str, utc_offset: f64) -> Result<Vec<Event>, Error>`**
+  the events of an iCalendar text (see the module comment); `utc_offset` is local time minus UTC
+  in days
+
 ### `diagram_io/src/props.rs`
 
 Source: [`lib/diagram_io/src/props.rs`](../../../lib/diagram_io/src/props.rs)
@@ -77299,8 +77824,9 @@ and a .vssx file
 
   stencil::build(&files, Measure::Metric) -> Result<Built, SourceError>
   stencil::build_vssx(&files, Measure::Us) -> Result<(Built, Vec<u8>), SourceError>
-  Built { doc, stencil, file, category, measure }   the stencil document (DocKind::Stencil),
-                                  its universal name, the output stem, the category
+  Built { doc, stencil, file, category, names, notice, measure }   the stencil document
+                                  (DocKind::Stencil), its universal name, the output stem, the
+                                  category, (JD32) its title in five languages and its notice
   built.vssx_name()               "jfd_standard_m.vssx" / "jfd_standard_u.vssx"
   file_name(stem, Measure) / parse_file_name(name)   (JD13) the file names of JFDiagrammer's
                                   own stencils: the prefix "jfd_" keeps them apart from
@@ -77324,7 +77850,7 @@ How a stencil is built, in this order:
 2. A new stencil (vsdx::new_document: the own styles and the NetLab theme) gets the masters in
    one transaction: the Master attributes (Name and Prompt in the build language,
    IsCustomName(U), IconSize 1, AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0 (1026
-   with `line_end: true`, JD29),
+   with `line_end: true`, JD29; with `line_pattern: tile` 81, `line_pattern: over_line` 113, JD38),
    Hidden 0 (1 with the header key `hidden: true`: a master the Shapes panel does not show,
    which code drops), MasterType 2, BaseID and UniqueID), the master page (PageWidth / PageHeight =
    the shape's size, scale 1:1 in mm or in, ShapeKeywords, the JFD_ User cells), the master
@@ -77376,6 +77902,10 @@ counts bounded, no recursion.
   - `stencil: String` -- its universal name (stencil.txt `stencil`)
   - `file: String` -- the stem of the output files (stencil.txt `file`)
   - `category: String` -- the category in "Weitere Shapes" (stencil.txt `category`)
+  - `names: [String; 5]` -- (JD32) its title in de, en, es, it, fr (stencil.txt `name.*`)
+  - `notice: Option<String>` -- (JD32) the notice that travels with it (stencil.txt `notice`: attribution and licence of
+    foreign icons), also in its document properties (Kommentare); the app lists the built-in
+    stencils' notices under Datei › Info
   - `measure: Measure` -- the measure it was built for
 
 **`impl Built`**
@@ -77406,8 +77936,43 @@ FILE_PREFIX: &str = "jfd_"
   - `message: String` -- what is wrong
 
 ```rust
-/// the categories of "Weitere Shapes" a stencil may name
-CATEGORIES: [&str; 9] = ["general", "flowchart", "business", "engineering", "netw ...
+/// the categories of "Weitere Shapes" a stencil may name; (JD32) `aws`: the AWS architecture
+/// stencils, a submenu of Netzwerk in JFDiagrammer; (JD35) `electrical`: the electrical stencils
+/// (IEC 60617), a submenu of Konstruktion; (JD38) `process`: the process engineering stencils (ISO
+/// 10628, ISA 5.1), the submenu Konstruktion › Verfahrenstechnik; (JD39) `wireframe` and `website`:
+/// the wireframe and website stencils, submenus of Software und Datenbank; (JD41) `mechanical`: the
+/// mechanical engineering stencils (fluid power after ISO 1219-1, standard parts, geometrical
+/// tolerances, welding symbols), the submenu Konstruktion › Maschinenbau; (JD42) `sw`: the software
+/// stencils (data flow, structure chart, COM, memory, Windows-like screens), the submenu Software
+/// und Datenbank › Software; (JD44) `services`: the building services stencils (ducts, air
+/// terminals, HVAC equipment and controls, pipes and valves, sanitary objects), the submenu Pläne
+/// und Grundrisse › Haustechnik; (JD45) `building`: the building, security and factory stencils
+/// (building core, structure, access control, fire detection, video, evidence, warehouse and plant,
+/// resources, points of interest), the submenu Pläne und Grundrisse › Gebäude und Sicherheit;
+/// (JD46) `furnishing`: the furnishing stencils of the building plan (interior, office equipment
+/// and accessories, appliances, cabinets, workspaces, bath and kitchen), the submenu Pläne und
+/// Grundrisse › Einrichtung; (JD47) `outdoor`: the outdoor stencils of the building plan (vehicles,
+/// plants, garden, parking and roads, sports, public spaces, irrigation, accident sketches), the
+/// submenu Pläne und Grundrisse › Außenanlagen;
+/// (JD49) `orgstyles`: the eleven organization chart styles (SH-045 to SH-055), the submenu
+/// Geschäft › Organigramm; (JD48) `directions`: the map stencils (recreation, landmarks, metro,
+/// roads, transportation, directional map 3-D), the submenu Pläne und Grundrisse › Karte
+CATEGORIES: [&str; 22] = ["general", "flowchart", "business", "engineering", "netw ...
+/// (JD52, SH-G02) the layers a master may be on (`layer:` in stencil.txt for every master of the
+/// stencil, in a master's header for that master): NameUniv, then the names in de, en, es, it, fr.
+/// Where Visio has a stencil of the same kind its masters' layers are taken (their NameU, read from
+/// Visio 16's stencils), so that layers merge in a drawing with Visio's and JFDiagrammer's shapes;
+/// where Visio's masters have none, ours have none either.  The last ones are JFDiagrammer's own
+/// for groups Visio has no stencil of.  The master page gets one Layer row per layer (the name in
+/// the build language, NameUniv as here) and `User.JFD_Layer<n>` with the five names; every shape
+/// of the master is on them (LayerMember).  A dropped master brings its layers to the page, named
+/// in the language of the drop (diagram_core::instance::place); a page's layer of the same
+/// NameUniv is taken instead.  Visio itself puts a dropped shape on the page's layer of the same
+/// Name, whatever the case, and does not look at NameUniv (measured in Visio 16): so the German
+/// names are those of the German Visio's stencils, and no two layers share a name in a language.
+/// Visio has several German names for Controls, Media Controls and Navigation Controls, here the
+/// most general one of the wireframe stencils
+LAYERS: &[(&str, [&str; 5])] = &[ ("Connector", ["Verbinder", "Connector", "Conector", " ...
 /// (JD28) the clock NOW() and the document's dates (DOCCREATION() ...) read while a stencil is
 /// built: 1 January 2026, 00:00 (days since 30 December 1899), so that the same sources give the
 /// same bytes; an instance shows the app's clock once it is computed again (the drop)
@@ -77419,6 +77984,118 @@ BUILD_CLOCK: f64 = 46_023.0
 
 - **`fn build_vssx(files: &dyn Fn(&str) -> Option<String>, measure: Measure) -> Result<(Built, Vec<u8>), SourceError>`**
   build the stencil and write it as .vssx bytes (vsdx::write with the default options)
+
+### `diagram_io/src/stencil_own.rs`
+
+Source: [`lib/diagram_io/src/stencil_own.rs`](../../../lib/diagram_io/src/stencil_own.rs)
+
+```text
+stencil_own -- (JD50) masters the user makes or changes: in an own stencil (.vssx) or in a
+drawing's document stencil, written the way the stencil tool writes its masters (apps/
+JFDiagrammer/stencils/README.md, "Was in der .vssx steht"), so that Visio and JFDiagrammer read
+them alike
+
+  finish_master(&mut tx, m, ids)       a new or edited master: IsCustomName(U), BaseID (kept, new
+                                       when missing), a new UniqueID (a new version, MS-02),
+                                       Visio's attributes where missing (Prompt, IconSize 1,
+                                       AlignName 2, MatchByName 0, IconUpdate 1, PatternFlags 0,
+                                       Hidden 0, MasterType 2), the master page 1:1
+                                       (DrawingSizeType 1) and, for a master without them, the
+                                       JFD_ cells with the same text in all five languages
+  MasterProps::of(&doc, m, lang) / set_master_props(&mut tx, m, &props)
+                                       Master-Eigenschaften (MS-09, MS-11): name, QuickInfo and
+                                       keywords in language `lang` (the JFD_ cells' field of
+                                       that language, and every other field that still showed
+                                       the old text; Name, Prompt and ShapeKeywords too), icon
+                                       size, name alignment, match by name, icon update, hidden,
+                                       PatternFlags
+  master_icon(&mut doc, m) -> ICO      the icon rendered from the master (stencil_icon.rs)
+  icon_decode(bytes) / icon_encode(px) 32 x 32 pixels (None: transparent) out of an ICO and
+                                       back into Visio's kind (4 bits, 16 colours, mask)
+  icon_of(&doc, m) / set_icon(&mut tx, m, &ico)   the Icon element's base64 text decoded and
+                                       written
+  random_guid(bytes) -> "{XXXX...}"   a random GUID (version 4) from 16 bytes the app draws
+
+PatternFlags (Visio's Master.PatternFlags): the type bits PF_LINE_PATTERN, PF_LINE_END,
+PF_FILL_PATTERN; for a line pattern the mode PF_LP_* and PF_LP_SCALE, for a line end PF_LE_UPRIGHT
+and PF_LE_SCALE, for a fill pattern PF_FP_* and PF_FP_SCALE.
+```
+
+```rust
+/// PatternFlags: the master is a line pattern
+PF_LINE_PATTERN: u32 = 0x1
+/// PatternFlags: the master is a line end
+PF_LINE_END: u32 = 0x2
+/// PatternFlags: the master is a fill pattern
+PF_FILL_PATTERN: u32 = 0x4
+/// line pattern: tiles bent along the line (0)
+PF_LP_DEFORM: u32 = 0x0
+/// line pattern: tiles, not bent
+PF_LP_TILE: u32 = 0x10
+/// line pattern: one tile stretched along the whole line
+PF_LP_STRETCH: u32 = 0x20
+/// line pattern: tiles and the line itself (annotation)
+PF_LP_ANNOTATE: u32 = 0x30
+/// line pattern: the master's own size (without: sized to the line weight)
+PF_LP_SCALE: u32 = 0x40
+/// line end: upright, not turned with the line
+PF_LE_UPRIGHT: u32 = 0x100
+/// line end: the master's own size
+PF_LE_SCALE: u32 = 0x400
+/// fill pattern: centred once
+PF_FP_CENTER: u32 = 0x1000
+/// fill pattern: stretched over the shape once
+PF_FP_STRETCH: u32 = 0x2000
+/// fill pattern: the master's own size
+PF_FP_SCALE: u32 = 0x4000
+/// the side of an icon in pixels
+ICON_SIDE: usize = 32
+```
+
+- **`struct MasterProps`**
+  what Master-Eigenschaften shows and sets (MS-09)
+  - `name: String` -- the name, QuickInfo and keywords (comma separated) in the dialog's language
+  - `prompt: String`
+  - `keywords: String`
+  - `name_u: String` -- NameU (shown, not changed here)
+  - `icon_size: u8` -- IconSize: 1 normal, 2 tall, 3 wide, 4 double
+  - `align: u8` -- AlignName: 1 left, 2 centred, 3 right
+  - `match_by_name: bool` -- MatchByName
+  - `icon_update: bool` -- IconUpdate: the icon is made from the shape (JFDiagrammer renders it when the master changes)
+  - `hidden: bool` -- Hidden
+  - `pattern: u32` -- PatternFlags
+
+**`impl MasterProps`**
+
+- **`fn of(doc: &Document, m: MasterRef, lang: usize) -> MasterProps`**
+  the master's properties in language `lang` (an index into LANGS)
+
+- **`fn finish_master(tx: &mut Transaction, m: MasterRef, ids: [u8; 32]) -> Result<(), EditError>`**
+  a new or edited master as the stencil tool writes them (see the head of this file); `ids`:
+  32 random bytes, the first 16 for a BaseID when the master has none, the others for its new
+  UniqueID
+
+- **`fn set_master_props(tx: &mut Transaction, m: MasterRef, p: &MasterProps, lang: usize) -> Result<(), EditError>`**
+  Master-Eigenschaften: the properties into the master (see the head of this file)
+
+- **`fn master_icon(doc: &mut Document, m: MasterRef) -> Result<Vec<u8>, EditError>`**
+  the icon rendered from master `m` (a 32 x 32 ICO with 16 colours); the document is unchanged
+
+- **`fn icon_encode(pixels: &[Option<[u8; 3]>]) -> Vec<u8>`**
+  Visio's kind of icon from 32 x 32 pixels, row by row from the top (None: transparent)
+
+- **`fn icon_decode(bytes: &[u8]) -> Option<Vec<Option<[u8; 3]>>>`**
+  the first image of an ICO file as 32 x 32 pixels (rows from the top; a larger or smaller image
+  sampled to that size); bitmaps of 1, 4, 8, 24 and 32 bits per pixel (PNG images: None)
+
+- **`fn icon_of(doc: &Document, m: MasterRef) -> Option<Vec<u8>>`**
+  the master's icon (its Icon element) as ICO bytes
+
+- **`fn set_icon(tx: &mut Transaction, m: MasterRef, ico: &[u8]) -> Result<(), EditError>`**
+  write ICO bytes as the master's icon (one step of tx)
+
+- **`fn random_guid(mut b: [u8; 16]) -> String`**
+  a GUID of version 4 from 16 random bytes, as Visio writes GUIDs: "{XXXXXXXX-XXXX-...}"
 
 ### `diagram_io/src/template.rs`
 
@@ -77444,6 +78121,8 @@ documents and .vstx files; and what the app does with a template, built-in or th
   set_stencil_windows(&mut doc, &list)   the windows part for these stencils (EX-11)
   info(&doc) -> Info              the catalogue's cells (the document sheet's JFD_ cells)
   registers(&doc)                 the context registers a template brought (VL-04)
+  visio_registers(&doc)           (JD51) the registers a drawing Visio made from one of its
+                                  templates asks for (its add-on events)
   to_drawing(&mut doc, lang)      a new drawing from a template (DF-05, VL-03)
 
 `files(name)` gives the text of "template.txt", of "<name>.starter" and of the rules file, all
@@ -77467,13 +78146,16 @@ How a template is built, in this order:
    the document sheet and the page sheets, the windows part with the stencils
    (set_stencil_windows) and the rule set's part.
 3. Each form is a copy of that: the blank form, then per starter diagram its JFD_Starter (and
-   own description) and the shapes of [Shapes] on the first page in file order -- master
+   own description; (JD49) its own `stencils` in the windows part) and the shapes of [Shapes]
+   on the first page in file order -- master
    instances as JFDiagrammer drops them (instance::import_master, instance::place in the
    build language), dynamic connectors glued to the whole shapes at both ends
    (glue::new_connector), cross-functional flowcharts (structure::cff::create); (JD28) a
    shape's shape data and User cells (`Prop.<Row>`, `User.<Row>`), and with `layout: orgchart`
    each organization chart of the page laid out under its root (orgchart::relayout, as
-   Organigramm > Neu layouten does).  JFD_Default marks the form the catalogue chooses first.
+   Organigramm > Neu layouten does); (JD40) with `layout: schedule` the timelines get their ticks
+   and the markers on them their dates, the year sheets their months, the task rows on a Gantt
+   chart become its rows (gantt::adopt), the PERT network its formulas.  JFD_Default marks the form the catalogue chooses first.
 4. The formula engine computes every formula of each form and the values are stored: no
    stale value goes into the file.
 The same sources always give the same documents and the same bytes.
@@ -77565,8 +78247,10 @@ JFD_RULE: &str = "JFD_Rule"
 /// JFD_Layer1 ...: a layer's name in five languages (page sheet; layer IX N-1)
 JFD_LAYER: &str = "JFD_Layer"
 /// the context registers a template may bring (VL-04): (JD28) "orgchart" the register
-/// Organigramm
-REGISTERS: [&str; 2] = ["cff", "orgchart"]
+/// Organigramm; (JD40) "timeline", "gantt", "calendar" the registers Zeitachse, Gantt-Diagramm,
+/// Kalender; (JD51) "plan" the register Plan of building plans, "space_plan" the same register in
+/// its form for space plans, "process" the register Verfahrenstechnik
+REGISTERS: [&str; 8] = ["cff", "orgchart", "timeline", "gantt", "calendar", "pla ...
 ```
 
 - **`fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure, stencils: &dyn Fn(&str) -> Option<Document>) -> Result<Vec<BuiltTemplate>, SourceError>`**
@@ -77588,6 +78272,11 @@ REGISTERS: [&str; 2] = ["cff", "orgchart"]
 
 - **`fn registers(doc: &Document) -> Vec<String>`**
   the context registers a template or a drawing made from one brought (JFD_Registers)
+
+- **`fn visio_registers(doc: &Document) -> Vec<&'static str>`**
+  (JD51) the context registers a drawing Visio made from one of its templates asks for (Visio's
+  own add-on events, see VISIO_ADDONS; names of REGISTERS, each once): Visio's drawings show our
+  registers too
 
 - **`fn to_drawing(doc: &mut Document, lang: usize)`**
   make a template a new drawing in language `lang` (an index into instance::LANGS; see the
@@ -78299,32 +78988,11 @@ VERSION_PATCH: u32 = version_part(VERSION, 2)
   `#![forbid(unsafe_code)]` (the expansion allows no lint: unsafe_code skips external macros).  A
   crate with main! needs none: its main!'s `jfgui_main` links the tests
 
-- **`__rt_panic_check!(...)`**
-  rt::main!'s check of the panic strategy: JFLib's runtime needs `panic = "abort"`, a program with
-  std built with the feature `unwind` may unwind as well.  Not in the unit tests of the crate
-  with main! (`cfg(test)` is the app crate's, where this expands): Cargo builds tests with unwind
-
-- **`__rt_panic_check!(...)`**
-  (see above)
-
-- **`__jfgui_main!(...)`**
-  rt::main!'s `jfgui_main`, without and with std
-
-- **`__std_main!(...)`**
-  the `fn main` of a program with std: plat's start (jfgui_std_start), which calls jfgui_main.  In
-  a library crate (an app whose program only links it, like the template) it is not the entry
-  point and stays unused: the program's own main calls `plat::std_start()`.
-
 - **`fn abort_on_unwind<R>(f: impl FnOnce() -> R) -> R`**
   run `f`; with the feature `unwind` (a program with std built with `panic = "unwind"`) a panic
   that leaves it ends the program as an uncaught panic: JFLib's crash report, exit code 3.  plat
   runs its threads and the program's start through it.  Without that feature a panic never
   unwinds, and this is `f()`.
-
-- **`fn outline_lse() -> Option<bool>`**
-  (tests, docs/ARM64.md ARM7) the way compiler-builtins' outline atomics went: Some(true) LSE, Some(false)
-  the LL/SC loops (a CPU without LSE, or jfgui_ARM_LLSC=1); None where the program has none of them (x86-64;
-  Windows and Apple on ARM64 inline their atomics; Android, glibc and std leave it to the C library)
 
 **`mod portable`**
 
@@ -78793,6 +79461,42 @@ callback such as a window procedure: core panics once more there, with one of NO
   (`"panicked at FILE:LINE:COL:\nMESSAGE"`), taken: for a panic the app caught with
   `std::panic::catch_unwind`, whose payload holds the message alone.  None when no panic came
   since the last call (or the program is built with `panic = "abort"`).
+
+### `rt/abi.rs`
+
+Source: [`lib/rt/abi.rs`](../../../lib/rt/abi.rs)
+
+```text
+abi -- the calling convention of plugins and loadable modules (docs/ARM64.md, decision 4)
+
+  rt::plugin_abi!(fn(args) -> ret)                 the type of such a function pointer
+  rt::plugin_abi! { #[attrs] pub fn name(args) -> ret { body } }   such a function
+
+x86-64 keeps the Win64 convention on every system (extern "win64": the plugins and modules
+built so far stay loadable, and a record holds the same pointers on Windows and Linux); every
+other processor takes the system's C convention (extern "C").  On ARM64 that is AAPCS64 on
+Linux, Android and Apple and Microsoft's ARM64 convention on Windows: for the integer and
+pointer arguments and results of these ABIs the two pass the same registers (x0-x7, the
+result in x0 / x1), Windows only keeps x18 for itself, which code from rustc never touches.
+A plugin or module is built per processor and system anyway (docs/ARM64.md, decision 4: an
+x86-64 file is refused on ARM64 with LIBE_ARCH and the other way round).
+
+Used by plat (plib.rs, modhost.rs, modabi.rs), the module runtime modules/modrt (a copy of
+this file in its shared/), the modules and the plugins' hosts (JFPainter).  A function the
+host runs under plat::guard_call must have this convention.
+```
+
+- **`plugin_abi!(...)`**
+  The calling convention of plugins and modules: `extern "win64"` on x86-64, `extern "C"`
+  elsewhere (docs/ARM64.md, decision 4).  `plugin_abi!(fn(u32) -> u32)` is the type of such a
+  function pointer; `plugin_abi! { pub fn f(a: u32) -> u32 { a } }` defines such a function
+  (attributes, visibility, `unsafe`, generics and the body pass through unchanged).
+
+- **`plugin_abi!(...)`**
+  The calling convention of plugins and modules: `extern "win64"` on x86-64, `extern "C"`
+  elsewhere (docs/ARM64.md, decision 4).  `plugin_abi!(fn(u32) -> u32)` is the type of such a
+  function pointer; `plugin_abi! { pub fn f(a: u32) -> u32 { a } }` defines such a function
+  (attributes, visibility, `unsafe`, generics and the body pass through unchanged).
 
 ## pdf
 
@@ -80125,26 +80829,6 @@ a page that needs more gives Error::Limit.
 - **`fn render(&self, page: usize, opt: &RenderOptions) -> Result<gfx::Surface, Error>`**
   draw a page into a new surface (premultiplied ARGB, gfx::FMT_PARGB)
 
-### `pdf/src/read/render/shade.rs`
-
-Source: [`lib/pdf/src/read/render/shade.rs`](../../../lib/pdf/src/read/render/shade.rs)
-
-```text
-Shadings and patterns (ISO 32000-1, 8.7): function-based, axial and radial shadings by pixel
-(axial and radial through a table of 1024 colours over their domain, with Extend), the mesh
-shadings (free-form and lattice triangles, Coons and tensor-product patches, the patches
-cut into a grid of triangles fine enough for the device; each vertex, and each patch, begins
-on a byte as Poppler and pdf.js read them) drawn with Gouraud colours and without
-antialiasing between their triangles; sh fills the clip (and the shading's BBox),
-a shading pattern fills a path, with its Background where the shading does not reach.
-Tiling patterns draw one cell at device resolution into a tile (coloured, or uncoloured in
-the colour of the scn) that repeats with the pattern's steps.
-```
-
-**`impl Shading`**
-
-- **`fn parse(doc: &Document, o: &Object, res: &Dict, oi: &super::color::Oi, intent: u8) -> Option<Shading>`**
-
 ### `pdf/src/read/text.rs`
 
 Source: [`lib/pdf/src/read/text.rs`](../../../lib/pdf/src/read/text.rs)
@@ -80951,6 +81635,10 @@ MAX_SIDE: u32 = 8192
 
 - **`fn base64(s: &[u8]) -> Option<Vec<u8>>`**
   base64 with padding; whitespace is skipped; None: a character outside the alphabet
+
+- **`fn adjusted(p: &Picture, a: &diagram_core::render::Adjust) -> Picture`**
+  (JD52, RK-02) a picture with its shape's picture cells applied (Brightness, Contrast, Gamma,
+  Transparency: diagram_core::render::Adjust)
 
 ### `diagram_view/src/measure.rs`
 

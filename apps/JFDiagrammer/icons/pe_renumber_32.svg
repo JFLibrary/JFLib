@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128"
+     fill="none" stroke-width="1">
+  <title>Neu nummerieren, 32 px</title>
+  <polygon class="body" fill="#DCDEE1" stroke="#1D2228" points="6.5,2.5 12.5,2.5 16.5,6.5 16.5,25.5 12.5,29.5 6.5,29.5 2.5,25.5 2.5,6.5"/>
+  <path class="ink" stroke="#1D2228" d="M3 10.5H16M3 21.5H16"/>
+  <path class="ink" fill="#1D2228" d="M4 16L8 12H9V20H7V15L5 17Z"/>
+  <path class="ink" stroke="#1D2228" stroke-width="2" d="M10 13H14V15L11 18V19H15"/>
+  <path class="tint" stroke="#1F5FA8" stroke-width="2" d="M19 24V26L22 29H26L29 26V22L26 19H24"/>
+  <polygon class="tint" fill="#1F5FA8" points="24,16 24,22 21,19"/>
+</svg>

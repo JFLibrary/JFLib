@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Hochstraße 1 (SH-221, JD48; Visio: Hochstraße 1): Fahrbahnplatte längs u in anderthalb Geschossen Höhe auf einer
+# Stütze, Straßenquerschnitt und Geländer; nebeneinander fließen die Platten ineinander (eigene Zeichnung).
+master: 3-D elevated road 1
+name.de: Hochstraße 1
+name.en: Elevated road 1
+name.es: Carretera elevada 1
+name.it: Strada sopraelevata 1
+name.fr: Route surélevée 1
+prompt.de: Hochstraße 1: Hochstraße auf einer Stütze, Fahrbahn nach rechts unten (isometrisch).
+prompt.en: Elevated road 1: an elevated road on a pier, the carriageway to the lower right (isometric).
+prompt.es: Carretera elevada 1: carretera elevada sobre un pilar, calzada hacia abajo a la derecha (isométrico).
+prompt.it: Strada sopraelevata 1: strada sopraelevata su un pilone, carreggiata verso il basso a destra (isometrico).
+prompt.fr: Route surélevée 1 : route surélevée sur une pile, chaussée vers le bas à droite (isométrique).
+keywords.de: Hochstraße, Brücke, Viadukt, Straße, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: elevated road, flyover, viaduct, road, tile, 3-D, isometric, directions, map
+keywords.es: carretera elevada, viaducto, carretera, 3D, isométrico, indicaciones
+keywords.it: sopraelevata, viadotto, strada, 3D, isometrico, indicazioni
+keywords.fr: route surélevée, viaduc, route, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_elevated_road_1.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 17.5 mm
+Height.us = 0.7 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.28571
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

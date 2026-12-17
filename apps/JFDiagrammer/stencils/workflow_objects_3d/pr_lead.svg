@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Head of public relations, 3-D: a person in suit with a megaphone</title>
+  <path class="side" d="M5.1 46V37.5A11.9 8.5 0 0 1 28.9 37.5V46Z" fill="#6C8EB1"/>
+  <path class="deep" d="M22.1 29.82A11.9 8.5 0 0 1 28.9 37.5V46H22.1Z" fill="#415D7A" stroke="none"/>
+  <path class="ink" d="M5.1 46V37.5A11.9 8.5 0 0 1 28.9 37.5V46Z"/>
+  <polygon class="screen" points="13.09,29.47 20.91,29.47 17,41.75" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="deep" points="17,41.75 17,46" stroke="#415D7A" stroke-width="0.75"/>
+  <polygon class="deep" points="15.89,29.43 18.11,29.43 17.51,31.04 18.27,37.5 17,39.88 15.72,37.5 16.49,31.04" fill="#415D7A" stroke="none"/>
+  <circle class="front" cx="17" cy="20.5" r="7.65" fill="#ACBFD3"/>
+  <path class="side" d="M19.12 13.15A7.65 7.65 0 0 1 19.12 27.85A10.2 10.2 0 0 0 19.12 13.15Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="17" cy="20.5" r="7.65" fill="none"/>
+  <polygon class="deep" points="32,26 35,26 34,32 31,32" fill="#415D7A"/>
+  <polygon class="top" points="28,18.5 47,10 47,22.5 28,22.5" fill="#D8E1EA" stroke="none"/>
+  <polygon class="front" points="28,22.5 47,22.5 47,35 28,26.5" fill="#ACBFD3" stroke="none"/>
+  <path class="ink" d="M28 18.5L47 10L47 35L28 26.5Z"/>
+  <rect class="side" x="25.5" y="19" width="3" height="7" fill="#6C8EB1" stroke-width="0.75"/>
+  <ellipse class="deep" cx="47" cy="22.5" rx="3.6" ry="12.5" fill="#415D7A"/>
+  <path class="side" d="M55.98 18.32A6.5 6.5 0 0 1 55.98 26.68" stroke="#6C8EB1" stroke-width="1.4"/>
+  <path class="side" d="M58.66 16.07A10 10 0 0 1 58.66 28.93" stroke="#6C8EB1" stroke-width="1.4"/>
+</svg>

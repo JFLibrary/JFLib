@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Cloud, 3-D: a cloud with depth for the internet or a cloud service</title>
+  <path class="side" d="M14 38H46A8 8 0 0 0 47.5 22.2A11 11 0 0 0 27 16A9 9 0 0 0 13.8 22.5A8 8 0 0 0 14 38Z" transform="translate(6 -6)" fill="#6C8EB1"/>
+  <path class="front" d="M14 38H46A8 8 0 0 0 47.5 22.2A11 11 0 0 0 27 16A9 9 0 0 0 13.8 22.5A8 8 0 0 0 14 38Z" fill="#ACBFD3"/>
+  <path stroke="#ECF0F5" class="screen" d="M19 29.5A5 5 0 0 1 26 25" stroke-width="1.2"/>
+</svg>

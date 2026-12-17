@@ -1,0 +1,423 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Fahrradständer (SH-214, Visio: „Fahrradgest…“): Anlehnbügel (Rohr Ø 6 cm, 0,70 m zwischen aufgedübelten Fußplatten
+# 15 x 15 cm, 1,00 m lang) im Abstand von 1,20 m; Prop.Count 1 bis 15 Bügel zu Prop.Spacing, Width = Anzahl x Abstand
+# (Ziehen schickt per SETATREF die gerundete Anzahl in die Shape-Daten); die Bügel über User.N liegen auf dem letzten und
+# sind ausgeblendet.  Deutung: Fahrradgestell als Reihe von Anlehnbügeln, 5 Bügel.
+master: Bicycle rack
+name.de: Fahrradständer
+name.en: Bicycle rack
+name.es: Aparcabicicletas
+name.it: Rastrelliera per biciclette
+name.fr: Arceaux à vélos
+prompt.de: Reihe von Anlehnbügeln von oben; ziehen Sie die Breite oder setzen Sie Anzahl und Abstand in den Shape-Daten.
+prompt.en: Row of bicycle stands (hoops) from above; drag the width or set number and spacing in the shape data.
+prompt.es: Fila de soportes para bicicletas vista desde arriba; arrastre la anchura o fije número y separación en los datos de forma.
+prompt.it: Fila di archetti portabiciclette vista dall'alto; trascinare la larghezza o impostare numero e interasse nei dati della forma.
+prompt.fr: Rangée d'arceaux à vélos vue de dessus ; tirez la largeur ou réglez le nombre et l'entraxe dans les données de forme.
+keywords.de: Fahrradständer, Anlehnbügel, Fahrradparken, Stadtmobiliar, Außenanlage, Platz, Park, Lageplan
+keywords.en: bicycle rack, bike stand, bike parking, street furniture, outdoor, square, park, site plan
+keywords.es: aparcabicicletas, bicicleta, soporte, mobiliario urbano, exterior, plaza, parque
+keywords.it: rastrelliera, portabiciclette, bicicletta, arredo urbano, esterno, piazza, parco
+keywords.fr: arceau, stationnement vélo, vélo, mobilier urbain, extérieur, place, parc
+scale: 1:100
+
+[Shape]
+Height = 1000 mm
+Height.us = 39.37008 in
+Width = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(15,ROUND((SETATREFEXPR()+0 m)/Prop.Spacing,0)))))*Prop.Spacing
+Width.us = SETATREF(Prop.Count,SETATREFEVAL(MAX(1,MIN(15,ROUND((SETATREFEXPR()+0 ft)/Prop.Spacing,0)))))*Prop.Spacing
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# Bügel 1 bis 15
+N: Value = INT(MAX(1,MIN(15,Prop.Count)))
+
+[Property]
+Count: Type = 2
+       Label.de = "Bügel"
+       Label.en = "Stands"
+       Label.es = "Soportes"
+       Label.it = "Archetti"
+       Label.fr = "Arceaux"
+       Prompt.de = "Anzahl der Bügel (1 bis 15); Ziehen an der Breite ändert sie"
+       Prompt.en = "Number of stands (1 to 15); dragging the width changes it"
+       Prompt.es = "Número de soportes (1 a 15); arrastrar la anchura lo cambia"
+       Prompt.it = "Numero di archetti (da 1 a 15); trascinare la larghezza lo cambia"
+       Prompt.fr = "Nombre d'arceaux (1 à 15) ; tirer la largeur le modifie"
+       Format = "0"
+       Value = 5
+Spacing: Type = 2
+         Label.de = "Bügelabstand"
+         Label.en = "Stand spacing"
+         Label.es = "Separación"
+         Label.it = "Interasse"
+         Label.fr = "Entraxe"
+         Prompt.de = "Abstand der Bügel (Mitte zu Mitte)"
+         Prompt.en = "Distance between the stands (centre to centre)"
+         Prompt.es = "Distancia entre soportes (de eje a eje)"
+         Prompt.it = "Distanza tra gli archetti (da asse ad asse)"
+         Prompt.fr = "Distance entre les arceaux (d'axe en axe)"
+         Format = "0.## u"
+         Format.us = "0.# u"
+         Value = 1.2 m
+         Value.us = 3.9 ft
+
+# Bügel: Fußplatte, Rohr, Fußplatte (die über User.N ausgeblendet)
+[Geometry]
+MoveTo  X = Width*0.5/User.N-Height*0.075; Y = 0
+LineTo  X = Width*0.5/User.N+Height*0.075; Y = 0
+LineTo  X = Width*0.5/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*0.5/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*0.5/User.N-Height*0.075; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.5/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*0.5/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*0.5/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*0.5/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*0.5/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+MoveTo  X = Width*0.5/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*0.5/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*0.5/User.N+Height*0.075; Y = Height
+LineTo  X = Width*0.5/User.N-Height*0.075; Y = Height
+LineTo  X = Width*0.5/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<2
+MoveTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<2
+MoveTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<2
+MoveTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(1,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<3
+MoveTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<3
+MoveTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<3
+MoveTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(2,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<4
+MoveTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<4
+MoveTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<4
+MoveTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(3,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<5
+MoveTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<5
+MoveTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<5
+MoveTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(4,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<6
+MoveTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<6
+MoveTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<6
+MoveTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(5,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<7
+MoveTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<7
+MoveTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<7
+MoveTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(6,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<8
+MoveTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<8
+MoveTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<8
+MoveTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(7,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<9
+MoveTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<9
+MoveTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<9
+MoveTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(8,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<10
+MoveTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<10
+MoveTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<10
+MoveTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(9,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<11
+MoveTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<11
+MoveTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<11
+MoveTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(10,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<12
+MoveTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<12
+MoveTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<12
+MoveTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(11,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<13
+MoveTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<13
+MoveTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<13
+MoveTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(12,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<14
+MoveTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<14
+MoveTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<14
+MoveTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(13,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+
+[Geometry]
+NoShow = User.N<15
+MoveTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N+Height*0.075; Y = 0
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.15
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N-Height*0.075; Y = 0
+
+[Geometry]
+NoShow = User.N<15
+MoveTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.15+User.J
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N+Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.85-User.J
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N-Height*0.03; Y = Height*0.15+User.J
+
+[Geometry]
+NoShow = User.N<15
+MoveTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N+Height*0.075; Y = Height*0.85
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N+Height*0.075; Y = Height
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N-Height*0.075; Y = Height
+LineTo  X = Width*(MIN(14,User.N-1)+0.5)/User.N-Height*0.075; Y = Height*0.85

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Pin: a push pin stuck in at an angle</title>
+  <path class="ink" d="M24 29V43" stroke-width="2" transform="translate(1 1) rotate(30 24 24)"/>
+  <path class="tint" d="M17.5 6H30.5V9.5L28 12V21L33 26.5V29H15V26.5L20 21V12L17.5 9.5Z" fill="#A65A4A" stroke="none" transform="translate(1 1) rotate(30 24 24)"/>
+  <path class="ink" d="M17.5 6H30.5V9.5L28 12V21L33 26.5V29H15V26.5L20 21V12L17.5 9.5Z" transform="translate(1 1) rotate(30 24 24)"/>
+  <path class="ink" d="M15 26.5H33" transform="translate(1 1) rotate(30 24 24)"/>
+</svg>

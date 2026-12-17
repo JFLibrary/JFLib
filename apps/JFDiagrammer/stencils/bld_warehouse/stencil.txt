@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Lager – Versand und Warenannahme (SH-191, JD45): Ladebuchten, Tore, Rampen, Behälter und Krane in echter
+# Größe.  Geschrieben von make_building.py aus bld_common/sym_warehouse*.py.
+stencil: Warehouse - Shipping and Receiving
+file: bld_warehouse
+name.de: Lager – Versand und Warenannahme
+name.en: Warehouse – Shipping and Receiving
+name.es: Almacén – Expedición y recepción
+name.it: Magazzino – Spedizione e ricevimento
+name.fr: Entrepôt – Expédition et réception
+category: building
+masters: loading_bay, roller_shutter, container_20, oil_tank, dock_leveller, dock_lift, container_ramp, swing_door, swing_door_double, cold_room_door, sliding_gate, dock_seal, wheel_guide, safety_barrier, bollard, skip, gas_tank, container_40, container_crane, harbour_crane
+quick: 4

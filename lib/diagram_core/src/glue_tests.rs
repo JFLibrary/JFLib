@@ -370,6 +370,34 @@ fn dynamic_glue_faces_the_other_shape() {
     assert_eq!(f.formula(c, "EndX"), "_WALKGLUE(EndTrigger,BegTrigger,WalkPreference)");
 }
 
+// (JD43) GlueType 8 (Visio's visGlueTypeNoWalkingTo, the IDEF0 activity box): an end meant for the whole
+// shape glues to its connection point nearest to where it is dropped, statically, and stays there when
+// the shapes move (an arrow keeps its ICOM side); a shape without the flag still takes dynamic glue
+#[test]
+fn points_only_shapes_glue_at_their_nearest_point() {
+    let mut f = fx();
+    let a = f.rect(None, 1, [2.0, 2.0], [1.0, 1.0], 0.0);
+    let b = f.rect(None, 2, [6.0, 2.0], [1.0, 1.0], 0.0);
+    {
+        let mut tx = f.doc.transaction("GlueType");
+        let g = CellAddr::single(tx.intern("GlueType"));
+        tx.set_constant(SheetRef::Shape(b), &g, Value::Num(8.0), None).unwrap();
+        tx.commit();
+    }
+    assert!(points_only(&f.doc, b) && !points_only(&f.doc, a));
+    // dropped near B's top: the top point (row 3), not the whole shape
+    let c = f.connector(([2.0, 2.0], Target::Shape(a)), ([6.1, 2.4], Target::Shape(b)));
+    assert_eq!(glued(&f.doc, c), [Target::Shape(a), Target::Point { shape: b, row: 3 }]);
+    assert_eq!(f.formula(c, "EndX"), "PAR(PNT(Sheet.2!Connections.X4,Sheet.2!Connections.Y4))");
+    let (_, e) = ends(&f.doc, c).unwrap();
+    assert_pt!(e, [6.0, 2.5]);
+    // B moves below A: the end stays on B's top, the way comes from above
+    f.move_to(b, [2.0, -3.0]).unwrap();
+    let (_, e) = ends(&f.doc, c).unwrap();
+    assert_pt!(e, [2.0, -2.5]);
+    assert_eq!(glued(&f.doc, c)[1], Target::Point { shape: b, row: 3 });
+}
+
 // (JD21) a shape a dynamic connector is glued to becomes placeable (ObjType 1) when its ObjType
 // let Visio decide, as Visio does (Visio check visio-run4 [objtype]); one that says otherwise keeps it
 #[test]
@@ -961,8 +989,40 @@ fn the_page_scale_and_spacing_count() {
     // does not count) is 2.5 drawing inches
     let cells = vec![cnum(&mut f.doc, "PageScale", 1.0), cnum(&mut f.doc, "DrawingScale", 10.0), cnum(&mut f.doc, "AvenueSizeX", 0.5), cnum(&mut f.doc, "LineToNodeX", 1.0)];
     f.doc.page_mut(f.page).unwrap().sheet.cells = cells;
-    let o = opts_for(&f.doc, f.owner);
+    let o = opts_in(&f.doc, f.owner, None, None);
     assert!(close(o.clearance, 2.5) && close(o.bend, 5.0), "{o:?}");
+}
+
+// (JD28 follow-up) a connector's line ends set its clearance as in Visio 16: 1.8 times the longer end (13
+// medium on 1 pt: 0.264 in), not less than half the AvenueSize; a connector without ends (the
+// organization chart's reporting line) keeps half the AvenueSize beside one with them (g13, g15)
+#[test]
+fn the_line_ends_of_a_connector_count() {
+    let mut f = fx();
+    assert!(close(opts_in(&f.doc, f.owner, None, None).clearance, 3.75 / 25.4));
+    let mut st = crate::Style::default();
+    st.header.id = 7;
+    st.header.name_u = Some(f.doc.intern("Connector"));
+    st.sheet.cells = vec![cnum(&mut f.doc, "EndArrow", 13.0), cnum(&mut f.doc, "EndArrowSize", 2.0), cnum(&mut f.doc, "LineWeight", 1.0 / 72.0)];
+    let r = f.doc.insert_style(st).unwrap();
+    let a = f.rect(None, 1, [1.0, 1.0], [1.0, 1.0], 0.0);
+    let b = f.rect(None, 2, [4.0, 3.0], [1.0, 1.0], 0.0);
+    let c = f.connector(([1.0, 1.0], Target::Shape(a)), ([4.0, 3.0], Target::Shape(b)));
+    let d = f.connector(([1.0, 1.0], Target::Shape(a)), ([4.0, 3.0], Target::Shape(b)));
+    let unit = (2.52 + 1.0) / 72.0;
+    assert!(close(opts_of(&f.doc, c).clearance, 1.8 * 3.0 * unit), "{:?}", opts_of(&f.doc, c));
+    // its own cell: no end, half the AvenueSize
+    let e = cnum(&mut f.doc, "EndArrow", 0.0);
+    f.doc.sheet_mut(SheetRef::Shape(d)).unwrap().cells.push(e);
+    assert!(close(opts_of(&f.doc, d).clearance, 3.75 / 25.4));
+    // the begin's end counts the same: 22 is 4.5 units long
+    let e = cnum(&mut f.doc, "BeginArrow", 22.0);
+    f.doc.sheet_mut(SheetRef::Style(r)).unwrap().cells.push(e);
+    assert!(close(opts_of(&f.doc, c).clearance, 1.8 * 4.5 * unit));
+    // half an AvenueSize of 0.8 in is more
+    let cells = vec![cnum(&mut f.doc, "AvenueSizeX", 0.8)];
+    f.doc.page_mut(f.page).unwrap().sheet.cells = cells;
+    assert!(close(opts_of(&f.doc, c).clearance, 0.4));
 }
 
 #[test]

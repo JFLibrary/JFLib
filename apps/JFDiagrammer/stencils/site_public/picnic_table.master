@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Picknick-Tisch (SH-214): 1,80 x 1,60 m; Tischplatte aus drei Brettern in der Mitte, vorn und hinten je eine Bank, alle mit
+# Fuge.
+master: Picnic table
+name.de: Picknick-Tisch
+name.en: Picnic table
+name.es: Mesa de picnic
+name.it: Tavolo da picnic
+name.fr: Table de pique-nique
+prompt.de: Picknicktisch mit zwei angebauten Bänken von oben.
+prompt.en: Picnic table with two attached benches from above.
+prompt.es: Mesa de picnic con dos bancos fijos vista desde arriba.
+prompt.it: Tavolo da picnic con due panche vista dall'alto.
+prompt.fr: Table de pique-nique avec deux bancs fixes vue de dessus.
+keywords.de: Picknicktisch, Biertisch, Tisch, Bank, Rastplatz, Stadtmobiliar, Außenanlage, Platz, Park, Lageplan
+keywords.en: picnic table, table, bench, rest area, park, street furniture, outdoor, square, park, site plan
+keywords.es: mesa de picnic, mesa, banco, merendero, mobiliario urbano, exterior, plaza, parque
+keywords.it: tavolo da picnic, panca, area picnic, arredo urbano, esterno, piazza, parco
+keywords.fr: table de pique-nique, banc, aire de repos, mobilier urbain, extérieur, place, parc
+scale: 1:100
+
+[Shape]
+Width = 1800 mm
+Width.us = 70.86614 in
+Height = 1600 mm
+Height.us = 62.99213 in
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 5 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+
+# Tischplatte
+[Geometry]
+MoveTo  X = 0; Y = Height*0.3125
+LineTo  X = Width; Y = Height*0.3125
+LineTo  X = Width; Y = Height*0.4375-User.J*0.5
+LineTo  X = 0; Y = Height*0.4375-User.J*0.5
+LineTo  X = 0; Y = Height*0.3125
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.4375+User.J*0.5
+LineTo  X = Width; Y = Height*0.4375+User.J*0.5
+LineTo  X = Width; Y = Height*0.5625-User.J*0.5
+LineTo  X = 0; Y = Height*0.5625-User.J*0.5
+LineTo  X = 0; Y = Height*0.4375+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5625+User.J*0.5
+LineTo  X = Width; Y = Height*0.5625+User.J*0.5
+LineTo  X = Width; Y = Height*0.6875
+LineTo  X = 0; Y = Height*0.6875
+LineTo  X = 0; Y = Height*0.5625+User.J*0.5
+
+# Bänke
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.1875
+LineTo  X = 0; Y = Height*0.1875
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.8125
+LineTo  X = Width; Y = Height*0.8125
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.8125

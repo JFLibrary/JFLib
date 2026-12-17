@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Audit Manager
+name.de: AWS Backup Audit Manager
+name.en: AWS Backup Audit Manager
+name.es: AWS Backup Audit Manager
+name.it: AWS Backup Audit Manager
+name.fr: AWS Backup Audit Manager
+prompt.de: AWS Backup Audit Manager: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Audit Manager: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Audit Manager: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Audit Manager: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Audit Manager : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Audit Manager, AWS, Speicher, Backup, Audit, Manager
+keywords.en: AWS Backup Audit Manager, AWS, Storage, Backup, Audit, Manager
+keywords.es: AWS Backup Audit Manager, AWS, Almacenamiento, Backup, Audit, Manager
+keywords.it: AWS Backup Audit Manager, AWS, Archiviazione, Backup, Audit, Manager
+keywords.fr: AWS Backup Audit Manager, AWS, Stockage, Backup, Audit, Manager
+text.de: AWS Backup Audit Manager
+text.en: AWS Backup Audit Manager
+text.es: AWS Backup Audit Manager
+text.it: AWS Backup Audit Manager
+text.fr: AWS Backup Audit Manager
+line_style: Connector
+svg: Res_AWS-Backup_Audit-Manager_48.svg
+include: ../aws_common/icon.inc

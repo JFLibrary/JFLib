@@ -1,0 +1,133 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Antrieb (ISO 1219-1): Elektromotor als Kreis Ø 20 mm mit M, Verbrennungsmotor (Wärmekraftmaschine) als Quadrat
+# 20 mm mit M (Kontextmenü); Welle als Doppellinie nach rechts mit Verbindungspunkt am Ende.  Visio: Antrieb.
+master: Drive
+name.de: Antrieb
+name.en: Drive
+name.es: Accionamiento
+name.it: Motore di comando
+name.fr: Entraînement
+prompt.de: Antriebsmaschine nach ISO 1219-1: Elektromotor oder Verbrennungsmotor mit Welle nach rechts, etwa für eine Pumpe. Varianten im Kontextmenü.
+prompt.en: Prime mover to ISO 1219-1: an electric motor or a combustion engine with its shaft to the right, e.g. for a pump. Variants in the context menu.
+prompt.es: Máquina motriz según ISO 1219-1: motor eléctrico o de combustión con el eje a la derecha, p. ej. para una bomba. Variantes en el menú contextual.
+prompt.it: Motore primo secondo ISO 1219-1: motore elettrico o a combustione con l'albero a destra, ad es. per una pompa. Varianti nel menu contestuale.
+prompt.fr: Machine motrice selon l'ISO 1219-1 : moteur électrique ou thermique avec l'arbre à droite, par ex. pour une pompe. Variantes dans le menu contextuel.
+keywords.de: Antrieb, Elektromotor, Verbrennungsmotor, Motor, Antriebsmaschine, Dieselmotor, ISO 1219
+keywords.en: drive, electric motor, combustion engine, motor, prime mover, diesel engine, ISO 1219
+keywords.es: accionamiento, motor eléctrico, motor de combustión, máquina motriz, ISO 1219
+keywords.it: azionamento, motore elettrico, motore a combustione, motore primo, ISO 1219
+keywords.fr: entraînement, moteur électrique, moteur thermique, machine motrice, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Drive"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Elektromotor (Kreis) oder Verbrennungsmotor (Quadrat), ISO 1219-1"
+        Prompt.en = "Electric motor (circle) or combustion engine (square), ISO 1219-1"
+        Prompt.es = "Motor eléctrico (círculo) o motor de combustión (cuadrado), ISO 1219-1"
+        Prompt.it = "Motore elettrico (cerchio) o motore a combustione (quadrato), ISO 1219-1"
+        Prompt.fr = "Moteur électrique (cercle) ou moteur thermique (carré), ISO 1219-1"
+        Format.de = "Elektromotor;Verbrennungsmotor"
+        Format.en = "Electric motor;Combustion engine"
+        Format.es = "Motor eléctrico;Motor de combustión"
+        Format.it = "Motore elettrico;Motore a combustione"
+        Format.fr = "Moteur électrique;Moteur thermique"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Elektromotor"
+        Menu.en = "Electric motor"
+        Menu.es = "Motor eléctrico"
+        Menu.it = "Motore elettrico"
+        Menu.fr = "Moteur électrique"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Verbrennungsmotor"
+        Menu.en = "Combustion engine"
+        Menu.es = "Motor de combustión"
+        Menu.it = "Motore a combustione"
+        Menu.fr = "Moteur thermique"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+Ellipse  X = Width*(1/3); Y = Height*0.5; A = Width*(2/3); B = Height*0.5; C = Width*(1/3); D = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*(2/3); Y = 0
+LineTo  X = Width*(2/3); Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.2347; Y = Height*0.3
+LineTo  X = Width*0.2347; Y = Height*0.7
+LineTo  X = Width*(1/3); Y = Height*0.44
+LineTo  X = Width*0.432; Y = Height*0.7
+LineTo  X = Width*0.432; Y = Height*0.3
+MoveTo  X = Width*(2/3); Y = Height*0.46
+LineTo  X = Width; Y = Height*0.46
+MoveTo  X = Width*(2/3); Y = Height*0.54
+LineTo  X = Width; Y = Height*0.54

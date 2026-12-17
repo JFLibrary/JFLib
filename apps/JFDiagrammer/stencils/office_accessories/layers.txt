@@ -1,0 +1,21 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Furniture
+shape_categories: Furniture
+
+[coffee_maker, vending_machine]
+layer: Equipment, Electrical Appliance
+shape_categories: Appliance
+
+[table_tennis_table]
+layer: Furniture, Movable Furnishings
+shape_categories: Furniture
+
+[*_man, *_woman]
+layer: Humans
+
+[palm, large_palm, leafy_plant, large_leafy_plant, flowering_plant, large_flowering_plant, cactus, round_waste_bin, square_waste_bin, coat_stand, desk_lamp, table_lamp]
+layer: Furniture, Movable Furnishings
+
+[whiteboard, pinboard]
+layer: Furniture, Fixtures

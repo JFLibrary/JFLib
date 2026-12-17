@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Cold Storage
+name.de: Kaltspeicher
+name.en: Cold Storage
+name.es: Almacenamiento en frío
+name.it: Archiviazione a freddo
+name.fr: Stockage à froid
+prompt.de: Kaltspeicher: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Cold Storage: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Almacenamiento en frío: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Archiviazione a freddo: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Stockage à froid : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Kaltspeicher, AWS, Allgemein, Cold, Storage
+keywords.en: Cold Storage, AWS, General, Cold, Storage
+keywords.es: Almacenamiento en frío, AWS, General, Cold, Storage
+keywords.it: Archiviazione a freddo, AWS, Generale, Cold, Storage
+keywords.fr: Stockage à froid, AWS, Général, Cold, Storage
+text.de: Kaltspeicher
+text.en: Cold Storage
+text.es: Almacenamiento en frío
+text.it: Archiviazione a freddo
+text.fr: Stockage à froid
+line_style: Connector
+svg: Res_Cold-Storage_48_Light.svg
+include: ../aws_common/icon.inc

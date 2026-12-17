@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Inference
+name.de: Amazon Elastic Inference
+name.en: Amazon Elastic Inference
+name.es: Amazon Elastic Inference
+name.it: Amazon Elastic Inference
+name.fr: Amazon Elastic Inference
+prompt.de: Amazon Elastic Inference: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Inference: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Inference: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Inference: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Inference : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Inference, AWS, Künstliche Intelligenz, Elastic, Inference
+keywords.en: Amazon Elastic Inference, AWS, Artificial Intelligence, Elastic, Inference
+keywords.es: Amazon Elastic Inference, AWS, Inteligencia artificial, Elastic, Inference
+keywords.it: Amazon Elastic Inference, AWS, Intelligenza artificiale, Elastic, Inference
+keywords.fr: Amazon Elastic Inference, AWS, Intelligence artificielle, Elastic, Inference
+text.de: Amazon Elastic Inference
+text.en: Amazon Elastic Inference
+text.es: Amazon Elastic Inference
+text.it: Amazon Elastic Inference
+text.fr: Amazon Elastic Inference
+line_style: Connector
+svg: Arch_Amazon-Elastic-Inference_48.svg
+include: ../aws_common/icon.inc

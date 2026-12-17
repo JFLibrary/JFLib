@@ -1,0 +1,14 @@
+# AWS Analyse (SH-104, JD32): AWS-Original (CC BY-ND 2.0), geschrieben von make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31; nicht von Hand ändern.
+stencil: AWS Analytics
+file: awsana
+name.de: AWS Analyse
+name.en: AWS Analytics
+name.es: AWS Análisis
+name.it: AWS Analisi
+name.fr: AWS Analytique
+category: aws
+masters: svc_amazon_athena, svc_amazon_redshift, svc_amazon_kinesis, svc_aws_glue, svc_amazon_emr, svc_amazon_opensearch_service, svc_amazon_cloudsearch, svc_amazon_data_firehose, svc_amazon_datazone, svc_amazon_finspace, svc_amazon_kinesis_data_streams, svc_amazon_kinesis_video_streams, svc_amazon_managed_service_for_apache_flink, svc_amazon_managed_streaming_for_apache_kafka, svc_amazon_sagemaker, svc_aws_clean_rooms, svc_aws_data_exchange, svc_aws_entity_resolution, svc_aws_glue_databrew, svc_aws_lake_formation, res_amazon_athena_data_source_connectors, res_amazon_cloudsearch_search_documents, res_amazon_datazone_business_data_catalog, res_amazon_datazone_data_portal, res_amazon_datazone_data_projects, res_amazon_emr_cluster, res_amazon_emr_engine, res_amazon_emr_hdfs_cluster, res_amazon_msk_connect, res_amazon_opensearch_service_cluster_administrator_node, res_amazon_opensearch_service_data_node, res_amazon_opensearch_service_index, res_amazon_opensearch_service_observability, res_amazon_opensearch_service_opensearch_dashboards, res_amazon_opensearch_service_opensearch_ingestion, res_amazon_opensearch_service_traces, res_amazon_opensearch_service_ultrawarm_node, res_amazon_redshift_auto_copy, res_amazon_redshift_data_sharing_governance, res_amazon_redshift_dense_compute_node, res_amazon_redshift_dense_storage_node, res_amazon_redshift_ml, res_amazon_redshift_query_editor_v2_0, res_amazon_redshift_ra3, res_amazon_redshift_streaming_ingestion, res_aws_data_exchange_for_apis, res_aws_glue_crawler, res_aws_glue_data_catalog, res_aws_glue_data_quality, res_aws_glue_for_ray, res_aws_lake_formation_data_lake, cat_analytics_category
+quick: 6
+language: en
+notice: AWS Architecture Icons (Icon package 2026-07-31) © Amazon Web Services, Inc. or its affiliates. Licensed under the Creative Commons Attribution-NoDerivs 2.0 Generic licence (CC BY-ND 2.0), https://creativecommons.org/licenses/by-nd/2.0/ . The icons are unchanged; JFDiagrammer only converts their SVG drawing into shape geometry. AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates.

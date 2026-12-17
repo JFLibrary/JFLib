@@ -1,0 +1,245 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Strukturknoten 160 x 20 px: Kästchen 8 px mit Minus oder Plus (Teil Box; ohne bei „Ohne Unterknoten“), ein Stich zum
+# Symbolplatz 16 x 16 px (Teil Icon, blass zum Belegen mit einem Symbol), dann der Text; gewählt vom Text bis zum rechten Rand in
+# der Akzentfarbe.  Prop.Node und Prop.Selected, Kontextmenü.  Visio: „Strukturste…“ (der Knoten).
+master: Tree node
+name.de: Strukturknoten
+name.en: Tree node
+name.es: Nodo de árbol
+name.it: Nodo dell'albero
+name.fr: Nœud d'arborescence
+prompt.de: Ein einzelner Knoten einer Baumansicht mit Plus-/Minus-Kästchen, Platz für ein Symbol und Text; aufgeklappt, zugeklappt und gewählt im Kontextmenü.
+prompt.en: A single node of a tree view with a plus/minus box, a place for an icon and text; expanded, collapsed and selected in the shortcut menu.
+prompt.es: Un solo nodo de una vista de árbol con casilla de más y menos, espacio para un icono y texto; expandido, contraído y seleccionado en el menú contextual.
+prompt.it: Un singolo nodo di un albero con casella più/meno, spazio per un'icona e testo; espanso, compresso e selezionato nel menu di scelta rapida.
+prompt.fr: Un seul nœud d'une arborescence avec case plus/moins, place pour une icône et texte ; développé, réduit et sélectionné dans le menu contextuel.
+keywords.de: Strukturknoten, Knoten, Baum, Ordner, aufklappen, Windows
+keywords.en: tree node, node, tree, folder, expand, Windows
+keywords.es: nodo de árbol, nodo, árbol, carpeta, expandir, Windows
+keywords.it: nodo, albero, cartella, espandere, Windows
+keywords.fr: nœud, arborescence, dossier, développer, Windows
+text.de: Ordner
+text.en: Folder
+text.es: Carpeta
+text.it: Cartella
+text.fr: Dossier
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+Height = 4 mm
+Height.us = 0.16 in
+LineColor = #A6A6A6
+LineWeight = 0.75 pt
+LinePattern = 1
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor,RGB(31,95,168)))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+DisplayMode = 1
+TxtPinX = User.P*42
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*44
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# 0 aufgeklappt (Minus), 1 zugeklappt (Plus), 2 ohne Unterknoten
+S:                  Value = MAX(0,LOOKUP(Prop.Node,Prop.Node.Format))
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Node:  Type = 1
+      Label.de = "Knoten"
+      Label.en = "Node"
+      Label.es = "Nodo"
+      Label.it = "Nodo"
+      Label.fr = "Nœud"
+      Prompt.de = "Aufgeklappt, zugeklappt oder ohne Unterknoten"
+      Prompt.en = "Expanded, collapsed or without child nodes"
+      Prompt.es = "Expandido, contraído o sin nodos secundarios"
+      Prompt.it = "Espanso, compresso o senza nodi figli"
+      Prompt.fr = "Développé, réduit ou sans nœuds enfants"
+      Format.de = "Aufgeklappt;Zugeklappt;Ohne Unterknoten"
+      Format.en = "Expanded;Collapsed;No child nodes"
+      Format.es = "Expandido;Contraído;Sin nodos secundarios"
+      Format.it = "Espanso;Compresso;Senza nodi figli"
+      Format.fr = "Développé;Réduit;Sans nœuds enfants"
+      Value = INDEX(0,Prop.Node.Format)
+Selected:  Type = 3; Value = FALSE
+          Label.de = "Gewählt"
+          Label.en = "Selected"
+          Label.es = "Seleccionado"
+          Label.it = "Selezionato"
+          Label.fr = "Sélectionné"
+          Prompt.de = "Ob der Knoten gewählt ist"
+          Prompt.en = "Whether the node is selected"
+          Prompt.es = "Si el nodo está seleccionado"
+          Prompt.it = "Se il nodo è selezionato"
+          Prompt.fr = "Si le nœud est sélectionné"
+
+[Actions]
+Node:  Action = 0
+       Menu.de = "Knoten"
+       Menu.en = "Node"
+       Menu.es = "Nodo"
+       Menu.it = "Nodo"
+       Menu.fr = "Nœud"
+Node0:  Action = SETF(GETREF(Prop.Node),"INDEX(0,Prop.Node.Format)")
+        Checked = User.S=0; FlyoutChild = TRUE
+        Menu.de = "Aufgeklappt"
+        Menu.en = "Expanded"
+        Menu.es = "Expandido"
+        Menu.it = "Espanso"
+        Menu.fr = "Développé"
+Node1:  Action = SETF(GETREF(Prop.Node),"INDEX(1,Prop.Node.Format)")
+        Checked = User.S=1; FlyoutChild = TRUE
+        Menu.de = "Zugeklappt"
+        Menu.en = "Collapsed"
+        Menu.es = "Contraído"
+        Menu.it = "Compresso"
+        Menu.fr = "Réduit"
+Node2:  Action = SETF(GETREF(Prop.Node),"INDEX(2,Prop.Node.Format)")
+        Checked = User.S=2; FlyoutChild = TRUE
+        Menu.de = "Ohne Unterknoten"
+        Menu.en = "No child nodes"
+        Menu.es = "Sin nodos secundarios"
+        Menu.it = "Senza nodi figli"
+        Menu.fr = "Sans nœuds enfants"
+Selected:  Action = SETF(GETREF(Prop.Selected),NOT(Prop.Selected))
+           Checked = Prop.Selected
+           BeginGroup = TRUE
+           Menu.de = "Gewählt"
+           Menu.en = "Selected"
+           Menu.es = "Seleccionado"
+           Menu.it = "Selezionato"
+           Menu.fr = "Sélectionné"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = IF(Prop.Selected,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kasten (unsichtbar)
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Auswahl vom Text bis zum rechten Rand (Akzentfarbe)
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Prop.Selected)
+MoveTo  X = User.P*40; Y = User.P
+LineTo  X = Width-User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = Height-User.P
+LineTo  X = User.P*40; Y = Height-User.P
+LineTo  X = User.P*40; Y = User.P
+
+# der Stich zum Symbol
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*9; Y = Height*0.5
+LineTo  X = User.P*22; Y = Height*0.5
+
+# das Kästchen: Minus (aufgeklappt) oder Plus (zugeklappt)
+[Part Box]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# das Kästchen
+[Geometry]
+NoShow = Sheet.1!User.S=2
+MoveTo  X = User.P*5; Y = Height*0.5-User.P*4
+LineTo  X = User.P*13; Y = Height*0.5-User.P*4
+LineTo  X = User.P*13; Y = Height*0.5+User.P*4
+LineTo  X = User.P*5; Y = Height*0.5+User.P*4
+LineTo  X = User.P*5; Y = Height*0.5-User.P*4
+
+# Minus
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.S=2
+MoveTo  X = User.P*7; Y = Height*0.5
+LineTo  X = User.P*11; Y = Height*0.5
+
+# Plus: der senkrechte Strich
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.S<>1
+MoveTo  X = User.P*9; Y = Height*0.5-User.P*2
+LineTo  X = User.P*9; Y = Height*0.5+User.P*2
+
+# der Symbolplatz
+[Part Icon]
+
+[Shape]
+LineColor = #A6A6A6
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = User.P*22; Y = Height*0.5-User.P*8
+LineTo  X = User.P*38; Y = Height*0.5-User.P*8
+LineTo  X = User.P*38; Y = Height*0.5+User.P*8
+LineTo  X = User.P*22; Y = Height*0.5+User.P*8
+LineTo  X = User.P*22; Y = Height*0.5-User.P*8

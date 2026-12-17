@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Finanzleitung 3D (SH-024, JD37): eigene Grafik cfo.svg
+master: Head of finance 3-D
+name.de: Finanzleitung
+name.en: Head of finance
+name.es: Dirección financiera
+name.it: Direzione finanziaria
+name.fr: Direction financière
+prompt.de: Die Leitung der Finanzen, eine Person im Anzug mit steigendem Balkendiagramm.
+prompt.en: The head of finance, a person in a suit with a rising bar chart.
+prompt.es: La dirección financiera, una persona con traje y un gráfico de barras ascendente.
+prompt.it: La direzione finanziaria, una persona in giacca con un grafico a barre crescente.
+prompt.fr: La direction financière, une personne en costume avec un histogramme croissant.
+keywords.de: Finanzleitung, Finanzvorstand, Finanzen, Controlling, Leitung, Diagramm
+keywords.en: head of finance, CFO, finance director, finance, controlling, chart
+keywords.es: dirección financiera, director financiero, finanzas, control de gestión, gráfico
+keywords.it: direzione finanziaria, direttore finanziario, finanza, controllo di gestione, grafico
+keywords.fr: direction financière, directeur financier, finances, contrôle de gestion, graphique
+text.de: Finanzleitung
+text.en: Head of finance
+text.es: Dirección financiera
+text.it: Direzione finanziaria
+text.fr: Direction financière
+line_style: Connector
+svg: cfo.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

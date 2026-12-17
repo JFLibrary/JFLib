@@ -1,0 +1,110 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Gruppenfeld 240 x 120 px: ein grauer Rahmen (fest, MID), oben 8 px unter der Kante; der Text ist der Titel und
+# unterbricht den oberen Rand (die Lücke folgt TEXTWIDTH mit 5 % Spiel, ohne Text keine).  Durchsichtig wie in Windows: es liegt
+# auf der Fläche eines Dialogs.  Ein Container (JD10), der mitwächst, Kopf 16 px oben.  Visio: „Tafel“.
+master: Group box
+name.de: Gruppenfeld
+name.en: Group box
+name.es: Cuadro de grupo
+name.it: Casella di gruppo
+name.fr: Zone de groupe
+prompt.de: Ein Gruppenfeld mit dem Titel im oberen Rand, das zusammengehörige Steuerelemente umrahmt; was Sie darin ablegen, gehört dazu, und es wächst mit.
+prompt.en: A group box with its title in the top edge that frames related controls; what you drop into it belongs to it, and it grows with it.
+prompt.es: Un cuadro de grupo con el título en el borde superior que enmarca controles relacionados; lo que coloque dentro le pertenece y crece con ello.
+prompt.it: Una casella di gruppo con il titolo nel bordo superiore che racchiude controlli correlati; ciò che vi rilasci ne fa parte e cresce con esso.
+prompt.fr: Une zone de groupe avec son titre dans le bord supérieur qui encadre des contrôles liés ; ce que vous y déposez lui appartient, et elle s'agrandit avec.
+keywords.de: Gruppenfeld, Tafel, Rahmen, Gruppe, Panel, Windows
+keywords.en: group box, panel, frame, group, Windows
+keywords.es: cuadro de grupo, panel, marco, grupo, Windows
+keywords.it: casella di gruppo, pannello, cornice, gruppo, Windows
+keywords.fr: zone de groupe, panneau, cadre, groupe, Windows
+text.de: Gruppe
+text.en: Group
+text.es: Grupo
+text.it: Gruppo
+text.fr: Groupe
+
+[Shape]
+Width = 48 mm
+Width.us = 1.92 in
+Height = 24 mm
+Height.us = 0.96 in
+LineColor = #A6A6A6
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+ObjType = 4
+TxtPinX = User.P*8
+TxtPinY = Height-User.P*8
+TxtWidth = Width-User.P*16
+TxtHeight = User.P*16
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                                Value = 0.2 mm
+                                  Value.us = 0.008 in
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Software;Container"
+msvSDContainerMargin:             Value = User.P*10
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = User.P*16
+# das Ende der Lücke für den Titel im oberen Rand
+G:                                Value = IF(STRSAME(SHAPETEXT(TheText),""),User.P*6,MIN(User.P*12+TEXTWIDTH(TheText)*1.05,Width))
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kasten (unsichtbar)
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der Rahmen, oben für den Titel offen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*6; Y = Height-User.P*8
+LineTo  X = 0; Y = Height-User.P*8
+LineTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-User.P*8
+LineTo  X = User.G; Y = Height-User.P*8

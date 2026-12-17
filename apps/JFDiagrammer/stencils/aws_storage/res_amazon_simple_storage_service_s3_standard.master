@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Storage Service S3 Standard
+name.de: Amazon Simple Storage Service S3 Standard
+name.en: Amazon Simple Storage Service S3 Standard
+name.es: Amazon Simple Storage Service S3 Standard
+name.it: Amazon Simple Storage Service S3 Standard
+name.fr: Amazon Simple Storage Service S3 Standard
+prompt.de: Amazon Simple Storage Service S3 Standard: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Storage Service S3 Standard: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Storage Service S3 Standard: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Storage Service S3 Standard: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service S3 Standard : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Storage Service S3 Standard, AWS, Speicher, Simple, Storage, Service, Standard
+keywords.en: Amazon Simple Storage Service S3 Standard, AWS, Storage, Simple, Service, Standard
+keywords.es: Amazon Simple Storage Service S3 Standard, AWS, Almacenamiento, Simple, Storage, Service, Standard
+keywords.it: Amazon Simple Storage Service S3 Standard, AWS, Archiviazione, Simple, Storage, Service, Standard
+keywords.fr: Amazon Simple Storage Service S3 Standard, AWS, Stockage, Simple, Storage, Service, Standard
+text.de: Amazon Simple Storage Service S3 Standard
+text.en: Amazon Simple Storage Service S3 Standard
+text.es: Amazon Simple Storage Service S3 Standard
+text.it: Amazon Simple Storage Service S3 Standard
+text.fr: Amazon Simple Storage Service S3 Standard
+line_style: Connector
+svg: Res_Amazon-Simple-Storage-Service_S3-Standard_48.svg
+include: ../aws_common/icon.inc

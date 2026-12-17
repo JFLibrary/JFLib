@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# WAN 3D (SH-157, JD37): Daten und Texte wie net_symbols/wan, Grafik ../../symbols/network3d/wan.svg
+master: WAN 3-D
+name.de: WAN
+name.en: WAN
+name.es: WAN
+name.it: WAN
+name.fr: WAN
+prompt.de: WAN: Weitverkehrsnetz.
+prompt.en: WAN: wide area network.
+prompt.es: WAN: red de área extensa.
+prompt.it: WAN: rete geografica.
+prompt.fr: WAN : réseau étendu.
+keywords.de: WAN, Netzwerk
+keywords.en: WAN, network
+keywords.es: WAN, red
+keywords.it: WAN, rete
+keywords.fr: WAN, réseau
+line_style: Connector
+svg: ../../symbols/network3d/wan.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = WAN
+    Value.en = WAN
+    Value.es = WAN
+    Value.it = WAN
+    Value.fr = WAN

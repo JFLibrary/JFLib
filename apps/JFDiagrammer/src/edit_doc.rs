@@ -139,6 +139,8 @@ pub(crate) fn edit<T>(o: &mut Opened, label: &str, done: bool, f: impl FnOnce(&m
             ed.grown.extend(grown);
             // (JD22 pages) a background page with a motif keeps the size of its largest page
             crate::backgrounds::after_edit(&mut tx, &mut ed.eng)?;
+            // (JD40) Gantt charts and PERT networks follow their rows, links and connectors
+            crate::schedule_ui::after_edit(&mut tx, &mut ed.eng)?;
         }
         Ok(v)
     });

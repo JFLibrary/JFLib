@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Device Tester
+name.de: AWS IoT Device Tester
+name.en: AWS IoT Device Tester
+name.es: AWS IoT Device Tester
+name.it: AWS IoT Device Tester
+name.fr: AWS IoT Device Tester
+prompt.de: AWS IoT Device Tester: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Device Tester: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Device Tester: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Device Tester: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Device Tester : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Device Tester, AWS, Internet der Dinge, IoT, Device, Tester
+keywords.en: AWS IoT Device Tester, AWS, Internet of Things, IoT, Device, Tester
+keywords.es: AWS IoT Device Tester, AWS, Internet de las cosas, IoT, Device, Tester
+keywords.it: AWS IoT Device Tester, AWS, Internet delle cose, IoT, Device, Tester
+keywords.fr: AWS IoT Device Tester, AWS, Internet des objets, IoT, Device, Tester
+text.de: AWS IoT Device Tester
+text.en: AWS IoT Device Tester
+text.es: AWS IoT Device Tester
+text.it: AWS IoT Device Tester
+text.fr: AWS IoT Device Tester
+line_style: Connector
+svg: Res_AWS-IoT-Device-Tester_48.svg
+include: ../aws_common/icon.inc

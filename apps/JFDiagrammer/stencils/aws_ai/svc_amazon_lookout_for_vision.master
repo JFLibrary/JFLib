@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Lookout for Vision
+name.de: Amazon Lookout for Vision
+name.en: Amazon Lookout for Vision
+name.es: Amazon Lookout for Vision
+name.it: Amazon Lookout for Vision
+name.fr: Amazon Lookout for Vision
+prompt.de: Amazon Lookout for Vision: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Lookout for Vision: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Lookout for Vision: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Lookout for Vision: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Lookout for Vision : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Lookout for Vision, AWS, Künstliche Intelligenz, Lookout, for, Vision
+keywords.en: Amazon Lookout for Vision, AWS, Artificial Intelligence, Lookout, for, Vision
+keywords.es: Amazon Lookout for Vision, AWS, Inteligencia artificial, Lookout, for, Vision
+keywords.it: Amazon Lookout for Vision, AWS, Intelligenza artificiale, Lookout, for, Vision
+keywords.fr: Amazon Lookout for Vision, AWS, Intelligence artificielle, Lookout, for, Vision
+text.de: Amazon Lookout for Vision
+text.en: Amazon Lookout for Vision
+text.es: Amazon Lookout for Vision
+text.it: Amazon Lookout for Vision
+text.fr: Amazon Lookout for Vision
+line_style: Connector
+svg: Arch_Amazon-Lookout-for-Vision_48.svg
+include: ../aws_common/icon.inc

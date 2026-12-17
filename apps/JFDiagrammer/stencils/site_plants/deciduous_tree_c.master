@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Laubbaum C (SH-196): Krone aus acht großen Bögen, innen die Äste als sechsstrahliger Stern (Loch), darin der Stamm; Kronendurchmesser 6 m.
+master: Deciduous tree C
+name.de: Laubbaum C
+name.en: Deciduous tree C
+name.es: Árbol caducifolio C
+name.it: Latifoglia C
+name.fr: Feuillu C
+prompt.de: Laubbaum von oben: runde Krone aus Bögen, in der Mitte der Stamm. Kronendurchmesser 6 m, einstellbar in den Shape-Daten.
+prompt.en: Deciduous tree from above: a round crown of arcs, the trunk in the middle. Crown diameter 6 m, set in the shape data.
+prompt.es: Árbol caducifolio visto desde arriba: copa redonda de arcos y el tronco en el centro. Diámetro de copa 6 m, ajustable en los datos de forma.
+prompt.it: Latifoglia vista dall'alto: chioma rotonda di archi, il tronco al centro. Diametro della chioma 6 m, regolabile nei dati della forma.
+prompt.fr: Feuillu vu de dessus : couronne ronde en arcs, le tronc au milieu. Diamètre de couronne 6 m, réglable dans les données de forme.
+keywords.de: Baum, Laubbaum, Krone, Kronendurchmesser, Straßenbaum, Hausbaum, Pflanze, Bepflanzung, Garten, Grünfläche, Lageplan, Landschaftsplan
+keywords.en: tree, deciduous tree, crown, canopy, street tree, shade tree, plant, planting, garden, green space, site plan, landscape plan
+keywords.es: árbol, caducifolio, copa, planta, plantación, jardín, zona verde, plano de situación
+keywords.it: albero, latifoglia, chioma, pianta, piantagione, giardino, area verde, planimetria
+keywords.fr: arbre, feuillu, couronne, plante, plantation, jardin, espace vert, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Diameter: Type = 2
+          Label.de = "Durchmesser"
+          Label.en = "Diameter"
+          Label.es = "Diámetro"
+          Label.it = "Diametro"
+          Label.fr = "Diamètre"
+          Prompt.de = "Durchmesser (bei Bäumen und Sträuchern der Krone)"
+          Prompt.en = "Diameter (of the crown for trees and shrubs)"
+          Prompt.es = "Diámetro (de la copa en árboles y arbustos)"
+          Prompt.it = "Diametro (della chioma per alberi e arbusti)"
+          Prompt.fr = "Diamètre (de la couronne pour les arbres et arbustes)"
+          Format = "0.## u"
+          Format.us = "0.# u"
+          Value = 6 m
+          Value.us = 19.7 ft
+
+# Krone
+[Geometry]
+MoveTo  X = Width*0.97533; Y = Height*0.59635
+ArcTo  X = Width*0.76798; Y = Height*0.90424; A = Width*0.14106
+ArcTo  X = Width*0.40365; Y = Height*0.97533; A = Width*0.14106
+ArcTo  X = Width*0.09576; Y = Height*0.76798; A = Width*0.14106
+ArcTo  X = Width*0.02467; Y = Height*0.40365; A = Width*0.14106
+ArcTo  X = Width*0.23202; Y = Height*0.09576; A = Width*0.14106
+ArcTo  X = Width*0.59635; Y = Height*0.02467; A = Width*0.14106
+ArcTo  X = Width*0.90424; Y = Height*0.23202; A = Width*0.14106
+ArcTo  X = Width*0.97533; Y = Height*0.59635; A = Width*0.14106
+
+# Äste (Loch)
+[Geometry]
+MoveTo  X = Width*0.75329; Y = Height*0.60709
+LineTo  X = Width*0.53618; Y = Height*0.54787
+LineTo  X = Width*0.5339; Y = Height*0.7729
+LineTo  X = Width*0.47663; Y = Height*0.55526
+LineTo  X = Width*0.28061; Y = Height*0.66581
+LineTo  X = Width*0.44046; Y = Height*0.5074
+LineTo  X = Width*0.24671; Y = Height*0.39291
+LineTo  X = Width*0.46382; Y = Height*0.45213
+LineTo  X = Width*0.4661; Y = Height*0.2271
+LineTo  X = Width*0.52337; Y = Height*0.44474
+LineTo  X = Width*0.71939; Y = Height*0.33419
+LineTo  X = Width*0.55954; Y = Height*0.4926
+LineTo  X = Width*0.75329; Y = Height*0.60709
+
+# Stamm (Punkt in der offenen Mitte)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+MIN(Width*0.05,0.6 mm*User.S); B = Height*0.5; C = Width*0.5; D = Height*0.5+MIN(Width*0.05,0.6 mm*User.S)

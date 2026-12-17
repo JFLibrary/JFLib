@@ -1,0 +1,164 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Behälter, stehend mit gewölbten Böden (ISO 10628-2): 20 x 40 mm, Böden 5 mm hoch.  Einbauten im
+# Kontextmenü: Rührwerk, Füllkörper (Bett mit Kreuz), Heizmantel.  Visio: Behälter, Behälter m.
+# Flüss.kontakt (Füllkörper); Autoklav und Reaktionsbehälter sind eigene Master (sym_vessels2.py).
+master: Vessel
+name.de: Behälter
+name.en: Vessel
+name.es: Recipiente
+name.it: Recipiente
+name.fr: Réservoir
+prompt.de: Stehender Behälter mit gewölbten Böden nach ISO 10628; Einbauten (Rührwerk, Füllkörper, Heizmantel) im Kontextmenü; Stutzen oben, unten und an den Seiten. Varianten im Kontextmenü.
+prompt.en: Standing vessel with dished heads to ISO 10628; internals (agitator, packing, jacket) in the context menu; nozzles top, bottom and on the sides. Variants in the context menu.
+prompt.es: Recipiente vertical con fondos abombados según ISO 10628; elementos internos (agitador, relleno, camisa) en el menú contextual; tubuladuras arriba, abajo y a los lados. Variantes en el menú contextual.
+prompt.it: Recipiente verticale con fondi bombati secondo ISO 10628; elementi interni (agitatore, riempimento, camicia) nel menu contestuale; bocchelli in alto, in basso e ai lati. Varianti nel menu contestuale.
+prompt.fr: Réservoir vertical à fonds bombés selon l'ISO 10628 ; internes (agitateur, garnissage, double enveloppe) dans le menu contextuel ; piquages en haut, en bas et sur les côtés. Variantes dans le menu contextuel.
+keywords.de: Behälter, Druckbehälter, Reaktor, Rührbehälter, Autoklav, gewölbte Böden, ISO 10628
+keywords.en: vessel, pressure vessel, reactor, stirred tank, autoclave, dished heads, ISO 10628
+keywords.es: recipiente, recipiente a presión, reactor, tanque agitado, autoclave, ISO 10628
+keywords.it: recipiente, recipiente a pressione, reattore, serbatoio agitato, autoclave, ISO 10628
+keywords.fr: réservoir, appareil à pression, réacteur, cuve agitée, autoclave, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 40 mm
+Height.us = 1.6 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+Inside:  Value = MAX(0,LOOKUP(Prop.Inside,Prop.Inside.Format))
+
+[Property]
+Inside:  Type = 1
+        Label.de = "Einbauten"
+        Label.en = "Internals"
+        Label.es = "Elementos internos"
+        Label.it = "Elementi interni"
+        Label.fr = "Internes"
+        Prompt.de = "Was im Behälter ist: nichts, Rührwerk, Füllkörper oder Heizmantel"
+        Prompt.en = "What is inside: nothing, an agitator, packing or a jacket"
+        Prompt.es = "Lo que hay dentro: nada, agitador, relleno o camisa"
+        Prompt.it = "Cosa c'è dentro: niente, agitatore, riempimento o camicia"
+        Prompt.fr = "Ce qu'il contient : rien, agitateur, garnissage ou double enveloppe"
+        Format.de = "Ohne;Rührwerk;Füllkörper;Heizmantel"
+        Format.en = "None;Agitator;Packing;Jacket"
+        Format.es = "Ninguno;Agitador;Relleno;Camisa"
+        Format.it = "Nessuno;Agitatore;Riempimento;Camicia"
+        Format.fr = "Aucun;Agitateur;Garnissage;Double enveloppe"
+        Value = INDEX(0,Prop.Inside.Format)
+
+[Actions]
+Inside:  Action = 0
+        Menu.de = "Einbauten"
+        Menu.en = "Internals"
+        Menu.es = "Elementos internos"
+        Menu.it = "Elementi interni"
+        Menu.fr = "Internes"
+Inside0:  Action = SETF(GETREF(Prop.Inside),"INDEX(0,Prop.Inside.Format)")
+        Checked = User.Inside=0; FlyoutChild = TRUE
+        Menu.de = "Ohne"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+Inside1:  Action = SETF(GETREF(Prop.Inside),"INDEX(1,Prop.Inside.Format)")
+        Checked = User.Inside=1; FlyoutChild = TRUE
+        Menu.de = "Rührwerk"
+        Menu.en = "Agitator"
+        Menu.es = "Agitador"
+        Menu.it = "Agitatore"
+        Menu.fr = "Agitateur"
+Inside2:  Action = SETF(GETREF(Prop.Inside),"INDEX(2,Prop.Inside.Format)")
+        Checked = User.Inside=2; FlyoutChild = TRUE
+        Menu.de = "Füllkörper"
+        Menu.en = "Packing"
+        Menu.es = "Relleno"
+        Menu.it = "Riempimento"
+        Menu.fr = "Garnissage"
+Inside3:  Action = SETF(GETREF(Prop.Inside),"INDEX(3,Prop.Inside.Format)")
+        Checked = User.Inside=3; FlyoutChild = TRUE
+        Menu.de = "Heizmantel"
+        Menu.en = "Jacket"
+        Menu.es = "Camisa"
+        Menu.it = "Camicia"
+        Menu.fr = "Double enveloppe"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.75; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.125
+LineTo  X = 0; Y = Height*0.875
+EllipticalArcTo  X = Width; Y = Height*0.875; A = Width*0.5; B = Height; C = 0 deg; D = Width/Height*4
+LineTo  X = Width; Y = Height*0.125
+EllipticalArcTo  X = 0; Y = Height*0.125; A = Width*0.5; B = 0; C = 0 deg; D = Width/Height*4
+LineTo  X = 0; Y = Height*0.125
+
+[Geometry]
+NoShow = NOT(User.Inside=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.25; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.3
+MoveTo  X = Width*0.25; Y = Height*0.25
+LineTo  X = Width*0.25; Y = Height*0.35
+MoveTo  X = Width*0.75; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Inside=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.3
+LineTo  X = Width; Y = Height*0.3
+MoveTo  X = 0; Y = Height*0.7
+LineTo  X = Width; Y = Height*0.7
+MoveTo  X = 0; Y = Height*0.3
+LineTo  X = Width; Y = Height*0.7
+MoveTo  X = 0; Y = Height*0.7
+LineTo  X = Width; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Inside=3)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.15
+LineTo  X = Width*0.1; Y = Height*0.85
+MoveTo  X = Width*0.9; Y = Height*0.15
+LineTo  X = Width*0.9; Y = Height*0.85

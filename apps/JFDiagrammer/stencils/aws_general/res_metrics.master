@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Metrics
+name.de: Metriken
+name.en: Metrics
+name.es: Métricas
+name.it: Metriche
+name.fr: Métriques
+prompt.de: Metriken: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Metrics: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Métricas: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Metriche: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Métriques : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Metriken, AWS, Allgemein, Metrics
+keywords.en: Metrics, AWS, General
+keywords.es: Métricas, AWS, General, Metrics
+keywords.it: Metriche, AWS, Generale, Metrics
+keywords.fr: Métriques, AWS, Général, Metrics
+text.de: Metriken
+text.en: Metrics
+text.es: Métricas
+text.it: Metriche
+text.fr: Métriques
+line_style: Connector
+svg: Res_Metrics_48_Light.svg
+include: ../aws_common/icon.inc

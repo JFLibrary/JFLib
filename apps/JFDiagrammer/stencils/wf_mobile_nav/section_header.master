@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Abschnittstrenner 360 x 32 px: blasses Band, die Überschrift links (7 pt fett).  Visio: „Abschnittstrenner“ (SH-232).
+master: Section header
+name.de: Abschnittstrenner
+name.en: Section header
+name.es: Encabezado de sección
+name.it: Intestazione di sezione
+name.fr: En-tête de section
+prompt.de: Ein Band mit der Überschrift eines Abschnitts in einer Liste.
+prompt.en: A band with the heading of a section in a list.
+prompt.es: Una banda con el título de una sección de una lista.
+prompt.it: Una fascia con il titolo di una sezione in un elenco.
+prompt.fr: Un bandeau avec le titre d'une section dans une liste.
+keywords.de: Abschnitt, Trenner, Kopf, Gruppe, Liste
+keywords.en: section, header, separator, group, list
+keywords.es: sección, encabezado, grupo, lista
+keywords.it: sezione, intestazione, gruppo, elenco
+keywords.fr: section, en-tête, groupe, liste
+text.de: ABSCHNITT
+text.en: SECTION
+text.es: SECCIÓN
+text.it: SEZIONE
+text.fr: SECTION
+
+[Shape]
+Width = 72 mm
+Width.us = 2.88 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*16
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*32
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Navigation"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

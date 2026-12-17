@@ -1,5 +1,5 @@
 // Paragraph projections, atomic mixed-run edits and native DOCX round trips.
-use alloc::{format, string::String, vec};
+use alloc::{format, string::String, vec, vec::Vec};
 use doc_core::{Document, Edit, Editor, Inline, TextColor, TextFormat};
 
 struct Fixed;
@@ -294,6 +294,23 @@ pub(crate) fn run() -> (usize, usize) {
         let projection = layout_doc.text_projection(1).unwrap();
         let layout = doc_layout::paginate(&layout_doc, &mut Fixed).unwrap();
         check!(layout.pages.len() > 1, "rich layout covers multiple pages");
+        let lines: Vec<_> = layout.pages.iter().flat_map(|p| &p.lines).collect();
+        for (index, line) in lines.iter().enumerate() {
+            let text_end = line
+                .fragments
+                .last()
+                .map_or((line.start, line.x), |f| (f.source.unwrap().1, f.x + f.width));
+            let stops: Vec<_> = core::iter::once(text_end).chain(line.trailing.iter().copied()).collect();
+            check!(
+                stops.windows(2).all(|s| s[0].0 + 1 == s[1].0 && s[0].1 + 120 == s[1].1)
+                    && stops.last().unwrap().0 + usize::from(line.wrapped) >= line.end,
+                "caret stops go on behind the text to the line's end"
+            );
+            check!(
+                line.wrapped == lines.get(index + 1).is_some_and(|next| next.start == line.end),
+                "a wrapped line's end is the next line's start"
+            );
+        }
         let mut end = 0;
         for line in layout.pages.iter().flat_map(|p| &p.lines) {
             check!(

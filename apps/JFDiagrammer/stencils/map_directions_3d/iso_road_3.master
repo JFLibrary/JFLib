@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Straße 3 (SH-221, JD48; Visio: Straße 3): Sackgasse, die Fahrbahn vom Rand bei u = 0 in einen Wendekreis mit
+# Insel, Gehweg ringsum (eigene Zeichnung).
+master: 3-D road 3
+name.de: Straße 3
+name.en: Road 3
+name.es: Carretera 3
+name.it: Strada 3
+name.fr: Route 3
+prompt.de: Straße 3: Sackgasse mit Wendeplatz, Zufahrt vom Rand links oben; gespiegelt: rechts oben; um 180° gedreht: rechts unten (isometrisch).
+prompt.en: Road 3: a dead end with a turning circle, entered from the upper left edge; flipped: upper right; turned by 180°: lower right (isometric).
+prompt.es: Carretera 3: calle sin salida con glorieta de giro, entrada por el borde superior izquierdo; reflejada: superior derecho; girada 180°: inferior derecho (isométrico).
+prompt.it: Strada 3: strada senza uscita con piazzola di inversione, accesso dal bordo in alto a sinistra; riflessa: in alto a destra; ruotata di 180°: in basso a destra (isometrico).
+prompt.fr: Route 3 : impasse avec aire de retournement, accès par le bord en haut à gauche ; retournée : en haut à droite ; tournée de 180° : en bas à droite (isométrique).
+keywords.de: Sackgasse, Wendeplatz, Wendehammer, Straße, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: dead end, cul-de-sac, turning circle, road, tile, 3-D, isometric, directions, map
+keywords.es: calle sin salida, fondo de saco, carretera, 3D, isométrico, indicaciones
+keywords.it: vicolo cieco, piazzola di inversione, strada, 3D, isometrico, indicazioni
+keywords.fr: impasse, cul-de-sac, route, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_road_3.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.5
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

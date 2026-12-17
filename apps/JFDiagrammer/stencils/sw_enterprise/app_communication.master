@@ -1,0 +1,31 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Kommunikation: dynamischer Verbinder, gerade (ShapeRouteStyle 2), Pfeil 13 an beiden Enden: Daten gehen in beide
+# Richtungen (das unterscheidet ihn von den einseitigen Pfeilen der anderen Schablonen); Text leer bis zum Tippen.
+# Visio: „Kommunikationsverbinder“.
+master: Application communication
+name.de: Kommunikation
+name.en: Communication
+name.es: Comunicación
+name.it: Comunicazione
+name.fr: Communication
+prompt.de: Kommunikation: eine gerade Verbindung mit Pfeilen an beiden Enden zwischen Teilen, die Daten austauschen; der Text ist das Protokoll. Kleben Sie die Enden an die Shapes.
+prompt.en: Communication: a straight connection with arrows at both ends between parts that exchange data; the text is the protocol. Glue the ends to the shapes.
+prompt.es: Comunicación: una conexión recta con flechas en ambos extremos entre partes que intercambian datos; el texto es el protocolo. Pegue los extremos a las formas.
+prompt.it: Comunicazione: un collegamento diritto con frecce a entrambe le estremità tra parti che scambiano dati; il testo è il protocollo. Incolla le estremità alle forme.
+prompt.fr: Communication : une liaison droite avec des flèches aux deux extrémités entre des parties qui échangent des données ; le texte est le protocole. Collez les extrémités aux formes.
+keywords.de: Kommunikation, Verbindung, Protokoll, Datenaustausch, Verbinder, Pfeil
+keywords.en: communication, connection, protocol, data exchange, connector, arrow
+keywords.es: comunicación, conexión, protocolo, intercambio de datos, conector
+keywords.it: comunicazione, collegamento, protocollo, scambio di dati, connettore
+keywords.fr: communication, liaison, protocole, échange de données, connecteur
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 13
+EndArrow = 13
+LinePattern = 1
+ShapeRouteStyle = 2
+
+[User]
+msvShapeCategories: Value = "Enterprise;Communication"

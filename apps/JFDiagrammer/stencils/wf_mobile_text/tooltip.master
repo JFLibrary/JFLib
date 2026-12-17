@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# QuickInfo 160 x 40 px: dunkler Kasten mit Spitze unten (8 px), weiße Schrift.  Visio: „QuickInfo“ (SH-234, SH-240).
+master: Tooltip
+name.de: QuickInfo
+name.en: Tooltip
+name.es: Información sobre herramientas
+name.it: Descrizione comando
+name.fr: Info-bulle
+prompt.de: Ein kurzer Hinweis über einem Element, mit Spitze nach unten.
+prompt.en: A short hint above an element, its tip pointing down.
+prompt.es: Una breve indicación sobre un elemento, con la punta hacia abajo.
+prompt.it: Un breve suggerimento sopra un elemento, con la punta verso il basso.
+prompt.fr: Une courte indication au-dessus d'un élément, pointe vers le bas.
+keywords.de: QuickInfo, Tooltip, Hinweis, Hilfe, Info
+keywords.en: tooltip, hint, help, info, popover
+keywords.es: información, sugerencia, ayuda
+keywords.it: descrizione, suggerimento, aiuto
+keywords.fr: info-bulle, indication, aide
+text.de: Hinweis zum Element
+text.en: A hint for the element
+text.es: Indicación del elemento
+text.it: Suggerimento per l'elemento
+text.fr: Indication sur l'élément
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5+User.P*4
+TxtWidth = Width
+TxtHeight = Height-User.P*8
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*6
+RightMargin = User.P*6
+TopMargin = User.P*6
+BottomMargin = User.P*6
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Text"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Character]
+Row  Color = #FFFFFF; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+MoveTo  X = 0; Y = User.P*8
+LineTo  X = Width*0.5-User.P*8; Y = User.P*8
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5+User.P*8; Y = User.P*8
+LineTo  X = Width; Y = User.P*8
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = User.P*8

@@ -1,0 +1,138 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Audioplayer 320 x 56 px: Wiedergabe, Fortschritt mit Knopf, Zeit (Text) und Lautsprecher (Teil Ink).
+# Visio: „Audioplayer“ (SH-231, SH-238).
+master: Audio player
+name.de: Audioplayer
+name.en: Audio player
+name.es: Reproductor de audio
+name.it: Lettore audio
+name.fr: Lecteur audio
+prompt.de: Ein Audioplayer mit Wiedergabe, Fortschritt, Zeit und Lautstärke.
+prompt.en: An audio player with play, progress, time and volume.
+prompt.es: Un reproductor de audio con reproducción, progreso, tiempo y volumen.
+prompt.it: Un lettore audio con riproduzione, avanzamento, tempo e volume.
+prompt.fr: Un lecteur audio avec lecture, progression, durée et volume.
+keywords.de: Audio, Audioplayer, Musik, Podcast, abspielen
+keywords.en: audio, audio player, music, podcast, play
+keywords.es: audio, reproductor, música, podcast
+keywords.it: audio, lettore, musica, podcast
+keywords.fr: audio, lecteur, musique, podcast
+text.de: 1:24
+text.en: 1:24
+text.es: 1:24
+text.it: 1:24
+text.fr: 1:24
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = 11.2 mm
+Height.us = 0.448 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = Width-User.P*92
+TxtPinY = Height*0.5
+TxtWidth = User.P*40
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Media"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+MoveTo  X = (Height)*0.5; Y = 0
+LineTo  X = Width-(Height)*0.5; Y = 0
+ArcTo  X = Width; Y = (Height)*0.5; A = ((Height)*0.5)*0.29289
+LineTo  X = Width; Y = Height-(Height)*0.5
+ArcTo  X = Width-(Height)*0.5; Y = Height; A = ((Height)*0.5)*0.29289
+LineTo  X = (Height)*0.5; Y = Height
+ArcTo  X = 0; Y = Height-(Height)*0.5; A = ((Height)*0.5)*0.29289
+LineTo  X = 0; Y = (Height)*0.5
+ArcTo  X = (Height)*0.5; Y = 0; A = ((Height)*0.5)*0.29289
+
+# der Fortschritt
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*56; Y = Height*0.5
+ArcTo  X = Width-User.P*96; Y = Height*0.5; A = MIN(User.P*0.8,SQRT((Width-User.P*96-User.P*56)^2+(Height*0.5-Height*0.5)^2)*0.02)
+
+[Part Ink]
+
+[Shape]
+LineColor = #595959
+LineWeight = 1 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# Wiedergabe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*24; Y = Height*0.5-User.P*8
+LineTo  X = User.P*38; Y = Height*0.5
+LineTo  X = User.P*24; Y = Height*0.5+User.P*8
+LineTo  X = User.P*24; Y = Height*0.5-User.P*8
+
+# der Knopf
+[Geometry]
+Ellipse  X = User.P*56+(Width-User.P*152)*0.35; Y = Height*0.5; A = User.P*56+(Width-User.P*152)*0.35+User.P*5; B = Height*0.5; C = User.P*56+(Width-User.P*152)*0.35; D = Height*0.5+User.P*5
+
+# der Lautsprecher
+[Geometry]
+MoveTo  X = Width-User.P*40; Y = Height*0.5-User.P*3
+LineTo  X = Width-User.P*40+User.P*4; Y = Height*0.5-User.P*3
+LineTo  X = Width-User.P*40+User.P*9; Y = Height*0.5-User.P*7
+LineTo  X = Width-User.P*40+User.P*9; Y = Height*0.5+User.P*7
+LineTo  X = Width-User.P*40+User.P*4; Y = Height*0.5+User.P*3
+LineTo  X = Width-User.P*40; Y = Height*0.5+User.P*3
+LineTo  X = Width-User.P*40; Y = Height*0.5-User.P*3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*40+User.P*13; Y = Height*0.5-User.P*4
+ArcTo  X = Width-User.P*40+User.P*13; Y = Height*0.5+User.P*4; A = -User.P*2.5

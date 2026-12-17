@@ -1,0 +1,106 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Bereich 320 x 240 px, die Überschrift (Text) oben links in einem Kopf von 28 px.  Ein Container, der
+# mitwächst.  Visio: „Container“ (SH-230, SH-237).
+master: Wireframe container
+name.de: Container
+name.en: Container
+name.es: Contenedor
+name.it: Contenitore
+name.fr: Conteneur
+prompt.de: Ein Bereich mit Überschrift; was Sie darin ablegen, gehört dazu, und er wächst mit.
+prompt.en: An area with a heading; what you drop into it belongs to it, and it grows with it.
+prompt.es: Un área con título; lo que coloque dentro le pertenece y crece con ello.
+prompt.it: Un'area con titolo; ciò che vi rilasci ne fa parte e cresce con esso.
+prompt.fr: Une zone avec titre ; ce que vous y déposez lui appartient, et elle s'agrandit avec.
+keywords.de: Container, Bereich, Gruppe, Abschnitt, Rahmen
+keywords.en: container, area, group, section, frame
+keywords.es: contenedor, área, grupo, sección
+keywords.it: contenitore, area, gruppo, sezione
+keywords.fr: conteneur, zone, groupe, section
+text.de: Bereich
+text.en: Section
+text.es: Sección
+text.it: Sezione
+text.fr: Section
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = 48 mm
+Height.us = 1.92 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+ObjType = 4
+TxtPinX = User.P*10
+TxtPinY = Height-User.P*14
+TxtWidth = Width-User.P*20
+TxtHeight = User.P*28
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                                Value = 0.2 mm
+                                  Value.us = 0.008 in
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Wireframe;Container"
+msvSDContainerMargin:             Value = User.P*8
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = User.P*28
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)

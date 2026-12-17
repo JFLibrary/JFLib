@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Projektor 3D (SH-152, JD37): Daten und Texte wie net_peripherals/projector, Grafik ../../symbols/network3d/projector.svg
+master: Projector 3-D
+name.de: Projektor
+name.en: Projector
+name.es: Proyector
+name.it: Proiettore
+name.fr: Projecteur
+prompt.de: Projektor: Beamer.
+prompt.en: Projector: video projector.
+prompt.es: Proyector: proyector de vídeo.
+prompt.it: Proiettore: videoproiettore.
+prompt.fr: Projecteur : vidéoprojecteur.
+keywords.de: Projektor, Peripherie, Büro
+keywords.en: Projector, peripheral, office
+keywords.es: Proyector, periférico, oficina
+keywords.it: Proiettore, periferica, ufficio
+keywords.fr: Projecteur, périphérique, bureau
+line_style: Connector
+svg: ../../symbols/network3d/projector.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Peripherie
+    Value.en = Peripheral
+    Value.es = Periférico
+    Value.it = Periferica
+    Value.fr = Périphérique
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Projektor
+    Value.en = Projector
+    Value.es = Proyector
+    Value.it = Proiettore
+    Value.fr = Projecteur

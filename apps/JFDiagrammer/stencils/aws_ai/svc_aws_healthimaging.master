@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS HealthImaging
+name.de: AWS HealthImaging
+name.en: AWS HealthImaging
+name.es: AWS HealthImaging
+name.it: AWS HealthImaging
+name.fr: AWS HealthImaging
+prompt.de: AWS HealthImaging: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS HealthImaging: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS HealthImaging: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS HealthImaging: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS HealthImaging : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS HealthImaging, AWS, Künstliche Intelligenz, HealthImaging
+keywords.en: AWS HealthImaging, AWS, Artificial Intelligence, HealthImaging
+keywords.es: AWS HealthImaging, AWS, Inteligencia artificial, HealthImaging
+keywords.it: AWS HealthImaging, AWS, Intelligenza artificiale, HealthImaging
+keywords.fr: AWS HealthImaging, AWS, Intelligence artificielle, HealthImaging
+text.de: AWS HealthImaging
+text.en: AWS HealthImaging
+text.es: AWS HealthImaging
+text.it: AWS HealthImaging
+text.fr: AWS HealthImaging
+line_style: Connector
+svg: Arch_AWS-HealthImaging_48.svg
+include: ../aws_common/icon.inc

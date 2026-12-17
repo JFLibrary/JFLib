@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS DevOps Agent
+name.de: AWS DevOps Agent
+name.en: AWS DevOps Agent
+name.es: AWS DevOps Agent
+name.it: AWS DevOps Agent
+name.fr: AWS DevOps Agent
+prompt.de: AWS DevOps Agent: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS DevOps Agent: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS DevOps Agent: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS DevOps Agent: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS DevOps Agent : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS DevOps Agent, AWS, Verwaltung und Steuerung, DevOps, Agent
+keywords.en: AWS DevOps Agent, AWS, Management & Governance, DevOps, Agent
+keywords.es: AWS DevOps Agent, AWS, Administración y gobernanza, DevOps, Agent
+keywords.it: AWS DevOps Agent, AWS, Gestione e governance, DevOps, Agent
+keywords.fr: AWS DevOps Agent, AWS, Gestion et gouvernance, DevOps, Agent
+text.de: AWS DevOps Agent
+text.en: AWS DevOps Agent
+text.es: AWS DevOps Agent
+text.it: AWS DevOps Agent
+text.fr: AWS DevOps Agent
+line_style: Connector
+svg: Arch_AWS-DevOps-Agent_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,46 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Besonderes Ereignis (SH-264, JD40): eigene Zeichnung im JFNetworker-Stil (special_event.svg); calendar::attach setzt es auf einen Tag.
+master: Special event
+name.de: Besonderes Ereignis
+name.en: Special event
+name.es: Evento especial
+name.it: Evento speciale
+name.fr: Événement spécial
+prompt.de: Ein Symbol für einen Eintrag: Besonderes Ereignis. Auf einen Tag eines Kalenderblatts gelegt, setzt es sich in dessen Ecke.
+prompt.en: A symbol for an entry: special event. Dropped onto a day of a calendar sheet it goes to its corner.
+prompt.es: Un símbolo para una entrada: evento especial. Colocado en un día de una hoja de calendario va a su esquina.
+prompt.it: Un simbolo per una voce: evento speciale. Rilasciato su un giorno di un foglio di calendario va nel suo angolo.
+prompt.fr: Un symbole pour une entrée : événement spécial. Déposé sur un jour d'une feuille de calendrier, il va dans son coin.
+keywords.de: Besonderes Ereignis, Kalender, Symbol
+keywords.en: Special event, calendar, symbol
+keywords.es: Evento especial, calendario, símbolo
+keywords.it: Evento speciale, calendario, simbolo
+keywords.fr: Événement spécial, calendrier, symbole
+svg: special_event.svg
+
+[Shape]
+Width = 7 mm
+Width.us = 0.28 in
+Height = 7 mm
+Height.us = 0.28 in
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_CEntry:  Value = 3
+JFD_CSlot:  Value = 0
+JFD_CShown:  Value = TRUE
+
+[Property]
+Start:  Type = 5; Format = "dd.MM.yyyy"
+        Label.de = "Datum"
+        Label.en = "Date"
+        Label.es = "Fecha"
+        Label.it = "Data"
+        Label.fr = "Date"
+        Prompt.de = "Der Tag, auf dem das Symbol sitzt"
+        Prompt.en = "The day the symbol sits on"
+        Prompt.es = "El día en que está el símbolo"
+        Prompt.it = "Il giorno su cui si trova il simbolo"
+        Prompt.fr = "Le jour où se trouve le symbole"
+        Value = DATETIME(46027)

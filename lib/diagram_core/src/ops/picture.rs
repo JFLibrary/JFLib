@@ -9,6 +9,16 @@
 //                                       does not say) in paper inches, times the drawing units
 //                                       per paper inch, scaled down (proportionally) into `max`
 //   new_picture(tx, eng, owner, bytes, format, centre, size) -> ShapeRef
+//   (JD52, RK-02) is_picture(doc, s)          a Foreign shape with a bitmap
+//   picture_cells(tx, eng, shapes, cells)     Brightness, Contrast, Gamma, Transparency, Blur,
+//                                       Sharpen, Denoise set (one transaction)
+//   picture_rect(doc, s) -> [x, y, w, h]  where the picture lies in the shape (ImgOffsetX/Y,
+//                                       ImgWidth/Height, the shape's local units)
+//   crop_frame(tx, eng, s, &frame)        Zuschneiden: the shape to `frame`, the picture where it
+//                                       was on the page (the Img cells as constants)
+//   replace_picture(tx, eng, s, bytes, format, rect)   new bytes for the picture (Bilder
+//                                       komprimieren): a new part, the old one gone when no other
+//                                       shape shows it; `rect` the new picture's place
 //
 // How Visio keeps a picture ([MS-VSDX] ForeignData, Foreign shapes): a shape of Type
 // "Foreign" with a ForeignData element (ForeignType="Bitmap", CompressionType "PNG", "JPEG",
@@ -28,7 +38,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::cell::{Cell, Formula, Value};
-use crate::document::{Owner, ShapeRef, SheetRef};
+use crate::document::{Document, Owner, ShapeRef, SheetRef};
 use crate::edit::{EditError, Transaction};
 use crate::formula::Engine;
 use crate::names;
@@ -285,6 +295,114 @@ pub fn new_picture(tx: &mut Transaction, eng: &mut Engine, owner: Owner, bytes: 
     Ok(s)
 }
 
+// ---------------------------------------------------------------- (JD52, RK-02) Bildtools › Format
+
+/// whether a shape shows a bitmap (Type Foreign, ForeignType Bitmap or a picture's compression)
+pub fn is_picture(doc: &Document, s: ShapeRef) -> bool {
+    let Some(d) = doc.tree(s.owner).and_then(|t| t.get(s.slot)) else { return false };
+    let Some(f) = d.foreign.as_deref() else { return false };
+    let attr = |name: &str| f.attrs.iter().find(|(k, _)| doc.str(*k) == name).map(|(_, v)| doc.str(*v).to_ascii_lowercase());
+    attr("ForeignType").is_some_and(|t| t == "bitmap") || attr("CompressionType").is_some_and(|c| matches!(c.as_str(), "png" | "jpeg" | "gif" | "bmp" | "tiff"))
+}
+
+/// the picture cells of shapes set: (cell, value, unit) each, recalculated
+pub fn picture_cells(tx: &mut Transaction, eng: &mut Engine, shapes: &[ShapeRef], cells: &[(&str, f64, Option<crate::units::Unit>)]) -> Result<(), EditError> {
+    for &s in shapes {
+        let sheet = SheetRef::Shape(s);
+        for &(name, v, u) in cells {
+            let a = tx.single(name);
+            tx.set_constant(sheet, &a, Value::Num(v), u)?;
+        }
+        eng.recalc(tx, &[sheet])?;
+    }
+    Ok(())
+}
+
+fn num_of(doc: &Document, s: ShapeRef, name: &str) -> Option<f64> {
+    let c = doc.sym(name)?;
+    doc.resolve(SheetRef::Shape(s), &crate::sheet::CellAddr::single(c)).num()
+}
+
+/// where the picture lies in the shape: x, y, width, height in its local coordinates (the
+/// shape's box when the cells say nothing)
+pub fn picture_rect(doc: &Document, s: ShapeRef) -> [f64; 4] {
+    let f = super::frame(doc, s);
+    [
+        num_of(doc, s, "ImgOffsetX").unwrap_or(0.0),
+        num_of(doc, s, "ImgOffsetY").unwrap_or(0.0),
+        num_of(doc, s, "ImgWidth").filter(|v| *v > 0.0).unwrap_or(f.w),
+        num_of(doc, s, "ImgHeight").filter(|v| *v > 0.0).unwrap_or(f.h),
+    ]
+}
+
+// the Img cells as constants in the unit Width is shown in
+fn set_rect(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, r: [f64; 4]) -> Result<(), EditError> {
+    let sheet = SheetRef::Shape(s);
+    let unit = {
+        let doc = tx.doc();
+        doc.sym("Width").and_then(|c| doc.resolve(sheet, &crate::sheet::CellAddr::single(c)).unit())
+    };
+    for (name, v) in ["ImgOffsetX", "ImgOffsetY", "ImgWidth", "ImgHeight"].into_iter().zip(r) {
+        let a = tx.single(name);
+        tx.force_constant(sheet, &a, Value::Num(v), unit)?;
+    }
+    eng.recalc(tx, &[sheet])?;
+    Ok(())
+}
+
+/// Zuschneiden: the shape gets `to` (a frame of the same turn: a grip dragged), the picture stays
+/// where it is on the page -- what lies outside the new box is cut off, a box larger than the
+/// picture shows empty space (Visio's crop tool)
+pub fn crop_frame(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, to: &super::Frame) -> Result<(), EditError> {
+    let old = super::frame(tx.doc(), s);
+    let r = picture_rect(tx.doc(), s);
+    // the picture's corner on the page
+    let at = old.at([r[0], r[1]]);
+    super::set_frame(tx, eng, s, to)?;
+    let new = super::frame(tx.doc(), s);
+    let local = new.local(at).ok_or(EditError::Invalid)?;
+    set_rect(tx, eng, s, [local[0], local[1], r[2], r[3]])
+}
+
+/// new bytes for the shape's picture: a new part (the old one goes when no other shape shows it),
+/// ForeignData's CompressionType after `format`, the picture's place `rect` (local x, y, w, h)
+pub fn replace_picture(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, bytes: &[u8], format: PictureFormat, rect: [f64; 4]) -> Result<(), EditError> {
+    let old = tx.doc().tree(s.owner).and_then(|t| t.get(s.slot)).and_then(|d| d.foreign.as_deref().cloned()).ok_or(EditError::Invalid)?;
+    let name = free_name(tx, format.extension());
+    tx.add_part(&name, format.content_type(), REL_IMAGE, bytes.to_vec())?;
+    let part = tx.intern(&name);
+    let (ct, cv) = (tx.intern("CompressionType"), tx.intern(format.compression()));
+    let mut f = old.clone();
+    f.payload = ForeignPayload::Part(part);
+    match f.attrs.iter_mut().find(|(k, _)| *k == ct) {
+        Some(a) => a.1 = cv,
+        None => f.attrs.push((ct, cv)),
+    }
+    tx.set_foreign(s, Some(f))?;
+    // the old part, when nothing else shows it
+    if let ForeignPayload::Part(p) = old.payload {
+        let used = {
+            let doc = tx.doc();
+            let mut any = false;
+            let owners: Vec<Owner> = doc.pages().map(Owner::Page).chain(doc.masters().map(Owner::Master)).collect();
+            for o in owners {
+                for x in doc.all_shapes(o) {
+                    if doc.tree(x.owner).and_then(|t| t.get(x.slot)).and_then(|d| d.foreign.as_deref()).is_some_and(|d| matches!(d.payload, ForeignPayload::Part(q) if q == p)) {
+                        any = true;
+                    }
+                }
+            }
+            any
+        };
+        if !used {
+            if let Some(k) = tx.doc().parts.iter().position(|x| x.name == p) {
+                tx.remove_part(k)?;
+            }
+        }
+    }
+    set_rect(tx, eng, s, rect)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -393,5 +511,45 @@ mod tests {
         let mut tx = doc.transaction("Bild");
         assert_eq!(new_picture(&mut tx, &mut eng, owner, &[], PictureFormat::Png, [0.0; 2], [1.0, 1.0]), Err(EditError::Invalid));
         assert_eq!(new_picture(&mut tx, &mut eng, owner, &bytes, PictureFormat::Png, [0.0; 2], [0.0, 1.0]), Err(EditError::Invalid));
+    }
+
+    // (JD52, RK-02) the corrections' table: identity, brighter, more contrast, gamma; transparency
+    #[test]
+    fn picture_corrections() {
+        use crate::render::Adjust;
+        let id = Adjust::default().table();
+        assert!(id.iter().enumerate().all(|(i, v)| *v as usize == i));
+        let b = Adjust { brightness: 0.7, ..Adjust::default() }.table();
+        assert_eq!((b[0], b[128], b[255]), (51, 179, 255));
+        let c = Adjust { contrast: 0.75, ..Adjust::default() }.table();
+        assert_eq!((c[0], c[64], c[255]), (0, 43, 255));
+        let g = Adjust { gamma: 2.0, ..Adjust::default() }.table();
+        assert_eq!((g[0], g[64], g[255]), (0, 128, 255));
+        let t = Adjust { transparency: 0.5, ..Adjust::default() };
+        assert_eq!(t.pixel(&t.table(), 0xFF10_2030), 0x8010_2030);
+    }
+
+    // (JD52, RK-02) Zuschneiden keeps the picture on the page; new bytes replace the part
+    #[test]
+    fn crop_and_replace() {
+        let mut doc = Document::new(DocKind::Drawing);
+        let page = doc.insert_page(Page::new(PageHeader { id: 0, ..PageHeader::default() })).unwrap();
+        let owner = Owner::Page(page);
+        let mut eng = Engine::new();
+        let mut tx = doc.transaction("Bild");
+        let s = new_picture(&mut tx, &mut eng, owner, &png(4, 2, None), PictureFormat::Png, [4.0, 4.0], [2.0, 1.0]).unwrap();
+        assert!(is_picture(tx.doc(), s));
+        // the left half cut off: the shape 1 wide from x 4, the picture from x 3 as before
+        crop_frame(&mut tx, &mut eng, s, &super::super::Frame::from_box([4.0, 3.5, 5.0, 4.5])).unwrap();
+        assert_eq!(picture_rect(tx.doc(), s), [-1.0, 0.0, 2.0, 1.0]);
+        let f = super::super::frame(tx.doc(), s);
+        assert_eq!((f.w, f.at([0.0, 0.0])), (1.0, [4.0, 3.5]));
+        // new bytes: the old part goes, the cells say where the new picture lies
+        replace_picture(&mut tx, &mut eng, s, &png(2, 2, None), PictureFormat::Png, [0.0, 0.0, 1.0, 1.0]).unwrap();
+        let _ = tx.commit();
+        assert_eq!(doc.parts.len(), 1);
+        assert_eq!(doc.parts[0].data, png(2, 2, None));
+        assert_eq!(picture_rect(&doc, s), [0.0, 0.0, 1.0, 1.0]);
+        picture_cells(&mut doc.transaction("x"), &mut eng, &[s], &[("Brightness", 0.7, None)]).unwrap();
     }
 }

@@ -1,0 +1,345 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Kolonne (ISO 10628-2): 20 x 60 mm, Böden alle 5 mm (durchgezogen oder gestrichelt) oder zwei
+# Füllkörperbetten.  Visio: Spalte (Fehlübersetzung von Column), Etagenkolonne (Böden); die
+# Kolonnenböden (gestr.)/(mass.) auch als eigener Master Kolonnenboden zum Einsetzen.
+master: Column
+name.de: Kolonne
+name.en: Column
+name.es: Columna
+name.it: Colonna
+name.fr: Colonne
+prompt.de: Kolonne nach ISO 10628 mit Böden oder Füllkörpern (Kontextmenü); Stutzen oben, unten und alle 10 mm an den Seiten. Varianten im Kontextmenü.
+prompt.en: Column to ISO 10628 with trays or packing (context menu); nozzles top, bottom and every 10 mm on the sides. Variants in the context menu.
+prompt.es: Columna según ISO 10628 con platos o relleno (menú contextual); tubuladuras arriba, abajo y cada 10 mm a los lados. Variantes en el menú contextual.
+prompt.it: Colonna secondo ISO 10628 con piatti o riempimento (menu contestuale); bocchelli in alto, in basso e ogni 10 mm ai lati. Varianti nel menu contestuale.
+prompt.fr: Colonne selon l'ISO 10628 avec plateaux ou garnissage (menu contextuel) ; piquages en haut, en bas et tous les 10 mm sur les côtés. Variantes dans le menu contextuel.
+keywords.de: Kolonne, Bodenkolonne, Etagenkolonne, Füllkörperkolonne, Destillation, Rektifikation, Spalte, ISO 10628
+keywords.en: column, tray column, packed column, distillation, tower, ISO 10628
+keywords.es: columna, columna de platos, columna de relleno, destilación, torre, ISO 10628
+keywords.it: colonna, colonna a piatti, colonna a riempimento, distillazione, torre, ISO 10628
+keywords.fr: colonne, colonne à plateaux, colonne à garnissage, distillation, tour, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 60 mm
+Height.us = 2.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+Trays:  Value = MAX(0,LOOKUP(Prop.Trays,Prop.Trays.Format))
+
+[Property]
+Trays:  Type = 1
+        Label.de = "Einbauten"
+        Label.en = "Internals"
+        Label.es = "Elementos internos"
+        Label.it = "Elementi interni"
+        Label.fr = "Internes"
+        Prompt.de = "Böden (durchgezogen oder gestrichelt) oder Füllkörper"
+        Prompt.en = "Trays (solid or dashed) or packing"
+        Prompt.es = "Platos (continuos o discontinuos) o relleno"
+        Prompt.it = "Piatti (continui o tratteggiati) o riempimento"
+        Prompt.fr = "Plateaux (pleins ou pointillés) ou garnissage"
+        Format.de = "Böden;Böden gestrichelt;Füllkörper;Ohne"
+        Format.en = "Trays;Trays, dashed;Packing;None"
+        Format.es = "Platos;Platos discontinuos;Relleno;Ninguno"
+        Format.it = "Piatti;Piatti tratteggiati;Riempimento;Nessuno"
+        Format.fr = "Plateaux;Plateaux en pointillés;Garnissage;Aucun"
+        Value = INDEX(0,Prop.Trays.Format)
+
+[Actions]
+Trays:  Action = 0
+        Menu.de = "Einbauten"
+        Menu.en = "Internals"
+        Menu.es = "Elementos internos"
+        Menu.it = "Elementi interni"
+        Menu.fr = "Internes"
+Trays0:  Action = SETF(GETREF(Prop.Trays),"INDEX(0,Prop.Trays.Format)")
+        Checked = User.Trays=0; FlyoutChild = TRUE
+        Menu.de = "Böden"
+        Menu.en = "Trays"
+        Menu.es = "Platos"
+        Menu.it = "Piatti"
+        Menu.fr = "Plateaux"
+Trays1:  Action = SETF(GETREF(Prop.Trays),"INDEX(1,Prop.Trays.Format)")
+        Checked = User.Trays=1; FlyoutChild = TRUE
+        Menu.de = "Böden gestrichelt"
+        Menu.en = "Trays, dashed"
+        Menu.es = "Platos discontinuos"
+        Menu.it = "Piatti tratteggiati"
+        Menu.fr = "Plateaux en pointillés"
+Trays2:  Action = SETF(GETREF(Prop.Trays),"INDEX(2,Prop.Trays.Format)")
+        Checked = User.Trays=2; FlyoutChild = TRUE
+        Menu.de = "Füllkörper"
+        Menu.en = "Packing"
+        Menu.es = "Relleno"
+        Menu.it = "Riempimento"
+        Menu.fr = "Garnissage"
+Trays3:  Action = SETF(GETREF(Prop.Trays),"INDEX(3,Prop.Trays.Format)")
+        Checked = User.Trays=3; FlyoutChild = TRUE
+        Menu.de = "Ohne"
+        Menu.en = "None"
+        Menu.es = "Ninguno"
+        Menu.it = "Nessuno"
+        Menu.fr = "Aucun"
+
+[Controls]
+Row_1:  X = Width*1.35; Y = Height*(16/15)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = Height*(1/6); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*(1/6); DirX = -1; DirY = 0
+Row  X = 0; Y = Height*(1/3); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*(1/3); DirX = -1; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = 0; Y = Height*(2/3); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*(2/3); DirX = -1; DirY = 0
+Row  X = 0; Y = Height*(5/6); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*(5/6); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*(1/12)
+LineTo  X = 0; Y = Height*(11/12)
+EllipticalArcTo  X = Width; Y = Height*(11/12); A = Width*0.5; B = Height; C = 0 deg; D = Width/Height*6
+LineTo  X = Width; Y = Height*(1/12)
+EllipticalArcTo  X = 0; Y = Height*(1/12); A = Width*0.5; B = 0; C = 0 deg; D = Width/Height*6
+LineTo  X = 0; Y = Height*(1/12)
+
+[Geometry]
+NoShow = NOT(User.Trays=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Trays=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.075; Y = Height*0.25
+MoveTo  X = Width*0.1321; Y = Height*0.25
+LineTo  X = Width*0.2071; Y = Height*0.25
+MoveTo  X = Width*0.2643; Y = Height*0.25
+LineTo  X = Width*0.3393; Y = Height*0.25
+MoveTo  X = Width*0.3964; Y = Height*0.25
+LineTo  X = Width*0.4714; Y = Height*0.25
+MoveTo  X = Width*0.5286; Y = Height*0.25
+LineTo  X = Width*0.6036; Y = Height*0.25
+MoveTo  X = Width*0.6607; Y = Height*0.25
+LineTo  X = Width*0.7357; Y = Height*0.25
+MoveTo  X = Width*0.7929; Y = Height*0.25
+LineTo  X = Width*0.8679; Y = Height*0.25
+MoveTo  X = Width*0.925; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Trays=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(1/3)
+LineTo  X = Width; Y = Height*(1/3)
+
+[Geometry]
+NoShow = NOT(User.Trays=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(1/3)
+LineTo  X = Width*0.075; Y = Height*(1/3)
+MoveTo  X = Width*0.1321; Y = Height*(1/3)
+LineTo  X = Width*0.2071; Y = Height*(1/3)
+MoveTo  X = Width*0.2643; Y = Height*(1/3)
+LineTo  X = Width*0.3393; Y = Height*(1/3)
+MoveTo  X = Width*0.3964; Y = Height*(1/3)
+LineTo  X = Width*0.4714; Y = Height*(1/3)
+MoveTo  X = Width*0.5286; Y = Height*(1/3)
+LineTo  X = Width*0.6036; Y = Height*(1/3)
+MoveTo  X = Width*0.6607; Y = Height*(1/3)
+LineTo  X = Width*0.7357; Y = Height*(1/3)
+MoveTo  X = Width*0.7929; Y = Height*(1/3)
+LineTo  X = Width*0.8679; Y = Height*(1/3)
+MoveTo  X = Width*0.925; Y = Height*(1/3)
+LineTo  X = Width; Y = Height*(1/3)
+
+[Geometry]
+NoShow = NOT(User.Trays=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(5/12)
+LineTo  X = Width; Y = Height*(5/12)
+
+[Geometry]
+NoShow = NOT(User.Trays=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(5/12)
+LineTo  X = Width*0.075; Y = Height*(5/12)
+MoveTo  X = Width*0.1321; Y = Height*(5/12)
+LineTo  X = Width*0.2071; Y = Height*(5/12)
+MoveTo  X = Width*0.2643; Y = Height*(5/12)
+LineTo  X = Width*0.3393; Y = Height*(5/12)
+MoveTo  X = Width*0.3964; Y = Height*(5/12)
+LineTo  X = Width*0.4714; Y = Height*(5/12)
+MoveTo  X = Width*0.5286; Y = Height*(5/12)
+LineTo  X = Width*0.6036; Y = Height*(5/12)
+MoveTo  X = Width*0.6607; Y = Height*(5/12)
+LineTo  X = Width*0.7357; Y = Height*(5/12)
+MoveTo  X = Width*0.7929; Y = Height*(5/12)
+LineTo  X = Width*0.8679; Y = Height*(5/12)
+MoveTo  X = Width*0.925; Y = Height*(5/12)
+LineTo  X = Width; Y = Height*(5/12)
+
+[Geometry]
+NoShow = NOT(User.Trays=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Trays=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.075; Y = Height*0.5
+MoveTo  X = Width*0.1321; Y = Height*0.5
+LineTo  X = Width*0.2071; Y = Height*0.5
+MoveTo  X = Width*0.2643; Y = Height*0.5
+LineTo  X = Width*0.3393; Y = Height*0.5
+MoveTo  X = Width*0.3964; Y = Height*0.5
+LineTo  X = Width*0.4714; Y = Height*0.5
+MoveTo  X = Width*0.5286; Y = Height*0.5
+LineTo  X = Width*0.6036; Y = Height*0.5
+MoveTo  X = Width*0.6607; Y = Height*0.5
+LineTo  X = Width*0.7357; Y = Height*0.5
+MoveTo  X = Width*0.7929; Y = Height*0.5
+LineTo  X = Width*0.8679; Y = Height*0.5
+MoveTo  X = Width*0.925; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Trays=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(7/12)
+LineTo  X = Width; Y = Height*(7/12)
+
+[Geometry]
+NoShow = NOT(User.Trays=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(7/12)
+LineTo  X = Width*0.075; Y = Height*(7/12)
+MoveTo  X = Width*0.1321; Y = Height*(7/12)
+LineTo  X = Width*0.2071; Y = Height*(7/12)
+MoveTo  X = Width*0.2643; Y = Height*(7/12)
+LineTo  X = Width*0.3393; Y = Height*(7/12)
+MoveTo  X = Width*0.3964; Y = Height*(7/12)
+LineTo  X = Width*0.4714; Y = Height*(7/12)
+MoveTo  X = Width*0.5286; Y = Height*(7/12)
+LineTo  X = Width*0.6036; Y = Height*(7/12)
+MoveTo  X = Width*0.6607; Y = Height*(7/12)
+LineTo  X = Width*0.7357; Y = Height*(7/12)
+MoveTo  X = Width*0.7929; Y = Height*(7/12)
+LineTo  X = Width*0.8679; Y = Height*(7/12)
+MoveTo  X = Width*0.925; Y = Height*(7/12)
+LineTo  X = Width; Y = Height*(7/12)
+
+[Geometry]
+NoShow = NOT(User.Trays=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(2/3)
+LineTo  X = Width; Y = Height*(2/3)
+
+[Geometry]
+NoShow = NOT(User.Trays=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(2/3)
+LineTo  X = Width*0.075; Y = Height*(2/3)
+MoveTo  X = Width*0.1321; Y = Height*(2/3)
+LineTo  X = Width*0.2071; Y = Height*(2/3)
+MoveTo  X = Width*0.2643; Y = Height*(2/3)
+LineTo  X = Width*0.3393; Y = Height*(2/3)
+MoveTo  X = Width*0.3964; Y = Height*(2/3)
+LineTo  X = Width*0.4714; Y = Height*(2/3)
+MoveTo  X = Width*0.5286; Y = Height*(2/3)
+LineTo  X = Width*0.6036; Y = Height*(2/3)
+MoveTo  X = Width*0.6607; Y = Height*(2/3)
+LineTo  X = Width*0.7357; Y = Height*(2/3)
+MoveTo  X = Width*0.7929; Y = Height*(2/3)
+LineTo  X = Width*0.8679; Y = Height*(2/3)
+MoveTo  X = Width*0.925; Y = Height*(2/3)
+LineTo  X = Width; Y = Height*(2/3)
+
+[Geometry]
+NoShow = NOT(User.Trays=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Trays=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width*0.075; Y = Height*0.75
+MoveTo  X = Width*0.1321; Y = Height*0.75
+LineTo  X = Width*0.2071; Y = Height*0.75
+MoveTo  X = Width*0.2643; Y = Height*0.75
+LineTo  X = Width*0.3393; Y = Height*0.75
+MoveTo  X = Width*0.3964; Y = Height*0.75
+LineTo  X = Width*0.4714; Y = Height*0.75
+MoveTo  X = Width*0.5286; Y = Height*0.75
+LineTo  X = Width*0.6036; Y = Height*0.75
+MoveTo  X = Width*0.6607; Y = Height*0.75
+LineTo  X = Width*0.7357; Y = Height*0.75
+MoveTo  X = Width*0.7929; Y = Height*0.75
+LineTo  X = Width*0.8679; Y = Height*0.75
+MoveTo  X = Width*0.925; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Trays=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.2
+LineTo  X = Width; Y = Height*0.2
+MoveTo  X = 0; Y = Height*(7/15)
+LineTo  X = Width; Y = Height*(7/15)
+MoveTo  X = 0; Y = Height*0.2
+LineTo  X = Width; Y = Height*(7/15)
+MoveTo  X = 0; Y = Height*(7/15)
+LineTo  X = Width; Y = Height*0.2
+MoveTo  X = 0; Y = Height*(8/15)
+LineTo  X = Width; Y = Height*(8/15)
+MoveTo  X = 0; Y = Height*0.8
+LineTo  X = Width; Y = Height*0.8
+MoveTo  X = 0; Y = Height*(8/15)
+LineTo  X = Width; Y = Height*0.8
+MoveTo  X = 0; Y = Height*0.8
+LineTo  X = Width; Y = Height*(8/15)

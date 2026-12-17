@@ -1,0 +1,79 @@
+#!args --no-system-fonts --picture-dir apps/JFDiagrammer/tests
+# JFDiagrammer, JD52 (RK-02): the context register Bildtools › Format while a picture is selected --
+# Helligkeit and Kontrast presets (the cells Brightness and Contrast, the menu checks the one
+# set), Bildkorrekturoptionen (all seven cells as numbers), Automatischer Ausgleich, Drehen,
+# Zuschneiden (a grip crops: the shape narrower, the picture where it was), Bilder komprimieren
+cmd 4613
+click #32780
+key ctrl+a
+type "pic_blue.png"
+click button:"Öffnen"
+expect listitem:"Sheet.4" rect 709 430 128 64
+expect tab:"Format" exists
+click tab:"Format"
+expect text:"Anpassen" exists
+expect text:"Bildformatvorlagen" exists
+click button:"Helligkeit"
+expect menuitem:"Normal" checked
+click menuitem:"+20 %"
+click button:"Helligkeit"
+expect menuitem:"+20 %" checked
+expect menuitem:"Normal" unchecked
+key esc
+move 900,650
+click button:"Kontrast"
+click menuitem:"-10 %"
+click button:"Kontrast"
+expect menuitem:"-10 %" checked
+click menuitem:"Bildkorrekturoptionen …"
+expect dialog:"Bildkorrektur" exists
+expect textbox:"70" exists
+expect textbox:"40" exists
+click #2018836740
+key ctrl+a
+type "50"
+click button:"OK"
+expect dialog:"Bildkorrektur" missing
+move 900,650
+click button:"Kontrast"
+click menuitem:"Bildkorrekturoptionen …"
+expect textbox:"50" exists
+click button:"Abbrechen"
+# undo: the transparency, then the contrast
+key ctrl+z
+key ctrl+z
+move 900,650
+click button:"Kontrast"
+expect menuitem:"Normal" checked
+key esc
+# Automatischer Ausgleich: the picture's tones spread (a plain blue: the contrast raised)
+move 900,650
+click button:"Automatischer Ausgleich"
+click button:"Kontrast"
+expect menuitem:"Normal" unchecked
+key esc
+shot build/JFDiagrammer-picture-tools.png
+# Zuschneiden: the right grip half way in (the grid takes it to 27 mm) crops the picture
+move 900,650
+click button:"Zuschneiden"
+expect button:"Zuschneiden" checked
+drag 837,462 773,462
+expect listitem:"Sheet.4" rect 709 430 68 64
+shot build/JFDiagrammer-picture-crop.png
+click button:"Zuschneiden"
+expect button:"Zuschneiden" unchecked
+# Bilder komprimieren: the part cut off goes
+click button:"Bilder komprimieren"
+expect dialog:"Bilder komprimieren" exists
+click "E-Mail (96 ppi)"
+click button:"OK"
+expect dialog:"Bilder komprimieren" missing
+expect listitem:"Sheet.4" rect 709 430 68 64
+# Drehen
+move 900,650
+click button:"Drehen"
+click menuitem:"Um 90° nach rechts drehen"
+expect listitem:"Sheet.4" rect 711 428 64 68
+# nothing selected: the register goes
+click 1100,700
+expect tab:"Format" missing

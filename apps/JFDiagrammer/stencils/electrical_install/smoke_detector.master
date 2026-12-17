@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Rauchmelder (SH-E03): Kreis mit drei aufsteigenden Zickzacklinien (Rauch).
+# Visio (SH-175, Elektrik und Telekommunikation): Melder.
 master: Smoke detector
 name.de: Rauchmelder
 name.en: Smoke detector
@@ -11,8 +12,8 @@ prompt.en: Smoke detector (smoke alarm) on the ceiling.
 prompt.es: Detector de humo (alarma de humo) en el techo.
 prompt.it: Rilevatore di fumo (allarme fumo) a soffitto.
 prompt.fr: Détecteur de fumée (avertisseur) au plafond.
-keywords.de: Rauchmelder, Rauchwarnmelder, Brandmelder, Brandschutz, Melder, Elektro, Installation
-keywords.en: smoke detector, smoke alarm, fire detector, fire safety, detector, electrical, installation
+keywords.de: Rauchmelder, Rauchwarnmelder, Brandmelder, Brandschutz, Melder, Elektro, Installation, Melder
+keywords.en: smoke detector, smoke alarm, fire detector, fire safety, detector, electrical, installation, detector
 keywords.es: detector de humo, alarma, incendio, detector, instalación
 keywords.it: rilevatore di fumo, allarme, incendio, rilevatore, impianto
 keywords.fr: détecteur de fumée, DAAF, incendie, détecteur, installation

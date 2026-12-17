@@ -1,0 +1,794 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Listenfeld 160 px breit: 2 bis 10 Einträge zu 20 px untereinander (Teile, wächst nach unten), der gewählte in der
+# Akzentfarbe mit weißer Schrift (0: keiner).  Mechanik wie JD39 (wf_controls.bar).  Visio: „Listenfeld“.
+master: List box
+name.de: Listenfeld
+name.en: List box
+name.es: Cuadro de lista
+name.it: Casella di riepilogo
+name.fr: Zone de liste
+prompt.de: Ein Listenfeld mit Einträgen, einer gewählt. Anzahl und Wahl in den Shape-Daten und im Kontextmenü.
+prompt.en: A list box with items, one of them selected. Count and selection in the shape data and the shortcut menu.
+prompt.es: Un cuadro de lista con elementos, uno seleccionado. Número y selección en los datos de forma y el menú contextual.
+prompt.it: Una casella di riepilogo con voci, una selezionata. Numero e selezione nei dati forma e nel menu di scelta rapida.
+prompt.fr: Une zone de liste avec des éléments, l'un sélectionné. Nombre et sélection dans les données de forme et le menu contextuel.
+keywords.de: Listenfeld, Liste, Auswahl, Einträge, Windows
+keywords.en: list box, list, selection, items, Windows
+keywords.es: cuadro de lista, lista, selección, Windows
+keywords.it: casella di riepilogo, elenco, selezione, Windows
+keywords.fr: zone de liste, liste, sélection, Windows
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+Height = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+LocPinY = Height
+PinY = 20.8 mm
+PinY.us = 0.832 in
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (2 bis 10, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),10)
+# das aktive Element
+A:                  Value = MIN(MAX(ROUND(Prop.Active,0),0),User.N)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 4 mm
+                    Value.us = 0.16 in
+# fester Rand vor den Elementen
+E0:                 Value = User.P*2
+# feste Ränder zusammen
+E:                  Value = User.P*4
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Height-User.E)/User.N
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 5
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Elemente (2 bis 10)"
+       Prompt.en = "Number of items (2 to 10)"
+       Prompt.es = "Número de elementos (de 2 a 10)"
+       Prompt.it = "Numero di elementi (da 2 a 10)"
+       Prompt.fr = "Nombre d'éléments (2 à 10)"
+Active:  Type = 2; Format = "0"; Value = 2
+        Label.de = "Aktiv"
+        Label.en = "Active"
+        Label.es = "Activo"
+        Label.it = "Attivo"
+        Label.fr = "Actif"
+        Prompt.de = "Nummer des gewählten Eintrags (0: keiner)"
+        Prompt.en = "Number of the selected item (0: none)"
+        Prompt.es = "Número del elemento seleccionado (0: ninguno)"
+        Prompt.it = "Numero della voce selezionata (0: nessuna)"
+        Prompt.fr = "Numéro de l'élément sélectionné (0 : aucun)"
+
+[Actions]
+Active:  Action = 0
+         Menu.de = "Gewählter Eintrag"
+         Menu.en = "Selected item"
+         Menu.es = "Elemento seleccionado"
+         Menu.it = "Voce selezionata"
+         Menu.fr = "Élément sélectionné"
+Active0:  Action = SETF(GETREF(Prop.Active),0)
+          Checked = User.A=0; FlyoutChild = TRUE
+          Disabled = User.N<0
+          Menu.de = "0"
+          Menu.en = "0"
+          Menu.es = "0"
+          Menu.it = "0"
+          Menu.fr = "0"
+Active1:  Action = SETF(GETREF(Prop.Active),1)
+          Checked = User.A=1; FlyoutChild = TRUE
+          Disabled = User.N<1
+          Menu.de = "1"
+          Menu.en = "1"
+          Menu.es = "1"
+          Menu.it = "1"
+          Menu.fr = "1"
+Active2:  Action = SETF(GETREF(Prop.Active),2)
+          Checked = User.A=2; FlyoutChild = TRUE
+          Disabled = User.N<2
+          Menu.de = "2"
+          Menu.en = "2"
+          Menu.es = "2"
+          Menu.it = "2"
+          Menu.fr = "2"
+Active3:  Action = SETF(GETREF(Prop.Active),3)
+          Checked = User.A=3; FlyoutChild = TRUE
+          Disabled = User.N<3
+          Menu.de = "3"
+          Menu.en = "3"
+          Menu.es = "3"
+          Menu.it = "3"
+          Menu.fr = "3"
+Active4:  Action = SETF(GETREF(Prop.Active),4)
+          Checked = User.A=4; FlyoutChild = TRUE
+          Disabled = User.N<4
+          Menu.de = "4"
+          Menu.en = "4"
+          Menu.es = "4"
+          Menu.it = "4"
+          Menu.fr = "4"
+Active5:  Action = SETF(GETREF(Prop.Active),5)
+          Checked = User.A=5; FlyoutChild = TRUE
+          Disabled = User.N<5
+          Menu.de = "5"
+          Menu.en = "5"
+          Menu.es = "5"
+          Menu.it = "5"
+          Menu.fr = "5"
+Active6:  Action = SETF(GETREF(Prop.Active),6)
+          Checked = User.A=6; FlyoutChild = TRUE
+          Disabled = User.N<6
+          Menu.de = "6"
+          Menu.en = "6"
+          Menu.es = "6"
+          Menu.it = "6"
+          Menu.fr = "6"
+Active7:  Action = SETF(GETREF(Prop.Active),7)
+          Checked = User.A=7; FlyoutChild = TRUE
+          Disabled = User.N<7
+          Menu.de = "7"
+          Menu.en = "7"
+          Menu.es = "7"
+          Menu.it = "7"
+          Menu.fr = "7"
+Active8:  Action = SETF(GETREF(Prop.Active),8)
+          Checked = User.A=8; FlyoutChild = TRUE
+          Disabled = User.N<8
+          Menu.de = "8"
+          Menu.en = "8"
+          Menu.es = "8"
+          Menu.it = "8"
+          Menu.fr = "8"
+Active9:  Action = SETF(GETREF(Prop.Active),9)
+          Checked = User.A=9; FlyoutChild = TRUE
+          Disabled = User.N<9
+          Menu.de = "9"
+          Menu.en = "9"
+          Menu.es = "9"
+          Menu.it = "9"
+          Menu.fr = "9"
+Active10:  Action = SETF(GETREF(Prop.Active),10)
+           Checked = User.A=10; FlyoutChild = TRUE
+           Disabled = User.N<10
+           Menu.de = "10"
+           Menu.en = "10"
+           Menu.es = "10"
+           Menu.it = "10"
+           Menu.fr = "10"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item1]
+text.de: Eintrag 1
+text.en: Item 1
+text.es: Elemento 1
+text.it: Voce 1
+text.fr: Élément 1
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.A=1,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!User.A=1,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Auswahl
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<1,NOT(Sheet.1!User.A=1))
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0
+
+[Part Item2]
+text.de: Eintrag 2
+text.en: Item 2
+text.es: Elemento 2
+text.it: Voce 2
+text.fr: Élément 2
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.A=2,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!User.A=2,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Auswahl
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<2,NOT(Sheet.1!User.A=2))
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0
+
+[Part Item3]
+text.de: Eintrag 3
+text.en: Item 3
+text.es: Elemento 3
+text.it: Voce 3
+text.fr: Élément 3
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.A=3,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!User.A=3,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Auswahl
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<3,NOT(Sheet.1!User.A=3))
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0
+
+[Part Item4]
+text.de: Eintrag 4
+text.en: Item 4
+text.es: Elemento 4
+text.it: Voce 4
+text.fr: Élément 4
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.A=4,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!User.A=4,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Auswahl
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<4,NOT(Sheet.1!User.A=4))
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0
+
+[Part Item5]
+text.de: Eintrag 5
+text.en: Item 5
+text.es: Elemento 5
+text.it: Voce 5
+text.fr: Élément 5
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.A=5,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!User.A=5,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Auswahl
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<5,NOT(Sheet.1!User.A=5))
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0
+
+[Part Item6]
+text.de: Eintrag 6
+text.en: Item 6
+text.es: Elemento 6
+text.it: Voce 6
+text.fr: Élément 6
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.A=6,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!User.A=6,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Auswahl
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<6,NOT(Sheet.1!User.A=6))
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0
+
+[Part Item7]
+text.de: Eintrag 7
+text.en: Item 7
+text.es: Elemento 7
+text.it: Voce 7
+text.fr: Élément 7
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(7,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<7
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.A=7,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!User.A=7,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Auswahl
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<7,NOT(Sheet.1!User.A=7))
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0
+
+[Part Item8]
+text.de: Eintrag 8
+text.en: Item 8
+text.es: Elemento 8
+text.it: Voce 8
+text.fr: Élément 8
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(8,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<8
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.A=8,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!User.A=8,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Auswahl
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<8,NOT(Sheet.1!User.A=8))
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0
+
+[Part Item9]
+text.de: Eintrag 9
+text.en: Item 9
+text.es: Elemento 9
+text.it: Voce 9
+text.fr: Élément 9
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(9,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<9
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.A=9,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!User.A=9,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Auswahl
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<9,NOT(Sheet.1!User.A=9))
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0
+
+[Part Item10]
+text.de: Eintrag 10
+text.en: Item 10
+text.es: Elemento 10
+text.it: Voce 10
+text.fr: Élément 10
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(10,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<10
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.A=10,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = IF(Sheet.1!User.A=10,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Auswahl
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<10,NOT(Sheet.1!User.A=10))
+MoveTo  X = User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = 0
+LineTo  X = Width-User.P*2; Y = Height
+LineTo  X = User.P*2; Y = Height
+LineTo  X = User.P*2; Y = 0

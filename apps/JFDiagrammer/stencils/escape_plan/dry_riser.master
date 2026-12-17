@@ -1,0 +1,102 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Steigleitung trocken (SH-E08): eigenes Piktogramm, ein Steigrohr mit Pfeilspitze nach oben, die Einspeisung
+# links unten mit Kupplung, zwei Abgänge rechts mit Ventilen, je mit Fuge; Rot nach ISO 3864-1.
+master: Dry riser
+name.de: Steigleitung trocken
+name.en: Dry riser
+name.es: Columna seca
+name.it: Colonna a secco
+name.fr: Colonne sèche
+prompt.de: Brandschutzzeichen: ein Steigrohr mit Einspeisung und Abgängen; Rot nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Fire equipment sign: a riser pipe with its inlet and outlets; red after ISO 3864-1, own pictogram.
+prompt.es: Señal de equipo contra incendios: una tubería ascendente con entrada y salidas; rojo según ISO 3864-1, pictograma propio.
+prompt.it: Segnale antincendio: un tubo montante con attacco e uscite; rosso secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de matériel d'incendie: une colonne montante avec son raccord et ses prises; rouge selon ISO 3864-1, pictogramme propre.
+keywords.de: Steigleitung trocken, Steigleitung, Einspeisung, Feuerwehr, Löschwasser, Brandschutzzeichen
+keywords.en: dry riser, riser, inlet, fire brigade, fire water, fire sign
+keywords.es: columna seca, columna, toma de alimentación, bomberos, agua, señal
+keywords.it: colonna a secco, colonna montante, attacco, vigili del fuoco, acqua, segnale
+keywords.fr: colonne sèche, colonne, raccord d'alimentation, pompiers, eau, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Steigrohr mit Pfeilspitze, die Einspeisung links unten und zwei Abgänge rechts
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.33; Y = Height*0.18
+LineTo  X = Width*0.58; Y = Height*0.18
+LineTo  X = Width*0.58; Y = Height*0.34
+LineTo  X = Width*0.71; Y = Height*0.34
+LineTo  X = Width*0.71; Y = Height*0.41
+LineTo  X = Width*0.58; Y = Height*0.41
+LineTo  X = Width*0.58; Y = Height*0.52
+LineTo  X = Width*0.71; Y = Height*0.52
+LineTo  X = Width*0.71; Y = Height*0.59
+LineTo  X = Width*0.58; Y = Height*0.59
+LineTo  X = Width*0.58; Y = Height*0.68
+LineTo  X = Width*0.67; Y = Height*0.68
+LineTo  X = Width*0.53; Y = Height*0.86
+LineTo  X = Width*0.39; Y = Height*0.68
+LineTo  X = Width*0.48; Y = Height*0.68
+LineTo  X = Width*0.48; Y = Height*0.28
+LineTo  X = Width*0.33; Y = Height*0.28
+LineTo  X = Width*0.33; Y = Height*0.18
+
+# Kupplung der Einspeisung
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.18; Y = Height*0.13
+LineTo  X = Width*0.3; Y = Height*0.13
+LineTo  X = Width*0.3; Y = Height*0.33
+LineTo  X = Width*0.18; Y = Height*0.33
+LineTo  X = Width*0.18; Y = Height*0.13
+
+# Ventile der Abgänge
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.74; Y = Height*0.31
+LineTo  X = Width*0.83; Y = Height*0.31
+LineTo  X = Width*0.83; Y = Height*0.44
+LineTo  X = Width*0.74; Y = Height*0.44
+LineTo  X = Width*0.74; Y = Height*0.31
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.74; Y = Height*0.49
+LineTo  X = Width*0.83; Y = Height*0.49
+LineTo  X = Width*0.83; Y = Height*0.62
+LineTo  X = Width*0.74; Y = Height*0.62
+LineTo  X = Width*0.74; Y = Height*0.49

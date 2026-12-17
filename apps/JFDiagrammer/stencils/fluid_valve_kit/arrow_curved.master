@@ -1,0 +1,156 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Drehpfeil (ISO 1219-1): Kreisbogen 16 mm mit voller Spitze tangential am Ende, beidseitig für beide Drehrichtungen
+# (Kontextmenü).  Visio: Pfeil gekrümmt.
+master: Curved arrow
+name.de: Drehpfeil
+name.en: Curved arrow
+name.es: Flecha curva
+name.it: Freccia curva
+name.fr: Flèche courbe
+prompt.de: Gekrümmter Pfeil nach ISO 1219-1: zeigt eine Drehbewegung oder Drehrichtung, etwa an einer Pumpe oder einem Motor. Varianten im Kontextmenü.
+prompt.en: Curved arrow to ISO 1219-1: it shows a rotary motion or direction of rotation, e.g. at a pump or a motor. Variants in the context menu.
+prompt.es: Flecha curva según ISO 1219-1: indica un movimiento o sentido de giro, p. ej. en una bomba o un motor. Variantes en el menú contextual.
+prompt.it: Freccia curva secondo ISO 1219-1: indica un movimento o senso di rotazione, ad es. su una pompa o un motore. Varianti nel menu contestuale.
+prompt.fr: Flèche courbe selon l'ISO 1219-1 : elle indique un mouvement ou un sens de rotation, par ex. sur une pompe ou un moteur. Variantes dans le menu contextuel.
+keywords.de: Drehpfeil, gekrümmter Pfeil, Drehrichtung, Drehbewegung, Pfeil, ISO 1219
+keywords.en: curved arrow, arc arrow, direction of rotation, rotary motion, arrow, ISO 1219
+keywords.es: flecha curva, sentido de giro, movimiento giratorio, flecha, ISO 1219
+keywords.it: freccia curva, senso di rotazione, moto rotatorio, freccia, ISO 1219
+keywords.fr: flèche courbe, sens de rotation, mouvement rotatif, flèche, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+Heads:  Value = MAX(0,LOOKUP(Prop.Heads,Prop.Heads.Format))
+
+[Property]
+Heads:  Type = 1
+        Label.de = "Pfeilspitzen"
+        Label.en = "Arrowheads"
+        Label.es = "Puntas de flecha"
+        Label.it = "Punte di freccia"
+        Label.fr = "Pointes de flèche"
+        Prompt.de = "Eine Spitze (eine Richtung) oder zwei Spitzen (beide Richtungen)"
+        Prompt.en = "One head (one direction) or two heads (both directions)"
+        Prompt.es = "Una punta (un sentido) o dos puntas (ambos sentidos)"
+        Prompt.it = "Una punta (un senso) o due punte (entrambi i sensi)"
+        Prompt.fr = "Une pointe (un sens) ou deux pointes (les deux sens)"
+        Format.de = "Eine Richtung;Beide Richtungen"
+        Format.en = "One direction;Both directions"
+        Format.es = "Un sentido;Ambos sentidos"
+        Format.it = "Un senso;Entrambi i sensi"
+        Format.fr = "Un sens;Les deux sens"
+        Value = INDEX(0,Prop.Heads.Format)
+
+[Actions]
+Heads:  Action = 0
+        Menu.de = "Pfeilspitzen"
+        Menu.en = "Arrowheads"
+        Menu.es = "Puntas de flecha"
+        Menu.it = "Punte di freccia"
+        Menu.fr = "Pointes de flèche"
+Heads0:  Action = SETF(GETREF(Prop.Heads),"INDEX(0,Prop.Heads.Format)")
+        Checked = User.Heads=0; FlyoutChild = TRUE
+        Menu.de = "Eine Richtung"
+        Menu.en = "One direction"
+        Menu.es = "Un sentido"
+        Menu.it = "Un senso"
+        Menu.fr = "Un sens"
+Heads1:  Action = SETF(GETREF(Prop.Heads),"INDEX(1,Prop.Heads.Format)")
+        Checked = User.Heads=1; FlyoutChild = TRUE
+        Menu.de = "Beide Richtungen"
+        Menu.en = "Both directions"
+        Menu.es = "Ambos sentidos"
+        Menu.it = "Entrambi i sensi"
+        Menu.fr = "Les deux sens"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Heads=0)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.1
+EllipticalArcTo  X = Width*0.3; Y = Height*0.9; A = Width*0.75; B = Height*0.5; C = 0 deg; D = Width/Height*2
+
+[Geometry]
+NoShow = NOT(User.Heads=1)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.1
+EllipticalArcTo  X = Width*0.3; Y = Height*0.9; A = Width*0.75; B = Height*0.5; C = 0 deg; D = Width/Height*2
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Heads=0)
+MoveTo  X = Width*0.3; Y = Height*0.9
+LineTo  X = Width*0.4532; Y = Height*0.795
+LineTo  X = Width*0.557; Y = Height*0.8804
+LineTo  X = Width*0.3; Y = Height*0.9
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Heads=1)
+MoveTo  X = Width*0.3; Y = Height*0.9
+LineTo  X = Width*0.4532; Y = Height*0.795
+LineTo  X = Width*0.557; Y = Height*0.8804
+LineTo  X = Width*0.3; Y = Height*0.9
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Heads=1)
+MoveTo  X = Width*0.3; Y = Height*0.1
+LineTo  X = Width*0.557; Y = Height*0.1196
+LineTo  X = Width*0.4532; Y = Height*0.205
+LineTo  X = Width*0.3; Y = Height*0.1

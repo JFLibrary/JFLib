@@ -1,0 +1,99 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Abteil (SH-161; Deutung: Stellwände ringsum ohne Möbel, zum Einrichten): Stellwände (60 mm) hinten, links und
+# rechts, vorn zwei Stücke mit dem Eingang (90 cm) in der Mitte, je eine Fuge.
+master: Compartment
+name.de: Abteil
+name.en: Compartment
+name.es: Compartimento
+name.it: Scomparto
+name.fr: Compartiment
+prompt.de: Abteil aus Stellwänden ringsum mit dem Eingang vorn in der Mitte, ohne Möbel, in Draufsicht, maßstäblich; die Größe steht in den Shape-Daten.
+prompt.en: Compartment of panels all around with the entrance in the middle of the front, without furniture, in top view, to scale; the size is in the shape data.
+prompt.es: Compartimento de paneles alrededor con la entrada en el centro del frente, sin muebles, en planta, a escala; el tamaño está en los datos de la forma.
+prompt.it: Scomparto di pannelli tutt'intorno con l'ingresso al centro del lato anteriore, senza mobili, in pianta, in scala; le dimensioni sono nei dati della forma.
+prompt.fr: Compartiment de cloisons tout autour avec l'entrée au milieu de la façade, sans mobilier, vu de dessus, à l'échelle ; la taille est dans les données de la forme.
+keywords.de: Abteil, Arbeitsabteil, Kabine, Stellwände, Großraumbüro, Büro
+keywords.en: compartment, enclosure, booth, panels, open-plan office, office
+keywords.es: compartimento, cabina, recinto, paneles, oficina abierta, oficina
+keywords.it: scomparto, box, cabina, pannelli, open space, ufficio
+keywords.fr: compartiment, cabine, enceinte, cloisons, open space, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 2400 mm
+       Value.us = 94.48819 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 2400 mm
+       Value.us = 94.48819 in
+
+# Stellwände
+[Geometry]
+MoveTo  X = 0; Y = Height*0.975+User.J*0.5
+LineTo  X = Width; Y = Height*0.975+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.975+User.J*0.5
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.025; Y = 0
+LineTo  X = Width*0.025; Y = Height*0.975-User.J*0.5
+LineTo  X = 0; Y = Height*0.975-User.J*0.5
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.975; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.975-User.J*0.5
+LineTo  X = Width*0.975; Y = Height*0.975-User.J*0.5
+LineTo  X = Width*0.975; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.025+User.J*0.5; Y = 0
+LineTo  X = Width*0.3125; Y = 0
+LineTo  X = Width*0.3125; Y = Height*0.025
+LineTo  X = Width*0.025+User.J*0.5; Y = Height*0.025
+LineTo  X = Width*0.025+User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.6875; Y = 0
+LineTo  X = Width*0.975-User.J*0.5; Y = 0
+LineTo  X = Width*0.975-User.J*0.5; Y = Height*0.025
+LineTo  X = Width*0.6875; Y = Height*0.025
+LineTo  X = Width*0.6875; Y = 0

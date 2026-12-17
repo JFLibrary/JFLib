@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS License Manager License Blending
+name.de: AWS License Manager License Blending
+name.en: AWS License Manager License Blending
+name.es: AWS License Manager License Blending
+name.it: AWS License Manager License Blending
+name.fr: AWS License Manager License Blending
+prompt.de: AWS License Manager License Blending: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS License Manager License Blending: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS License Manager License Blending: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS License Manager License Blending: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS License Manager License Blending : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS License Manager License Blending, AWS, Verwaltung und Steuerung, License, Manager, Blending
+keywords.en: AWS License Manager License Blending, AWS, Management & Governance, License, Manager, Blending
+keywords.es: AWS License Manager License Blending, AWS, Administración y gobernanza, License, Manager, Blending
+keywords.it: AWS License Manager License Blending, AWS, Gestione e governance, License, Manager, Blending
+keywords.fr: AWS License Manager License Blending, AWS, Gestion et gouvernance, License, Manager, Blending
+text.de: AWS License Manager License Blending
+text.en: AWS License Manager License Blending
+text.es: AWS License Manager License Blending
+text.it: AWS License Manager License Blending
+text.fr: AWS License Manager License Blending
+line_style: Connector
+svg: Res_AWS-License-Manager_License-Blending_48.svg
+include: ../aws_common/icon.inc

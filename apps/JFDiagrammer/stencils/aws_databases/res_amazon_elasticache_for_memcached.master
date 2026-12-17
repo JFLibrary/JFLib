@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon ElastiCache for Memcached
+name.de: Amazon ElastiCache for Memcached
+name.en: Amazon ElastiCache for Memcached
+name.es: Amazon ElastiCache for Memcached
+name.it: Amazon ElastiCache for Memcached
+name.fr: Amazon ElastiCache for Memcached
+prompt.de: Amazon ElastiCache for Memcached: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon ElastiCache for Memcached: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon ElastiCache for Memcached: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon ElastiCache for Memcached: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon ElastiCache for Memcached : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon ElastiCache for Memcached, AWS, Datenbanken, ElastiCache, for, Memcached
+keywords.en: Amazon ElastiCache for Memcached, AWS, Databases, ElastiCache, for, Memcached
+keywords.es: Amazon ElastiCache for Memcached, AWS, Bases de datos, ElastiCache, for, Memcached
+keywords.it: Amazon ElastiCache for Memcached, AWS, Database, ElastiCache, for, Memcached
+keywords.fr: Amazon ElastiCache for Memcached, AWS, Bases de données, ElastiCache, for, Memcached
+text.de: Amazon ElastiCache for Memcached
+text.en: Amazon ElastiCache for Memcached
+text.es: Amazon ElastiCache for Memcached
+text.it: Amazon ElastiCache for Memcached
+text.fr: Amazon ElastiCache for Memcached
+line_style: Connector
+svg: Res_Amazon-ElastiCache_ElastiCache-for-Memcached_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,328 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Mühle (ISO 10628-2, Trommelmühle): Trommel 26 x 16 mm mit kegeligen Böden und Hohlzapfen auf der Achse,
+# zwei Laufringe (Kasten 40 x 20 mm); Aufgabe links, Austrag rechts.  Bauart im Kontextmenü: Kugelmühle
+# (Mahlkugeln im unteren Drittel), Stabmühle (Stäbe), Rohrmühle mit Kammern (zwei Trennwände, die Kugeln
+# von Kammer zu Kammer kleiner); Deutung.  Visio: Kugelmühle, Versch. Mühlen.
+master: Mill
+name.de: Mühle
+name.en: Mill
+name.es: Molino
+name.it: Mulino
+name.fr: Broyeur
+prompt.de: Trommelmühle nach ISO 10628: die liegende Trommel mit Laufringen, Aufgabe links, Austrag rechts auf der Achse; Bauart (Kugel-, Stab-, Rohrmühle mit Kammern) im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Tumbling mill to ISO 10628: the lying drum with its riding rings, feed left, discharge right on the axis; kind (ball, rod, compartment mill) in the context menu. Variants in the context menu.
+prompt.es: Molino de tambor según ISO 10628: el tambor horizontal con sus aros de rodadura, alimentación a la izquierda, descarga a la derecha en el eje; tipo (de bolas, de barras, de compartimentos) en el menú contextual. Variantes en el menú contextual.
+prompt.it: Mulino a tamburo secondo ISO 10628: il tamburo orizzontale con gli anelli di rotolamento, alimentazione a sinistra, scarico a destra sull'asse; tipo (a sfere, a barre, a camere) nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Broyeur à tambour selon l'ISO 10628 : le tambour horizontal avec ses bandages, alimentation à gauche, décharge à droite sur l'axe ; type (à boulets, à barres, à compartiments) dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Mühle, Kugelmühle, Stabmühle, Rohrmühle, Trommelmühle, Mahlen, ISO 10628
+keywords.en: mill, ball mill, rod mill, tube mill, tumbling mill, grinding, ISO 10628
+keywords.es: molino, molino de bolas, molino de barras, molino tubular, molienda, ISO 10628
+keywords.it: mulino, mulino a sfere, mulino a barre, mulino tubolare, macinazione, ISO 10628
+keywords.fr: broyeur, broyeur à boulets, broyeur à barres, broyeur tubulaire, broyage, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart der Mühle"
+        Prompt.en = "The kind of mill"
+        Prompt.es = "El tipo de molino"
+        Prompt.it = "Il tipo di mulino"
+        Prompt.fr = "Le type de broyeur"
+        Format.de = "Kugelmühle;Stabmühle;Rohrmühle mit Kammern"
+        Format.en = "Ball mill;Rod mill;Compartment tube mill"
+        Format.es = "Molino de bolas;Molino de barras;Molino tubular de compartimentos"
+        Format.it = "Mulino a sfere;Mulino a barre;Mulino tubolare a camere"
+        Format.fr = "Broyeur à boulets;Broyeur à barres;Broyeur tubulaire à compartiments"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Kugelmühle"
+        Menu.en = "Ball mill"
+        Menu.es = "Molino de bolas"
+        Menu.it = "Mulino a sfere"
+        Menu.fr = "Broyeur à boulets"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Stabmühle"
+        Menu.en = "Rod mill"
+        Menu.es = "Molino de barras"
+        Menu.it = "Mulino a barre"
+        Menu.fr = "Broyeur à barres"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Rohrmühle mit Kammern"
+        Menu.en = "Compartment tube mill"
+        Menu.es = "Molino tubular de compartimentos"
+        Menu.it = "Mulino tubolare a camere"
+        Menu.fr = "Broyeur tubulaire à compartiments"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.4
+LineTo  X = Width*0.075; Y = Height*0.4
+LineTo  X = Width*0.175; Y = Height*0.1
+LineTo  X = Width*0.825; Y = Height*0.1
+LineTo  X = Width*0.925; Y = Height*0.4
+LineTo  X = Width; Y = Height*0.4
+LineTo  X = Width; Y = Height*0.6
+LineTo  X = Width*0.925; Y = Height*0.6
+LineTo  X = Width*0.825; Y = Height*0.9
+LineTo  X = Width*0.175; Y = Height*0.9
+LineTo  X = Width*0.075; Y = Height*0.6
+LineTo  X = 0; Y = Height*0.6
+LineTo  X = 0; Y = Height*0.4
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.9
+LineTo  X = Width*0.35; Y = Height*0.9
+LineTo  X = Width*0.35; Y = Height*0.975
+LineTo  X = Width*0.25; Y = Height*0.975
+LineTo  X = Width*0.25; Y = Height*0.9
+MoveTo  X = Width*0.65; Y = Height*0.9
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = Width*0.75; Y = Height*0.975
+LineTo  X = Width*0.65; Y = Height*0.975
+LineTo  X = Width*0.65; Y = Height*0.9
+MoveTo  X = Width*0.25; Y = Height*0.025
+LineTo  X = Width*0.35; Y = Height*0.025
+LineTo  X = Width*0.35; Y = Height*0.1
+LineTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.25; Y = Height*0.025
+MoveTo  X = Width*0.65; Y = Height*0.025
+LineTo  X = Width*0.75; Y = Height*0.025
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.65; Y = Height*0.1
+LineTo  X = Width*0.65; Y = Height*0.025
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.17
+LineTo  X = Width*0.8; Y = Height*0.17
+MoveTo  X = Width*0.2; Y = Height*0.25
+LineTo  X = Width*0.8; Y = Height*0.25
+MoveTo  X = Width*0.2; Y = Height*0.33
+LineTo  X = Width*0.8; Y = Height*0.33
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.1
+LineTo  X = Width*0.4; Y = Height*0.175
+MoveTo  X = Width*0.4; Y = Height*0.245
+LineTo  X = Width*0.4; Y = Height*0.32
+MoveTo  X = Width*0.4; Y = Height*0.39
+LineTo  X = Width*0.4; Y = Height*0.465
+MoveTo  X = Width*0.4; Y = Height*0.535
+LineTo  X = Width*0.4; Y = Height*0.61
+MoveTo  X = Width*0.4; Y = Height*0.68
+LineTo  X = Width*0.4; Y = Height*0.755
+MoveTo  X = Width*0.4; Y = Height*0.825
+LineTo  X = Width*0.4; Y = Height*0.9
+MoveTo  X = Width*0.625; Y = Height*0.1
+LineTo  X = Width*0.625; Y = Height*0.175
+MoveTo  X = Width*0.625; Y = Height*0.245
+LineTo  X = Width*0.625; Y = Height*0.32
+MoveTo  X = Width*0.625; Y = Height*0.39
+LineTo  X = Width*0.625; Y = Height*0.465
+MoveTo  X = Width*0.625; Y = Height*0.535
+LineTo  X = Width*0.625; Y = Height*0.61
+MoveTo  X = Width*0.625; Y = Height*0.68
+LineTo  X = Width*0.625; Y = Height*0.755
+MoveTo  X = Width*0.625; Y = Height*0.825
+LineTo  X = Width*0.625; Y = Height*0.9
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.2375; Y = Height*0.17; A = Width*0.2625; B = Height*0.17; C = Width*0.2375; D = Height*0.22
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.3125; Y = Height*0.17; A = Width*0.3375; B = Height*0.17; C = Width*0.3125; D = Height*0.22
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.3875; Y = Height*0.17; A = Width*0.4125; B = Height*0.17; C = Width*0.3875; D = Height*0.22
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.4625; Y = Height*0.17; A = Width*0.4875; B = Height*0.17; C = Width*0.4625; D = Height*0.22
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.5375; Y = Height*0.17; A = Width*0.5625; B = Height*0.17; C = Width*0.5375; D = Height*0.22
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.6125; Y = Height*0.17; A = Width*0.6375; B = Height*0.17; C = Width*0.6125; D = Height*0.22
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.6875; Y = Height*0.17; A = Width*0.7125; B = Height*0.17; C = Width*0.6875; D = Height*0.22
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.7625; Y = Height*0.17; A = Width*0.7875; B = Height*0.17; C = Width*0.7625; D = Height*0.22
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.275; Y = Height*0.28; A = Width*0.3; B = Height*0.28; C = Width*0.275; D = Height*0.33
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.35; Y = Height*0.28; A = Width*0.375; B = Height*0.28; C = Width*0.35; D = Height*0.33
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.425; Y = Height*0.28; A = Width*0.45; B = Height*0.28; C = Width*0.425; D = Height*0.33
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.5; Y = Height*0.28; A = Width*0.525; B = Height*0.28; C = Width*0.5; D = Height*0.33
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.575; Y = Height*0.28; A = Width*0.6; B = Height*0.28; C = Width*0.575; D = Height*0.33
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.65; Y = Height*0.28; A = Width*0.675; B = Height*0.28; C = Width*0.65; D = Height*0.33
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+Ellipse  X = Width*0.725; Y = Height*0.28; A = Width*0.75; B = Height*0.28; C = Width*0.725; D = Height*0.33
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.2375; Y = Height*0.175; A = Width*0.27; B = Height*0.175; C = Width*0.2375; D = Height*0.24
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.3125; Y = Height*0.175; A = Width*0.345; B = Height*0.175; C = Width*0.3125; D = Height*0.24
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.275; Y = Height*0.3; A = Width*0.3075; B = Height*0.3; C = Width*0.275; D = Height*0.365
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.35; Y = Height*0.3; A = Width*0.3825; B = Height*0.3; C = Width*0.35; D = Height*0.365
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.45; Y = Height*0.16; A = Width*0.4738; B = Height*0.16; C = Width*0.45; D = Height*0.2075
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.5125; Y = Height*0.16; A = Width*0.5363; B = Height*0.16; C = Width*0.5125; D = Height*0.2075
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.575; Y = Height*0.16; A = Width*0.5988; B = Height*0.16; C = Width*0.575; D = Height*0.2075
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.48; Y = Height*0.265; A = Width*0.5037; B = Height*0.265; C = Width*0.48; D = Height*0.3125
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.545; Y = Height*0.265; A = Width*0.5687; B = Height*0.265; C = Width*0.545; D = Height*0.3125
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.675; Y = Height*0.15; A = Width*0.6925; B = Height*0.15; C = Width*0.675; D = Height*0.185
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.725; Y = Height*0.15; A = Width*0.7425; B = Height*0.15; C = Width*0.725; D = Height*0.185
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.775; Y = Height*0.15; A = Width*0.7925; B = Height*0.15; C = Width*0.775; D = Height*0.185
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.7; Y = Height*0.235; A = Width*0.7175; B = Height*0.235; C = Width*0.7; D = Height*0.27
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+Ellipse  X = Width*0.75; Y = Height*0.235; A = Width*0.7675; B = Height*0.235; C = Width*0.75; D = Height*0.27

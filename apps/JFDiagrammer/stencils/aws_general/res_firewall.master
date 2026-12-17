@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Firewall
+name.de: Firewall
+name.en: Firewall
+name.es: Cortafuegos
+name.it: Firewall
+name.fr: Pare-feu
+prompt.de: Firewall: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Firewall: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Cortafuegos: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Firewall: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Pare-feu : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Firewall, AWS, Allgemein
+keywords.en: Firewall, AWS, General
+keywords.es: Cortafuegos, AWS, General, Firewall
+keywords.it: Firewall, AWS, Generale
+keywords.fr: Pare-feu, AWS, Général, Firewall
+text.de: Firewall
+text.en: Firewall
+text.es: Cortafuegos
+text.it: Firewall
+text.fr: Pare-feu
+line_style: Connector
+svg: Res_Firewall_48_Light.svg
+include: ../aws_common/icon.inc

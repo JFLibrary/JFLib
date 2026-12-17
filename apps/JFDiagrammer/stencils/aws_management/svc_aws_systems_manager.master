@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Systems Manager
+name.de: AWS Systems Manager
+name.en: AWS Systems Manager
+name.es: AWS Systems Manager
+name.it: AWS Systems Manager
+name.fr: AWS Systems Manager
+prompt.de: AWS Systems Manager: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Systems Manager: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Systems Manager: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Systems Manager: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Systems Manager : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Systems Manager, AWS, Verwaltung und Steuerung, Systems, Manager
+keywords.en: AWS Systems Manager, AWS, Management & Governance, Systems, Manager
+keywords.es: AWS Systems Manager, AWS, Administración y gobernanza, Systems, Manager
+keywords.it: AWS Systems Manager, AWS, Gestione e governance, Systems, Manager
+keywords.fr: AWS Systems Manager, AWS, Gestion et gouvernance, Systems, Manager
+text.de: AWS Systems Manager
+text.en: AWS Systems Manager
+text.es: AWS Systems Manager
+text.it: AWS Systems Manager
+text.fr: AWS Systems Manager
+line_style: Connector
+svg: Arch_AWS-Systems-Manager_48.svg
+include: ../aws_common/icon.inc

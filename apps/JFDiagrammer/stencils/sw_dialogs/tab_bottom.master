@@ -1,0 +1,118 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Registerkarte unten 90 x 28 px: aktiv in der Farbe der Fläche und volle Höhe, sonst grau, 3 px niedriger und mit
+# der Grundlinie oben; oben offen wie in der Leiste Registerkarten (gespiegelt).  Prop.Active, Kontextmenü.
+# Visio: „Unteres Registerkart…“.
+master: Bottom tab
+name.de: Registerkarte unten
+name.en: Bottom tab
+name.es: Pestaña inferior
+name.it: Scheda in basso
+name.fr: Onglet inférieur
+prompt.de: Eine einzelne Registerkarte, die unten an einem Bereich hängt; aktiv oder nicht wählen Sie im Kontextmenü.
+prompt.en: A single tab hanging below an area; choose active or not from the shortcut menu.
+prompt.es: Una sola pestaña colgada debajo de un área; elija activa o no en el menú contextual.
+prompt.it: Una singola scheda appesa sotto un'area; scegli attiva o no dal menu di scelta rapida.
+prompt.fr: Un seul onglet accroché sous une zone ; choisissez actif ou non dans le menu contextuel.
+keywords.de: Registerkarte, Reiter, Tab, unten, Windows
+keywords.en: tab, bottom tab, tab item, Windows
+keywords.es: pestaña, ficha, inferior, Windows
+keywords.it: scheda, tab, in basso, Windows
+keywords.fr: onglet, onglet inférieur, intercalaire, Windows
+text.de: Allgemein
+text.en: General
+text.es: General
+text.it: Generale
+text.fr: Général
+
+[Shape]
+Width = 18 mm
+Width.us = 0.72 in
+Height = 5.6 mm
+Height.us = 0.224 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(Prop.Active,RGB(240,240,240),RGB(227,227,227))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillBkgnd = FillForegnd
+TxtPinX = Width*0.5
+TxtPinY = IF(Prop.Active,Height*0.5,Height*0.5+User.P*1.5)
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Active:  Type = 3; Value = TRUE
+        Label.de = "Aktiv"
+        Label.en = "Active"
+        Label.es = "Activa"
+        Label.it = "Attiva"
+        Label.fr = "Actif"
+        Prompt.de = "Ob die Registerkarte vorn steht"
+        Prompt.en = "Whether the tab is in front"
+        Prompt.es = "Si la pestaña está delante"
+        Prompt.it = "Se la scheda è in primo piano"
+        Prompt.fr = "Si l'onglet est au premier plan"
+
+[Actions]
+Active:  Action = SETF(GETREF(Prop.Active),NOT(Prop.Active))
+         Checked = Prop.Active
+         Menu.de = "Aktiv"
+         Menu.en = "Active"
+         Menu.es = "Activa"
+         Menu.it = "Attiva"
+         Menu.fr = "Actif"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Karte, oben offen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = 0; Y = IF(Prop.Active,0,User.P*3)
+LineTo  X = Width; Y = IF(Prop.Active,0,User.P*3)
+LineTo  X = Width; Y = Height
+
+# ihre Fläche
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = IF(Prop.Active,0,User.P*3)
+LineTo  X = Width; Y = IF(Prop.Active,0,User.P*3)
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = IF(Prop.Active,0,User.P*3)
+
+# die Grundlinie
+[Geometry]
+NoFill = TRUE
+NoShow = Prop.Active
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height

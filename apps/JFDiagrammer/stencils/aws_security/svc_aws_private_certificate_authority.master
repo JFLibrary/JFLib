@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Private Certificate Authority
+name.de: AWS Private Certificate Authority
+name.en: AWS Private Certificate Authority
+name.es: AWS Private Certificate Authority
+name.it: AWS Private Certificate Authority
+name.fr: AWS Private Certificate Authority
+prompt.de: AWS Private Certificate Authority: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Private Certificate Authority: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Private Certificate Authority: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Private Certificate Authority: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Private Certificate Authority : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Private Certificate Authority, AWS, Sicherheit und Identität, Private, Certificate, Authority
+keywords.en: AWS Private Certificate Authority, AWS, Security, Identity & Compliance, Private, Certificate, Authority
+keywords.es: AWS Private Certificate Authority, AWS, Seguridad e identidad, Private, Certificate, Authority
+keywords.it: AWS Private Certificate Authority, AWS, Sicurezza e identità, Private, Certificate, Authority
+keywords.fr: AWS Private Certificate Authority, AWS, Sécurité et identité, Private, Certificate, Authority
+text.de: AWS Private Certificate Authority
+text.en: AWS Private Certificate Authority
+text.es: AWS Private Certificate Authority
+text.it: AWS Private Certificate Authority
+text.fr: AWS Private Certificate Authority
+line_style: Connector
+svg: Arch_AWS-Private-Certificate-Authority_48.svg
+include: ../aws_common/icon.inc

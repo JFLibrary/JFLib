@@ -770,3 +770,32 @@ fn marks_of_a_file_count_as_in_visio() {
     count_marks(&mut f.doc);
     assert_eq!(f.doc.shape(shape).unwrap().text().unwrap().items, [TextItem::Other(a), TextItem::Field(5)]);
 }
+
+// (JD51) Shapes beschriften: the text of an instance shows chosen shape data as fields; Visio shows
+// the same (the n-th mark the n-th row), rows the shape lacks are left out, none empties the text
+#[test]
+fn a_text_shows_chosen_shape_data() {
+    let (mut f, ms) = inst();
+    let shape = f.shape;
+    let mut tx = f.doc.transaction("Daten");
+    crate::orgchart::set_field(&mut tx, &mut f.eng, shape, "Name", "Anna Berger").unwrap();
+    crate::orgchart::set_field(&mut tx, &mut f.eng, shape, "Room", "1.01").unwrap();
+    tx.commit().unwrap();
+    let mut tx = f.doc.transaction("Beschriften");
+    let shown = show_data(&mut tx, &mut f.eng, shape, &["Room", "Missing", "Name"]).unwrap();
+    tx.commit().unwrap();
+    assert_eq!(shown, ["Room", "Name"]);
+    assert_eq!(f.text(), "1.01\nAnna Berger");
+    assert_eq!(visio(&f.doc, shape), f.text());
+    assert_eq!(plain(&f.doc, ms), "a M0 b M1", "the master stays");
+    // the value changes: the text follows
+    let mut tx = f.doc.transaction("Name");
+    crate::orgchart::set_field(&mut tx, &mut f.eng, shape, "Name", "Bea Kranz").unwrap();
+    tx.commit().unwrap();
+    assert_eq!(f.text(), "1.01\nBea Kranz");
+    // nothing chosen: no text
+    let mut tx = f.doc.transaction("Leer");
+    assert!(show_data(&mut tx, &mut f.eng, shape, &["Missing"]).unwrap().is_empty());
+    tx.commit().unwrap();
+    assert_eq!(f.text(), "");
+}

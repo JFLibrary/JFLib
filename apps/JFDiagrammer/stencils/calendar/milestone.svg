@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Milestone: a diamond</title>
+  <path class="tint" d="M24 4.5L43.5 24L24 43.5L4.5 24Z" fill="#C9792B" stroke="none"/>
+  <path class="ink" d="M24 4.5L43.5 24L24 43.5L4.5 24Z"/>
+</svg>

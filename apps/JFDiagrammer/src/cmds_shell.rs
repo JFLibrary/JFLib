@@ -37,11 +37,14 @@ pub(crate) struct ShellState {
     pub zoom_dlg: Shared<i32>,
     zoom_pick: i32,
     zoom_pct: i32,
+    /// (panes::ask_hide) the question before the Shapes panel hides, the panel it hides
+    pub hide_dlg: Shared<i32>,
+    pub hide_ask: u32,
 }
 
 impl Default for ShellState {
     fn default() -> ShellState {
-        ShellState { zoom_dlg: Shared::new(0), zoom_pick: 3, zoom_pct: 100 }
+        ShellState { zoom_dlg: Shared::new(0), zoom_pick: 3, zoom_pct: 100, hide_dlg: Shared::new(0), hide_ask: 0 }
     }
 }
 

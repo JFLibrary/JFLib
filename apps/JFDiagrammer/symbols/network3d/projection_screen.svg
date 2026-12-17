@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Projection screen, 3-D: the screen under its roller bar on a tripod</title>
+  <polyline class="ink" points="32,39 38,35.5" stroke-width="1.3"/>
+  <rect class="side" x="30.6" y="35" width="2.8" height="4.5" fill="#6C8EB1"/>
+  <polyline class="ink" points="32,39.5 21,45.5" stroke-width="1.3"/>
+  <polyline class="ink" points="32,39.5 43,45.5" stroke-width="1.3"/>
+  <polygon class="side" points="54,9.5 55.5,8 55.5,33.5 54,35" fill="#6C8EB1"/>
+  <rect class="screen" x="8" y="9.5" width="46" height="25.5" fill="#ECF0F5"/>
+  <rect class="deep" x="8" y="33.2" width="46" height="1.8" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="5,6 57,6 61,2 9,2" fill="#D8E1EA"/>
+  <polygon class="side" points="57,6 61,2 61,5.5 57,9.5" fill="#6C8EB1"/>
+  <rect class="front" x="5" y="6" width="52" height="3.5" fill="#ACBFD3"/>
+</svg>

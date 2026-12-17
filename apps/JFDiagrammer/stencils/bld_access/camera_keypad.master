@@ -1,0 +1,167 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kamera mit Tastenfeld (SH-160, Türstation): Gehäuse 8 x 8 mm, oben die Kamera (Gehäuse und Objektiv), darunter
+# neun Tasten (3 x 3).
+master: Camera with keypad
+name.de: Kamera mit Tastenfeld
+name.en: Camera with keypad
+name.es: Cámara con teclado
+name.it: Telecamera con tastierino
+name.fr: Caméra avec clavier
+prompt.de: Kamera mit Tastenfeld: Türstation mit Kamera und Codeeingabe; die flache Seite zur Wand.
+prompt.en: Camera with keypad: door station with a camera and code entry; the flat side towards the wall.
+prompt.es: Cámara con teclado: placa de calle con cámara y teclado.
+prompt.it: Telecamera con tastierino: pulsantiera con telecamera e tastierino.
+prompt.fr: Caméra avec clavier: platine de rue avec caméra et clavier.
+keywords.de: Türstation, Kamera, Tastenfeld, PIN, Codeschloss, Zutrittskontrolle, Zutritt, Sicherheit, Sicherheitsplan
+keywords.en: door station, camera, keypad, PIN, code, access control, access, security, security plan
+keywords.es: placa de calle, cámara, teclado, PIN, control de acceso, acceso, seguridad
+keywords.it: pulsantiera, telecamera, tastierino, PIN, controllo accessi, accesso, sicurezza
+keywords.fr: platine de rue, caméra, clavier, digicode, contrôle d'accès, accès, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung des Geräts im Plan (der Text unter dem Symbol)"
+      Prompt.en = "Label of the device in the plan (the text under the symbol)"
+      Prompt.es = "Nombre del equipo en el plano (texto bajo el símbolo)"
+      Prompt.it = "Nome del dispositivo nel piano (testo sotto il simbolo)"
+      Prompt.fr = "Nom de l'appareil sur le plan (texte sous le symbole)"
+      Value = "Z1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Gehäuse
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.04
+LineTo  X = Width*0.88; Y = Height*0.04
+LineTo  X = Width*0.88; Y = Height*0.96
+LineTo  X = Width*0.12; Y = Height*0.96
+LineTo  X = Width*0.12; Y = Height*0.04
+
+# Kamera: Gehäuse
+[Geometry]
+MoveTo  X = Width*0.24; Y = Height*0.7064
+LineTo  X = Width*0.54; Y = Height*0.7064
+LineTo  X = Width*0.54; Y = Height*0.8736
+LineTo  X = Width*0.24; Y = Height*0.8736
+LineTo  X = Width*0.24; Y = Height*0.7064
+
+# Kamera: Objektiv
+[Geometry]
+MoveTo  X = Width*0.58; Y = Height*0.7504
+LineTo  X = Width*0.78; Y = Height*0.68
+LineTo  X = Width*0.78; Y = Height*0.9
+LineTo  X = Width*0.58; Y = Height*0.8296
+LineTo  X = Width*0.58; Y = Height*0.7504
+
+# neun Tasten
+[Geometry]
+MoveTo  X = Width*0.27; Y = Height*0.1
+LineTo  X = Width*0.38; Y = Height*0.1
+LineTo  X = Width*0.38; Y = Height*0.21
+LineTo  X = Width*0.27; Y = Height*0.21
+LineTo  X = Width*0.27; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.44; Y = Height*0.1
+LineTo  X = Width*0.55; Y = Height*0.1
+LineTo  X = Width*0.55; Y = Height*0.21
+LineTo  X = Width*0.44; Y = Height*0.21
+LineTo  X = Width*0.44; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.61; Y = Height*0.1
+LineTo  X = Width*0.72; Y = Height*0.1
+LineTo  X = Width*0.72; Y = Height*0.21
+LineTo  X = Width*0.61; Y = Height*0.21
+LineTo  X = Width*0.61; Y = Height*0.1
+
+[Geometry]
+MoveTo  X = Width*0.27; Y = Height*0.265
+LineTo  X = Width*0.38; Y = Height*0.265
+LineTo  X = Width*0.38; Y = Height*0.375
+LineTo  X = Width*0.27; Y = Height*0.375
+LineTo  X = Width*0.27; Y = Height*0.265
+
+[Geometry]
+MoveTo  X = Width*0.44; Y = Height*0.265
+LineTo  X = Width*0.55; Y = Height*0.265
+LineTo  X = Width*0.55; Y = Height*0.375
+LineTo  X = Width*0.44; Y = Height*0.375
+LineTo  X = Width*0.44; Y = Height*0.265
+
+[Geometry]
+MoveTo  X = Width*0.61; Y = Height*0.265
+LineTo  X = Width*0.72; Y = Height*0.265
+LineTo  X = Width*0.72; Y = Height*0.375
+LineTo  X = Width*0.61; Y = Height*0.375
+LineTo  X = Width*0.61; Y = Height*0.265
+
+[Geometry]
+MoveTo  X = Width*0.27; Y = Height*0.43
+LineTo  X = Width*0.38; Y = Height*0.43
+LineTo  X = Width*0.38; Y = Height*0.54
+LineTo  X = Width*0.27; Y = Height*0.54
+LineTo  X = Width*0.27; Y = Height*0.43
+
+[Geometry]
+MoveTo  X = Width*0.44; Y = Height*0.43
+LineTo  X = Width*0.55; Y = Height*0.43
+LineTo  X = Width*0.55; Y = Height*0.54
+LineTo  X = Width*0.44; Y = Height*0.54
+LineTo  X = Width*0.44; Y = Height*0.43
+
+[Geometry]
+MoveTo  X = Width*0.61; Y = Height*0.43
+LineTo  X = Width*0.72; Y = Height*0.43
+LineTo  X = Width*0.72; Y = Height*0.54
+LineTo  X = Width*0.61; Y = Height*0.54
+LineTo  X = Width*0.61; Y = Height*0.43

@@ -1,0 +1,96 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Interner Übergang (SH-282, ROOM): Deutung, als Schleife statt als Textzeile im Zustand: eTrice zeichnet
+# jeden Übergang als Bogen mit hohler Spitze und schreibt nichts in Zustände; ein Übergang, der den Zustand
+# nicht verlässt, läuft dort von einem Handler-Übergangspunkt zu ihm zurück.  Ein 1D-Shape mit eigenem
+# Kreisbogen (kein ObjType 2, nicht verlegt), Höhe am Steuerpunkt Bend; die hohle Spitze ist eigene Geometrie
+# entlang dem Bogenende (ein Linienende zeigte in JFDiagrammer entlang der Sehne); die Enden
+# kleben an zwei Punkte desselben Zustands.
+master: Internal transition
+name.de: Interner Übergang
+name.en: Internal transition
+name.es: Transición interna
+name.it: Transizione interna
+name.fr: Transition interne
+prompt.de: Eine Schleife, die am selben Zustand beginnt und endet; der gelbe Steuerpunkt macht sie höher oder flacher.
+prompt.en: A loop that starts and ends at the same state; the yellow control handle makes it higher or flatter.
+prompt.es: Un bucle que empieza y termina en el mismo estado; el controlador amarillo lo hace más alto o más plano.
+prompt.it: Un anello che inizia e finisce nello stesso stato; la maniglia gialla lo rende più alto o più piatto.
+prompt.fr: Une boucle qui commence et finit au même état ; la poignée jaune la rend plus haute ou plus plate.
+keywords.de: interner Übergang, Schleife, Selbstübergang, Handler, ROOM
+keywords.en: internal transition, loop, self transition, handler, ROOM
+keywords.es: transición interna, bucle, ROOM
+keywords.it: transizione interna, anello, ROOM
+keywords.fr: transition interne, boucle, ROOM
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 8 mm
+BeginY.us = 0.3 in
+EndX = 10 mm
+EndX.us = 0.4 in
+EndY = 8 mm
+EndY.us = 0.3 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5+User.S+TxtHeight*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "ROOM;Transition"
+# die Höhe des Bogens über der Linie
+S: Value = MAX(Controls.Bend.Y-Height*0.5,1 mm)
+   Value.us = MAX(Controls.Bend.Y-Height*0.5,0.04 in)
+# der Halbmesser des Bogens (Mitte bei y = S-R)
+R: Value = (Width^2*0.25+User.S^2)/(User.S*2)
+# die Länge der Spitze
+L: Value = MIN(2.5 mm,User.S*0.8)
+   Value.us = MIN(0.1 in,User.S*0.8)
+# der Winkel des Punkts Q, an dem der Bogen in die Spitze übergeht
+T: Value = ATAN2(User.R-User.S,Width*0.5)+User.L/User.R
+QX: Value = Width*0.5+User.R*COS(User.T)
+QY: Value = User.S-User.R+User.R*SIN(User.T)
+D: Value = MAX(SQRT((Width-User.QX)^2+User.QY^2),0.01 mm)
+# die Richtung der Spitze (von Q zum Ende)
+UX: Value = (Width-User.QX)/User.D
+UY: Value = -User.QY/User.D
+# die halbe Breite der Spitze
+HW: Value = User.L*0.4
+
+# der Bogen bis Q
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+EllipticalArcTo  X = User.QX; Y = Height*0.5+User.QY; A = Width*0.5; B = Height*0.5+User.S; C = 0 deg; D = 1
+
+# die hohle Spitze
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = User.QX-User.HW*User.UY; Y = Height*0.5+User.QY+User.HW*User.UX
+LineTo  X = User.QX+User.HW*User.UY; Y = Height*0.5+User.QY-User.HW*User.UX
+LineTo  X = Width; Y = Height*0.5
+
+[Controls]
+Bend: X = Width*0.5; Y = 7 mm
+      Y.us = 0.28 in
+      XDyn = Controls.Bend; YDyn = Controls.Bend.Y
+      XCon = 1; YCon = 2; CanGlue = FALSE
+      Tip.de = "Schleife höher oder flacher"
+      Tip.en = "Make the loop higher or flatter"
+      Tip.es = "Hacer el bucle más alto o más plano"
+      Tip.it = "Rendere l'anello più alto o più piatto"
+      Tip.fr = "Rendre la boucle plus haute ou plus plate"

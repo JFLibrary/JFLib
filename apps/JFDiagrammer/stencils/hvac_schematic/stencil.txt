@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# HLK-Anlagenschema (SH-187, JD44; Visio: HKL-Steuerungszubehör): Kanäle und Bauteile einer
+# Lüftungsanlage nach DIN EN 12792, die in den Kanal docken; Wasserseite mit Pumpen und Ventilen.
+# Geschrieben von make_services.py aus svc_common/hs_schematic*.py.
+stencil: HVAC Controls Equipment
+file: hvac_schematic
+name.de: HLK-Anlagenschema
+name.en: HVAC Controls Equipment
+name.es: Esquema de climatización
+name.it: Schema impianto HVAC
+name.fr: Schéma d'installation CVC
+category: services
+masters: supply_duct, return_duct, filter, heating_coil, cooling_coil, fan, damper, humidifier, pump, three_way_valve, pipe, mixing_chamber, vav_box, fan_housing, heating_cooling_coil, flow_measuring, heat_recovery, silencer, two_way_valve, flow_switch, chiller, cooling_tower, converter, heat_exchanger, boiler, general_device, motor_starter, actuator, pipe_connection, flow_arrow
+quick: 4

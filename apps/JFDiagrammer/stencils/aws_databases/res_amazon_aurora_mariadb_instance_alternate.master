@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora MariaDB Instance Alternate
+name.de: Amazon Aurora MariaDB Instance Alternate
+name.en: Amazon Aurora MariaDB Instance Alternate
+name.es: Amazon Aurora MariaDB Instance Alternate
+name.it: Amazon Aurora MariaDB Instance Alternate
+name.fr: Amazon Aurora MariaDB Instance Alternate
+prompt.de: Amazon Aurora MariaDB Instance Alternate: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora MariaDB Instance Alternate: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora MariaDB Instance Alternate: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora MariaDB Instance Alternate: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora MariaDB Instance Alternate : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora MariaDB Instance Alternate, AWS, Datenbanken, Aurora, MariaDB, Instance, Alternate
+keywords.en: Amazon Aurora MariaDB Instance Alternate, AWS, Databases, Aurora, MariaDB, Instance, Alternate
+keywords.es: Amazon Aurora MariaDB Instance Alternate, AWS, Bases de datos, Aurora, MariaDB, Instance, Alternate
+keywords.it: Amazon Aurora MariaDB Instance Alternate, AWS, Database, Aurora, MariaDB, Instance, Alternate
+keywords.fr: Amazon Aurora MariaDB Instance Alternate, AWS, Bases de données, Aurora, MariaDB, Instance, Alternate
+text.de: Amazon Aurora MariaDB Instance Alternate
+text.en: Amazon Aurora MariaDB Instance Alternate
+text.es: Amazon Aurora MariaDB Instance Alternate
+text.it: Amazon Aurora MariaDB Instance Alternate
+text.fr: Amazon Aurora MariaDB Instance Alternate
+line_style: Connector
+svg: Res_Amazon-Aurora-MariaDB-Instance-Alternate_48.svg
+include: ../aws_common/icon.inc

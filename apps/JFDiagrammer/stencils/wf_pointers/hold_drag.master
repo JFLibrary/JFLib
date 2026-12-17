@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Halten und ziehen: Geste 64 x 64 px: die Hand und Marken für die Bewegung.
+# Motiv: Hand, gefüllter Fleck unter der Fingerspitze und ein gebogener Pfeil davon weg.
+# Visio: „Halten und ziehen“.
+master: Hold and drag
+name.de: Halten und ziehen
+name.en: Hold and drag
+name.es: Mantener y arrastrar
+name.it: Tieni premuto e trascina
+name.fr: Maintenir et faire glisser
+prompt.de: Touch-Geste „Halten und ziehen“ für mobile Drahtmodelle.
+prompt.en: “Hold and drag” touch gesture for mobile wireframes.
+prompt.es: Gesto táctil «Mantener y arrastrar» para esquemas móviles.
+prompt.it: Gesto touch «Tieni premuto e trascina» per wireframe mobili.
+prompt.fr: Geste tactile « Maintenir et faire glisser » pour les maquettes mobiles.
+keywords.de: halten und ziehen, ziehen, verschieben, Drag and Drop, Geste, Touch
+keywords.en: hold and drag, drag, move, drag and drop, gesture, touch
+keywords.es: mantener y arrastrar, arrastrar, mover, gesto, táctil
+keywords.it: tieni premuto e trascina, trascinare, spostare, gesto, touch
+keywords.fr: maintenir et faire glisser, glisser, déplacer, geste, tactile
+svg: hold_drag.svg
+
+[Shape]
+Width = 12.8 mm
+Width.us = 0.512 in
+Height = 12.8 mm
+Height.us = 0.512 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

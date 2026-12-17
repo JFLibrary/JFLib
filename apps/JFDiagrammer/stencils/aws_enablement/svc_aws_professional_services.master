@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Professional Services
+name.de: AWS Professional Services
+name.en: AWS Professional Services
+name.es: AWS Professional Services
+name.it: AWS Professional Services
+name.fr: AWS Professional Services
+prompt.de: AWS Professional Services: AWS-Dienst (Kundenunterstützung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Professional Services: AWS service (Customer Enablement). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Professional Services: Servicio de AWS (Habilitación de clientes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Professional Services: Servizio AWS (Supporto ai clienti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Professional Services : Service AWS (Accompagnement des clients). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Professional Services, AWS, Kundenunterstützung, Professional, Services
+keywords.en: AWS Professional Services, AWS, Customer Enablement, Professional, Services
+keywords.es: AWS Professional Services, AWS, Habilitación de clientes, Professional, Services
+keywords.it: AWS Professional Services, AWS, Supporto ai clienti, Professional, Services
+keywords.fr: AWS Professional Services, AWS, Accompagnement des clients, Professional, Services
+text.de: AWS Professional Services
+text.en: AWS Professional Services
+text.es: AWS Professional Services
+text.it: AWS Professional Services
+text.fr: AWS Professional Services
+line_style: Connector
+svg: Arch_AWS-Professional-Services_48.svg
+include: ../aws_common/icon.inc

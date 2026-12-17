@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Tankstelle 2 (SH-221, JD48; Visio: Tankstelle 2): zwei Zellen längs v, hinten der Shop mit Schaufenster und
+# Tür nach +u, vorn das Dach auf zwei Stützen über zwei Zapfsäulen (eigene Zeichnung).
+master: 3-D petrol station 2
+name.de: Tankstelle 2
+name.en: Petrol station 2
+name.es: Gasolinera 2
+name.it: Distributore 2
+name.fr: Station-service 2
+prompt.de: Tankstelle 2: Tankstelle mit Shop und Dach über zwei Zapfsäulen, längs nach links unten über zwei Zellen (isometrisch).
+prompt.en: Petrol station 2: a filling station with a shop and a canopy over two pumps, lengthwise to the lower left over two cells (isometric).
+prompt.es: Gasolinera 2: gasolinera con tienda y marquesina sobre dos surtidores, a lo largo hacia abajo a la izquierda sobre dos celdas (isométrico).
+prompt.it: Distributore 2: distributore con negozio e pensilina su due colonnine, in lungo verso il basso a sinistra su due celle (isometrico).
+prompt.fr: Station-service 2 : station-service avec boutique et auvent sur deux pompes, en long vers le bas à gauche sur deux cellules (isométrique).
+keywords.de: Tankstelle, Tanken, Zapfsäule, Shop, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: petrol station, gas station, pump, shop, 3-D, isometric, directions, map
+keywords.es: gasolinera, surtidor, tienda, 3D, isométrico, indicaciones
+keywords.it: distributore, colonnina, negozio, 3D, isometrico, indicazioni
+keywords.fr: station-service, pompe, boutique, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_petrol_station_2.svg
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 19.5 mm
+Height.us = 0.78 in
+QuickStyleFillColor = 105
+LocPinX = Width*0.5
+LocPinY = Height*0.38462
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

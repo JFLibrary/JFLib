@@ -1,0 +1,51 @@
+# Erzeugt von stencils/make_house_of_quality.py (JD36) -- nicht von Hand ändern.
+# Wert (SH-042): ein Zahlenfeld so groß wie eine Zelle, Text in der dunklen Schrift der Verbinder-Liste.
+master: Value
+name.de: Wert
+name.en: Value
+name.es: Valor
+name.it: Valore
+name.fr: Valeur
+prompt.de: Ein Zahlenfeld für eine Zelle: Gewicht, Zielwert oder Bedeutung.
+prompt.en: A number field for a cell: weight, target or importance.
+prompt.es: Un campo numérico para una celda: peso, objetivo o importancia.
+prompt.it: Un campo numerico per una cella: peso, obiettivo o importanza.
+prompt.fr: Un champ numérique pour une cellule : poids, cible ou importance.
+keywords.de: Wert, Zahl, Feld, Gewicht, Zielwert
+keywords.en: value, number, field, weight, target
+keywords.es: valor, número, campo
+keywords.it: valore, numero, campo
+keywords.fr: valeur, nombre, champ
+text.de: 5
+text.en: 5
+text.es: 5
+text.it: 5
+text.fr: 5
+line_style: Connector
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),92))
+FillBkgnd = FillForegnd
+FillPattern = 1
+ObjType = 4
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

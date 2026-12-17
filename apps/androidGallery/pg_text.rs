@@ -14,6 +14,7 @@ const ID_NUM: u32 = 3002;
 const ID_NUMF: u32 = 3003;
 const ID_MULTI: u32 = 3004;
 const ID_WRAP: u32 = 3005;
+const ID_RICH: u32 = 3006;
 const ID_GRID: u32 = 3010;
 const ID_GRID_NAME: u32 = 3011;
 const ID_GRID_DESC: u32 = 3012;
@@ -40,6 +41,7 @@ pub struct Texts {
     grid_desc: String,
     grid_opt: [i32; 2],
     grid_ok: i32,
+    rich: RichDoc,
 }
 
 impl Default for Texts {
@@ -56,6 +58,7 @@ impl Default for Texts {
             grid_desc: String::new(),
             grid_opt: [1, 0],
             grid_ok: 0,
+            rich: RichDoc::new(),
         }
     }
 }
@@ -141,5 +144,12 @@ impl Texts {
         ui.next_size(SIZE_FILL, 0);
         ui.text(TS_BODY | TX_ELLIPSIS, t(S_CUT));
         ui.box_end();
+
+        // a field the app draws itself: Android's keyboard reaches it through its composition (the
+        // field's preedit) and its commits (android/tests/GalleryOwnImeInstrumentation.java)
+        ui.text(TS_BODY_STRONG, t("Formatierter Text"));
+        ui.next_size(SIZE_FILL, 120);
+        ui.richtext(ID_RICH, &mut self.rich, 0);
+        keep(ui, ID_RICH);
     }
 }

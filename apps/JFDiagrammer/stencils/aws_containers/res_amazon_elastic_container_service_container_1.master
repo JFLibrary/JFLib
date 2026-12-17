@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Container Service Container 1
+name.de: Amazon Elastic Container Service Container 1
+name.en: Amazon Elastic Container Service Container 1
+name.es: Amazon Elastic Container Service Container 1
+name.it: Amazon Elastic Container Service Container 1
+name.fr: Amazon Elastic Container Service Container 1
+prompt.de: Amazon Elastic Container Service Container 1: AWS-Ressource (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Container Service Container 1: AWS resource (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Container Service Container 1: Recurso de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Container Service Container 1: Risorsa AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Container Service Container 1 : Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Container Service Container 1, AWS, Container, Elastic, Service
+keywords.en: Amazon Elastic Container Service Container 1, AWS, Containers, Elastic, Container, Service
+keywords.es: Amazon Elastic Container Service Container 1, AWS, Contenedores, Elastic, Container, Service
+keywords.it: Amazon Elastic Container Service Container 1, AWS, Container, Elastic, Service
+keywords.fr: Amazon Elastic Container Service Container 1, AWS, Conteneurs, Elastic, Container, Service
+text.de: Amazon Elastic Container Service Container 1
+text.en: Amazon Elastic Container Service Container 1
+text.es: Amazon Elastic Container Service Container 1
+text.it: Amazon Elastic Container Service Container 1
+text.fr: Amazon Elastic Container Service Container 1
+line_style: Connector
+svg: Res_Amazon-Elastic-Container-Service_Container-1_48.svg
+include: ../aws_common/icon.inc

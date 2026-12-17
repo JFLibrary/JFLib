@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Fuhrpark 3D (SH-010, JD37): Daten und Texte wie departments/fleet, Grafik fleet.svg
+master: Fleet 3-D
+name.de: Fuhrpark
+name.en: Fleet
+name.es: Flota de vehículos
+name.it: Parco auto
+name.fr: Parc automobile
+prompt.de: Der Fuhrpark mit den Fahrzeugen des Unternehmens.
+prompt.en: The fleet of company vehicles.
+prompt.es: La flota de vehículos de la empresa.
+prompt.it: Il parco auto aziendale.
+prompt.fr: Le parc automobile de l'entreprise.
+keywords.de: Fuhrpark, Fahrzeuge, Dienstwagen, Autos, Flotte
+keywords.en: fleet, vehicles, company cars, cars, motor pool
+keywords.es: flota, vehículos, coches de empresa, automóviles
+keywords.it: parco auto, veicoli, auto aziendali, flotta
+keywords.fr: parc automobile, véhicules, voitures de service, flotte
+text.de: Fuhrpark
+text.en: Fleet
+text.es: Flota de vehículos
+text.it: Parco auto
+text.fr: Parc automobile
+line_style: Connector
+svg: fleet.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+

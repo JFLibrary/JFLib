@@ -1,0 +1,96 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Aufzug (SH-E08): Gruppe in echter Größe (Masterseite 1:50), Schacht 1600 x 2100 mm (Kabine 1100 x 1400 mm,
+# 8 Personen); Schacht weiß mit schwarzem Umriss, Kabine und Gegengewicht als Linien, Teil Marks: die Dreiecke
+# auf und ab schwarz gefüllt (halbe Breite User.K aus der kürzeren Seite); feste Farben wie die Treppe.
+master: Lift
+name.de: Aufzug
+name.en: Lift
+name.es: Ascensor
+name.it: Ascensore
+name.fr: Ascenseur
+prompt.de: Aufzug im Grundriss in echter Größe: Schacht, Kabine und Gegengewicht, in der Kabine die Zeichen auf und ab.
+prompt.en: Lift in the floor plan in real size: shaft, car and counterweight, in the car the marks up and down.
+prompt.es: Ascensor en planta a tamaño real: hueco, cabina y contrapeso, en la cabina las marcas de subida y bajada.
+prompt.it: Ascensore in pianta in scala reale: vano, cabina e contrappeso, nella cabina i segni di salita e discesa.
+prompt.fr: Ascenseur en plan en taille réelle : gaine, cabine et contrepoids, dans la cabine les repères de montée et descente.
+keywords.de: Aufzug, Fahrstuhl, Lift, Aufzugsschacht, Kabine, Grundriss
+keywords.en: lift, elevator, lift shaft, car, floor plan
+keywords.es: ascensor, elevador, hueco del ascensor, cabina, plano
+keywords.it: ascensore, elevatore, vano ascensore, cabina, pianta
+keywords.fr: ascenseur, élévateur, gaine d'ascenseur, cabine, plan
+scale: 1:50
+
+[Shape]
+Width = 1600 mm
+Width.us = 64 in
+Height = 2100 mm
+Height.us = 84 in
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LineColor = #1E1E1E
+LineWeight = 0.5 pt
+LinePattern = 1
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+# halbe Breite der Dreiecke
+K: Value = MIN(Width,Height)*0.11
+msvShapeCategories: Value = "EscapePlan"
+
+# Schacht
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Kabine (die Tür unten)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.16; Y = Height*0.08
+LineTo  X = Width*0.84; Y = Height*0.08
+LineTo  X = Width*0.84; Y = Height*0.75
+LineTo  X = Width*0.16; Y = Height*0.75
+LineTo  X = Width*0.16; Y = Height*0.08
+
+# Gegengewicht hinten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.82
+LineTo  X = Width*0.7; Y = Height*0.82
+LineTo  X = Width*0.7; Y = Height*0.92
+LineTo  X = Width*0.3; Y = Height*0.92
+LineTo  X = Width*0.3; Y = Height*0.82
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Marks]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+# auf
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-Sheet.1!User.K; Y = Height*0.415+Sheet.1!User.K*0.3
+LineTo  X = Width*0.5+Sheet.1!User.K; Y = Height*0.415+Sheet.1!User.K*0.3
+LineTo  X = Width*0.5; Y = Height*0.415+Sheet.1!User.K*1.6
+LineTo  X = Width*0.5-Sheet.1!User.K; Y = Height*0.415+Sheet.1!User.K*0.3
+
+# ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-Sheet.1!User.K; Y = Height*0.415-Sheet.1!User.K*0.3
+LineTo  X = Width*0.5; Y = Height*0.415-Sheet.1!User.K*1.6
+LineTo  X = Width*0.5+Sheet.1!User.K; Y = Height*0.415-Sheet.1!User.K*0.3
+LineTo  X = Width*0.5-Sheet.1!User.K; Y = Height*0.415-Sheet.1!User.K*0.3

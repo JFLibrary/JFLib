@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Flusslinie (SH-020, Z.100): dynamischer Verbinder mit rechten Winkeln, ohne Pfeilspitzen (die Richtung ist
+# von oben nach unten).
+master: Flow line
+name.de: Flusslinie
+name.en: Flow line
+name.es: Línea de flujo
+name.it: Linea di flusso
+name.fr: Ligne de flux
+prompt.de: Verbindet die Symbole eines Übergangs von oben nach unten; an einer Entscheidung steht die Antwort in Klammern daran.
+prompt.en: Connects the symbols of a transition from top to bottom; at a decision the answer stands on it in parentheses.
+prompt.es: Une los símbolos de una transición de arriba abajo; en una decisión lleva la respuesta entre paréntesis.
+prompt.it: Collega i simboli di una transizione dall'alto in basso; a una decisione porta la risposta tra parentesi.
+prompt.fr: Relie les symboles d'une transition de haut en bas ; à une décision elle porte la réponse entre parenthèses.
+keywords.de: Flusslinie, Verbinder, Linie, Übergang, SDL, Z.100
+keywords.en: flow line, connector, line, transition, SDL, Z.100
+keywords.es: línea de flujo, conector, transición, SDL, Z.100
+keywords.it: linea di flusso, connettore, transizione, SDL, Z.100
+keywords.fr: ligne de flux, connecteur, transition, SDL, Z.100
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 1
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 0
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "SDL;Flow"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"

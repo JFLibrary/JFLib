@@ -56,6 +56,20 @@ pub(crate) enum Reg {
     Org,
     /// (JD33) Zeitachsen-Tools › Zeitachse while the page shows a timeline
     Timeline,
+    /// (JD40) Gantt-Diagramm-Tools › Gantt-Diagramm while the page shows a Gantt chart
+    Gantt,
+    /// (JD40) Kalender-Tools › Kalender while the page shows a calendar sheet
+    Calendar,
+    /// (JD52, RK-02) Bildtools › Format while a picture is selected
+    Picture,
+    /// (JD50) Master-Tools › Master bearbeiten while the master window is open (RK-10)
+    Master,
+    /// (JD51) Plan of the building plans (plan_register.rs)
+    Plan,
+    /// (JD51) Plan in its form for space plans (plan_register.rs)
+    SpacePlan,
+    /// (JD51) Verfahrenstechnik (process_register.rs)
+    Process,
 }
 
 // the registers' labels (German, translated where drawn)
@@ -76,6 +90,15 @@ const L_ORG_SET: &str = "Organigramm-Tools";
 const L_ORG: &str = "Organigramm|Register";
 const L_TL_SET: &str = "Zeitachsen-Tools";
 const L_TL: &str = "Zeitachse|Register";
+const L_GANTT_SET: &str = "Gantt-Diagramm-Tools";
+const L_GANTT: &str = "Gantt-Diagramm|Register";
+const L_CAL_SET: &str = "Kalender-Tools";
+const L_CAL: &str = "Kalender|Register";
+const L_PIC_SET: &str = "Bildtools";
+const L_MASTER_SET: &str = "Master-Tools";
+const L_MASTER: &str = "Master bearbeiten|Register";
+const L_PLAN: &str = "Plan|Register";
+const L_PROCESS: &str = "Verfahrenstechnik|Register";
 
 /// the registers shown now (the File register first)
 pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
@@ -92,9 +115,34 @@ pub(crate) fn tabs(app: &Diagrammer) -> Vec<Reg> {
     if crate::timeline_ui::has_register(app) {
         v.push(Reg::Timeline);
     }
+    // (JD40) a Gantt chart or a calendar sheet on the page, or the template brought the register
+    if crate::schedule_ui::has_gantt(app) {
+        v.push(Reg::Gantt);
+    }
+    if crate::schedule_ui::has_calendar(app) {
+        v.push(Reg::Calendar);
+    }
+    // (JD51) the building plan's template brought it, Visio's did, or the page has walls
+    if crate::plan_register::has_plan(app) {
+        v.push(Reg::Plan);
+    }
+    // (JD51) the space plan's form of it
+    if crate::plan_register::has_space_plan(app) {
+        v.push(Reg::SpacePlan);
+    }
+    // (JD51) a P&ID's or process flow's template brought it, Visio's did, or the page has components
+    if crate::process_register::has_process(app) {
+        v.push(Reg::Process);
+    }
+    // (JD50) the master window
+    if crate::master_edit::is_open(app) {
+        v.push(Reg::Master);
+    }
     match app.selection_kind() {
         SEL_CONTAINER => v.push(Reg::Container),
         SEL_TEXT => v.push(Reg::Text),
+        // (JD52, RK-02) a picture selected
+        SEL_SHAPE if !crate::picture_tools::selected(app).is_empty() => v.push(Reg::Picture),
         _ => {}
     }
     v
@@ -116,6 +164,12 @@ pub(crate) fn tab_descs(ui: &Ui, regs: &[Reg]) -> Vec<RibbonTab<'static>> {
             Reg::Cff => RibbonTab::new(t(L_CFF)),
             Reg::Org => RibbonTab::context(tc(L_ORG), t(L_ORG_SET), ui.color(T_INFO)),
             Reg::Timeline => RibbonTab::context(tc(L_TL), t(L_TL_SET), ui.color(T_OK)),
+            Reg::Gantt => RibbonTab::context(tc(L_GANTT), t(L_GANTT_SET), ui.color(T_OK)),
+            Reg::Calendar => RibbonTab::context(tc(L_CAL), t(L_CAL_SET), ui.color(T_OK)),
+            Reg::Picture => RibbonTab::context(tc(L_CONTAINER), t(L_PIC_SET), ui.color(T_INFO)),
+            Reg::Master => RibbonTab::context(tc(L_MASTER), t(L_MASTER_SET), ui.color(T_WARN)),
+            Reg::Plan | Reg::SpacePlan => RibbonTab::new(tc(L_PLAN)),
+            Reg::Process => RibbonTab::new(tc(L_PROCESS)),
         })
         .collect()
 }
@@ -206,6 +260,19 @@ static CALLOUT_MENU: [It; 6] = [C(CALLOUT_1), C(CALLOUT_2), C(CALLOUT_3), C(CALL
 static CT_HEADING_MENU: [It; 4] = [C(CT_HEADING_1), C(CT_HEADING_2), C(CT_HEADING_3), C(CT_HEADING_4)];
 static CT_AUTOSIZE_MENU: [It; 3] = [C(CT_RESIZE_0), C(CT_RESIZE_1), C(CT_RESIZE_2)];
 static CFF_ORIENT_MENU: [It; 2] = [C(CFF_HORIZONTAL), C(CFF_VERTICAL)];
+// (JD52, RK-03) Richtung, Ränder, Formatvorlage of the flowchart
+static CFF_DIR_MENU: [It; 2] = [C(CFF_LTR), C(CFF_RTL)];
+static CFF_MARGIN_MENU: [It; 4] = [C(CFF_MARGIN_0), C(CFF_MARGIN_1), C(CFF_MARGIN_2), C(CFF_MARGIN_3)];
+static CFF_STYLE_MENU: [It; 4] = [C(CFF_STYLE_1), C(CFF_STYLE_2), C(CFF_STYLE_3), C(CFF_STYLE_4)];
+// (JD52, RK-02) Bildtools › Format: the presets of Helligkeit and Kontrast, then the options
+static PIC_BRIGHT_MENU: [It; 11] = [
+    C(PIC_BRIGHT_1), C(PIC_BRIGHT_2), C(PIC_BRIGHT_3), C(PIC_BRIGHT_4), C(PIC_BRIGHT_5), C(PIC_BRIGHT_6), C(PIC_BRIGHT_7), C(PIC_BRIGHT_8), C(PIC_BRIGHT_9),
+    Sep, C(PIC_CORRECTIONS),
+];
+static PIC_CONTRAST_MENU: [It; 11] = [
+    C(PIC_CONTRAST_1), C(PIC_CONTRAST_2), C(PIC_CONTRAST_3), C(PIC_CONTRAST_4), C(PIC_CONTRAST_5), C(PIC_CONTRAST_6), C(PIC_CONTRAST_7), C(PIC_CONTRAST_8), C(PIC_CONTRAST_9),
+    Sep, C(PIC_CORRECTIONS),
+];
 static TEXTBOX_MENU: [It; 2] = [C(TEXT_BOX_H), C(TEXT_BOX_V)];
 static ORIENT_MENU: [It; 2] = [C(PORTRAIT), C(LANDSCAPE)];
 // (JD8 rest: pages) the paper sizes with their measures (page_size.rs)
@@ -266,7 +333,8 @@ static INSERT: [Group; 5] = [
     Group("Diagrammteile", 0, &[Col::BigMenu(CONTAINER, &CONTAINER_MENU), Col::BigMenu(CALLOUT, &CALLOUT_MENU), Col::Big(INSERT_CONNECTOR)]),
     Group("Links", 0, &[Col::Big(LINK)]),
     // (JD20 a11y) QuickInfo (Visio 16: Einfügen › Text › QuickInfo, HL-03)
-    Group("Text", 0, &[Col::BigSplit(TEXT_BOX, &TEXTBOX_MENU), Col::Big(SCREEN_TIP), Col::Big(FIELD)]),
+    // (JD52, RE-14) Symbol: a gallery of characters (dlg_symbol::flyout)
+    Group("Text", 0, &[Col::BigSplit(TEXT_BOX, &TEXTBOX_MENU), Col::Big(SCREEN_TIP), Col::Big(FIELD), Col::BigMenu(SYMBOL, &[])]),
 ];
 
 // i18n
@@ -346,7 +414,7 @@ static VIEW: [Group; 5] = [
     Group("Ansichten", 0, &[Col::Big(PRESENTATION)]),
     // (JD22 view) the launcher: Lineal und Gitternetz (RA-04)
     Group("Anzeigen", RULER_GRID, &[
-        Col::Small(&[Sm::Check(RULER), Sm::Check(PAGE_BREAKS)]),
+        Col::Small(&[Sm::Check(RULER), Sm::Check(PAGE_BREAKS), Sm::Check(SHAPES_BAR)]),
         Col::Small(&[Sm::Check(GRID), Sm::Check(GUIDES)]),
         Col::BigMenu(TASK_PANES, &PANES_MENU),
     ]),
@@ -374,6 +442,20 @@ static CONTAINER_FORMAT: [Group; 3] = [
 ];
 
 // i18n
+// (JD52, RK-02) Bildtools › Format: Linie and Effekte are the Start register's menus
+static PICTURE_TOOLS: [Group; 3] = [
+    Group("Anpassen", 0, &[
+        Col::Small(&[Sm::Menu(PIC_BRIGHTNESS, &PIC_BRIGHT_MENU), Sm::Menu(PIC_CONTRAST, &PIC_CONTRAST_MENU), Sm::Btn(PIC_AUTO_BALANCE)]),
+        Col::Small(&[Sm::Btn(PIC_COMPRESS)]),
+    ]),
+    Group("Bildformatvorlagen", 0, &[Col::Small(&[Sm::Menu(LINE_FORMAT, &LINE_MENU), Sm::Menu(SHAPE_EFFECTS, &EFFECTS_MENU)])]),
+    Group("Anordnen", 0, &[
+        Col::Small(&[Sm::Split(BRING_FRONT, &FRONT_MENU), Sm::Split(SEND_BACK, &BACK_MENU), Sm::Menu(PIC_ROTATE, &ROTATE_MENU)]),
+        Col::Big(PIC_CROP),
+    ]),
+];
+
+// i18n
 static TEXT_TOOLS: [Group; 3] = [
     Group("Schriftart", TEXT_DIALOG, &[Col::Fonts]),
     Group("Absatz", TEXT_DIALOG, &[Col::Small(&[
@@ -382,7 +464,7 @@ static TEXT_TOOLS: [Group; 3] = [
         // (JD22 format) the text ruler over the text being edited
         Sm::Check(TEXT_RULER),
     ])]),
-    Group("Einfügen", 0, &[Col::Big(SYMBOL), Col::Big(FIELD), Col::Big(LINK), Col::Big(SCREEN_TIP)]),
+    Group("Einfügen", 0, &[Col::BigMenu(SYMBOL, &[]), Col::Big(FIELD), Col::Big(LINK), Col::Big(SCREEN_TIP)]),
 ];
 
 
@@ -393,6 +475,10 @@ const ID_RIBBON: u32 = 200;
 const ID_GROUP: u32 = 1000;
 const CONTENT_H: i32 = 66; // the netlab ribbon's control height (three 22 DIP rows)
 const SMALL_H: i32 = 22;
+// 1 DIP between the small controls of a column and the icons of a row (they touched: the hover
+// box of Verbinder met Zeigertool's, F met K); a row is SMALL_H - GAP high, three still fill
+// CONTENT_H
+const GAP: i32 = 1;
 const ROW_W: i32 = 24; // an icon toggle of a row
 const FONT_W: i32 = 132; // the font box
 const FONT_W_COMPACT: i32 = 96;
@@ -411,9 +497,9 @@ fn gallery_tiles(id: u32, n: u32, compact: bool) -> u32 {
 
 // i18n
 static CFF: [Group; 3] = [
-    Group("Einfügen", 0, &[Col::Big(CFF_LANE), Col::Big(CFF_SEPARATOR)]),
-    Group("Anordnen", 0, &[Col::Small(&[Sm::Menu(CFF_ORIENTATION, &CFF_ORIENT_MENU)])]),
-    Group("Entwurf", 0, &[Col::Small(&[Sm::Check(CFF_TITLE), Sm::Check(CFF_SEPARATORS), Sm::Check(CFF_ROTATE)])]),
+    Group("Einfügen", 0, &[Col::Big(CFF_LANE), Col::Big(CFF_SEPARATOR), Col::Big(CFF_PAGE)]),
+    Group("Anordnen", 0, &[Col::Small(&[Sm::Menu(CFF_ORIENTATION, &CFF_ORIENT_MENU), Sm::Menu(CFF_DIRECTION, &CFF_DIR_MENU), Sm::Menu(CFF_MARGINS, &CFF_MARGIN_MENU)])]),
+    Group("Entwurf", 0, &[Col::BigMenu(CFF_STYLE, &CFF_STYLE_MENU), Col::Small(&[Sm::Check(CFF_TITLE), Sm::Check(CFF_SEPARATORS), Sm::Check(CFF_ROTATE)])]),
 ];
 
 // (JD28, RK-04) Organigramm as Visio's register Organigramm, own icons and words
@@ -424,7 +510,17 @@ static ORG_KIND_MENU: [It; 7] = [C(ORG_KIND_EXECUTIVE), C(ORG_KIND_MANAGER), C(O
 static ORG: [Group; 5] = [
     Group("Layout", 0, &[Col::BigMenu(ORG_LAYOUT, &ORG_LAYOUT_MENU), Col::Big(ORG_RELAYOUT), Col::Small(&[Sm::Btn(ORG_FIT)])]),
     Group("Anordnen", 0, &[Col::Small(&[Sm::Btn(ORG_SPACE_MORE), Sm::Btn(ORG_SPACE_LESS)]), Col::Small(&[Sm::Btn(ORG_MOVE_BACK), Sm::Btn(ORG_MOVE_ON), Sm::Btn(ORG_COLLAPSE)])]),
-    Group("Shapes", 0, &[Col::Small(&[Sm::Btn(ORG_STYLE_EDGE), Sm::Btn(ORG_STYLE_BAND), Sm::Menu(ORG_CHANGE_TYPE, &ORG_KIND_MENU)]), Col::Small(&[Sm::Btn(ORG_HEIGHT_MORE), Sm::Btn(ORG_HEIGHT_LESS)]), Col::Small(&[Sm::Btn(ORG_WIDTH_MORE), Sm::Btn(ORG_WIDTH_LESS)])]),
+    // (JD49) the eleven styles as a gallery (orgchart_styles.rs), then SH-049's two card forms
+    Group(
+        "Shapes",
+        0,
+        &[
+            Col::Gallery(ORG_DESIGNS, crate::orgchart_styles::SHOWN as u32, 0),
+            Col::Small(&[Sm::Btn(ORG_STYLE_EDGE), Sm::Btn(ORG_STYLE_BAND), Sm::Menu(ORG_CHANGE_TYPE, &ORG_KIND_MENU)]),
+            Col::Small(&[Sm::Btn(ORG_HEIGHT_MORE), Sm::Btn(ORG_HEIGHT_LESS)]),
+            Col::Small(&[Sm::Btn(ORG_WIDTH_MORE), Sm::Btn(ORG_WIDTH_LESS)]),
+        ],
+    ),
     Group("Bild", 0, &[Col::Big(ORG_PHOTO_INSERT), Col::Small(&[Sm::Btn(ORG_PHOTOS), Sm::Btn(ORG_PHOTO_DELETE), Sm::Btn(ORG_PHOTO_SHOW)])]),
     Group("Organisationsdaten", 0, &[Col::Big(ORG_IMPORT), Col::Big(ORG_EXPORT), Col::Small(&[Sm::Btn(ORG_COMPARE), Sm::Btn(ORG_SYNC)])]),
 ];
@@ -437,11 +533,63 @@ static TIMELINE: [Group; 3] = [
     Group("Marker", 0, &[Col::Small(&[Sm::Btn(TL_MARKER), Sm::Btn(TL_SYNC)])]),
 ];
 
+// (JD40) Gantt-Diagramm and Kalender as Visio's commands of its Gantt charts and calendars, own
+// icons and words (schedule_ui.rs)
+// i18n
+static GANTT: [Group; 7] = [
+    Group("Vorgänge", 0, &[Col::Small(&[Sm::Btn(GANTT_TASK_NEW), Sm::Btn(GANTT_MILESTONE_NEW), Sm::Btn(GANTT_TASK_DELETE)])]),
+    Group("Gliederung", 0, &[Col::Small(&[Sm::Btn(GANTT_INDENT), Sm::Btn(GANTT_OUTDENT)])]),
+    Group("Abhängigkeiten", 0, &[Col::Small(&[Sm::Btn(GANTT_LINK), Sm::Btn(GANTT_UNLINK)])]),
+    // (JD51) the columns of the table, the scale moved
+    Group("Spalten", 0, &[Col::Small(&[Sm::Btn(GANTT_COL_INSERT), Sm::Btn(GANTT_COL_HIDE)])]),
+    Group("Navigation", 0, &[Col::Small(&[Sm::Btn(GANTT_PREV), Sm::Btn(GANTT_NEXT), Sm::Btn(GANTT_SCROLL_TASK)]), Col::Small(&[Sm::Btn(GANTT_GO_START), Sm::Btn(GANTT_GO_FINISH)])]),
+    Group("Verwalten", 0, &[Col::Small(&[Sm::Btn(GANTT_OPTIONS), Sm::Btn(GANTT_TASK_EDIT), Sm::Btn(GANTT_WORKTIME)])]),
+    Group("Daten", 0, &[Col::Small(&[Sm::Btn(GANTT_IMPORT), Sm::Btn(GANTT_EXPORT)])]),
+];
+// i18n
+static CALENDAR: [Group; 2] = [
+    Group("Kalender", 0, &[Col::Small(&[Sm::Btn(CAL_CONFIGURE), Sm::Btn(CAL_IMPORT)])]),
+    Group("Termine", 0, &[Col::Small(&[Sm::Btn(CAL_APPOINTMENT_NEW), Sm::Btn(CAL_ENTRY_EDIT)])]),
+];
+
+// (JD50) Master-Tools › Master bearbeiten (master_edit.rs)
+// i18n
+static MASTER: [Group; 3] = [
+    Group("Master", 0, &[Col::Big(MASTER_PROPS), Col::Big(MASTER_ICON), Col::Small(&[Sm::Btn(MASTER_ICON_RENDER)])]),
+    Group("Masterseite", 0, &[Col::Small(&[Sm::Btn(MASTER_FIT), Sm::Btn(PAGE_SETUP)])]),
+    Group("Schließen|Master", 0, &[Col::Big(MASTER_CLOSE), Col::Small(&[Sm::Btn(MASTER_DISCARD)])]),
+];
+
+// (JD51) Plan as Visio's register of its building plans, own icons and words (plan_register.rs)
+// i18n
+static PLAN: [Group; 1] = [Group("Plan", 0, &[Col::Big(PLAN_TO_WALLS), Col::Big(PLAN_DISPLAY), Col::Small(&[Sm::Btn(PLAN_DIMENSION), Sm::Btn(PLAN_GUIDE)])])];
+// i18n
+static SPACE_PLAN: [Group; 3] = [
+    Group("Shapes", 0, &[Col::Big(PLAN_LABEL), Col::Big(PLAN_CATEGORY), Col::Big(PLAN_TO_WALLS)]),
+    Group("Daten", 0, &[Col::Big(PLAN_IMPORT), Col::Big(PLAN_REFRESH)]),
+    Group("Verwalten", 0, &[Col::Small(&[Sm::Check(PLAN_EXPLORER), Sm::Btn(PLAN_DISPLAY)])]),
+];
+
+// (JD51) Verfahrenstechnik as Visio's register of its P&ID drawings, own icons and words
+// (process_register.rs)
+// i18n
+static PROCESS: [Group; 3] = [
+    Group("Komponenten", 0, &[Col::Big(PE_RENUMBER), Col::Small(&[Sm::Btn(PE_TAG_APPLY)])]),
+    Group("Einblenden/Ausblenden", 0, &[Col::Small(&[Sm::Check(PE_COMPONENTS), Sm::Check(PE_CONNECTIONS)])]),
+    Group("Verwalten", 0, &[Col::Small(&[Sm::Btn(PE_TAG_EDIT), Sm::Btn(PE_CONVERT), Sm::Btn(PE_OPTIONS)])]),
+];
+
 fn groups(reg: Reg) -> &'static [Group] {
     match reg {
+        Reg::Master => &MASTER,
+        Reg::Process => &PROCESS,
+        Reg::Plan => &PLAN,
+        Reg::SpacePlan => &SPACE_PLAN,
         Reg::Cff => &CFF,
         Reg::Org => &ORG,
         Reg::Timeline => &TIMELINE,
+        Reg::Gantt => &GANTT,
+        Reg::Calendar => &CALENDAR,
         Reg::Insert => &INSERT,
         Reg::Design => &DESIGN,
         Reg::Data => &DATA,
@@ -449,12 +597,13 @@ fn groups(reg: Reg) -> &'static [Group] {
         Reg::View => &VIEW,
         Reg::Container => &CONTAINER_FORMAT,
         Reg::Text => &TEXT_TOOLS,
+        Reg::Picture => &PICTURE_TOOLS,
         _ => &START,
     }
 }
 
 // (JD8 rest) the registers with their own ribbon, in the row's order
-const RIBBONS: [Reg; 11] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Container, Reg::Text];
+const RIBBONS: [Reg; 18] = [Reg::Start, Reg::Insert, Reg::Design, Reg::Data, Reg::Review, Reg::View, Reg::Cff, Reg::Org, Reg::Timeline, Reg::Gantt, Reg::Calendar, Reg::Plan, Reg::SpacePlan, Reg::Process, Reg::Container, Reg::Text, Reg::Picture, Reg::Master];
 
 // the menu of the button whose command is `id`: its register, its popup id, its rows
 fn menu_of(id: u32) -> Option<(Reg, u32, &'static [It])> {
@@ -491,6 +640,10 @@ pub(crate) fn menu_place(id: u32) -> Option<(Reg, u32)> {
     if id == CT_STYLES {
         return Some((Reg::Container, container_styles::ID_ALL));
     }
+    // (JD49) Organigramm › Shapes: the gallery's flyout with every style
+    if id == ORG_DESIGNS {
+        return Some((Reg::Org, crate::orgchart_styles::ID_ALL));
+    }
     // (JD19) Daten › Datengrafiken: the gallery's flyout with every style
     if id == DATA_GRAPHICS {
         return Some((Reg::Data, crate::data_graphics_gallery::ID_ALL));
@@ -505,7 +658,8 @@ pub(crate) fn menu_usable(app: &Diagrammer, id: u32) -> Option<bool> {
     // a split button's action is a command of its own (Neue Seite, Zeichentools)
     // (JD18) Alle aktualisieren is a row of its own menu: asking the rows would ask it again
     // (JD21 groups) Shape ändern's gallery is drawn by change_shape.rs, its rows are no commands
-    if matches!(id, NEW_PAGE | DRAW_TOOLS | PASTE | TEXT_BOX | BRING_FRONT | SEND_BACK | FONT_COLOR | DATA_REFRESH_ALL | CHANGE_SHAPE) {
+    // (JD52) Symbol's gallery is drawn by dlg_symbol.rs
+    if matches!(id, NEW_PAGE | DRAW_TOOLS | PASTE | TEXT_BOX | BRING_FRONT | SEND_BACK | FONT_COLOR | DATA_REFRESH_ALL | CHANGE_SHAPE | SYMBOL) {
         return None;
     }
     // (JD22 designs) Farben, Effekte, Verbinder, Schriftarten: theme_parts.rs draws their
@@ -550,6 +704,11 @@ fn large_icon(id: u32) -> u32 {
     commands::def(id).map_or(0, |d| if d.large != 0 { d.large } else { d.icon })
 }
 
+// a row of `n` icon toggles with the gaps between them
+fn row_width(n: usize) -> i32 {
+    n as i32 * ROW_W + n.saturating_sub(1) as i32 * GAP
+}
+
 impl Col {
     // the column's width in DIP in the current language; compact: small buttons show their
     // icons only (a narrow window, before groups fold into a menu)
@@ -571,7 +730,7 @@ impl Col {
             Col::Small(items) if compact && items.iter().all(|s| matches!(s, Sm::Btn(_) | Sm::Menu(..) | Sm::Split(..) | Sm::Row(_))) => items.iter().fold(0, |w, s| {
                 w.max(match s {
                     Sm::Btn(_) => ICON_W,
-                    Sm::Row(ids) => ids.len() as i32 * ROW_W,
+                    Sm::Row(ids) => row_width(ids.len()),
                     _ => ICON_W + 16,
                 })
             }),
@@ -584,7 +743,7 @@ impl Col {
                         let w = ui.text.width(commands::label(*id));
                         ui.px2dip(w) + 30
                     }
-                    Sm::Row(ids) => ids.len() as i32 * ROW_W,
+                    Sm::Row(ids) => row_width(ids.len()),
                 })
             }),
             Col::Gallery(id, n, _) => gallery_tiles(*id, *n, compact) as i32 * (TILE_W + 2) + 18,
@@ -606,7 +765,7 @@ pub(crate) fn draw(app: &mut Diagrammer, ui: &mut Ui, reg: Reg) {
         .enumerate()
         .map(|(i, g)| {
             let label = t(g.0);
-            let launcher = if g.1 != 0 { 20 } else { 0 };
+            let launcher = if g.1 != 0 { 24 } else { 0 }; // the launcher (caption + 4 DIP) and the gap before it
             let min = ui.ribbon_button_width(label, 0, 0) + launcher;
             let width = sum(&widths[i]).max(min);
             RibbonGroup::new(ID_GROUP + rno * 100 + i as u32 * 10, label, width, sum(&narrow[i]).max(min))
@@ -670,7 +829,7 @@ fn column(app: &mut Diagrammer, ui: &mut Ui, col: &Col, width: i32, tiles: u32, 
         }
         Col::Small(items) => {
             ui.next_size(width, CONTENT_H);
-            ui.box_begin(0, BOX_V | BOX_FIXED, 0);
+            ui.box_begin(0, BOX_V | BOX_FIXED, GAP);
             for s in *items {
                 small(app, ui, s, compact);
             }
@@ -689,6 +848,11 @@ fn column(app: &mut Diagrammer, ui: &mut Ui, col: &Col, width: i32, tiles: u32, 
         Col::Gallery(CT_STYLES, ..) => {
             ui.next_size(width, CONTENT_H);
             container_styles::gallery(app, ui, CONTENT_H);
+        }
+        // (JD49) the organization chart styles
+        Col::Gallery(ORG_DESIGNS, ..) => {
+            ui.next_size(width, CONTENT_H);
+            crate::orgchart_styles::gallery(app, ui, CONTENT_H);
         }
         // (JD19) the data graphics' gallery
         Col::Gallery(DATA_GRAPHICS, ..) => {
@@ -709,8 +873,8 @@ fn column(app: &mut Diagrammer, ui: &mut Ui, col: &Col, width: i32, tiles: u32, 
         }
         Col::Fonts => {
             ui.next_size(width, CONTENT_H);
-            ui.box_begin(0, BOX_V | BOX_FIXED, 0);
-            ui.next_size(-1, SMALL_H + 2);
+            ui.box_begin(0, BOX_V | BOX_FIXED, GAP);
+            ui.next_size(-1, SMALL_H);
             ui.box_begin(0, BOX_H | BOX_FIXED, 2);
             // (JD11) the fonts of the design first, the size
             crate::format_menus::font_boxes(app, ui, if compact { FONT_W_COMPACT } else { FONT_W }, SIZE_W, SMALL_H);
@@ -727,7 +891,7 @@ fn small(app: &mut Diagrammer, ui: &mut Ui, s: &Sm, compact: bool) {
     let only = if compact { ST_ICON_ONLY } else { ST_ALIGN_START };
     match s {
         Sm::Btn(id) => {
-            ui.next_size(-1, SMALL_H);
+            ui.next_size(-1, SMALL_H - GAP);
             let ev = ui.ribbon_button(*id, commands::label(*id), icon(*id), only | cflags(app, *id));
             // (JD11) a double click keeps Format übertragen on
             if ev & EV_DOUBLE != 0 && *id == FORMAT_PAINTER {
@@ -739,35 +903,29 @@ fn small(app: &mut Diagrammer, ui: &mut Ui, s: &Sm, compact: bool) {
             ui.tooltip(&commands::tip(ui, *id));
         }
         Sm::Menu(id, items) => {
-            ui.next_size(-1, SMALL_H);
+            ui.next_size(-1, SMALL_H - GAP);
             ui.ribbon_menu_button(*id, commands::label(*id), icon(*id), only | mflags(app, *id, items));
             ui.tooltip(&commands::tip(ui, *id));
             menu(app, ui, *id, items);
         }
         Sm::Split(id, items) => {
-            // a small split button: the action and an arrow beside it
-            ui.next_size(-1, SMALL_H);
-            ui.box_begin(0, BOX_H | BOX_FIXED, 0);
+            // a small split button: the action and the chevron of its menu, one outline
             let label = commands::label(*id);
-            ui.next_size(-1, SMALL_H);
             // (JD8 rest) Zeichentools shows the drawing tool it repeats (cmds_draw.rs)
             let ic = if *id == DRAW_TOOLS { crate::cmds_draw::split_icon(app) } else { icon(*id) };
-            if ui.ribbon_button(*id, label, ic, only | cflags(app, *id)) & EV_ACT != 0 {
+            let more = alloc::format!("{}: {}", label, t("Weitere Optionen"));
+            ui.next_size(-1, SMALL_H - GAP);
+            let menu_off = mflags(app, *id, items) & ST_DISABLED;
+            if ui.ribbon_small_split_button(*id, *id | SPLIT, label, &more, ic, only | cflags(app, *id), menu_off) & EV_ACT != 0 {
                 ui.cmd_run(*id, 0);
             }
             let tip = if *id == DRAW_TOOLS { crate::cmds_draw::split_tip(app, ui) } else { commands::tip(ui, *id) };
             ui.tooltip(&tip);
-            ui.next_size(16, SMALL_H);
-            let more = alloc::format!("{}: {}", label, t("Weitere Optionen"));
-            ui.next_flags(ST_SUBTLE | ST_COMPACT | ST_ICON_ONLY | (mflags(app, *id, items) & ST_DISABLED));
-            ui.dropdown_button(*id | SPLIT, &more);
-            ui.keytip(2, &more);
-            ui.box_end();
             menu(app, ui, *id | SPLIT, items);
         }
         Sm::Check(id) => {
             let mut v = commands::checked(app, *id) as i32;
-            ui.next_size(-1, SMALL_H);
+            ui.next_size(-1, SMALL_H - GAP);
             ui.next_flags(if commands::usable(app, *id) { 0 } else { ST_DISABLED });
             if ui.checkbox(*id, commands::label(*id), &mut v) & EV_ACT != 0 {
                 ui.cmd_run(*id, 0);
@@ -776,10 +934,10 @@ fn small(app: &mut Diagrammer, ui: &mut Ui, s: &Sm, compact: bool) {
             ui.keytip(2, commands::label(*id));
         }
         Sm::Row(ids) => {
-            ui.next_size(-1, SMALL_H);
-            ui.box_begin(0, BOX_H | BOX_FIXED, 0);
+            ui.next_size(-1, SMALL_H - GAP);
+            ui.box_begin(0, BOX_H | BOX_FIXED, GAP);
             for id in *ids {
-                ui.next_size(ROW_W, SMALL_H);
+                ui.next_size(ROW_W, SMALL_H - GAP);
                 if ui.ribbon_button(*id, commands::label(*id), icon(*id), ST_ICON_ONLY | cflags(app, *id)) & EV_ACT != 0 {
                     ui.cmd_run(*id, 0);
                 }
@@ -802,6 +960,10 @@ fn menu(app: &mut Diagrammer, ui: &mut Ui, pid: u32, items: &[It]) {
     }
     // (JD21 groups) Shape ändern's gallery
     if crate::change_shape::flyout(app, ui, pid) {
+        return;
+    }
+    // (JD52) Symbol's characters
+    if crate::dlg_symbol::flyout(app, ui, pid) {
         return;
     }
     // (JD19) Erweiterte Datengrafiken: the document's graphics as tiles above the rows

@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Objekt: Ellipse 30 x 20 mm (US 1,25 x 0,75 in), acht Verbindungspunkte (unten, rechts, oben, links, dann die
+# Diagonalen).  Visio: „Objekt“.
+master: Application object
+name.de: Objekt
+name.en: Object
+name.es: Objeto
+name.it: Oggetto
+name.fr: Objet
+prompt.de: Objekt: eine Ellipse für ein Objekt oder eine Instanz in der Anwendung; der Text ist sein Name.
+prompt.en: Object: an ellipse for an object or an instance in the application; the text is its name.
+prompt.es: Objeto: una elipse para un objeto o una instancia de la aplicación; el texto es su nombre.
+prompt.it: Oggetto: un'ellisse per un oggetto o un'istanza dell'applicazione; il testo è il suo nome.
+prompt.fr: Objet : une ellipse pour un objet ou une instance de l'application ; le texte est son nom.
+keywords.de: Objekt, Ellipse, Instanz, Entität, Anwendung
+keywords.en: object, ellipse, instance, entity, application
+keywords.es: objeto, elipse, instancia, entidad
+keywords.it: oggetto, ellisse, istanza, entità
+keywords.fr: objet, ellipse, instance, entité
+text.de: Objekt
+text.en: Object
+text.es: Objeto
+text.it: Oggetto
+text.fr: Objet
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 20 mm
+Height.us = 0.75 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width*0.8
+TxtHeight = Height*0.8
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Enterprise;Object"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.8536; Y = Height*0.1464; DirX = -1; DirY = 1
+Row  X = Width*0.8536; Y = Height*0.8536; DirX = -1; DirY = -1
+Row  X = Width*0.1464; Y = Height*0.8536; DirX = 1; DirY = -1
+Row  X = Width*0.1464; Y = Height*0.1464; DirX = 1; DirY = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

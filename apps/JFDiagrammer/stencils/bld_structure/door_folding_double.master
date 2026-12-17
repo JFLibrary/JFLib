@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Doppelfalttür (SH-212): von jeder Laibung zwei Paneele im Zickzack, halb gefaltet.
+master: Double folding door
+name.de: Doppelfalttür
+name.en: Double folding door
+name.es: Puerta plegable doble
+name.it: Porta a soffietto doppia
+name.fr: Porte accordéon double
+prompt.de: Falttür mit zwei Paketen von beiden Laibungen; rastet in eine Wand ein.
+prompt.en: Folding door with two stacks from both jambs; snaps into a wall.
+prompt.es: Puerta plegable con dos paquetes; encaja en un muro.
+prompt.it: Porta a soffietto con due pacchi; si inserisce in un muro.
+prompt.fr: Porte accordéon à deux paquets ; s'insère dans un mur.
+keywords.de: Doppelfalttür, Falttür, Harmonikatür, Tür, Öffnung, Grundriss, Rohbau, DIN 1356
+keywords.en: double folding door, bifold, folding, door, opening, floor plan, shell
+keywords.es: plegable doble, puerta, hueco, plano
+keywords.it: soffietto doppio, porta, vano, pianta
+keywords.fr: accordéon double, porte, baie, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1880 mm
+EndX.us = 75 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Door"
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# zwei Pakete
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width*0.125; Y = Height+Width*0.1
+LineTo  X = Width*0.25; Y = Height
+MoveTo  X = Width; Y = Height
+LineTo  X = Width*0.875; Y = Height+Width*0.1
+LineTo  X = Width*0.75; Y = Height

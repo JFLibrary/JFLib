@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-237 Webcontainer
+stencil: Wireframe web containers
+file: wf_web_containers
+name.de: Webcontainer
+name.en: Web containers
+name.es: Contenedores web
+name.it: Contenitori web
+name.fr: Conteneurs web
+category: wireframe
+masters: browser, container, window, dialog, footer, video_player, alert_box, social_post, card_video_text, card_video_text_h, sign_in_card, product_description, contact_details, card_image_text_h, payment_form
+quick: 2

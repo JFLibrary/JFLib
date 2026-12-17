@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Logikmodul (SH-E05): Reiheneinbaugerät mit Busanschluss und einem UND-Gatter.
+# Rolle: Systemgerät, Netzwerk-Blau.
+master: Logic module
+name.de: Logikmodul
+name.en: Logic module
+name.es: Módulo lógico
+name.it: Modulo logico
+name.fr: Module logique
+prompt.de: Logikmodul: verknüpft Meldungen, Zeiten und Werte und löst daraus Aktionen aus.
+prompt.en: Logic module: combines signals, times and values and triggers actions from them.
+prompt.es: Módulo lógico: combina avisos, horarios y valores y desencadena acciones a partir de ellos.
+prompt.it: Modulo logico: combina segnalazioni, orari e valori e ne fa scattare azioni.
+prompt.fr: Module logique : combine signaux, horaires et valeurs et en déclenche des actions.
+keywords.de: Logikmodul, Logik, Verknüpfung, Zeitschaltuhr, Automation, KNX
+keywords.en: logic module, logic, gate, timer, automation, KNX
+keywords.es: módulo lógico, lógica, puerta lógica, temporizador, automatización, KNX
+keywords.it: modulo logico, logica, porta logica, timer, automazione, KNX
+keywords.fr: module logique, logique, porte logique, minuterie, automatisation, KNX
+text.de: Logikmodul\n{fld 0}
+text.en: Logic module\n{fld 0}
+text.es: Módulo lógico\n{fld 0}
+text.it: Modulo logico\n{fld 0}
+text.fr: Module logique\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/logic_module.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

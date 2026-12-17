@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Serverless Application Repository
+name.de: AWS Serverless Application Repository
+name.en: AWS Serverless Application Repository
+name.es: AWS Serverless Application Repository
+name.it: AWS Serverless Application Repository
+name.fr: AWS Serverless Application Repository
+prompt.de: AWS Serverless Application Repository: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Serverless Application Repository: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Serverless Application Repository: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Serverless Application Repository: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Serverless Application Repository : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Serverless Application Repository, AWS, Rechenleistung, Serverless, Application, Repository
+keywords.en: AWS Serverless Application Repository, AWS, Compute, Serverless, Application, Repository
+keywords.es: AWS Serverless Application Repository, AWS, Computación, Serverless, Application, Repository
+keywords.it: AWS Serverless Application Repository, AWS, Calcolo, Serverless, Application, Repository
+keywords.fr: AWS Serverless Application Repository, AWS, Calcul, Serverless, Application, Repository
+text.de: AWS Serverless Application Repository
+text.en: AWS Serverless Application Repository
+text.es: AWS Serverless Application Repository
+text.it: AWS Serverless Application Repository
+text.fr: AWS Serverless Application Repository
+line_style: Connector
+svg: Arch_AWS-Serverless-Application-Repository_48.svg
+include: ../aws_common/icon.inc

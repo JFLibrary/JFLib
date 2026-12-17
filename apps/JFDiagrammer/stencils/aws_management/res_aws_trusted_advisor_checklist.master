@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Trusted Advisor Checklist
+name.de: AWS Trusted Advisor Checklist
+name.en: AWS Trusted Advisor Checklist
+name.es: AWS Trusted Advisor Checklist
+name.it: AWS Trusted Advisor Checklist
+name.fr: AWS Trusted Advisor Checklist
+prompt.de: AWS Trusted Advisor Checklist: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Trusted Advisor Checklist: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Trusted Advisor Checklist: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Trusted Advisor Checklist: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Trusted Advisor Checklist : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Trusted Advisor Checklist, AWS, Verwaltung und Steuerung, Trusted, Advisor, Checklist
+keywords.en: AWS Trusted Advisor Checklist, AWS, Management & Governance, Trusted, Advisor, Checklist
+keywords.es: AWS Trusted Advisor Checklist, AWS, Administración y gobernanza, Trusted, Advisor, Checklist
+keywords.it: AWS Trusted Advisor Checklist, AWS, Gestione e governance, Trusted, Advisor, Checklist
+keywords.fr: AWS Trusted Advisor Checklist, AWS, Gestion et gouvernance, Trusted, Advisor, Checklist
+text.de: AWS Trusted Advisor Checklist
+text.en: AWS Trusted Advisor Checklist
+text.es: AWS Trusted Advisor Checklist
+text.it: AWS Trusted Advisor Checklist
+text.fr: AWS Trusted Advisor Checklist
+line_style: Connector
+svg: Res_AWS-Trusted-Advisor_Checklist_48.svg
+include: ../aws_common/icon.inc

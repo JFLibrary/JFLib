@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Spreizen: Geste 64 x 64 px: die Hand und Marken für die Bewegung.
+# Motiv: Hand mit Daumen und Zeigefinger, zwei Pfeile von den Fingerspitzen weg.
+# Visio: „Überfüllen“ (eine Fehlübersetzung).
+master: Spread
+name.de: Spreizen
+name.en: Spread
+name.es: Separar los dedos
+name.it: Allontana le dita
+name.fr: Écarter
+prompt.de: Touch-Geste „Spreizen“ für mobile Drahtmodelle.
+prompt.en: “Spread” touch gesture for mobile wireframes.
+prompt.es: Gesto táctil «Separar los dedos» para esquemas móviles.
+prompt.it: Gesto touch «Allontana le dita» per wireframe mobili.
+prompt.fr: Geste tactile « Écarter » pour les maquettes mobiles.
+keywords.de: spreizen, Finger auseinander, vergrößern, zwei Finger, Geste, Touch
+keywords.en: spread, pinch out, zoom in, two fingers, gesture, touch
+keywords.es: separar los dedos, ampliar, acercar, dos dedos, gesto, táctil
+keywords.it: allontanare le dita, ingrandire, zoom, due dita, gesto, touch
+keywords.fr: écarter les doigts, agrandir, zoom avant, deux doigts, geste, tactile
+svg: spread.svg
+
+[Shape]
+Width = 12.8 mm
+Width.us = 0.512 in
+Height = 12.8 mm
+Height.us = 0.512 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

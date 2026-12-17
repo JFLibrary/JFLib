@@ -1,0 +1,65 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Axt (SH-167): 70,8 x 21,5 cm, Stiel waagrecht, Kopf rechts quer: Nacken oben, Blatt nach unten mit gebogener Schneide;
+# zwei Flächen mit Fuge.
+master: Axe
+name.de: Axt
+name.en: Axe
+name.es: Hacha
+name.it: Ascia
+name.fr: Hache
+prompt.de: Axt von der Seite (Stiel und Kopf), in echter Größe.
+prompt.en: Axe from the side (handle and head), in real size.
+prompt.es: Hacha de lado (mango y cabeza), a tamaño real.
+prompt.it: Ascia di lato (manico e testa), in scala reale.
+prompt.fr: Hache de profil (manche et fer), en taille réelle.
+keywords.de: Axt, Beil, Hiebwaffe, Werkzeug, Tatort, Beweismittel
+keywords.en: axe, ax, hatchet, weapon, crime scene, evidence
+keywords.es: hacha, herramienta, arma, escena del crimen, pruebas
+keywords.it: ascia, scure, arma, scena del crimine, prove
+keywords.fr: hache, cognée, arme, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 708 mm
+Width.us = 27.87402 in
+Height = 215 mm
+Height.us = 8.46457 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Stiel
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5814
+LineTo  X = Width*0.05648; Y = Height*0.59535
+LineTo  X = Width*0.83305; Y = Height*0.62791
+LineTo  X = Width*0.83305; Y = Height*0.76744
+LineTo  X = Width*0.05648; Y = Height*0.7907
+LineTo  X = 0; Y = Height*0.8
+LineTo  X = 0; Y = Height*0.5814
+
+# Kopf
+[Geometry]
+MoveTo  X = Width*0.84717; Y = Height
+LineTo  X = Width*0.93895; Y = Height
+LineTo  X = Width*0.93895; Y = Height*0.69767
+LineTo  X = Width*0.93189; Y = Height*0.46512
+LineTo  X = Width; Y = Height*0.04855
+LineTo  X = Width*0.96366; Y = Height*0.02165
+LineTo  X = Width*0.92674; Y = Height*0.00542
+LineTo  X = Width*0.88953; Y = 0
+LineTo  X = Width*0.85232; Y = Height*0.00542
+LineTo  X = Width*0.8154; Y = Height*0.02165
+LineTo  X = Width*0.77906; Y = Height*0.04855
+LineTo  X = Width*0.84717; Y = Height*0.46512
+LineTo  X = Width*0.84717; Y = Height

@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Rückkehr (SH-020, Z.100 „return“; Visio: Zurück): ein Kreis mit einem Schrägkreuz bis an den Rand (Ink).
+master: Return
+name.de: Rückkehr
+name.en: Return
+name.es: Retorno
+name.it: Ritorno
+name.fr: Retour
+prompt.de: Das Ende einer Prozedur: der Ablauf kehrt zum Aufrufer zurück.
+prompt.en: The end of a procedure: the flow returns to the caller.
+prompt.es: El final de un procedimiento: el flujo vuelve al llamador.
+prompt.it: La fine di una procedura: il flusso torna al chiamante.
+prompt.fr: La fin d'une procédure : le flux revient à l'appelant.
+keywords.de: Rückkehr, Ende, Prozedur, Kreis, Kreuz, SDL, Z.100
+keywords.en: return, end, procedure, circle, cross, SDL, Z.100
+keywords.es: retorno, fin, procedimiento, círculo, SDL, Z.100
+keywords.it: ritorno, fine, procedura, cerchio, SDL, Z.100
+keywords.fr: retour, fin, procédure, cercle, SDL, Z.100
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ShapeSplit = 1
+ObjType = 1
+HideText = TRUE
+
+[User]
+msvShapeCategories: Value = "SDL;Flowchart;Terminator"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1464; Y = Height*0.1464
+LineTo  X = Width*0.8536; Y = Height*0.8536
+MoveTo  X = Width*0.1464; Y = Height*0.8536
+LineTo  X = Width*0.8536; Y = Height*0.1464

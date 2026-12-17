@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Detective
+name.de: Amazon Detective
+name.en: Amazon Detective
+name.es: Amazon Detective
+name.it: Amazon Detective
+name.fr: Amazon Detective
+prompt.de: Amazon Detective: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Detective: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Detective: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Detective: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Detective : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Detective, AWS, Sicherheit und Identität, Detective
+keywords.en: Amazon Detective, AWS, Security, Identity & Compliance, Detective
+keywords.es: Amazon Detective, AWS, Seguridad e identidad, Detective
+keywords.it: Amazon Detective, AWS, Sicurezza e identità, Detective
+keywords.fr: Amazon Detective, AWS, Sécurité et identité, Detective
+text.de: Amazon Detective
+text.en: Amazon Detective
+text.es: Amazon Detective
+text.it: Amazon Detective
+text.fr: Amazon Detective
+line_style: Connector
+svg: Arch_Amazon-Detective_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,105 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Lastenaufzug (SH-180): Schacht 2,70 x 3,30 m (Kabine 2,00 x 2,80 m), gezeichnet wie der Aufzug; Text „2000 kg“ aus
+# Prop.Load in der Kabine.
+master: Freight lift
+name.de: Lastenaufzug
+name.en: Freight lift
+name.es: Montacargas
+name.it: Montacarichi
+name.fr: Monte-charge
+prompt.de: Lastenaufzug nach DIN 1356 in echter Größe: Schacht mit Diagonalen, große Kabine; die Nutzlast als Text (Shape-Daten).
+prompt.en: Freight lift after DIN 1356 in real size: shaft with diagonals, large car; the load as text (shape data).
+prompt.es: Montacargas según DIN 1356 a tamaño real; la carga como texto.
+prompt.it: Montacarichi secondo DIN 1356 in scala reale; il carico come testo.
+prompt.fr: Monte-charge selon DIN 1356 en taille réelle ; la charge en texte.
+keywords.de: Lastenaufzug, Güteraufzug, Warenaufzug, Aufzug, Fahrstuhl, Schacht, Gebäudekern, DIN 1356
+keywords.en: freight lift, goods lift, service lift, lift, elevator, shaft, building core
+keywords.es: montacargas, ascensor, hueco, núcleo
+keywords.it: montacarichi, ascensore, vano, nucleo
+keywords.fr: monte-charge, ascenseur, gaine, noyau
+text.de: {fld 0} kg
+text.en: {fld 0} kg
+text.es: {fld 0} kg
+text.it: {fld 0} kg
+text.fr: {fld 0} kg
+scale: 1:50
+
+[Shape]
+Width = 2700 mm
+Width.us = 106.29921 in
+Height = 3300 mm
+Height.us = 129.92126 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.3
+TxtWidth = 20 mm*User.S
+TxtWidth.us = 0.8 in*User.S
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Schacht
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Diagonalen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = 0
+
+# Kabine, die Tür unten offen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.1
+LineTo  X = Width*0.1; Y = Height*0.1
+LineTo  X = Width*0.1; Y = Height*0.86
+LineTo  X = Width*0.9; Y = Height*0.86
+LineTo  X = Width*0.9; Y = Height*0.1
+LineTo  X = Width*0.7; Y = Height*0.1
+
+# Schachttür
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.75; Y = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Load: Type = 2
+      Label.de = "Nutzlast"
+      Label.en = "Load"
+      Label.es = "Carga"
+      Label.it = "Portata"
+      Label.fr = "Charge"
+      Prompt.de = "Nutzlast in Kilogramm"
+      Prompt.en = "Rated load in kilograms"
+      Prompt.es = "Carga nominal en kg"
+      Prompt.it = "Portata in kg"
+      Prompt.fr = "Charge nominale en kg"
+      Format = "0"
+      Value = 2000
+
+[Field]
+Row  Value = Prop.Load; Format = "0"; Type = 2

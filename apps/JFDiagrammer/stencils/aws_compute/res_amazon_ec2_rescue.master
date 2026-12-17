@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EC2 Rescue
+name.de: Amazon EC2 Rescue
+name.en: Amazon EC2 Rescue
+name.es: Amazon EC2 Rescue
+name.it: Amazon EC2 Rescue
+name.fr: Amazon EC2 Rescue
+prompt.de: Amazon EC2 Rescue: AWS-Ressource (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EC2 Rescue: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EC2 Rescue: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EC2 Rescue: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EC2 Rescue : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EC2 Rescue, AWS, Rechenleistung, EC2, Rescue
+keywords.en: Amazon EC2 Rescue, AWS, Compute, EC2, Rescue
+keywords.es: Amazon EC2 Rescue, AWS, Computación, EC2, Rescue
+keywords.it: Amazon EC2 Rescue, AWS, Calcolo, EC2, Rescue
+keywords.fr: Amazon EC2 Rescue, AWS, Calcul, EC2, Rescue
+text.de: Amazon EC2 Rescue
+text.en: Amazon EC2 Rescue
+text.es: Amazon EC2 Rescue
+text.it: Amazon EC2 Rescue
+text.fr: Amazon EC2 Rescue
+line_style: Connector
+svg: Res_Amazon-EC2_Rescue_48.svg
+include: ../aws_common/icon.inc

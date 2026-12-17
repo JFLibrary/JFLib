@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Leuchte (SH-E05): Glühlampe mit Sockel und Strahlen (das allgemein verstandene Zeichen für Licht).
+# Rolle: Aktor, Ocker.
+master: Luminaire
+name.de: Leuchte
+name.en: Luminaire
+name.es: Luminaria
+name.it: Lampada
+name.fr: Luminaire
+prompt.de: Leuchte oder smarte Lampe: wird geschaltet, gedimmt oder in der Farbe gesteuert.
+prompt.en: Luminaire or smart lamp: switched, dimmed or controlled in colour.
+prompt.es: Luminaria o lámpara inteligente: se conmuta, se regula o se controla su color.
+prompt.it: Lampada o lampadina intelligente: viene commutata, regolata o controllata nel colore.
+prompt.fr: Luminaire ou lampe connectée : commuté, varié ou piloté en couleur.
+keywords.de: Leuchte, Lampe, Licht, Glühlampe, Beleuchtung, Aktor
+keywords.en: luminaire, lamp, light, bulb, lighting, actuator
+keywords.es: luminaria, lámpara, luz, bombilla, iluminación
+keywords.it: lampada, luce, lampadina, illuminazione, apparecchio
+keywords.fr: luminaire, lampe, lumière, ampoule, éclairage
+text.de: Leuchte\n{fld 0}
+text.en: Luminaire\n{fld 0}
+text.es: Luminaria\n{fld 0}
+text.it: Lampada\n{fld 0}
+text.fr: Luminaire\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/luminaire.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "Zigbee"
+        Value.en = "Zigbee"
+        Value.es = "Zigbee"
+        Value.it = "Zigbee"
+        Value.fr = "Zigbee"

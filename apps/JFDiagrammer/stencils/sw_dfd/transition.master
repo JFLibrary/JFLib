@@ -1,0 +1,41 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Zustandsübergang nach Yourdon: dynamischer Verbinder, gerade, Pfeil 13; der Text zwei Zeilen, die Bedingung
+# unterstrichen (Yourdons Strich zwischen Bedingung und Aktion).  Visio: kein eigener Master.
+master: DFD transition
+name.de: Zustandsübergang
+name.en: Transition
+name.es: Transición
+name.it: Transizione
+name.fr: Transition
+prompt.de: Zustandsübergang: ein Pfeil von Zustand zu Zustand; oben die Bedingung (unterstrichen), darunter die Aktion.
+prompt.en: Transition: an arrow from state to state; the condition on top (underlined), the action below.
+prompt.es: Transición: una flecha de estado a estado; arriba la condición (subrayada), debajo la acción.
+prompt.it: Transizione: una freccia da stato a stato; sopra la condizione (sottolineata), sotto l'azione.
+prompt.fr: Transition : une flèche d'état à état ; la condition en haut (soulignée), l'action dessous.
+keywords.de: Zustand, Zustandsdiagramm, Steuerung, Echtzeit, Yourdon
+keywords.en: state, state transition diagram, control, real time, Yourdon
+keywords.es: estado, diagrama de transición de estados, control
+keywords.it: stato, diagramma di transizione di stato, controllo
+keywords.fr: état, diagramme de transition d'états, contrôle
+text.de: Bedingung\n{cp 1}Aktion
+text.en: Condition\n{cp 1}Action
+text.es: Condición\n{cp 1}Acción
+text.it: Condizione\n{cp 1}Azione
+text.fr: Condition\n{cp 1}Action
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 13
+LinePattern = 1
+ShapeRouteStyle = 2
+TxtHeight = 10 mm
+TxtHeight.us = 0.4 in
+
+[User]
+msvShapeCategories: Value = "DFD;Transition"
+
+[Character]
+Row  Style = 4
+Row  Style = 0

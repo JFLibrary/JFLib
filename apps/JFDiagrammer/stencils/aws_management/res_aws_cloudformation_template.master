@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS CloudFormation Template
+name.de: AWS CloudFormation Template
+name.en: AWS CloudFormation Template
+name.es: AWS CloudFormation Template
+name.it: AWS CloudFormation Template
+name.fr: AWS CloudFormation Template
+prompt.de: AWS CloudFormation Template: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS CloudFormation Template: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS CloudFormation Template: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS CloudFormation Template: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS CloudFormation Template : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS CloudFormation Template, AWS, Verwaltung und Steuerung, CloudFormation, Template
+keywords.en: AWS CloudFormation Template, AWS, Management & Governance, CloudFormation, Template
+keywords.es: AWS CloudFormation Template, AWS, Administración y gobernanza, CloudFormation, Template
+keywords.it: AWS CloudFormation Template, AWS, Gestione e governance, CloudFormation, Template
+keywords.fr: AWS CloudFormation Template, AWS, Gestion et gouvernance, CloudFormation, Template
+text.de: AWS CloudFormation Template
+text.en: AWS CloudFormation Template
+text.es: AWS CloudFormation Template
+text.it: AWS CloudFormation Template
+text.fr: AWS CloudFormation Template
+line_style: Connector
+svg: Res_AWS-CloudFormation_Template_48.svg
+include: ../aws_common/icon.inc

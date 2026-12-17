@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Rohre und Ventile – Rohre 1 (SH-201, JD44): Rohrleitungen nach Medium, Leitungsarten, Kreuzungen,
+# Abzweige und Rohrhalterungen (ISO 6412, ISO 10628).  Geschrieben von make_services.py aus
+# svc_common/hs_pipes1*.py.
+stencil: Pipes and Valves - Pipes 1
+file: piping_pipes1
+name.de: Rohre und Ventile – Rohre 1
+name.en: Pipes and Valves – Pipes 1
+name.es: Tuberías y válvulas – Tuberías 1
+name.it: Tubi e valvole – Tubi 1
+name.fr: Tuyaux et robinets – Tuyaux 1
+category: services
+masters: pipe, anchor, guide, expansion_joint, crossing, junction, cross, elbow, traced_pipe, signal_line, electric_line, pneumatic_line, hydraulic_line, capillary_line, radiation_line, system_link, mechanical_link, electric_tracing, double_walled, insulated, jacketed, flow_arrow, size_change, reducer, vibration_damper, weight_load, spray_nozzle, rotation, agitator, foundation, pipe_stop, pipe_support, pipe_hanger, access_point, flap, expansion_loop, slip_socket, hose, restrictor, pattern_traced, pattern_electric, pattern_pneumatic, pattern_hydraulic, pattern_capillary, pattern_em_unguided, pattern_data, pattern_mechanical, pattern_electric_tracing
+quick: 4

@@ -1,0 +1,430 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Kraftwerk (IEC 60617-11, Systematik der Kraftwerke in Lageplänen): Quadrat 8 mm, innen das Kennzeichen
+# der Energieart (eigene schlichte Zeichnung: Wellen, Strich, Kreis mit Kern, Rotor, Sonne), Art im
+# Kontextmenü.  Dazu (JD35, zweiter Teil): Laufwasser (Welle, Pfeil), Speicher (Becken mit Welle),
+# Pumpspeicher (Welle, Pfeile auf und ab), Kohle (Strich, voller Block), Öl oder Gas (Strich, Tropfen),
+# Erdwärme (Erde, Pfeil nach oben), Plasma (MHD als Strichschrift), Kraft-Wärme-Kopplung (Strich, Pfeil
+# hinaus).  Ein Master für Visios Kraftwerk, Wasserkraftwerk 1-4, Wärme-, Kohle-, Öl-/Gas-, Kern-,
+# Erdwärme-, Sonnen-, Wind-, Heiz- und Plasmakraftwerk (MHD).  Unsicher: alle Innenkennzeichen (eigene
+# Zeichnung); IEC 60617-11 unterscheidet „geplant“ und „in Betrieb“ (ausgefüllt), das ist hier nicht
+# gezeichnet.
+master: Generating station
+name.de: Kraftwerk
+name.en: Generating station
+name.es: Central eléctrica
+name.it: Centrale elettrica
+name.fr: Centrale électrique
+prompt.de: Kraftwerk für Lage- und Netzpläne nach IEC 60617-11: ein Quadrat, innen das Kennzeichen der Energieart. Varianten im Kontextmenü.
+prompt.en: Generating station for site and network plans to IEC 60617-11: a square, inside the mark of the kind of energy. Variants in the context menu.
+prompt.es: Central eléctrica para planos de situación y de red según IEC 60617-11: un cuadrado con la marca del tipo de energía. Variantes en el menú contextual.
+prompt.it: Centrale elettrica per planimetrie e schemi di rete secondo IEC 60617-11: un quadrato con il segno del tipo di energia. Varianti nel menu contestuale.
+prompt.fr: Centrale électrique pour plans de situation et de réseau selon la CEI 60617-11 : un carré avec la marque du type d'énergie. Variantes dans le menu contextuel.
+keywords.de: Kraftwerk, Wasserkraftwerk, Wärmekraftwerk, Kernkraftwerk, Windkraftwerk, Heizkraftwerk, Netzplan, IEC 60617-11
+keywords.en: power station, hydroelectric, thermal, nuclear, wind, solar, combined heat and power, IEC 60617-11
+keywords.es: central eléctrica, hidroeléctrica, térmica, nuclear, eólica, cogeneración, plano de red, IEC 60617-11
+keywords.it: centrale elettrica, idroelettrica, termoelettrica, nucleare, eolica, cogenerazione, schema di rete, IEC 60617-11
+keywords.fr: centrale électrique, hydraulique, thermique, nucléaire, éolienne, cogénération, plan de réseau, CEI 60617-11
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Map"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Energieart"
+        Label.en = "Kind of energy"
+        Label.es = "Tipo de energía"
+        Label.it = "Tipo di energia"
+        Label.fr = "Type d'énergie"
+        Prompt.de = "Allgemein oder die Energieart des Kraftwerks"
+        Prompt.en = "General or the kind of energy of the station"
+        Prompt.es = "General o el tipo de energía de la central"
+        Prompt.it = "Generale o il tipo di energia della centrale"
+        Prompt.fr = "Général ou le type d'énergie de la centrale"
+        Format.de = "Allgemein;Wasserkraft;Wärmekraft;Kernkraft;Windkraft;Sonnenkraft;Laufwasserkraft;Speicherkraft;Pumpspeicherkraft;Kohle;Öl oder Gas;Erdwärme;Plasma (MHD);Kraft-Wärme-Kopplung"
+        Format.en = "General;Hydroelectric;Thermal;Nuclear;Wind;Solar;Run-of-river hydro;Storage hydro;Pumped storage;Coal;Oil or gas;Geothermal;Plasma (MHD);Combined heat and power"
+        Format.es = "General;Hidroeléctrica;Térmica;Nuclear;Eólica;Solar;Hidroeléctrica de pasada;Hidroeléctrica de embalse;Bombeo;Carbón;Fuel o gas;Geotérmica;Plasma (MHD);Cogeneración"
+        Format.it = "Generale;Idroelettrica;Termoelettrica;Nucleare;Eolica;Solare;Idroelettrica ad acqua fluente;Idroelettrica a serbatoio;Pompaggio;Carbone;Olio o gas;Geotermica;Plasma (MHD);Cogenerazione"
+        Format.fr = "Général;Hydraulique;Thermique;Nucléaire;Éolienne;Solaire;Hydraulique au fil de l'eau;Hydraulique à réservoir;Pompage-turbinage;Charbon;Fioul ou gaz;Géothermique;Plasma (MHD);Cogénération"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Energieart"
+        Menu.en = "Kind of energy"
+        Menu.es = "Tipo de energía"
+        Menu.it = "Tipo di energia"
+        Menu.fr = "Type d'énergie"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Allgemein"
+        Menu.en = "General"
+        Menu.es = "General"
+        Menu.it = "Generale"
+        Menu.fr = "Général"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Wasserkraft"
+        Menu.en = "Hydroelectric"
+        Menu.es = "Hidroeléctrica"
+        Menu.it = "Idroelettrica"
+        Menu.fr = "Hydraulique"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Wärmekraft"
+        Menu.en = "Thermal"
+        Menu.es = "Térmica"
+        Menu.it = "Termoelettrica"
+        Menu.fr = "Thermique"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Kernkraft"
+        Menu.en = "Nuclear"
+        Menu.es = "Nuclear"
+        Menu.it = "Nucleare"
+        Menu.fr = "Nucléaire"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "Windkraft"
+        Menu.en = "Wind"
+        Menu.es = "Eólica"
+        Menu.it = "Eolica"
+        Menu.fr = "Éolienne"
+Kind5:  Action = SETF(GETREF(Prop.Kind),"INDEX(5,Prop.Kind.Format)")
+        Checked = User.Kind=5; FlyoutChild = TRUE
+        Menu.de = "Sonnenkraft"
+        Menu.en = "Solar"
+        Menu.es = "Solar"
+        Menu.it = "Solare"
+        Menu.fr = "Solaire"
+Kind6:  Action = SETF(GETREF(Prop.Kind),"INDEX(6,Prop.Kind.Format)")
+        Checked = User.Kind=6; FlyoutChild = TRUE
+        Menu.de = "Laufwasserkraft"
+        Menu.en = "Run-of-river hydro"
+        Menu.es = "Hidroeléctrica de pasada"
+        Menu.it = "Idroelettrica ad acqua fluente"
+        Menu.fr = "Hydraulique au fil de l'eau"
+Kind7:  Action = SETF(GETREF(Prop.Kind),"INDEX(7,Prop.Kind.Format)")
+        Checked = User.Kind=7; FlyoutChild = TRUE
+        Menu.de = "Speicherkraft"
+        Menu.en = "Storage hydro"
+        Menu.es = "Hidroeléctrica de embalse"
+        Menu.it = "Idroelettrica a serbatoio"
+        Menu.fr = "Hydraulique à réservoir"
+Kind8:  Action = SETF(GETREF(Prop.Kind),"INDEX(8,Prop.Kind.Format)")
+        Checked = User.Kind=8; FlyoutChild = TRUE
+        Menu.de = "Pumpspeicherkraft"
+        Menu.en = "Pumped storage"
+        Menu.es = "Bombeo"
+        Menu.it = "Pompaggio"
+        Menu.fr = "Pompage-turbinage"
+Kind9:  Action = SETF(GETREF(Prop.Kind),"INDEX(9,Prop.Kind.Format)")
+        Checked = User.Kind=9; FlyoutChild = TRUE
+        Menu.de = "Kohle"
+        Menu.en = "Coal"
+        Menu.es = "Carbón"
+        Menu.it = "Carbone"
+        Menu.fr = "Charbon"
+Kind10:  Action = SETF(GETREF(Prop.Kind),"INDEX(10,Prop.Kind.Format)")
+        Checked = User.Kind=10; FlyoutChild = TRUE
+        Menu.de = "Öl oder Gas"
+        Menu.en = "Oil or gas"
+        Menu.es = "Fuel o gas"
+        Menu.it = "Olio o gas"
+        Menu.fr = "Fioul ou gaz"
+Kind11:  Action = SETF(GETREF(Prop.Kind),"INDEX(11,Prop.Kind.Format)")
+        Checked = User.Kind=11; FlyoutChild = TRUE
+        Menu.de = "Erdwärme"
+        Menu.en = "Geothermal"
+        Menu.es = "Geotérmica"
+        Menu.it = "Geotermica"
+        Menu.fr = "Géothermique"
+Kind12:  Action = SETF(GETREF(Prop.Kind),"INDEX(12,Prop.Kind.Format)")
+        Checked = User.Kind=12; FlyoutChild = TRUE
+        Menu.de = "Plasma (MHD)"
+        Menu.en = "Plasma (MHD)"
+        Menu.es = "Plasma (MHD)"
+        Menu.it = "Plasma (MHD)"
+        Menu.fr = "Plasma (MHD)"
+Kind13:  Action = SETF(GETREF(Prop.Kind),"INDEX(13,Prop.Kind.Format)")
+        Checked = User.Kind=13; FlyoutChild = TRUE
+        Menu.de = "Kraft-Wärme-Kopplung"
+        Menu.en = "Combined heat and power"
+        Menu.es = "Cogeneración"
+        Menu.it = "Cogenerazione"
+        Menu.fr = "Cogénération"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.1
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.22; Y = Height*0.62
+EllipticalArcTo  X = Width*0.36; Y = Height*0.62; A = Width*0.29; B = Height*0.68; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.62; A = Width*0.43; B = Height*0.56; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.64; Y = Height*0.62; A = Width*0.57; B = Height*0.68; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.78; Y = Height*0.62; A = Width*0.71; B = Height*0.56; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.22; Y = Height*0.38
+EllipticalArcTo  X = Width*0.36; Y = Height*0.38; A = Width*0.29; B = Height*0.44; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.38; A = Width*0.43; B = Height*0.32; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.64; Y = Height*0.38; A = Width*0.57; B = Height*0.44; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.78; Y = Height*0.38; A = Width*0.71; B = Height*0.32; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.74; B = Height*0.5; C = Width*0.5; D = Height*0.74
+
+[Geometry]
+NoShow = NOT(User.Kind=4)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.82
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.2229; Y = Height*0.34
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.7771; Y = Height*0.34
+
+[Geometry]
+NoShow = NOT(User.Kind=5)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.66; B = Height*0.5; C = Width*0.5; D = Height*0.66
+MoveTo  X = Width*0.72; Y = Height*0.5
+LineTo  X = Width*0.84; Y = Height*0.5
+MoveTo  X = Width*0.6556; Y = Height*0.6556
+LineTo  X = Width*0.7404; Y = Height*0.7404
+MoveTo  X = Width*0.5; Y = Height*0.72
+LineTo  X = Width*0.5; Y = Height*0.84
+MoveTo  X = Width*0.3444; Y = Height*0.6556
+LineTo  X = Width*0.2596; Y = Height*0.7404
+MoveTo  X = Width*0.28; Y = Height*0.5
+LineTo  X = Width*0.16; Y = Height*0.5
+MoveTo  X = Width*0.3444; Y = Height*0.3444
+LineTo  X = Width*0.2596; Y = Height*0.2596
+MoveTo  X = Width*0.5; Y = Height*0.28
+LineTo  X = Width*0.5; Y = Height*0.16
+MoveTo  X = Width*0.6556; Y = Height*0.3444
+LineTo  X = Width*0.7404; Y = Height*0.2596
+
+[Geometry]
+NoShow = NOT(User.Kind=6)
+NoFill = TRUE
+MoveTo  X = Width*0.22; Y = Height*0.64
+EllipticalArcTo  X = Width*0.36; Y = Height*0.64; A = Width*0.29; B = Height*0.7; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.64; A = Width*0.43; B = Height*0.58; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.64; Y = Height*0.64; A = Width*0.57; B = Height*0.7; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.78; Y = Height*0.64; A = Width*0.71; B = Height*0.58; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.26; Y = Height*0.34
+LineTo  X = Width*0.616; Y = Height*0.34
+
+[Geometry]
+NoShow = NOT(User.Kind=7)
+NoFill = TRUE
+MoveTo  X = Width*0.23; Y = Height*0.68
+LineTo  X = Width*0.23; Y = Height*0.22
+LineTo  X = Width*0.77; Y = Height*0.22
+LineTo  X = Width*0.77; Y = Height*0.68
+MoveTo  X = Width*0.23; Y = Height*0.49
+EllipticalArcTo  X = Width*0.365; Y = Height*0.49; A = Width*0.2975; B = Height*0.55; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.49; A = Width*0.4325; B = Height*0.43; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.635; Y = Height*0.49; A = Width*0.5675; B = Height*0.55; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.77; Y = Height*0.49; A = Width*0.7025; B = Height*0.43; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Kind=8)
+NoFill = TRUE
+MoveTo  X = Width*0.22; Y = Height*0.66
+EllipticalArcTo  X = Width*0.36; Y = Height*0.66; A = Width*0.29; B = Height*0.72; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.66; A = Width*0.43; B = Height*0.6; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.64; Y = Height*0.66; A = Width*0.57; B = Height*0.72; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.78; Y = Height*0.66; A = Width*0.71; B = Height*0.6; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.38; Y = Height*0.22
+LineTo  X = Width*0.38; Y = Height*0.365
+MoveTo  X = Width*0.62; Y = Height*0.5
+LineTo  X = Width*0.62; Y = Height*0.355
+
+[Geometry]
+NoShow = NOT(User.Kind=9)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=10)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=11)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.36
+LineTo  X = Width*0.8; Y = Height*0.36
+MoveTo  X = Width*0.36; Y = Height*0.36
+LineTo  X = Width*0.24; Y = Height*0.22
+MoveTo  X = Width*0.56; Y = Height*0.36
+LineTo  X = Width*0.44; Y = Height*0.22
+MoveTo  X = Width*0.76; Y = Height*0.36
+LineTo  X = Width*0.64; Y = Height*0.22
+MoveTo  X = Width*0.5; Y = Height*0.36
+LineTo  X = Width*0.5; Y = Height*0.656
+
+[Geometry]
+NoShow = NOT(User.Kind=12)
+NoFill = TRUE
+MoveTo  X = Width*0.2514; Y = Height*0.39
+LineTo  X = Width*0.2514; Y = Height*0.61
+LineTo  X = Width*0.3328; Y = Height*0.467
+LineTo  X = Width*0.4142; Y = Height*0.61
+LineTo  X = Width*0.4142; Y = Height*0.39
+MoveTo  X = Width*0.4494; Y = Height*0.39
+LineTo  X = Width*0.4494; Y = Height*0.61
+MoveTo  X = Width*0.5814; Y = Height*0.39
+LineTo  X = Width*0.5814; Y = Height*0.61
+MoveTo  X = Width*0.4494; Y = Height*0.5044
+LineTo  X = Width*0.5814; Y = Height*0.5044
+MoveTo  X = Width*0.6166; Y = Height*0.39
+LineTo  X = Width*0.6166; Y = Height*0.61
+LineTo  X = Width*0.6826; Y = Height*0.61
+EllipticalArcTo  X = Width*0.7486; Y = Height*0.544; A = Width*0.7293; B = Height*0.5907; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.7486; Y = Height*0.456
+EllipticalArcTo  X = Width*0.6826; Y = Height*0.39; A = Width*0.7293; B = Height*0.4093; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.6166; Y = Height*0.39
+
+[Geometry]
+NoShow = NOT(User.Kind=13)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5
+MoveTo  X = Width*0.26; Y = Height*0.7
+LineTo  X = Width*0.616; Y = Height*0.7
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=3)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.56; B = Height*0.5; C = Width*0.5; D = Height*0.56
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=6)
+MoveTo  X = Width*0.76; Y = Height*0.34
+LineTo  X = Width*0.6; Y = Height*0.405
+LineTo  X = Width*0.6; Y = Height*0.275
+LineTo  X = Width*0.76; Y = Height*0.34
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=8)
+MoveTo  X = Width*0.38; Y = Height*0.5
+LineTo  X = Width*0.315; Y = Height*0.35
+LineTo  X = Width*0.445; Y = Height*0.35
+LineTo  X = Width*0.38; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=8)
+MoveTo  X = Width*0.62; Y = Height*0.22
+LineTo  X = Width*0.685; Y = Height*0.37
+LineTo  X = Width*0.555; Y = Height*0.37
+LineTo  X = Width*0.62; Y = Height*0.22
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=9)
+MoveTo  X = Width*0.35; Y = Height*0.22
+LineTo  X = Width*0.65; Y = Height*0.22
+LineTo  X = Width*0.65; Y = Height*0.38
+LineTo  X = Width*0.35; Y = Height*0.38
+LineTo  X = Width*0.35; Y = Height*0.22
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=10)
+MoveTo  X = Width*0.5; Y = Height*0.43
+LineTo  X = Width*0.412; Y = Height*0.325
+EllipticalArcTo  X = Width*0.588; Y = Height*0.325; A = Width*0.5; B = Height*0.15; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5; Y = Height*0.43
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=11)
+MoveTo  X = Width*0.5; Y = Height*0.8
+LineTo  X = Width*0.435; Y = Height*0.64
+LineTo  X = Width*0.565; Y = Height*0.64
+LineTo  X = Width*0.5; Y = Height*0.8
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=13)
+MoveTo  X = Width*0.76; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.765
+LineTo  X = Width*0.6; Y = Height*0.635
+LineTo  X = Width*0.76; Y = Height*0.7

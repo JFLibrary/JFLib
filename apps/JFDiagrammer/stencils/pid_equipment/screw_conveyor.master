@@ -1,0 +1,94 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Schneckenförderer (ISO 10628-2): Trog 40 x 10 mm mit der Welle und der Schnecke als Zickzack (sechs
+# Gänge); Aufgabe oben links, Austrag unten rechts.  Visio: Förderschnecke.
+master: Screw conveyor
+name.de: Schneckenförderer
+name.en: Screw conveyor
+name.es: Transportador de tornillo
+name.it: Coclea
+name.fr: Convoyeur à vis
+prompt.de: Schneckenförderer nach ISO 10628: die Schnecke im Trog oder Rohr; Aufgabe oben links, Austrag unten rechts.
+prompt.en: Screw conveyor to ISO 10628: the screw in its trough or tube; feed top left, discharge bottom right.
+prompt.es: Transportador de tornillo según ISO 10628: el tornillo en su artesa o tubo; alimentación arriba a la izquierda, descarga abajo a la derecha.
+prompt.it: Coclea secondo ISO 10628: la vite nel suo canale o tubo; alimentazione in alto a sinistra, scarico in basso a destra.
+prompt.fr: Convoyeur à vis selon l'ISO 10628 : la vis dans son auge ou tube ; alimentation en haut à gauche, décharge en bas à droite.
+keywords.de: Schneckenförderer, Förderschnecke, Schnecke, Dosierschnecke, Fördertechnik, ISO 10628
+keywords.en: screw conveyor, auger, worm conveyor, screw feeder, ISO 10628
+keywords.es: transportador de tornillo, tornillo sinfín, transportador helicoidal, alimentador de tornillo, ISO 10628
+keywords.it: coclea, trasportatore a coclea, vite senza fine, alimentatore a coclea, ISO 10628
+keywords.fr: convoyeur à vis, vis sans fin, transporteur à vis, vis doseuse, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.125; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.875; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.05; Y = Height*0.5
+LineTo  X = Width*0.0875; Y = Height*0.88
+LineTo  X = Width*0.1625; Y = Height*0.12
+LineTo  X = Width*0.2375; Y = Height*0.88
+LineTo  X = Width*0.3125; Y = Height*0.12
+LineTo  X = Width*0.3875; Y = Height*0.88
+LineTo  X = Width*0.4625; Y = Height*0.12
+LineTo  X = Width*0.5375; Y = Height*0.88
+LineTo  X = Width*0.6125; Y = Height*0.12
+LineTo  X = Width*0.6875; Y = Height*0.88
+LineTo  X = Width*0.7625; Y = Height*0.12
+LineTo  X = Width*0.8375; Y = Height*0.88
+LineTo  X = Width*0.9125; Y = Height*0.12
+LineTo  X = Width*0.95; Y = Height*0.5

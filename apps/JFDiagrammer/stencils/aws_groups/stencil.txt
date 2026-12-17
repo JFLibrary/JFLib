@@ -1,0 +1,14 @@
+# AWS-Gruppenrahmen (SH-107, JD32): Container mit den Gruppensymbolen aus dem AWS-Icon-Paket
+# 2026-07-31 (AWS-Original, CC BY-ND 2.0); geschrieben von make_aws.py, nicht von Hand ändern.
+stencil: AWS Groups
+file: awsgrp
+name.de: AWS Gruppen
+name.en: AWS Groups
+name.es: AWS Grupos
+name.it: AWS Gruppi
+name.fr: AWS Groupes
+category: aws
+masters: grp_aws_cloud, grp_aws_cloud_logo, grp_region, grp_availability_zone, grp_aws_account, grp_vpc, grp_public_subnet, grp_private_subnet, grp_security_group, grp_auto_scaling_group, grp_ec2_instance_contents, grp_spot_fleet, grp_server_contents, grp_corporate_data_center, grp_aws_iot_greengrass_deployment, grp_generic_group
+quick: 8
+language: en
+notice: AWS Architecture Icons (Icon package 2026-07-31) © Amazon Web Services, Inc. or its affiliates. Licensed under the Creative Commons Attribution-NoDerivs 2.0 Generic licence (CC BY-ND 2.0), https://creativecommons.org/licenses/by-nd/2.0/ . The icons are unchanged; JFDiagrammer only converts their SVG drawing into shape geometry. AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates.

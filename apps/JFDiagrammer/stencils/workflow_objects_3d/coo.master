@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Leitung Betrieb 3D (SH-024, JD37): eigene Grafik coo.svg
+master: Head of operations 3-D
+name.de: Leitung Betrieb
+name.en: Head of operations
+name.es: Dirección de operaciones
+name.it: Direzione operativa
+name.fr: Direction des opérations
+prompt.de: Die Leitung des Betriebs, eine Person im Anzug mit Zahnrad.
+prompt.en: The head of operations, a person in a suit with a gear.
+prompt.es: La dirección de operaciones, una persona con traje y un engranaje.
+prompt.it: La direzione operativa, una persona in giacca con un ingranaggio.
+prompt.fr: La direction des opérations, une personne en costume avec un engrenage.
+keywords.de: Leitung Betrieb, Betriebsleitung, COO, Betrieb, Abläufe, Zahnrad
+keywords.en: head of operations, COO, operations director, operations, processes, gear
+keywords.es: dirección de operaciones, director de operaciones, operaciones, procesos, engranaje
+keywords.it: direzione operativa, direttore operativo, operazioni, processi, ingranaggio
+keywords.fr: direction des opérations, directeur des opérations, opérations, processus, engrenage
+text.de: Leitung Betrieb
+text.en: Head of operations
+text.es: Dirección de operaciones
+text.it: Direzione operativa
+text.fr: Direction des opérations
+line_style: Connector
+svg: coo.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

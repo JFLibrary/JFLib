@@ -1,0 +1,180 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Ventilator (SH-187; Visio: Zentrifugalgebläse, Propellergebläse, Schaufelaxialgebläse als Bauart im Kontextmenü):
+# Kreis 0,9 x Kanalbreite; allgemein mit zwei Linien zur Spitze rechts, Radialventilator mit Laufrad und acht
+# rückwärts gekrümmten Schaufeln, Propellerventilator mit drei Flügeln in Achsrichtung, Axialventilator mit dem Rad
+# von der Seite und drei Leitschaufeln dahinter (alles Deutung nach DIN EN 12792; die Innenteile als Umriss: eine
+# Fläche im gefüllten Kreis gäbe ein Loch).
+master: AHU fan
+name.de: Ventilator
+name.en: Fan
+name.es: Ventilador
+name.it: Ventilatore
+name.fr: Ventilateur
+prompt.de: Ventilator nach DIN EN 12792: Kreis, die Spitze in Strömungsrichtung; Radial-, Propeller- oder Axialventilator mit Leitschaufeln im Kontextmenü. Auf einen Kanal gezogen dockt es hinein und nimmt seine Breite an.
+prompt.en: Fan to EN 12792: a circle, the point in the direction of flow; centrifugal, propeller or vane axial fan in the context menu. Dragged onto a duct it docks into it and takes its width.
+prompt.es: Ventilador según EN 12792: un círculo, la punta en el sentido del flujo; centrífugo, helicoidal o axial con álabes en el menú contextual. Arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Ventilatore secondo EN 12792: un cerchio, la punta nel senso del flusso; centrifugo, elicoidale o assiale con palette nel menu contestuale. Trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Ventilateur selon l'EN 12792 : un cercle, la pointe dans le sens de l'écoulement ; centrifuge, hélicoïde ou axial à aubes dans le menu contextuel. Glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Ventilator, Lüfter, Gebläse, Radialventilator, Propellerventilator, Axialventilator, Leitschaufeln, Zentrifugalgebläse, RLT, HLK
+keywords.en: fan, blower, centrifugal fan, propeller fan, vane axial fan, guide vanes, supply fan, AHU, HVAC
+keywords.es: ventilador, soplante, centrífugo, helicoidal, axial, climatización
+keywords.it: ventilatore, centrifugo, elicoidale, assiale, HVAC
+keywords.fr: ventilateur, centrifuge, hélicoïde, axial, aubes directrices, CVC
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+msvShapeCategories: Value = "HVAC;Controls"
+Kind: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Bauart"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Ventilator allgemein, Radial-, Propeller- oder Axialventilator mit Leitschaufeln"
+      Prompt.en = "Fan in general, centrifugal, propeller or vane axial fan"
+      Prompt.es = "Ventilador en general, centrífugo, helicoidal o axial con álabes directores"
+      Prompt.it = "Ventilatore generico, centrifugo, elicoidale o assiale con palette direttrici"
+      Prompt.fr = "Ventilateur en général, centrifuge, hélicoïde ou axial à aubes directrices"
+      Format.de = "Allgemein;Radialventilator;Propellerventilator;Axialventilator mit Leitschaufeln"
+      Format.en = "General;Centrifugal fan;Propeller fan;Vane axial fan"
+      Format.es = "General;Ventilador centrífugo;Ventilador helicoidal;Ventilador axial con álabes"
+      Format.it = "Generico;Ventilatore centrifugo;Ventilatore elicoidale;Ventilatore assiale con palette"
+      Format.fr = "Général;Ventilateur centrifuge;Ventilateur hélicoïde;Ventilateur axial à aubes"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Bauart"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.Kind=0; FlyoutChild = TRUE
+       Menu.de = "Allgemein"
+       Menu.en = "General"
+       Menu.es = "General"
+       Menu.it = "Generico"
+       Menu.fr = "Général"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.Kind=1; FlyoutChild = TRUE
+       Menu.de = "Radialventilator"
+       Menu.en = "Centrifugal fan"
+       Menu.es = "Ventilador centrífugo"
+       Menu.it = "Ventilatore centrifugo"
+       Menu.fr = "Ventilateur centrifuge"
+Kind2: Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+       Checked = User.Kind=2; FlyoutChild = TRUE
+       Menu.de = "Propellerventilator"
+       Menu.en = "Propeller fan"
+       Menu.es = "Ventilador helicoidal"
+       Menu.it = "Ventilatore elicoidale"
+       Menu.fr = "Ventilateur hélicoïde"
+Kind3: Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+       Checked = User.Kind=3; FlyoutChild = TRUE
+       Menu.de = "Axialventilator mit Leitschaufeln"
+       Menu.en = "Vane axial fan"
+       Menu.es = "Ventilador axial con álabes"
+       Menu.it = "Ventilatore assiale con palette"
+       Menu.fr = "Ventilateur axial à aubes"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+MIN(Width,Height)*0.45; B = Height*0.5; C = Width*0.5; D = Height*0.5+MIN(Width,Height)*0.45
+
+# allgemein: die Spitze in Strömungsrichtung
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind<>0
+MoveTo  X = Width*0.5-MIN(Width,Height)*0.45*0.5; Y = Height*0.5+MIN(Width,Height)*0.45*0.866
+LineTo  X = Width*0.5+MIN(Width,Height)*0.45; Y = Height*0.5
+LineTo  X = Width*0.5-MIN(Width,Height)*0.45*0.5; Y = Height*0.5-MIN(Width,Height)*0.45*0.866
+
+# Radialventilator: Laufrad mit Schaufeln
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind<>1
+Ellipse  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5+MIN(Width,Height)*0.45*0; A = Width*0.5+MIN(Width,Height)*0.45*0+MIN(Width,Height)*0.45*0.22; B = Height*0.5+MIN(Width,Height)*0.45*0; C = Width*0.5+MIN(Width,Height)*0.45*0; D = Height*0.5+MIN(Width,Height)*0.45*0+MIN(Width,Height)*0.45*0.22
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.45*0.22; Y = Height*0.5+MIN(Width,Height)*0.45*0
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0.413; Y = Height*0.5+MIN(Width,Height)*0.45*0.5898; A = Width*0.5+MIN(Width,Height)*0.45*0.4821; B = Height*0.5+MIN(Width,Height)*0.45*0.1948; C = 0 deg; D = 1
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.45*0.1556; Y = Height*0.5+MIN(Width,Height)*0.45*0.1556
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.125; Y = Height*0.5+MIN(Width,Height)*0.45*0.7091; A = Width*0.5+MIN(Width,Height)*0.45*0.2032; B = Height*0.5+MIN(Width,Height)*0.45*0.4787; C = 0 deg; D = 1
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5+MIN(Width,Height)*0.45*0.22
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.5898; Y = Height*0.5+MIN(Width,Height)*0.45*0.413; A = Width*0.5-MIN(Width,Height)*0.45*0.1948; B = Height*0.5+MIN(Width,Height)*0.45*0.4821; C = 0 deg; D = 1
+MoveTo  X = Width*0.5-MIN(Width,Height)*0.45*0.1556; Y = Height*0.5+MIN(Width,Height)*0.45*0.1556
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.7091; Y = Height*0.5-MIN(Width,Height)*0.45*0.125; A = Width*0.5-MIN(Width,Height)*0.45*0.4787; B = Height*0.5+MIN(Width,Height)*0.45*0.2032; C = 0 deg; D = 1
+MoveTo  X = Width*0.5-MIN(Width,Height)*0.45*0.22; Y = Height*0.5+MIN(Width,Height)*0.45*0
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.413; Y = Height*0.5-MIN(Width,Height)*0.45*0.5898; A = Width*0.5-MIN(Width,Height)*0.45*0.4821; B = Height*0.5-MIN(Width,Height)*0.45*0.1948; C = 0 deg; D = 1
+MoveTo  X = Width*0.5-MIN(Width,Height)*0.45*0.1556; Y = Height*0.5-MIN(Width,Height)*0.45*0.1556
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0.125; Y = Height*0.5-MIN(Width,Height)*0.45*0.7091; A = Width*0.5-MIN(Width,Height)*0.45*0.2032; B = Height*0.5-MIN(Width,Height)*0.45*0.4787; C = 0 deg; D = 1
+MoveTo  X = Width*0.5-MIN(Width,Height)*0.45*0; Y = Height*0.5-MIN(Width,Height)*0.45*0.22
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0.5898; Y = Height*0.5-MIN(Width,Height)*0.45*0.413; A = Width*0.5+MIN(Width,Height)*0.45*0.1948; B = Height*0.5-MIN(Width,Height)*0.45*0.4821; C = 0 deg; D = 1
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.45*0.1556; Y = Height*0.5-MIN(Width,Height)*0.45*0.1556
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0.7091; Y = Height*0.5+MIN(Width,Height)*0.45*0.125; A = Width*0.5+MIN(Width,Height)*0.45*0.4787; B = Height*0.5-MIN(Width,Height)*0.45*0.2032; C = 0 deg; D = 1
+
+# Propellerventilator: drei Flügel
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind<>2
+Ellipse  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5+MIN(Width,Height)*0.45*0; A = Width*0.5+MIN(Width,Height)*0.45*0+MIN(Width,Height)*0.45*0.16; B = Height*0.5+MIN(Width,Height)*0.45*0; C = Width*0.5+MIN(Width,Height)*0.45*0; D = Height*0.5+MIN(Width,Height)*0.45*0+MIN(Width,Height)*0.45*0.16
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5+MIN(Width,Height)*0.45*0.16
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5+MIN(Width,Height)*0.45*0.86; A = Width*0.5-MIN(Width,Height)*0.45*0.24; B = Height*0.5+MIN(Width,Height)*0.45*0.51; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5+MIN(Width,Height)*0.45*0.16; A = Width*0.5+MIN(Width,Height)*0.45*0.09; B = Height*0.5+MIN(Width,Height)*0.45*0.51; C = 0 deg; D = 1
+MoveTo  X = Width*0.5-MIN(Width,Height)*0.45*0.1386; Y = Height*0.5-MIN(Width,Height)*0.45*0.08
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.7448; Y = Height*0.5-MIN(Width,Height)*0.45*0.43; A = Width*0.5-MIN(Width,Height)*0.45*0.3217; B = Height*0.5-MIN(Width,Height)*0.45*0.4628; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.1386; Y = Height*0.5-MIN(Width,Height)*0.45*0.08; A = Width*0.5-MIN(Width,Height)*0.45*0.4867; B = Height*0.5-MIN(Width,Height)*0.45*0.1771; C = 0 deg; D = 1
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.45*0.1386; Y = Height*0.5-MIN(Width,Height)*0.45*0.08
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0.7448; Y = Height*0.5-MIN(Width,Height)*0.45*0.43; A = Width*0.5+MIN(Width,Height)*0.45*0.5617; B = Height*0.5-MIN(Width,Height)*0.45*0.0472; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0.1386; Y = Height*0.5-MIN(Width,Height)*0.45*0.08; A = Width*0.5+MIN(Width,Height)*0.45*0.3967; B = Height*0.5-MIN(Width,Height)*0.45*0.3329; C = 0 deg; D = 1
+
+# Axialventilator: Laufrad von der Seite, Leitschaufeln dahinter
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind<>3
+Ellipse  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5+MIN(Width,Height)*0.45*0.48; A = Width*0.5+MIN(Width,Height)*0.45*0+MIN(Width,Height)*0.45*0.16; B = Height*0.5+MIN(Width,Height)*0.45*0.48; C = Width*0.5+MIN(Width,Height)*0.45*0; D = Height*0.5+MIN(Width,Height)*0.45*0.48+MIN(Width,Height)*0.45*0.36
+Ellipse  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5-MIN(Width,Height)*0.45*0.48; A = Width*0.5+MIN(Width,Height)*0.45*0+MIN(Width,Height)*0.45*0.16; B = Height*0.5-MIN(Width,Height)*0.45*0.48; C = Width*0.5+MIN(Width,Height)*0.45*0; D = Height*0.5-MIN(Width,Height)*0.45*0.48+MIN(Width,Height)*0.45*0.36
+MoveTo  X = Width*0.5-MIN(Width,Height)*0.45*0.2; Y = Height*0.5-MIN(Width,Height)*0.45*0.13
+LineTo  X = Width*0.5+MIN(Width,Height)*0.45*0.24; Y = Height*0.5-MIN(Width,Height)*0.45*0.13
+LineTo  X = Width*0.5+MIN(Width,Height)*0.45*0.24; Y = Height*0.5+MIN(Width,Height)*0.45*0.13
+LineTo  X = Width*0.5-MIN(Width,Height)*0.45*0.2; Y = Height*0.5+MIN(Width,Height)*0.45*0.13
+LineTo  X = Width*0.5-MIN(Width,Height)*0.45*0.2; Y = Height*0.5-MIN(Width,Height)*0.45*0.13
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.45*0.5; Y = Height*0.5+MIN(Width,Height)*0.45*0.57
+LineTo  X = Width*0.5+MIN(Width,Height)*0.45*0.66; Y = Height*0.5+MIN(Width,Height)*0.45*0.33
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.45*0.5; Y = Height*0.5+MIN(Width,Height)*0.45*0.12
+LineTo  X = Width*0.5+MIN(Width,Height)*0.45*0.66; Y = Height*0.5-MIN(Width,Height)*0.45*0.12
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.45*0.5; Y = Height*0.5-MIN(Width,Height)*0.45*0.33
+LineTo  X = Width*0.5+MIN(Width,Height)*0.45*0.66; Y = Height*0.5-MIN(Width,Height)*0.45*0.57

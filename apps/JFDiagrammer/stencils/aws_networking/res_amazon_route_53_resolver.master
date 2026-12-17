@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Route 53 Resolver
+name.de: Amazon Route 53 Resolver
+name.en: Amazon Route 53 Resolver
+name.es: Amazon Route 53 Resolver
+name.it: Amazon Route 53 Resolver
+name.fr: Amazon Route 53 Resolver
+prompt.de: Amazon Route 53 Resolver: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Route 53 Resolver: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Route 53 Resolver: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Route 53 Resolver: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Route 53 Resolver : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Route 53 Resolver, AWS, Netzwerk und Auslieferung, Route, Resolver
+keywords.en: Amazon Route 53 Resolver, AWS, Networking & Content Delivery, Route, Resolver
+keywords.es: Amazon Route 53 Resolver, AWS, Redes y entrega de contenido, Route, Resolver
+keywords.it: Amazon Route 53 Resolver, AWS, Reti e distribuzione di contenuti, Route, Resolver
+keywords.fr: Amazon Route 53 Resolver, AWS, Réseau et diffusion de contenu, Route, Resolver
+text.de: Amazon Route 53 Resolver
+text.en: Amazon Route 53 Resolver
+text.es: Amazon Route 53 Resolver
+text.it: Amazon Route 53 Resolver
+text.fr: Amazon Route 53 Resolver
+line_style: Connector
+svg: Res_Amazon-Route-53_Resolver_48.svg
+include: ../aws_common/icon.inc

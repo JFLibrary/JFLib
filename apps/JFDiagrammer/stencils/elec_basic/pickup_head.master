@@ -120,8 +120,8 @@ MoveTo  X = 0; Y = Height*0.5
 LineTo  X = Width*0.3586; Y = Height*0.5
 MoveTo  X = Width*0.6414; Y = Height*0.5
 LineTo  X = Width; Y = Height*0.5
-MoveTo  X = Width*0.5464; Y = Height*0.3147
-EllipticalArcTo  X = Width*0.4536; Y = Height*0.3147; A = Width*0.5; B = Height*0.9; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*(10.927/20); Y = Height*0.3147
+EllipticalArcTo  X = Width*(9.073/20); Y = Height*0.3147; A = Width*0.5; B = Height*0.9; C = 0 deg; D = Width/Height*0.5
 
 [Geometry]
 NoShow = NOT(User.Function=0)

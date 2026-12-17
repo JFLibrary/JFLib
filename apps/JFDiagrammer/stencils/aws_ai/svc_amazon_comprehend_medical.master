@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Comprehend Medical
+name.de: Amazon Comprehend Medical
+name.en: Amazon Comprehend Medical
+name.es: Amazon Comprehend Medical
+name.it: Amazon Comprehend Medical
+name.fr: Amazon Comprehend Medical
+prompt.de: Amazon Comprehend Medical: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Comprehend Medical: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Comprehend Medical: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Comprehend Medical: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Comprehend Medical : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Comprehend Medical, AWS, Künstliche Intelligenz, Comprehend, Medical
+keywords.en: Amazon Comprehend Medical, AWS, Artificial Intelligence, Comprehend, Medical
+keywords.es: Amazon Comprehend Medical, AWS, Inteligencia artificial, Comprehend, Medical
+keywords.it: Amazon Comprehend Medical, AWS, Intelligenza artificiale, Comprehend, Medical
+keywords.fr: Amazon Comprehend Medical, AWS, Intelligence artificielle, Comprehend, Medical
+text.de: Amazon Comprehend Medical
+text.en: Amazon Comprehend Medical
+text.es: Amazon Comprehend Medical
+text.it: Amazon Comprehend Medical
+text.fr: Amazon Comprehend Medical
+line_style: Connector
+svg: Arch_Amazon-Comprehend-Medical_48.svg
+include: ../aws_common/icon.inc

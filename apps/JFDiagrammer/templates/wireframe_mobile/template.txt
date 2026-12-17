@@ -1,0 +1,19 @@
+# Erzeugt von templates/make_web_templates.py (JD39) -- nicht von Hand ändern.
+# App-Drahtmodell (JD39, VL-73): Bildschirme einer App als Drahtmodell mit den Mobil-Schablonen, A4 bzw. Letter quer.
+# Startdiagramm: drei Bildschirme einer Einkaufs-App.  Quellformat: ../README.md
+template: Mobile Wireframe
+file: wireframe_mobile
+name.de: App-Drahtmodell
+name.en: Mobile wireframe
+name.es: Esquema de aplicación móvil
+name.it: Wireframe mobile
+name.fr: Maquette mobile
+description.de: Bildschirme einer App als Drahtmodell: Telefon- und Tablet-Rahmen, Navigation, Steuerelemente, Text und Medien in Graustufen.
+description.en: Screens of an app as a wireframe: phone and tablet frames, navigation, controls, text and media in greyscale.
+description.es: Pantallas de una aplicación como esquema: marcos de teléfono y tableta, navegación, controles, texto y multimedia en escala de grises.
+description.it: Schermate di un'app come wireframe: cornici di telefono e tablet, navigazione, controlli, testo e media in scala di grigi.
+description.fr: Écrans d'une application en maquette : cadres de téléphone et de tablette, navigation, contrôles, texte et médias en niveaux de gris.
+category: software
+order: 95
+stencils: wf_mobile_containers, wf_mobile_nav, wf_mobile_controls, wf_mobile_text, wf_mobile_media, wf_icons, wf_media_icons, wf_pointers
+starters: app

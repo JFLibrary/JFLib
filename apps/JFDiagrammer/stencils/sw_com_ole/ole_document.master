@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Dokument oder Datei: Blatt 20 x 25 mm (US 0,75 x 1 in), Ecke oben rechts 5 mm abgeschnitten (Fläche der Gruppe), das
+# Eselsohr darüber als Teil (dunkler, SHADE 40); Text unter dem Eselsohr.  Visio: „Dokument/Datei“.
+master: OLE document
+name.de: Dokument oder Datei
+name.en: Document or file
+name.es: Documento o archivo
+name.it: Documento o file
+name.fr: Document ou fichier
+prompt.de: Dokument oder Datei: ein Blatt mit Eselsohr; der Text ist ihr Name.
+prompt.en: Document or file: a sheet with a dog-ear; the text is its name.
+prompt.es: Documento o archivo: una hoja con la esquina doblada; el texto es su nombre.
+prompt.it: Documento o file: un foglio con l'orecchia; il testo è il suo nome.
+prompt.fr: Document ou fichier : une feuille avec un coin corné ; le texte est son nom.
+keywords.de: Dokument, Datei, Blatt, Eselsohr, OLE, COM
+keywords.en: document, file, sheet, dog-ear, OLE, COM
+keywords.es: documento, archivo, hoja, OLE, COM
+keywords.it: documento, file, foglio, OLE, COM
+keywords.fr: document, fichier, feuille, OLE, COM
+text.de: Datei
+text.en: File
+text.es: Archivo
+text.it: File
+text.fr: Fichier
+
+[Shape]
+Width = 20 mm
+Width.us = 0.75 in
+Height = 25 mm
+Height.us = 1 in
+TxtPinX = Width*0.5
+TxtPinY = (Height-User.F)*0.5
+TxtWidth = Width
+TxtHeight = Height-User.F
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+DisplayMode = 1
+
+[User]
+# die Größe des Eselsohrs
+F:                  Value = MIN(5 mm,Width*0.4,Height*0.4)
+                    Value.us = MIN(0.2 in,Width*0.4,Height*0.4)
+msvShapeCategories: Value = "COM;Document"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-User.F
+LineTo  X = Width-User.F; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Eselsohr (SHADE 40: in Kontrast ohne Linien sichtbar)
+[Part Fold]
+
+[Shape]
+LockTextEdit = 1
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL("FillColor"),40))
+FillBkgnd = FillForegnd
+
+[Geometry]
+MoveTo  X = Width-Sheet.1!User.F; Y = Height
+LineTo  X = Width-Sheet.1!User.F; Y = Height-Sheet.1!User.F
+LineTo  X = Width; Y = Height-Sheet.1!User.F
+LineTo  X = Width-Sheet.1!User.F; Y = Height

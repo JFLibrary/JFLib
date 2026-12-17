@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Tagformat anwenden, 16 px</title>
+  <rect class="body" fill="#DCDEE1" stroke="#1D2228" x="1.5" y="1.5" width="11" height="6"/>
+  <path class="ink" stroke="#1D2228" d="M3 3.5H11M3 5.5H8"/>
+  <path class="tint" stroke="#1F5FA8" d="M9.5 11.5L11.5 13.5L14.5 10.5"/>
+</svg>

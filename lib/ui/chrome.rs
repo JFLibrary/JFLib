@@ -118,6 +118,8 @@ pub(crate) struct W {
     dlg_id: u32,
     dlg_phase: u32,
     dlg_layer: u32,
+    /// next_dialog_max: the next dialog's widest width in DIP (0: the style's SM_DLG_MAX)
+    dlg_wide: i32,
     dlg_dis: u32,
     /// the dialog opened in this pass (ui.dialog_sound, sound.rs)
     pub(crate) dlg_fresh: bool,
@@ -147,10 +149,19 @@ fn dlg_part(id: u32, k: u32) -> u32 {
 impl Ui {
     // ------------------------------------------------------------------ content dialog
 
+    /// The next dialog_begin may grow to `dip` DIP wide instead of the style's SM_DLG_MAX
+    /// (still inside the window less SM_DLG_MARGIN): for a dialog whose content has a fixed
+    /// width the style's limit cannot hold (a list beside a column of buttons), which would
+    /// otherwise reach past the dialog's edge.  It applies to that one call, open or not.
+    pub fn next_dialog_max(&mut self, dip: i32) {
+        self.wp.chrome.dlg_wide = dip;
+    }
+
     /// ui_dialog_begin(id, title, open) -> true if the dialog is open
     #[cfg_attr(jfgui_dev, track_caller)]
     pub fn dialog_begin(&mut self, id: u32, title: &str, open: &Shared<i32>) -> bool {
         let _src = self.src_scope();
+        let wide = core::mem::take(&mut self.wp.chrome.dlg_wide);
         if self.wp.chrome.dlg_active {
             self.wp.chrome.dlg_nest += 1; // a dialog inside a dialog is not supported
             return false;
@@ -208,7 +219,7 @@ impl Ui {
         if dw < min {
             dw = min;
         }
-        let max = self.dp(st.metric(SM_DLG_MAX));
+        let max = self.dp(st.metric(SM_DLG_MAX).max(wide));
         if dw > max {
             dw = max;
         }
@@ -804,6 +815,23 @@ impl Ui {
 
     // ------------------------------------------------------------------ window chrome
 
+    /// a window of these WF_* flags is moved by the app (WF_MOVE_SELF where the platform can
+    /// tell the pointer on the screen; a headless run moves its windows itself anyway)
+    pub(crate) fn uiw_move_self(&self, flags: u32) -> bool {
+        flags & WF_MOVE_SELF != 0 && (self.headless || plat::cursor_screen().is_some())
+    }
+
+    /// (dock.rs) the left button holds the title bar of the window being built (its chrome:
+    /// win_chrome_begin; a WF_MOVE_SELF window that the app moves itself)
+    pub(crate) fn uiw_title_held(&self) -> bool {
+        self.wp.ctx.active == self.uiw_title_id() && self.wp.ctx.mbtn & (1 << BTN_LEFT) != 0
+    }
+
+    /// (dock.rs) the widget id of the title bar of the window being built
+    pub(crate) fn uiw_title_id(&self) -> u32 {
+        self.uiw_cur << 4 | WCH_BASE
+    }
+
     /// win_chrome_begin(i): (window i is live and its pass has begun) the border, the title
     /// bar (drag region with the title, close button) and the content box of a secondary
     /// window
@@ -837,13 +865,17 @@ impl Ui {
             sp.place(self.wp.ctx.last_rect);
             st.window_titlebar(self, &sp);
             // the whole bar is a drag region (the platform moves the window: Windows through
-            // WM_NCHITTEST, Linux with a press here)
-            self.behave(ids, HB_DRAG);
+            // WM_NCHITTEST, Linux with a press here); WF_MOVE_SELF: a plain widget, the app
+            // moves the window while it is held (uiw_title_held)
+            let self_move = self.uiw_move_self(flags);
+            self.behave(ids, if self_move { 0 } else { HB_DRAG });
             if self.m.win.recs[(i as usize) & (WIN_MAX - 1)].flags & WF_TOUCH_HOLD != 0 {
                 self.touch_grab(super::touch::AX_ALL | (TF_HOLD | TF_HOLD_LONG) as u8);
                 self.touch_hold_show(ids);
             }
-            if !self.headless && self.wp.ctx.active == ids && self.wp.ctx.pressed & (1 << BTN_LEFT) != 0 {
+            if self_move {
+                // the app moves it (uiw_title_held)
+            } else if !self.headless && self.wp.ctx.active == ids && self.wp.ctx.pressed & (1 << BTN_LEFT) != 0 {
                 plat::begin_move(); // (the live window: plat::win_use)
                 self.wp.ctx.active = 0; // the OS owns the pointer now
                 self.wp.ctx.mbtn &= !(1 << BTN_LEFT);

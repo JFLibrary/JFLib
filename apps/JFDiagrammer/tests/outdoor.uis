@@ -1,0 +1,59 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD47: the outdoor stencils and VL-63's site plan -- Weitere Shapes › Pläne und Grundrisse ›
+# Außenanlagen lists the eight stencils (read when one is opened, not at start-up) and Pflanzen opens with its trees;
+# Datei › Neu › Pläne und Grundrisse › Lageplan › Beispiel: Betriebsgelände opens with Gartenzubehör in front and the
+# outdoor shapes of the sample (parking row, cars, driveways); a lawn dropped there shows its length in metres in the
+# shape data, typed 20 m it grows, a plain 8 is 8 m
+click button:"Weitere Shapes"
+click "Pläne und Grundrisse"
+click "Außenanlagen"
+expect menuitem:"Fahrzeuge" exists
+expect menuitem:"Bewässerung" exists
+expect menuitem:"Parkplätze und Straßen" exists
+expect menuitem:"Sport- und Freizeitanlagen" exists
+expect menuitem:"Öffentliche Plätze" exists
+click "Pflanzen"
+expect tab:"Pflanzen" selected
+expect button:"Laubbaum A" exists
+drag button:"Laubbaum A" 560,300
+wait 600
+expect listitem:"Laubbaum A" exists
+shot build/JFDiagrammer-outdoor-drop.png
+# VL-63: the site plan with its outdoor shapes
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Pläne und Grundrisse"
+click button:"Lageplan"
+expect button:"Beispiel: Betriebsgelände" exists
+click button:"Beispiel: Betriebsgelände"
+click button:"Erstellen"
+# the drawing with the dropped tree asks first
+click button:"Nicht speichern"
+expect tab:"Start" selected
+expect tab:"Gartenzubehör" selected
+expect tab:"Parkplätze und Straßen" exists
+expect tab:"Fahrzeuge" exists
+expect listitem:"Parkstreifen 1" exists
+expect listitem:"Mittelgroßer Pkw" exists
+expect listitem:"Einfahrt" exists
+shot build/JFDiagrammer-outdoor-site-plan.png
+# a lawn in real size: its length in metres
+expect button:"Rasen" exists
+drag button:"Rasen" 560,300
+wait 600
+cmd 5139
+expect tab:"Shape-Daten" selected
+expect text:"Länge" exists
+expect #20784 text "5 m"
+click #20784
+key ctrl+a
+type "20 m"
+key enter
+expect #20784 text "20 m"
+shot build/JFDiagrammer-outdoor-lawn.png
+# a plain number is in the field's unit
+click #20784
+key ctrl+a
+type "8"
+key enter
+expect #20784 text "8 m"

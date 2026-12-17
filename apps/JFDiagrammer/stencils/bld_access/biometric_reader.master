@@ -1,0 +1,150 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Biometrischer Leser (SH-160): Gehäuse mit Fingerabdruck aus vier offenen Bögen.
+master: Biometric access reader
+name.de: Biometrischer Leser
+name.en: Biometric reader
+name.es: Lector biométrico
+name.it: Lettore biometrico
+name.fr: Lecteur biométrique
+prompt.de: Biometrischer Leser: erkennt Finger oder Gesicht an der Tür; die flache Seite zur Wand.
+prompt.en: Biometric reader: recognises a finger or a face at the door.
+prompt.es: Lector biométrico: reconoce la huella o el rostro junto a la puerta.
+prompt.it: Lettore biometrico: riconosce l'impronta o il volto alla porta.
+prompt.fr: Lecteur biométrique: reconnaît l'empreinte ou le visage à la porte.
+keywords.de: biometrisch, Fingerabdruck, Leser, Gesichtserkennung, Zutrittskontrolle, Zutritt, Sicherheit, Sicherheitsplan
+keywords.en: biometric, fingerprint, reader, face recognition, access control, access, security, security plan
+keywords.es: biométrico, huella, lector, control de acceso, acceso, seguridad
+keywords.it: biometrico, impronta, lettore, controllo accessi, accesso, sicurezza
+keywords.fr: biométrique, empreinte, lecteur, contrôle d'accès, accès, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung des Geräts im Plan (der Text unter dem Symbol)"
+      Prompt.en = "Label of the device in the plan (the text under the symbol)"
+      Prompt.es = "Nombre del equipo en el plano (texto bajo el símbolo)"
+      Prompt.it = "Nome del dispositivo nel piano (testo sotto il simbolo)"
+      Prompt.fr = "Nom de l'appareil sur le plan (texte sous le symbole)"
+      Value = "Z1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Gehäuse
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.04
+LineTo  X = Width*0.88; Y = Height*0.04
+LineTo  X = Width*0.88; Y = Height*0.96
+LineTo  X = Width*0.12; Y = Height*0.96
+LineTo  X = Width*0.12; Y = Height*0.04
+
+# Fingerabdruck (vier Bögen)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.54015; Y = Height*0.38546
+LineTo  X = Width*0.55784; Y = Height*0.40874
+LineTo  X = Width*0.56805; Y = Height*0.43865
+LineTo  X = Width*0.56946; Y = Height*0.47132
+LineTo  X = Width*0.56189; Y = Height*0.50252
+LineTo  X = Width*0.54632; Y = Height*0.52823
+LineTo  X = Width*0.52476; Y = Height*0.54512
+LineTo  X = Width*0.5; Y = Height*0.551
+LineTo  X = Width*0.47524; Y = Height*0.54512
+LineTo  X = Width*0.45368; Y = Height*0.52823
+LineTo  X = Width*0.43811; Y = Height*0.50252
+LineTo  X = Width*0.43054; Y = Height*0.47132
+LineTo  X = Width*0.43195; Y = Height*0.43865
+LineTo  X = Width*0.44216; Y = Height*0.40874
+LineTo  X = Width*0.45985; Y = Height*0.38546
+MoveTo  X = Width*0.5803; Y = Height*0.31091
+LineTo  X = Width*0.61567; Y = Height*0.35748
+LineTo  X = Width*0.63609; Y = Height*0.41729
+LineTo  X = Width*0.63891; Y = Height*0.48263
+LineTo  X = Width*0.62378; Y = Height*0.54504
+LineTo  X = Width*0.59264; Y = Height*0.59646
+LineTo  X = Width*0.54952; Y = Height*0.63023
+LineTo  X = Width*0.5; Y = Height*0.642
+LineTo  X = Width*0.45048; Y = Height*0.63023
+LineTo  X = Width*0.40736; Y = Height*0.59646
+LineTo  X = Width*0.37622; Y = Height*0.54504
+LineTo  X = Width*0.36109; Y = Height*0.48263
+LineTo  X = Width*0.36391; Y = Height*0.41729
+LineTo  X = Width*0.38433; Y = Height*0.35748
+LineTo  X = Width*0.4197; Y = Height*0.31091
+MoveTo  X = Width*0.62045; Y = Height*0.23637
+LineTo  X = Width*0.67351; Y = Height*0.30621
+LineTo  X = Width*0.70414; Y = Height*0.39594
+LineTo  X = Width*0.70837; Y = Height*0.49395
+LineTo  X = Width*0.68566; Y = Height*0.58756
+LineTo  X = Width*0.63895; Y = Height*0.66469
+LineTo  X = Width*0.57428; Y = Height*0.71535
+LineTo  X = Width*0.5; Y = Height*0.733
+LineTo  X = Width*0.42572; Y = Height*0.71535
+LineTo  X = Width*0.36105; Y = Height*0.66469
+LineTo  X = Width*0.31434; Y = Height*0.58756
+LineTo  X = Width*0.29163; Y = Height*0.49395
+LineTo  X = Width*0.29586; Y = Height*0.39594
+LineTo  X = Width*0.32649; Y = Height*0.30621
+LineTo  X = Width*0.37955; Y = Height*0.23637
+MoveTo  X = Width*0.6606; Y = Height*0.16183
+LineTo  X = Width*0.73135; Y = Height*0.25495
+LineTo  X = Width*0.77218; Y = Height*0.37458
+LineTo  X = Width*0.77783; Y = Height*0.50526
+LineTo  X = Width*0.74755; Y = Height*0.63009
+LineTo  X = Width*0.68527; Y = Height*0.73292
+LineTo  X = Width*0.59904; Y = Height*0.80047
+LineTo  X = Width*0.5; Y = Height*0.824
+LineTo  X = Width*0.40096; Y = Height*0.80047
+LineTo  X = Width*0.31473; Y = Height*0.73292
+LineTo  X = Width*0.25245; Y = Height*0.63009
+LineTo  X = Width*0.22217; Y = Height*0.50526
+LineTo  X = Width*0.22782; Y = Height*0.37458
+LineTo  X = Width*0.26865; Y = Height*0.25495
+LineTo  X = Width*0.3394; Y = Height*0.16183

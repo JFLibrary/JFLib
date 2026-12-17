@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# 45°-Schiene (SH-207, Deutung: Stück der Lichtblende unter 45° für die schräge Ecke): 3 cm breit diagonal durch
+# 30 x 30 cm, die Enden waagrecht und senkrecht geschnitten, gestrichelt ohne Füllung.
+master: Light rail 45°
+name.de: 45°-Schiene
+name.en: Light rail 45°
+name.es: Tapaluz a 45°
+name.it: Profilo sottopensile a 45°
+name.fr: Cache-lumière à 45°
+prompt.de: Lichtblende unter den Oberschränken (Leiste vor der Unterbauleuchte), Stück unter 45° für schräge Ecken, in Draufsicht, maßstäblich, gestrichelt; die Größe steht in den Shape-Daten.
+prompt.en: Light rail under the wall cabinets (the strip in front of the under-cabinet light), 45° piece for angled corners, in top view, to scale, dashed; the size is in the shape data.
+prompt.es: Tapaluz bajo los muebles altos (el listón delante de la luz bajo mueble), pieza a 45° para esquinas en chaflán, en planta, a escala, discontinuo; el tamaño está en los datos de la forma.
+prompt.it: Profilo sottopensile (il listello davanti alla luce sottopensile), pezzo a 45° per angoli obliqui, in pianta, in scala, tratteggiato; le dimensioni sono nei dati della forma.
+prompt.fr: Cache-lumière sous les meubles hauts (la baguette devant l'éclairage sous meuble), pièce à 45° pour les angles biais, vu de dessus, à l'échelle, en tirets ; la taille est dans les données de la forme.
+keywords.de: 45°-Schiene, Lichtblende, Lichtleiste, Blende, Leiste, Oberschrank, Küche
+keywords.en: Light rail 45°, light rail, light rail moulding, rail, moulding, wall cabinet, kitchen
+keywords.es: Tapaluz a 45°, tapaluz, listón, moldura, mueble alto, cocina
+keywords.it: Profilo sottopensile a 45°, profilo sottopensile, sottopensile, listello, pensile, cucina
+keywords.fr: Cache-lumière à 45°, cache-lumière, baguette, moulure, meuble haut, cuisine
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+LinePattern = 2
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 300 mm
+       Value.us = 11.81102 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 300 mm
+       Value.us = 11.81102 in
+
+# Umriss
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.07071; Y = 0
+LineTo  X = Width; Y = Height*0.92929
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.92929; Y = Height
+LineTo  X = 0; Y = Height*0.07071
+LineTo  X = 0; Y = 0

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS HealthLake
+name.de: AWS HealthLake
+name.en: AWS HealthLake
+name.es: AWS HealthLake
+name.it: AWS HealthLake
+name.fr: AWS HealthLake
+prompt.de: AWS HealthLake: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS HealthLake: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS HealthLake: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS HealthLake: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS HealthLake : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS HealthLake, AWS, Künstliche Intelligenz, HealthLake
+keywords.en: AWS HealthLake, AWS, Artificial Intelligence, HealthLake
+keywords.es: AWS HealthLake, AWS, Inteligencia artificial, HealthLake
+keywords.it: AWS HealthLake, AWS, Intelligenza artificiale, HealthLake
+keywords.fr: AWS HealthLake, AWS, Intelligence artificielle, HealthLake
+text.de: AWS HealthLake
+text.en: AWS HealthLake
+text.es: AWS HealthLake
+text.it: AWS HealthLake
+text.fr: AWS HealthLake
+line_style: Connector
+svg: Arch_AWS-HealthLake_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Train station, 3-D landmark</title>
+  <polygon class="top" points="14,24 54,24 62,16 22,16" fill="#D8E1EA"/>
+  <polygon class="side" points="54,24 62,16 62,32 54,40" fill="#6C8EB1"/>
+  <rect class="front" x="14" y="24" width="40" height="16" fill="#ACBFD3"/>
+  <polygon class="top" points="14,24 34,12 42,4 22,16" fill="#D8E1EA"/>
+  <polygon class="top" points="34,12 54,24 62,16 42,4" fill="#D8E1EA"/>
+  <polygon class="front" points="14,24 34,12 54,24" fill="#ACBFD3"/>
+  <rect class="deep" x="29" y="30" width="10" height="10" fill="#415D7A"/>
+  <rect class="screen" x="18" y="29" width="6" height="5" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="screen" x="44" y="29" width="6" height="5" fill="#ECF0F5" stroke-width="0.75"/>
+  <polygon class="top" points="4,16 12,16 17,11 9,11" fill="#D8E1EA"/>
+  <polygon class="side" points="12,16 17,11 17,35 12,40" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="16" width="8" height="24" fill="#ACBFD3"/>
+  <circle class="screen" cx="8" cy="21" r="2.4" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="ink" points="8,21 8,19.4" stroke-width="0.75"/>
+  <polyline class="ink" points="8,21 9.2,21" stroke-width="0.75"/>
+</svg>

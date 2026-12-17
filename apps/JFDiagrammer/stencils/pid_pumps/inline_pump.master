@@ -1,0 +1,85 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Inlinepumpe (ISO 10628-2, Kreiselpumpe): Kreis Ø 20 mm mit dem Dreieck zur Druckseite wie die Pumpe,
+# dazu je 5 mm Rohrstutzen links und rechts auf der Achse (Kasten 30 x 20 mm).  Setzt sich in die Leitung,
+# auf die sie fällt (inline); Punkt 1 Saugseite, Punkt 2 Druckseite.  Visio: Inlinepumpe.
+master: Inline pump
+name.de: Inlinepumpe
+name.en: In-line pump
+name.es: Bomba en línea
+name.it: Pompa in linea
+name.fr: Pompe en ligne
+prompt.de: Inlinepumpe (Rohreinbaupumpe) nach ISO 10628: Kreiselpumpe mit Saug- und Druckstutzen auf einer Achse; auf eine Leitung gezogen setzt sie sich hinein.
+prompt.en: In-line pump to ISO 10628: a centrifugal pump with suction and discharge on one axis; dragged onto a pipe it sits in it.
+prompt.es: Bomba en línea según ISO 10628: bomba centrífuga con aspiración e impulsión en un mismo eje; arrastrada sobre una tubería se inserta en ella.
+prompt.it: Pompa in linea secondo ISO 10628: pompa centrifuga con aspirazione e mandata sullo stesso asse; trascinata su una tubazione vi si inserisce.
+prompt.fr: Pompe en ligne selon l'ISO 10628 : pompe centrifuge avec aspiration et refoulement sur un même axe ; glissée sur une tuyauterie, elle s'y insère.
+keywords.de: Inlinepumpe, Rohreinbaupumpe, Kreiselpumpe, Umwälzpumpe, Pumpe in der Leitung, ISO 10628
+keywords.en: in-line pump, pipeline pump, centrifugal pump, circulator, circulating pump, ISO 10628
+keywords.es: bomba en línea, bomba centrífuga, bomba de circulación, circulador, ISO 10628
+keywords.it: pompa in linea, pompa centrifuga, pompa di circolazione, circolatore, ISO 10628
+keywords.fr: pompe en ligne, pompe in-line, pompe centrifuge, circulateur, pompe de circulation, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Pump"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*(5/6); B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(1/6); Y = Height*0.5
+MoveTo  X = Width*(5/6); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*(1/3); Y = Height*0.933
+LineTo  X = Width*(5/6); Y = Height*0.5
+LineTo  X = Width*(1/3); Y = Height*0.067

@@ -62,6 +62,7 @@
 // inches (geometry times PageScale / DrawingScale).
 
 mod index;
+mod patterns;
 mod rebuild;
 mod shadow;
 pub mod style;
@@ -226,7 +227,9 @@ pub enum Note {
     CustomLinePattern,
     /// a guide: not drawn
     Guide,
-    /// (JD22) an inner shadow (the page's ShdwType 3): drawn as a simple one
+    /// (JD22) an inner shadow (the page's ShdwType 3) was drawn as a simple one; it is drawn as
+    /// an inner shadow now (`SoftItem::inner`) and no longer noted
+    #[deprecated(since = "0.3.0", note = "inner shadows are drawn (SoftItem::inner); never noted")]
     SimpleShadow,
 }
 
@@ -279,6 +282,9 @@ pub struct SoftItem {
     /// the blur's size (paper inches); 0: a hard edge (a transparent shadow of several parts, or
     /// a picture's, whose alpha only the drawing side knows)
     pub blur: f64,
+    /// an inner shadow, its offset (paper inches): what the parts cover where the parts, moved
+    /// against the offset, do not (that blurred); it lies over the shape
+    pub inner: Option<[f64; 2]>,
 }
 
 impl SoftItem {
@@ -371,6 +377,72 @@ pub struct ImageItem {
     /// what ForeignData says it is (CompressionType, ForeignType), lower case: "png", "jpeg",
     /// "emf", "wmf", "bmp", "gif", "tiff" ... ("" unknown); the drawing side looks at the bytes
     pub format: String,
+    /// (JD52, RK-02) the picture cells: Brightness, Contrast, Gamma, Transparency
+    pub adjust: Adjust,
+}
+
+/// (JD52, RK-02) a picture's corrections, as its shape's cells hold them (Visio's Image
+/// Properties): Brightness and Contrast 0 to 1 (0.5: as it is), Gamma (1: as it is),
+/// Transparency 0 to 1.  How they act (Office's picture corrections; Visio 16 reads the cells but
+/// its PNG and SVG exports leave all but Transparency out, so its own look is not measured):
+/// each channel x (0 to 1) becomes ((x - 0.5) * k + 0.5 + (Brightness - 0.5)) ^ (1 / Gamma),
+/// with k = 1 / (1 - c) for c = Contrast - 0.5 above 0 and 1 + 2c below it (0.5 halves the
+/// contrast, 1 doubles it); the alpha times 1 - Transparency.  Blur, Sharpen and Denoise are
+/// kept, not drawn
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Adjust {
+    pub brightness: f64,
+    pub contrast: f64,
+    pub gamma: f64,
+    pub transparency: f64,
+}
+
+impl Default for Adjust {
+    fn default() -> Adjust {
+        Adjust { brightness: 0.5, contrast: 0.5, gamma: 1.0, transparency: 0.0 }
+    }
+}
+
+impl Adjust {
+    /// the cells change nothing
+    pub fn is_identity(&self) -> bool {
+        *self == Adjust::default()
+    }
+
+    /// a key for caches (the four values' bits)
+    pub fn key(&self) -> [u64; 4] {
+        [self.brightness, self.contrast, self.gamma, self.transparency].map(f64::to_bits)
+    }
+
+    /// the 256 values a channel takes (0 to 255 -> 0 to 255)
+    pub fn table(&self) -> [u8; 256] {
+        let c = (self.contrast.clamp(0.0, 1.0)) - 0.5;
+        let k = if c > 0.0 { 1.0 / (1.0 - c).max(1e-3) } else { 1.0 + 2.0 * c };
+        let b = self.brightness.clamp(0.0, 1.0) - 0.5;
+        let g = if self.gamma.is_finite() && self.gamma > 1e-3 { self.gamma } else { 1.0 };
+        let mut t = [0u8; 256];
+        for (i, v) in t.iter_mut().enumerate() {
+            let x = i as f64 / 255.0;
+            let mut y = ((x - 0.5) * k + 0.5 + b).clamp(0.0, 1.0);
+            if g != 1.0 && y > 0.0 {
+                y = crate::formula::math::pow(y, 1.0 / g);
+            }
+            *v = crate::formula::math::round(y.clamp(0.0, 1.0) * 255.0) as u8;
+        }
+        t
+    }
+
+    /// the alpha factor (1 - Transparency)
+    pub fn alpha(&self) -> f64 {
+        (1.0 - self.transparency).clamp(0.0, 1.0)
+    }
+
+    /// a straight (not premultiplied) ARGB pixel corrected; `t` = table()
+    pub fn pixel(&self, t: &[u8; 256], px: u32) -> u32 {
+        let a = crate::formula::math::round((px >> 24) as f64 * self.alpha()) as u32;
+        let (r, g, b) = (t[((px >> 16) & 255) as usize] as u32, t[((px >> 8) & 255) as usize] as u32, t[(px & 255) as usize] as u32);
+        a << 24 | r << 16 | g << 8 | b
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -903,9 +975,6 @@ impl<'d, 'm> Builder<'d, 'm> {
             return;
         }
         let Some(spec) = self.shadow_spec(sheet) else { return };
-        if spec.kind == 3 {
-            self.note(Note::SimpleShadow);
-        }
         let color = self.color_cell(sheet, None, "ShdwForegnd", 0, 0x000000);
         let color = with_alpha(color, self.num(sheet, "ShdwForegndTrans").unwrap_or(0.0));
         if color >> 24 == 0 {
@@ -915,6 +984,15 @@ impl<'d, 'm> Builder<'d, 'm> {
         let w = self.num_sym(sheet, names::WIDTH).unwrap_or(0.0);
         let h = self.num_sym(sheet, names::HEIGHT).unwrap_or(0.0);
         let pin = m.apply([self.num(sheet, "LocPinX").unwrap_or(w * 0.5), self.num(sheet, "LocPinY").unwrap_or(h * 0.5)]);
+        if spec.kind == 3 {
+            // (shadow.rs) inside the shape, over all of it
+            let parts = shadow::cast(&self.items[at..end], color & 0xFF_FFFF, &Xform::translate(0.0, 0.0), true);
+            let Some(bbox) = parts.iter().map(|p| p.1).reduce(union) else { return };
+            let kind = ItemKind::Soft(Box::new(SoftItem { parts: parts.into_iter().map(|p| p.0).collect(), color, blur: spec.blur, inner: Some(spec.offset) }));
+            let top = self.top;
+            self.items.push(Item { shape: r, top, bbox, role: Role::Shadow, kind });
+            return;
+        }
         let Some(hull) = shadow::extent(&self.items[at..end], self.num_sym(sheet, names::BOTTOM_MARGIN).unwrap_or(0.0)) else { return };
         let deep = self.whole >= MAX_WHOLE;
         let mut parts = shadow::cast(&self.items[at..end], color & 0xFF_FFFF, &spec.place(pin, hull), !deep);
@@ -927,7 +1005,7 @@ impl<'d, 'm> Builder<'d, 'm> {
         if one {
             let g = spec.reach();
             let bbox = [bb[0] - g, bb[1] - g, bb[2] + g, bb[3] + g];
-            let kind = ItemKind::Soft(Box::new(SoftItem { parts: parts.into_iter().map(|p| p.0).collect(), color, blur: spec.blur }));
+            let kind = ItemKind::Soft(Box::new(SoftItem { parts: parts.into_iter().map(|p| p.0).collect(), color, blur: spec.blur, inner: None }));
             self.items.insert(at, Item { shape: r, top, bbox, role: Role::Shadow, kind });
             return;
         }
@@ -964,6 +1042,11 @@ impl<'d, 'm> Builder<'d, 'm> {
                 self.push_fill(r, Role::Shape, fill.clone(), Paint::Gradient(Box::new(g)));
                 return;
             }
+        }
+        // (JD50, MS-11) a fill pattern master that USE() names: no ground (patterns.rs)
+        if let Some(t) = self.pattern_tile(sheet, "FillPattern", 4) {
+            self.fill_pattern(r, fill, &t);
+            return;
         }
         match style::fill_pattern(pattern) {
             style::FillKind::None => {}
@@ -1100,10 +1183,18 @@ impl<'d, 'm> Builder<'d, 'm> {
         let iw = self.num(sheet, "ImgWidth").filter(|v| *v > 0.0).unwrap_or(w);
         let ih = self.num(sheet, "ImgHeight").filter(|v| *v > 0.0).unwrap_or(h);
         let xform = Xform::scale(iw, ih).then(&Xform::translate(ox, oy)).then(m);
+        // (JD52, RK-02) the picture cells
+        let d = Adjust::default();
+        let adjust = Adjust {
+            brightness: self.num(sheet, "Brightness").unwrap_or(d.brightness),
+            contrast: self.num(sheet, "Contrast").unwrap_or(d.contrast),
+            gamma: self.num(sheet, "Gamma").unwrap_or(d.gamma),
+            transparency: self.num(sheet, "Transparency").unwrap_or(d.transparency),
+        };
         let clip = [[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]].map(|p| m.apply(p));
         let corners = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]].map(|p| xform.apply(p));
         let bb = intersect(bbox_of(&corners), bbox_of(&clip));
-        self.items.push(Item { shape: r, top: self.top, bbox: bb, role: Role::Shape, kind: ItemKind::Image(Box::new(ImageItem { xform, clip, source, format })) });
+        self.items.push(Item { shape: r, top: self.top, bbox: bb, role: Role::Shape, kind: ItemKind::Image(Box::new(ImageItem { xform, clip, source, format, adjust })) });
     }
 
     /// LinePattern, LineWeight, LineColor (+Trans), LineCap; None: no line
@@ -1136,7 +1227,8 @@ impl<'d, 'm> Builder<'d, 'm> {
                 d.iter().map(|v| v * unit).collect()
             }
             None => {
-                if pattern > 23 {
+                // (JD38) a pattern master that USE() names is drawn (patterns.rs)
+                if pattern > 23 && self.pattern_tile(sheet, "LinePattern", 1).is_none() {
                     self.note(Note::CustomLinePattern);
                 }
                 Vec::new()
@@ -1166,6 +1258,8 @@ impl<'d, 'm> Builder<'d, 'm> {
                 if n > 0 { style::arrow(n, size, st.width) } else { None }
             });
             let Some(a) = a else { continue };
+            // (JD50, MS-11) a line end master that stays upright
+            let upright = self.pattern_tile(sheet, cell, 2).is_some_and(|t| t.flags & 0x100 != 0);
             for &(first, last) in at {
                 let i = if k == 0 { first } else { last };
                 let Some(sub) = line.subs.get(i) else { continue };
@@ -1175,10 +1269,15 @@ impl<'d, 'm> Builder<'d, 'm> {
                     trimmed.closed = false;
                     line.subs[i] = if k == 0 { trimmed.reversed() } else { trimmed };
                 }
-                ends.push((a.clone(), tip, dir));
+                ends.push((a.clone(), tip, if upright { [1.0, 0.0] } else { dir }));
             }
         }
-        self.push_stroke(r, Role::Shape, line, st.clone());
+        match self.pattern_tile(sheet, "LinePattern", 1) {
+            // (JD38) the line drawn by a pattern master (ISA signal lines); (JD50) bent, stretched,
+            // not scaled (patterns.rs)
+            Some(t) => self.line_pattern(r, &line, &t, &st),
+            None => self.push_stroke(r, Role::Shape, line, st.clone()),
+        }
         for (a, tip, dir) in ends {
             let at = Xform { a: dir[0], b: dir[1], c: -dir[1], d: dir[0], e: tip[0], f: tip[1] };
             if !a.fill.is_empty() {
@@ -1188,6 +1287,42 @@ impl<'d, 'm> Builder<'d, 'm> {
                 let s = Stroke { dash: Vec::new(), join: Join::Miter, ..st.clone() };
                 self.push_stroke(r, Role::Arrow, a.stroke.map(&at), s);
             }
+        }
+    }
+
+    /// (JD38) the tiles of a line pattern along `line`: on every straight piece of the way (curves
+    /// cut into 16) as many whole tiles as fit best, stretched along the line to fill the piece, so
+    /// a mark never hangs over a corner; lines and fills in the line's colour and weight
+    fn tiles(&mut self, r: ShapeRef, line: &Path, p: &(Path, Path, f64), st: &Stroke) {
+        let (fill, stroke, w) = p;
+        let mut f_out = Path::default();
+        let mut s_out = Path::default();
+        for sub in &line.subs {
+            let mut pts: Vec<[f64; 2]> = Vec::new();
+            sub.flatten(16, &mut pts);
+            for seg in pts.windows(2) {
+                let (a, b) = (seg[0], seg[1]);
+                let len = dist(a, b);
+                if !(len > 1e-9) {
+                    continue;
+                }
+                let u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+                let n = ((len / w + 0.5) as usize).max(1);
+                let step = len / n as f64;
+                let k = step / w;
+                for i in 0..n {
+                    let o = [a[0] + u[0] * step * i as f64, a[1] + u[1] * step * i as f64];
+                    let at = Xform { a: u[0] * k, b: u[1] * k, c: -u[1], d: u[0], e: o[0], f: o[1] };
+                    f_out.subs.extend(fill.map(&at).subs);
+                    s_out.subs.extend(stroke.map(&at).subs);
+                }
+            }
+        }
+        if !f_out.is_empty() {
+            self.push_fill(r, Role::Shape, f_out, Paint::Solid(st.color));
+        }
+        if !s_out.is_empty() {
+            self.push_stroke(r, Role::Shape, s_out, Stroke { dash: Vec::new(), ..st.clone() });
         }
     }
 

@@ -1,0 +1,154 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Fensterband (SH-212; Visio: „Fensterwand“): Fenster wie aus make_walls.py über 4,00 m mit Pfosten in Prop.Panels
+# gleichen Feldern.
+master: Window band
+name.de: Fensterband
+name.en: Window band
+name.es: Ventana corrida
+name.it: Finestra a nastro
+name.fr: Fenêtre en bande
+prompt.de: Fensterband: mehrere Fensterfelder nebeneinander mit Pfosten (Zahl in den Shape-Daten); rastet in eine Wand ein.
+prompt.en: Window band: several window panels side by side with mullions (number in the shape data); snaps into a wall.
+prompt.es: Ventana corrida: varios paños con montantes.
+prompt.it: Finestra a nastro: più campi con montanti.
+prompt.fr: Fenêtre en bande : plusieurs panneaux avec montants.
+keywords.de: Fensterband, Fensterwand, Reihenfenster, Fenster, Verglasung, Grundriss, DIN 1356
+keywords.en: window band, ribbon window, window wall, window, glazing, floor plan
+keywords.es: ventana corrida, ventanal, ventana, acristalamiento, plano
+keywords.it: finestra a nastro, finestratura, finestra, vetrata, pianta
+keywords.fr: fenêtre en bande, bandeau vitré, fenêtre, vitrage, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 4120 mm
+EndX.us = 163 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 2
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Window"
+# halber Abstand der Glaslinien, auf dem Papier 0,4 mm
+G: Value = 0.4 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.016 in*ThePage!DrawingScale/ThePage!PageScale
+# Felder, begrenzt
+N: Value = MIN(MAX(INT(Prop.Panels),1),30)
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Property]
+Panels: Type = 2
+        Label.de = "Felder"
+        Label.en = "Panels"
+        Label.es = "Paños"
+        Label.it = "Campi"
+        Label.fr = "Panneaux"
+        Prompt.de = "Anzahl der Felder zwischen den Pfosten (1 bis 30)"
+        Prompt.en = "Number of panels between the mullions (1 to 30)"
+        Prompt.es = "Número de paños entre montantes (1 a 30)"
+        Prompt.it = "Numero di campi tra i montanti (da 1 a 30)"
+        Prompt.fr = "Nombre de panneaux entre les montants (1 à 30)"
+        Format = "0"
+        Value = 4
+
+# Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+
+# Glas
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5+User.G
+LineTo  X = Width; Y = Height*0.5+User.G
+MoveTo  X = 0; Y = Height*0.5-User.G
+LineTo  X = Width; Y = Height*0.5-User.G
+
+# Pfosten (über N-1 deckungsgleich mit dem letzten)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*MIN(1,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(1,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(2,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(2,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(3,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(3,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(4,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(4,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(5,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(5,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(6,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(6,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(7,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(7,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(8,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(8,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(9,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(9,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(10,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(10,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(11,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(11,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(12,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(12,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(13,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(13,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(14,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(14,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(15,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(15,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(16,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(16,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(17,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(17,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(18,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(18,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(19,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(19,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(20,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(20,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(21,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(21,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(22,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(22,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(23,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(23,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(24,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(24,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(25,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(25,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(26,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(26,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(27,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(27,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(28,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(28,User.N-1)/User.N; Y = Height*0.5+User.G*3
+MoveTo  X = Width*MIN(29,User.N-1)/User.N; Y = Height*0.5-User.G*3
+LineTo  X = Width*MIN(29,User.N-1)/User.N; Y = Height*0.5+User.G*3

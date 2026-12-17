@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Daten 3D (SH-143, JD37): Daten und Texte wie net_symbols/data, Grafik ../../symbols/network3d/data.svg
+master: Data 3-D
+name.de: Daten
+name.en: Data
+name.es: Datos
+name.it: Dati
+name.fr: Données
+prompt.de: Daten: Datenbestand.
+prompt.en: Data: data set.
+prompt.es: Datos: conjunto de datos.
+prompt.it: Dati: insieme di dati.
+prompt.fr: Données : ensemble de données.
+keywords.de: Daten, Daten
+keywords.en: Data, data
+keywords.es: Datos, datos
+keywords.it: Dati, dati
+keywords.fr: Données, données
+line_style: Connector
+svg: ../../symbols/network3d/data.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 105
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Daten
+    Value.en = Data
+    Value.es = Datos
+    Value.it = Dati
+    Value.fr = Données
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Daten
+    Value.en = Data
+    Value.es = Datos
+    Value.it = Dati
+    Value.fr = Données

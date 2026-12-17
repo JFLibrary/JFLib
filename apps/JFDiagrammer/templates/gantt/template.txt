@@ -1,0 +1,19 @@
+# Erzeugt von templates/make_schedule_templates.py (JD40) -- nicht von Hand ändern.
+template: Gantt Chart
+file: gantt
+name.de: Gantt-Diagramm, PERT-Diagramm
+name.en: Gantt Chart, PERT Chart
+name.es: Diagrama de Gantt, diagrama PERT
+name.it: Diagramma di Gantt, diagramma PERT
+name.fr: Diagramme de Gantt, diagramme PERT
+description.de: Terminpläne: Gantt-Diagramme mit Vorgängen, Meilensteinen, Sammelvorgängen, Fortschritt und Verknüpfungen auf einer Zeitskala (Arbeitstage), PERT-Netzpläne mit Vor- und Rückwärtsrechnung und kritischem Weg.
+description.en: Schedules: Gantt charts with tasks, milestones, summary tasks, progress and links on a time scale (working days), PERT networks with the forward and backward pass and the critical path.
+description.es: Cronogramas: diagramas de Gantt con tareas, hitos, tareas de resumen, progreso y vínculos sobre una escala de tiempo (días laborables), redes PERT con cálculo hacia delante y hacia atrás y ruta crítica.
+description.it: Pianificazioni: diagrammi di Gantt con attività, milestone, riepiloghi, avanzamento e collegamenti su una scala temporale (giorni lavorativi), reticoli PERT con calcolo in avanti e all'indietro e percorso critico.
+description.fr: Plannings : diagrammes de Gantt avec tâches, jalons, tâches récapitulatives, avancement et liens sur une échelle de temps (jours ouvrés), réseaux PERT avec calcul aller et retour et chemin critique.
+category: schedule
+order: 82
+stencils: gantt, pert, callouts
+registers: gantt
+starters: sample, pert
+default: sample

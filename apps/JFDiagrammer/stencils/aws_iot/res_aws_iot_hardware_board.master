@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Hardware Board
+name.de: AWS IoT Hardware Board
+name.en: AWS IoT Hardware Board
+name.es: AWS IoT Hardware Board
+name.it: AWS IoT Hardware Board
+name.fr: AWS IoT Hardware Board
+prompt.de: AWS IoT Hardware Board: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Hardware Board: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Hardware Board: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Hardware Board: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Hardware Board : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Hardware Board, AWS, Internet der Dinge, IoT, Hardware, Board
+keywords.en: AWS IoT Hardware Board, AWS, Internet of Things, IoT, Hardware, Board
+keywords.es: AWS IoT Hardware Board, AWS, Internet de las cosas, IoT, Hardware, Board
+keywords.it: AWS IoT Hardware Board, AWS, Internet delle cose, IoT, Hardware, Board
+keywords.fr: AWS IoT Hardware Board, AWS, Internet des objets, IoT, Hardware, Board
+text.de: AWS IoT Hardware Board
+text.en: AWS IoT Hardware Board
+text.es: AWS IoT Hardware Board
+text.it: AWS IoT Hardware Board
+text.fr: AWS IoT Hardware Board
+line_style: Connector
+svg: Res_AWS-IoT-Hardware-Board_48.svg
+include: ../aws_common/icon.inc

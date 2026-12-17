@@ -7,15 +7,26 @@
 //                                 layers keep the document's order
 //
 // What it takes: path (M L H V C S Q T A Z, both cases), rect (rx, ry), circle, ellipse, line,
-// polyline, polygon, g; transform on any of them (translate, scale, matrix, rotate, skewX,
-// skewY); fill, stroke, stroke-width, fill-opacity, stroke-opacity, opacity, stroke-linecap,
-// display as attributes or in style="..."; colours #rgb, #rrggbb, rgb(), a few names.  title,
-// desc, metadata and elements of other namespaces (editor data) are skipped; everything else
+// polyline, polygon, g, (JD34) a (a link: drawn as a group, its href ignored; the Kubernetes
+// icon cm.svg wraps a path in one); transform on any of them (translate,
+// scale, matrix, rotate, skewX, skewY); fill, stroke, stroke-width, fill-opacity, stroke-opacity,
+// opacity, stroke-linecap, display as attributes or in style="..."; colours #rgb, #rrggbb, rgb(),
+// a few names.  title, desc, metadata and elements of other namespaces (editor data) are skipped
+// (defs: see below); everything else
 // (text, image, use, gradients ...) is an error naming the line.  Quadratic curves are raised
 // to cubic ones exactly, arcs are split into pieces of at most 90 degrees (the usual cubic
 // approximation, error below 0.03 % of the radius).  A sub-path that is filled and stroked but
 // not closed becomes two sections: a closed one with NoLine (the fill SVG closes implicitly) and
 // the open one with NoFill, so Visio draws exactly what SVG does.
+//
+// (JD32) defs and clipPath: an editor's export (the AWS icons) clips a group to a rectangle around
+// everything it draws.  Such a clip changes nothing and is accepted: clip-path="url(#id)" on a
+// group or an element names a clipPath of a single rectangle (no rounding, any transform), and
+// every curve drawn under it, with half its line width, lies inside that rectangle (the curves'
+// true extent, not their control points; 0.1 % of the rectangle's size spare for an editor's
+// rounding).  A clip that would cut something off, a clipPath of other shapes and a reference to
+// nothing are errors.  defs holds clipPaths; anything else in it is skipped (what would use it, a
+// gradient or `use`, is an error anyway).
 //
 // Bounded: the reader's nesting (64), 50000 elements, 200000 segments; no recursion, no panic.
 
@@ -112,6 +123,87 @@ impl M {
     fn scale(&self) -> f64 {
         math::sqrt((self.a * self.d - self.b * self.c).abs())
     }
+
+    // (JD32) the inverse map (None: it flattens the plane)
+    fn inv(&self) -> Option<M> {
+        let det = self.a * self.d - self.b * self.c;
+        if !(det.abs() > 1e-12) || !det.is_finite() {
+            return None;
+        }
+        let (a, b, c, d) = (self.d / det, -self.b / det, -self.c / det, self.a / det);
+        Some(M { a, b, c, d, e: -(a * self.e + c * self.f), f: -(b * self.e + d * self.f) })
+    }
+}
+
+// (JD32) the true extent of a cubic piece from p0 along one axis: its ends and the extremes where
+// the derivative is 0
+fn cubic_extent(p0: f64, c1: f64, c2: f64, p3: f64) -> (f64, f64) {
+    let (mut lo, mut hi) = (p0.min(p3), p0.max(p3));
+    // B'(t)/3 = a t^2 + b t + c
+    let a = -p0 + 3.0 * c1 - 3.0 * c2 + p3;
+    let b = 2.0 * (p0 - 2.0 * c1 + c2);
+    let c = c1 - p0;
+    let mut roots = [f64::NAN; 2];
+    if a.abs() < 1e-12 {
+        if b.abs() > 1e-12 {
+            roots[0] = -c / b;
+        }
+    } else {
+        let disc = b * b - 4.0 * a * c;
+        if disc >= 0.0 {
+            let s = math::sqrt(disc);
+            roots = [(-b + s) / (2.0 * a), (-b - s) / (2.0 * a)];
+        }
+    }
+    for t in roots {
+        if t > 0.0 && t < 1.0 {
+            let u = 1.0 - t;
+            let v = u * u * u * p0 + 3.0 * u * u * t * c1 + 3.0 * u * t * t * c2 + t * t * t * p3;
+            lo = lo.min(v);
+            hi = hi.max(v);
+        }
+    }
+    (lo, hi)
+}
+
+// (JD32) the extent of the sub-paths mapped by m (x0, y0, x1, y1), each grown by its margin
+// (half its line width)
+fn extent(drawn: &[(Raw, f64)], m: &M) -> [f64; 4] {
+    let k = m.scale();
+    let mut b = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+    for (raw, half) in drawn {
+        let pad = half * k;
+        let mut grow = |x0: f64, x1: f64, y0: f64, y1: f64| b = [b[0].min(x0 - pad), b[1].min(y0 - pad), b[2].max(x1 + pad), b[3].max(y1 + pad)];
+        let mut cur = m.apply(raw.start);
+        grow(cur[0], cur[0], cur[1], cur[1]);
+        for s in &raw.segs {
+            match *s {
+                Seg::Line(p) => {
+                    let q = m.apply(p);
+                    grow(q[0], q[0], q[1], q[1]);
+                    cur = q;
+                }
+                Seg::Cubic(c1, c2, p) => {
+                    let (a, bb, q) = (m.apply(c1), m.apply(c2), m.apply(p));
+                    let (x0, x1) = cubic_extent(cur[0], a[0], bb[0], q[0]);
+                    let (y0, y1) = cubic_extent(cur[1], a[1], bb[1], q[1]);
+                    grow(x0, x1, y0, y1);
+                    cur = q;
+                }
+            }
+        }
+    }
+    b
+}
+
+// (JD32) the id a clip-path attribute names: "url(#a)" -> "a"
+fn clip_ref(v: &str) -> Option<String> {
+    let t = v.trim();
+    if t == "none" {
+        return None;
+    }
+    let inner = t.strip_prefix("url(")?.strip_suffix(')')?.trim().trim_matches(|c| c == '"' || c == '\'');
+    Some(String::from(inner.strip_prefix('#').unwrap_or(inner)))
 }
 
 // a paint: inherit, none, or a colour
@@ -131,6 +223,34 @@ struct St {
     stroke_op: f64,
     opacity: f64,
     cap: Option<u8>,
+    // (JD32) where the element stands: drawn, in defs, or in clipPath k (its rectangles)
+    ctx: Ctx,
+    // (JD32) the clip-path references (indices into the uses) this element draws under
+    clips: Vec<usize>,
+}
+
+#[derive(Copy, Clone, PartialEq, Debug)]
+enum Ctx {
+    Drawn,
+    Defs,
+    Clip(usize),
+}
+
+// (JD32) a clipPath: its rectangles (x, y, w, h) with the map into the user space of the element
+// that names it; `other`: it has another shape too (or a rounded rectangle)
+struct ClipDef {
+    id: String,
+    rects: Vec<(M, [f64; 4])>,
+    other: bool,
+}
+
+// (JD32) a clip-path reference: the clip's name, the element's user space (root -> its space is
+// the inverse of m), and what is drawn under it there: sub-paths with half their line width
+struct ClipUse {
+    id: String,
+    at: usize,
+    m: M,
+    drawn: Vec<(Raw, f64)>,
 }
 
 // raw sub-paths in user units, y down
@@ -739,6 +859,9 @@ pub(crate) fn import(file: &str, text: &str) -> Result<Art, SourceError> {
     let mut layers: Vec<Layer> = Vec::new();
     let mut elements = 0usize;
     let mut segments = 0usize;
+    // (JD32) clipPaths and the elements that name one (checked at the end: defs may come last)
+    let mut defs: Vec<ClipDef> = Vec::new();
+    let mut uses: Vec<ClipUse> = Vec::new();
     let fail = |at: usize, m: String| err(file, line_of(text, at), m);
     loop {
         let ev = r.next().map_err(|(e, at)| fail(at, format!("SVG nicht wohlgeformt ({e:?})")))?;
@@ -768,7 +891,18 @@ pub(crate) fn import(file: &str, text: &str) -> Result<Art, SourceError> {
                         return Err(fail(s.at, format!("viewBox=\"{v}\": Breite und Höhe müssen positiv sein")));
                     }
                     vb = Some([x, y, w, h]);
-                    let mut st = St { m: M::ID, fill: Paint::Color(String::from("#000000")), stroke: Paint::None, width: 1.0, fill_op: 1.0, stroke_op: 1.0, opacity: 1.0, cap: None };
+                    let mut st = St {
+                        m: M::ID,
+                        fill: Paint::Color(String::from("#000000")),
+                        stroke: Paint::None,
+                        width: 1.0,
+                        fill_op: 1.0,
+                        stroke_op: 1.0,
+                        opacity: 1.0,
+                        cap: None,
+                        ctx: Ctx::Drawn,
+                        clips: Vec::new(),
+                    };
                     // the root's own transform is not SVG; its presentation attributes are
                     style(&s, &mut st).map_err(|m| fail(s.at, m))?;
                     st.m = M::ID;
@@ -780,9 +914,64 @@ pub(crate) fn import(file: &str, text: &str) -> Result<Art, SourceError> {
                     continue;
                 }
                 let mut st = parent;
+                // (JD32) a clipPath (in defs or not): its own user space is the one of the element
+                // that names it, its transform applies; its rectangles are kept, nothing is drawn
+                if s.local == "clipPath" && matches!(st.ctx, Ctx::Clip(_)) {
+                    let _ = r.skip(&s).map_err(|(e, at)| fail(at, format!("SVG nicht wohlgeformt ({e:?})")))?;
+                    continue;
+                }
+                if s.local == "clipPath" {
+                    let m = match attr(&s, "transform") {
+                        Some(t) => transform(t).map_err(|m| fail(s.at, m))?,
+                        None => M::ID,
+                    };
+                    defs.push(ClipDef { id: String::from(attr(&s, "id").unwrap_or("")), rects: Vec::new(), other: false });
+                    st.m = m;
+                    st.ctx = Ctx::Clip(defs.len() - 1);
+                    stack.push(st);
+                    continue;
+                }
+                match st.ctx {
+                    Ctx::Defs => {
+                        // anything else in defs is not drawn
+                        let _ = r.skip(&s).map_err(|(e, at)| fail(at, format!("SVG nicht wohlgeformt ({e:?})")))?;
+                        continue;
+                    }
+                    Ctx::Clip(k) => {
+                        // a rectangle of the clipPath (with its transform), any other shape marks it
+                        let _ = style(&s, &mut st).map_err(|m| fail(s.at, m))?;
+                        let rounded = attr(&s, "rx").is_some_and(|v| length(v).is_some_and(|x| x > 0.0)) || attr(&s, "ry").is_some_and(|v| length(v).is_some_and(|x| x > 0.0));
+                        if s.local == "rect" && !rounded {
+                            let (x, y, w, h) = (len_attr(&s, "x"), len_attr(&s, "y"), len_attr(&s, "width"), len_attr(&s, "height"));
+                            match (x, y, w, h) {
+                                (Ok(x), Ok(y), Ok(w), Ok(h)) if w > 0.0 && h > 0.0 => defs[k].rects.push((st.m, [x, y, w, h])),
+                                _ => defs[k].other = true,
+                            }
+                        } else {
+                            defs[k].other = true;
+                        }
+                        let _ = r.skip(&s).map_err(|(e, at)| fail(at, format!("SVG nicht wohlgeformt ({e:?})")))?;
+                        continue;
+                    }
+                    Ctx::Drawn => {}
+                }
+                if s.local == "defs" {
+                    st.ctx = Ctx::Defs;
+                    stack.push(st);
+                    continue;
+                }
                 let shown = style(&s, &mut st).map_err(|m| fail(s.at, m))?;
+                // (JD32) clip-path="url(#id)": what this element draws is checked against the clip
+                if let Some(v) = attr(&s, "clip-path") {
+                    if v.trim() != "none" {
+                        let id = clip_ref(v).ok_or_else(|| fail(s.at, format!("clip-path=\"{v}\" nicht lesbar")))?;
+                        uses.push(ClipUse { id, at: s.at, m: st.m, drawn: Vec::new() });
+                        st.clips.push(uses.len() - 1);
+                    }
+                }
                 match s.local {
-                    "g" => {
+                    // (JD34) a link is a group; what it links to does not matter in a stencil
+                    "g" | "a" => {
                         if !shown {
                             let _ = r.skip(&s).map_err(|(e, at)| fail(at, format!("SVG nicht wohlgeformt ({e:?})")))?;
                             continue;
@@ -801,6 +990,25 @@ pub(crate) fn import(file: &str, text: &str) -> Result<Art, SourceError> {
                         if segments > MAX_SEGMENTS {
                             return Err(fail(s.at, String::from("zu viele Pfadstücke")));
                         }
+                        // (JD32) under a clip: the sub-paths in the clip's user space
+                        let painted = !matches!(fmt_of(&st), Fmt { fill: None, stroke: None, .. });
+                        for &k in &st.clips {
+                            let Some(back) = uses[k].m.inv() else { continue };
+                            let rel = back.mul(&st.m);
+                            let half = if matches!(st.stroke, Paint::Color(_)) { st.width * 0.5 * rel.scale() } else { 0.0 };
+                            for raw in raws.iter().filter(|r| painted && !r.segs.is_empty()) {
+                                let map = |p: [f64; 2]| rel.apply(p);
+                                let segs = raw
+                                    .segs
+                                    .iter()
+                                    .map(|s| match *s {
+                                        Seg::Line(p) => Seg::Line(map(p)),
+                                        Seg::Cubic(a, b, p) => Seg::Cubic(map(a), map(b), map(p)),
+                                    })
+                                    .collect();
+                                uses[k].drawn.push((Raw { start: map(raw.start), segs, closed: raw.closed }, half));
+                            }
+                        }
                         add(&mut layers, &st, &raws, vb);
                     }
                     other => return Err(fail(s.at, format!("SVG-Element <{other}> wird nicht unterstützt"))),
@@ -809,6 +1017,44 @@ pub(crate) fn import(file: &str, text: &str) -> Result<Art, SourceError> {
         }
     }
     let vb = vb.ok_or_else(|| err(file, 1, "kein SVG-Element"))?;
+    // (JD32) every clip must change nothing: one rectangle around all it clips
+    for u in &uses {
+        let Some(d) = defs.iter().find(|d| d.id == u.id) else {
+            return Err(fail(u.at, format!("clip-path nennt #{}, das es nicht gibt", u.id)));
+        };
+        if d.other || d.rects.len() != 1 {
+            return Err(fail(u.at, format!("clip-path #{}: nur ein Rechteck (ohne Rundung) um alles Gezeichnete wird unterstützt", u.id)));
+        }
+        let (m, r) = d.rects[0];
+        let Some(back) = m.inv() else {
+            return Err(fail(u.at, format!("clip-path #{}: die Transformation ist nicht umkehrbar", u.id)));
+        };
+        // a clip that cuts off no more than 0.1 % of its size (an editor's rounding of the
+        // drawing's box to two decimals) changes nothing one can see
+        // (nothing drawn under it: nothing to cut)
+        if u.drawn.is_empty() {
+            continue;
+        }
+        let e = extent(&u.drawn, &back);
+        let eps = 1e-3 * r[2].max(r[3]);
+        if e[0] < r[0] - eps || e[1] < r[1] - eps || e[2] > r[0] + r[2] + eps || e[3] > r[1] + r[3] + eps {
+            return Err(fail(
+                u.at,
+                format!(
+                    "clip-path #{} schneidet etwas ab (Inhalt {:.3} … {:.3} x {:.3} … {:.3}, Rechteck {:.3} … {:.3} x {:.3} … {:.3}): nur ein Rechteck um alles Gezeichnete wird unterstützt",
+                    u.id,
+                    e[0],
+                    e[2],
+                    e[1],
+                    e[3],
+                    r[0],
+                    r[0] + r[2],
+                    r[1],
+                    r[1] + r[3]
+                ),
+            ));
+        }
+    }
     Ok(Art { vb, layers })
 }
 

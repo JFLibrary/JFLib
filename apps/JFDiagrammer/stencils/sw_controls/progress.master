@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Statusanzeige 200 x 18 px: Rahmen, gefüllter Teil in der Akzentfarbe bis Prop.Percent (Steuerpunkt wie JD39).
+# Visio: „Statusanzeige“.
+master: Windows progress bar
+name.de: Statusanzeige
+name.en: Progress bar
+name.es: Barra de progreso
+name.it: Barra di avanzamento
+name.fr: Barre de progression
+prompt.de: Ein Fortschrittsbalken wie in Windows; ziehen Sie den gelben Steuerpunkt oder ändern Sie den Prozentwert in den Shape-Daten.
+prompt.en: A progress bar as in Windows; drag the yellow control handle or change the percentage in the shape data.
+prompt.es: Una barra de progreso como en Windows; arrastre el controlador amarillo o cambie el porcentaje en los datos de forma.
+prompt.it: Una barra di avanzamento come in Windows; trascina la maniglia gialla o modifica la percentuale nei dati forma.
+prompt.fr: Une barre de progression comme sous Windows ; faites glisser la poignée jaune ou modifiez le pourcentage dans les données de forme.
+keywords.de: Statusanzeige, Fortschritt, Fortschrittsbalken, Laden, Windows
+keywords.en: progress bar, progress, loading, percent, Windows
+keywords.es: barra de progreso, progreso, Windows
+keywords.it: barra di avanzamento, avanzamento, Windows
+keywords.fr: barre de progression, progression, Windows
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 3.6 mm
+Height.us = 0.144 in
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# das Ende des gefüllten Teils
+X:                  Value = User.P*2+(Width-User.P*4)*MIN(MAX(Prop.Percent,0),100)/100
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Percent:  Type = 2; Format = "0"; Value = 60
+         Label.de = "Prozent"
+         Label.en = "Percent"
+         Label.es = "Porcentaje"
+         Label.it = "Percentuale"
+         Label.fr = "Pourcentage"
+         Prompt.de = "Fortschritt von 0 bis 100"
+         Prompt.en = "Progress from 0 to 100"
+         Prompt.es = "Progreso de 0 a 100"
+         Prompt.it = "Avanzamento da 0 a 100"
+         Prompt.fr = "Progression de 0 à 100"
+
+[Controls]
+Percent:  X = SETATREF(Prop.Percent,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-User.P*2)/(Width-User.P*4)*100,0),0),100)))/100*(Width-User.P*4)+User.P*2; Y = Height*0.5
+          XDyn = Controls.Percent; YDyn = Controls.Percent.Y
+          XCon = 0; YCon = 1; CanGlue = FALSE
+          Tip.de = "Fortschritt einstellen"
+          Tip.en = "Set the progress"
+          Tip.es = "Ajustar el progreso"
+          Tip.it = "Imposta l'avanzamento"
+          Tip.fr = "Régler la progression"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Bar]
+
+[Shape]
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor,RGB(31,95,168)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = FillForegnd
+LineWeight = 0.75 pt
+ShdwPattern = 0
+Rounding = 0
+LinePattern = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #FFFFFF; Size = 8 pt; Style = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*2; Y = User.P*2
+LineTo  X = MAX(Sheet.1!User.X,User.P*2.5); Y = User.P*2
+LineTo  X = MAX(Sheet.1!User.X,User.P*2.5); Y = Height-User.P*2
+LineTo  X = User.P*2; Y = Height-User.P*2
+LineTo  X = User.P*2; Y = User.P*2

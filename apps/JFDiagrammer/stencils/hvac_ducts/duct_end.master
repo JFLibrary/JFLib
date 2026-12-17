@@ -1,0 +1,248 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Kanalende (SH-185, Visio: Rohrleitungsende): Stutzen Prop.Length lang, Breite Prop.Width; Endkappe: Deckel 20 mm
+# dick, 25 mm über den Kanal stehend (User.Tk, User.Lip, echte Maße), die Fuge als Linie; offen: Schutzgitter als
+# Kreuzschraffur am Ende (Deutung).  Der Punkt liegt auf der Achse am offenen Ende des Stutzens.
+master: Duct end
+name.de: Kanalende
+name.en: Duct end
+name.es: Final de conducto
+name.it: Fine canale
+name.fr: Fin de gaine
+prompt.de: Ende eines Luftkanals in echter Größe: Endkappe mit überstehendem Deckel oder offenes Ende mit Schutzgitter (Kontextmenü); der Kanal klebt am Stutzen.
+prompt.en: End of a duct in real size: end cap with a protruding lid or open end with a guard mesh (context menu); the duct glues to its collar.
+prompt.es: Final de un conducto a tamaño real: tapa con borde saliente o extremo abierto con rejilla de protección (menú contextual); el conducto se pega al cuello.
+prompt.it: Fine di un canale in grandezza reale: tappo con bordo sporgente o estremità aperta con rete di protezione (menu contestuale); il canale si incolla al collare.
+prompt.fr: Fin d'une gaine en taille réelle : bouchon à rebord saillant ou extrémité ouverte avec grillage (menu contextuel) ; la gaine se colle au manchon.
+keywords.de: Kanalende, Endkappe, Enddeckel, Endboden, Kanalabschluss, Rohrleitungsende, Schutzgitter, Formstück, Luftkanal, Lüftung, HLK
+keywords.en: duct end, end cap, blank-off, duct cap, open end, guard mesh, fitting, duct, ventilation, HVAC
+keywords.es: final de conducto, tapa final, tapón, rejilla, accesorio, conducto, climatización
+keywords.it: fine canale, tappo, fondello, rete di protezione, raccordo, canale, ventilazione
+keywords.fr: fin de gaine, bouchon, fond, grillage, raccord, gaine, ventilation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = GUARD(Prop.Length)
+Height = GUARD(Prop.Width+2*User.Oy)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(IF(User.Air=1,RGB(214,236,206),IF(User.Air=2,RGB(207,225,246),IF(User.Air=3,RGB(250,237,178),IF(User.Air=4,RGB(228,212,195),IF(User.Air=5,RGB(252,221,190),MSOTINT(THEMEVAL(QuickStyleFillColor),85)))))))
+FillBkgnd = FillForegnd
+
+[User]
+# Deckel: Dicke und Überstand über den Kanal (echte Maße)
+Tk: Value = 20 mm
+    Value.us = 0.8 in
+Lip: Value = 25 mm
+     Value.us = 1 in
+Oy: Value = IF(User.Closure=0,User.Lip,0 mm)
+Closure: Value = MAX(0,LOOKUP(Prop.Closure,Prop.Closure.Format))
+Air: Value = MAX(0,LOOKUP(Prop.Air,Prop.Air.Format))
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Ancho"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Kanals (beim runden Kanal der Durchmesser)"
+       Prompt.en = "Width of the duct (the diameter of a round duct)"
+       Prompt.es = "Ancho del conducto (el diámetro de un conducto circular)"
+       Prompt.it = "Larghezza del canale (il diametro di un canale circolare)"
+       Prompt.fr = "Largeur de la gaine (le diamètre d'une gaine circulaire)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 400 mm
+       Value.us = 16 in
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge des Kanalendes (Stutzen mit Deckel)"
+        Prompt.en = "Length of the duct end (collar and lid)"
+        Prompt.es = "Longitud del final (cuello y tapa)"
+        Prompt.it = "Lunghezza della fine (collare e tappo)"
+        Prompt.fr = "Longueur de la fin (manchon et couvercle)"
+        Format = "0 u"
+        Format.us = "0.## u"
+        Value = 100 mm
+        Value.us = 4 in
+Closure: Type = 1
+         Label.de = "Ende"
+         Label.en = "End"
+         Label.es = "Extremo"
+         Label.it = "Estremità"
+         Label.fr = "Extrémité"
+         Prompt.de = "Endkappe (geschlossen) oder offenes Ende mit Schutzgitter"
+         Prompt.en = "End cap (closed) or open end with a guard mesh"
+         Prompt.es = "Tapa final (cerrada) o extremo abierto con rejilla de protección"
+         Prompt.it = "Tappo terminale (chiuso) o estremità aperta con rete di protezione"
+         Prompt.fr = "Bouchon (fermé) ou extrémité ouverte avec grillage de protection"
+         Format.de = "Endkappe;Offen mit Schutzgitter"
+         Format.en = "End cap;Open with guard mesh"
+         Format.es = "Tapa final;Abierto con rejilla"
+         Format.it = "Tappo;Aperta con rete"
+         Format.fr = "Bouchon;Ouverte avec grillage"
+         Value = INDEX(0,Prop.Closure.Format)
+Air: Type = 1
+     Label.de = "Luftart"
+     Label.en = "Kind of air"
+     Label.es = "Tipo de aire"
+     Label.it = "Tipo di aria"
+     Label.fr = "Type d'air"
+     Prompt.de = "Luftart nach DIN EN 16798-3: färbt das Shape (Außenluft grün, Zuluft blau, Abluft gelb, Fortluft braun, Umluft orange) und stellt das Kürzel vor die Größe"
+     Prompt.en = "Kind of air to EN 16798-3: tints the shape (outdoor air green, supply blue, extract yellow, exhaust brown, recirculation orange) and puts its code before the size"
+     Prompt.es = "Tipo de aire según EN 16798-3: colorea la forma (exterior verde, impulsión azul, extracción amarillo, expulsión marrón, recirculado naranja) y antepone su código al tamaño"
+     Prompt.it = "Tipo di aria secondo EN 16798-3: colora la forma (esterna verde, mandata blu, ripresa giallo, espulsa marrone, ricircolo arancione) e premette il codice alla dimensione"
+     Prompt.fr = "Type d'air selon l'EN 16798-3 : colore la forme (air neuf vert, soufflé bleu, repris jaune, rejeté brun, recyclé orange) et place son code devant la taille"
+     Format.de = "Keine;Außenluft;Zuluft;Abluft;Fortluft;Umluft"
+     Format.en = "None;Outdoor air;Supply air;Extract air;Exhaust air;Recirculation air"
+     Format.es = "Ninguno;Aire exterior;Aire de impulsión;Aire de extracción;Aire de expulsión;Aire recirculado"
+     Format.it = "Nessuno;Aria esterna;Aria di mandata;Aria di ripresa;Aria espulsa;Aria di ricircolo"
+     Format.fr = "Aucun;Air neuf;Air soufflé;Air repris;Air rejeté;Air recyclé"
+     Value = INDEX(0,Prop.Air.Format)
+
+[Actions]
+Air: Action = 0
+     Menu.de = "Luftart"
+     Menu.en = "Kind of air"
+     Menu.es = "Tipo de aire"
+     Menu.it = "Tipo di aria"
+     Menu.fr = "Type d'air"
+Air0: Action = SETF(GETREF(Prop.Air),"INDEX(0,Prop.Air.Format)")
+      Checked = User.Air=0; FlyoutChild = TRUE
+      Menu.de = "Keine"
+      Menu.en = "None"
+      Menu.es = "Ninguno"
+      Menu.it = "Nessuno"
+      Menu.fr = "Aucun"
+Air1: Action = SETF(GETREF(Prop.Air),"INDEX(1,Prop.Air.Format)")
+      Checked = User.Air=1; FlyoutChild = TRUE
+      Menu.de = "Außenluft"
+      Menu.en = "Outdoor air"
+      Menu.es = "Aire exterior"
+      Menu.it = "Aria esterna"
+      Menu.fr = "Air neuf"
+Air2: Action = SETF(GETREF(Prop.Air),"INDEX(2,Prop.Air.Format)")
+      Checked = User.Air=2; FlyoutChild = TRUE
+      Menu.de = "Zuluft"
+      Menu.en = "Supply air"
+      Menu.es = "Aire de impulsión"
+      Menu.it = "Aria di mandata"
+      Menu.fr = "Air soufflé"
+Air3: Action = SETF(GETREF(Prop.Air),"INDEX(3,Prop.Air.Format)")
+      Checked = User.Air=3; FlyoutChild = TRUE
+      Menu.de = "Abluft"
+      Menu.en = "Extract air"
+      Menu.es = "Aire de extracción"
+      Menu.it = "Aria di ripresa"
+      Menu.fr = "Air repris"
+Air4: Action = SETF(GETREF(Prop.Air),"INDEX(4,Prop.Air.Format)")
+      Checked = User.Air=4; FlyoutChild = TRUE
+      Menu.de = "Fortluft"
+      Menu.en = "Exhaust air"
+      Menu.es = "Aire de expulsión"
+      Menu.it = "Aria espulsa"
+      Menu.fr = "Air rejeté"
+Air5: Action = SETF(GETREF(Prop.Air),"INDEX(5,Prop.Air.Format)")
+      Checked = User.Air=5; FlyoutChild = TRUE
+      Menu.de = "Umluft"
+      Menu.en = "Recirculation air"
+      Menu.es = "Aire recirculado"
+      Menu.it = "Aria di ricircolo"
+      Menu.fr = "Air recyclé"
+Closure: Action = 0
+         Menu.de = "Ende"
+         Menu.en = "End"
+         Menu.es = "Extremo"
+         Menu.it = "Estremità"
+         Menu.fr = "Extrémité"
+Closure0: Action = SETF(GETREF(Prop.Closure),"INDEX(0,Prop.Closure.Format)")
+          Checked = User.Closure=0; FlyoutChild = TRUE
+          Menu.de = "Endkappe"
+          Menu.en = "End cap"
+          Menu.es = "Tapa final"
+          Menu.it = "Tappo"
+          Menu.fr = "Bouchon"
+Closure1: Action = SETF(GETREF(Prop.Closure),"INDEX(1,Prop.Closure.Format)")
+          Checked = User.Closure=1; FlyoutChild = TRUE
+          Menu.de = "Offen mit Schutzgitter"
+          Menu.en = "Open with guard mesh"
+          Menu.es = "Abierto con rejilla"
+          Menu.it = "Aperta con rete"
+          Menu.fr = "Ouverte avec grillage"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# Endkappe: Stutzen und Deckel als ein Umriss
+[Geometry]
+NoShow = User.Closure<>0
+MoveTo  X = 0; Y = User.Oy
+LineTo  X = Width-User.Tk; Y = User.Oy
+LineTo  X = Width-User.Tk; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width-User.Tk; Y = Height
+LineTo  X = Width-User.Tk; Y = User.Oy+Prop.Width
+LineTo  X = 0; Y = User.Oy+Prop.Width
+LineTo  X = 0; Y = User.Oy
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.Closure<>0
+MoveTo  X = Width-User.Tk; Y = User.Oy
+LineTo  X = Width-User.Tk; Y = User.Oy+Prop.Width
+
+# offen: der Stutzen
+[Geometry]
+NoShow = User.Closure<>1
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Schutzgitter
+[Geometry]
+NoFill = TRUE
+NoShow = User.Closure<>1
+MoveTo  X = Width-User.Tk*2; Y = 0
+LineTo  X = Width-User.Tk*2; Y = Height
+MoveTo  X = Width-User.Tk*2; Y = Height*0.0000
+LineTo  X = Width; Y = Height*0.1667
+MoveTo  X = Width; Y = Height*0.0000
+LineTo  X = Width-User.Tk*2; Y = Height*0.1667
+MoveTo  X = Width-User.Tk*2; Y = Height*0.1667
+LineTo  X = Width; Y = Height*0.3333
+MoveTo  X = Width; Y = Height*0.1667
+LineTo  X = Width-User.Tk*2; Y = Height*0.3333
+MoveTo  X = Width-User.Tk*2; Y = Height*0.3333
+LineTo  X = Width; Y = Height*0.5000
+MoveTo  X = Width; Y = Height*0.3333
+LineTo  X = Width-User.Tk*2; Y = Height*0.5000
+MoveTo  X = Width-User.Tk*2; Y = Height*0.5000
+LineTo  X = Width; Y = Height*0.6667
+MoveTo  X = Width; Y = Height*0.5000
+LineTo  X = Width-User.Tk*2; Y = Height*0.6667
+MoveTo  X = Width-User.Tk*2; Y = Height*0.6667
+LineTo  X = Width; Y = Height*0.8333
+MoveTo  X = Width; Y = Height*0.6667
+LineTo  X = Width-User.Tk*2; Y = Height*0.8333
+MoveTo  X = Width-User.Tk*2; Y = Height*0.8333
+LineTo  X = Width; Y = Height*1.0000
+MoveTo  X = Width; Y = Height*0.8333
+LineTo  X = Width-User.Tk*2; Y = Height*1.0000

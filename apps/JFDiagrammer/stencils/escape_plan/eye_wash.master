@@ -1,0 +1,103 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Augenspüleinrichtung (SH-E08): eigenes Piktogramm, eckiges Auge (Umriss mit Loch, die Pupille darin), darunter
+# zwei Wasserstrahlen aus einem Becken, je mit Fuge; Grün nach ISO 3864-1.
+master: Eye wash station
+name.de: Augenspüleinrichtung
+name.en: Eye wash station
+name.es: Lavaojos
+name.it: Lavaocchi
+name.fr: Douche oculaire
+prompt.de: Rettungszeichen: ein Auge über zwei Wasserstrahlen; Grün nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Safe condition sign: an eye above two jets of water; green after ISO 3864-1, own pictogram.
+prompt.es: Señal de salvamento: un ojo sobre dos chorros de agua; verde según ISO 3864-1, pictograma propio.
+prompt.it: Segnale di salvataggio: un occhio sopra due getti d'acqua; verde secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de sauvetage: un œil au-dessus de deux jets d'eau; vert selon ISO 3864-1, pictogramme propre.
+keywords.de: Augenspüleinrichtung, Augendusche, Augenspülung, Auge, Wasser, Erste Hilfe, Rettungszeichen
+keywords.en: eye wash station, eye wash, eye shower, eye, water, first aid, safety sign
+keywords.es: lavaojos, ducha ocular, ojo, agua, primeros auxilios, señal
+keywords.it: lavaocchi, doccia oculare, occhio, acqua, pronto soccorso, segnale
+keywords.fr: douche oculaire, lave-œil, œil, eau, premiers secours, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Auge
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.14; Y = Height*0.67
+LineTo  X = Width*0.32; Y = Height*0.84
+LineTo  X = Width*0.68; Y = Height*0.84
+LineTo  X = Width*0.86; Y = Height*0.67
+LineTo  X = Width*0.68; Y = Height*0.5
+LineTo  X = Width*0.32; Y = Height*0.5
+LineTo  X = Width*0.14; Y = Height*0.67
+MoveTo  X = Width*0.23; Y = Height*0.67
+LineTo  X = Width*0.36; Y = Height*0.79
+LineTo  X = Width*0.64; Y = Height*0.79
+LineTo  X = Width*0.77; Y = Height*0.67
+LineTo  X = Width*0.64; Y = Height*0.55
+LineTo  X = Width*0.36; Y = Height*0.55
+LineTo  X = Width*0.23; Y = Height*0.67
+
+# Pupille im Loch
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.67; A = Width*0.5+Width*0.07; B = Height*0.67; C = Width*0.5; D = Height*0.67+Width*0.07
+
+# Strahlen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.29
+LineTo  X = Width*0.35; Y = Height*0.29
+LineTo  X = Width*0.47; Y = Height*0.45
+LineTo  X = Width*0.44; Y = Height*0.46
+LineTo  X = Width*0.3; Y = Height*0.29
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.7; Y = Height*0.29
+LineTo  X = Width*0.65; Y = Height*0.29
+LineTo  X = Width*0.53; Y = Height*0.45
+LineTo  X = Width*0.56; Y = Height*0.46
+LineTo  X = Width*0.7; Y = Height*0.29
+
+# Becken
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.22; Y = Height*0.25
+LineTo  X = Width*0.78; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.14
+LineTo  X = Width*0.3; Y = Height*0.14
+LineTo  X = Width*0.22; Y = Height*0.25

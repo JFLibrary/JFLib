@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Redshift RA3
+name.de: Amazon Redshift RA3
+name.en: Amazon Redshift RA3
+name.es: Amazon Redshift RA3
+name.it: Amazon Redshift RA3
+name.fr: Amazon Redshift RA3
+prompt.de: Amazon Redshift RA3: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Redshift RA3: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Redshift RA3: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Redshift RA3: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Redshift RA3 : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Redshift RA3, AWS, Analyse, Redshift, RA3
+keywords.en: Amazon Redshift RA3, AWS, Analytics, Redshift, RA3
+keywords.es: Amazon Redshift RA3, AWS, Análisis, Redshift, RA3
+keywords.it: Amazon Redshift RA3, AWS, Analisi, Redshift, RA3
+keywords.fr: Amazon Redshift RA3, AWS, Analytique, Redshift, RA3
+text.de: Amazon Redshift RA3
+text.en: Amazon Redshift RA3
+text.es: Amazon Redshift RA3
+text.it: Amazon Redshift RA3
+text.fr: Amazon Redshift RA3
+line_style: Connector
+svg: Res_Amazon-Redshift_RA3_48.svg
+include: ../aws_common/icon.inc

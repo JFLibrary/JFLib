@@ -1,0 +1,127 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Pneumatische Leitung (SH-201, Visio: Pneum. Leitung): JD38s pneumatisches Signal (zwei Schrägstriche, ISA 5.1).
+# Pneumatisches Signal (ISA 5.1): Verbinder mit Linienmuster „PID pattern pneumatic“.
+# Zeichnung geteilt mit JD38 (sym_instruments: Pneumatic signal).
+master: Building pneumatic line
+name.de: Pneumatische Leitung
+name.en: Pneumatic line
+name.es: Línea neumática
+name.it: Linea pneumatica
+name.fr: Ligne pneumatique
+prompt.de: Pneumatisches Signal nach ISA 5.1: die Wirkungslinie mit zwei Schrägstrichen in Abständen. Varianten im Kontextmenü.
+prompt.en: Pneumatic signal to ISA 5.1: the signal line with two oblique strokes at intervals. Variants in the context menu.
+prompt.es: Señal neumática según ISA 5.1: la línea de señal con dos trazos oblicuos a intervalos. Variantes en el menú contextual.
+prompt.it: Segnale pneumatico secondo ISA 5.1: la linea di segnale con due tratti obliqui a intervalli. Varianti nel menu contestuale.
+prompt.fr: Signal pneumatique selon l'ISA 5.1 : la ligne de signal avec deux traits obliques à intervalles. Variantes dans le menu contextuel.
+keywords.de: pneumatisch, Signal, Druckluft, Wirkungslinie, ISA 5.1, Pneumatische Leitung, Pneum. Leitung, Druckluftleitung, Steuerluft
+keywords.en: pneumatic, signal, instrument air, signal line, ISA 5.1, pneumatic line, air line, instrument air
+keywords.es: neumático, señal, aire de instrumentos, ISA 5.1, línea neumática, aire comprimido
+keywords.it: pneumatico, segnale, aria strumenti, ISA 5.1, linea pneumatica, aria compressa
+keywords.fr: pneumatique, signal, air instrument, ISA 5.1, ligne pneumatique, air comprimé
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 20 mm
+EndY.us = 0.8 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+# wie die Symbole: Linie 2 der Verbinder-Liste in der Variantenfarbe; die Fließrichtung als
+# Linienende (gefülltes Dreieck, ISO 10628) aus den Shape-Daten
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.24 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LinePattern = USE("Building pattern pneumatic")
+BeginArrow = IF(User.Flow=2,4,0)
+EndArrow = IF(User.Flow=1,4,0)
+BeginArrowSize = 2
+EndArrowSize = 2
+
+[User]
+msvShapeCategories:  Value = "Building;Signal"
+Flow:  Value = MAX(0,LOOKUP(Prop.Flow,Prop.Flow.Format))
+
+[Property]
+Flow:  Type = 1
+        Label.de = "Fließrichtung"
+        Label.en = "Flow direction"
+        Label.es = "Sentido del flujo"
+        Label.it = "Direzione del flusso"
+        Label.fr = "Sens d'écoulement"
+        Prompt.de = "Der Pfeil der Fließrichtung: ohne, am Ende oder am Anfang der Leitung"
+        Prompt.en = "The flow arrow: none, at the end or at the start of the line"
+        Prompt.es = "La flecha del flujo: ninguna, al final o al principio de la línea"
+        Prompt.it = "La freccia del flusso: nessuna, alla fine o all'inizio della linea"
+        Prompt.fr = "La flèche d'écoulement : aucune, à la fin ou au début de la ligne"
+        Format.de = "Ohne Pfeil;Pfeil am Ende;Pfeil am Anfang"
+        Format.en = "No arrow;Arrow at the end;Arrow at the start"
+        Format.es = "Sin flecha;Flecha al final;Flecha al principio"
+        Format.it = "Senza freccia;Freccia alla fine;Freccia all'inizio"
+        Format.fr = "Sans flèche;Flèche à la fin;Flèche au début"
+        Value = INDEX(0,Prop.Flow.Format)
+
+[Actions]
+Flow:  Action = 0
+        Menu.de = "Fließrichtung"
+        Menu.en = "Flow direction"
+        Menu.es = "Sentido del flujo"
+        Menu.it = "Direzione del flusso"
+        Menu.fr = "Sens d'écoulement"
+Flow0:  Action = SETF(GETREF(Prop.Flow),"INDEX(0,Prop.Flow.Format)")
+        Checked = User.Flow=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Pfeil"
+        Menu.en = "No arrow"
+        Menu.es = "Sin flecha"
+        Menu.it = "Senza freccia"
+        Menu.fr = "Sans flèche"
+Flow1:  Action = SETF(GETREF(Prop.Flow),"INDEX(1,Prop.Flow.Format)")
+        Checked = User.Flow=1; FlyoutChild = TRUE
+        Menu.de = "Pfeil am Ende"
+        Menu.en = "Arrow at the end"
+        Menu.es = "Flecha al final"
+        Menu.it = "Freccia alla fine"
+        Menu.fr = "Flèche à la fin"
+Flow2:  Action = SETF(GETREF(Prop.Flow),"INDEX(2,Prop.Flow.Format)")
+        Checked = User.Flow=2; FlyoutChild = TRUE
+        Menu.de = "Pfeil am Anfang"
+        Menu.en = "Arrow at the start"
+        Menu.es = "Flecha al principio"
+        Menu.it = "Freccia all'inizio"
+        Menu.fr = "Flèche au début"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

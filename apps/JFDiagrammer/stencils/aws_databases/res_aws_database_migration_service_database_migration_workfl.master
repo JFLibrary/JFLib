@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Database Migration Service Database migration workflow or job
+name.de: AWS Database Migration Service Database migration workflow or job
+name.en: AWS Database Migration Service Database migration workflow or job
+name.es: AWS Database Migration Service Database migration workflow or job
+name.it: AWS Database Migration Service Database migration workflow or job
+name.fr: AWS Database Migration Service Database migration workflow or job
+prompt.de: AWS Database Migration Service Database migration workflow or job: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Database Migration Service Database migration workflow or job: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Database Migration Service Database migration workflow or job: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Database Migration Service Database migration workflow or job: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Database Migration Service Database migration workflow or job : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Database Migration Service Database migration workflow or job, AWS, Datenbanken, Database, Migration, Service
+keywords.en: AWS Database Migration Service Database migration workflow or job, AWS, Databases, Database, Migration, Service
+keywords.es: AWS Database Migration Service Database migration workflow or job, AWS, Bases de datos, Database, Migration, Service
+keywords.it: AWS Database Migration Service Database migration workflow or job, AWS, Database, Migration, Service
+keywords.fr: AWS Database Migration Service Database migration workflow or job, AWS, Bases de données, Database, Migration, Service
+text.de: AWS Database Migration Service Database migration workflow or job
+text.en: AWS Database Migration Service Database migration workflow or job
+text.es: AWS Database Migration Service Database migration workflow or job
+text.it: AWS Database Migration Service Database migration workflow or job
+text.fr: AWS Database Migration Service Database migration workflow or job
+line_style: Connector
+svg: Res_AWS-Database-Migration-Service_Database-migration-workflow-or-job_48.svg
+include: ../aws_common/icon.inc

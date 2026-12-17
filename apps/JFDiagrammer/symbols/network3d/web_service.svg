@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>XML web service, 3-D: a sheet with a code mark and a globe badge</title>
+  <polygon class="top" points="13,7 34,7 37,4 16,4" fill="#D8E1EA"/>
+  <polygon class="side" points="42,15 45,12 45,41 42,44" fill="#6C8EB1"/>
+  <polygon class="top" points="34,7 37,4 45,12 42,15" fill="#D8E1EA"/>
+  <polygon class="screen" points="13,7 34,7 42,15 42,44 13,44" fill="#ECF0F5"/>
+  <polygon class="front" points="34,7 34,15 42,15" fill="#ACBFD3"/>
+  <polyline class="deep" points="21.5,19.5 17,24 21.5,28.5" stroke="#415D7A" stroke-width="1.6"/>
+  <polyline class="deep" points="25.5,29.5 29.5,18.5" stroke="#415D7A" stroke-width="1.6"/>
+  <polyline class="deep" points="33.5,19.5 38,24 33.5,28.5" stroke="#415D7A" stroke-width="1.6"/>
+  <polyline class="deep" points="17,34 30,34" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="17,38 27,38" stroke="#415D7A" stroke-width="1"/>
+  <circle class="deep" cx="43.5" cy="37.5" r="7.2" fill="#415D7A"/>
+  <ellipse class="screen" cx="43.5" cy="37.5" rx="3" ry="6.6" stroke="#ECF0F5" stroke-width="0.9"/>
+  <polyline class="screen" points="36.9,37.5 50.1,37.5" stroke="#ECF0F5" stroke-width="0.9"/>
+  <polyline class="screen" points="38.1,33.7 48.9,33.7" stroke="#ECF0F5" stroke-width="0.8"/>
+  <polyline class="screen" points="38.1,41.3 48.9,41.3" stroke="#ECF0F5" stroke-width="0.8"/>
+</svg>

@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Vorsteuerung elektrisch (ISO 1219-1): Elektromagnet und Steuerkolben mit Energiedreieck hintereinander.
+# Visio: Fernbedient (Fernbetätigung über Vorsteuerung; Deutung).
+master: Solenoid pilot
+name.de: Vorsteuerung elektrisch
+name.en: Solenoid pilot
+name.es: Pilotaje eléctrico
+name.it: Pilotaggio elettrico
+name.fr: Pilotage électrique
+prompt.de: Vorsteuerung elektrisch (Betätigung) nach ISO 1219-1: ein Elektromagnet schaltet den Steuerdruck auf den Steuerkolben (indirekt, ferngesteuert); legen Sie sie mit der rechten Kante an das Ende eines Ventilkörpers.
+prompt.en: Solenoid pilot (actuator) to ISO 1219-1: a solenoid switches pilot pressure onto the pilot piston (indirect, remote control); put it with its right edge at the end of a valve body.
+prompt.es: Pilotaje eléctrico (accionamiento) según ISO 1219-1: un electroimán conmuta la presión de pilotaje sobre el émbolo (indirecto, a distancia); colóquelo con su borde derecho en el extremo de un cuerpo.
+prompt.it: Pilotaggio elettrico (comando) secondo ISO 1219-1: un elettromagnete commuta la pressione di pilotaggio sul pistone (indiretto, a distanza); mettilo con il bordo destro all'estremità di un corpo valvola.
+prompt.fr: Pilotage électrique (commande) selon l'ISO 1219-1 : un électroaimant commute la pression de pilotage sur le piston (indirect, à distance) ; placez-la, bord droit contre l'extrémité d'un corps.
+keywords.de: Vorsteuerung, Elektromagnet, vorgesteuert, Fernbetätigung, Betätigung, Baukasten, Wegeventil, ISO 1219
+keywords.en: solenoid pilot, pilot operated, remote control, solenoid, actuator, kit, directional valve, ISO 1219
+keywords.es: pilotaje, electroimán, pilotado, mando a distancia, accionamiento, kit, válvula distribuidora, ISO 1219
+keywords.it: pilotaggio, elettromagnete, pilotato, comando a distanza, comando, kit, valvola distributrice, ISO 1219
+keywords.fr: pilotage, électroaimant, piloté, commande à distance, commande, kit, distributeur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.1; Y = Height*0.7
+LineTo  X = Width*0.1; Y = Height*0.3
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width; Y = Height*0.3
+LineTo  X = Width; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.7
+MoveTo  X = Width*0.92; Y = Height*0.5
+LineTo  X = Width*0.6; Y = Height*0.6
+LineTo  X = Width*0.6; Y = Height*0.4
+LineTo  X = Width*0.92; Y = Height*0.5

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Transfer Family AWS AS2
+name.de: AWS Transfer Family AWS AS2
+name.en: AWS Transfer Family AWS AS2
+name.es: AWS Transfer Family AWS AS2
+name.it: AWS Transfer Family AWS AS2
+name.fr: AWS Transfer Family AWS AS2
+prompt.de: AWS Transfer Family AWS AS2: AWS-Ressource (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Transfer Family AWS AS2: AWS resource (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Transfer Family AWS AS2: Recurso de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Transfer Family AWS AS2: Risorsa AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Transfer Family AWS AS2 : Ressource AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Transfer Family AWS AS2, AWS, Migration und Modernisierung, Transfer, Family, AS2
+keywords.en: AWS Transfer Family AWS AS2, AWS, Migration & Modernization, Transfer, Family, AS2
+keywords.es: AWS Transfer Family AWS AS2, AWS, Migración y modernización, Transfer, Family, AS2
+keywords.it: AWS Transfer Family AWS AS2, AWS, Migrazione e modernizzazione, Transfer, Family, AS2
+keywords.fr: AWS Transfer Family AWS AS2, AWS, Migration et modernisation, Transfer, Family, AS2
+text.de: AWS Transfer Family AWS AS2
+text.en: AWS Transfer Family AWS AS2
+text.es: AWS Transfer Family AWS AS2
+text.it: AWS Transfer Family AWS AS2
+text.fr: AWS Transfer Family AWS AS2
+line_style: Connector
+svg: Res_AWS-Transfer-Family_AWS-AS2_48.svg
+include: ../aws_common/icon.inc

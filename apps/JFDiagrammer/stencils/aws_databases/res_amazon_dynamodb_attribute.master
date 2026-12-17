@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DynamoDB Attribute
+name.de: Amazon DynamoDB Attribute
+name.en: Amazon DynamoDB Attribute
+name.es: Amazon DynamoDB Attribute
+name.it: Amazon DynamoDB Attribute
+name.fr: Amazon DynamoDB Attribute
+prompt.de: Amazon DynamoDB Attribute: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DynamoDB Attribute: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DynamoDB Attribute: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DynamoDB Attribute: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DynamoDB Attribute : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DynamoDB Attribute, AWS, Datenbanken, DynamoDB, Attribute
+keywords.en: Amazon DynamoDB Attribute, AWS, Databases, DynamoDB, Attribute
+keywords.es: Amazon DynamoDB Attribute, AWS, Bases de datos, DynamoDB, Attribute
+keywords.it: Amazon DynamoDB Attribute, AWS, Database, DynamoDB, Attribute
+keywords.fr: Amazon DynamoDB Attribute, AWS, Bases de données, DynamoDB, Attribute
+text.de: Amazon DynamoDB Attribute
+text.en: Amazon DynamoDB Attribute
+text.es: Amazon DynamoDB Attribute
+text.it: Amazon DynamoDB Attribute
+text.fr: Amazon DynamoDB Attribute
+line_style: Connector
+svg: Res_Amazon-DynamoDB_Attribute_48.svg
+include: ../aws_common/icon.inc

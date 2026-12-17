@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Bridge 3D (SH-157, JD37): Daten und Texte wie net_symbols/bridge, Grafik ../../symbols/network3d/bridge.svg
+master: Bridge 3-D
+name.de: Bridge
+name.en: Bridge
+name.es: Puente
+name.it: Bridge
+name.fr: Pont
+prompt.de: Bridge: verbindet zwei Netzsegmente.
+prompt.en: Bridge: joins two network segments.
+prompt.es: Puente: une dos segmentos de red.
+prompt.it: Bridge: unisce due segmenti di rete.
+prompt.fr: Pont : relie deux segments de réseau.
+keywords.de: Bridge, Netzwerk
+keywords.en: Bridge, network
+keywords.es: Puente, red
+keywords.it: Bridge, rete
+keywords.fr: Pont, réseau
+line_style: Connector
+svg: ../../symbols/network3d/bridge.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Bridge
+    Value.en = Bridge
+    Value.es = Puente
+    Value.it = Bridge
+    Value.fr = Pont

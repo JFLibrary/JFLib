@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Topic, 3-D: a document with a heading and a marker tab</title>
+  <polygon class="top" points="16,8 48,8 53,3 21,3" fill="#D8E1EA"/>
+  <polygon class="side" points="48,8 53,3 53,39 48,44" fill="#6C8EB1"/>
+  <rect class="screen" x="16" y="8" width="32" height="36" fill="#ECF0F5"/>
+  <rect class="deep" x="23" y="13" width="21" height="6" fill="#415D7A" stroke="none"/>
+  <polyline class="deep" points="20,25 44,25" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="20,29 44,29" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="20,33 44,33" stroke="#415D7A" stroke-width="1"/>
+  <polyline class="deep" points="20,37 35,37" stroke="#415D7A" stroke-width="1"/>
+  <path class="side" d="M6 12L15.5 12L20 16L15.5 20L6 20Z" fill="#6C8EB1" transform="translate(2 -2)"/>
+  <path class="front" d="M6 12L15.5 12L20 16L15.5 20L6 20Z" fill="#ACBFD3"/>
+</svg>

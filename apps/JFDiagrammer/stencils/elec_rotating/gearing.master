@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Getriebe (IEC 60617-2): zwei Kreise 5 mm, die sich in der Mitte berühren (Zahnräder im Eingriff), die
+# Wirkverbindungen links und rechts.  Visios „Getriebe“.  Unsicher: die Form.
+master: Gearing
+name.de: Getriebe
+name.en: Gearing
+name.es: Engranaje
+name.it: Ingranaggio
+name.fr: Engrenage
+prompt.de: Getriebe nach IEC 60617-2: zwei sich berührende Zahnräder zwischen zwei Wellen bzw. Wirkverbindungen.
+prompt.en: Gearing to IEC 60617-2: two touching gear wheels between two shafts or mechanical links.
+prompt.es: Engranaje según IEC 60617-2: dos ruedas dentadas en contacto entre dos ejes o enlaces mecánicos.
+prompt.it: Ingranaggio secondo IEC 60617-2: due ruote dentate a contatto tra due alberi o collegamenti meccanici.
+prompt.fr: Engrenage selon la CEI 60617-2 : deux roues dentées en contact entre deux arbres ou liaisons mécaniques.
+keywords.de: Getriebe, Zahnrad, Untersetzung, Übersetzung, Wirkverbindung, IEC 60617-2
+keywords.en: gearing, gear, gearbox, reduction gear, mechanical link, IEC 60617-2
+keywords.es: engranaje, rueda dentada, reductor, enlace mecánico, IEC 60617-2
+keywords.it: ingranaggio, ruota dentata, riduttore, collegamento meccanico, IEC 60617-2
+keywords.fr: engrenage, roue dentée, réducteur, liaison mécanique, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Machine"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.375; Y = Height*0.5; A = Width*0.5; B = Height*0.5; C = Width*0.375; D = Height*0.75
+
+[Geometry]
+Ellipse  X = Width*0.625; Y = Height*0.5; A = Width*0.75; B = Height*0.5; C = Width*0.625; D = Height*0.75
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.05; Y = Height*0.5
+MoveTo  X = Width*0.085; Y = Height*0.5
+LineTo  X = Width*0.135; Y = Height*0.5
+MoveTo  X = Width*0.17; Y = Height*0.5
+LineTo  X = Width*0.22; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+MoveTo  X = Width*0.835; Y = Height*0.5
+LineTo  X = Width*0.885; Y = Height*0.5
+MoveTo  X = Width*0.92; Y = Height*0.5
+LineTo  X = Width*0.97; Y = Height*0.5

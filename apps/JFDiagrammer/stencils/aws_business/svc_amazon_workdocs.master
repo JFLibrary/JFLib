@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon WorkDocs
+name.de: Amazon WorkDocs
+name.en: Amazon WorkDocs
+name.es: Amazon WorkDocs
+name.it: Amazon WorkDocs
+name.fr: Amazon WorkDocs
+prompt.de: Amazon WorkDocs: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon WorkDocs: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon WorkDocs: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon WorkDocs: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon WorkDocs : Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon WorkDocs, AWS, Geschäftsanwendungen, WorkDocs
+keywords.en: Amazon WorkDocs, AWS, Business Applications, WorkDocs
+keywords.es: Amazon WorkDocs, AWS, Aplicaciones empresariales, WorkDocs
+keywords.it: Amazon WorkDocs, AWS, Applicazioni aziendali, WorkDocs
+keywords.fr: Amazon WorkDocs, AWS, Applications d'entreprise, WorkDocs
+text.de: Amazon WorkDocs
+text.en: Amazon WorkDocs
+text.es: Amazon WorkDocs
+text.it: Amazon WorkDocs
+text.fr: Amazon WorkDocs
+line_style: Connector
+svg: Arch_Amazon-WorkDocs_48.svg
+include: ../aws_common/icon.inc

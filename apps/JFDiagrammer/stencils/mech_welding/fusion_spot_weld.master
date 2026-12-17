@@ -1,0 +1,47 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schmelzpunktnaht (Nr. 13): Kreis r 2,2 mm auf der Linie (Pfeil- oder Gegenseite).
+master: Fusion spot weld
+name.de: Schmelzpunktnaht
+name.en: Fusion spot weld
+name.es: Soldadura por puntos por fusión
+name.it: Saldatura a punti per fusione
+name.fr: Soudure par points par fusion
+prompt.de: Grundsymbol Schmelzpunktnaht nach ISO 2553; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol fusion spot weld to ISO 2553; put its lower edge on a reference line.
+prompt.es: Símbolo elemental soldadura por puntos por fusión según ISO 2553; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura a punti per fusione secondo ISO 2553; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure par points par fusion selon l'ISO 2553 ; posez son bord inférieur sur une ligne de référence.
+keywords.de: Schmelzpunktnaht, Punktschweißung, Schmelzschweißung, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: fusion spot weld, fusion spot, spot, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura por puntos por fusión, soldadura por fusión, puntos, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: saldatura a punti per fusione, saldatura per fusione, punti, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: soudure par points par fusion, soudage par fusion, points, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 4*User.U; Y = 2.2*User.U; A = 4*User.U+2.2*User.U; B = 2.2*User.U; C = 4*User.U; D = 2.2*User.U+2.2*User.U

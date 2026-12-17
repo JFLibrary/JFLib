@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Röhrenmonitor 3D (SH-141, JD37): Daten und Texte wie net_computers/monitor_crt, Grafik ../../symbols/network3d/monitor_crt.svg
+master: CRT monitor 3-D
+name.de: Röhrenmonitor
+name.en: CRT monitor
+name.es: Monitor CRT
+name.it: Monitor CRT
+name.fr: Moniteur CRT
+prompt.de: Röhrenmonitor: Bildschirm mit Bildröhre.
+prompt.en: CRT monitor: monitor with a picture tube.
+prompt.es: Monitor CRT: monitor de tubo.
+prompt.it: Monitor CRT: monitor a tubo catodico.
+prompt.fr: Moniteur CRT : écran à tube cathodique.
+keywords.de: Röhrenmonitor, Computer, Arbeitsplatz
+keywords.en: CRT monitor, computer, workstation
+keywords.es: Monitor CRT, equipo, puesto de trabajo
+keywords.it: Monitor CRT, computer, postazione
+keywords.fr: Moniteur CRT, ordinateur, poste de travail
+line_style: Connector
+svg: ../../symbols/network3d/monitor_crt.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 106
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Computer
+    Value.en = Computer
+    Value.es = Equipo
+    Value.it = Computer
+    Value.fr = Ordinateur
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Röhrenmonitor
+    Value.en = CRT monitor
+    Value.es = Monitor CRT
+    Value.it = Monitor CRT
+    Value.fr = Moniteur CRT

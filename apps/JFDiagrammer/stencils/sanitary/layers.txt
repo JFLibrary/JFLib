@@ -1,0 +1,9 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Plumbing
+
+[washbasin, wc, bathtub, shower, sink, shower_head, towel_rail]
+layer: Plumbing, Plumbing Fixture
+
+[radiator, water_heater, circulating_pump, convector, radiant_panel, heater_cooler, coil, pipe_coil, tank]
+layer: Plumbing, Flow Equipment

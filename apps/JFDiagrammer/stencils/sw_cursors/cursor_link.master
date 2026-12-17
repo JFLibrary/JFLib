@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Link auswählen: Hand mit ausgestrecktem Zeigefinger (Zeichnung aus JD39 pointer_link).
+# Mauszeiger 32 x 32 px, weiß mit dunklem Umriss, gegen Designs gesperrt wie JD39s Zeiger.
+# Visio: „Hyperlinkauswahl“.
+master: Cursor link select
+name.de: Link auswählen
+name.en: Link select
+name.es: Seleccionar vínculo
+name.it: Seleziona collegamento
+name.fr: Sélection de lien
+prompt.de: Mauszeiger „Link auswählen“ für Bildschirmentwürfe im Windows-Stil, 32 px wie die Steuerelemente.
+prompt.en: “Link select” mouse pointer for Windows-style screen mock-ups, 32 px like the controls.
+prompt.es: Puntero «Seleccionar vínculo» para maquetas de pantalla de estilo Windows, 32 px como los controles.
+prompt.it: Puntatore «Seleziona collegamento» per bozze di schermate in stile Windows, 32 px come i controlli.
+prompt.fr: Pointeur « Sélection de lien » pour maquettes d'écran de style Windows, 32 px comme les contrôles.
+keywords.de: Mauszeiger, Hand, Link, Verknüpfung, klicken
+keywords.en: mouse pointer, hand, link, click
+keywords.es: puntero, mano, vínculo, hacer clic
+keywords.it: puntatore, mano, collegamento, clic
+keywords.fr: pointeur, main, lien, cliquer
+svg: cursor_link.svg
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

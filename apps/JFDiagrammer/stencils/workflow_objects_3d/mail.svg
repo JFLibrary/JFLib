@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Mail, 3-D: an envelope with its flap</title>
+  <polygon class="top" points="7,16 53,16 59,10 13,10" fill="#D8E1EA"/>
+  <polygon class="side" points="53,16 59,10 59,37 53,43" fill="#6C8EB1"/>
+  <rect class="screen" x="7" y="16" width="46" height="27" fill="#ECF0F5"/>
+  <polygon class="top" points="7,16 53,16 30,31" fill="#D8E1EA"/>
+  <polyline class="ink" points="7,43 24,30.5" stroke-width="0.75"/>
+  <polyline class="ink" points="53,43 36,30.5" stroke-width="0.75"/>
+</svg>

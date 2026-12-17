@@ -1,0 +1,95 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Taktgeber, astabiles Kippglied (IEC 60617-12): Rechteck 15 x 8 mm mit G und dem Rechtecksignal,
+# der Ausgang rechts.  Visios „Takt“.
+master: Clock
+name.de: Taktgeber
+name.en: Clock generator
+name.es: Generador de reloj
+name.it: Generatore di clock
+name.fr: Générateur d'horloge
+prompt.de: Taktgeber (astabiles Kippglied) nach IEC 60617-12: ein Kasten mit G und dem Rechtecksignal, Ausgang rechts.
+prompt.en: Clock generator (astable element) to IEC 60617-12: a box with G and the square wave, output on the right.
+prompt.es: Generador de reloj (elemento astable) según IEC 60617-12: un rectángulo con G y la onda cuadrada, salida a la derecha.
+prompt.it: Generatore di clock (elemento astabile) secondo IEC 60617-12: un rettangolo con G e l'onda quadra, uscita a destra.
+prompt.fr: Générateur d'horloge (élément astable) selon la CEI 60617-12 : un rectangle avec G et le signal carré, sortie à droite.
+keywords.de: Takt, Taktgeber, Oszillator, astabil, Kippglied, Rechteck, Clock, IEC 60617-12
+keywords.en: clock, clock generator, oscillator, astable, multivibrator, square wave, IEC 60617-12
+keywords.es: reloj, generador, oscilador, astable, multivibrador, onda cuadrada, IEC 60617-12
+keywords.it: clock, generatore, oscillatore, astabile, multivibratore, onda quadra, IEC 60617-12
+keywords.fr: horloge, générateur, oscillateur, astable, multivibrateur, signal carré, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*(4.779/20); Y = Height*0.605
+EllipticalArcTo  X = Width*(3.767/20); Y = Height*0.6469; A = Width*0.2172; B = Height*0.6431; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.155; Y = Height*0.56; A = Width*0.1643; B = Height*0.6148; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.155; Y = Height*0.44
+EllipticalArcTo  X = Width*0.2; Y = Height*0.35; A = Width*0.1682; B = Height*0.3764; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.245; Y = Height*0.44; A = Width*0.2318; B = Height*0.3764; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.245; Y = Height*0.488
+LineTo  X = Width*0.206; Y = Height*0.488
+MoveTo  X = Width*0.35; Y = Height*0.32
+LineTo  X = Width*0.415; Y = Height*0.32
+LineTo  X = Width*0.415; Y = Height*0.68
+LineTo  X = Width*0.515; Y = Height*0.68
+LineTo  X = Width*0.515; Y = Height*0.32
+LineTo  X = Width*0.615; Y = Height*0.32
+LineTo  X = Width*0.615; Y = Height*0.68
+LineTo  X = Width*0.68; Y = Height*0.68

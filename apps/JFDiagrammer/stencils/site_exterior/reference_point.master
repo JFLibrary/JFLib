@@ -1,0 +1,114 @@
+# Erzeugt von stencils/make_site.py (JD47): Kopie von stencils/bld_evidence/reference_point.master -- nicht von Hand ändern.
+# Bezugspunkt (SH-167): Messpunkt in Papiergröße (6 x 6 mm): Kreis mit Fadenkreuz, zwei gegenüberliegende Viertel
+# gefüllt; die Kennung (Prop.Number) darunter.  Deutung: Buchstaben (A, B …) statt Zahlen, damit Bezugspunkte
+# nicht mit den Spurenmarken verwechselt werden.
+master: Reference point
+name.de: Bezugspunkt
+name.en: Reference point
+name.es: Punto de referencia
+name.it: Punto di riferimento
+name.fr: Point de référence
+prompt.de: Fester Messpunkt, von dem aus die Lage der Spuren gemessen wird; die Kennung in den Shape-Daten; in Papiergröße.
+prompt.en: Fixed point from which the positions of the traces are measured; its label in the shape data; in paper size.
+prompt.es: Punto fijo desde el que se miden las posiciones; su identificador en los datos; a tamaño de papel.
+prompt.it: Punto fisso da cui si misurano le posizioni; la sigla nei dati; in dimensione carta.
+prompt.fr: Point fixe d'où l'on mesure les positions des traces ; son repère dans les données ; en taille papier.
+keywords.de: Bezugspunkt, Messpunkt, Festpunkt, Vermessung, Maß, Tatort, Beweismittel
+keywords.en: reference point, measuring point, fixed point, measurement, crime scene, evidence
+keywords.es: punto de referencia, punto de medición, medida, escena del crimen, pruebas
+keywords.it: punto di riferimento, punto di misura, misura, scena del crimine, prove
+keywords.fr: point de référence, point de mesure, mesure, scène de crime, preuves
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Number: Type = 0
+        Label.de = "Kennung"
+        Label.en = "Label"
+        Label.es = "Identificador"
+        Label.it = "Sigla"
+        Label.fr = "Repère"
+        Prompt.de = "Nummer oder Buchstabe des Bezugspunkts"
+        Prompt.en = "Number or letter of the reference point"
+        Prompt.es = "Número o letra del punto de referencia"
+        Prompt.it = "Numero o lettera del punto di riferimento"
+        Prompt.fr = "Numéro ou lettre du point de référence"
+        Value = "A"
+
+[Field]
+Row  Value = Prop.Number; Format = "@"; Type = 0
+
+# Kreis
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.38; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.38
+
+# zwei Viertel gefüllt
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.88; Y = Height*0.5
+LineTo  X = Width*0.86705; Y = Height*0.59835
+LineTo  X = Width*0.82909; Y = Height*0.69
+LineTo  X = Width*0.7687; Y = Height*0.7687
+LineTo  X = Width*0.69; Y = Height*0.82909
+LineTo  X = Width*0.59835; Y = Height*0.86705
+LineTo  X = Width*0.5; Y = Height*0.88
+LineTo  X = Width*0.5; Y = Height*0.5
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.12; Y = Height*0.5
+LineTo  X = Width*0.13295; Y = Height*0.40165
+LineTo  X = Width*0.17091; Y = Height*0.31
+LineTo  X = Width*0.2313; Y = Height*0.2313
+LineTo  X = Width*0.31; Y = Height*0.17091
+LineTo  X = Width*0.40165; Y = Height*0.13295
+LineTo  X = Width*0.5; Y = Height*0.12
+LineTo  X = Width*0.5; Y = Height*0.5
+
+# Fadenkreuz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height

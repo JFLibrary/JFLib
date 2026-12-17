@@ -1,0 +1,109 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Pflanzinsel (SH-194 „Parkinsel“; Deutung: Baumstandort zwischen zwei Stellplatzreihen Kopf an Kopf): 2,50 x 10,00 m, so breit wie
+# ein Stellplatz und so tief wie zwei, beide Enden halbrund; Bordstein 15 cm als Ring, darin die Grünfläche mit Fuge, in der Mitte
+# die Baumscheibe Ø 1,40 m als Loch mit dem Stamm Ø 40 cm.
+master: Parking island
+name.de: Pflanzinsel
+name.en: Parking island
+name.es: Isleta de aparcamiento
+name.it: Isola del parcheggio
+name.fr: Îlot de stationnement
+prompt.de: Grüne Insel mit Baum zwischen zwei Stellplatzreihen (Kopf an Kopf), beide Enden halbrund (2,50 x 10,00 m); Breite und Tiefe in den Shape-Daten.
+prompt.en: Green island with a tree between two rows of spaces (head to head), both ends rounded (2.50 x 10.00 m); width and depth in the shape data.
+prompt.es: Isleta verde con árbol entre dos filas de plazas enfrentadas, ambos extremos redondeados (2,50 x 10,00 m); anchura y profundidad en los datos de forma.
+prompt.it: Isola verde con albero tra due file di posti contrapposte, entrambe le estremità arrotondate (2,50 x 10,00 m); larghezza e profondità nei dati della forma.
+prompt.fr: Îlot vert avec arbre entre deux rangées de places face à face, extrémités arrondies (2,50 x 10,00 m) ; largeur et profondeur dans les données de forme.
+keywords.de: Pflanzinsel, Parkinsel, Baumstandort, Baum, Insel, Bordstein, Pflanzfläche, Parkplatz, Grünfläche, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: parking island, planting island, tree, island, curb, planting, car park, green, traffic, road, parking, site plan, traffic planning
+keywords.es: isleta de aparcamiento, árbol, isleta, bordillo, zona verde, tráfico, calle, aparcamiento, plano de situación
+keywords.it: isola del parcheggio, albero, isola, cordolo, aiuola, traffico, strada, parcheggio, planimetria
+keywords.fr: îlot de stationnement, arbre, îlot, bordure, espace vert, circulation, route, parking, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# Bordstein 15 cm breit, höchstens 10 % der kleineren Seite
+K: Value = MIN(150 mm,MIN(Width,Height)*0.1)
+   Value.us = MIN(5.90551 in,MIN(Width,Height)*0.1)
+# Radius der halbrunden Enden
+R: Value = MIN(Width*0.5,Height*0.5)
+# Baumscheibe Ø 1,40 m, höchstens 60 % der Breite
+RB: Value = MIN(700 mm,Width*0.3)
+    Value.us = MIN(27.55906 in,Width*0.3)
+# Stamm Ø 40 cm
+RT: Value = MIN(200 mm,Width*0.08)
+    Value.us = MIN(7.87402 in,Width*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 2.5 m
+       Value.us = 8.2 ft
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 10 m
+       Value.us = 32.8 ft
+
+# Bordstein außen
+[Geometry]
+MoveTo  X = 0; Y = Height-User.R
+LineTo  X = 0; Y = User.R
+ArcTo  X = Width; Y = User.R; A = User.R
+LineTo  X = Width; Y = Height-User.R
+ArcTo  X = 0; Y = Height-User.R; A = User.R
+
+# Bordstein innen (Loch)
+[Geometry]
+MoveTo  X = User.K; Y = Height-User.R
+LineTo  X = User.K; Y = User.R
+ArcTo  X = Width-User.K; Y = User.R; A = User.R-User.K
+LineTo  X = Width-User.K; Y = Height-User.R
+ArcTo  X = User.K; Y = Height-User.R; A = User.R-User.K
+
+# Grünfläche
+[Geometry]
+MoveTo  X = (User.K+User.J); Y = Height-User.R
+LineTo  X = (User.K+User.J); Y = User.R
+ArcTo  X = Width-(User.K+User.J); Y = User.R; A = User.R-(User.K+User.J)
+LineTo  X = Width-(User.K+User.J); Y = Height-User.R
+ArcTo  X = (User.K+User.J); Y = Height-User.R; A = User.R-(User.K+User.J)
+
+# Baumscheibe (Loch)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.RB; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.RB
+
+# Stamm
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.RT; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.RT

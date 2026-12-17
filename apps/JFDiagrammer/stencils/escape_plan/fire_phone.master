@@ -1,0 +1,85 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Brandmeldetelefon (SH-E08): eigenes Piktogramm, der eckige Hörer des Notruftelefons und daneben eine eigene
+# eckige Flamme, mit Fuge; Rot nach ISO 3864-1.
+master: Fire emergency telephone
+name.de: Brandmeldetelefon
+name.en: Fire emergency telephone
+name.es: Teléfono de emergencia contra incendios
+name.it: Telefono di emergenza antincendio
+name.fr: Téléphone d'urgence incendie
+prompt.de: Brandschutzzeichen: ein Telefonhörer und eine Flamme; Rot nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Fire equipment sign: a telephone handset and a flame; red after ISO 3864-1, own pictogram.
+prompt.es: Señal de equipo contra incendios: un auricular y una llama; rojo según ISO 3864-1, pictograma propio.
+prompt.it: Segnale antincendio: una cornetta e una fiamma; rosso secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de matériel d'incendie: un combiné et une flamme; rouge selon ISO 3864-1, pictogramme propre.
+keywords.de: Brandmeldetelefon, Feuerwehrtelefon, Brandmeldung, Telefon, Notruf, Brandschutzzeichen
+keywords.en: fire emergency telephone, fire telephone, fire call, telephone, emergency call, fire sign
+keywords.es: teléfono de emergencia contra incendios, teléfono de bomberos, aviso de incendio, señal
+keywords.it: telefono di emergenza antincendio, telefono dei vigili del fuoco, allarme incendio, segnale
+keywords.fr: téléphone d'urgence incendie, téléphone pompiers, alarme incendie, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Hörer
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.13584; Y = Height*0.54314
+LineTo  X = Width*0.27161; Y = Height*0.6789
+LineTo  X = Width*0.36777; Y = Height*0.66193
+LineTo  X = Width*0.66193; Y = Height*0.36777
+LineTo  X = Width*0.6789; Y = Height*0.27161
+LineTo  X = Width*0.54314; Y = Height*0.13584
+LineTo  X = Width*0.45263; Y = Height*0.22635
+LineTo  X = Width*0.52617; Y = Height*0.33383
+LineTo  X = Width*0.33383; Y = Height*0.52617
+LineTo  X = Width*0.22635; Y = Height*0.45263
+LineTo  X = Width*0.13584; Y = Height*0.54314
+
+# Flamme
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.6; Y = Height*0.6
+LineTo  X = Width*0.86; Y = Height*0.6
+LineTo  X = Width*0.86; Y = Height*0.717
+LineTo  X = Width*0.8132; Y = Height*0.808
+LineTo  X = Width*0.7976; Y = Height*0.73
+LineTo  X = Width*0.756; Y = Height*0.795
+LineTo  X = Width*0.73; Y = Height*0.899
+LineTo  X = Width*0.6988; Y = Height*0.7872
+LineTo  X = Width*0.6624; Y = Height*0.7352
+LineTo  X = Width*0.6468; Y = Height*0.8028
+LineTo  X = Width*0.6; Y = Height*0.7092
+LineTo  X = Width*0.6; Y = Height*0.6

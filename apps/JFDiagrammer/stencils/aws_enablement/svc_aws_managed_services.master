@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Managed Services
+name.de: AWS Managed Services
+name.en: AWS Managed Services
+name.es: AWS Managed Services
+name.it: AWS Managed Services
+name.fr: AWS Managed Services
+prompt.de: AWS Managed Services: AWS-Dienst (Kundenunterstützung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Managed Services: AWS service (Customer Enablement). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Managed Services: Servicio de AWS (Habilitación de clientes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Managed Services: Servizio AWS (Supporto ai clienti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Managed Services : Service AWS (Accompagnement des clients). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Managed Services, AWS, Kundenunterstützung, Managed, Services
+keywords.en: AWS Managed Services, AWS, Customer Enablement, Managed, Services
+keywords.es: AWS Managed Services, AWS, Habilitación de clientes, Managed, Services
+keywords.it: AWS Managed Services, AWS, Supporto ai clienti, Managed, Services
+keywords.fr: AWS Managed Services, AWS, Accompagnement des clients, Managed, Services
+text.de: AWS Managed Services
+text.en: AWS Managed Services
+text.es: AWS Managed Services
+text.it: AWS Managed Services
+text.fr: AWS Managed Services
+line_style: Connector
+svg: Arch_AWS-Managed-Services_48.svg
+include: ../aws_common/icon.inc

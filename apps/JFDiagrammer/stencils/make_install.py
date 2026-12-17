@@ -20,6 +20,12 @@
 # connection point on top; earth and bonding take their lead at the top.  The wiring is a 1-D line in
 # paper size (User.S): solid on the surface, dashed concealed (Prop.Concealed), oblique strokes for the
 # number of conductors (Prop.Conductors, filled thin bars, so a dashed line keeps them whole).
+#
+# (JD44) The symbols of Visio's "Elektrik und Telekommunikation" (SH-175) that were missing are here too
+# (the user's choice, 2026-12-07: no stencil of its own), drawn by the same rules; SH175 below names the
+# Visio shape on each master that already drew it.  Order of the masters: the four quick shapes, sockets
+# and outlets, switches and controls, luminaires and the fan, distribution and protection, wiring,
+# earthing, signalling and detectors.
 
 import math
 
@@ -358,6 +364,30 @@ def outlet_data():
                   "Datensteckdose (SH-E03): Fernmeldesteckdose mit „RJ45“ darüber (Kennung frei wählbar, etwa EDV).", "RJ45")
 
 
+def outlet_audio():
+    """(JD44, SH-175) the telecommunication outlet with the loudspeaker in place of a letter code"""
+    m = symbol("outlet_audio", "Audio outlet",
+               kw("Lautsprecheranschluss", "Loudspeaker outlet", "Toma de altavoz", "Presa per altoparlante", "Prise haut-parleur"),
+               kw("Lautsprecher- und Audioanschlussdose, Fernmeldesteckdose mit dem Zeichen des Lautsprechers nach DIN EN 60617-11.",
+                  "Loudspeaker and audio outlet, a telecommunication outlet marked with the loudspeaker after DIN EN 60617-11.",
+                  "Toma de altavoz y audio, toma de telecomunicaciones con el signo del altavoz según DIN EN 60617-11.",
+                  "Presa per altoparlante e audio, presa di telecomunicazione con il segno dell'altoparlante secondo DIN EN 60617-11.",
+                  "Prise haut-parleur et audio, prise de télécommunication marquée du haut-parleur selon DIN EN 60617-11."),
+               more_kw(kw("Lautsprecheranschluss, Audioanschluss, Stereoanschluss, Lautsprecher, Audio", "loudspeaker outlet, audio outlet, stereo jack, speaker",
+                          "toma de altavoz, audio, estéreo", "presa altoparlante, audio, stereo", "prise haut-parleur, audio, stéréo"), TELECOM_KW),
+               "Lautsprecheranschluss (SH-175, Visio: Stereoanschluss): Fernmeldesteckdose (Bügel zur Wand offen, Kasten\n"
+               "6 x 9 mm) mit dem Lautsprecher (Rechteck und Trichter) darüber statt einer Kennung (Deutung:\n"
+               "Stereoanschluss = Lautsprecher-/Audiodose; IEC 60617 kennzeichnet Fernmeldesteckdosen mit Buchstaben oder\n"
+               "dem Lautsprecherzeichen).", h=9)
+    top = "Height*0.4667"
+    m.geom([moveto("Width*0.1", "Height*0.2"), lineto("Width*0.1", top), lineto("Width*0.9", top), lineto("Width*0.9", "Height*0.2")],
+           nofill=True, comment="Bügel, zur Wand offen")
+    m.geom(seg("Width*0.5", "0", "Width*0.5", top), nofill=True, comment="Anschluss von der Wand bis zum Bügel")
+    m.geom(path([(0.32, 0.62), (0.5, 0.62), (0.5, 0.84), (0.32, 0.84), (0.32, 0.62)])
+           + path([(0.5, 0.62), (0.76, 0.54), (0.76, 0.92), (0.5, 0.84)]), nofill=True, comment="Lautsprecher: Rechteck und Trichter")
+    return m
+
+
 SWITCH_MORE_KW = kw("Schalter, Lichtschalter, Elektro, Installation", "switch, light switch, electrical, installation",
                     "interruptor, eléctrico, instalación", "interruttore, elettrico, impianto", "interrupteur, électrique, installation")
 
@@ -473,7 +503,78 @@ def motion_detector():
     return m
 
 
-LIGHT_MORE_KW = kw("Leuchte, Licht, Elektro, Installation", "luminaire, light, electrical, installation", "luminaria, luz, instalación",
+# ---- (JD44) the symbols of Visio's "Elektrik und Telekommunikation" (SH-175) that SH-E03 lacked (the user's
+# choice, 2026-12-07: no stencil of its own); the six of the JD44 probe sheet first lived in
+# svc_common/hs_electrical.py.  Forms after DIN EN 60617-11 as far as known without the norm's text; each
+# comment says "Deutung" where the form is an interpretation.
+
+INSTALL_KW = kw("Elektro, Installation, Installationsplan, DIN EN 60617-11", "electrical, installation, installation plan",
+                "eléctrico, instalación, plano de instalación", "elettrico, impianto, schema di installazione",
+                "électrique, installation, plan d'installation")
+
+
+def maintenance_switch():
+    m = symbol("maintenance_switch", "Maintenance switch",
+               kw("Wartungsschalter", "Maintenance switch", "Interruptor de mantenimiento", "Interruttore di manutenzione",
+                  "Interrupteur de maintenance"),
+               kw("Wartungsschalter (Reparaturschalter) an einem Gerät: Ausschalter dreipolig nach DIN EN 60617-11.",
+                  "Maintenance (repair) switch at a device: three-pole switch after DIN EN 60617-11.",
+                  "Interruptor de mantenimiento junto a un equipo: interruptor tripolar según DIN EN 60617-11.",
+                  "Interruttore di manutenzione presso un apparecchio: interruttore tripolare secondo DIN EN 60617-11.",
+                  "Interrupteur de maintenance près d'un appareil : interrupteur tripolaire selon DIN EN 60617-11."),
+               more_kw(kw("Wartungsschalter, Reparaturschalter, Revisionsschalter, dreipolig, abschließbar",
+                          "maintenance switch, repair switch, isolator, three-pole, lockable", "interruptor de mantenimiento, tripolar",
+                          "interruttore di manutenzione, tripolare", "interrupteur de maintenance, tripolaire"), SWITCH_MORE_KW),
+               "Wartungsschalter (SH-175, Visio: Wartungsschalter): der Ausschalter mit drei Querstrichen am Hebel (dreipolig,\n"
+               "wie der Reparaturschalter einer Drehstromanlage).  Deutung: DIN EN 60617-11 zeigt die Polzahl mit den\n"
+               "Querstrichen; ein eigenes Zeichen für den Wartungsschalter gibt es nicht.")
+    dot(m)
+    d = (math.sqrt(0.5), math.sqrt(0.5))
+    rows = path([(0.5 + 0.113 * d[0], 0.5 + 0.113 * d[1]), (0.5 + 0.537 * d[0], 0.5 + 0.537 * d[1])])
+    for r in (0.537, 0.447, 0.357):
+        e = (0.5 + r * d[0], 0.5 + r * d[1])
+        rows += path([e, (e[0] + 0.141 * d[1], e[1] - 0.141 * d[0])])
+    m.geom(rows, nofill=True, comment="Hebel mit drei Querstrichen (dreipolig)")
+    return m
+
+
+def pull_switch():
+    m = symbol("pull_switch", "Pull switch",
+               kw("Zugschalter", "Pull switch", "Interruptor de tirador", "Interruttore a tirante", "Interrupteur à tirette"),
+               kw("Zugschalter einpolig nach DIN EN 60617-11: der Ausschalter mit der Zugschnur.",
+                  "Pull-cord switch, single-pole, after DIN EN 60617-11: the switch with its cord.",
+                  "Interruptor de tirador unipolar según DIN EN 60617-11: el interruptor con su cordón.",
+                  "Interruttore a tirante unipolare secondo DIN EN 60617-11: l'interruttore con il cordone.",
+                  "Interrupteur à tirette unipolaire selon DIN EN 60617-11 : l'interrupteur avec son cordon."),
+               more_kw(kw("Zugschalter, Schnurschalter, Schalter", "pull switch, cord switch, switch", "interruptor de tirador",
+                          "interruttore a tirante", "interrupteur à tirette"), INSTALL_KW),
+               "Zugschalter (SH-175, Visio: Schnurschalter): Ausschalter, vom Hebel eine Zugschnur senkrecht nach unten mit\n"
+               "kleinem Kreis (Deutung).")
+    dot(m)
+    m.geom(lever(45), nofill=True, comment="Hebel mit Querstrich")
+    m.geom(path([(0.88, 0.88), (0.88, 0.25)]), nofill=True, comment="Zugschnur")
+    m.geom([ellipse("Width*0.88", "Height*0.18", "Width*0.07", "Height*0.07")], nofill=True, comment="Griff")
+    return m
+
+
+def thermostat():
+    m = symbol("room_thermostat", "Room thermostat",
+               kw("Raumthermostat", "Room thermostat", "Termostato de ambiente", "Termostato ambiente", "Thermostat d'ambiance"),
+               kw("Raumtemperaturregler (Thermostat) nach DIN EN 60617-11: Kreis mit Theta.",
+                  "Room thermostat after DIN EN 60617-11: circle with theta.",
+                  "Termostato de ambiente según DIN EN 60617-11: círculo con theta.",
+                  "Termostato ambiente secondo DIN EN 60617-11: cerchio con theta.",
+                  "Thermostat d'ambiance selon DIN EN 60617-11 : cercle avec thêta."),
+               more_kw(kw("Thermostat, Raumthermostat, Temperaturregler, Heizung", "thermostat, room thermostat, temperature controller, heating",
+                          "termostato, calefacción", "termostato, riscaldamento", "thermostat, chauffage"), INSTALL_KW),
+               "Raumthermostat (SH-175, Visio: Thermostat): Kreis, darin ein Theta als Ellipse mit Querstrich (Deutung).")
+    m.geom([ellipse("Width*0.5", "Height*0.5", "Width*0.45", "Height*0.45")], nofill=True, comment="Kreis")
+    m.geom([ellipse("Width*0.5", "Height*0.5", "Width*0.14", "Height*0.25")] + seg("Width*0.36", "Height*0.5", "Width*0.64", "Height*0.5"),
+           nofill=True, comment="Theta")
+    return m
+
+
+LIGHT_MORE_KW =kw("Leuchte, Licht, Elektro, Installation", "luminaire, light, electrical, installation", "luminaria, luz, instalación",
                    "lampada, luce, impianto", "luminaire, lumière, installation")
 
 
@@ -550,6 +651,108 @@ def spotlight():
     d = r * math.sqrt(0.5)
     m.geom(seg(W(0.5 - d), H(c - d), W(0.5 + d), H(c + d)) + seg(W(0.5 - d), H(c + d), W(0.5 + d), H(c - d)), nofill=True, comment="Kreuz")
     m.geom(path([(0.5 - d, c + d), (0.12, 0.98)]) + path([(0.5 + d, c + d), (0.88, 0.98)]), nofill=True, comment="Lichtkegel")
+    return m
+
+
+def recessed_light():
+    m = symbol("recessed_light", "Recessed luminaire",
+               kw("Einbauleuchte", "Recessed luminaire", "Luminaria empotrada", "Apparecchio da incasso", "Luminaire encastré"),
+               kw("Einbauleuchte (Deckeneinbau): die Leuchte im Quadrat, nach DIN EN 60617-11.",
+                  "Recessed luminaire (ceiling): the luminaire in a square, after DIN EN 60617-11.",
+                  "Luminaria empotrada (techo): la luminaria en un cuadrado, según DIN EN 60617-11.",
+                  "Apparecchio da incasso (soffitto): l'apparecchio in un quadrato, secondo DIN EN 60617-11.",
+                  "Luminaire encastré (plafond) : le luminaire dans un carré, selon DIN EN 60617-11."),
+               more_kw(kw("Einbauleuchte, Downlight, Deckenleuchte", "recessed luminaire, downlight, ceiling light", "empotrada, downlight",
+                          "incasso, downlight", "encastré, downlight"), LIGHT_MORE_KW),
+               "Einbauleuchte (SH-175, Visio: Eingelassene Deckenleuchte): Kreis mit Kreuz im Quadrat (Deutung).", w=8, h=8)
+    m.geom(rect("0", "0", "Width", "Height"), nofill=True, comment="Quadrat")
+    m.geom([ellipse("Width*0.5", "Height*0.5", "Width*0.36", "Height*0.36")], nofill=True, comment="Kreis")
+    d = "0.2546"
+    m.geom(seg(f"Width*(0.5-{d})", f"Height*(0.5-{d})", f"Width*(0.5+{d})", f"Height*(0.5+{d})")
+           + seg(f"Width*(0.5-{d})", f"Height*(0.5+{d})", f"Width*(0.5+{d})", f"Height*(0.5-{d})"), nofill=True, comment="Kreuz")
+    return m
+
+
+def light_strip():
+    m = symbol("light_strip", "Light strip",
+               kw("Lichtband", "Light strip", "Línea de luz", "Linea luminosa", "Ligne lumineuse"),
+               kw("Lichtband aus drei Leuchten für Leuchtstofflampen nach DIN EN 60617-11.",
+                  "Light strip of three fluorescent luminaires after DIN EN 60617-11.",
+                  "Línea de luz de tres luminarias fluorescentes según DIN EN 60617-11.",
+                  "Linea luminosa di tre apparecchi fluorescenti secondo DIN EN 60617-11.",
+                  "Ligne lumineuse de trois luminaires fluorescents selon DIN EN 60617-11."),
+               more_kw(kw("Lichtband, Lichtleiste, Langfeldleuchte, Leuchtstofflampe", "light strip, light line, batten, fluorescent",
+                          "línea de luz, fluorescente", "linea luminosa, fluorescente", "ligne lumineuse, fluorescent"), LIGHT_MORE_KW),
+               "Lichtband (SH-175, Visio: Lichtleiste): drei Leuchtstofflampen-Striche hintereinander, 48 x 4 mm.", w=48, h=4)
+    rows = seg("0", "Height*0.5", "Width", "Height*0.5")
+    for k in range(4):
+        x = f"Width*{k / 3:.4f}".replace("*0.0000", "*0")
+        rows += seg(x, "Height*0.1", x, "Height*0.9")
+    m.geom(rows, nofill=True, comment="drei Röhren mit Endstrichen")
+    return m
+
+
+def office_light():
+    m = symbol("office_light", "Office luminaire",
+               kw("Büroleuchte (Mehrlampenleuchte)", "Office luminaire", "Luminaria de oficina", "Apparecchio per ufficio", "Luminaire de bureau"),
+               kw("Büroleuchte (Rasterleuchte) für drei Leuchtstofflampen nach DIN EN 60617-11: drei Röhren nebeneinander.",
+                  "Office luminaire (louvre luminaire) for three fluorescent lamps after DIN EN 60617-11: three tubes side by side.",
+                  "Luminaria de oficina (de rejilla) para tres lámparas fluorescentes según DIN EN 60617-11: tres tubos paralelos.",
+                  "Apparecchio per ufficio (a lamelle) per tre lampade fluorescenti secondo DIN EN 60617-11: tre tubi affiancati.",
+                  "Luminaire de bureau (à ventelles) pour trois tubes fluorescents selon DIN EN 60617-11 : trois tubes côte à côte."),
+               more_kw(kw("Büroleuchte, Rasterleuchte, Mehrlampenleuchte, Leuchtstofflampe, drei Lampen", "office luminaire, louvre luminaire, three lamps, fluorescent",
+                          "luminaria de oficina, fluorescente", "apparecchio per ufficio, fluorescente", "luminaire de bureau, fluorescent"),
+                       LIGHT_MORE_KW),
+               "Büroleuchte (SH-175, Visio: Büroleuchte): Leuchte für drei Leuchtstofflampen, drei Striche zwischen gemeinsamen\n"
+               "Endstrichen, 16 x 6 mm (Deutung: DIN EN 60617-11 zeigt die Zahl der Lampen mit parallelen Strichen).", w=16, h=6)
+    rows = seg("0", "Height*0.05", "0", "Height*0.95") + seg("Width", "Height*0.05", "Width", "Height*0.95")
+    for y in (0.2, 0.5, 0.8):
+        rows += seg("0", f"Height*{y}", "Width", f"Height*{y}")
+    m.geom(rows, nofill=True, comment="drei Röhren zwischen den Endstrichen")
+    return m
+
+
+def exit_sign():
+    m = symbol("exit_sign", "Exit sign luminaire",
+               kw("Rettungszeichenleuchte", "Exit sign luminaire", "Señal luminosa de salida", "Lampada di segnalazione uscita",
+                  "Bloc de signalisation d'issue"),
+               kw("Rettungszeichenleuchte (Notsignal) für die Sicherheitsbeleuchtung: das beleuchtete Rettungszeichen mit dem Pfeil der Fluchtrichtung.",
+                  "Exit sign luminaire (emergency signal) of the emergency lighting: the lit safety sign with the arrow of the escape direction.",
+                  "Señal luminosa de salida del alumbrado de emergencia: la señal iluminada con la flecha de evacuación.",
+                  "Lampada di segnalazione uscita dell'illuminazione di emergenza: il segnale illuminato con la freccia di fuga.",
+                  "Bloc de signalisation d'issue de l'éclairage de sécurité : le signe éclairé avec la flèche d'évacuation."),
+               more_kw(kw("Rettungszeichenleuchte, Notsignal, Notausgang, Fluchtweg, Sicherheitsbeleuchtung", "exit sign, emergency signal, escape route, exit",
+                          "salida de emergencia, señalización", "uscita di emergenza, segnaletica", "issue de secours, signalisation, BAES"),
+                       LIGHT_MORE_KW),
+               "Rettungszeichenleuchte (SH-175, Visio: Notsignal): Kasten (das Zeichen) 10 x 6 mm auf einem Anschlussstrich zur\n"
+               "Wand, darin ein voller Pfeil der Fluchtrichtung (Deutung: Notsignal = Rettungszeichenleuchte; die\n"
+               "Fluchtrichtung wechselt mit Spiegeln).", w=10, h=6)
+    m.geom(seg("Width*0.5", "0", "Width*0.5", "Height*0.15"), nofill=True, comment="Anschluss zur Wand")
+    m.geom(rect("Width*0.04", "Height*0.15", "Width*0.96", "Height*0.95"), nofill=True, comment="Kasten (Zeichen)")
+    m.geom(fpoly([(0.12, 0.55), (0.36, 0.83), (0.36, 0.66), (0.86, 0.66), (0.86, 0.44), (0.36, 0.44), (0.36, 0.27)]), noline=True,
+           comment="voller Pfeil der Fluchtrichtung")
+    return m
+
+
+def ceiling_fan():
+    m = symbol("ceiling_fan", "Ceiling fan",
+               kw("Deckenventilator", "Ceiling fan", "Ventilador de techo", "Ventilatore a soffitto", "Ventilateur de plafond"),
+               kw("Ventilator (Deckenventilator) nach DIN EN 60617-11: Kreis mit drei Flügeln.",
+                  "Fan (ceiling fan) after DIN EN 60617-11: circle with three blades.",
+                  "Ventilador (de techo) según DIN EN 60617-11: círculo con tres aspas.",
+                  "Ventilatore (a soffitto) secondo DIN EN 60617-11: cerchio con tre pale.",
+                  "Ventilateur (de plafond) selon DIN EN 60617-11 : cercle avec trois pales."),
+               more_kw(kw("Ventilator, Deckenventilator, Lüfter", "fan, ceiling fan, ventilator", "ventilador", "ventilatore", "ventilateur"), INSTALL_KW),
+               "Deckenventilator (SH-175, Visio: Deckenventilator): Kreis mit drei Flügeln als Dreiecke (Deutung).", w=8, h=8)
+    m.geom([ellipse("Width*0.5", "Height*0.5", "Width*0.5", "Height*0.5")], nofill=True, comment="Kreis")
+    for k in range(3):
+        a = math.radians(90 + 120 * k)
+        b1, b2 = a - math.radians(14), a + math.radians(14)
+        p0 = (0.5, 0.5)
+        p1 = (0.5 + 0.42 * math.cos(b1), 0.5 + 0.42 * math.sin(b1))
+        p2 = (0.5 + 0.42 * math.cos(b2), 0.5 + 0.42 * math.sin(b2))
+        m.geom(fpoly([p0, (round(p1[0], 4), round(p1[1], 4)), (round(p2[0], 4), round(p2[1], 4))]), comment="Flügel" if k == 0 else None)
+    m.cells(FillForegnd="LineColor")
     return m
 
 
@@ -870,6 +1073,57 @@ def smoke_detector():
     return m
 
 
+def call_point():
+    m = symbol("manual_call_point", "Manual call point",
+               kw("Brandmeldetaster", "Manual call point", "Pulsador de alarma", "Pulsante di allarme", "Déclencheur manuel"),
+               kw("Handfeuermelder (Druckknopfmelder): Quadrat mit Druckknopf, nach DIN EN 60617-11 und DIN 14034-6.",
+                  "Manual call point: square with push button, after DIN EN 60617-11 and DIN 14034-6.",
+                  "Pulsador de alarma de incendio: cuadrado con pulsador, según DIN EN 60617-11 y DIN 14034-6.",
+                  "Pulsante manuale d'allarme incendio: quadrato con pulsante, secondo DIN EN 60617-11 e DIN 14034-6.",
+                  "Déclencheur manuel d'alarme incendie : carré avec bouton, selon DIN EN 60617-11 et DIN 14034-6."),
+               more_kw(kw("Brandmelder, Handfeuermelder, Druckknopfmelder, Feueralarm, Brandschutz", "manual call point, fire alarm, break glass",
+                          "pulsador, alarma de incendio", "pulsante, allarme incendio", "déclencheur manuel, alarme incendie"), INSTALL_KW),
+               "Brandmeldetaster (SH-175, Visio: Feueralarm): Quadrat mit vollem Kreis (Druckknopf) -- Deutung.")
+    m.geom(rect("0", "0", "Width", "Height"), nofill=True, comment="Quadrat")
+    dot(m, r=0.2, comment="Druckknopf")
+    return m
+
+
+# (JD44) the 27 symbols of Visio's "Elektrik und Telekommunikation" (SH-175, FEATURES.md) on the masters that
+# draw them: the comment names the Visio shape, the German keywords take Visio's name.  The new masters
+# (recessed_light ... outlet_audio) say it in their own comment.
+SH175 = {
+    "lamp": ("Deckenleuchte, Anbauleuchte", "Deckenleuchte, Anbauleuchte, Aufbauleuchte", "ceiling light, surface-mounted luminaire",
+             "DIN EN 60617-11 zeichnet Decken- und Aufbauleuchte gleich"),
+    "wall_light": ("Wandleuchte, Außenleuchte", "Außenleuchte", "outdoor light",
+                   "die Außenleuchte ist eine Wandleuchte an der Außenwand, die Schutzart (IP44) steht als Text daneben"),
+    "spotlight": ("Spotleuchten", "Spotleuchten", "spot lights", None),
+    "fluorescent": ("Leuchtstofflampe", "Leuchtstoffleuchte", "fluorescent fixture", None),
+    "emergency_light": ("Notbeleuchtung", "Notbeleuchtung", "emergency light", None),
+    "switch": ("Schalter", "Schalter", "switch", None),
+    "dimmer": ("Dimmer", "Dimmschalter", "dimmer switch", None),
+    "socket": ("Steckdose", "Steckdose", "outlet", None),
+    "outlet_phone": ("Telefonanschluss", "Telefonanschluss", "phone jack", None),
+    "outlet_tv": ("TV-Anschluss", "TV-Anschluss", "TV jack", None),
+    "door_opener": ("Türöffner", "Türöffner", "door opener", None),
+    "smoke_detector": ("Melder", "Melder", "detector", None),
+    "main_distribution": ("Hauptsteuerung", "Hauptsteuerung", "main control panel", "Visios „Hauptsteuerung“ ist der Hauptverteiler"),
+    "earth": ("Masse", "Masse", "ground", "Visios „Masse“ ist die Erdung (eine Fehlübersetzung von „Ground“)"),
+    "wiring": ("Kabelverbindung", "Kabelverbindung", "cable connection", None),
+}
+
+
+def sh175(m):
+    if m.file not in SH175:
+        return m
+    visio, de, en, why = SH175[m.file]
+    m.comment = m.comment.rstrip("\n") + f"\nVisio (SH-175, Elektrik und Telekommunikation): {visio}" + (f"; {why}." if why else ".")
+    m.keywords = dict(m.keywords)
+    m.keywords["de"] += ", " + de
+    m.keywords["en"] += ", " + en
+    return m
+
+
 HEAD = {
     "stencil": "Electrical House Installation",
     "file": "electrical_install",
@@ -877,17 +1131,20 @@ HEAD = {
              "it": "Impianto elettrico domestico", "fr": "Installation électrique domestique"},
     "category": "maps",
     "quick": 4,
-    "comment": "Elektro-Hausinstallation (SH-E03, JD31, eigene Kategorie): Installationssymbole nach DIN EN 60617-11.\n"
-               "Erzeugt von make_install.py.  Reihenfolge: die vier Schnell-Shapes, dann Steckdosen, Schalter, Leuchten,\n"
-               "Verteilung und Schutz, Leitungen, Erdung, Signal und Melder.",
+    "comment": "Elektro-Hausinstallation (SH-E03, JD31, eigene Kategorie): Installationssymbole nach DIN EN 60617-11, dazu\n"
+               "(JD44) die Symbole aus Visios „Elektrik und Telekommunikation“ (SH-175), die fehlten.\n"
+               "Erzeugt von make_install.py.  Reihenfolge: die vier Schnell-Shapes, dann Steckdosen und Anschlussdosen,\n"
+               "Schalter und Regler, Leuchten und Ventilator, Verteilung und Schutz, Leitungen, Erdung, Signal und Melder.",
 }
 
 if __name__ == "__main__":
-    write_stencil("electrical_install", GEN, HEAD, [
+    write_stencil("electrical_install", GEN, HEAD, [sh175(m) for m in [
         socket(1), socket(2), switch("off"), switch("two"),
-        socket_plain(), socket_triple(), socket_switched(), socket_three_phase(), outlet_tv(), outlet_phone(), outlet_data(),
-        switch_series(), switch_intermediate(), push_button(), dimmer(), time_switch(), motion_detector(),
-        lamp(), wall_light(), fluorescent(), emergency_light(), spotlight(),
+        socket_plain(), socket_triple(), socket_switched(), socket_three_phase(), outlet_tv(), outlet_phone(), outlet_data(), outlet_audio(),
+        switch_series(), switch_intermediate(), maintenance_switch(), pull_switch(), push_button(), dimmer(), time_switch(), motion_detector(),
+        thermostat(),
+        lamp(), wall_light(), recessed_light(), fluorescent(), light_strip(), office_light(), emergency_light(), exit_sign(), spotlight(),
+        ceiling_fan(),
         distribution(), main_distribution(), meter(), service_box(), circuit_breaker(), rcd(), junction_box(),
         wiring(), wiring_riser(), earth(), equipotential(),
-        bell(), gong(), door_opener(), smoke_detector()])
+        bell(), gong(), door_opener(), smoke_detector(), call_point()]])

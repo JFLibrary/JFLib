@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Vertauschung von Leitern, Änderung der Phasenfolge (IEC 60617-3): die Linie teilt sich in der Mitte auf
+# 6 mm in zwei Leiter, die sich kreuzen.  Unsicher: die einpolige Normform.
+master: Phase sequence change
+name.de: Vertauschung der Phasenfolge
+name.en: Phase sequence change
+name.es: Cambio de secuencia de fases
+name.it: Inversione della sequenza delle fasi
+name.fr: Inversion de l'ordre des phases
+prompt.de: Vertauschung von Leitern (Änderung der Phasenfolge) nach IEC 60617-3: zwei Leiter kreuzen sich in der Mitte der Linie.
+prompt.en: Interchange of conductors (change of phase sequence) to IEC 60617-3: two conductors cross in the middle of the line.
+prompt.es: Intercambio de conductores (cambio de secuencia de fases) según IEC 60617-3: dos conductores se cruzan en el centro de la línea.
+prompt.it: Scambio di conduttori (cambio della sequenza delle fasi) secondo IEC 60617-3: due conduttori si incrociano al centro della linea.
+prompt.fr: Permutation de conducteurs (changement de l'ordre des phases) selon la CEI 60617-3 : deux conducteurs se croisent au milieu de la ligne.
+keywords.de: Phasenfolge, Phasentausch, Leitervertauschung, Drehfeld, Drehrichtung, IEC 60617-3
+keywords.en: phase sequence, phase swap, interchange of conductors, rotating field, direction of rotation, IEC 60617-3
+keywords.es: secuencia de fases, intercambio de fases, intercambio de conductores, campo giratorio, IEC 60617-3
+keywords.it: sequenza delle fasi, scambio delle fasi, scambio dei conduttori, campo rotante, IEC 60617-3
+keywords.fr: ordre des phases, permutation, champ tournant, sens de rotation, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+# eine gerade Leitung (1D) zwischen den Enden, kein Verbinder: die Kennzeichen sitzen in ihrer Mitte
+BeginX = 0 mm
+BeginY = 3 mm
+BeginY.us = 0.12 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 3 mm
+EndY.us = 0.12 in
+Height = 6 mm
+Height.us = 0.24 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Conductor"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5-Height*0.5; Y = Height*0.5
+MoveTo  X = Width*0.5+Height*0.5; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5+Height*-0.5; Y = Height*0.5
+LineTo  X = Width*0.5+Height*-0.3333; Y = Height*0.7
+LineTo  X = Width*0.5+Height*0.3333; Y = Height*0.3
+LineTo  X = Width*0.5+Height*0.5; Y = Height*0.5
+MoveTo  X = Width*0.5+Height*-0.5; Y = Height*0.5
+LineTo  X = Width*0.5+Height*-0.3333; Y = Height*0.3
+LineTo  X = Width*0.5+Height*0.3333; Y = Height*0.7
+LineTo  X = Width*0.5+Height*0.5; Y = Height*0.5

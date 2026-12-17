@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Rolltor (SH-191): 1D quer über die Öffnung (3,00 m) wie die Türen aus make_walls.py; Laibungen, der Behang als
+# Linie auf der Achse, die Wickelwelle als Kasten (Linien) auf der Innenseite der Wand.
+master: Roller shutter door
+name.de: Rolltor
+name.en: Roller shutter door
+name.es: Puerta enrollable
+name.it: Porta avvolgibile
+name.fr: Porte à enroulement
+prompt.de: Rolltor; rastet in eine Wand ein: der Behang auf der Achse, die Wickelwelle gestrichelt auf der Innenseite.
+prompt.en: Roller shutter door; snaps into a wall: the curtain on the axis, the coil dashed on the inner side.
+prompt.es: Puerta enrollable; encaja en un muro: la cortina en el eje, el rollo discontinuo en el interior.
+prompt.it: Porta avvolgibile; si inserisce in un muro: il telo sull'asse, il rullo tratteggiato all'interno.
+prompt.fr: Porte à enroulement ; s'insère dans un mur : le tablier sur l'axe, l'enroulement en tirets à l'intérieur.
+keywords.de: Rolltor, Rollladen, Tor, Hallentor, Öffnung, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: roller shutter, roller door, door, gate, opening, warehouse, logistics, shipping, receiving, hall
+keywords.es: puerta enrollable, persiana, portón, almacén, logística, expedición, recepción
+keywords.it: porta avvolgibile, serranda, portone, magazzino, logistica, spedizione, ricevimento
+keywords.fr: porte à enroulement, rideau, portail, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 3120 mm
+EndX.us = 124 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# Türenplan
+msvShapeCategories: Value = "Door"
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# Behang
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# Wickelwelle (Kasten innen)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height+250 mm
+LineTo  X = 0; Y = Height+250 mm
+LineTo  X = 0; Y = Height

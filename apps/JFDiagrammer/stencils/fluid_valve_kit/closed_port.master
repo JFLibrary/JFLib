@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Gesperrter Weg (ISO 1219-1): Stich 6 mm mit Querstrich 6 mm, Anschluss unten (gedreht in jede Lage).
+# Visio: Geschl. Pfad, Geschl. Pfad (2).
+master: Closed port
+name.de: Gesperrter Anschluss
+name.en: Closed port
+name.es: Conexión cerrada
+name.it: Connessione chiusa
+name.fr: Orifice fermé
+prompt.de: Gesperrter Weg oder Anschluss nach ISO 1219-1: das Sperrzeichen (T) am Ende einer Leitung oder in einem Schaltfeld.
+prompt.en: Closed path or port to ISO 1219-1: the blocking sign (T) at the end of a line or in a switching position.
+prompt.es: Vía o conexión cerrada según ISO 1219-1: el signo de bloqueo (T) al final de una línea o en una casilla.
+prompt.it: Via o connessione chiusa secondo ISO 1219-1: il segno di blocco (T) alla fine di una linea o in una casella.
+prompt.fr: Voie ou orifice fermé selon l'ISO 1219-1 : le signe de blocage (T) au bout d'une conduite ou dans une case.
+keywords.de: gesperrter Weg, gesperrter Anschluss, Sperre, Verschluss, Stopfen, ISO 1219
+keywords.en: closed path, closed port, blocked, plug, stop, ISO 1219
+keywords.es: vía cerrada, conexión cerrada, bloqueo, tapón, ISO 1219
+keywords.it: via chiusa, connessione chiusa, blocco, tappo, ISO 1219
+keywords.fr: voie fermée, orifice fermé, blocage, bouchon, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.6
+MoveTo  X = Width*0.2; Y = Height*0.6
+LineTo  X = Width*0.8; Y = Height*0.6

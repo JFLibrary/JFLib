@@ -610,3 +610,25 @@ fn boundary_members_follow_their_edge() {
     f.edit(|tx, eng| forget(tx, eng, &[c]).map(|_| ()));
     assert_eq!(f.rel_text(s), "");
 }
+
+// (JD52, RK-03) right to left: the lanes' headings on the right, the phases from the right (the
+// phase list's direction 1); back again
+#[test]
+fn flowchart_right_to_left() {
+    let mut f = fx();
+    let (c, [l1, _], [p1, p2]) = flowchart(&mut f);
+    f.edit(|tx, eng| cff::layout(tx, eng, &c));
+    assert!(!cff::rtl(&f.doc, &c));
+    f.edit(|tx, eng| cff::set_direction(tx, eng, &c, true));
+    assert!(cff::rtl(&f.doc, &c));
+    assert_eq!(user_text(&f.doc, l1, "JFD_HeadingEdge").as_deref(), Some("Right"));
+    // lanes as before; the first phase next to the headings on the right, the last takes the rest
+    assert_box!(shape_box(&f.doc, l1), [0.0, 2.7, 6.0, 4.2]);
+    assert_box!(shape_box(&f.doc, p1), [3.6, 1.2, 5.6, 4.5]);
+    assert_box!(shape_box(&f.doc, p2), [0.0, 1.2, 3.6, 4.5]);
+    assert_box!(shape_box(&f.doc, c.phase_list.unwrap()), [0.0, 1.2, 5.6, 4.5]);
+    f.edit(|tx, eng| cff::set_direction(tx, eng, &c, false));
+    assert_eq!(user_text(&f.doc, l1, "JFD_HeadingEdge").as_deref(), Some("Left"));
+    assert_box!(shape_box(&f.doc, p1), [0.4, 1.2, 2.4, 4.5]);
+    assert_box!(shape_box(&f.doc, p2), [2.4, 1.2, 6.0, 4.5]);
+}

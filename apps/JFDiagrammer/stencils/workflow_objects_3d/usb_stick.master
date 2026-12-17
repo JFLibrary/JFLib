@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# USB-Stick 3D (SH-024, JD37): eigene Grafik usb_stick.svg
+master: USB stick 3-D
+name.de: USB-Stick
+name.en: USB stick
+name.es: Memoria USB
+name.it: Chiavetta USB
+name.fr: Clé USB
+prompt.de: Ein USB-Stick, ein tragbarer Speicher für Dateien.
+prompt.en: A USB stick, portable storage for files.
+prompt.es: Una memoria USB, almacenamiento portátil para archivos.
+prompt.it: Una chiavetta USB, una memoria portatile per i file.
+prompt.fr: Une clé USB, une mémoire portable pour les fichiers.
+keywords.de: USB-Stick, USB, Speicherstick, Flash-Speicher, Datenträger, Datei
+keywords.en: USB stick, USB, flash drive, memory stick, storage medium, file
+keywords.es: memoria USB, USB, pendrive, memoria flash, soporte de datos, archivo
+keywords.it: chiavetta USB, USB, pen drive, memoria flash, supporto dati, file
+keywords.fr: clé USB, USB, mémoire flash, support de données, fichier
+text.de: USB-Stick
+text.en: USB stick
+text.es: Memoria USB
+text.it: Chiavetta USB
+text.fr: Clé USB
+line_style: Connector
+svg: usb_stick.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

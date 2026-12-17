@@ -712,7 +712,7 @@ def make_dmg(app, meta, style, dist, work, multi):
     sys.path.insert(0, str(ROOT))
     from tools.apple import mac_bundle, mac_dmg
     exe = ROOT / work / style / "mac" / app
-    bundle = mac_bundle(exe, app)
+    bundle = mac_bundle(exe, app, app_notices([style]))
     version = meta.get("version", "0.1.0")
     out = ROOT / dist / (f"{app}-{version}-{style}-universal.dmg" if multi else f"{app}-{version}-universal.dmg")
     mac_dmg(bundle, out, meta.get("display", app))

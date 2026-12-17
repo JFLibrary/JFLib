@@ -218,6 +218,10 @@ pub(crate) struct S {
     accel_order: u32,
     /// rows of the Mi::List menus by base id (the app's STRLIST buffers)
     pub(crate) lists: Vec<(u32, Vec<String>)>,
+    /// the popup ids of the menus (Ui::menu_pid): one per array and salt, in the order they
+    /// were first needed; menu_next counts them
+    menu_ids: BTreeMap<(usize, usize, u32), u32>,
+    menu_next: u32,
     /// what an empty Mi::List says instead of its placeholder (by base id; "": the placeholder)
     pub(crate) list_empty: Vec<(u32, String)>,
     /// (JD27) the ML_* flags of the Mi::List rows by base id (menu_list_flags; menu_list
@@ -259,6 +263,9 @@ pub(crate) struct W {
     /// (U3) tooltip rectangle of its last pass (px), the pass that drew it
     tip_rect: [i32; 4],
     tip_seen: u32,
+    /// the tooltip layer's records of the tooltip of pass tip_seen, start..end (a second
+    /// tooltip in that pass replaces it; the pass end raises it above what came after it)
+    tip_span: (usize, usize),
     /// (§6) the pointer it hangs below, its natural place (px, logical)
     tip_anchor: [i32; 4],
     tip_nat: [i32; 2],
@@ -353,11 +360,9 @@ fn cat(dst: &mut String, src: &str, cap: usize) {
     dst.push_str(&src[..n]);
 }
 
-/// menu_pid(menu, salt) -> popup id of a menu (low byte 0: rows are id + 1 + index)
-fn menu_pid(menu: &'static [Mi], salt: u32) -> u32 {
-    let a = (menu.as_ptr() as usize as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    let e = ((a >> 32) as u32) ^ salt.wrapping_mul(0x045D_9F3B);
-    (e & 0x0FFF_FF00) | 0xB000_0000
+// a menu's key in the table of popup ids: the static array (address and length) and the salt
+fn menu_key(menu: &'static [Mi], salt: u32) -> (usize, usize, u32) {
+    (menu.as_ptr() as usize, menu.len(), salt)
 }
 
 /// (JD27) list_sub_pid(base, k) -> popup id of the submenu of row k of the Mi::List with that
@@ -1542,7 +1547,7 @@ impl Ui {
                     ev
                 }
                 Mi::Sub(label, sub) | Mi::Menu(label, sub) => {
-                    let spid = menu_pid(sub, rid); // submenu popup id
+                    let spid = self.menu_pid(sub, rid); // submenu popup id
                     let sopen = self.pp_find(spid) >= 0;
                     let mf = if sopen { MIF_SUB | MIF_OPEN } else { MIF_SUB };
                     let ev = self.mitem(rid, label, 0, None, mf);
@@ -1716,9 +1721,36 @@ impl Ui {
         true
     }
 
+    // menu_pid(menu, salt) -> popup id of a menu (low byte 0: rows are id + 1 + index): one per
+    // array and salt, handed out in the order they are first needed, so distinct menus never
+    // share one.  It was a hash of the array's address to 20 bits: two submenus of one menu
+    // could get the same id in one build and not in another (both counted as open, the rows
+    // of the later one showed under the earlier row: Weitere Shapes › Allgemein without its
+    // stencils in one Linux build)
+    fn menu_pid(&mut self, menu: &'static [Mi], salt: u32) -> u32 {
+        let key = menu_key(menu, salt);
+        let s = &mut self.m.popup;
+        if let Some(&id) = s.menu_ids.get(&key) {
+            return id;
+        }
+        s.menu_next = (s.menu_next + 1) & 0x000F_FFFF;
+        if s.menu_next == 0 {
+            s.menu_next = 1; // a million menus later: the first ids again
+        }
+        let id = 0xB000_0000 | (s.menu_next << 8);
+        s.menu_ids.insert(key, id);
+        id
+    }
+
+    // menu_pid_known(menu, salt) -> the popup id menu_pid gave the menu (None: never asked, so
+    // never open)
+    fn menu_pid_known(&self, menu: &'static [Mi], salt: u32) -> Option<u32> {
+        self.m.popup.menu_ids.get(&menu_key(menu, salt)).copied()
+    }
+
     // .mf_open_sub(submenu, row id): open it as a child with the focus on its first row
     fn mf_open_sub(&mut self, sub: &'static [Mi], rid: u32) {
-        let pid = menu_pid(sub, rid);
+        let pid = self.menu_pid(sub, rid);
         self.popup_open(pid);
         self.pp_flag(pid, PPF_FOCUS);
     }
@@ -1770,12 +1802,12 @@ impl Ui {
             return -1;
         }
         let top = self.wp.popup.pp[0].id;
-        (0..n).find(|&i| menu_pid(Self::mb_menu(mb, i), base.wrapping_add(i as u32)) == top).map_or(-1, |i| i as i32)
+        (0..n).find(|&i| self.menu_pid_known(Self::mb_menu(mb, i), base.wrapping_add(i as u32)) == Some(top)).map_or(-1, |i| i as i32)
     }
 
     // mb_open(menubar, base, i, focus): open menu i of the bar (replacing every popup)
     fn mb_open(&mut self, mb: &'static [Mi], base: u32, i: usize, focus: bool) {
-        let pid = menu_pid(Self::mb_menu(mb, i), base.wrapping_add(i as u32));
+        let pid = self.menu_pid(Self::mb_menu(mb, i), base.wrapping_add(i as u32));
         // the focus to return to: the bar item in menu bar mode, else the previous one
         let w = &mut self.wp.popup;
         let mut ret = self.wp.ctx.focus;
@@ -2118,7 +2150,7 @@ impl Ui {
             let oi = open as usize;
             self.wp.ctx.last_rect = rects[oi];
             let menu = Self::mb_menu(mb, oi);
-            let pid = menu_pid(menu, base.wrapping_add(oi as u32));
+            let pid = self.menu_pid(menu, base.wrapping_add(oi as u32));
             self.menu_flyout(menu, pid, FL_BELOW);
             // Left / Right not used by the menu switch to the neighbour menu
             if self.wp.popup.pp_n == 1 && self.wp.popup.pp[0].id == pid {
@@ -2187,7 +2219,7 @@ impl Ui {
 
     // ctx_open(menu, x, y, focus): open `menu` as a runtime-drawn popup at (x, y) px
     fn ctx_open(&mut self, menu: &'static [Mi], x: i32, y: i32, focus: bool) {
-        let pid = menu_pid(menu, CTX_SALT);
+        let pid = self.menu_pid(menu, CTX_SALT);
         let w = &mut self.wp.popup;
         let mut ret = self.wp.ctx.focus;
         if w.pp_n != 0 {
@@ -2259,7 +2291,7 @@ impl Ui {
                 self.wp.popup.ctx_target = id;
             }
         }
-        if self.pp_find(menu_pid(menu, CTX_SALT)) < 0 || self.wp.popup.ctx_target != id {
+        if self.menu_pid_known(menu, CTX_SALT).is_none_or(|pid| self.pp_find(pid) < 0) || self.wp.popup.ctx_target != id {
             return 0;
         }
         EV_OPEN
@@ -2636,6 +2668,20 @@ impl Ui {
     // flyout colours, 4 DIP corners, caption text (max 300 DIP)
     fn tip_draw(&mut self, s: &str) {
         let (lr, ls) = (self.wp.ctx.last_rect, self.wp.ctx.last_state);
+        // one tooltip per pass: a later tooltip() of the widget replaces an earlier one (a
+        // ribbon button names itself, the app adds its fuller text: both were drawn, and a
+        // shorter text on top left the longer one showing at its sides)
+        let t = L_TIP as usize;
+        if self.wp.popup.tip_seen == self.frame {
+            let (s, e) = self.wp.popup.tip_span;
+            let c = &mut self.wp.cmd;
+            if s <= e && e <= c.layers[t].len() {
+                let bytes: u32 = c.layers[t][s..e].iter().map(crate::cmd::Cmd::size).sum();
+                c.layers[t].drain(s..e);
+                c.len[t] -= bytes;
+            }
+        }
+        let start = self.wp.cmd.layers[t].len();
         let prev = self.layer_set(L_TIP);
         let st = self.style;
         let mut sp = Sp { label: Some(s), ..Sp::default() };
@@ -2674,9 +2720,27 @@ impl Ui {
         self.wp.ctx.last_rect = [x, y, w, h];
         self.wp.ctx.last_state = 0;
         self.sem(K_TEXT, 0, Some(s), 0);
+        self.wp.popup.tip_span = (start, self.wp.cmd.layers[t].len());
         self.layer_set(prev);
         self.wp.ctx.last_rect = lr;
         self.wp.ctx.last_state = ls;
+    }
+
+    /// (uiw_pass_end) the tooltip of this pass above everything else on the tooltip layer: a
+    /// widget drawn there after it (the lower row of a mini toolbar whose upper button shows
+    /// its tooltip) no longer covers it
+    pub(crate) fn tip_raise(&mut self) {
+        if self.wp.popup.tip_seen != self.frame {
+            return;
+        }
+        let wp = &mut self.wp;
+        let (s, e) = wp.popup.tip_span;
+        let l = &mut wp.cmd.layers[L_TIP as usize];
+        if s < e && e < l.len() {
+            l[s..].rotate_left(e - s);
+            let n = l.len();
+            wp.popup.tip_span = (n - (e - s), n);
+        }
     }
 
     // ------------------------------------------------------------------ runtime hook

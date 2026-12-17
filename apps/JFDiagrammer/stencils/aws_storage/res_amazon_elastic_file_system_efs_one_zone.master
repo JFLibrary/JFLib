@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic File System EFS One Zone
+name.de: Amazon Elastic File System EFS One Zone
+name.en: Amazon Elastic File System EFS One Zone
+name.es: Amazon Elastic File System EFS One Zone
+name.it: Amazon Elastic File System EFS One Zone
+name.fr: Amazon Elastic File System EFS One Zone
+prompt.de: Amazon Elastic File System EFS One Zone: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic File System EFS One Zone: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic File System EFS One Zone: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic File System EFS One Zone: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic File System EFS One Zone : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic File System EFS One Zone, AWS, Speicher, Elastic, File, System, EFS
+keywords.en: Amazon Elastic File System EFS One Zone, AWS, Storage, Elastic, File, System, EFS
+keywords.es: Amazon Elastic File System EFS One Zone, AWS, Almacenamiento, Elastic, File, System, EFS
+keywords.it: Amazon Elastic File System EFS One Zone, AWS, Archiviazione, Elastic, File, System, EFS
+keywords.fr: Amazon Elastic File System EFS One Zone, AWS, Stockage, Elastic, File, System, EFS
+text.de: Amazon Elastic File System EFS One Zone
+text.en: Amazon Elastic File System EFS One Zone
+text.es: Amazon Elastic File System EFS One Zone
+text.it: Amazon Elastic File System EFS One Zone
+text.fr: Amazon Elastic File System EFS One Zone
+line_style: Connector
+svg: Res_Amazon-Elastic-File-System_EFS-One-Zone_48.svg
+include: ../aws_common/icon.inc

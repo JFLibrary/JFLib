@@ -1,0 +1,109 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Titel Kerbe (SH-050, JD49): die Überschrift eines Organigramms, Text ohne Rahmen
+# (Text Only), links mittig das Zeichen des Stils in Variantenfarbe 1 (Teile mit eigenem Kasten, Seite M).
+master: Title Notch
+name.de: Titel Kerbe
+name.en: Title Notch
+name.es: Título Muesca
+name.it: Titolo Tacca
+name.fr: Titre Encoche
+prompt.de: Überschrift des Organigramms, links das Zeichen des Stils.
+prompt.en: The heading of the organization chart with the style's emblem on its left.
+prompt.es: El título del organigrama con el emblema del estilo a la izquierda.
+prompt.it: Il titolo dell'organigramma con l'emblema dello stile a sinistra.
+prompt.fr: Le titre de l'organigramme avec l'emblème du style à gauche.
+keywords.de: Titel, Überschrift, Kopf, Name, Kerbe, Ecke, Ausschnitt
+keywords.en: title, heading, header, name, notch, corner, cut-out
+keywords.es: título, encabezado, cabecera, nombre, muesca, esquina, recorte
+keywords.it: titolo, intestazione, testata, nome, tacca, angolo, ritaglio
+keywords.fr: titre, en-tête, intitulé, nom, encoche, coin, découpe
+text.de: Titel
+text.en: Title
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+style: Text Only
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 12 mm
+Height.us = 0.5 in
+DisplayMode = 1
+TxtWidth = MAX(Width-User.TL,0.04 in)
+TxtHeight = Height
+TxtPinX = User.TL+TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+# die Seite des Zeichens, der Abstand des Texts zu ihm, der linke Rand des Texts
+M:  Value = Height*0.75
+Pad:  Value = 3 mm
+      Value.us = 0.12 in
+TL:  Value = User.M+User.Pad
+
+[Character]
+Row  Style = 1; Size = 16 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Kasten: ohne Linie und Fläche, ein Ziel für den Klick
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Zeichen des Stils
+[Part Emblem]
+
+[Shape]
+PinX = GUARD((Sheet.1!User.M)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.M)*0.5+(Sheet.1!User.M)*0.5)
+Width = GUARD(Sheet.1!User.M)
+Height = GUARD(Sheet.1!User.M)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte mit der Kerbe oben links
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.45; Y = Height
+LineTo  X = Width*0.45; Y = Height-Width*0.45
+LineTo  X = 0; Y = Height-Width*0.45
+LineTo  X = 0; Y = 0
+
+[Part EmblemTab]
+
+[Shape]
+PinX = GUARD((Sheet.1!User.M)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.M)*0.5+(Sheet.1!User.M)*0.5)
+Width = GUARD(Sheet.1!User.M)
+Height = GUARD(Sheet.1!User.M)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# das Plättchen in der Kerbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-Width*0.45+Width*0.07
+LineTo  X = Width*0.45-Width*0.07; Y = Height-Width*0.45+Width*0.07
+LineTo  X = Width*0.45-Width*0.07; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-Width*0.45+Width*0.07

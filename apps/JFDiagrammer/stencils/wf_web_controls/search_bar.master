@@ -1,0 +1,91 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Suchleiste 280 x 40 px mit runden Enden, Lupe links, grauer Platzhalter.  Visio: „Suchleiste“ (SH-233, SH-239).
+master: Search bar
+name.de: Suchleiste
+name.en: Search bar
+name.es: Barra de búsqueda
+name.it: Barra di ricerca
+name.fr: Barre de recherche
+prompt.de: Suchfeld mit Lupe und Platzhaltertext.
+prompt.en: A search field with a magnifier and placeholder text.
+prompt.es: Campo de búsqueda con lupa y texto de marcador.
+prompt.it: Campo di ricerca con lente e testo segnaposto.
+prompt.fr: Champ de recherche avec loupe et texte d'espace réservé.
+keywords.de: Suche, Suchfeld, Suchleiste, Lupe, finden
+keywords.en: search, search box, search bar, magnifier, find
+keywords.es: búsqueda, buscador, lupa, encontrar
+keywords.it: ricerca, casella di ricerca, lente, trovare
+keywords.fr: recherche, champ de recherche, loupe, trouver
+text.de: Suchen
+text.en: Search
+text.es: Buscar
+text.it: Cerca
+text.fr: Rechercher
+
+[Shape]
+Width = 56 mm
+Width.us = 2.24 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*36
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*48
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #A6A6A6; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+MoveTo  X = (Height)*0.5; Y = 0
+LineTo  X = Width-(Height)*0.5; Y = 0
+ArcTo  X = Width; Y = (Height)*0.5; A = ((Height)*0.5)*0.29289
+LineTo  X = Width; Y = Height-(Height)*0.5
+ArcTo  X = Width-(Height)*0.5; Y = Height; A = ((Height)*0.5)*0.29289
+LineTo  X = (Height)*0.5; Y = Height
+ArcTo  X = 0; Y = Height-(Height)*0.5; A = ((Height)*0.5)*0.29289
+LineTo  X = 0; Y = (Height)*0.5
+ArcTo  X = (Height)*0.5; Y = 0; A = ((Height)*0.5)*0.29289
+
+# die Lupe
+[Geometry]
+NoFill = TRUE
+Ellipse  X = User.P*19; Y = Height*0.5+User.P*1.5; A = User.P*19+User.P*6; B = Height*0.5+User.P*1.5; C = User.P*19; D = Height*0.5+User.P*1.5+User.P*6
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*23.5; Y = Height*0.5-User.P*3
+ArcTo  X = User.P*28; Y = Height*0.5-User.P*7.5; A = MIN(User.P*0.8,SQRT((User.P*28-User.P*23.5)^2+(Height*0.5-User.P*7.5-(Height*0.5-User.P*3))^2)*0.02)

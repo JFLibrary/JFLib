@@ -1,0 +1,69 @@
+# Erzeugt von templates/make_mech_templates.py (JD41) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Schweißkonsole“ (VL-41, Teile und Baugruppen) in echten Maßen auf A4 1:1:
+# Grundplatte 160 x 20 mm, Rippe 20 x 70 mm angeschweißt (Kehlnaht a4 beidseitig, Prozess 135), Lage der Rippe bemaßt, die linke
+# Fläche der Rippe rechtwinklig zu Bezug A (Unterseite der Platte) innerhalb 0,1 mm, Oberfläche oben
+# Ra 6,3 materialabtrennend, eine Zylinderschraube M10 x 40 durch die Platte.
+starter: sample
+name.de: Beispiel: Schweißkonsole
+name.en: Sample: Welded bracket
+name.es: Ejemplo: escuadra soldada
+name.it: Esempio: staffa saldata
+name.fr: Exemple : console soudée
+description.de: Eine Grundplatte mit angeschweißter Rippe: Maß, Bezug, Rechtwinkligkeit, Oberfläche, Kehlnaht und Schraube; zum Abwandeln.
+description.en: A base plate with a welded rib: dimension, datum, perpendicularity, surface texture, fillet weld and screw; to adapt.
+description.es: Una placa base con un nervio soldado: cota, referencia, perpendicularidad, superficie, soldadura en ángulo y tornillo; para adaptar.
+description.it: Una piastra di base con una nervatura saldata: quota, riferimento, perpendicolarità, rugosità, saldatura d'angolo e vite; da adattare.
+description.fr: Une platine avec une nervure soudée : cote, référence, perpendicularité, état de surface, soudure d'angle et vis ; à adapter.
+
+[Shapes]
+title: Stencil = "standard"; Master = "Text box"
+       PinX = 140 mm; PinX.us = 5.5118 in; PinY = 192 mm; PinY.us = 7.5591 in
+       Width = 250 mm; Width.us = 9.8425 in; Height = 10 mm; Height.us = 0.3937 in
+       Text.de = "Schweißkonsole"
+       Text.en = "Welded bracket"
+       Text.es = "Escuadra soldada"
+       Text.it = "Staffa saldata"
+       Text.fr = "Console soudée"
+plate: Stencil = "standard"; Master = "Rectangle"
+       PinX = 130 mm; PinX.us = 5.1181 in; PinY = 70 mm; PinY.us = 2.7559 in
+       Width = 160 mm; Width.us = 6.2992 in; Height = 20 mm; Height.us = 0.7874 in
+rib: Stencil = "standard"; Master = "Rectangle"
+     PinX = 150 mm; PinX.us = 5.9055 in; PinY = 115 mm; PinY.us = 4.5276 in
+     Width = 20 mm; Width.us = 0.7874 in; Height = 70 mm; Height.us = 2.7559 in
+screw: Stencil = "mech_screws"; Master = "Socket head cap screw"
+       PinX = 75 mm; PinX.us = 2.9528 in; PinY = 65 mm; PinY.us = 2.5591 in
+       Angle = -90 deg
+       Text.de = "1"
+       Text.en = "1"
+       Text.es = "1"
+       Text.it = "1"
+       Text.fr = "1"
+dim: Stencil = "dimensions"; Master = "Horizontal"
+     BeginX = 50 mm; BeginX.us = 1.9685 in; BeginY = 80 mm; BeginY.us = 3.1496 in
+     EndX = 140 mm; EndX.us = 5.5118 in; EndY = 80 mm; EndY.us = 3.1496 in
+     Controls.Line.Y = 20 mm; Controls.Line.Y.us = 0.7874 in
+frame: Stencil = "mech_tolerances"; Master = "Tolerance frame"
+       PinX = 95 mm; PinX.us = 3.7402 in; PinY = 125 mm; PinY.us = 4.9213 in
+       Actions = "Characteristic7;Diameter"
+       Prop.Datum2 = ""
+       Prop.Tolerance.de = "0,1"; Prop.Tolerance.en = "0.1"; Prop.Tolerance.es = "0,1"; Prop.Tolerance.it = "0,1"; Prop.Tolerance.fr = "0,1"
+       Controls.Leader.X = 58 mm; Controls.Leader.X.us = 2.2835 in; Controls.Leader.Y = 3.5 mm; Controls.Leader.Y.us = 0.1378 in
+datum: Stencil = "mech_tolerances"; Master = "Datum feature"
+       PinX = 185 mm; PinX.us = 7.2835 in; PinY = 35 mm; PinY.us = 1.378 in
+       Controls.Target.X = 3.5 mm; Controls.Target.X.us = 0.1378 in; Controls.Target.Y = 28.5 mm; Controls.Target.Y.us = 1.122 in
+surf: Stencil = "mech_tolerances"; Master = "Surface texture"
+      PinX = 163 mm; PinX.us = 6.4173 in; PinY = 156 mm; PinY.us = 6.1417 in
+      Prop.Requirement.de = "Ra 6,3"; Prop.Requirement.en = "Ra 6.3"; Prop.Requirement.es = "Ra 6,3"; Prop.Requirement.it = "Ra 6,3"; Prop.Requirement.fr = "Ra 6,3"
+weld: Stencil = "mech_welding"; Master = "Welding symbol"
+      PinX = 205 mm; PinX.us = 8.0709 in; PinY = 110 mm; PinY.us = 4.3307 in
+      Actions = "Side2"
+      Prop.Size = "a4"; Prop.Process = "135"
+      Controls.Arrow.X = -25 mm; Controls.Arrow.X.us = -0.9843 in; Controls.Arrow.Y = -20 mm; Controls.Arrow.Y.us = -0.7874 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 245 mm; PinX.us = 9.6457 in; PinY = 40 mm; PinY.us = 1.5748 in
+     Width = 80 mm; Width.us = 3.1496 in; Height = 30 mm; Height.us = 1.1811 in
+     Text.de = "Tipp: Schrauben, Lager und Federn sind maßstäblich; Größe und Länge stehen in den Shape-Daten. Werte von Toleranzrahmen und Schweißangaben ebenso. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Screws, bearings and springs are to scale; size and length are in the shape data. So are the values of tolerance frames and welding symbols. You can delete this note."
+     Text.es = "Consejo: tornillos, rodamientos y resortes están a escala; métrica y longitud están en los datos de forma, igual que los valores de tolerancias y soldaduras. Puede borrar esta nota."
+     Text.it = "Suggerimento: viti, cuscinetti e molle sono in scala; filettatura e lunghezza sono nei dati della forma, come i valori di tolleranze e saldature. Potete eliminare questa nota."
+     Text.fr = "Astuce : vis, roulements et ressorts sont à l'échelle ; filetage et longueur sont dans les données de forme, comme les valeurs des tolérances et soudures. Vous pouvez supprimer cette note."

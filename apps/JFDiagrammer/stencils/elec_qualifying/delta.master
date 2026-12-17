@@ -1,0 +1,157 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Dreieckschaltung (IEC 60617-6): ein gleichseitiges Dreieck mit der Spitze nach oben.  Form im
+# Kontextmenü: geschlossen; offenes Dreieck (die Grundseite in der Mitte 2,2 mm offen); V-Schaltung (60
+# Grad, die Spitze unten, Schenkel 7,5 mm); mit Mittelanzapfung (Vierleiter-Dreieck, ein Strich aus der
+# Mitte der Grundseite nach unten).  Visios „3-Phasen Dreieck 1“ bis „4“ und „3-Phasen (V)“; Visios
+# geerdete Fassungen (IEEE 315) entfallen, die Erde ist bei IEC ein eigenes Symbol.  Unsicher: ob IEC
+# 60617-6 das Dreieck mit Mittelanzapfung als eigenes Kennzeichen führt.
+master: Delta connection
+name.de: Dreieckschaltung
+name.en: Delta connection
+name.es: Conexión en triángulo
+name.it: Collegamento a triangolo
+name.fr: Couplage en triangle
+prompt.de: Kennzeichen Dreieckschaltung (dreiphasig) nach IEC 60617-6, zum Einsetzen in Wicklungen und Transformatoren. Varianten im Kontextmenü.
+prompt.en: Qualifier delta connection (three-phase) to IEC 60617-6, to put into windings and transformers. Variants in the context menu.
+prompt.es: Símbolo de conexión en triángulo (trifásica) según IEC 60617-6, para devanados y transformadores. Variantes en el menú contextual.
+prompt.it: Simbolo di collegamento a triangolo (trifase) secondo IEC 60617-6, per avvolgimenti e trasformatori. Varianti nel menu contestuale.
+prompt.fr: Symbole du couplage en triangle (triphasé) selon la CEI 60617-6, pour enroulements et transformateurs. Variantes dans le menu contextuel.
+keywords.de: Dreieck, Dreieckschaltung, offenes Dreieck, V-Schaltung, Mittelanzapfung, dreiphasig, Schaltgruppe, IEC 60617-6
+keywords.en: delta, delta connection, open delta, V connection, centre tap, three-phase, vector group, IEC 60617-6
+keywords.es: triángulo, conexión en triángulo, triángulo abierto, conexión en V, toma central, trifásica, IEC 60617-6
+keywords.it: triangolo, collegamento a triangolo, triangolo aperto, collegamento a V, presa centrale, trifase, IEC 60617-6
+keywords.fr: triangle, couplage en triangle, triangle ouvert, couplage en V, prise médiane, triphasé, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Geschlossenes Dreieck, offenes Dreieck, V-Schaltung oder Dreieck mit Mittelanzapfung (Vierleiter)"
+        Prompt.en = "Closed delta, open delta, V connection or delta with a centre tap (four-wire)"
+        Prompt.es = "Triángulo cerrado, triángulo abierto, conexión en V o triángulo con toma central (cuatro hilos)"
+        Prompt.it = "Triangolo chiuso, triangolo aperto, collegamento a V o triangolo con presa centrale (quattro fili)"
+        Prompt.fr = "Triangle fermé, triangle ouvert, couplage en V ou triangle avec prise médiane (quatre fils)"
+        Format.de = "Geschlossen;Offenes Dreieck;V-Schaltung;Mit Mittelanzapfung"
+        Format.en = "Closed;Open delta;V connection;With centre tap"
+        Format.es = "Cerrado;Triángulo abierto;Conexión en V;Con toma central"
+        Format.it = "Chiuso;Triangolo aperto;Collegamento a V;Con presa centrale"
+        Format.fr = "Fermé;Triangle ouvert;Couplage en V;Avec prise médiane"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Geschlossen"
+        Menu.en = "Closed"
+        Menu.es = "Cerrado"
+        Menu.it = "Chiuso"
+        Menu.fr = "Fermé"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Offenes Dreieck"
+        Menu.en = "Open delta"
+        Menu.es = "Triángulo abierto"
+        Menu.it = "Triangolo aperto"
+        Menu.fr = "Triangle ouvert"
+Form2:  Action = SETF(GETREF(Prop.Form),"INDEX(2,Prop.Form.Format)")
+        Checked = User.Form=2; FlyoutChild = TRUE
+        Menu.de = "V-Schaltung"
+        Menu.en = "V connection"
+        Menu.es = "Conexión en V"
+        Menu.it = "Collegamento a V"
+        Menu.fr = "Couplage en V"
+Form3:  Action = SETF(GETREF(Prop.Form),"INDEX(3,Prop.Form.Format)")
+        Checked = User.Form=3; FlyoutChild = TRUE
+        Menu.de = "Mit Mittelanzapfung"
+        Menu.en = "With centre tap"
+        Menu.es = "Con toma central"
+        Menu.it = "Con presa centrale"
+        Menu.fr = "Avec prise médiane"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.9
+LineTo  X = Width*0.1016; Y = Height*0.21
+LineTo  X = Width*0.8984; Y = Height*0.21
+LineTo  X = Width*0.5; Y = Height*0.9
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+NoFill = TRUE
+MoveTo  X = Width*0.39; Y = Height*0.21
+LineTo  X = Width*0.1016; Y = Height*0.21
+LineTo  X = Width*0.5; Y = Height*0.9
+LineTo  X = Width*0.8984; Y = Height*0.21
+LineTo  X = Width*0.61; Y = Height*0.21
+
+[Geometry]
+NoShow = NOT(User.Form=2)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.8095
+LineTo  X = Width*0.5; Y = Height*0.16
+LineTo  X = Width*0.875; Y = Height*0.8095
+
+[Geometry]
+NoShow = NOT(User.Form=3)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.9
+LineTo  X = Width*0.1016; Y = Height*0.21
+LineTo  X = Width*0.8984; Y = Height*0.21
+LineTo  X = Width*0.5; Y = Height*0.9
+MoveTo  X = Width*0.5; Y = Height*0.21
+LineTo  X = Width*0.5; Y = Height*0.03

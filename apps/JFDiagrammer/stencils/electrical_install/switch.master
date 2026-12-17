@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Ausschalter (SH-E03): Kreis, ein Strich schräg nach oben mit einem Querstrich am Ende.
+# Visio (SH-175, Elektrik und Telekommunikation): Schalter.
 master: Switch
 name.de: Ausschalter
 name.en: Switch
@@ -11,8 +12,8 @@ prompt.en: Single-pole switch after DIN EN 60617-11.
 prompt.es: Interruptor unipolar según DIN EN 60617-11.
 prompt.it: Interruttore unipolare secondo DIN EN 60617-11.
 prompt.fr: Interrupteur unipolaire selon DIN EN 60617-11.
-keywords.de: Schalter, Lichtschalter, Elektro, Installation
-keywords.en: switch, light switch, electrical, installation
+keywords.de: Schalter, Lichtschalter, Elektro, Installation, Schalter
+keywords.en: switch, light switch, electrical, installation, switch
 keywords.es: interruptor, eléctrico, instalación
 keywords.it: interruttore, elettrico, impianto
 keywords.fr: interrupteur, électrique, installation

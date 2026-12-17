@@ -266,6 +266,7 @@ unsafe extern "system" {
     fn GetWindowRect(h: isize, r: *mut Rect) -> i32;
     fn GetClientRect(h: isize, r: *mut Rect) -> i32;
     fn ClientToScreen(h: isize, p: *mut Point) -> i32;
+    fn GetCursorPos(p: *mut Point) -> i32;
     fn ScreenToClient(h: isize, p: *mut Point) -> i32;
     fn IsIconic(h: isize) -> i32;
     fn IsZoomed(h: isize) -> i32;
@@ -2393,6 +2394,14 @@ pub fn win_enable(w: i32, on: bool) {
 /// client origin (screen px) and client size; PW_KEEP keeps a field
 pub fn win_set_rect(w: i32, x: i32, y: i32, cw: i32, ch: i32) {
     win_place(w, x, y, cw, ch)
+}
+
+/// the pointer on the screen (px, as win_get_rect gives a client origin), asked at any time --
+/// also while a window holds the capture and the pointer is outside every window
+pub fn cursor_screen() -> Option<[i32; 2]> {
+    let mut p = Point::default();
+    // SAFETY: an out-parameter.
+    (unsafe { GetCursorPos(&mut p) } != 0).then_some([p.x, p.y])
 }
 
 /// client origin (screen px) and client size (minimized: where it was); None: no window

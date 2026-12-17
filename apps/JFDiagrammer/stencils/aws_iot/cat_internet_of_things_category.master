@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Internet of Things (category)
+name.de: Internet der Dinge
+name.en: Internet of Things
+name.es: Internet de las cosas
+name.it: Internet delle cose
+name.fr: Internet des objets
+prompt.de: Internet der Dinge: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Internet of Things: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Internet de las cosas: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Internet delle cose: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Internet des objets : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Internet der Dinge, AWS, Internet, Things
+keywords.en: Internet of Things, AWS, Internet, Things
+keywords.es: Internet de las cosas, AWS, Internet, Things
+keywords.it: Internet delle cose, AWS, Internet, Things
+keywords.fr: Internet des objets, AWS, Internet, Things
+text.de: Internet der Dinge
+text.en: Internet of Things
+text.es: Internet de las cosas
+text.it: Internet delle cose
+text.fr: Internet des objets
+line_style: Connector
+svg: Arch-Category_Internet-of-Things_48.svg
+include: ../aws_common/icon.inc

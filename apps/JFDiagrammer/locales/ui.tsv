@@ -86,7 +86,8 @@ Version {}	Version {}	Versión {}	Versione {}	Version {}
 Lizenzen	Licenses	Licencias	Licenze	Licences
 JFDiagrammer und JFLib stehen unter der MIT- oder der Apache-2.0-Lizenz, nach Ihrer Wahl.	JFDiagrammer and JFLib are licensed under the MIT or the Apache 2.0 license, at your option.	JFDiagrammer y JFLib se distribuyen con la licencia MIT o la licencia Apache 2.0, a su elección.	JFDiagrammer e JFLib sono distribuiti con licenza MIT o Apache 2.0, a scelta dell'utente.	JFDiagrammer et JFLib sont distribués sous licence MIT ou Apache 2.0, au choix.
 Namensnennungen	Attributions	Atribuciones	Attribuzioni	Attributions
-Hier stehen die Namensnennungen mitgelieferter Symbole, sobald Schablonen dazukommen (etwa die AWS-Architektursymbole).	The attributions of bundled icons appear here once stencils are added (such as the AWS architecture icons).	Aquí aparecerán las atribuciones de los iconos incluidos cuando se añadan colecciones de formas (como los iconos de arquitectura de AWS).	Qui verranno indicate le attribuzioni delle icone incluse quando si aggiungeranno raccolte di forme (ad esempio le icone di architettura AWS).	Les attributions des icônes fournies apparaîtront ici dès que des bibliothèques de formes seront ajoutées (par exemple les icônes d'architecture AWS).
+Die mitgelieferten Schablonen enthalten keine Symbole anderer Urheber.	The built-in stencils contain no icons by other authors.	Las colecciones de formas incluidas no contienen iconos de otros autores.	Le raccolte di forme incluse non contengono icone di altri autori.	Les bibliothèques de formes fournies ne contiennent aucune icône d'autres auteurs.
+Die mitgelieferten Schablonen enthalten Symbole anderer Urheber:	The built-in stencils contain icons by other authors:	Las colecciones de formas incluidas contienen iconos de otros autores:	Le raccolte di forme incluse contengono icone di altri autori:	Les bibliothèques de formes fournies contiennent des icônes d'autres auteurs :
 Symbolleiste für den Schnellzugriff anpassen	Customize Quick Access Toolbar	Personalizar barra de herramientas de acceso rápido	Personalizza barra di accesso rapido	Personnaliser la barre d'outils Accès rapide
 Inhalte einfügen	Paste Special	Pegado especial	Incolla speciale	Collage spécial
 Als Link einfügen	Paste as Link	Pegar como vínculo	Incolla come collegamento	Coller en tant que lien
@@ -445,6 +446,14 @@ kein Versatz	no offset	sin desplazamiento	nessuno spostamento	aucun décalage
 Flussdiagramm (von oben nach unten)	Flowchart (Top to Bottom)	Diagrama de flujo (de arriba abajo)	Diagramma di flusso (dall'alto in basso)	Diagramme de flux (de haut en bas)
 Flussdiagramm (von links nach rechts)	Flowchart (Left to Right)	Diagrama de flujo (de izquierda a derecha)	Diagramma di flusso (da sinistra a destra)	Diagramme de flux (de gauche à droite)
 Netzwerk	Network	Red	Rete	Réseau
+AWS	AWS	AWS	AWS	AWS
+Elektrotechnik	Electrical engineering	Ingeniería eléctrica	Elettrotecnica	Électrotechnique
+Verfahrenstechnik	Process engineering	Ingeniería de procesos	Ingegneria di processo	Génie des procédés
+Maschinenbau	Mechanical engineering	Ingeniería mecánica	Ingegneria meccanica	Génie mécanique
+Haustechnik	Building services	Instalaciones del edificio	Impianti tecnici	Équipements techniques
+Einrichtung	Furnishing	Mobiliario	Arredamento	Ameublement
+Außenanlagen	Site works	Exteriores	Sistemazioni esterne	Aménagements extérieurs
+Karte	Map	Mapa	Mappa	Carte
 Flussdiagramm (von rechts nach links)	Flowchart (Right to Left)	Diagrama de flujo (de derecha a izquierda)	Diagramma di flusso (da destra a sinistra)	Diagramme de flux (de droite à gauche)
 Flussdiagramm (von unten nach oben)	Flowchart (Bottom to Top)	Diagrama de flujo (de abajo arriba)	Diagramma di flusso (dal basso in alto)	Diagramme de flux (de bas en haut)
 Mittig zu Mittig	Center to Center	De centro a centro	Da centro a centro	Centre à centre
@@ -495,7 +504,11 @@ Flussdiagramm	Flowchart	Diagrama de flujo	Diagramma di flusso	Organigramme
 Geschäft	Business	Negocios	Business	Entreprise
 Konstruktion	Engineering	Ingeniería	Ingegneria	Ingénierie
 Pläne und Grundrisse	Maps and floor plans	Mapas y planos de planta	Mappe e piante	Cartes et plans
+Gebäude und Sicherheit	Building and security	Edificio y seguridad	Edificio e sicurezza	Bâtiment et sécurité
 Software und Datenbank	Software and database	Software y base de datos	Software e database	Logiciels et bases de données
+Software	Software	Software	Software	Logiciel
+Drahtmodell	Wireframe	Esquema de página	Wireframe	Maquette fonctionnelle
+Webdiagramm	Web diagram	Diagrama web	Diagramma web	Diagramme web
 Terminplan	Schedule	Programación	Pianificazione	Planification
 Extras	Extras	Extras	Extra	Extras
 Folgt in einer späteren Version	Coming in a later version	Llegará en una versión posterior	In arrivo in una versione successiva	Prévu dans une version ultérieure
@@ -1364,6 +1377,23 @@ Höhe verkleinern	Decrease Height	Reducir alto	Riduci altezza	Réduire la hauteu
 Breite vergrößern	Increase Width	Aumentar ancho	Aumenta larghezza	Augmenter la largeur
 Breite verkleinern	Decrease Width	Reducir ancho	Riduci larghezza	Réduire la largeur
 Mehrere Bilder	Multiple Pictures	Varias imágenes	Più immagini	Plusieurs images
+Stile|Organigramm	Styles	Estilos	Stili	Styles
+Karten|Organigramm-Stil	Cards	Tarjetas	Schede	Cartes
+Augenzahl|Organigramm-Stil	Pips	Puntos	Punti	Points
+Blütenblätter|Organigramm-Stil	Petals	Pétalos	Petali	Pétales
+Eingebunden|Organigramm-Stil	Bound	Encuadernado	Rilegato	Relié
+Gürtel|Organigramm-Stil	Belt	Cinturón	Cintura	Ceinture
+Kerbe|Organigramm-Stil	Notch	Muesca	Tacca	Encoche
+Münze|Organigramm-Stil	Coin	Moneda	Moneta	Pièce
+Perspektive|Organigramm-Stil	Perspective	Perspectiva	Prospettiva	Perspective
+Formenspiel|Organigramm-Stil	Shape Mix	Juego de formas	Gioco di forme	Jeu de formes
+Stein|Organigramm-Stil	Stone	Piedra	Pietra	Pierre
+Tafel|Organigramm-Stil	Slate	Pizarra	Lavagna	Ardoise
+Organigramm-Stil	Organization Chart Style	Estilo de organigrama	Stile organigramma	Style d'organigramme
+Karten im Stil „{}“: {}	Cards in the style “{}”: {}	Tarjetas con el estilo «{}»: {}	Schede nello stile «{}»: {}	Cartes dans le style « {} » : {}
+Der Organigramm-Stil lässt sich nicht ändern.	The organization chart style cannot be changed.	No se puede cambiar el estilo del organigrama.	Impossibile cambiare lo stile dell'organigramma.	Impossible de modifier le style de l'organigramme.
+Alle Organigramm-Stile	All Organization Chart Styles	Todos los estilos de organigrama	Tutti gli stili organigramma	Tous les styles d'organigramme
+Organigramm	Organization Chart	Organigrama	Organigramma	Organigramme
 Bilder in {} von {} Karten eingefügt	Pictures inserted into {} of {} cards	Imágenes insertadas en {} de {} tarjetas	Immagini inserite in {} di {} schede	Images insérées dans {} cartes sur {}
 In „{}“ ist kein Bild, das wie eine Karte heißt.	There is no picture in “{}” named like a card.	En «{}» no hay ninguna imagen con el nombre de una tarjeta.	In «{}» non c'è nessuna immagine con il nome di una scheda.	Dans « {} », aucune image ne porte le nom d'une carte.
 Die Bilder lassen sich nicht einfügen.	The pictures cannot be inserted.	No se pueden insertar las imágenes.	Impossibile inserire le immagini.	Impossible d'insérer les images.
@@ -2061,3 +2091,393 @@ Zeitachse erweitern	Expand Timeline	Ampliar escala de tiempo	Espandi sequenza te
 Die erweiterte Zeitachse zeigt diesen Abschnitt vergrößert unter der Zeitachse.	The expanded timeline shows this part enlarged below the timeline.	La escala de tiempo ampliada muestra esta parte aumentada debajo de la escala de tiempo.	La sequenza temporale espansa mostra questa parte ingrandita sotto la sequenza temporale.	La chronologie agrandie montre cette partie agrandie sous la chronologie.
 Das Datum folgt dem gewählten Meilenstein oder Intervall.	The date follows the chosen milestone or interval.	La fecha sigue al hito o intervalo elegido.	La data segue la milestone o l'intervallo scelto.	La date suit le jalon ou l'intervalle choisi.
 Folgt	Follows	Sigue a	Segue	Suit
+Shapes-Leiste	Shapes Window	Ventana Formas	Finestra Forme	Fenêtre Formes
+Shapes-Leiste ausblenden?	Hide the Shapes window?	¿Ocultar la ventana Formas?	Nascondere la finestra Forme?	Masquer la fenêtre Formes ?
+Sie können sie über Ansicht › Shapes-Leiste wieder einblenden.	You can show it again with View › Shapes Window.	Puede volver a mostrarla con Vista › Ventana Formas.	Può mostrarla di nuovo con Visualizza › Finestra Forme.	Vous pouvez la réafficher avec Affichage › Fenêtre Formes.
+# (JD40) Gantt charts, calendars, PERT: the registers Gantt-Diagramm and Kalender, their dialogs, import and export (schedule_ui.rs, commands.rs, ribbon.rs)
+Gantt-Optionen...	Gantt Chart Options...	Opciones de diagrama de Gantt...	Opzioni diagramma di Gantt...	Options du diagramme de Gantt...
+Vorgang einfügen	Insert Task	Insertar tarea	Inserisci attività	Insérer une tâche
+Meilenstein einfügen|Gantt	Insert Milestone	Insertar hito	Inserisci milestone	Insérer un jalon
+Vorgang löschen	Delete Task	Eliminar tarea	Elimina attività	Supprimer la tâche
+Einzug vergrößern|Gantt	Indent	Aumentar sangría	Aumenta rientro	Augmenter le retrait
+Einzug verkleinern|Gantt	Outdent	Disminuir sangría	Riduci rientro	Diminuer le retrait
+Vorgänge verknüpfen	Link Tasks	Vincular tareas	Collega attività	Lier les tâches
+Verknüpfung lösen	Unlink Tasks	Desvincular tareas	Scollega attività	Délier les tâches
+Vorgang bearbeiten...	Edit Task...	Editar tarea...	Modifica attività...	Modifier la tâche...
+Vorgänge importieren...	Import Tasks...	Importar tareas...	Importa attività...	Importer des tâches...
+Vorgänge exportieren...	Export Tasks...	Exportar tareas...	Esporta attività...	Exporter les tâches...
+Kalender konfigurieren...	Configure Calendar...	Configurar calendario...	Configura calendario...	Configurer le calendrier...
+Termin einfügen	Insert Appointment	Insertar cita	Inserisci appuntamento	Insérer un rendez-vous
+Termine importieren...	Import Appointments...	Importar citas...	Importa appuntamenti...	Importer des rendez-vous...
+Termin bearbeiten...	Edit Appointment...	Editar cita...	Modifica appuntamento...	Modifier le rendez-vous...
+Gantt-Diagramm-Tools	Gantt Chart Tools	Herramientas de diagrama de Gantt	Strumenti diagramma di Gantt	Outils du diagramme de Gantt
+Gantt-Diagramm|Register	Gantt Chart	Diagrama de Gantt	Diagramma di Gantt	Diagramme de Gantt
+Kalender-Tools	Calendar Tools	Herramientas de calendario	Strumenti calendario	Outils de calendrier
+Kalender|Register	Calendar	Calendario	Calendario	Calendrier
+Gliederung	Outline	Esquema	Struttura	Plan
+Abhängigkeiten	Dependencies	Dependencias	Dipendenze	Dépendances
+Verwalten	Manage	Administrar	Gestisci	Gérer
+Kalender	Calendar	Calendario	Calendario	Calendrier
+Termine	Appointments	Citas	Appuntamenti	Rendez-vous
+Alle sieben Tage	All seven days	Los siete días	Tutti i sette giorni	Les sept jours
+Montag bis Freitag	Monday to Friday	De lunes a viernes	Da lunedì a venerdì	Du lundi au vendredi
+Montag bis Samstag	Monday to Saturday	De lunes a sábado	Da lunedì a sabato	Du lundi au samedi
+Sonntag bis Donnerstag	Sunday to Thursday	De domingo a jueves	Da domenica a giovedì	Du dimanche au jeudi
+Keine Feiertage	No holidays	Sin festivos	Nessuna festività	Aucun jour férié
+Schweiz	Switzerland	Suiza	Svizzera	Suisse
+USA	United States	Estados Unidos	Stati Uniti	États-Unis
+Österreich	Austria	Austria	Austria	Autriche
+April	April	abril	aprile	avril
+August	August	agosto	agosto	août
+Dezember	December	diciembre	dicembre	décembre
+Februar	February	febrero	febbraio	février
+Januar	January	enero	gennaio	janvier
+Juli	July	julio	luglio	juillet
+Juni	June	junio	giugno	juin
+Mai	May	mayo	maggio	mai
+März	March	marzo	marzo	mars
+November	November	noviembre	novembre	novembre
+Oktober	October	octubre	ottobre	octobre
+September	September	septiembre	settembre	septembre
+Die Vorgänge lassen sich so nicht verknüpfen (ein Kreis oder zwei Diagramme).	The tasks cannot be linked like this (a loop or two charts).	Las tareas no se pueden vincular así (un ciclo o dos diagramas).	Le attività non si possono collegare così (un ciclo o due diagrammi).	Les tâches ne peuvent pas être liées ainsi (une boucle ou deux diagrammes).
+Meilenstein	Milestone	Hito	Milestone	Jalon
+Vorgang {}	Task {}	Tarea {}	Attività {}	Tâche {}
+Sammelvorgang	Summary task	Tarea de resumen	Attività di riepilogo	Tâche récapitulative
+Gantt-Optionen	Gantt Chart Options	Opciones de diagrama de Gantt	Opzioni diagramma di Gantt	Options du diagramme de Gantt
+Anfang der Skala	Start of the scale	Inicio de la escala	Inizio della scala	Début de l'échelle
+Ende der Skala	End of the scale	Fin de la escala	Fine della scala	Fin de l'échelle
+Haupteinheit	Major unit	Unidad principal	Unità principale	Unité principale
+Untereinheit	Minor unit	Unidad secundaria	Unità secondaria	Unité secondaire
+Arbeitstage	Working days	Días laborables	Giorni lavorativi	Jours ouvrés
+Spalte Fortschritt anzeigen	Show the Complete column	Mostrar la columna Progreso	Mostra la colonna Avanzamento	Afficher la colonne Avancement
+Spalte Ressourcen anzeigen	Show the Resources column	Mostrar la columna Recursos	Mostra la colonna Risorse	Afficher la colonne Ressources
+Die Untereinheit darf nicht größer als die Haupteinheit sein.	The minor unit must not be larger than the major unit.	La unidad secundaria no puede ser mayor que la principal.	L'unità secondaria non può essere più grande di quella principale.	L'unité secondaire ne peut pas être plus grande que l'unité principale.
+Die Optionen lassen sich nicht setzen: {}	The options cannot be set: {}	No se pueden aplicar las opciones: {}	Impossibile impostare le opzioni: {}	Impossible d'appliquer les options : {}
+Vorgang bearbeiten	Edit Task	Editar tarea	Modifica attività	Modifier la tâche
+Ein Sammelvorgang nimmt Anfang, Ende und Fortschritt von den eingerückten Vorgängen darunter.	A summary task takes its start, finish and progress from the indented tasks below it.	Una tarea de resumen toma su inicio, fin y progreso de las tareas con sangría que tiene debajo.	Un'attività di riepilogo prende inizio, fine e avanzamento dalle attività rientrate sotto di essa.	Une tâche récapitulative prend son début, sa fin et son avancement des tâches en retrait au-dessous.
+Dauer (Arbeitstage)	Duration (working days)	Duración (días laborables)	Durata (giorni lavorativi)	Durée (jours ouvrés)
+Fortschritt (%)	Complete (%)	Progreso (%)	Avanzamento (%)	Avancement (%)
+Ressourcen	Resources	Recursos	Risorse	Ressources
+Ende und Dauer bitte als Datum und Zahl schreiben.	Please write the finish as a date and the duration as a number.	Escriba el fin como fecha y la duración como número.	Scrivere la fine come data e la durata come numero.	Veuillez écrire la fin sous forme de date et la durée sous forme de nombre.
+Kalender konfigurieren	Configure Calendar	Configurar calendario	Configura calendario	Configurer le calendrier
+Monat	Month	Mes	Mese	Mois
+Jahr	Year	Año	Anno	Année
+Erster Tag	First day	Primer día	Primo giorno	Premier jour
+Woche beginnt am	Week starts on	La semana empieza el	La settimana inizia di	La semaine commence le
+Feiertage	Holidays	Festivos	Festività	Jours fériés
+Das Jahr bitte als Zahl schreiben, etwa 2026.	Please write the year as a number, such as 2026.	Escriba el año como número, por ejemplo 2026.	Scrivere l'anno come numero, ad esempio 2026.	Veuillez écrire l'année sous forme de nombre, par exemple 2026.
+Termin bearbeiten	Edit Appointment	Editar cita	Modifica appuntamento	Modifier le rendez-vous
+Beginn	Start	Inicio	Inizio	Début
+Letzter Tag	Last day	Último día	Ultimo giorno	Dernier jour
+Ort	Location	Lugar	Luogo	Lieu
+csv;txt;xlsx=Vorgangslisten	csv;txt;xlsx=Task lists	csv;txt;xlsx=Listas de tareas	csv;txt;xlsx=Elenchi di attività	csv;txt;xlsx=Listes de tâches
+ics=iCalendar-Dateien	ics=iCalendar files	ics=Archivos iCalendar	ics=File iCalendar	ics=Fichiers iCalendar
+Fortschritt	Complete	Progreso	Avanzamento	Avancement
+Nr.	No.	N.º	N.	N°
+Vorgang	Task	Tarea	Attività	Tâche
+Vorgänger	Predecessors	Predecesoras	Predecessori	Prédécesseurs
+Es ist kein Gantt-Diagramm gewählt.	No Gantt chart is selected.	No hay ningún diagrama de Gantt seleccionado.	Nessun diagramma di Gantt selezionato.	Aucun diagramme de Gantt n'est sélectionné.
+{} Vorgänge exportiert.	{} tasks exported.	{} tareas exportadas.	{} attività esportate.	{} tâches exportées.
+Die Datei lässt sich nicht schreiben: {}	The file cannot be written: {}	No se puede escribir el archivo: {}	Impossibile scrivere il file: {}	Impossible d'écrire le fichier : {}
+Die Datei lässt sich nicht lesen: {}	The file cannot be read: {}	No se puede leer el archivo: {}	Impossibile leggere il file: {}	Impossible de lire le fichier : {}
+Die Datei enthält keine Vorgänge (Spalten: Nr., Vorgang, Anfang, Ende, Dauer …).	The file holds no tasks (columns: No., task, start, finish, duration …).	El archivo no contiene tareas (columnas: N.º, tarea, inicio, fin, duración…).	Il file non contiene attività (colonne: N., attività, inizio, fine, durata…).	Le fichier ne contient aucune tâche (colonnes : N°, tâche, début, fin, durée…).
+Vorgänge importieren	Import Tasks	Importar tareas	Importa attività	Importer des tâches
+{} Vorgänge importiert.	{} tasks imported.	{} tareas importadas.	{} attività importate.	{} tâches importées.
+Die Vorgänge lassen sich nicht importieren: {}	The tasks cannot be imported: {}	No se pueden importar las tareas: {}	Impossibile importare le attività: {}	Impossible d'importer les tâches : {}
+Es ist kein Kalenderblatt gewählt.	No calendar sheet is selected.	No hay ninguna hoja de calendario seleccionada.	Nessun foglio di calendario selezionato.	Aucune feuille de calendrier n'est sélectionnée.
+Die Datei ist kein iCalendar-Kalender (.ics).	The file is no iCalendar calendar (.ics).	El archivo no es un calendario iCalendar (.ics).	Il file non è un calendario iCalendar (.ics).	Le fichier n'est pas un calendrier iCalendar (.ics).
+Termine importieren	Import Appointments	Importar citas	Importa appuntamenti	Importer des rendez-vous
+{} Termine übernommen, {} außerhalb des gezeigten Zeitraums übergangen.	{} appointments added, {} outside the period shown left out.	{} citas añadidas, {} fuera del periodo mostrado omitidas.	{} appuntamenti aggiunti, {} fuori dal periodo mostrato tralasciati.	{} rendez-vous ajoutés, {} hors de la période affichée ignorés.
+{} Termine übernommen.	{} appointments added.	{} citas añadidas.	{} appuntamenti aggiunti.	{} rendez-vous ajoutés.
+Die Termine lassen sich nicht importieren: {}	The appointments cannot be imported: {}	No se pueden importar las citas: {}	Impossibile importare gli appuntamenti: {}	Impossible d'importer les rendez-vous : {}
+
+Schablone speichern unter...	Save Stencil As...	Guardar colección de formas como...	Salva raccolta di forme con nome...	Enregistrer la bibliothèque de formes sous...
+Dokumentschablone anzeigen	Show Document Stencil	Mostrar colección de formas del documento	Mostra raccolta di forme del documento	Afficher la bibliothèque de formes du document
+Master-Eigenschaften...	Master Shape Properties...	Propiedades de la forma maestra...	Proprietà forma master...	Propriétés de la forme maître...
+Symbol bearbeiten...	Edit Icon...	Editar icono...	Modifica icona...	Modifier l'icône...
+Master-Shape bearbeiten	Edit Master Shape	Editar forma maestra	Modifica forma master	Modifier la forme maître
+Master schließen	Close Master Shape	Cerrar forma maestra	Chiudi forma master	Fermer la forme maître
+Änderungen verwerfen	Discard Changes	Descartar cambios	Annulla modifiche	Abandonner les modifications
+Symbol neu erzeugen	Make Icon Again	Volver a generar el icono	Rigenera icona	Régénérer l'icône
+Seite an Shapes anpassen	Fit Page to Shapes	Ajustar página a las formas	Adatta pagina alle forme	Ajuster la page aux formes
+Master bearbeiten	Edit Master Shape	Editar forma maestra	Modifica forma master	Modifier la forme maître
+Formatvorlage definieren...	Define Style...	Definir estilo...	Definisci stile...	Définir un style...
+Formatvorlage...	Style...	Estilo...	Stile...	Style...
+Format des Masters verwenden	Use Master Shape's Formatting	Usar el formato de la forma maestra	Usa formato della forma master	Utiliser la mise en forme de la forme maître
+{} Shapes	{} shapes	{} formas	{} forme	{} formes
+Blaugrün	Teal	Verde azulado	Verde acqua	Sarcelle
+Dunkelgrün	Dark green	Verde oscuro	Verde scuro	Vert foncé
+Hellgrau	Light grey	Gris claro	Grigio chiaro	Gris clair
+Oliv	Olive	Oliva	Oliva	Olive
+Transparent	Transparent	Transparente	Trasparente	Transparent
+Violett	Purple	Violeta	Viola	Violet
+Symbol, Zeile {}, Spalte {}: {}	Icon, row {}, column {}: {}	Icono, fila {}, columna {}: {}	Icona, riga {}, colonna {}: {}	Icône, ligne {}, colonne {} : {}
+Stift	Pen	Lápiz	Penna	Crayon
+Füllen	Fill	Rellenar	Riempi	Remplir
+Radierer	Eraser	Borrador	Gomma	Gomme
+Aus dem Shape neu erzeugen	Make Again from the Shape	Volver a generar a partir de la forma	Rigenera dalla forma	Régénérer à partir de la forme
+In Originalgröße	Actual size	Tamaño real	Dimensioni reali	Taille réelle
+Symbol bearbeiten	Edit Icon	Editar icono	Modifica icona	Modifier l'icône
+Änderungen an „{}“ speichern?	Save changes to “{}”?	¿Guardar los cambios en «{}»?	Salvare le modifiche a «{}»?	Enregistrer les modifications de « {} » ?
+Master hinzufügen	Add Master Shape	Agregar forma maestra	Aggiungi forma master	Ajouter une forme maître
+Master löschen	Delete Master Shape	Eliminar forma maestra	Elimina forma master	Supprimer la forme maître
+Shapes der Zeichnung nutzen „{}“, der Master bleibt.	Shapes of the drawing use “{}”; the master shape stays.	Hay formas del dibujo que usan «{}»; la forma maestra se mantiene.	Alcune forme del disegno usano «{}»; la forma master resta.	Des formes du dessin utilisent « {} » ; la forme maître est conservée.
+Entlang der Linie biegen	Bend along the line	Curvar a lo largo de la línea	Piega lungo la linea	Courber le long du trait
+Kacheln	Tile	Mosaico	Affianca	Mosaïque
+Kacheln mit der Linie	Tile with the line	Mosaico con la línea	Affianca con la linea	Mosaïque avec le trait
+Strecken	Stretch	Estirar	Estendi	Étirer
+An der Linie ausrichten	Align with the line	Alinear con la línea	Allinea alla linea	Aligner sur le trait
+Aufrecht	Upright	Vertical	Verticale	Vertical
+Gestreckt	Stretched	Estirado	Esteso	Étiré
+Master	Master	Forma maestra	Master	Forme maître
+Master-Eigenschaften	Master Shape Properties	Propiedades de la forma maestra	Proprietà forma master	Propriétés de la forme maître
+Universeller Name	Universal name	Nombre universal	Nome universale	Nom universel
+Suchbegriffe	Search keywords	Palabras clave de búsqueda	Parole chiave di ricerca	Mots clés de recherche
+Symbolgröße	Icon size	Tamaño del icono	Dimensioni icona	Taille de l'icône
+Breit (64 × 32)	Wide (64 × 32)	Ancho (64 × 32)	Largo (64 × 32)	Large (64 × 32)
+Doppelt (64 × 64)	Double (64 × 64)	Doble (64 × 64)	Doppio (64 × 64)	Double (64 × 64)
+Hoch (32 × 64)	Tall (32 × 64)	Alto (32 × 64)	Alto (32 × 64)	Haut (32 × 64)
+Normal (32 × 32)	Normal (32 × 32)	Normal (32 × 32)	Normale (32 × 32)	Normal (32 × 32)
+Name ausrichten	Align name	Alinear nombre	Allinea nome	Aligner le nom
+Verhalten	Behaviour	Comportamiento	Comportamento	Comportement
+Beim Ablegen über den Namen abgleichen	Match by name when dropped	Hacer coincidir por nombre al colocar	Associa per nome al rilascio	Associer par nom lors du dépôt
+Symbol automatisch aus dem Shape erzeugen	Make the icon from the shape automatically	Generar el icono automáticamente a partir de la forma	Genera l'icona automaticamente dalla forma	Générer l'icône automatiquement à partir de la forme
+Ausgeblendet (nicht in der Seitenleiste)	Hidden (not in the Shapes pane)	Oculta (no en el panel Formas)	Nascosta (non nel riquadro Forme)	Masquée (pas dans le volet Formes)
+Muster	Pattern	Trama	Motivo	Motif
+Linienende	Line end	Extremo de línea	Estremità linea	Extrémité de trait
+Shape (kein Muster)	Shape (no pattern)	Forma (sin trama)	Forma (nessun motivo)	Forme (pas de motif)
+Verhalten|Muster	Behaviour	Comportamiento	Comportamento	Comportement
+Skaliert	Scaled	A escala	In scala	À l'échelle
+Nicht skaliert	Not scaled	Sin escala	Non in scala	Pas à l'échelle
+Der Master braucht einen Namen.	The master shape needs a name.	La forma maestra necesita un nombre.	La forma master deve avere un nome.	La forme maître doit avoir un nom.
+Basiert auf	Based on	Basado en	Basato su	Basé sur
+Kein Stil	No style	Sin estilo	Nessuno stile	Aucun style
+Enthält	Includes	Incluye	Include	Comprend
+Formatierung des gewählten Shapes übernehmen	Take the formatting of the selected shape	Tomar el formato de la forma seleccionada	Usa la formattazione della forma selezionata	Reprendre la mise en forme de la forme sélectionnée
+Formatvorlage löschen	Delete Style	Eliminar estilo	Elimina stile	Supprimer le style
+Die Formatvorlage braucht einen Namen.	The style needs a name.	El estilo necesita un nombre.	Lo stile deve avere un nome.	Le style doit avoir un nom.
+Eine andere Formatvorlage hat diesen Namen schon.	Another style already has this name.	Otro estilo ya tiene este nombre.	Un altro stile ha già questo nome.	Un autre style porte déjà ce nom.
+Zuweisen für	Apply to	Aplicar a	Applica a	Appliquer à
+Alle Teile (Text, Linie, Füllung)	All parts (text, line, fill)	Todas las partes (texto, línea, relleno)	Tutte le parti (testo, linea, riempimento)	Toutes les parties (texte, trait, remplissage)
+Nur Text	Text only	Solo texto	Solo testo	Texte uniquement
+Nur Linie	Line only	Solo línea	Solo linea	Trait uniquement
+Nur Füllung	Fill only	Solo relleno	Solo riempimento	Remplissage uniquement
+Lokale Formatierung beibehalten	Keep local formatting	Conservar el formato local	Mantieni formattazione locale	Conserver la mise en forme locale
+Formatvorlage zuweisen	Apply Style	Aplicar estilo	Applica stile	Appliquer le style
+{} (Master)	{} (master shape)	{} (forma maestra)	{} (forma master)	{} (forme maître)
+Sie bearbeiten den Master „{}“ der {}.	You are editing the master shape “{}” of {}.	Está editando la forma maestra «{}» de {}.	Si sta modificando la forma master «{}» di {}.	Vous modifiez la forme maître « {} » de {}.
+Sie bearbeiten den Master „{}“ der {}. Beim Schließen übernimmt ihn das Shape, das ihn nutzt.	You are editing the master shape “{}” of {}. When you close it, the shape that uses it takes it over.	Está editando la forma maestra «{}» de {}. Al cerrarla, la forma que la usa la adopta.	Si sta modificando la forma master «{}» di {}. Alla chiusura, la forma che la usa la adotta.	Vous modifiez la forme maître « {} » de {}. À la fermeture, la forme qui l'utilise la reprend.
+Sie bearbeiten den Master „{}“ der {}. Beim Schließen übernehmen ihn alle {} Shapes, die ihn nutzen.	You are editing the master shape “{}” of {}. When you close it, all {} shapes that use it take it over.	Está editando la forma maestra «{}» de {}. Al cerrarla, las {} formas que la usan la adoptan.	Si sta modificando la forma master «{}» di {}. Alla chiusura, tutte le {} forme che la usano la adottano.	Vous modifiez la forme maître « {} » de {}. À la fermeture, les {} formes qui l'utilisent la reprennent.
+Sie bearbeiten den Master „{}“ der Schablone „{}“.	You are editing the master shape “{}” of the stencil “{}”.	Está editando la forma maestra «{}» de la colección de formas «{}».	Si sta modificando la forma master «{}» della raccolta di forme «{}».	Vous modifiez la forme maître « {} » de la bibliothèque de formes « {} ».
+Verwerfen	Discard	Descartar	Annulla	Abandonner
+Master „{}“ und das Shape, das ihn nutzt, aktualisieren?	Update the master shape “{}” and the shape that uses it?	¿Actualizar la forma maestra «{}» y la forma que la usa?	Aggiornare la forma master «{}» e la forma che la usa?	Mettre à jour la forme maître « {} » et la forme qui l'utilise ?
+Master „{}“ und die {} Shapes, die ihn nutzen, aktualisieren?	Update the master shape “{}” and the {} shapes that use it?	¿Actualizar la forma maestra «{}» y las {} formas que la usan?	Aggiornare la forma master «{}» e le {} forme che la usano?	Mettre à jour la forme maître « {} » et les {} formes qui l'utilisent ?
+Master „{}“ aktualisieren?	Update the master shape “{}”?	¿Actualizar la forma maestra «{}»?	Aggiornare la forma master «{}»?	Mettre à jour la forme maître « {} » ?
+Änderungen an „{}“ in „{}“ übernehmen?	Take over the changes to “{}” in “{}”?	¿Aplicar los cambios de «{}» en «{}»?	Applicare le modifiche a «{}» in «{}»?	Appliquer les modifications de « {} » dans « {} » ?
+Aktualisieren|Master	Update	Actualizar	Aggiorna	Mettre à jour
+Nicht aktualisieren	Don't Update	No actualizar	Non aggiornare	Ne pas mettre à jour
+Master-Tools	Master Shape Tools	Herramientas de forma maestra	Strumenti forma master	Outils de forme maître
+Master bearbeiten|Register	Edit Master Shape	Editar forma maestra	Modifica forma master	Modifier la forme maître
+Masterseite	Master Page	Página de la forma maestra	Pagina della forma master	Page de la forme maître
+Schließen|Master	Close	Cerrar	Chiudi	Fermer
+Dokumentschablone	Document Stencil	Colección de formas del documento	Raccolta di forme del documento	Bibliothèque de formes du document
+bearbeitbar	editable	editable	modificabile	modifiable
+geändert	changed	modificado	modificato	modifié
+(keins)	(none)	(ninguna)	(nessuno)	(aucun)
+Anfang (Master)	Start (master shape)	Inicio (forma maestra)	Inizio (forma master)	Début (forme maître)
+Ende (Master)	End (master shape)	Fin (forma maestra)	Fine (forma master)	Fin (forme maître)
+# (JD51) the register Plan of the building plans, In Wände konvertieren, Anzeigeoptionen, the walls' menu (plan_register.rs, commands.rs, ribbon.rs)
+In Wände konvertieren...	Convert to Walls...	Convertir en muros...	Converti in muri...	Convertir en murs...
+Anzeigeoptionen...|Plan	Display Options...	Opciones de visualización...	Opzioni di visualizzazione...	Options d'affichage...
+Bemaßung hinzufügen	Add Dimension	Añadir cota	Aggiungi quota	Ajouter une cote
+Führungslinie hinzufügen	Add Guide	Añadir guía	Aggiungi guida	Ajouter un repère
+Anzeigeoptionen festlegen...	Set Display Options...	Definir opciones de visualización...	Imposta opzioni di visualizzazione...	Définir les options d'affichage...
+Durch eine Fläche ersetzen (Rechtecke)	Replace with an area (rectangles)	Sustituir por una superficie (rectángulos)	Sostituisci con una superficie (rettangoli)	Remplacer par une surface (rectangles)
+Schraffiert	Hatched	Rayado	Tratteggiato	Hachuré
+Wie bisher	As before	Como antes	Come prima	Comme avant
+In Wände konvertieren	Convert to Walls	Convertir en muros	Converti in muri	Convertir en murs
+Wählen Sie die Shapes aus, aus deren Umriss Wände werden sollen.	Select the shapes whose outline should become walls.	Seleccione las formas cuyo contorno debe convertirse en muros.	Seleziona le forme il cui contorno deve diventare muri.	Sélectionnez les formes dont le contour doit devenir des murs.
+Es gibt keine Wand: Öffnen Sie die Schablone Wände, Türen und Fenster.	There is no wall: open the stencil Walls, Doors and Windows.	No hay ningún muro: abra la colección de formas Muros, puertas y ventanas.	Non c'è nessun muro: apri la raccolta di forme Muri, porte e finestre.	Il n'y a pas de mur : ouvrez la bibliothèque de formes Murs, portes et fenêtres.
+Aus den Umrissen der ausgewählten Shapes werden Wände: eine auf jeder geraden Kante.	The outlines of the selected shapes become walls: one on each straight edge.	Los contornos de las formas seleccionadas se convierten en muros: uno en cada borde recto.	I contorni delle forme selezionate diventano muri: uno su ogni bordo diritto.	Les contours des formes sélectionnées deviennent des murs : un sur chaque bord droit.
+Wand	Wall	Muro	Muro	Mur
+Jede Wand bemaßen	Dimension each wall	Acotar cada muro	Quota ogni muro	Coter chaque mur
+Führungslinie auf jeder Wandachse	A guide on each wall's axis	Una guía en el eje de cada muro	Una guida sull'asse di ogni muro	Un repère sur l'axe de chaque mur
+Die Shapes selbst	The shapes themselves	Las formas mismas	Le forme stesse	Les formes elles-mêmes
+Die Shapes haben keine geraden Kanten, aus denen Wände werden könnten.	The shapes have no straight edges that could become walls.	Las formas no tienen bordes rectos que puedan convertirse en muros.	Le forme non hanno bordi diritti che possano diventare muri.	Les formes n'ont pas de bords droits qui pourraient devenir des murs.
+Die Wände lassen sich nicht anlegen: {}	The walls cannot be created: {}	No se pueden crear los muros: {}	Impossibile creare i muri: {}	Impossible de créer les murs : {}
+Öffnen Sie die Schablone Wände, Türen und Fenster: ihre Bemaßung misst die Wand.	Open the stencil Walls, Doors and Windows: its dimension measures the wall.	Abra la colección de formas Muros, puertas y ventanas: su cota mide el muro.	Apri la raccolta di forme Muri, porte e finestre: la sua quota misura il muro.	Ouvrez la bibliothèque de formes Murs, portes et fenêtres : sa cote mesure le mur.
+Wände, Räume und Stützen	Walls, rooms and pillars	Muros, salas y pilares	Muri, locali e pilastri	Murs, pièces et piliers
+Türen	Doors	Puertas	Porte	Portes
+Türflügel und Aufschlag zeigen	Show door leaves and swings	Mostrar hojas y barrido de las puertas	Mostra ante e apertura delle porte	Afficher les vantaux et le débattement des portes
+Gilt für alle Seiten der Zeichnung.	Applies to every page of the drawing.	Se aplica a todas las páginas del dibujo.	Vale per tutte le pagine del disegno.	S'applique à toutes les pages du dessin.
+Die Anzeigeoptionen lassen sich nicht setzen: {}	The display options cannot be set: {}	No se pueden definir las opciones de visualización: {}	Impossibile impostare le opzioni di visualizzazione: {}	Impossible de définir les options d'affichage : {}
+Plan|Register	Plan	Plano	Pianta	Plan
+Plan	Plan	Plano	Pianta	Plan
+# (JD51) Plan in its form for space plans: Shapes beschriften, Kategorie zuweisen, the Raum-Explorer (plan_register.rs, commands.rs, ribbon.rs, panes.rs)
+Shapes beschriften...	Label Shapes...	Rotular formas...	Etichetta forme...	Étiqueter les formes...
+Kategorie zuweisen...	Assign Category...	Asignar categoría...	Assegna categoria...	Attribuer une catégorie...
+Daten importieren...|Plan	Import Data...	Importar datos...	Importa dati...	Importer des données...
+Aktualisieren|Plan	Refresh	Actualizar	Aggiorna	Actualiser
+Explorer-Fenster	Explorer Pane	Panel del explorador	Riquadro esplora	Volet d'exploration
+Raum-Explorer	Room Explorer	Explorador de salas	Esplora locali	Explorateur de pièces
+Durch einen Raum ersetzen (Rechtecke)	Replace with a room (rectangles)	Sustituir por una sala (rectángulos)	Sostituisci con un locale (rettangoli)	Remplacer par une pièce (rectangles)
+Person	Person	Persona	Persona	Personne
+Abteilung	Department	Departamento	Reparto	Service
+Arbeitsplätze	Workplaces	Puestos	Postazioni	Postes
+Besitzer	Owner	Responsable	Assegnatario	Détenteur
+Raumnummer	Room number	Número	Numero	Numéro
+Telefon	Phone	Teléfono	Telefono	Téléphone
+Alle Shapes	All shapes	Todas las formas	Tutte le forme	Toutes les formes
+Shapes beschriften	Label Shapes	Rotular formas	Etichetta forme	Étiqueter les formes
+Jedes Shape der Art zeigt die gewählten Shape-Daten als Text, eine Zeile je Feld. Die Texte folgen den Daten.	Each shape of the kind shows the chosen shape data as its text, one line per field. The texts follow the data.	Cada forma del tipo muestra los datos de forma elegidos como texto, una línea por campo. Los textos siguen a los datos.	Ogni forma del tipo mostra i dati forma scelti come testo, una riga per campo. I testi seguono i dati.	Chaque forme du type affiche les données de forme choisies comme texte, une ligne par champ. Les textes suivent les données.
+Shape-Art	Kind of shape	Tipo de forma	Tipo di forma	Type de forme
+Kein Shape dieser Art hat die gewählten Shape-Daten.	No shape of this kind has the chosen shape data.	Ninguna forma de este tipo tiene los datos de forma elegidos.	Nessuna forma di questo tipo ha i dati forma scelti.	Aucune forme de ce type n'a les données de forme choisies.
+Die Shapes lassen sich nicht beschriften: {}	The shapes cannot be labelled: {}	No se pueden rotular las formas: {}	Impossibile etichettare le forme: {}	Impossible d'étiqueter les formes : {}
+Kategorie zuweisen	Assign Category	Asignar categoría	Assegna categoria	Attribuer une catégorie
+Die Kategorie bestimmt, in welchem Bericht und unter welchem Raum des Raum-Explorers ein Shape erscheint. Shape-Daten der Kategorie, die ein Shape noch nicht hat, kommen leer hinzu.	The category decides in which report and under which room of the Room Explorer a shape appears. Shape data of the category that a shape does not have yet are added empty.	La categoría decide en qué informe y bajo qué sala del explorador de salas aparece una forma. Los datos de forma de la categoría que una forma aún no tiene se añaden vacíos.	La categoria decide in quale rapporto e sotto quale locale di Esplora locali compare una forma. I dati forma della categoria che una forma non ha ancora vengono aggiunti vuoti.	La catégorie détermine dans quel rapport et sous quelle pièce de l'explorateur de pièces une forme apparaît. Les données de forme de la catégorie qu'une forme n'a pas encore sont ajoutées vides.
+Die Kategorie lässt sich nicht zuweisen: {}	The category cannot be assigned: {}	No se puede asignar la categoría: {}	Impossibile assegnare la categoria: {}	Impossible d'attribuer la catégorie : {}
+In keinem Raum	In no room	En ninguna sala	In nessun locale	Dans aucune pièce
+Öffnen Sie einen Raumplan, um seine Räume hier zu sehen.	Open a space plan to see its rooms here.	Abra un plano de espacios para ver aquí sus salas.	Apri una pianta degli spazi per vederne qui i locali.	Ouvrez un plan des espaces pour voir ses pièces ici.
+Keine Räume	No rooms	Ninguna sala	Nessun locale	Aucune pièce
+Räume, Personen und Inventar der Seite erscheinen hier, die Personen und das Inventar unter dem Raum, in dem sie stehen.	The page's rooms, people and assets appear here, the people and assets under the room they stand in.	Las salas, personas e inventario de la página aparecen aquí, las personas y el inventario bajo la sala en la que están.	Locali, persone e inventario della pagina compaiono qui, le persone e l'inventario sotto il locale in cui si trovano.	Les pièces, personnes et biens de la page apparaissent ici, les personnes et les biens sous la pièce où ils se trouvent.
+# (JD51) the register Verfahrenstechnik: Neu nummerieren, the tag formats, In Komponenten umwandeln, Diagrammoptionen, the explorers (process_register.rs, commands.rs, ribbon.rs, panes.rs)
+Neu nummerieren...	Renumber...	Renumerar...	Rinumera...	Renuméroter...
+Kennzeichenformat anwenden...	Apply Tag Format...	Aplicar formato de identificador...	Applica formato di sigla...	Appliquer le format de repère...
+Komponenten-Explorer	Component Explorer	Explorador de componentes	Esplora componenti	Explorateur de composants
+Anschluss-Explorer	Connection Explorer	Explorador de conexiones	Esplora collegamenti	Explorateur de raccordements
+Kennzeichenformat bearbeiten...	Edit Tag Format...	Editar formato de identificador...	Modifica formato di sigla...	Modifier le format de repère...
+In Komponenten umwandeln...	Turn into Components...	Convertir en componentes...	Trasforma in componenti...	Transformer en composants...
+Diagrammoptionen...	Diagram Options...	Opciones del diagrama...	Opzioni del diagramma...	Options du diagramme...
+Armaturen	Fittings	Accesorios	Raccordi	Raccords
+Behälter	Vessels	Recipientes	Recipienti	Récipients
+Instrumente	Instruments	Instrumentos	Strumenti	Instruments
+Maschinen	Machines	Máquinas	Macchine	Machines
+Pumpen	Pumps	Bombas	Pompe	Pompes
+Rohrleitungen	Pipelines	Tuberías	Tubazioni	Tuyauteries
+Ventile	Valves	Válvulas	Valvole	Vannes
+Wärmeübertrager	Heat exchangers	Intercambiadores de calor	Scambiatori di calore	Échangeurs de chaleur
+Diese Seite	This page	Esta página	Questa pagina	Cette page
+Ganze Zeichnung	Whole drawing	Todo el dibujo	Intero disegno	Tout le dessin
+Kennzeichen	Tag	Identificador	Sigla	Repère
+Komponenten neu nummerieren	Renumber Components	Renumerar componentes	Rinumera componenti	Renuméroter les composants
+Nummerieren in	Number in	Numerar en	Numera in	Numéroter dans
+Komponenten	Components	Componentes	Componenti	Composants
+Erste Nummer	First number	Primer número	Primo numero	Premier numéro
+Erste Nummer und Schrittweite bitte als ganze Zahlen schreiben, die Schrittweite ab 1.	Please write the first number and the step as whole numbers, the step from 1.	Escriba el primer número y el incremento como números enteros, el incremento a partir de 1.	Scrivi il primo numero e il passo come numeri interi, il passo da 1.	Écrivez le premier numéro et le pas en nombres entiers, le pas à partir de 1.
+Hier gibt es keine Komponenten dieser Arten.	There are no components of these kinds here.	Aquí no hay componentes de estos tipos.	Qui non ci sono componenti di questi tipi.	Il n'y a pas de composants de ces types ici.
+Neu nummerieren	Renumber	Renumerar	Rinumera	Renuméroter
+Die Komponenten lassen sich nicht nummerieren: {}	The components cannot be numbered: {}	No se pueden numerar los componentes: {}	Impossibile numerare i componenti: {}	Impossible de numéroter les composants : {}
+Kennzeichenformat anwenden	Apply Tag Format	Aplicar formato de identificador	Applica formato di sigla	Appliquer le format de repère
+Die ausgewählten Komponenten bekommen das Format und die nächsten freien Nummern.	The selected components get the format and the next free numbers.	Los componentes seleccionados reciben el formato y los siguientes números libres.	I componenti selezionati ricevono il formato e i numeri liberi successivi.	Les composants sélectionnés reçoivent le format et les numéros libres suivants.
+Kennzeichenformat	Tag format	Formato de identificador	Formato di sigla	Format de repère
+Das Format lässt sich nicht anwenden: {}	The format cannot be applied: {}	No se puede aplicar el formato: {}	Impossibile applicare il formato: {}	Impossible d'appliquer le format : {}
+In Komponenten umwandeln	Turn into Components	Convertir en componentes	Trasforma in componenti	Transformer en composants
+Die ausgewählten Shapes werden Komponenten dieser Art: sie erscheinen im Komponenten-Explorer und bekommen Kennzeichen.	The selected shapes become components of this kind: they appear in the Component Explorer and get tags.	Las formas seleccionadas se convierten en componentes de este tipo: aparecen en el explorador de componentes y reciben identificadores.	Le forme selezionate diventano componenti di questo tipo: compaiono in Esplora componenti e ricevono sigle.	Les formes sélectionnées deviennent des composants de ce type : elles apparaissent dans l'explorateur de composants et reçoivent des repères.
+Die Shapes lassen sich nicht umwandeln: {}	The shapes cannot be turned into components: {}	No se pueden convertir las formas: {}	Impossibile trasformare le forme: {}	Impossible de transformer les formes : {}
+Kennzeichenformat bearbeiten	Edit Tag Format	Editar formato de identificador	Modifica formato di sigla	Modifier le format de repère
+„#“ steht für die Nummer, so viele Zeichen wie Stellen (B ### ergibt B 001). Ohne „#“ folgt die Nummer dem Text.	"#" stands for the number, as many characters as digits (B ### gives B 001). Without "#" the number follows the text.	«#» representa el número, tantos caracteres como cifras (B ### da B 001). Sin «#» el número sigue al texto.	«#» sta per il numero, tanti caratteri quante cifre (B ### dà B 001). Senza «#» il numero segue il testo.	« # » représente le numéro, autant de caractères que de chiffres (B ### donne B 001). Sans « # », le numéro suit le texte.
+Das Format für {} geht nicht: höchstens eine Folge von #, kein ; = |.	The format for {} does not work: at most one run of #, no ; = |.	El formato para {} no sirve: como máximo una serie de #, sin ; = |.	Il formato per {} non va: al massimo una sequenza di #, niente ; = |.	Le format pour {} ne convient pas : au plus une suite de #, pas de ; = |.
+Die Formate lassen sich nicht speichern: {}	The formats cannot be saved: {}	No se pueden guardar los formatos: {}	Impossibile salvare i formati: {}	Impossible d'enregistrer les formats : {}
+Diagrammoptionen	Diagram Options	Opciones del diagrama	Opzioni del diagramma	Options du diagramme
+Abgelegte Komponenten bekommen das nächste Kennzeichen	Dropped components get the next tag	Los componentes colocados reciben el siguiente identificador	I componenti rilasciati ricevono la sigla successiva	Les composants déposés reçoivent le repère suivant
+Armaturen, die auf einer Leitung abgelegt werden, setzen sich in sie ein, wenn die App es beim Ablegen auf Verbindern erlaubt (Optionen).	Fittings dropped on a pipe sit in it when the app allows it for drops on connectors (Options).	Los accesorios colocados sobre una tubería se insertan en ella si la aplicación lo permite al colocar sobre conectores (Opciones).	I raccordi rilasciati su una tubazione vi si inseriscono se l'app lo consente rilasciando sui connettori (Opzioni).	Les raccords déposés sur une tuyauterie s'y insèrent si l'application le permet pour les dépôts sur des connecteurs (Options).
+nach	to	a	a	vers
+von	from	de	da	de
+(offen)	(open)	(abierto)	(aperto)	(ouvert)
+Öffnen Sie ein Fließbild, um seine Komponenten hier zu sehen.	Open a flow diagram to see its components here.	Abra un diagrama de flujo para ver aquí sus componentes.	Apri un diagramma di flusso per vederne qui i componenti.	Ouvrez un schéma de procédé pour voir ses composants ici.
+Behälter, Pumpen, Armaturen, Instrumente und Leitungen der Seite erscheinen hier nach Art, mit ihren Kennzeichen.	The page's vessels, pumps, fittings, instruments and pipelines appear here by kind, with their tags.	Los recipientes, bombas, accesorios, instrumentos y tuberías de la página aparecen aquí por tipo, con sus identificadores.	Recipienti, pompe, raccordi, strumenti e tubazioni della pagina compaiono qui per tipo, con le loro sigle.	Les récipients, pompes, raccords, instruments et tuyauteries de la page apparaissent ici par type, avec leurs repères.
+Keine Komponenten	No components	Ningún componente	Nessun componente	Aucun composant
+Die Rohrleitungen der Seite erscheinen hier mit den Komponenten an ihren Enden.	The page's pipelines appear here with the components at their ends.	Las tuberías de la página aparecen aquí con los componentes en sus extremos.	Le tubazioni della pagina compaiono qui con i componenti alle loro estremità.	Les tuyauteries de la page apparaissent ici avec les composants à leurs extrémités.
+Keine Leitungen	No pipelines	Ninguna tubería	Nessuna tubazione	Aucune tuyauterie
+Verfahrenstechnik|Register	Process Engineering	Ingeniería de procesos	Ingegneria di processo	Génie des procédés
+# (JD51) Gantt-Diagramm: Spalten, Navigation, Arbeitszeit (schedule_ui.rs, commands.rs, ribbon.rs)
+Spalte einfügen...	Insert Column...	Insertar columna...	Inserisci colonna...	Insérer une colonne...
+Spalte ausblenden...	Hide Column...	Ocultar columna...	Nascondi colonna...	Masquer une colonne...
+Zurück|Gantt	Back	Atrás	Indietro	Précédent
+Weiter|Gantt	Forward	Adelante	Avanti	Suivant
+Zum Anfang|Gantt	To the Start	Al inicio	All'inizio	Au début
+Zum Ende|Gantt	To the End	Al final	Alla fine	À la fin
+Zum Vorgang	To the Task	A la tarea	All'attività	À la tâche
+Arbeitszeit...	Working Time...	Tiempo laborable...	Orario di lavoro...	Temps de travail...
+Spalte ausblenden	Hide Column	Ocultar columna	Nascondi colonna	Masquer une colonne
+Spalte einfügen	Insert Column	Insertar columna	Inserisci colonna	Insérer une colonne
+Spalte	Column	Columna	Colonna	Colonne
+Zeitskala verschieben	Move Time Scale	Desplazar escala de tiempo	Sposta scala temporale	Déplacer l'échelle de temps
+Arbeitszeit	Working Time	Tiempo laborable	Orario di lavoro	Temps de travail
+Die Dauer eines Vorgangs zählt nur Arbeitstage. Die Arbeitstage folgen aufeinander (etwa Montag bis Freitag).	A task's duration counts working days only. The working days follow one another (such as Monday to Friday).	La duración de una tarea solo cuenta días laborables. Los días laborables son consecutivos (por ejemplo, de lunes a viernes).	La durata di un'attività conta solo i giorni lavorativi. I giorni lavorativi sono consecutivi (ad esempio da lunedì a venerdì).	La durée d'une tâche ne compte que les jours ouvrés. Les jours ouvrés se suivent (par exemple du lundi au vendredi).
+Bitte Arbeitstage wählen, die aufeinander folgen.	Please choose working days that follow one another.	Elija días laborables consecutivos.	Scegli giorni lavorativi consecutivi.	Choisissez des jours ouvrés qui se suivent.
+Weitere Symbole …	More Symbols …	Más símbolos …	Altri simboli …	Autres symboles …
+Bereich	Subset	Subconjunto	Sottoinsieme	Sous-ensemble
+Zeichencode (hex)	Character code (hex)	Código de carácter (hex)	Codice carattere (hex)	Code du caractère (hex)
+Zuletzt verwendete Symbole	Recently used symbols	Símbolos usados recientemente	Simboli usati di recente	Symboles récemment utilisés
+Symbol einfügen	Insert symbol	Insertar símbolo	Inserisci simbolo	Insérer un symbole
+Lateinisch-1, Ergänzung	Latin-1 Supplement	Suplemento Latín-1	Supplemento Latino-1	Supplément Latin-1
+Lateinisch, erweitert-A	Latin Extended-A	Latín extendido A	Latino esteso A	Latin étendu A
+Griechisch	Greek	Griego	Greco	Grec
+Kyrillisch	Cyrillic	Cirílico	Cirillico	Cyrillique
+Allgemeine Interpunktion	General Punctuation	Puntuación general	Punteggiatura generale	Ponctuation générale
+Währungszeichen	Currency Symbols	Símbolos de moneda	Simboli di valuta	Symboles monétaires
+Buchstabenähnliche Symbole	Letterlike Symbols	Símbolos de tipo letra	Simboli letterali	Symboles de type lettre
+Zahlzeichen	Number Forms	Formas numéricas	Forme numeriche	Formes numérales
+Mathematische Operatoren	Mathematical Operators	Operadores matemáticos	Operatori matematici	Opérateurs mathématiques
+Technische Zeichen	Miscellaneous Technical	Técnicos varios	Simboli tecnici vari	Signes techniques divers
+Rahmen und Blöcke	Box Drawing and Blocks	Dibujo de cuadros y bloques	Disegno di riquadri e blocchi	Filets et blocs
+Geometrische Formen	Geometric Shapes	Formas geométricas	Forme geometriche	Formes géométriques
+Verschiedene Symbole	Miscellaneous Symbols	Símbolos varios	Simboli vari	Symboles divers
+Dingbats	Dingbats	Dingbats	Dingbat	Casseaux
+Seite|Flussdiagramm	Page	Página	Pagina	Page
+Richtung|Flussdiagramm	Direction	Dirección	Direzione	Direction
+Ränder|Flussdiagramm	Margins	Márgenes	Margini	Marges
+Formatvorlage|Flussdiagramm	Style	Estilo	Stile	Style
+Hell|Flussdiagramm	Light	Claro	Chiaro	Clair
+Grau|Flussdiagramm	Gray	Gris	Grigio	Gris
+Farbig|Flussdiagramm	Colorful	Colorido	Colorato	Coloré
+Kontur|Flussdiagramm	Outline	Contorno	Contorno	Contour
+Ausrichtung ändern	Change orientation	Cambiar orientación	Cambia orientamento	Modifier l'orientation
+Richtung ändern	Change direction	Cambiar dirección	Cambia direzione	Modifier la direction
+Rand ändern	Change margins	Cambiar márgenes	Cambia margini	Modifier les marges
+Formatvorlage übernehmen	Apply style	Aplicar estilo	Applica stile	Appliquer le style
+Sollen die Bahnen dieses Blatts auf das neue Blatt übernommen werden?	Should the lanes of this page be copied to the new page?	¿Copiar las calles de esta página en la página nueva?	Copiare le corsie di questa pagina nella nuova pagina?	Copier les couloirs de cette page sur la nouvelle page ?
+Mit Bahnen	With lanes	Con calles	Con corsie	Avec couloirs
+Ohne Bahnen	Without lanes	Sin calles	Senza corsie	Sans couloirs
+Helligkeit	Brightness	Brillo	Luminosità	Luminosité
++40 %|Helligkeit	+40%	+40 %	+40%	+40 %
++30 %|Helligkeit	+30%	+30 %	+30%	+30 %
++20 %|Helligkeit	+20%	+20 %	+20%	+20 %
++10 %|Helligkeit	+10%	+10 %	+10%	+10 %
+Normal|Helligkeit	Normal	Normal	Normale	Normal
+-10 %|Helligkeit	-10%	-10 %	-10%	-10 %
+-20 %|Helligkeit	-20%	-20 %	-20%	-20 %
+-30 %|Helligkeit	-30%	-30 %	-30%	-30 %
+-40 %|Helligkeit	-40%	-40 %	-40%	-40 %
+Kontrast	Contrast	Contraste	Contrasto	Contraste
++40 %|Kontrast	+40%	+40 %	+40%	+40 %
++30 %|Kontrast	+30%	+30 %	+30%	+30 %
++20 %|Kontrast	+20%	+20 %	+20%	+20 %
++10 %|Kontrast	+10%	+10 %	+10%	+10 %
+Normal|Kontrast	Normal	Normal	Normale	Normal
+-10 %|Kontrast	-10%	-10 %	-10%	-10 %
+-20 %|Kontrast	-20%	-20 %	-20%	-20 %
+-30 %|Kontrast	-30%	-30 %	-30%	-30 %
+-40 %|Kontrast	-40%	-40 %	-40%	-40 %
+Bildkorrekturoptionen …	Picture Correction Options …	Opciones de corrección de imágenes …	Opzioni correzioni immagini …	Options de correction des images …
+Automatischer Ausgleich	Auto Balance	Equilibrio automático	Bilanciamento automatico	Équilibrage automatique
+Bilder komprimieren	Compress Pictures	Comprimir imágenes	Comprimi immagini	Compresser les images
+Drehen|Bild	Rotate	Girar	Ruota	Faire pivoter
+Zuschneiden	Crop	Recortar	Ritaglia	Rogner
+Helligkeit (%)	Brightness (%)	Brillo (%)	Luminosità (%)	Luminosité (%)
+Kontrast (%)	Contrast (%)	Contraste (%)	Contrasto (%)	Contraste (%)
+Gamma (× 100)	Gamma (× 100)	Gamma (× 100)	Gamma (× 100)	Gamma (× 100)
+Transparenz (%)	Transparency (%)	Transparencia (%)	Trasparenza (%)	Transparence (%)
+Weichzeichnen (%)	Blur (%)	Desenfoque (%)	Sfocatura (%)	Flou (%)
+Schärfen (%)	Sharpen (%)	Enfoque (%)	Nitidezza (%)	Netteté (%)
+Rauschen reduzieren (%)	Denoise (%)	Reducir ruido (%)	Riduzione rumore (%)	Réduction du bruit (%)
+Bildkorrektur	Picture Correction	Corrección de imagen	Correzione immagine	Correction de l'image
+Zugeschnittene Bildbereiche löschen	Delete cropped areas of pictures	Eliminar áreas recortadas de las imágenes	Elimina aree ritagliate delle immagini	Supprimer les zones de rognage des images
+Zielausgabe	Target output	Salida de destino	Destinazione	Sortie cible
+Druck (220 ppi)	Print (220 ppi)	Impresión (220 ppp)	Stampa (220 ppi)	Impression (220 ppp)
+Bildschirm (150 ppi)	Screen (150 ppi)	Pantalla (150 ppp)	Schermo (150 ppi)	Écran (150 ppp)
+E-Mail (96 ppi)	Email (96 ppi)	Correo electrónico (96 ppp)	Posta elettronica (96 ppi)	Courrier (96 ppp)
+Bildtools	Picture Tools	Herramientas de imagen	Strumenti immagine	Outils Image
+Anpassen	Adjust	Ajustar	Regola	Ajuster
+Bildformatvorlagen	Picture Styles	Estilos de imagen	Stili immagine	Styles d'images

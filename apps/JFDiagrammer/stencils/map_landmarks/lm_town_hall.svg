@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Town hall, 3-D landmark</title>
+  <polygon class="top" points="8,24 52,24 60,16 16,16" fill="#D8E1EA"/>
+  <polygon class="side" points="52,24 60,16 60,32 52,40" fill="#6C8EB1"/>
+  <rect class="front" x="8" y="24" width="44" height="16" fill="#ACBFD3"/>
+  <polygon class="top" points="24,10 36,10 42,4 30,4" fill="#D8E1EA"/>
+  <polygon class="side" points="36,10 42,4 42,34 36,40" fill="#6C8EB1"/>
+  <rect class="front" x="24" y="10" width="12" height="30" fill="#ACBFD3"/>
+  <polygon class="top" points="30,3 36,10 42,4 36,-3" fill="#D8E1EA"/>
+  <polygon class="front" points="24,10 30,3 36,10" fill="#ACBFD3"/>
+  <rect class="deep" x="27" y="32" width="6" height="8" fill="#415D7A"/>
+  <rect class="screen" x="11" y="28" width="3.5" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="17" y="28" width="3.5" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="40" y="28" width="3.5" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <rect class="screen" x="46" y="28" width="3.5" height="5" fill="#ECF0F5" stroke-width="0.6"/>
+  <circle class="screen" cx="30" cy="16" r="2.2" fill="#ECF0F5" stroke-width="0.6"/>
+</svg>

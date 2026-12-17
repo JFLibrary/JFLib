@@ -1,0 +1,170 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Verdichter (ISO 10628-2): Kreis Ø 20 mm mit zwei Linien, die zur Druckseite (rechts) enger werden;
+# Turbine: zur Austrittsseite weiter.  Kolbenverdichter mit Kolben und Stange, Rotationsverdichter mit
+# zwei Rotoren zwischen den Linien (Deutung).  Visio: Verdichter 1-3, Verdichter/Turbine,
+# Rotationsverdichter, Kolbenpumpe/-verdichter.
+master: Compressor
+name.de: Verdichter
+name.en: Compressor
+name.es: Compresor
+name.it: Compressore
+name.fr: Compresseur
+prompt.de: Verdichter nach ISO 10628: ein Kreis mit zwei Linien, die zur Druckseite enger werden; als Turbine umgekehrt, als Kolben- oder Rotationsverdichter mit Kolben bzw. Rotoren (Kontextmenü). Varianten im Kontextmenü.
+prompt.en: Compressor to ISO 10628: a circle with two lines narrowing towards the discharge; as a turbine the other way round, as a piston or rotary compressor with a piston or rotors (context menu). Variants in the context menu.
+prompt.es: Compresor según ISO 10628: un círculo con dos líneas que se estrechan hacia la impulsión; como turbina al revés, como compresor de pistón o rotativo con pistón o rotores (menú contextual). Variantes en el menú contextual.
+prompt.it: Compressore secondo ISO 10628: un cerchio con due linee che si restringono verso la mandata; come turbina al contrario, come compressore a pistone o rotativo con pistone o rotori (menu contestuale). Varianti nel menu contestuale.
+prompt.fr: Compresseur selon l'ISO 10628 : un cercle avec deux lignes qui se resserrent vers le refoulement ; en turbine à l'inverse, en compresseur à piston ou rotatif avec piston ou rotors (menu contextuel). Variantes dans le menu contextuel.
+keywords.de: Verdichter, Kompressor, Gebläse, Turbine, Turboverdichter, Kolbenverdichter, Rotationsverdichter, ISO 10628
+keywords.en: compressor, blower, turbine, turbocompressor, piston compressor, rotary compressor, Roots blower, ISO 10628
+keywords.es: compresor, soplante, turbina, compresor de pistón, compresor rotativo, soplante Roots, ISO 10628
+keywords.it: compressore, soffiante, turbina, compressore a pistone, compressore rotativo, soffiante Roots, ISO 10628
+keywords.fr: compresseur, soufflante, turbine, compresseur à piston, compresseur rotatif, surpresseur Roots, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Pump"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Verdichter (enger werdend), Turbine (weiter werdend), Kolben- oder Rotationsverdichter"
+        Prompt.en = "Compressor (narrowing), turbine (widening), piston or rotary compressor"
+        Prompt.es = "Compresor (se estrecha), turbina (se ensancha), compresor de pistón o rotativo"
+        Prompt.it = "Compressore (si restringe), turbina (si allarga), compressore a pistone o rotativo"
+        Prompt.fr = "Compresseur (se rétrécit), turbine (s'élargit), compresseur à piston ou rotatif"
+        Format.de = "Verdichter;Turbine;Kolbenverdichter;Rotationsverdichter"
+        Format.en = "Compressor;Turbine;Piston compressor;Rotary compressor"
+        Format.es = "Compresor;Turbina;Compresor de pistón;Compresor rotativo"
+        Format.it = "Compressore;Turbina;Compressore a pistone;Compressore rotativo"
+        Format.fr = "Compresseur;Turbine;Compresseur à piston;Compresseur rotatif"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Verdichter"
+        Menu.en = "Compressor"
+        Menu.es = "Compresor"
+        Menu.it = "Compressore"
+        Menu.fr = "Compresseur"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Turbine"
+        Menu.en = "Turbine"
+        Menu.es = "Turbina"
+        Menu.it = "Turbina"
+        Menu.fr = "Turbine"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Kolbenverdichter"
+        Menu.en = "Piston compressor"
+        Menu.es = "Compresor de pistón"
+        Menu.it = "Compressore a pistone"
+        Menu.fr = "Compresseur à piston"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Rotationsverdichter"
+        Menu.en = "Rotary compressor"
+        Menu.es = "Compresor rotativo"
+        Menu.it = "Compressore rotativo"
+        Menu.fr = "Compresseur rotatif"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.0904; Y = Height*0.7868
+LineTo  X = Width*0.9698; Y = Height*0.671
+MoveTo  X = Width*0.0904; Y = Height*0.2132
+LineTo  X = Width*0.9698; Y = Height*0.329
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.0302; Y = Height*0.671
+LineTo  X = Width*0.9096; Y = Height*0.7868
+MoveTo  X = Width*0.0302; Y = Height*0.329
+LineTo  X = Width*0.9096; Y = Height*0.2132
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.0904; Y = Height*0.7868
+LineTo  X = Width*0.9698; Y = Height*0.671
+MoveTo  X = Width*0.0904; Y = Height*0.2132
+LineTo  X = Width*0.9698; Y = Height*0.329
+MoveTo  X = Width*0.375; Y = Height*0.525
+LineTo  X = Width*0.625; Y = Height*0.525
+LineTo  X = Width*0.625; Y = Height*0.64
+LineTo  X = Width*0.375; Y = Height*0.64
+LineTo  X = Width*0.375; Y = Height*0.525
+MoveTo  X = Width*0.5; Y = Height*0.525
+LineTo  X = Width*0.5; Y = Height*0.335
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+MoveTo  X = Width*0.0904; Y = Height*0.7868
+LineTo  X = Width*0.9698; Y = Height*0.671
+MoveTo  X = Width*0.0904; Y = Height*0.2132
+LineTo  X = Width*0.9698; Y = Height*0.329
+Ellipse  X = Width*0.38; Y = Height*0.5; A = Width*0.5; B = Height*0.5; C = Width*0.38; D = Height*0.62
+Ellipse  X = Width*0.62; Y = Height*0.5; A = Width*0.74; B = Height*0.5; C = Width*0.62; D = Height*0.62

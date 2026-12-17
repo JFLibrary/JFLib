@@ -1,0 +1,39 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Rauchwarnmelder (SH-E05): flache Deckenkuppel mit Schlitzen der Rauchkammer und Prüftaste, darunter
+# aufsteigender Rauch.
+# Rolle: Sensor, Petrol.
+master: Smoke alarm
+name.de: Rauchwarnmelder
+name.en: Smoke alarm
+name.es: Detector de humo
+name.it: Rilevatore di fumo
+name.fr: Détecteur de fumée
+prompt.de: Rauchwarnmelder an der Decke: warnt bei Rauch und meldet den Alarm an die Anlage.
+prompt.en: Smoke alarm on the ceiling: sounds at smoke and reports the alarm to the system.
+prompt.es: Detector de humo en el techo: avisa en caso de humo y comunica la alarma a la instalación.
+prompt.it: Rilevatore di fumo a soffitto: avvisa in caso di fumo e segnala l'allarme all'impianto.
+prompt.fr: Détecteur de fumée au plafond : avertit en cas de fumée et signale l'alarme à l'installation.
+keywords.de: Rauchwarnmelder, Rauchmelder, Brand, Alarm, Decke, Sicherheit
+keywords.en: smoke alarm, smoke detector, fire, alarm, ceiling, safety
+keywords.es: detector de humo, humo, incendio, alarma, techo
+keywords.it: rilevatore di fumo, fumo, incendio, allarme, soffitto
+keywords.fr: détecteur de fumée, fumée, incendie, alarme, plafond
+text.de: Rauchwarnmelder\n{fld 0}
+text.en: Smoke alarm\n{fld 0}
+text.es: Detector de humo\n{fld 0}
+text.it: Rilevatore di fumo\n{fld 0}
+text.fr: Détecteur de fumée\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/smoke_alarm.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX RF"
+        Value.en = "KNX RF"
+        Value.es = "KNX RF"
+        Value.it = "KNX RF"
+        Value.fr = "KNX RF"

@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Stadtbahn (SH-218, JD48; Visio: Stadtbahn-Shapes): Linien, Kurven und Stationen für Liniennetzpläne; Linien
+# verbinden sich, Stationen rasten in die Linie ein.  Geschrieben von make_directions.py aus
+# dir_common/sym_metro*.py.
+stencil: Metro Shapes
+file: map_metro
+name.de: Stadtbahn
+name.en: Metro
+name.es: Metro
+name.it: Metropolitana
+name.fr: Métro
+category: directions
+masters: metro_line, metro_line_round, metro_flexible, metro_station, metro_curve_1, metro_transfer, metro_callout, metro_curve_2
+quick: 4

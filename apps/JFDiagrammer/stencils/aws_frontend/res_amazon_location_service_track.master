@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Location Service Track
+name.de: Amazon Location Service Track
+name.en: Amazon Location Service Track
+name.es: Amazon Location Service Track
+name.it: Amazon Location Service Track
+name.fr: Amazon Location Service Track
+prompt.de: Amazon Location Service Track: AWS-Ressource (Web und Mobil). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Location Service Track: AWS resource (Front-End Web & Mobile). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Location Service Track: Recurso de AWS (Web y móvil). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Location Service Track: Risorsa AWS (Web e mobile). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Location Service Track : Ressource AWS (Web et mobile). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Location Service Track, AWS, Web und Mobil, Location, Service, Track
+keywords.en: Amazon Location Service Track, AWS, Front-End Web & Mobile, Location, Service, Track
+keywords.es: Amazon Location Service Track, AWS, Web y móvil, Location, Service, Track
+keywords.it: Amazon Location Service Track, AWS, Web e mobile, Location, Service, Track
+keywords.fr: Amazon Location Service Track, AWS, Web et mobile, Location, Service, Track
+text.de: Amazon Location Service Track
+text.en: Amazon Location Service Track
+text.es: Amazon Location Service Track
+text.it: Amazon Location Service Track
+text.fr: Amazon Location Service Track
+line_style: Connector
+svg: Res_Amazon-Location-Service_Track_48.svg
+include: ../aws_common/icon.inc

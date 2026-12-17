@@ -1,0 +1,96 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD50: own stencils (RK-08, SL-08, SL-10, KB-15, MS-06, MS-09) -- a new stencil is
+# editable at once; a shape dragged from the page becomes a master named after its text (the page
+# keeps it); Master-Eigenschaften renames it; Neues Master-Shape; F2 and Del on a tile; a master
+# copied into the favourites; Reihenfolge der Schablonen; closing a changed stencil asks
+click button:"Weitere Shapes"
+click "Neue Schablone (metrisch)"
+expect tab:"Schablone1" selected
+rclick tab:"Schablone1"
+expect menuitem:"Schablone bearbeiten" checked
+expect menuitem:"Neues Master-Shape" enabled
+expect menuitem:"Schablone speichern unter..." enabled
+key esc
+# a rectangle with a text, dragged onto the stencil's tiles
+cmd 4404
+drag 500,430 640,520
+cmd 4400
+click 570,470
+type "Kasse"
+click 900,650
+drag 570,470 120,560
+expect button:"Kasse" exists
+expect button:"Breite: 60 mm  Höhe: 40 mm  Winkel: 0°" exists
+# Master-Eigenschaften from the tile's menu
+rclick button:"Kasse"
+expect menuitem:"Ausschneiden" exists
+expect menuitem:"Löschen" exists
+expect menuitem:"Umbenennen" exists
+click menuitem:"Master bearbeiten"
+click menuitem:"Master-Eigenschaften..."
+move 900,700
+expect dialog:"Master-Eigenschaften" exists
+type "Registrierkasse"
+click #2052194306
+type "Bondrucker an der Kasse"
+click button:"OK"
+expect dialog:"Master-Eigenschaften" missing
+expect button:"Registrierkasse" exists
+expect button:"Kasse" missing
+# Neues Master-Shape: a master named in its dialog
+rclick tab:"Schablone1"
+click menuitem:"Neues Master-Shape"
+move 900,700
+expect dialog:"Neues Master-Shape" exists
+type "Waage"
+click button:"OK"
+expect button:"Waage" exists
+# the keys of an editable stencil: F2 the properties, Del deletes
+click button:"Waage"
+key f2
+expect dialog:"Master-Eigenschaften" exists
+click button:"Abbrechen"
+key delete
+expect button:"Waage" missing
+key esc
+# copied into the favourites (pasted on a tile there)
+rclick button:"Registrierkasse"
+click menuitem:"Kopieren"
+click button:"Weitere Shapes"
+click "Allgemein"
+click "Standard-Shapes"
+rclick button:"Ellipse"
+click "Zu meinen Shapes hinzufügen"
+expect tab:"Favoriten" selected
+rclick button:"Ellipse"
+click menuitem:"Einfügen"
+expect button:"Registrierkasse" exists
+# a built-in stencil's tile: copy, no deleting
+click tab:"Standard-Shapes"
+rclick button:"Rechteck"
+expect menuitem:"Kopieren" exists
+expect menuitem:"Löschen" missing
+key esc
+# Reihenfolge der Schablonen
+rclick tab:"Schablone1"
+click menuitem:"Reihenfolge der Schablonen"
+move 900,700
+expect dialog:"Reihenfolge der Schablonen" exists
+click listitem:"Favoriten"
+click button:"Nach oben"
+click button:"OK"
+expect dialog:"Reihenfolge der Schablonen" missing
+# closing the changed stencil asks; Abbrechen keeps it, Nicht speichern closes it
+rclick tab:"Schablone1"
+click menuitem:"Schablone schließen"
+move 900,700
+expect dialog:"Schablone schließen" exists
+expect text:"Änderungen an „Schablone1“ speichern?" exists
+click button:"Abbrechen"
+expect tab:"Schablone1" exists
+rclick tab:"Schablone1"
+click menuitem:"Schablone schließen"
+move 900,700
+click button:"Nicht speichern"
+expect tab:"Schablone1" missing
+shot build/JFDiagrammer-stencil-edit.png

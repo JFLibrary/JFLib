@@ -1,0 +1,97 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Gruppenübergang (SH-282, ROOM): der Übergang (gleiche Funktion) mit dem Übergangspunkt am Anfang: ein
+# gefüllter Punkt (Linienende 42), Handler (Schalter) ein hohler (41).  Deutung: in eTrice ist der
+# Übergangspunkt ein eigenes Element auf dem Rahmen; hier trägt ihn der Übergang mit.
+master: Group transition
+name.de: Gruppenübergang
+name.en: Group transition
+name.es: Transición de grupo
+name.it: Transizione di gruppo
+name.fr: Transition de groupe
+prompt.de: Ein Übergang vom Übergangspunkt auf dem Rahmen, der in jedem Unterzustand gilt; Handler im Kontextmenü.
+prompt.en: A transition from the transition point on the frame that applies in every substate; handler in the context menu.
+prompt.es: Una transición desde el punto de transición del marco, válida en cada subestado; handler en el menú contextual.
+prompt.it: Una transizione dal punto di transizione sulla cornice, valida in ogni sottostato; handler nel menu contestuale.
+prompt.fr: Une transition depuis le point de transition du cadre, valable dans chaque sous-état ; handler dans le menu contextuel.
+keywords.de: Gruppenübergang, Übergangspunkt, Gruppe, Übergang, ROOM
+keywords.en: group transition, transition point, group, transition, ROOM
+keywords.es: transición de grupo, punto de transición, ROOM
+keywords.it: transizione di gruppo, punto di transizione, ROOM
+keywords.fr: transition de groupe, point de transition, ROOM
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = IF(Prop.Handler,41,42)
+EndArrow = 14
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ConLineRouteExt = 2
+EndArrowSize = 2
+BeginArrowSize = 2
+
+[User]
+msvShapeCategories: Value = "ROOM;Transition"
+
+[Property]
+Handler: Type = 3
+         Label.de = "Handler"
+         Label.en = "Handler"
+         Label.es = "Handler"
+         Label.it = "Handler"
+         Label.fr = "Handler"
+         Prompt.de = "Handler-Übergangspunkt: hohl; seine Übergänge verlassen den Zustand nicht"
+         Prompt.en = "Handler transition point: hollow; its transitions do not leave the state"
+         Prompt.es = "Punto de transición handler: hueco; sus transiciones no abandonan el estado"
+         Prompt.it = "Punto di transizione handler: vuoto; le sue transizioni non lasciano lo stato"
+         Prompt.fr = "Point de transition handler : creux ; ses transitions ne quittent pas l'état"
+         Value = FALSE
+
+[Actions]
+Handler: Action = SETF(GETREF(Prop.Handler),NOT(Prop.Handler))
+         Checked = Prop.Handler
+         Menu.de = "Handler"
+         Menu.en = "Handler"
+         Menu.es = "Handler"
+         Menu.it = "Handler"
+         Menu.fr = "Handler"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"

@@ -1,0 +1,238 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Analogschalter (IEC 60617-13, elektronischer Schalter): Rechteck 20 mm breit; je Kanal 10 mm: oben der
+# Steuereingang, darunter die geschaltete Leitung von links nach rechts mit einem Schließer (IEC 60617-7) im
+# Kasten und einer gestrichelten Wirkverbindung vom Steuereingang.  Kanäle 2/4 im Kontextmenü (30/50 mm hoch);
+# Punkte nicht gezeigter Kanäle liegen auf dem letzten.  Visios „Analogschalter 2“ und „Analogschalter 4“
+# (Darstellung unsicher, Handprüfung).
+master: Analog switch
+name.de: Analogschalter
+name.en: Analogue switch
+name.es: Interruptor analógico
+name.it: Interruttore analogico
+name.fr: Interrupteur analogique
+prompt.de: Elektronischer Analogschalter mit 2 oder 4 Kanälen: je Kanal ein Steuereingang und ein Schließer im Kasten. Varianten im Kontextmenü.
+prompt.en: Electronic analogue switch with 2 or 4 channels: per channel a control input and a make contact in the box. Variants in the context menu.
+prompt.es: Interruptor analógico electrónico de 2 o 4 canales: por canal una entrada de control y un contacto de cierre en el rectángulo. Variantes en el menú contextual.
+prompt.it: Interruttore analogico elettronico a 2 o 4 canali: per canale un ingresso di comando e un contatto di chiusura nel rettangolo. Varianti nel menu contestuale.
+prompt.fr: Interrupteur analogique électronique à 2 ou 4 canaux : par canal une entrée de commande et un contact à fermeture dans le rectangle. Variantes dans le menu contextuel.
+keywords.de: Analogschalter, elektronischer Schalter, Transmission-Gate, Kanal, Schließer, IEC 60617-13
+keywords.en: analogue switch, analog switch, electronic switch, transmission gate, channel, make contact, IEC 60617-13
+keywords.es: interruptor analógico, interruptor electrónico, puerta de transmisión, canal, IEC 60617-13
+keywords.it: interruttore analogico, interruttore elettronico, porta di trasmissione, canale, IEC 60617-13
+keywords.fr: interrupteur analogique, commutateur électronique, porte de transmission, canal, CEI 60617-13
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = Width+Width*(20/30)*User.Channels
+LockHeight = 1
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+Channels:  Value = MAX(0,LOOKUP(Prop.Channels,Prop.Channels.Format))
+N:  Value = 2+2*User.Channels
+
+[Property]
+Channels:  Type = 1
+        Label.de = "Kanäle"
+        Label.en = "Channels"
+        Label.es = "Canales"
+        Label.it = "Canali"
+        Label.fr = "Canaux"
+        Prompt.de = "Anzahl der Kanäle (der Baustein wächst mit)"
+        Prompt.en = "Number of channels (the block grows with it)"
+        Prompt.es = "Número de canales (el bloque crece con ellos)"
+        Prompt.it = "Numero di canali (il blocco cresce con essi)"
+        Prompt.fr = "Nombre de canaux (le bloc grandit avec eux)"
+        Format.de = "2;4"
+        Format.en = "2;4"
+        Format.es = "2;4"
+        Format.it = "2;4"
+        Format.fr = "2;4"
+        Value = INDEX(0,Prop.Channels.Format)
+
+[Actions]
+Channels:  Action = 0
+        Menu.de = "Kanäle"
+        Menu.en = "Channels"
+        Menu.es = "Canales"
+        Menu.it = "Canali"
+        Menu.fr = "Canaux"
+Channels0:  Action = SETF(GETREF(Prop.Channels),"INDEX(0,Prop.Channels.Format)")
+        Checked = User.Channels=0; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Channels1:  Action = SETF(GETREF(Prop.Channels),"INDEX(1,Prop.Channels.Format)")
+        Checked = User.Channels=1; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height-Width*(5/30)*(1+2*MIN(0,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(2+2*MIN(0,User.N-1)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(2+2*MIN(0,User.N-1)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(1+2*MIN(1,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(2+2*MIN(1,User.N-1)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(2+2*MIN(1,User.N-1)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(1+2*MIN(2,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(2+2*MIN(2,User.N-1)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(2+2*MIN(2,User.N-1)); DirX = -1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(1+2*MIN(3,User.N-1)); DirX = 1; DirY = 0
+Row  X = 0; Y = Height-Width*(5/30)*(2+2*MIN(3,User.N-1)); DirX = 1; DirY = 0
+Row  X = Width; Y = Height-Width*(5/30)*(2+2*MIN(3,User.N-1)); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Width*(2.5/30)
+LineTo  X = Width*(25/30); Y = Width*(2.5/30)
+LineTo  X = Width*(25/30); Y = Height-Width*(2.5/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(2.5/30)
+LineTo  X = Width*(5/30); Y = Width*(2.5/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(5/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(5/30)
+MoveTo  X = 0; Y = Height-Width*(10/30)
+LineTo  X = Width*0.4; Y = Height-Width*(10/30)
+MoveTo  X = Width*0.4; Y = Height-Width*(10/30)
+LineTo  X = Width*(18.4/30); Y = Height-Width*(7.4/30)
+MoveTo  X = Width*0.6; Y = Height-Width*(10/30)
+LineTo  X = Width; Y = Height-Width*(10/30)
+MoveTo  X = Width*(5.6/30); Y = Height-Width*(5/30)
+LineTo  X = Width*0.22; Y = Height-Width*(5/30)
+MoveTo  X = Width*(7.3/30); Y = Height-Width*(5/30)
+LineTo  X = Width*(8.3/30); Y = Height-Width*(5/30)
+MoveTo  X = Width*0.3; Y = Height-Width*(5/30)
+LineTo  X = Width*(10/30); Y = Height-Width*(5/30)
+MoveTo  X = Width*(10.7/30); Y = Height-Width*(5/30)
+LineTo  X = Width*0.39; Y = Height-Width*(5/30)
+MoveTo  X = Width*(12.4/30); Y = Height-Width*(5/30)
+LineTo  X = Width*(13.4/30); Y = Height-Width*(5/30)
+MoveTo  X = Width*0.47; Y = Height-Width*(5/30)
+LineTo  X = Width*(15.1/30); Y = Height-Width*(5/30)
+MoveTo  X = Width*(15.2/30); Y = Height-Width*0.19
+LineTo  X = Width*(15.2/30); Y = Height-Width*(6.7/30)
+MoveTo  X = Width*(15.2/30); Y = Height-Width*(7.4/30)
+LineTo  X = Width*(15.2/30); Y = Height-Width*0.28
+MoveTo  X = 0; Y = Height-Width*0.5
+LineTo  X = Width*(5/30); Y = Height-Width*0.5
+MoveTo  X = 0; Y = Height-Width*(20/30)
+LineTo  X = Width*0.4; Y = Height-Width*(20/30)
+MoveTo  X = Width*0.4; Y = Height-Width*(20/30)
+LineTo  X = Width*(18.4/30); Y = Height-Width*0.58
+MoveTo  X = Width*0.6; Y = Height-Width*(20/30)
+LineTo  X = Width; Y = Height-Width*(20/30)
+MoveTo  X = Width*(5.6/30); Y = Height-Width*0.5
+LineTo  X = Width*0.22; Y = Height-Width*0.5
+MoveTo  X = Width*(7.3/30); Y = Height-Width*0.5
+LineTo  X = Width*(8.3/30); Y = Height-Width*0.5
+MoveTo  X = Width*0.3; Y = Height-Width*0.5
+LineTo  X = Width*(10/30); Y = Height-Width*0.5
+MoveTo  X = Width*(10.7/30); Y = Height-Width*0.5
+LineTo  X = Width*0.39; Y = Height-Width*0.5
+MoveTo  X = Width*(12.4/30); Y = Height-Width*0.5
+LineTo  X = Width*(13.4/30); Y = Height-Width*0.5
+MoveTo  X = Width*0.47; Y = Height-Width*0.5
+LineTo  X = Width*(15.1/30); Y = Height-Width*0.5
+MoveTo  X = Width*(15.2/30); Y = Height-Width*(15.7/30)
+LineTo  X = Width*(15.2/30); Y = Height-Width*(16.7/30)
+MoveTo  X = Width*(15.2/30); Y = Height-Width*0.58
+LineTo  X = Width*(15.2/30); Y = Height-Width*(18.4/30)
+
+[Geometry]
+NoShow = NOT(User.N>2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(25/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(25/30)
+MoveTo  X = 0; Y = Height-Width*1
+LineTo  X = Width*0.4; Y = Height-Width*1
+MoveTo  X = Width*0.4; Y = Height-Width*1
+LineTo  X = Width*(18.4/30); Y = Height-Width*(27.4/30)
+MoveTo  X = Width*0.6; Y = Height-Width*1
+LineTo  X = Width; Y = Height-Width*1
+MoveTo  X = Width*(5.6/30); Y = Height-Width*(25/30)
+LineTo  X = Width*0.22; Y = Height-Width*(25/30)
+MoveTo  X = Width*(7.3/30); Y = Height-Width*(25/30)
+LineTo  X = Width*(8.3/30); Y = Height-Width*(25/30)
+MoveTo  X = Width*0.3; Y = Height-Width*(25/30)
+LineTo  X = Width*(10/30); Y = Height-Width*(25/30)
+MoveTo  X = Width*(10.7/30); Y = Height-Width*(25/30)
+LineTo  X = Width*0.39; Y = Height-Width*(25/30)
+MoveTo  X = Width*(12.4/30); Y = Height-Width*(25/30)
+LineTo  X = Width*(13.4/30); Y = Height-Width*(25/30)
+MoveTo  X = Width*0.47; Y = Height-Width*(25/30)
+LineTo  X = Width*(15.1/30); Y = Height-Width*(25/30)
+MoveTo  X = Width*(15.2/30); Y = Height-Width*(25.7/30)
+LineTo  X = Width*(15.2/30); Y = Height-Width*0.89
+MoveTo  X = Width*(15.2/30); Y = Height-Width*(27.4/30)
+LineTo  X = Width*(15.2/30); Y = Height-Width*(28.4/30)
+
+[Geometry]
+NoShow = NOT(User.N>3)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Width*(35/30)
+LineTo  X = Width*(5/30); Y = Height-Width*(35/30)
+MoveTo  X = 0; Y = Height-Width*(40/30)
+LineTo  X = Width*0.4; Y = Height-Width*(40/30)
+MoveTo  X = Width*0.4; Y = Height-Width*(40/30)
+LineTo  X = Width*(18.4/30); Y = Height-Width*(37.4/30)
+MoveTo  X = Width*0.6; Y = Height-Width*(40/30)
+LineTo  X = Width; Y = Height-Width*(40/30)
+MoveTo  X = Width*(5.6/30); Y = Height-Width*(35/30)
+LineTo  X = Width*0.22; Y = Height-Width*(35/30)
+MoveTo  X = Width*(7.3/30); Y = Height-Width*(35/30)
+LineTo  X = Width*(8.3/30); Y = Height-Width*(35/30)
+MoveTo  X = Width*0.3; Y = Height-Width*(35/30)
+LineTo  X = Width*(10/30); Y = Height-Width*(35/30)
+MoveTo  X = Width*(10.7/30); Y = Height-Width*(35/30)
+LineTo  X = Width*0.39; Y = Height-Width*(35/30)
+MoveTo  X = Width*(12.4/30); Y = Height-Width*(35/30)
+LineTo  X = Width*(13.4/30); Y = Height-Width*(35/30)
+MoveTo  X = Width*0.47; Y = Height-Width*(35/30)
+LineTo  X = Width*(15.1/30); Y = Height-Width*(35/30)
+MoveTo  X = Width*(15.2/30); Y = Height-Width*1.19
+LineTo  X = Width*(15.2/30); Y = Height-Width*(36.7/30)
+MoveTo  X = Width*(15.2/30); Y = Height-Width*(37.4/30)
+LineTo  X = Width*(15.2/30); Y = Height-Width*1.28

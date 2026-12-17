@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Textblock: der eigene Text des Shapes in 10 pt (ISO 3098, etwa 3,5 mm), links, ohne Ränder, 40 x 8 mm zu Beginn und frei
+# in der Größe.  Visio: Textblock.
+master: Tolerancing text block
+name.de: Textblock
+name.en: Text block
+name.es: Bloque de texto
+name.it: Blocco di testo
+name.fr: Bloc de texte
+prompt.de: Freier Text in 10 pt ohne Rahmen für Angaben neben Toleranzrahmen und Maßen.
+prompt.en: Free text of 10 pt without a frame for notes next to tolerance frames and dimensions.
+prompt.es: Texto libre de 10 pt sin marco para indicaciones junto a marcos de tolerancia y cotas.
+prompt.it: Testo libero da 10 pt senza riquadro per indicazioni accanto a riquadri di tolleranza e quote.
+prompt.fr: Texte libre de 10 pt sans cadre pour les indications près des cadres de tolérance et des cotes.
+keywords.de: Textblock, Text, Textfeld, Angabe, Anmerkung
+keywords.en: text block, text, text field, note, annotation
+keywords.es: bloque de texto, texto, campo de texto, indicación, anotación
+keywords.it: blocco di testo, testo, campo di testo, indicazione, annotazione
+keywords.fr: bloc de texte, texte, zone de texte, indication, annotation
+text.de: Text
+text.en: Text
+text.es: Texto
+text.it: Testo
+text.fr: Texte
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+Width = 40*User.U
+Height = 8*User.U
+LockWidth = 0
+LockHeight = 0
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 0

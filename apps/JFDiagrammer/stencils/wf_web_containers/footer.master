@@ -1,0 +1,261 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Fußzeile 1280 x 120 px: drei Linkspalten (Teile Col1 bis Col3) und unten der Rechtehinweis (Text).
+# Visio: „Fußzeile“ (SH-237).
+master: Footer
+name.de: Fußzeile
+name.en: Footer
+name.es: Pie de página
+name.it: Piè di pagina
+name.fr: Pied de page
+prompt.de: Der Fuß einer Webseite mit Linkspalten und Rechtehinweis.
+prompt.en: The foot of a web page with columns of links and a copyright line.
+prompt.es: El pie de una página web con columnas de vínculos y aviso de derechos.
+prompt.it: Il piè di pagina di un sito con colonne di link e nota di copyright.
+prompt.fr: Le pied d'une page web avec colonnes de liens et mention de droits.
+keywords.de: Fußzeile, Fuß, Footer, Impressum, Links
+keywords.en: footer, foot, imprint, links
+keywords.es: pie de página, aviso legal, vínculos
+keywords.it: piè di pagina, note legali, link
+keywords.fr: pied de page, mentions légales, liens
+text.de: © 2026 Firmenname · Impressum · Datenschutz
+text.en: © 2026 Company name · Legal notice · Privacy
+text.es: © 2026 Empresa · Aviso legal · Privacidad
+text.it: © 2026 Azienda · Note legali · Privacy
+text.fr: © 2026 Entreprise · Mentions légales · Confidentialité
+
+[Shape]
+Width = 256 mm
+Width.us = 10.24 in
+Height = 24 mm
+Height.us = 0.96 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*24
+TxtPinY = User.P*16
+TxtWidth = Width-User.P*48
+TxtHeight = User.P*20
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Part Col1]
+text.de: Unternehmen\nÜber uns\nKarriere\nPresse
+text.en: Company\nAbout us\nCareers\nPress
+text.es: Empresa\nQuiénes somos\nEmpleo\nPrensa
+text.it: Azienda\nChi siamo\nLavora con noi\nStampa
+text.fr: Entreprise\nÀ propos\nCarrières\nPresse
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*24)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*14)
+Width = GUARD(Sheet.1!User.P*180)
+Height = GUARD(Sheet.1!User.P*72)
+LocPinX = GUARD(0)
+LocPinY = GUARD(Height)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Col2]
+text.de: Hilfe\nKontakt\nVersand\nFragen
+text.en: Help\nContact\nShipping\nFAQ
+text.es: Ayuda\nContacto\nEnvíos\nPreguntas
+text.it: Aiuto\nContatti\nSpedizioni\nDomande
+text.fr: Aide\nContact\nLivraison\nQuestions
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*224)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*14)
+Width = GUARD(Sheet.1!User.P*180)
+Height = GUARD(Sheet.1!User.P*72)
+LocPinX = GUARD(0)
+LocPinY = GUARD(Height)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Col3]
+text.de: Folgen Sie uns\nNewsletter\nBlog
+text.en: Follow us\nNewsletter\nBlog
+text.es: Síguenos\nBoletín\nBlog
+text.it: Seguici\nNewsletter\nBlog
+text.fr: Suivez-nous\nNewsletter\nBlog
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*424)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*14)
+Width = GUARD(Sheet.1!User.P*180)
+Height = GUARD(Sheet.1!User.P*72)
+LocPinX = GUARD(0)
+LocPinY = GUARD(Height)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

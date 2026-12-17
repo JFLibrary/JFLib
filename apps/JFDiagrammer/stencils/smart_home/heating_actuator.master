@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Heizungsaktor (SH-E05): Stellantrieb auf dem Ventil im Rohr, mit Hubanzeige im Schlitz; Wärmewellen daneben.
+# Rolle: Aktor, Ocker.
+master: Heating actuator
+name.de: Heizungsaktor
+name.en: Heating actuator
+name.es: Actuador de calefacción
+name.it: Attuatore di riscaldamento
+name.fr: Actionneur de chauffage
+prompt.de: Stellantrieb am Ventil eines Heizkörpers oder Heizkreises: öffnet und schließt es nach dem Regler.
+prompt.en: Valve drive on the valve of a radiator or heating circuit: opens and closes it as the controller asks.
+prompt.es: Accionamiento en la válvula de un radiador o circuito: la abre y la cierra según el regulador.
+prompt.it: Attuatore sulla valvola di un radiatore o circuito: la apre e la chiude secondo il regolatore.
+prompt.fr: Moteur sur la vanne d'un radiateur ou d'un circuit : l'ouvre et la ferme selon le régulateur.
+keywords.de: Heizungsaktor, Stellantrieb, Ventil, Heizkörper, Heizung, Aktor
+keywords.en: heating actuator, valve drive, valve, radiator, heating, actuator
+keywords.es: actuador de calefacción, accionamiento, válvula, radiador, calefacción
+keywords.it: attuatore di riscaldamento, attuatore valvola, valvola, radiatore, riscaldamento
+keywords.fr: actionneur de chauffage, moteur de vanne, vanne, radiateur, chauffage
+text.de: Heizungsaktor\n{fld 0}
+text.en: Heating actuator\n{fld 0}
+text.es: Actuador de calefacción\n{fld 0}
+text.it: Attuatore di riscaldamento\n{fld 0}
+text.fr: Actionneur de chauffage\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/heating_actuator.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

@@ -17,6 +17,7 @@ keywords.es: pilar, columna, plano
 keywords.it: pilastro, colonna, pianta
 keywords.fr: pilier, poteau, colonne, plan
 scale: 1:50
+layer: Building Envelope, Column
 
 [Shape]
 Width = 365 mm

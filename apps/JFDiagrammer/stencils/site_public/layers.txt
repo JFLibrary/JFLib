@@ -1,0 +1,19 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Site Improvements
+shape_categories: Site
+
+[street_light, lamp_post, area_light_*, ground_light]
+layer: Site Equipment, Electrical Fixture
+
+[park_bench, picnic_table, outdoor_bench, garden_chair, deck_chair, parasol, patio_table]
+layer: Site Furnishings, Furniture
+
+[litter_bin, waste_container, fire_hydrant, pay_station, bicycle_rack, barbecue, bird_bath, guard_house]
+layer: Site Equipment, Equipment
+
+[boom_gate, entrance_gate, street_bollard, traffic_cone]
+layer: Civil Site Work, Site Equipment
+
+[manhole_cover, drain_grate, wheelchair_symbol, speed_bump]
+layer: Civil Site Work

@@ -1,0 +1,94 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Ampel (SH-220, JD48): dunkles Gehäuse, drei Lichter in den Signalfarben (fest).
+master: Traffic light
+name.de: Ampel
+name.en: Traffic light
+name.es: Semáforo
+name.it: Semaforo
+name.fr: Feu tricolore
+prompt.de: Lichtzeichenanlage: Gehäuse mit rotem, gelbem und grünem Licht.
+prompt.en: Traffic signal: housing with a red, a yellow and a green light.
+prompt.es: Semáforo: caja con luz roja, amarilla y verde.
+prompt.it: Semaforo: corpo con luce rossa, gialla e verde.
+prompt.fr: Feu tricolore : boîtier avec feux rouge, jaune et vert.
+keywords.de: Ampel, Lichtsignal, Kreuzung, Verkehrszeichen, Schild, Straßenverkehr
+keywords.en: traffic light, signal, junction, traffic sign, road sign, sign
+keywords.es: semáforo, señal, señal de tráfico, señal
+keywords.it: semaforo, segnale, segnale stradale, cartello
+keywords.fr: feu, signal, panneau de signalisation, panneau
+
+[Shape]
+Width = 4 mm
+Width.us = 0.16 in
+Height = 9 mm
+Height.us = 0.36 in
+LinePattern = 0
+FillPattern = 0
+ShdwPattern = 0
+SelectMode = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LockAspect = 1
+
+[Character]
+Row  Size = 6 pt
+
+[Part Housing]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillBkgnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Red]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.79; A = Width*0.5+Width*0.3; B = Height*0.79; C = Width*0.5; D = Height*0.79+Width*0.3
+
+[Part Yellow]
+
+[Shape]
+FillForegnd = #F6B600
+FillBkgnd = #F6B600
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.3; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.3
+
+[Part Green]
+
+[Shape]
+FillForegnd = #00803D
+FillBkgnd = #00803D
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.21; A = Width*0.5+Width*0.3; B = Height*0.21; C = Width*0.5; D = Height*0.21+Width*0.3

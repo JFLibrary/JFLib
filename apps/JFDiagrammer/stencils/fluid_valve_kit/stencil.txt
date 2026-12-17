@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Fluidtechnik – Ventilbaukasten (SH-080, JD41; Visio: Pneumatik/Hydraulik - Ventilanordnung): Leitungen,
+# Ventilkörper, Schaltfelder, Feldeinsätze und Betätigungen nach ISO 1219-1, neu gezeichnet.
+# Geschrieben von make_mech.py aus mech_common/sym_fluid_kit*.py.
+stencil: Fluid Power - Valve Assembly
+file: fluid_valve_kit
+name.de: Fluidtechnik – Ventilbaukasten
+name.en: Fluid Power – Valve Kit
+name.es: Neumática e hidráulica – Kit de válvulas
+name.it: Oleodinamica e pneumatica – Kit valvole
+name.fr: Hydraulique et pneumatique – Kit de distributeurs
+category: mechanical
+masters: working_line, pilot_line, drain_line, electric_line, junction, body_2, position, insert_4_crossed, act_spring, act_solenoid, body_3, body_4, insert_2_open, insert_2_closed, insert_3_12, insert_3_23, insert_4_parallel, insert_4_closed, insert_4_open, insert_4_float, insert_4_tandem, insert_4_tee, insert_5_12, insert_5_14, insert_5_closed, act_pilot, act_roller, act_manual, act_lever, act_pedal, act_solenoid_pilot, act_push_pull, act_motor, act_detent, act_latch, hose, crossing, bleed, exhaust_outlet, energy_triangle, flow_direction, rotary_joint, arrow_adjust, arrow_curved, arrow_straight, shaft, rod, closed_port, restriction, temperature_mark, pattern_pilot, pattern_drain, pattern_electric
+quick: 4

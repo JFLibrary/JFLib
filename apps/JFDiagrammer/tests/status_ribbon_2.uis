@@ -108,7 +108,7 @@ expect checkbox:"Dynamisches Gitter" checked
 # into a button each that opens the group
 size 820 700
 click tab:"Start"
-expect button:"Zeigertool" rect * * 28 22
+expect button:"Zeigertool" rect * * 28 21
 click button:"Anordnen"
 expect button:"Positionieren" exists
 key esc

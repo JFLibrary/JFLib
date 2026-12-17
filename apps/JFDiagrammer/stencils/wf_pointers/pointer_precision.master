@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Präzisionsauswahl: Mauszeiger 32 x 32 px, weiß mit dunklem Umriss.
+# Motiv: Fadenkreuz aus vier Armen.
+# Visio: „Genauigkeit“.
+master: Precision pointer
+name.de: Präzisionsauswahl
+name.en: Precision select
+name.es: Selección de precisión
+name.it: Selezione di precisione
+name.fr: Sélection de précision
+prompt.de: Mauszeiger „Präzisionsauswahl“ für Bildschirmentwürfe.
+prompt.en: “Precision select” mouse pointer for screen mock-ups.
+prompt.es: Puntero «Selección de precisión» para maquetas de pantalla.
+prompt.it: Puntatore «Selezione di precisione» per bozze di schermate.
+prompt.fr: Pointeur « Sélection de précision » pour les maquettes d'écran.
+keywords.de: Mauszeiger, Präzisionsauswahl, Genauigkeit, Fadenkreuz, genau zeigen
+keywords.en: mouse pointer, precision select, crosshair, precise, accuracy
+keywords.es: puntero, selección de precisión, cruz, precisión, preciso
+keywords.it: puntatore, selezione di precisione, mirino, precisione, preciso
+keywords.fr: pointeur, sélection de précision, réticule, précision, précis
+svg: pointer_precision.svg
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

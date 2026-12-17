@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Start (variabel) (SH-022, generisch): ein Rechteck mit runden Ecken (Bögen, der Name verlangt sie); der Radius am
+# Steuerpunkt Radius auf der Oberkante (Abstand von links, bleibt beim Strecken), höchstens die halbe Höhe (dann
+# ein Stadion wie Start/Ende).
+master: Start (variable)
+name.de: Start (variabel)
+name.en: Start (variable)
+name.es: Inicio (variable)
+name.it: Inizio (variabile)
+name.fr: Début (variable)
+prompt.de: Anfang oder Ende des Ablaufs mit einstellbarem Eckenradius. Der gelbe Steuerpunkt ändert den Radius.
+prompt.en: Start or end of the flow with an adjustable corner radius. The yellow control handle changes the radius.
+prompt.es: Inicio o fin del flujo con radio de esquina ajustable. El controlador amarillo cambia el radio.
+prompt.it: Inizio o fine del flusso con raggio degli angoli regolabile. La maniglia gialla cambia il raggio.
+prompt.fr: Début ou fin du flux avec un rayon d'angle réglable. La poignée jaune modifie le rayon.
+keywords.de: Start, Ende, variabel, Eckenradius, abgerundet
+keywords.en: start, end, variable, corner radius, rounded
+keywords.es: inicio, fin, variable, radio, redondeado
+keywords.it: inizio, fine, variabile, raggio, arrotondato
+keywords.fr: début, fin, variable, rayon, arrondi
+text.de: Start
+text.en: Start
+text.es: Inicio
+text.it: Inizio
+text.fr: Début
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtHeight = Height
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+TxtWidth = Width-User.R*0.6
+TxtPinX = Width*0.5
+
+[User]
+msvShapeCategories: Value = "Flowchart;Terminator"
+# der Radius der Ecken
+R: Value = MIN(MAX(Controls.Radius,0),Height*0.5,Width*0.5)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo  X = Width; Y = User.R; A = User.R*0.2929
+LineTo  X = Width; Y = Height-User.R
+ArcTo  X = Width-User.R; Y = Height; A = User.R*0.2929
+LineTo  X = User.R; Y = Height
+ArcTo  X = 0; Y = Height-User.R; A = User.R*0.2929
+LineTo  X = 0; Y = User.R
+ArcTo  X = User.R; Y = 0; A = User.R*0.2929
+
+[Controls]
+Radius: X = 8 mm; Y = Height
+        X.us = 0.3 in
+        XDyn = Controls.Radius; YDyn = Controls.Radius.Y
+        XCon = 2; YCon = 1; CanGlue = FALSE
+        Tip.de = "Eckenradius ändern"
+        Tip.en = "Change the corner radius"
+        Tip.es = "Cambiar el radio de las esquinas"
+        Tip.it = "Cambia il raggio degli angoli"
+        Tip.fr = "Modifier le rayon des angles"

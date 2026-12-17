@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Kesselwagen (eigene Darstellung im Stil von ISO 10628-2): liegender Kessel 44 x 10 mm mit gewölbten Böden,
+# Dom oben, Untergestell mit Puffern und zwei Drehgestellen; Befüllen oben am Dom, Entleeren unten in der
+# Mitte.  Kasten 50 x 20 mm.  Visio: Tankwagen.
+master: Rail tank car
+name.de: Kesselwagen
+name.en: Rail tank car
+name.es: Vagón cisterna
+name.it: Carro cisterna
+name.fr: Wagon-citerne
+prompt.de: Kesselwagen als Fließbildsymbol im Stil von ISO 10628: liegender Kessel auf dem Untergestell mit zwei Drehgestellen; Befüllen oben am Dom, Entleeren unten.
+prompt.en: Rail tank car as a flow diagram symbol in the style of ISO 10628: lying tank on the underframe with two bogies; filling at the dome on top, emptying at the bottom.
+prompt.es: Vagón cisterna como símbolo de diagrama en el estilo de ISO 10628: cisterna horizontal sobre el bastidor con dos bogies; llenado arriba por la boca, vaciado abajo.
+prompt.it: Carro cisterna come simbolo di schema nello stile della ISO 10628: cisterna orizzontale sul telaio con due carrelli; riempimento in alto dal passo d'uomo, svuotamento in basso.
+prompt.fr: Wagon-citerne comme symbole de schéma dans le style de l'ISO 10628 : citerne couchée sur le châssis à deux bogies ; remplissage en haut par le dôme, vidange en bas.
+keywords.de: Kesselwagen, Tankwagen, Eisenbahnkesselwagen, Schienenfahrzeug, Verladung, ISO 10628
+keywords.en: rail tank car, tank wagon, railcar, tank car, loading, ISO 10628
+keywords.es: vagón cisterna, vagón tanque, ferrocarril, carga, ISO 10628
+keywords.it: carro cisterna, ferrocisterna, vagone cisterna, carico, ISO 10628
+keywords.fr: wagon-citerne, wagon-réservoir, chemin de fer, chargement, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.12; Y = Height*0.3
+LineTo  X = Width*0.88; Y = Height*0.3
+EllipticalArcTo  X = Width*0.88; Y = Height*0.8; A = Width*0.94; B = Height*0.55; C = 0 deg; D = Width/Height*0.24
+LineTo  X = Width*0.12; Y = Height*0.8
+EllipticalArcTo  X = Width*0.12; Y = Height*0.3; A = Width*0.06; B = Height*0.55; C = 0 deg; D = Width/Height*0.24
+LineTo  X = Width*0.12; Y = Height*0.3
+
+[Geometry]
+MoveTo  X = Width*0.46; Y = Height*0.8
+LineTo  X = Width*0.54; Y = Height*0.8
+LineTo  X = Width*0.54; Y = Height*0.9
+LineTo  X = Width*0.46; Y = Height*0.9
+LineTo  X = Width*0.46; Y = Height*0.8
+
+[Geometry]
+Ellipse  X = Width*0.16; Y = Height*0.09; A = Width*0.196; B = Height*0.09; C = Width*0.16; D = Height*0.18
+
+[Geometry]
+Ellipse  X = Width*0.26; Y = Height*0.09; A = Width*0.296; B = Height*0.09; C = Width*0.26; D = Height*0.18
+
+[Geometry]
+Ellipse  X = Width*0.74; Y = Height*0.09; A = Width*0.776; B = Height*0.09; C = Width*0.74; D = Height*0.18
+
+[Geometry]
+Ellipse  X = Width*0.84; Y = Height*0.09; A = Width*0.876; B = Height*0.09; C = Width*0.84; D = Height*0.18
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.9
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.5; Y = 0
+MoveTo  X = 0; Y = Height*0.23
+LineTo  X = Width; Y = Height*0.23
+MoveTo  X = Width*0.008; Y = Height*0.18
+LineTo  X = Width*0.008; Y = Height*0.28
+MoveTo  X = Width*0.992; Y = Height*0.18
+LineTo  X = Width*0.992; Y = Height*0.28
+MoveTo  X = Width*0.2; Y = Height*0.3
+LineTo  X = Width*0.2; Y = Height*0.23
+MoveTo  X = Width*0.8; Y = Height*0.3
+LineTo  X = Width*0.8; Y = Height*0.23

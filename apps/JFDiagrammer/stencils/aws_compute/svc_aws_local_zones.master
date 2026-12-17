@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Local Zones
+name.de: AWS Local Zones
+name.en: AWS Local Zones
+name.es: AWS Local Zones
+name.it: AWS Local Zones
+name.fr: AWS Local Zones
+prompt.de: AWS Local Zones: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Local Zones: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Local Zones: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Local Zones: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Local Zones : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Local Zones, AWS, Rechenleistung, Local, Zones
+keywords.en: AWS Local Zones, AWS, Compute, Local, Zones
+keywords.es: AWS Local Zones, AWS, Computación, Local, Zones
+keywords.it: AWS Local Zones, AWS, Calcolo, Local, Zones
+keywords.fr: AWS Local Zones, AWS, Calcul, Local, Zones
+text.de: AWS Local Zones
+text.en: AWS Local Zones
+text.es: AWS Local Zones
+text.it: AWS Local Zones
+text.fr: AWS Local Zones
+line_style: Connector
+svg: Arch_AWS-Local-Zones_48.svg
+include: ../aws_common/icon.inc

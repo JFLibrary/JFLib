@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Braket State Vector
+name.de: Amazon Braket State Vector
+name.en: Amazon Braket State Vector
+name.es: Amazon Braket State Vector
+name.it: Amazon Braket State Vector
+name.fr: Amazon Braket State Vector
+prompt.de: Amazon Braket State Vector: AWS-Ressource (Quantentechnik). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Braket State Vector: AWS resource (Quantum Technologies). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Braket State Vector: Recurso de AWS (Tecnologías cuánticas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Braket State Vector: Risorsa AWS (Tecnologie quantistiche). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Braket State Vector : Ressource AWS (Technologies quantiques). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Braket State Vector, AWS, Quantentechnik, Braket, State, Vector
+keywords.en: Amazon Braket State Vector, AWS, Quantum Technologies, Braket, State, Vector
+keywords.es: Amazon Braket State Vector, AWS, Tecnologías cuánticas, Braket, State, Vector
+keywords.it: Amazon Braket State Vector, AWS, Tecnologie quantistiche, Braket, State, Vector
+keywords.fr: Amazon Braket State Vector, AWS, Technologies quantiques, Braket, State, Vector
+text.de: Amazon Braket State Vector
+text.en: Amazon Braket State Vector
+text.es: Amazon Braket State Vector
+text.it: Amazon Braket State Vector
+text.fr: Amazon Braket State Vector
+line_style: Connector
+svg: Res_Amazon-Braket_State-Vector_48.svg
+include: ../aws_common/icon.inc

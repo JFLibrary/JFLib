@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Wandleuchte (SH-E03): die Leuchte (Kreis mit Kreuz, 8 mm) über einem Anschlussstrich zur Wand.
+# Visio (SH-175, Elektrik und Telekommunikation): Wandleuchte, Außenleuchte; die Außenleuchte ist eine Wandleuchte an der Außenwand, die Schutzart (IP44) steht als Text daneben.
 master: Wall luminaire
 name.de: Wandleuchte
 name.en: Wall luminaire
@@ -11,8 +12,8 @@ prompt.en: Wall luminaire after DIN EN 60617-11: a luminaire with its line to th
 prompt.es: Aplique de pared según DIN EN 60617-11: luminaria con su línea hacia la pared.
 prompt.it: Applique secondo DIN EN 60617-11: lampada con la linea verso la parete.
 prompt.fr: Applique murale selon DIN EN 60617-11 : luminaire avec son trait vers le mur.
-keywords.de: Wandleuchte, Wandauslass, Wandlampe, Leuchte, Licht, Elektro, Installation
-keywords.en: wall luminaire, wall light, wall lamp, luminaire, light, electrical, installation
+keywords.de: Wandleuchte, Wandauslass, Wandlampe, Leuchte, Licht, Elektro, Installation, Außenleuchte
+keywords.en: wall luminaire, wall light, wall lamp, luminaire, light, electrical, installation, outdoor light
 keywords.es: aplique, lámpara de pared, luminaria, luz, instalación
 keywords.it: applique, lampada da parete, lampada, luce, impianto
 keywords.fr: applique, lampe murale, luminaire, lumière, installation
