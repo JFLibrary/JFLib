@@ -3294,3 +3294,41 @@ origin/main 318dc7681: die Umgebung in WSL; render2d ist in diesem Zweig nicht a
 - Wo jemand dicht vor der Kamera vorbeigeht, kostet der Hauptdurchgang für einige Bilder 8 bis 9 statt 2,4 ms (17 von 5 400 Bildern über
   12 ms); nicht untersucht.
 - Zwei Straßenbahnen, die sich begegnen, gibt es nicht: eine Ausweiche fehlt.
+
+## Der Übungsplatz Munster (Stand 17.12.2026)
+
+Ein eigener Teil des Programms, **getrennt von Gerbersheim und seiner Geschichte**: ein Truppenübungsplatz der Gegenwart in der Lüneburger Heide, im
+Startmenü unter „Neues Spiel". Entstanden ist er als Experiment; der Nutzer wollte ihn im Spiel behalten, aber nichts davon in der Stadt. Darum
+gilt: in Gerbersheim gibt es keine Panzer, keine Waffen und keine Tasten dafür, sein Bild und seine Prüfsummen sind dieselben wie ohne den
+Übungsplatz (32 Ansichten Pixel für Pixel verglichen, `welt=c403816dac1bf0a1`). Modelle, Modellliste, gebackener Ordner, Werkzeug und Skripte sind
+eigene; ohne sie fehlt nur der Eintrag im Menü.
+
+- **Die Karte** (`game2_core/munster.rs`, `src/bild_munster.rs`): 2,5 × 2,5 km aus Rauschen und gesetzten Orten, kein Plan von GameCAD. Blühende Heide,
+  Kiefern, Birken, Wacholder; ein Hof mit Hallen und Kaserne, ein Heliport, ein Panzergelände mit Hügeln, Furt und Panzergraben, sechs Schießbahnen
+  mit festen und fahrenden Scheiben, ein Übungsdorf. 25 000 Bäume, die umfallen können; die Erde lässt sich graben und aufschütten.
+- **25 Fahrzeuge und Hubschrauber** (`content/fahrzeuge`, Bauplan in `PANZER.md` und `FAHRZEUG.md`; ihre Werte in `game2_core/arten.rs`), jedes mit zwei
+  Wracks: Kampf- und Schützenpanzer, Rad- und Flugabwehrfahrzeuge, eine Panzerhaubitze, vier Dienstfahrzeuge, sieben Hubschrauber. Ohne
+  Hoheitszeichen und ohne Markennamen.
+- **Was sie können**: Panzerung aus Platten und inneren Teilen (`beschuss.rs`), Geschosse, Raketen und Lenkflugkörper (`waffen.rs`, `gefecht.rs`), ein
+  Flugmodell (`flug.rs`), Feuerleitkarte der Haubitze, Radar der Flak, Bagger, Kran mit Winde, eine Brücke in zwei Hälften, Nachschub und
+  Instandsetzung, Besatzungen für beide Seiten (`panzer_ki.rs`). Menschen kommen nicht zu Schaden, Getroffenes brennt leer aus.
+
+```sh
+python build_rs.py app modeltool --target win --release && python build_rs.py app game2 --target win --release
+python apps/game2/tools/munster.py                    # alle Modelle nach build/game2-munster (etwa eine Stunde), neben das Programm verlinkt
+python apps/game2/tools/munster.py --skripte          # die Fensterskripte (tests/munster): sie brauchen das Gebackene, die Testreihe kennt sie nicht
+build/release/win/game2.exe --munster-bilder DIR --welt build/game2-stadt [--nur fahr_,heli_,bruecke,arbeit,schlacht,kosten]
+build/release/win/game2.exe --munster-schlacht        # ein Gefecht ohne Bild
+```
+
+| RTX 2070 SUPER, 1600 × 900, offscreen | Heide am Boden | Hof | aus der Luft |
+| --- | --- | --- | --- |
+| GPU je Bild, Median | 8,1 ms | 3,2 ms | 2,8 ms |
+| CPU je Bild, Median | 2,7 ms | 2,5 ms | 2,6 ms |
+
+Ein Takt mit 35 Fahrzeugen im Gefecht: 3,3 ms. Laden: 6 s.
+
+**Geprüft**: die Gruppen `panzer` (1968), `flug` (289) und `munster` (712) in `game2 --check`; die Passung jedes Modells, heil und als Wrack, ohne Befund.
+
+**Offen**: der Baggerarm stößt nirgends an; der Kran hebt nichts; Bäume verdecken höher als 3,6 m nicht die Sicht der Besatzungen; der Boden hat
+ein Raster von 2 m (ein Löffel gräbt grob).
