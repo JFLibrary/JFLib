@@ -1,0 +1,21 @@
+// (Experiment) Die Materialien der Boxer-Familie (GTK Boxer, Skyranger 35): der Dreifarb-Fleckentarn der NATO, heil und angebrannt, seine drei
+// Farben allein (Räder, Kleinteile), der helle Anstrich innen, die Reifen; das Übrige: panzer_material.jfs
+let _defs = [
+  ["boxer_tarn", {texture: "camo_nato", color: "#4c553b", color2: "#584636", tile: 3.6, wear: 0.50, seed: 9}],
+  ["boxer_gruen_lack", {texture: "armor_paint", color: "#4c553b", tile: 2.0, wear: 0.30, seed: 35}],
+  ["boxer_braun_lack", {texture: "armor_paint", color: "#584636", tile: 2.0, wear: 0.30, seed: 36}],
+  ["boxer_schwarz_lack", {texture: "armor_paint", color: "#191917", tile: 2.0, wear: 0.25, seed: 37}],
+  ["boxer_innen_lack", {texture: "paint", color: "#a9ad9d", tile: 1.0, wear: 0.35, seed: 38}],      // die Kabine innen
+  ["boxer_boden", {texture: "cast_iron", color: "#3a3b39", tile: 0.4, wear: 0.5, seed: 39}],             // der Riffelboden, Trittstreifen
+  ["boxer_sitz", {texture: "linen", color: "#3f4436", tile: 0.4, wear: 0.4, count: 64, seed: 40}],
+  ["boxer_reifen", {texture: "plaster", color: "#2b2a27", tile: 0.5, wear: 0.35, seed: 41}],             // Gummi mit dem Staub der Straße
+  ["boxer_gummi", {color: "#1c1c1a", roughness: 0.92}],                                                  // Lappen, Dichtungen
+  ["boxer_orange", {color: "#c96a1e", roughness: 0.3}],                                                  // Blinker
+  ["boxer_angebrannt_tarn", {texture: "burnt", color: "#4c553b", color2: "#584636", tile: 3.2, wear: 0.42, seed: 42}],
+  ["boxer_ausgebrannt_tarn", {texture: "burnt", color: "#3d4430", color2: "#4a3b2e", tile: 2.6, wear: 0.74, seed: 43}],   // fast ganz verbrannt
+  ["boxer_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 44}],           // der Rand eines Rußflecks
+  ["boxer_asche", {texture: "plaster", color: "#3b3835", tile: 0.4, wear: 0.6, seed: 45}],
+  ["boxer_keramik", {texture: "plaster", color: "#544c41", tile: 0.3, wear: 0.7, seed: 46}],             // das Innere aufgerissener Kacheln
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

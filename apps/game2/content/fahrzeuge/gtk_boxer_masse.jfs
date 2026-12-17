@@ -1,0 +1,70 @@
+// (Experiment) Die Maße des GTK Boxer A2: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte
+// und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen der ersten und letzten Achse.
+let NAME = "GTK Boxer"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die vorderen zwei lenken; Reifen 415/80 R 27 (wie boxer_fahrmodul.jfs)
+let ACHSEN_Z = [2.550, 1.000, -1.000, -2.550]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.640
+let ROLLE_Y = 0.640
+let AUS = 0.20
+let EIN = 0.20
+let SPUR = 1.270
+let SPUR_JE = [1.270, 1.270, 1.270, 1.270]
+let REIFEN = 0.420
+let KETTENBREITE = 0.420
+let LENKEN = [1.0, 0.6, 0.0, 0.0]
+let EINSCHLAG = 30
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- die Waffenstation auf dem Dach des Missionsmoduls: turm, rohr, lauf
+let DACH = 2.370
+let TURM_X = 0.480
+let TURM_Z = 0.300
+let ZAPFEN = [0.500, 0.000]
+let MUENDUNG = 1.330
+let MUENDUNGEN = [[0.0, 0.0, 1.330]]
+let RUECKLAUF = 0.025
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.262, 0.030, 0.232]
+let NEBEL = [[0.150, 0.130, 0.300, 14, 40], [0.215, 0.130, 0.262, 34, 40], [0.268, 0.130, 0.205, 54, 40], [0.300, 0.130, 0.135, 74, 40],
+  [-0.150, 0.130, 0.300, -14, 40], [-0.215, 0.130, 0.262, -34, 40], [-0.268, 0.130, 0.205, -54, 40], [-0.300, 0.130, 0.135, -74, 40]]
+
+// ---- die Luke des Kommandanten rechts neben der Station.  Sie sitzt im Dach und dreht sich nicht mit (LUKE_AN); ihre Zahlen stehen trotzdem
+// im Bezug des Turms, wie er in Ruhe steht
+let LUKE_AN = "wanne"
+let KUPPEL = [-1.060, -0.060]
+let KUPPEL_Y = 0.128
+let LUKE = [-1.415, 0.134, -0.060, 90, 105]
+
+let ANTENNEN = [[1.180, 2.370, -3.560], [-1.180, 2.370, -3.560]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt
+let GELENKE = [
+  {name: "rampe", an: "wanne", ort: [0.0, 0.740, -3.800], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 116, ruhe: 0, tempo: 30, nutzen: "rampe"},
+  {name: "fahrerluke", an: "wanne", ort: [-0.905, 2.196, 1.660], achse: [0, 0, 1], art: "dreh", von: 0, bis: 110, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke l", an: "wanne", ort: [0.700, 2.392, -2.300], achse: [0, 0, -1], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke r", an: "wanne", ort: [-0.700, 2.392, -2.300], achse: [0, 0, 1], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let INSASSEN = []
+
+// die Augen: der Fahrer vor seinem mittleren Winkelspiegel
+let SEHSCHLITZ = [-0.580, 2.235, 2.200]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.460, 0.050]
+let WANNE_HALB = [1.495, 0.910, 3.900]
+let TURM_MITTE = [-0.030, 0.330, 0.000]
+let TURM_HALB = [0.380, 0.320, 0.330]
+
+// ---- nur für das Modell und fürs Absitzen: die acht Plätze an den Wänden (Hüfte x, y, z, Gier), der Innenraum (zwei Ecken)
+let SITZE = [[0.600, 1.430, -1.150, -90], [0.600, 1.430, -1.750, -90], [0.600, 1.430, -2.350, -90], [0.600, 1.430, -2.950, -90],
+  [-0.600, 1.430, -1.150, 90], [-0.600, 1.430, -1.750, 90], [-0.600, 1.430, -2.350, 90], [-0.600, 1.430, -2.950, 90]]
+let RAUM = [[-0.790, 1.045, -3.750], [0.790, 2.310, 0.900]]

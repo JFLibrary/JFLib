@@ -1,7 +1,7 @@
 // (Experiment) Stellt die Fahrzeuge mit Rädern, Gelenken und Rotoren zusammen (FAHRZEUG.md): was panzer_bau.jfs für den Kampfpanzer tut, hier
 // für Kette, Rad und Luft, mit beweglichen Teilen (Türen, Rampen, Kräne, Arme, Radar, Starter) an ihren Gelenken.
 //
-//   bauen(M, T, name, o)   M das Modul NAME_masse.jfs, T die Map der Gruppen, o: {antrieb: "kette" | "rad" | "luft"}
+//   bauen(M, T, name, o)   M das Modul NAME_masse.jfs, T die Map der Gruppen, o: {antrieb: "kette" | "rad" | "luft", luke_an: "wanne", wenn die Luke fest im Dach sitzt}
 //   kameras(M, l)          die Kameras von panzer_bau.jfs; luft_kameras(M, l) für Hubschrauber
 //
 // Parameter des Skripts: teile=1, zustand=beschaedigt|ausgebrannt, turm=GRAD, rohr=GRAD, daneben=1 wie bei panzer_bau.jfs; dazu
@@ -98,7 +98,11 @@ fn bauen(M, T, name, o = {}) {
   wenn("turm", im_turm)
   wenn("rohr", im_rohr)
   wenn("lauf", im_rohr)
-  if T.get("luke", nil) != nil { setze(T.luke(), fn(m) { return im_turm(m.rotate_y(M.LUKE[3]).move(M.LUKE[0], M.LUKE[1], M.LUKE[2])) }) }
+  if T.get("luke", nil) != nil {
+    // (neben einer Waffenstation sitzt die Luke im Dach und dreht sich nicht mit: luke_an "wanne"; ihre Zahlen im Bezug des Turms in Ruhe)
+    let fest = o.get("luke_an", "turm") == "wanne"
+    setze(T.luke(), fn(m) { let q = m.rotate_y(M.LUKE[3]).move(M.LUKE[0], M.LUKE[1], M.LUKE[2]); return fest ? q.move(M.TURM_X, M.DACH, M.TURM_Z) : im_turm(q) })
+  }
   if T.get("bugmg", nil) != nil { setze(T.bugmg(), fn(m) { return m.move(M.BUG_MG[0], M.BUG_MG[1], M.BUG_MG[2]) }) }
   if T.get("antenne", nil) != nil {
     for p in M.ANTENNEN { let hin = fn(m) { return m.move(p[0], p[1], p[2]) }; setze(T.antenne(), M.ANTENNEN_AM_TURM ? fn(m) { return im_turm(hin(m)) } : hin) }
