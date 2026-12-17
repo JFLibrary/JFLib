@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [win_audio.rs (Windows)](#platwin_audiors-windows) · [linux_audio.rs (Linux)](#platlinux_audiors-linux) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [present_copy.rs](#platpresent_copyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [fuzz.rs](#platfuzzrs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -115,9 +115,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
   <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
-  <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs)
+  <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs) · [abi.rs](#rtabirs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
-  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/edit/full.rs](#pdfsrceditfullrs) · [src/encrypt.rs](#pdfsrcencryptrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/render/shade.rs](#pdfsrcreadrendershaders) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/sign/mod.rs](#pdfsrcsignmodrs) · [src/sign/verify.rs](#pdfsrcsignverifyrs) · [src/shading.rs](#pdfsrcshadingrs)
+  <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/edit/full.rs](#pdfsrceditfullrs) · [src/encrypt.rs](#pdfsrcencryptrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/sign/mod.rs](#pdfsrcsignmodrs) · [src/sign/verify.rs](#pdfsrcsignverifyrs) · [src/shading.rs](#pdfsrcshadingrs)
 - [diagram_view](#diagram_view) -- draws diagram pages (the display list of diagram_core) on render2d and gfx
   <br>[src/export/mod.rs](#diagram_viewsrcexportmodrs) · [src/export/pdf.rs](#diagram_viewsrcexportpdfrs) · [src/export/raster.rs](#diagram_viewsrcexportrasterrs) · [src/export/svg.rs](#diagram_viewsrcexportsvgrs) · [src/fonts.rs](#diagram_viewsrcfontsrs) · [src/image.rs](#diagram_viewsrcimagers) · [src/measure.rs](#diagram_viewsrcmeasurers) · [src/view.rs](#diagram_viewsrcviewrs)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
@@ -280,17 +280,6 @@ Re-exports: `plat::screen::{Monitor, ScreenError}`
   panic check (tests unwind).  `#[cfg(test)] ui::test_main!();` in the crate's lib.rs, also under
   `#![forbid(unsafe_code)]` (the expansion allows no lint: unsafe_code skips external macros).  A
   crate with main! needs none: its main!'s `jfgui_main` links the tests
-
-- **`__ui_panic_check!(...)`**
-  ui::main!'s check of the panic strategy: JFLib's runtime needs `panic = "abort"`, a program with
-  std built with the feature `unwind` may unwind as well.  Not in the unit tests of the crate
-  with main! (`cfg(test)` is the app crate's, where this expands): Cargo builds tests with unwind
-
-- **`__ui_panic_check!(...)`**
-  (see above)
-
-- **`__jfgui_main!(...)`**
-  ui::main!'s `jfgui_main`, without and with std
 
 - **`struct AppDesc`**
   the app descriptor (APP_DESC): title, AF_\* flags, sizes in DIP, accent 0xRRGGBB.  Write
@@ -7363,9 +7352,6 @@ parent or a loop leaves the record to its rectangle.
   The accessibility tree of the last pass as assistive technology gets it (screen
   readers through AT-SPI2 / UI Automation): every shown window with its nodes (roles,
   names, states, values, rectangles), built from the semantic records (see sem()).
-- **`fn a11y_tree_key(&self) -> u64`**
-  (benchmarks: plattest --test a11y-cost) the key a11y_frame compares with the tree published
-  last: equal keys, equal trees
 - **`fn a11y_request_take(&mut self) -> Option<A11yRequest>`**
   The next request of a screen reader for a record with an id64 (`Sem::id64`), oldest first:
   focus, click, scroll into view, expand / collapse, increment / decrement, a value, a text,
@@ -7512,9 +7498,6 @@ the program: exit code 0 done, 1 failed, 2 not possible here or nothing declared
   (plat::default_browser_request: Windows' Settings at the app's page of the default apps,
   Linux sets it, macOS asks).  Headless runs open nothing: they print
   "ui_default_browser_request" and answer Ok
-
-- **`fn desk_boot(package: Option<&str>) -> Option<i32>`**
-  (main!) PACKAGE, then the switches -> Some(exit code) when one of them ran
 
 - **`fn assoc_switch(pkg: &Package, switch: &str) -> Option<(i32, String)>`**
   run --register / --register-replace / --unregister for pkg -> (exit code, what it says)
@@ -10823,9 +10806,6 @@ permissions on the UI side (plat::policy, docs/PERMISSIONS.md, docs/VFS.md)
 The key of plat::policy stays here: apps cannot widen their own permissions or answer
 their own questions.
 ```
-
-- **`fn boot(app: Option<&str>, manifest: Option<&str>, assets: &'static [u8]) -> Result<(), i32>`**
-  (main!) set up the app: its name, its assets (app://), its permissions
 
 **`impl Ui`**
 
@@ -30597,12 +30577,6 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 
 - **`struct TcpStream`**
 
-- **`fn send_gate_check() -> Option<(bool, bool)>`**
-  (coretest) SendGate's end: a send held, one waiting with an end and one without; the lock is
-  held past that end while the gate comes free, so the first wakes to a free gate after its end.
-  -> (the one with the end ran, the one without ran); right: (false, true).  None: the two did
-  not come to wait in time.  Not API
-
 **`impl TcpStream`**
 
 - **`fn connect(addr: &SocketAddr, timeout_ms: u32) -> NetResult<TcpStream>`**
@@ -32037,17 +32011,6 @@ rules.  A refused bundle or manifest is reported on stderr: exit code 2.
 - **`fn start(b: &rt::boot::Boot) -> Result<(), i32>`**
   (rt::main!, through rt::boot) set a console program up: name, assets, permissions
 
-- **`fn name_and_assets(app: Option<&str>, assets: &'static [u8]) -> Result<(), i32>`**
-  the app's name for its folders and its assets as app:// (Err: a damaged bundle)
-
-- **`fn permissions(manifest: Option<&str>) -> Result<Option<Key>, i32>`**
-  install the app's manifest (None: the app has none, everything stays allowed) and grant
-  the command line's paths; Some(key) for the caller to keep or drop (also without a
-  manifest: policy::take_key)
-
-- **`fn grant_user(key: &Key, path: &str)`**
-  a path the user handed over: a folder with everything below, else the file (with fs.user)
-
 ### `plat/vfs.rs`
 
 Source: [`lib/plat/vfs.rs`](../lib/plat/vfs.rs)
@@ -32375,13 +32338,6 @@ DOC_CREATE: u32 = 8
 /// how long a cached name is used without a reported change (µs)
 CACHE_TTL_US: u64 = 60_000_000
 ```
-
-- **`fn listings() -> u64`**
-  (tests) how many folder listings (DocHost::children) the walks of every ContentFs asked for
-
-- **`fn interrupt_next_write(n: u64)`**
-  (tests) the next write of a document stops after n bytes and fails, its journal copy kept
-  -- what a crash in the middle of a write leaves
 
 - **`struct DocInfo`**
   one document as the host describes it
@@ -33648,9 +33604,6 @@ Android / iOS: Unknown and Unavailable.
   - `NotRegistered` -- (default_browser_request) the app is not registered as a web browser here: PACKAGE
     without browser=1, or neither the package nor --register registered this program
 
-- **`fn package_set(text: Option<&str>)`**
-  (ui::main!) keep the built-in PACKAGE text (JFGUI_PACKAGE)
-
 - **`fn package() -> Package`**
   what the app registers: the built-in PACKAGE, else the app's name without types
 
@@ -33744,12 +33697,6 @@ RV_DEFAULT: u8 = 2
 - **`fn assoc_registered() -> Option<String>`**
   the program a registration of this app starts (the record), None without one
 
-- **`fn app_id_boot() -> Option<String>`**
-  (ui::main!) Windows: PACKAGE's app id as the process's explicit AppUserModelID when this
-  program was installed by the setup (install.ini beside it names the id) or registered with
-  --register (the record names this program); jfgui_AUMID=ID gives one, =off none -> the id
-  set.  Other programs (and other systems) keep the id the system derives
-
 - **`fn file_uri_path(arg: &str) -> Option<String>`**
   a local file:// URI as a path ("file:///home/a%20b.txt" -> "/home/a b.txt", Windows
   "file:///C:/a.txt" -> "C:/a.txt"); None for anything else (another host, no URI)
@@ -33757,10 +33704,6 @@ RV_DEFAULT: u8 = 2
 - **`fn console_print(text: &str)`**
   text on stdout, else (Windows, a GUI program started from a console) on the console of
   the parent process
-
-- **`fn hkcu_get(sub: &str, name: Option<&str>) -> Option<String>`** *(Windows)*
-  (tests, Windows) HKCU\\sub: name Some(n) its string value ("" = the default value), None:
-  Some("") when the key exists
 
 ### `plat/recent.rs`
 
@@ -33809,9 +33752,6 @@ list needs --filesystem=xdg-data/recently-used.xbel (PACKAGE flatpak_args=) and 
 then.  Web and Android: false / empty.
 ```
 
-- **`fn recent_os(on: bool)`**
-  (ui::main!) false: add / remove / clear leave the system's list alone (headless runs)
-
 - **`fn recent_add(path: &str) -> bool`**
   put a file the user opened or saved into the system's list of recent files
 
@@ -33823,13 +33763,6 @@ then.  Web and Android: false / empty.
 
 - **`fn recent_clear() -> bool`**
   forget every recent file of this app
-
-- **`fn recent_list_of(id: &str, max: usize) -> Vec<String>`** *(Windows)*
-  (Windows, tests) the recent files of the jump list of AppUserModelID id
-
-- **`fn recent_remove_of(id: &str, path: &str) -> bool`** *(Windows)*
-  (Windows, tests) a file out of the jump list of AppUserModelID id (Explorer's own:
-  Microsoft.Windows.Explorer)
 
 ### `plat/audio.rs`
 
@@ -33992,17 +33925,6 @@ SOUND_NOTIFY: u32 = 5
   the output device's name ("" not known yet)
 - **`fn device_changes(&self) -> u32`**
   how often the stream followed a new default device (or the server moved it)
-- **`fn server_id(&self) -> u32`**
-  (tests) the server's id of the stream: PulseAudio's sink input index (u32::MAX: none)
-- **`fn test_device_change(&self)`**
-  (tests) act as if the default device changed (Windows: reopen on the default device;
-  macOS, iOS: the output unit made anew) or the server went away (Linux: the connection is
-  dropped and made anew); the stream plays on, device_changes() counts it.  Elsewhere
-  nothing happens.
-- **`fn renders(&self) -> u64`**
-  (tests) how often the platform asked this stream for frames: device callbacks (Android,
-  macOS, iOS), buffer top-ups (Windows, Linux), the browser worker's pumps; it stands
-  still while the device does not play (paused, stopped, at the end)
 
 - **`struct Sound`**
   decoded PCM: interleaved f32 samples (cheap to clone: shared)
@@ -34045,22 +33967,6 @@ SOUND_NOTIFY: u32 = 5
   keeps its channels): what lib/game's spatial audio pans with.  From the mixer's next buffer on, as
   set_volume, which sets both
 
-- **`struct MixTest`**
-  (tests, G7b) the mixer of play() without a device: the same code, buffer by buffer, 48 kHz stereo (what
-  lib/game's spatial audio is checked against, sample for sample).  Needs no `audio.output`: nothing is played
-
-**`impl MixTest`**
-
-- **`fn new() -> MixTest`**
-- **`fn play(&mut self, s: &Sound) -> Voice`**
-  a voice as play() starts one: it is mixed from the next render on
-- **`fn render(&mut self, frames: usize) -> Vec<f32>`**
-  the next `frames` frames (stereo, interleaved) as the device's next buffer
-- **`fn voices(&self) -> usize`**
-  voices still in the mixer
-- **`fn rate(&self) -> u32`**
-  the mixer's rate
-
 - **`fn play(s: &Sound) -> Result<Voice, AudioError>`**
   play a sound once, mixed with the other sounds of play() (dropping the Voice lets it play
   on) -> Err(Unavailable) without an output, Err(Denied) without `audio.output`
@@ -34068,10 +33974,6 @@ SOUND_NOTIFY: u32 = 5
 - **`fn play_gains(s: &Sound, left: f32, right: f32) -> Result<Voice, AudioError>`**
   (G7b) play() with the gains of the left and the right channel from its first sample on (Voice::set_gains;
   lib/game's spatial audio starts a far sound quiet, not at full volume for a buffer)
-
-- **`fn mixer_state() -> Option<State>`**
-  (tests) the state of play()'s mixer stream: None before the first sound, Ended after
-  MIX_IDLE_MS of silence (the next play() opens a new stream)
 
 - **`fn play_file(path: &str) -> Result<Voice, AudioError>`**
   play a WAV or Ogg Vorbis file once (see play; without `audio.output` the file is not read)
@@ -34094,118 +33996,6 @@ SOUND_NOTIFY: u32 = 5
 - **`fn available() -> bool`**
   an output device / sound service exists here (a quick probe; false without `audio.output`,
   nothing recorded)
-
-- **`fn level(samples: &[f32], channels: usize, ch: usize, rate: u32, freq: f32) -> f32`**
-  (tests) the amplitude of the sine at freq in channel ch of interleaved frames (Goertzel,
-  Hann window: a full-scale sine reads 1.0)
-
-- **`fn resample(samples: &[f32], channels: usize, from: u32, to: u32) -> Vec<f32>`**
-  (tests) samples converted from one rate to another by the streams' resampler
-
-- **`fn ring_check(n: usize, piece: usize, take: usize, threaded: bool) -> bool`**
-  (tests) the ring of a push stream: n samples written in pieces of `piece` and read in
-  pieces of `take`, by turns or (threaded, Windows / Linux / macOS / iOS) by a writer thread while this one
-  reads -> whether every sample arrived once and in order.  The reader gives up after 20 s
-  (a loaded machine): then it tells the writer to stop, which may wait at a full ring, and
-  the check fails instead of waiting for it forever
-
-- **`fn ring_check_within(n: usize, piece: usize, take: usize, threaded: bool, limit_us: u64) -> bool`**
-  (tests) ring_check with the reader's time limit in µs (a short one: the writer must stop)
-
-- **`fn theme_path(kind: u32) -> Option<String>`** *(Linux)*
-  (tests, Linux) the sound theme's file for a SOUND_\* kind (".disabled": switched off)
-
-### `plat/win_audio.rs` (Windows)
-
-Source: [`lib/plat/win_audio.rs`](../lib/plat/win_audio.rs)
-
-```text
-win_audio -- (audio.rs) WASAPI in shared mode: one thread per stream, event-driven
-
-  open(feed, name) -> Dev    the thread (COM multithreaded, "Audio" MMCSS class) opens the
-                             default render device (IMMDeviceEnumerator, eRender / eConsole),
-                             IAudioClient::Initialize in f32 with the stream's rate and
-                             channels (AUTOCONVERTPCM + SRC_DEFAULT_QUALITY: the engine
-                             converts to its mix format), a buffer of Core::dev_ms; open waits
-                             for that first answer (no device: Unavailable)
-  the loop                   waits for the buffer event or a kick; tops the buffer up from
-                             the Feed (GetCurrentPadding / GetBuffer / ReleaseBuffer); pause:
-                             Stop, stop(): Stop + Reset, the end: drained, then Stop
-  default device             an IMMNotificationClient of the thread: OnDefaultDeviceChanged
-                             (render, console) reopens on the new device; an invalidated
-                             device (unplugged) the same; none at all: State::Lost, retried
-                             every second and on the next change
-  system_sound(kind)         PlaySoundW(alias, SND_ALIAS | SND_ASYNC | SND_NODEFAULT |
-                             SND_SYSTEM): the sound scheme's own sound (none assigned: false)
-  Loopback                   (tests) the default render device's mix captured
-                             (AUDCLNT_STREAMFLAGS_LOOPBACK) on a thread of its own
-
-COM objects are used through their vtable slots (as win_spell.rs, win_taskbar.rs).  The
-stream's name is not shown: the volume mixer names the program.
-```
-
-- **`struct Loopback`**
-  (tests) the default render device's mix captured while it runs (WASAPI loopback)
-
-**`impl Loopback`**
-
-- **`fn start() -> Result<Loopback, AudioError>`**
-  start capturing -> Err(Unavailable): no render device
-- **`fn finish(mut self) -> (u32, u16, Vec<f32>)`**
-  stop -> (frames per second, channels, interleaved samples)
-
-### `plat/linux_audio.rs` (Linux)
-
-Source: [`lib/plat/linux_audio.rs`](../lib/plat/linux_audio.rs)
-
-```text
-linux_audio -- (audio.rs) sound through a PulseAudio server (pipewire-pulse on current
-desktops, WSLg's server), one connection and thread per stream; the freedesktop sound theme
-
-  open(feed, name) -> Dev   the thread connects (linux_pulse.rs), creates a playback stream
-                            (float32le, the stream's rate and channels, tlength =
-                            Core::dev_ms, ADJUST_LATENCY, no device named: the server's
-                            default -- the server moves the stream when the default changes)
-                            and answers the server's REQUESTs from the Feed; open waits for
-                            that first answer (no server: Unavailable)
-  the loop                  poll on the socket and an eventfd (kicks): pause = CORK, start =
-                            uncork, stop() = cork + FLUSH, the end = DRAIN (its reply: Ended,
-                            corked again); GET_PLAYBACK_LATENCY every 250 ms while playing
-                            (the sink's latency + what the server holds); PLAYBACK_STREAM_MOVED:
-                            the new device's name, device_changes(); UNDERFLOW counts; a killed
-                            stream or a lost connection: State::Lost, reconnected every second
-  system_sound(kind)        org.gnome.desktop.sound from the settings portal: event-sounds off
-                            -> nothing; theme-name (else freedesktop) with its Inherits=, the
-                            names dialog-information / -warning / -error / -question, bell,
-                            message-new-instant (and fallbacks) as .disabled / .oga / .ogg /
-                            .wav in the theme's Directories= (else stereo) below
-                            $XDG_DATA_HOME/sounds and $XDG_DATA_DIRS/sounds; decoded once,
-                            played through play(); no file: None (audio.rs plays a tone)
-                            (jfgui_SOUND_THEME, jfgui_EVENT_SOUNDS=0|1 override the portal)
-
-ALSA (/dev/snd) is not used: without a sound server there is no output (Unavailable).
-```
-
-- **`struct ServerStream`**
-  (tests) a playback stream as the PulseAudio server lists it
-  - `index: u32` -- the sink input (Stream::server_id)
-  - `name: String`
-  - `sink: u32`
-  - `rate: u32`
-  - `channels: u8`
-  - `buffer_us: u64` -- what the server holds and the sink's latency (microseconds)
-  - `sink_us: u64`
-  - `corked: bool`
-  - `props: Vec<(String, String)>`
-
-- **`fn server_streams() -> Option<Vec<ServerStream>>`**
-  (tests) the server's playback streams (GET_SINK_INPUT_INFO_LIST on a connection of its own)
-
-- **`fn server_info() -> Option<(String, String, String)>`**
-  (tests) the server: (its name, its version, the default sink)
-
-- **`fn pulse_selftest() -> Vec<(&'static str, bool)>`**
-  (tests) the wire format against hand-made bytes -> (check, passed)
 
 ### `plat/screen.rs`
 
@@ -34449,37 +34239,6 @@ Unavailable.
   (test aid) a press of the registered shortcut id, as the system would report it -> false
   when id is not registered
 
-### `plat/present_copy.rs`
-
-Source: [`lib/plat/present_copy.rs`](../lib/plat/present_copy.rs)
-
-```text
-present_copy -- the copy of a present's dirty rectangles into the window's own pixels:
-Windows' kept DIB section (win_api.rs), X11's MIT-SHM segments, shadow and staging images,
-Wayland's wl_shm buffers and staging image (linux_damage.rs)
-
-  copy_boxes(dst, ds, src, ss, boxes, w, h)   the boxes x0, y0, x1, y1 (exclusive; clipped to
-                    w x h, they may overlap) of src (rows of ss bytes) into dst (rows of ds
-                    bytes), 4 bytes a pixel; rows outside either slice are skipped.  Below
-                    PAR_MIN bytes plain row copies on this thread (no pool round trip); from
-                    PAR_MIN on in row bands on the worker pool (parallel_for; a band is a run of
-                    the target's rows, so no two threads write one row, overlapping boxes
-                    included); from STREAM_MIN on with streaming stores (x86-64: movntdq), fenced
-                    on every thread before the loop returns.  The same bytes either way.
-
-The thresholds are those of gfx's blit (gfx::COPY_PAR_MIN / COPY_STREAM_MIN, measured there): a
-4K frame is 32 MB, source and target together no longer fit the caches, and the target is read
-by someone else next (GDI's BitBlt, the X server, the compositor).  plat has its own streaming
-copy (stream_copy, simd::copy_stream's loop): plat comes before simd in the build order (the
-workspace's members, which build_rs.py's LIBS and the publication follow), so depending on
-simd would move simd below plat and give the published jflib-plat a new dependency, with
-simd's kernels and its compute-crate build, for one loop of 30 lines.
-```
-
-- **`fn present_copy_bench(dst: &mut [u8], ds: usize, src: &[u8], ss: usize, boxes: &[[i32; 4]], w: i32, h: i32)`**
-  (benchmarks: plattest --test present-bench) copy_boxes for a bench outside plat: the boxes
-  (x0, y0, x1, y1) of src into dst as a present copies them
-
 ### `plat/log.rs`
 
 Source: [`lib/plat/log.rs`](../lib/plat/log.rs)
@@ -34548,9 +34307,6 @@ LOG_TRACE: u32 = 5
 
 - **`fn log_debug(target: &str, msg: &str)`**
   a LOG_DEBUG line
-
-- **`fn log_fmt(level: u32, target: &str, args: core::fmt::Arguments)`**
-  (log!) a formatted line
 
 - **`log!(...)`**
   log!(LOG_INFO, "target", "format", args...): a line, formatted only when its level is on
@@ -36240,10 +35996,6 @@ callbacks (refresh, hit hook) never hold a reference across a Win32 call.
 - **`fn win_set_cursor(w: i32, shape: u32)`**
   CUR_\* shape while the pointer is over window w
 
-- **`fn cursor_probe(shape: u32, dpi: i32) -> (u64, i32)`**
-  (tests) the cursor Windows shows for shape in a window of this dpi: its HCURSOR and, for a
-  drawn one, its width in px (0: a system cursor or cursor_fallback's)
-
 - **`fn cursor_create(px: &[u8], w: i32, h: i32, hot_x: i32, hot_y: i32, _dpi: i32) -> i32`**
   a cursor from w x h premultiplied 0xAARRGGBB pixels (rows of w \* 4 bytes), hot spot in px:
   a 32-bit top-down DIB section with straight alpha + an empty AND mask -> CreateIconIndirect;
@@ -37537,8 +37289,6 @@ BK_X11: u32 = 2
   - `fn cursor_create(&mut self, px: &[u8], w: i32, h: i32, hot_x: i32, hot_y: i32, dpi: i32) -> i32`
   - `fn cursor_destroy(&mut self, id: i32)`
   - `fn cursor_dpi(&mut self, dpi: i32) -> i32`
-  - `fn cursor_probe(&mut self, _shape: u32, _dpi: i32) -> (u64, i32)`
-    (tests) the cursor shown for shape at dpi and the width of a drawn one
   - `fn clip_set(&mut self, fmt: u32, data: &[u8]) -> bool`
   - `fn clip_set_many(&mut self, entries: &[(u32, &[u8])]) -> bool`
   - `fn clip_get(&mut self, fmt: u32) -> Option<Vec<u8>>`
@@ -37637,11 +37387,6 @@ BK_X11: u32 = 2
 
 - **`fn cursor_dpi(dpi: i32) -> i32`**
   the dpi to draw a cursor for a window of this dpi (no display yet: the dpi itself)
-
-- **`fn cursor_probe(shape: u32, dpi: i32) -> (u64, i32)`**
-  (tests, E3) the cursor shown for shape (CUR_\*) in a window of this dpi: its id (X11: the
-  Cursor; 0 without a display or on Wayland) and, for a drawn one (cursor_art), its width in
-  px (0: a system cursor or cursor_fallback's)
 
 - **`fn clip_set(fmt: u32, data: &[u8]) -> bool`**
 
@@ -39207,10 +38952,6 @@ that never span a call into AppKit (AppKit calls back into the view and the dele
 - **`fn cursor_dpi(dpi: i32) -> i32`**
   the dpi to draw a cursor for a window of this dpi (the window's own)
 
-- **`fn cursor_probe(_shape: u32, _dpi: i32) -> (u64, i32)`**
-  (tests, E3) the cursor shown for shape at dpi and the width of a drawn one: not probed on
-  macOS (NSCursor has the shapes but zoom-in, zoom-out and cell, which drawn_cursor makes)
-
 - **`fn file_dialog(flags: u32, path: &mut String, exts: &[&str]) -> (i32, u32)`**
   the system's Open / Save panel (modal) -> (1 chosen / 0 cancelled / -1 none, index of the chosen
   extension entry).  flags: FD_SAVE, FD_FOLDER (an Open panel for folders), the selected entry in
@@ -40380,10 +40121,6 @@ REQUEST_FULLSCREEN: u32 = 23
 - **`fn cursor_dpi(dpi: i32) -> i32`**
   Cursor scale follows the canvas DPI.
 
-- **`fn cursor_probe(_shape: u32, _dpi: i32) -> (u64, i32)`**
-  (tests, E3) the cursor shown for shape at dpi and the width of a drawn one: none here (the
-  system has the shapes, cursor_fallback's for the rest)
-
 - **`fn popup_anchor(_slot: u32, _anchor: [i32; 4], _kind: u32, _nat: [i32; 2])`**
   The canvas shows popups where the library put them (inside the canvas).
 
@@ -40845,6 +40582,12 @@ This adapter shares the host's single UI thread and never invokes Android under 
 - **`extern "C" fn jfgui_editor_replace(id: u32, len: u32, anchor: u32, caret: u32) -> u32`**
   Queue a bounded, valid editor replacement from the shared JNI input buffer.
 
+- **`extern "C" fn jfgui_preedit(len: u32, caret: u32) -> u32`**
+  A field the app draws itself (ui.richtext, ui.code_editor, a canvas with ime_inline) has the
+  keyboard and no text box is published: GalleryInputConnection hands the keyboard's composition
+  over as the preedit the field draws at its caret (text from the shared JNI input buffer, the
+  caret a byte offset in it; empty: none), as iOS does; the commit comes as text (jfgui_text).
+
 ### `plat/android_edges.rs`
 
 Source: [`lib/plat/android_edges.rs`](../lib/plat/android_edges.rs)
@@ -41047,40 +40790,6 @@ list keeps raw bytes (a decoded URI need not be UTF-8); drop_take converts lossi
 
 - **`fn clipimg_split(data: &[u8]) -> Option<(&[u8], &[u8])>`**
   (PNG, BMP) of CLIPIMG bytes (an absent part is empty; None: malformed)
-
-### `plat/fuzz.rs`
-
-Source: [`lib/plat/fuzz.rs`](../lib/plat/fuzz.rs)
-
-```text
-fuzz -- the decoders of other programs' data, callable with any bytes: the entry points of
-plattest --test wirefuzz.  Not API (hidden): what they decode is reached through plat's own
-functions; these exist so a corpus of random and mutated bytes can reach every decoder
-without a compositor, a bus or another program.
-
-  clip_wide_text(b)   CF_UNICODETEXT of another program (Windows' clipboard)
-  hdrop(b)            a DROPFILES block (Windows' drops) -> the paths
-  dbus(b)             one D-Bus message (Linux: any client of the session bus can send one)
-  wl_args(msg)        one Wayland event under every event signature (Linux)
-
-clip_html_decode, clip_dib_to_bmp, clip_bmp_fix, clipimg_split and drop_uri_list, the other
-decoders of clipboard and drop data, are plat's API already.  docs/PLAT_INPUTS.md lists every
-way other programs' data comes in.
-```
-
-- **`fn clip_wide_text(b: &[u8]) -> Option<Vec<u8>>`**
-  CF_UNICODETEXT bytes -> UTF-8 (as Windows' clip_get(CLIP_TEXT))
-
-- **`fn hdrop(b: &[u8]) -> Vec<String>`**
-  a DROPFILES block -> its paths (at most 4096, as a drop takes)
-
-- **`fn dbus(b: &[u8]) -> Result<Option<usize>, usize>`** *(Linux)*
-  one D-Bus message from the start of b -> Ok(Some(its length)) / Ok(None) incomplete /
-  Err(bytes to skip, or 0: the connection must close)
-
-- **`fn wl_args(msg: &[u8]) -> usize`** *(Linux)*
-  one Wayland event message (header and body) -> how many of the protocol's event
-  signatures take it
 
 ### `plat/dnd.rs`
 
@@ -43314,8 +43023,6 @@ KF_RESTART: u32 = 2
 
 - **`trait Value: Sized`**
   the Rust types a key can have: bool, i64, f64, String, usize (choice), u32 (colour)
-  - `fn from_val(v: &Val) -> Option<Self>`
-  - `fn into_val(self) -> Val`
 
 - **`struct Key<T>`**
   a typed key: its description (d) and the Rust type of its value
@@ -49531,10 +49238,6 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
   split (HTTP/2 lets it, for compression) joined with "; " into one where the first stood, as
   RFC 9113 8.2.3 asks before HTTP/1.1's view of them (Set-Cookie stays as many fields)
 
-- **`fn quiet_step(quiet_until: Option<u64>, now: u64, timeout_us: u64) -> (Option<u64>, bool)`**
-  a wait's end of quiet (None: no wait) when something comes at `now` -> the next end of quiet
-  (`timeout_us` after it) and whether it came past the one before (the quiet lapsed)
-
 - **`struct H2Client`**
   an HTTP/2 connection a client's requests share
 
@@ -49550,19 +49253,6 @@ runs.  Too slow for them: GOAWAY, and the connection ends.
 - **`fn usable(&self) -> bool`**
   the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
   limit of streams leaves it usable: open waits for one of them to end)
-- **`fn test_answers(&self) -> u64`**
-  (tests) the answers (1xx and heads) that came for this connection's requests, all told,
-  gone requests' too
-- **`fn test_quiet(&self, id: u32, head: bool, quiet_until: u64, reads: &[(u64, &[u8])]) -> Option<bool>`**
-  (tests) a thread that waits for the head of stream `id` (else for a piece of its body) until
-  `quiet_until` and does not run while another reads `reads`, each at its time -> whether the
-  stream was quiet too long before what it waits for came
-- **`fn test_place(&self, quiet_until: u64, timeout_us: u64, reads: &[(u64, &[u8])]) -> (bool, bool)`**
-  (tests) a request that waits for a place until `quiet_until` (its timeout `timeout_us`) and does
-  not run while another thread reads `reads`, each at its time -> whether no place came for too
-  long before one did, and whether there is one now
-- **`fn test_places(&self) -> usize`**
-  (tests) the requests waiting for a place under the server's limit now
 - **`fn idle_since(&self) -> Option<u64>`**
   since when no request is open on it (None: one is, or a caller holds it to open one)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)>`**
@@ -49635,7 +49325,6 @@ datagram or timer.
   - `retry: bool` -- a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
   - `max_conns: usize` -- a server: the connections it keeps at once (more are refused)
   - `new_tokens: bool` -- a server: NEW_TOKEN tokens to its clients, for their next connections
-  - `test_after_start_ms: u32` -- (tests) a client waits this long after its thread started, before it looks at connect_by the last time
 
 - **`fn to_addr(a: &SocketAddr) -> Addr`**
   an address as QUIC has it, a link-local IPv6 one with its zone (the interface)
@@ -49643,11 +49332,6 @@ datagram or timer.
 - **`fn from_addr(a: &Addr, v6: bool) -> SocketAddr`**
   the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped), a link-local
   one with its zone
-
-- **`fn heard(from: &SocketAddr, zone: Option<u32>) -> Addr`**
-  where a datagram came from, as a connection takes it.  `zone`: None on a server's; the one a
-  client connected by, 0 without any -- the system picks the interface then, and the zone a
-  datagram comes by is no part of the path
 
 - **`struct Connection`**
   a QUIC connection (a client's, or one a server accepted)
@@ -49668,8 +49352,6 @@ datagram or timer.
 - **`fn early(&self) -> Early`**
 - **`fn resumed(&self) -> bool`**
 - **`fn stats(&self) -> Stats`**
-- **`fn debug_state(&self) -> String`**
-  (tests) the connection's timers and what waits
 - **`fn tokens(&self) -> Vec<Vec<u8>>`**
   a client: the NEW_TOKEN tokens of the server so far (Config::token of a later connection)
 - **`fn closed(&self) -> Option<QuicError>`**
@@ -49696,12 +49378,6 @@ datagram or timer.
   the next stream the peer opened (waits up to the connection's timeout)
 - **`fn reset(&self, id: u64, code: u64) -> Result<(), QuicError>`**
   resets the sending half of a stream
-- **`fn test_wait_by(&self, by: u64) -> Result<(), QuicError>`**
-  (tests) a wait for nothing until `by` -> how it ends
-- **`fn test_moves(&self) -> (u32, u32)`**
-  (tests) a client's moves decided so far: (validated, failed back to the old path)
-- **`fn test_abort_memory(&self, n: usize)`**
-  (tests) how many aborted streams it remembers for flush (MAX_ABORTED; at least 1)
 - **`fn stop(&self, id: u64, code: u64) -> Result<(), QuicError>`**
   asks the peer to stop sending on a stream
 - **`fn key_update(&self)`**
@@ -49718,10 +49394,6 @@ datagram or timer.
   ends the connection with the application's code
 - **`fn wait_closed(&self)`**
   waits until the connection is over (closed by either side, idle)
-
-- **`fn recv_some(sock: &UdpSocket, buf: &mut [u8], max: usize, f: &mut dyn FnMut(&mut [u8], &SocketAddr)) -> usize`**
-  datagrams waiting at `sock`, at most `max` of them, each to `f` -> how many (1 ms waits:
-  plat's 0 would wait without end)
 
 - **`struct Server`**
   a QUIC server: a socket and the connections it accepted
@@ -49776,8 +49448,6 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
   connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
   handshake is complete, or at once when 0-RTT goes (Options::early): safe requests (GET, HEAD,
   OPTIONS, TRACE) go in it, the others once the handshake is complete
-- **`fn test_connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options, setup: &dyn Fn()) -> (Option<QuicError>, bool)`**
-  (tests) connect_told -> its error and whether a datagram went
 - **`fn usable(&self) -> bool`**
   it takes another request (open, no GOAWAY)
 - **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)>`**
@@ -49799,9 +49469,6 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
   a 1xx included (processed or not, nobody knows: only an idempotent request should go
   again)
 - **`fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
-- **`fn test_answers(&self) -> u64`**
-  (tests) the answers (1xx and heads) that came for this connection's requests, all told,
-  gone requests' too
 - **`fn finish(&self, id: u64)`**
   the request is done with: a stream not read to its end is cancelled
 - **`fn idle_since(&self) -> Option<u64>`**
@@ -49826,9 +49493,6 @@ cfg.max_body; 413 past it), runs the handler and sends the answer as the stream 
 - **`fn local_addr(&self) -> SocketAddr`**
 - **`fn connections(&self) -> usize`**
   the connections it has now
-- **`fn test_waiting(&self) -> (usize, usize)`**
-  (tests) the requests that came whole and wait for their connection's thread, and those threads
-  still running
 - **`fn stop(&mut self)`**
   closes every connection and stops, as the TCP server's stop: it waits for the handlers
   running to finish (their answers go nowhere) and no handler starts after it -- a request
@@ -50120,16 +49784,6 @@ MAX_HEARD: usize = 4096
   names on that link and is no answer (RFC 6762 10.1), a record already there is not added
   again, nothing new past MAX_HEARD
 
-- **`fn query_datagrams(questions: &[(String, u16)], id: u16) -> Vec<Vec<u8>>`**
-  a one-shot query of these questions with this id, spread over datagrams of
-  engine::MAX_PACKET (many long names do not fit one)
-
-- **`fn answered(heard: &[Heard], name: &str, types: &[u16], links: Option<&[u32]>) -> bool`**
-  whether one-shot answers tell of a name for these types: a record of them, a CNAME to follow
-  (not when CNAME or ANY is asked for), an NSEC that lacks them -- unless another link's NSEC
-  names them (they are asked for there).  On these links (a CNAME chain's) each must have told;
-  None: any link
-
 - **`fn resolve(host: &str, timeout_ms: u32) -> NetResult<Vec<SocketAddr>>`**
   the addresses of a name under .local (see the top of this file)
 
@@ -50379,19 +50033,8 @@ one thread per family that receives and runs the timers (see mod.rs)
 - **`fn new(service: &str) -> NetResult<Browser>`**
   "\_http.\_tcp" (or "\_printer.\_sub.\_ipp.\_tcp": a subtype).  Denied without net.mdns query
   where it is called (a plugin's scope too): its threads send the queries outside that scope
-- **`fn offline(service: &str, ifaces: Vec<Interface>) -> Browser`**
-  a Browser without sockets or threads on these interfaces, fed by hand (feed, push_event;
-  tests): what it would send fails, as a link that cannot send
-- **`fn feed(&self, data: &[u8], from: SocketAddr, iface: u32)`**
-  a datagram as if it came in on an interface (offline Browsers; tests)
-- **`fn push_event(&self, ev: Event)`**
-  an event into the queue, as the engine's would come (tests: one taken before an overflow)
 - **`fn next(&self, ms: u32) -> Option<Browse>`**
   the next thing seen within ms (0: what is there now) -> None when nothing came
-- **`fn drop_events(&self)`**
-  drop the events that wait, as an overflow of the queue would (tests)
-- **`fn asked(&self) -> Vec<String>`**
-  the names asked for now (the instances' and their hosts')
 
 ### `netio/ocsp.rs`
 
@@ -51053,32 +50696,6 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
 
 **`impl TlsStream`**
 
-- **`fn test_send_empty_record(&self) -> NetResult<()>`**
-  (tests) send an application data record without data
-- **`fn test_key_update(&self, request: bool) -> NetResult<()>`**
-  (tests) a KeyUpdate of our own, `request`: the peer's keys too
-- **`fn test_close_as_v12(&self)`**
-  (tests) from here on this connection closes by TLS 1.2's rules
-- **`fn test_read_seal(&self) -> NetResult<()>`**
-  (tests) as a read that takes a KeyUpdate and seals the answer: owed, not sent yet
-- **`fn test_write_seal(&self, data: &[u8]) -> NetResult<()>`**
-  (tests) as a write before its flush: `data` sealed, not sent yet
-- **`fn test_read_flush(&self) -> NetResult<()>`**
-  (tests) what a reader sends after its read (try_flush: the owed bytes at the front)
-- **`fn test_unsent(&self) -> usize`**
-  (tests) the bytes sealed and not sent yet
-- **`fn test_key_updates(&self) -> u32`**
-  (tests) the peer's KeyUpdates this side took since the last application data
-- **`fn test_now(&self) -> Option<(usize, bool, usize)>`**
-  (tests) as it is now, None while the connection is locked (a test that holds the transport's write
-  must not wait for a lock that write may hold): the bytes sealed and not sent, whether a read
-  sealed some of them (a KeyUpdate's answer), the threads that wait for the write to end
-- **`fn test_seal(&self, data: &[u8]) -> NetResult<u64>`**
-  (tests) the two steps of a write apart: its records sealed -> where they end, then sent (by the
-  deadline that is set then; the writers after it and a flush wait for that)
-- **`fn test_send(&self, end: u64) -> NetResult<()>`**
-- **`fn test_end(&self)`**
-  (tests) the transport's end as a read that ended the connection does it
 - **`fn peer_certs(&self) -> Vec<Cert>`**
   the peer's certificate chain (leaf first)
 - **`fn last_error(&self) -> Option<TlsError>`**
@@ -51233,8 +50850,6 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
   writing then).  What came before it may still wait to be read (has_plain, read_plain)
 - **`fn peer_closed(&self) -> bool`**
   the peer sent close_notify (an orderly end, not a cut connection)
-- **`fn test_force_status(&mut self)`**
-  (tests) a server staples what it keeps even to a client that did not ask
 - **`fn ocsp_response(&self) -> Option<&[u8]>`**
   a client: the OCSP response the server stapled for its certificate (DER)
 - **`fn peer_certs(&self) -> &[Cert]`**
@@ -51244,22 +50859,11 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
 - **`fn suite(&self) -> u16`**
   the negotiated cipher suite
 - **`fn take_out(&mut self) -> Vec<u8>`**
-- **`fn test_close_as_v12(&mut self)`**
-  (tests) from here on this connection closes by TLS 1.2's rules (its records stay as they are)
-- **`fn test_key_updates(&self) -> u32`**
-  (tests) the peer's KeyUpdates taken since the last application data either way
 - **`fn unsent(&self) -> usize`**
   the bytes sealed that take_out has not taken yet
 - **`fn has_plain(&self) -> bool`**
 - **`fn read_plain(&mut self, buf: &mut [u8]) -> usize`**
 - **`fn write_plain(&mut self, data: &[u8]) -> Result<(), TlsError>`**
-- **`fn test_cr_sig_algs(&mut self, algs: Vec<u16>)`**
-  (tests) the signature schemes a server's CertificateRequest lists (empty: all it takes)
-- **`fn test_server_prefs(&mut self, suites: Vec<u16>, groups: Vec<u16>)`**
-  (tests) a server that prefers these suites, in this order, and has only these groups
-  (empty: its own): HelloRetryRequests and suites of SHA-384 between two JFLib programs
-- **`fn test_key_update(&mut self, request: bool) -> Result<(), TlsError>`**
-  (tests) a KeyUpdate of our own (TLS 1.3, established), `request`: the peer is asked to update its keys too
 - **`fn write_empty(&mut self) -> Result<(), TlsError>`**
   (tests) an application data record without data
 - **`fn close(&mut self)`**
@@ -51513,11 +51117,6 @@ FRESH_WINDOW_MS: i64 = 10_000
   the tickets kept (all servers)
 - **`fn is_empty(&self) -> bool`**
   no ticket kept
-- **`fn test_shift(&self, ms: i64)`**
-  (tests) move this cache's clock by `ms`
-- **`fn test_max_early(&self, n: u32)`**
-  (tests) the 0-RTT limit of every kept ticket, as a client that sends more than its
-  ticket allows would believe
 
 - **`type ReplayCheck = Arc<dyn Fn(&[u8]) -> bool + Send + Sync>`**
   the replay check of 0-RTT (Tickets::replay_check): a value unique to a ClientHello with early
@@ -51551,8 +51150,6 @@ FRESH_WINDOW_MS: i64 = 10_000
 - **`fn rotate(&self)`**
   a new key now (keys of their own): the tickets of the previous one are taken for one
   more lifetime, older ones no longer
-- **`fn test_shift(&self, ms: i64)`**
-  (tests) move these tickets' clock by `ms`
 
 ### `netio/tls/staple.rs`
 
@@ -51585,9 +51182,6 @@ MAX_STAPLE: usize = 32 * 1024
 - **`fn new() -> Staples`**
 - **`fn now(&self) -> i64`**
   Unix seconds (tests shift the clock: test_shift)
-- **`fn test_shift(&self, secs: i64)`**
-- **`fn test_insert(&self, leaf: &[u8], der: Vec<u8>)`**
-  (tests) keep any bytes for a leaf, unchecked, current for a day
 - **`fn set(&self, chain: &[Vec<u8>], issuer: Option<&Cert>, der: Vec<u8>) -> Result<Response, String>`**
   keep `der` for the leaf of `chain` (DER, leaf first): checked against the leaf and its
   issuer (`issuer`, which must have signed the leaf, else the certificate of the chain that
@@ -60244,9 +59838,6 @@ ALPN: &str = "h3"
   the request streams that exist now
 - **`fn is_open(&self, stream: u64) -> bool`**
   a request stream is still open (not both ways done, not reset)
-- **`fn test_open_sections(&self) -> usize`**
-  (tests) the sections sent that name the peer's dynamic table and are neither acknowledged nor
-  cancelled
 - **`fn peer_inserts(&self) -> u64`**
   the entries the peer's QPACK encoder has inserted into this side's table so far
 - **`fn recv(&mut self, d: &mut [u8], from: Addr, now: u64)`**
@@ -60261,8 +59852,6 @@ ALPN: &str = "h3"
   entries not inserted yet, those inserts (the peer's encoder stream) -- past it the stream
   is reset with H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
 - **`fn close(&mut self, code: u64, reason: &[u8], now: u64)`**
-- **`fn test_backlog_limit(&mut self, n: usize)`**
-  (tests) the limit of what our unidirectional streams keep unsent (MAX_UNI_BACKLOG)
 - **`fn request(&mut self, fields: &[Field], end: bool) -> Result<u64, H3Error>`**
   a client's request -> its stream
 - **`fn respond(&mut self, stream: u64, fields: &[Field], end: bool) -> Result<(), H3Error>`**
@@ -61049,8 +60638,6 @@ MAX_LOST_TIMES: usize = 4096
   one before counts there; a Retry, RFC 9002 6.3)
 - **`fn can_send(&self, bytes: usize) -> bool`**
 - **`fn on_sent(&mut self, bytes: usize, now: u64, rtt: &Rtt)`**
-- **`fn test_hold(&mut self, until: u64)`**
-  (tests) no packet before `until`
 - **`fn pace_at(&self) -> u64`**
   when the pacer lets the next packet go (now or earlier: at once)
 - **`fn on_acked(&mut self, p: &SentPacket)`**
@@ -61439,40 +61026,6 @@ in, datagrams out, timers, streams for the program, events
   stream_aborted tells the two apart while the connection still has it
 - **`fn timeout(&self) -> Option<u64>`**
   when on_timeout should run next (None: no timer)
-- **`fn test_frames(&mut self, level: Level, payload: &[u8], now: u64)`**
-  (tests, fuzzing) a payload of frames as if a packet of `level` brought it from the peer's
-  current address
-- **`fn test_evicted_span(&mut self, space: usize, lo: u64, hi: u64)`**
-  (tests) a space's span of lost send times let go past its limit set, then the space's
-  flight discarded as when its keys go
-- **`fn test_frames_on_old(&mut self, payload: &[u8], now: u64)`**
-  (tests) as test_frames with a 1-RTT packet, come on the socket a client used before its move
-- **`fn test_responses(&self) -> usize`**
-  (tests) the PATH_RESPONSEs waiting to go on the path in use
-- **`fn test_forget_sent(&mut self, space: usize, pn: u64)`**
-  (tests) the record of a packet sent let go, as an ACK-only one's past MAX_IN_FLIGHT_PACKETS
-- **`fn test_persistent(&mut self, space: usize, lost: &[(u64, SentPacket)]) -> Option<(u64, u64)>`**
-  (tests) packets lost in a space, as an ACK or the timer finds them -> persistent congestion
-- **`fn test_remote_cid(&self, seq: u64) -> Option<(Vec<u8>, [u8; 16])>`**
-  (tests) a connection ID of the peer's as its frame gave it, with the reset token
-- **`fn test_retire(&mut self, seq: u64)`**
-  (tests) a connection ID of the peer's retired by this side (as after a failed move)
-- **`fn test_next_pn(&self, space: usize) -> u64`**
-  (tests) the next packet number of a space (0 Initial, 1 Handshake, 2 1-RTT)
-- **`fn test_key_use(&mut self, count: u64, acked: bool) -> u64`**
-  (tests) the 1-RTT key's use: its packets sealed so far and whether one of them was
-  acknowledged (a key update may go only then) -> the key's confidentiality limit
-- **`fn test_frames_from(&mut self, level: Level, payload: &[u8], from: Addr, dgram_len: u64, now: u64)`**
-  (tests) as test_frames, as if they came in a datagram of `dgram_len` bytes from `from`
-- **`fn test_challenges(&self) -> Vec<([u8; 8], bool)>`**
-  (tests) the data of the path's PATH_CHALLENGEs sent, each with whether it went in 1200
-  bytes
-- **`fn test_rechallenge(&mut self)`**
-  (tests) the path's PATH_CHALLENGE goes again, as when a packet with it was lost
-- **`fn test_hold_pacer(&mut self, until: u64)`**
-  (tests) the pacer holds every packet back until `until`
-- **`fn debug_state(&self) -> String`**
-  (tests) the timers and what waits, as text
 - **`fn on_timeout(&mut self, now: u64)`**
 - **`fn next_on_old_socket(&mut self)`**
   a client that still reads the socket it used before its move (migrate): the datagram recv
@@ -61484,9 +61037,6 @@ in, datagrams out, timers, streams for the program, events
   the next datagram to send by the socket a client used before its move (None: nothing now):
   the PATH_RESPONSEs to the PATH_CHALLENGEs that came there (next_on_old_socket), and nothing
   else, so the server does not take the client to be back there (RFC 9000 9.1)
-- **`fn test_take_limits(&mut self, window: u64)`**
-  (tests) the peer's transport parameters raise its stream windows to `window`, as if they
-  came now (a client in 0-RTT: they wait for 1-RTT)
 - **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
   the next datagram -> its length in `buf` and the address it goes to (None: nothing now;
   timeout() says when to look again)
@@ -63963,10 +63513,6 @@ ZipFs shows an archive as a read-only plat::vfs tree:
   `write` with DEFLATE when `method` asks for it; just as deterministic.  A part DEFLATE would
   not make smaller, or would pack past `limits.ratio` (a reader with the same limits would
   refuse it), is stored.
-
-- **`fn write_zip64_from(entries: &[Entry], limits: Limits, method: Method, at: u64) -> Result<Vec<u8>, Error>`**
-  For tests: `write_with` that writes ZIP64 records for every size and offset from `at` bytes
-  on, as if `at` were 4 GiB.
 
 - **`struct ZipFs(plat::vfs::MemFs)`**
   A ZIP archive as a read-only plat::vfs provider (mount it under a scheme of its own). The
@@ -78312,32 +77858,11 @@ VERSION_PATCH: u32 = version_part(VERSION, 2)
   `#![forbid(unsafe_code)]` (the expansion allows no lint: unsafe_code skips external macros).  A
   crate with main! needs none: its main!'s `jfgui_main` links the tests
 
-- **`__rt_panic_check!(...)`**
-  rt::main!'s check of the panic strategy: JFLib's runtime needs `panic = "abort"`, a program with
-  std built with the feature `unwind` may unwind as well.  Not in the unit tests of the crate
-  with main! (`cfg(test)` is the app crate's, where this expands): Cargo builds tests with unwind
-
-- **`__rt_panic_check!(...)`**
-  (see above)
-
-- **`__jfgui_main!(...)`**
-  rt::main!'s `jfgui_main`, without and with std
-
-- **`__std_main!(...)`**
-  the `fn main` of a program with std: plat's start (jfgui_std_start), which calls jfgui_main.  In
-  a library crate (an app whose program only links it, like the template) it is not the entry
-  point and stays unused: the program's own main calls `plat::std_start()`.
-
 - **`fn abort_on_unwind<R>(f: impl FnOnce() -> R) -> R`**
   run `f`; with the feature `unwind` (a program with std built with `panic = "unwind"`) a panic
   that leaves it ends the program as an uncaught panic: JFLib's crash report, exit code 3.  plat
   runs its threads and the program's start through it.  Without that feature a panic never
   unwinds, and this is `f()`.
-
-- **`fn outline_lse() -> Option<bool>`**
-  (tests, docs/ARM64.md ARM7) the way compiler-builtins' outline atomics went: Some(true) LSE, Some(false)
-  the LL/SC loops (a CPU without LSE, or jfgui_ARM_LLSC=1); None where the program has none of them (x86-64;
-  Windows and Apple on ARM64 inline their atomics; Android, glibc and std leave it to the C library)
 
 **`mod portable`**
 
@@ -78806,6 +78331,42 @@ callback such as a window procedure: core panics once more there, with one of NO
   (`"panicked at FILE:LINE:COL:\nMESSAGE"`), taken: for a panic the app caught with
   `std::panic::catch_unwind`, whose payload holds the message alone.  None when no panic came
   since the last call (or the program is built with `panic = "abort"`).
+
+### `rt/abi.rs`
+
+Source: [`lib/rt/abi.rs`](../lib/rt/abi.rs)
+
+```text
+abi -- the calling convention of plugins and loadable modules (docs/ARM64.md, decision 4)
+
+  rt::plugin_abi!(fn(args) -> ret)                 the type of such a function pointer
+  rt::plugin_abi! { #[attrs] pub fn name(args) -> ret { body } }   such a function
+
+x86-64 keeps the Win64 convention on every system (extern "win64": the plugins and modules
+built so far stay loadable, and a record holds the same pointers on Windows and Linux); every
+other processor takes the system's C convention (extern "C").  On ARM64 that is AAPCS64 on
+Linux, Android and Apple and Microsoft's ARM64 convention on Windows: for the integer and
+pointer arguments and results of these ABIs the two pass the same registers (x0-x7, the
+result in x0 / x1), Windows only keeps x18 for itself, which code from rustc never touches.
+A plugin or module is built per processor and system anyway (docs/ARM64.md, decision 4: an
+x86-64 file is refused on ARM64 with LIBE_ARCH and the other way round).
+
+Used by plat (plib.rs, modhost.rs, modabi.rs), the module runtime modules/modrt (a copy of
+this file in its shared/), the modules and the plugins' hosts (JFPainter).  A function the
+host runs under plat::guard_call must have this convention.
+```
+
+- **`plugin_abi!(...)`**
+  The calling convention of plugins and modules: `extern "win64"` on x86-64, `extern "C"`
+  elsewhere (docs/ARM64.md, decision 4).  `plugin_abi!(fn(u32) -> u32)` is the type of such a
+  function pointer; `plugin_abi! { pub fn f(a: u32) -> u32 { a } }` defines such a function
+  (attributes, visibility, `unsafe`, generics and the body pass through unchanged).
+
+- **`plugin_abi!(...)`**
+  The calling convention of plugins and modules: `extern "win64"` on x86-64, `extern "C"`
+  elsewhere (docs/ARM64.md, decision 4).  `plugin_abi!(fn(u32) -> u32)` is the type of such a
+  function pointer; `plugin_abi! { pub fn f(a: u32) -> u32 { a } }` defines such a function
+  (attributes, visibility, `unsafe`, generics and the body pass through unchanged).
 
 ## pdf
 
@@ -80137,26 +79698,6 @@ a page that needs more gives Error::Limit.
   the size of a page drawn at dpi: width and height in pixels (the crop box after /Rotate)
 - **`fn render(&self, page: usize, opt: &RenderOptions) -> Result<gfx::Surface, Error>`**
   draw a page into a new surface (premultiplied ARGB, gfx::FMT_PARGB)
-
-### `pdf/src/read/render/shade.rs`
-
-Source: [`lib/pdf/src/read/render/shade.rs`](../lib/pdf/src/read/render/shade.rs)
-
-```text
-Shadings and patterns (ISO 32000-1, 8.7): function-based, axial and radial shadings by pixel
-(axial and radial through a table of 1024 colours over their domain, with Extend), the mesh
-shadings (free-form and lattice triangles, Coons and tensor-product patches, the patches
-cut into a grid of triangles fine enough for the device; each vertex, and each patch, begins
-on a byte as Poppler and pdf.js read them) drawn with Gouraud colours and without
-antialiasing between their triangles; sh fills the clip (and the shading's BBox),
-a shading pattern fills a path, with its Background where the shading does not reach.
-Tiling patterns draw one cell at device resolution into a tile (coloured, or uncoloured in
-the colour of the scn) that repeats with the pattern's steps.
-```
-
-**`impl Shading`**
-
-- **`fn parse(doc: &Document, o: &Object, res: &Dict, oi: &super::color::Oi, intent: u8) -> Option<Shading>`**
 
 ### `pdf/src/read/text.rs`
 

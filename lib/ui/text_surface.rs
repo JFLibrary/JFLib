@@ -118,6 +118,10 @@ impl Ui {
             }
             self.tb_keys();
             self.tb_typed();
+            // the on-screen keyboard's edits (GalleryInputConnection): tb_finish publishes this
+            // surface like a text box, so its edits come back the same way
+            #[cfg(target_os = "android")]
+            self.tb_android_ime();
             if self.m.edit.tb_chg {
                 self.m.edit.tb_ev |= EV_ACT;
                 self.repass();

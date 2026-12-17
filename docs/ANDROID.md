@@ -687,8 +687,9 @@ Offen nach AN4:
 
 **Fertig, wenn:** der CI-Job grün ist und die Dokumentation Android so beschreibt, wie es ist.
 
-**Stand 2026-11-28:** fertig. Auf dem Emulator (x86-64, API 35) geprüft, der CI-Job ist auf GitHub grün (unten). Das
-A56 war für `jfWord` noch nicht dran (nur auf Zuruf).
+**Stand 2026-11-29:** fertig. Auf dem Emulator (x86-64, API 35) geprüft, der CI-Job ist auf GitHub grün (unten).
+`jfWord` lief am 2026-11-29 auch auf dem A56 (auf Zuruf des Nutzers); dessen zwei Funde (die Bildschirmtastatur,
+der Name des PDFs) sind behoben, der Nachtest auf dem A56 mit der Samsung-Tastatur ist seit 2026-12-16 grün.
 
 - **`jfWord` hat Android** (Entscheidung des Nutzers vom 2026-11-28, Offene Frage 1): `android` in `TARGETS`, ein
   eigenes Manifest (`apps/jfWord/android/`, Paket `org.jfreund.jfWord`, keine Berechtigung, kein `INTERNET`: jfWord
@@ -750,9 +751,97 @@ A56 war für `jfWord` noch nicht dran (nur auf Zuruf).
   `FEATURES.md`. Die Website (`jflibWebsite`) ist nicht geändert; der Text für die Plattformen wird zuerst mit dem
   Nutzer abgestimmt.
 
+**`jfWord` auf dem A56** (SM-A566B, Android 16, One UI, 1080 × 2340 bei 450 dpi, also ein Telefon; 2026-11-29 auf
+Zuruf des Nutzers, Stand origin/main c1936415; als Test-Build `jfgui_ANDROID_PACKAGE=org.jfreund.jfword.a56test`
+neben den Apps des Nutzers, je eine Runde, danach deinstalliert und die Testdateien gelöscht, die Mediendatenbank neu
+gelesen; die Dateinamen in `/sdcard`, `Download` und `Documents` sind wie vorher):
+
+- Start in 0,5 s, im dunklen Design des Systems; die Dateiansicht mit der schmalen Leiste fürs Telefon.
+- Neues Dokument, Text über Tastenereignisse (`adb shell input text`), alles markieren und eine Schrift des Systems:
+  die Liste zeigt die Familien von Samsungs `fonts.xml` (darunter „New SEC Num VF“), Dancing Script wird angewendet.
+- Speichern über Googles Dateiwähler (`com.google.android.documentsui`, nicht Samsungs): `Download/Dokument.docx` mit
+  Text und Schrift, keine zweite Frage. Die Liste „Zuletzt verwendet“ zeigt „Dokument.docx“ mit Datum.
+- Öffnen über den Wähler (Suche nach dem Namen), Bearbeiten, Speichern an Ort und Stelle: die Datei enthält den neuen
+  Text.
+- Drucken: der Druckdialog von One UI mit „Als PDF speichern“ schon gewählt, ISO A4, 1 Kopie, die Vorschau zeigt die
+  Seite; der Knopf „PDF“ öffnet Samsungs „Eigene Dateien“ in der Wurzel des Speichers, der Knopf heißt dort jetzt
+  „Speichern“ (in AN4 „OK“). Die Datei `/sdcard/Dokument.docx.PDF` (20 936 Bytes, MediaBox 595 × 841,
+  `/Producer(jfguiLib)`, das Seitenbild 1653 × 2337, also 200 dpi). Danach ist jfWord wieder beim Dokument.
+- Das Menüband rollt seitwärts mit dem Finger, die Statusleiste ebenso; die Seite ist breiter als der Bildschirm.
+
+Funde auf dem A56 (beide behoben am 2026-11-29, auf dem Emulator geprüft; der Nachtest auf dem A56 vom 2026-12-16
+ist grün, unten):
+
+1. **Behoben: Die Bildschirmtastatur erreichte den Text der Seite nicht.** Die Samsung-Tastatur öffnete sich, nahm
+   Tippen an (sie zeigte Vorschläge), aber im Dokument kam nichts an; Tastenereignisse (`adb input text`, eine echte
+   Tastatur) gingen. Auf dem Emulator fiel das nicht auf, weil `adb input text` Tastenereignisse schickt. Der Host
+   [`GalleryInputConnection`](../android/GalleryInputConnection.java) spiegelt den Text eines Editors, der ihn
+   veröffentlicht (`plat::android_ime_publish`), und gibt die Änderungen der Tastatur zurück (`android_ime_take`).
+   Zwei Lücken, beide in geteiltem Code:
+   - **`ui.textbox_surface`** (jfWords Seite) veröffentlichte seinen Text (über `tb_finish` wie ein Textfeld), holte
+     die Änderungen aber nie ab (`tb_android_ime` fehlte, anders als in `tb_core`): die Eingabe blieb in der
+     Warteschlange, der nächste Abgleich setzte den Spiegel zurück. Jetzt holt die Oberfläche sie ab. Dabei zwei
+     Fehler von `tb_android_ime`, die jedes Textfeld betrafen: es ersetzte den ganzen Puffer (bei einer Oberfläche
+     hätte der Aufrufer die Formate vor der Änderung verloren) und filterte jedes Zeichen unter 32, also auch `\n`
+     (ein mehrzeiliges Feld verlor bei jeder Änderung der Tastatur seine Zeilen, der Enter der Tastatur ging
+     verloren). Jetzt ersetzt es nur den geänderten Teil, beginnend nicht hinter der Auswahl davor (ein doppelter
+     Buchstabe landet dort, wo getippt wurde), und ein mehrzeiliges Feld behält `\n`.
+   - **Felder, die die App selbst zeichnet** (`ui.richtext`, `ui.code_editor`, eine Leinwand mit `ime_inline`)
+     veröffentlichen nichts (Editor 0), und `publish()` warf dann jede Änderung weg. Jetzt arbeitet der Host dort
+     wie unter iOS: der Spiegel ist nur der Vorschlagstext, der als Preedit an das Feld geht (`nativePreedit` →
+     [`jfgui_preedit`](../lib/plat/android_ime.rs) → `ime_preedit_set`; das Feld zeichnet ihn unterstrichen an der
+     Einfügemarke), der festgelegte Text kommt als getippter Text (`jfgui_text`), Löschen über den Vorschlag hinaus
+     und Enter als Tasten; die Tastatur bekommt ein mehrzeiliges Feld.
+   - **iOS und der Browser** haben die Lücke nicht: iOS gibt Text über `insertText` / `deleteBackward` und den
+     markierten Text als Preedit, der Browser über `beforeinput` / `compositionend`; beides lesen die Editoren
+     (`text_take`, `ed_preedit`) schon.
+   - **Geprüft:** [`JfWordImeInstrumentation`](../apps/jfWord/android/tests/JfWordImeInstrumentation.java) treibt
+     jfWords Seite über eine echte `GalleryInputConnection` (wie `GalleryInstrumentation` die Textfelder): Vorschläge,
+     die sich ersetzen, ohne Verdopplung, `commitText`, `finishComposingText`, ein früheres Wort neu gesetzt
+     (`setComposingRegion`), `deleteSurroundingText` (auch in Codepunkten), Auswahl, ein doppelter Buchstabe, Unicode
+     außerhalb der BMP, ein Zeilenumbruch als neuer Absatz und eine Änderung im zweiten Absatz, eine alte Sitzung:
+     23 von 23 auf dem Emulator. Von Hand mit der echten Bildschirmtastatur des Emulators (AOSP-Tastatur, Tasten
+     getippt): Text, Schrift des Systems, Enter, Löschtaste, ein Zeichen im ersten Absatz; die gespeicherte Datei hat
+     beide Absätze in Dancing Script. `GalleryInstrumentation` (78) und `GalleryA11yInstrumentation` (31) bleiben
+     grün.
+     [`GalleryOwnImeInstrumentation`](../apps/androidGallery/android/tests/GalleryOwnImeInstrumentation.java)
+     prüft den Weg der selbst gezeichneten Felder an einem Rich-Text-Feld am Ende der Seite „Texteingabe“ der
+     `androidGallery` (über UiAutomation gefunden und fokussiert, der Text aus dem Barrierefreiheitsbaum): ein
+     Vorschlag ist nicht Text des Felds, der Commit kommt einmal an, Löschen über den Vorschlag hinaus, Enter,
+     Unicode, eine alte Sitzung: 10 von 10. Von Hand ging das nicht: das Textwerkzeug von JFDiagrammer (das
+     `ui.richtext` nimmt) legt am Telefon weder mit Tippen noch mit Ziehen einen Textrahmen an (dessen eigener
+     Touch-Weg, nicht weiter verfolgt).
+2. **Behoben: Der Name des PDFs trug die Endung des Dokuments** („Dokument.docx.PDF“): jfWord gab dem Druckauftrag
+   den Anzeigenamen samt `.docx`. Der Titel ist jetzt der Name ohne Endung (`job_title` in `print_ui.rs`), „Als PDF
+   speichern“ schlägt „Dokument.pdf“ vor.
+
+**Nachtest auf dem A56** (2026-12-16 auf Zuruf des Nutzers, Stand origin/main dddb3ec67 mit den beiden Korrekturen;
+`org.jfreund.jfword.a56test` und `org.jflib.gallery.a56test`, jeder Buchstabe auf einer Taste der Samsung-Tastatur
+getippt; danach deinstalliert, die Testdateien gelöscht, die Dateinamen in `/sdcard`, `Download` und `Documents` wie
+vorher):
+
+- **jfWord:** Tippen mit Vorschlägen kommt an und nichts doppelt; ein angetippter Vorschlag ersetzt das Wort („hallo“
+  → „Hallo“), auch ein früheres Wort, in das man die Einfügemarke setzt („schone“ → „schöne“); Löschen, Enter,
+  Löschen über das Absatzende. Absatz 1 bleibt normal, Absatz 2 fett, auch nach Vorschlag und Korrektur; so steht es
+  auch in der gespeicherten Datei. Der Vorschlagstext ist nicht unterstrichen (unten, „Offen nach AN5“).
+- **Das Rich-Text-Feld der `androidGallery`:** das Wort ist beim Tippen unterstrichen und steht danach einmal da;
+  Vorschlag, Löschen, Enter, Löschen über das Absatzende; fett (Strg+B) bleibt fett, auch im Vorschlagstext.
+- **Der Name des PDFs:** aus „Dokument.docx“ wird `/sdcard/Dokument.PDF`.
+- Nach einem angetippten Vorschlag legt die Samsung-Tastatur selbst ein Leerzeichen ab, auch vor einem Enter
+  („Welt ␣“ am Absatzende). Das ist ihr Verhalten: Androids eigenes `EditText` mit demselben `EditorInfo` bekommt in
+  einer kleinen Referenz-App dasselbe `commitText(" ")`.
+
 Offen nach AN5:
 
-- `jfWord` auf dem A56 von Hand (nur auf Zuruf).
+- jfWord auf jeder Plattform, beim Nachtest gefunden, behoben 2026-12-17, auf dem Telefon noch nicht nachgesehen: ein
+  Leerzeichen am Zeilenende hatte für die Einfügemarke keine Breite. Ein Tipp hinter die Zeile setzte sie davor
+  („neu ␣“, dann „x“ ergab „neux“), ein getipptes Leerzeichen bewegte sie erst mit dem nächsten Buchstaben. Jetzt
+  steht sie hinter jedem Leerzeichen an ihrem Platz (`doc_layout`: `Line::trailing`; `trailing_spaces.uis`).
+- Den Vorschlagstext zeigen Textfelder und `ui.textbox_surface` auf Android als normalen Text (ersetzt, nicht
+  unterstrichen): der Spiegel gibt Rust den Bereich des Vorschlags nicht mit.
+- Ein selbst gezeichnetes Feld gibt der Tastatur keinen Text um die Einfügemarke (die Tastatur sieht nur ihren
+  Vorschlag): Autokorrektur früherer Wörter und Vorschläge aus dem Zusammenhang fehlen dort; `deleteSurroundingText`
+  ohne Vorschlag zählt UTF-16-Einheiten als Tasten (ein Emoji wären zwei).
 - Androids Downloads-Anbieter gibt derselben Datei je nach Weg verschiedene `content://`-Namen (angelegt:
   `document/2`, geöffnet: `document/raw:…`); „Zuletzt verwendet“ kann sie zweimal zeigen.
 - jfWord sichert nichts, wenn Android den Prozess im Hintergrund beendet (wie auf dem Desktop beim Absturz); eine
