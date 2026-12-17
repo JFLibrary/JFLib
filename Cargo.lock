@@ -549,6 +549,7 @@ dependencies = [
  "jflib-game",
  "jflib-game-render3d",
  "jflib-geom",
+ "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",
  "jflib-img-png",

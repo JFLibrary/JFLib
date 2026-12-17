@@ -34,7 +34,7 @@ use crate::inhalt::Inhalt;
 use crate::kamera;
 use crate::leben::{Hand, Leben};
 use crate::orte::Orte;
-use crate::panzer::{self, Befehl, Panzer};
+use crate::panzer::{self, Befehl, Panzer, Platz};
 use crate::reparatur::{Laden, Werkbank};
 use crate::umfeld::{Art, Dauerlaut, Hindernis, Laut, Umfeld};
 use crate::welt::{Nutzding, EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
@@ -146,8 +146,10 @@ pub struct Eingabe {
     pub hupe: bool,
     /// (wave 5, klang) what the player does at the bench
     pub bank: crate::reparatur::Bankeingabe,
-    /// (experiment) the Tiger's gun
+    /// (experiment) the Tiger: its gun (a press), the machine gun (held), another seat (0 the driver, 1 the gunner, 2 the commander)
     pub feuer: bool,
+    pub mg: bool,
+    pub platz: Option<u8>,
 }
 
 /// on foot or in the car
@@ -483,27 +485,58 @@ impl Spiel {
         p + Vec3::new(0.0, kamera::PANZER_DREHPUNKT, 0.0)
     }
 
-    /// (4c) its tick before the physics: the driver's wishes, the gun after the middle of the picture
+    /// the player's seat in it (None: not in it)
+    pub fn platz(&self) -> Option<Platz> {
+        self.panzer.as_ref().filter(|_| self.modus == Modus::ImPanzer).map(|p| p.platz)
+    }
+
+    /// where the streamed pieces are wanted: the gunner's sight shows what is far ahead as if it were near
+    pub fn fernblick(&self) -> Vec3 {
+        let f = self.fokus();
+        match &self.panzer {
+            Some(p) if self.platz() == Some(Platz::Richtschuetze) => {
+                let (_, r) = p.bohrung(&self.sim);
+                // (at most so far that what stands around the tank stays)
+                f + Vec3::new(r.x, 0.0, r.z).normalize_or_zero() * (28.0 * (p.zoom - 1.0)).min(68.0)
+            }
+            _ => f,
+        }
+    }
+
+    /// (4c) its tick before the physics: what the player does in his seat
     fn panzer_tick(&mut self, e: &Eingabe) {
         let Some(mut p) = self.panzer.take() else { return };
         if self.modus == Modus::ImPanzer {
-            // (looked at from the pivot on: nothing between the eye and the tank)
-            let v = self.ansicht_raum();
-            let f = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_AUTO).excluding(p.koerper);
-            let von = self.kamera.target;
-            let ziel = self.sim.world().ray_cast(von, v.forward, panzer::WEIT, &f).map_or(von + v.forward * panzer::WEIT, |(_, h)| h.point);
-            let b = Befehl { vor: clamp(e.vor, -1.0, 1.0), seite: clamp(e.seite, -1.0, 1.0), bremse: e.bremse, feuer: e.feuer, ziel: Some(ziel) };
-            let nr = p.schuss.map_or(0, |s| s.nr);
+            let alt = p.platz;
+            let sicht = p.ansicht(&self.sim);
+            let neu = e.platz.and_then(|n| Platz::ALLE.get(n as usize).copied());
+            let innen = neu.unwrap_or(alt) != Platz::Kommandant && alt != Platz::Kommandant;
+            let b = Befehl {
+                vor: clamp(e.vor, -1.0, 1.0),
+                seite: clamp(e.seite, -1.0, 1.0),
+                bremse: e.bremse,
+                feuer: e.feuer,
+                mg: e.mg,
+                blick: if innen { [e.blick_x, e.blick_y] } else { [0.0; 2] },
+                zoom: e.zoom,
+                platz: neu,
+            };
             p.vor_schritt(&mut self.sim, Some(&b));
-            if let Some(s) = p.schuss.filter(|s| s.nr != nr) {
-                self.laute.push(Laut { art: crate::umfeld::LautArt::Kanone, ort: s.muendung });
-                if let Some((t, _)) = s.treffer {
-                    self.laute.push(Laut { art: crate::umfeld::LautArt::Einschlag, ort: t });
+            // (up into the hatch: the camera looks where the seat below did)
+            if p.platz == Platz::Kommandant && alt != Platz::Kommandant {
+                if let Some(v) = sicht {
+                    self.kamera.yaw = atan2(-v.forward.x, -v.forward.z);
                 }
+                self.kamera.pitch = kamera::NICK_PANZER;
+                self.panzer = Some(p);
+                self.kamera_setzen();
+                let Some(q) = self.panzer.take() else { return };
+                p = q;
             }
         } else {
             p.vor_schritt(&mut self.sim, None);
         }
+        self.laute.append(&mut p.laute);
         self.panzer = Some(p);
     }
 
@@ -515,9 +548,11 @@ impl Spiel {
         self.kamera.pitch = kamera::NICK_PANZER;
         self.kamera.pitch_min = -0.9;
         self.kamera.pitch_max = 0.45;
-        if let Some(p) = &self.panzer {
+        if let Some(p) = self.panzer.as_mut() {
             let (_, r) = p.bohrung(&self.sim);
             self.kamera.yaw = atan2(-r.x, -r.z);
+            p.platz = Platz::Kommandant;
+            p.auffuellen();
         }
         self.kamera_setzen();
         self.figur.velocity = Vec3::ZERO;
@@ -599,6 +634,9 @@ impl Spiel {
 
     /// the camera's field of view (radians) when the window's own is `feld`: the bench has another
     pub fn blickfeld(&self, feld: f64) -> f64 {
+        if let Some(p) = self.panzer.as_ref().filter(|_| self.modus == Modus::ImPanzer) {
+            return p.blickfeld(feld);
+        }
         self.werkbank.as_ref().map_or(feld, |b| b.ansicht(&self.orte, self.ansicht_raum(), feld).1)
     }
 
@@ -684,6 +722,10 @@ impl Spiel {
     }
 
     fn ansicht_raum(&self) -> View {
+        // (experiment) the eye of the Tiger's driver or gunner
+        if let Some(v) = self.panzer.as_ref().filter(|_| self.modus == Modus::ImPanzer).and_then(|p| p.ansicht(&self.sim)) {
+            return v;
+        }
         let (forward, _, up) = game::camera::basis(self.kamera.yaw, self.kamera.pitch);
         View { eye: self.kamera.target - forward * self.kamera_abstand, forward, up }
     }
@@ -716,8 +758,8 @@ impl Spiel {
         // (3b, wave 5) the bench: its hands, the customers; the figure stands while the player sits there
         self.werkbank_tick(e);
         let reden = self.gespraech.is_some() || self.werkbank.as_ref().is_some_and(|b| b.an || b.blende > 0.0);
-        // (2) the camera
-        if !reden {
+        // (2) the camera (not in the Tiger's seats inside: there the mouse is theirs)
+        if !reden && !self.platz().is_some_and(|p| p != Platz::Kommandant) {
             self.kamera.look(e.blick_x, e.blick_y);
             if e.zoom != 0.0 {
                 self.kamera.zoom(e.zoom);

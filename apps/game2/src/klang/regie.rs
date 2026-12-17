@@ -145,6 +145,8 @@ pub fn angaben(t: Ton) -> Angaben {
         // (experiment)
         Ton::Kanone => (0.95, inv(22.0, 2500.0), K::Eigen, G),
         Ton::Einschlag => (0.8, inv(14.0, 1200.0), K::Eigen, G),
+        Ton::Mg => (0.42, inv(14.0, 1500.0), K::Eigen, G),
+        Ton::Gurt => (0.3, inv(4.0, 60.0), K::Eigen, G),
     };
     Angaben { pegel, weit, klasse, schiene }
 }
@@ -759,6 +761,8 @@ impl Regie {
                 // (experiment)
                 LautArt::Kanone => Ton::Kanone,
                 LautArt::Einschlag => Ton::Einschlag,
+                LautArt::Mg => Ton::Mg,
+                LautArt::Gurt => Ton::Gurt,
             };
             self.spiel(h, post, Wurf::neu(t, l.ort + Vec3::new(0.0, 1.2, 0.0)));
         }

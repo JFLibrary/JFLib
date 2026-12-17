@@ -246,9 +246,8 @@ fn wanne() {
   for x in [-0.235, 0.235] { for y in [-0.095, 0.100] { sch.push(um_z([[0, 0.04], [0.013, 0.04], [0.013, 0.052], [0, 0.054]], 6).move(x, y, 0)) } }
   add(_vorn(geom.merge(sch), 0.62, 1.545), STAHL, "sehklappe schrauben")
   add(_vorn(beide(um_z([[0, 0.0], [0.016, 0.0], [0.016, 0.006], [0, 0.006]], 12).move(0.033, 0, 0)), 0.62, 1.715), DUNKEL, "fahreroptik")
-  add(_vorn(geom.merge(um_z([[0, -0.02], [0.235, -0.02], [0.235, 0.030], [0.205, 0.062], [0.165, 0.072], [0, 0.072]], 40, 35), um_z([[0, 0.05], [0.150, 0.05], [0.146, 0.092], [0.120, 0.132], [0.078, 0.160], [0.036, 0.170], [0, 0.170]], 32, 50)), -0.62, 1.535), TARN, "kugelblende")
-  add(_vorn(geom.merge(um_z([[0, 0.10], [0.030, 0.10], [0.030, 0.205], [0.022, 0.215], [0, 0.215]], 16, 35), um_z([[0, 0.20], [0.013, 0.20], [0.013, 0.385], [0.017, 0.388], [0.017, 0.430], [0, 0.430]], 12, 35)), -0.62, 1.535), STAHL, "mg")
-  add(_vorn(um_z([[0, 0.12], [0.012, 0.12], [0.012, 0.163], [0, 0.163]], 10).move(0.055, 0.055, 0), -0.62, 1.535), DUNKEL, "mg optik")
+  // (die Blende des Kugel-MGs; die Kugel mit dem MG schwenkt: bugmg)
+  add(_vorn(um_z([[0.145, -0.02], [0.235, -0.02], [0.235, 0.030], [0.205, 0.062], [0.170, 0.076], [0.152, 0.076], [0.146, 0.060]], 44, 35), -0.62, 1.535), TARN, "kugelblende")
   // ---- das Dach vorn: zwei Luken, zwei Lampen mit ihren Kabeln, der Lüfter, der Schutzring des Turms
   for s in [1, -1] {
     for p in _fahrerluke(s) { add(p.m.move(s * 0.985, YD - 0.002, 1.515), p.mat, p.name) }
@@ -267,6 +266,16 @@ fn wanne() {
   add(bug(geom.merge([eg.move(0, -0.140 + k * 0.132, 0.0) for k in 0..3])), KETTE, "ersatzglieder")
   add(bug(geom.merge([kiste(x - 0.025, -0.300, -0.05, x + 0.025, 0.160, 0.062).bevel(0.006, 1) for x in [-0.2, 0.2]])), TARN, "ersatz leisten")
   return t
+}
+
+/// die Kugel des Bug-MGs mit dem MG 34 und seiner Optik, ihre Mitte im Ursprung
+fn bugmg() {
+  let k = []
+  for i in 0..15 { let w = -90 + 180.0 * i / 14; k.push([math.max(0.146 * math.cos_deg(w), 0.0), 0.146 * math.sin_deg(w)]) }
+  return [
+    teil(geom.merge(um_z(k, 36, 50), um_z([[0, 0.11], [0.074, 0.11], [0.066, 0.158], [0.036, 0.172], [0, 0.172]], 28, 40)), TARN, "bugmg kugel"),
+    teil(geom.merge(um_z([[0, 0.15], [0.029, 0.15], [0.029, 0.220], [0.022, 0.230], [0, 0.230]], 16, 35), um_z([[0, 0.22], [0.0125, 0.22], [0.0125, 0.405], [0.017, 0.408], [0.017, 0.450], [0, 0.450]], 14, 35)), STAHL, "bugmg rohr"),
+    teil(um_z([[0, 0.10], [0.012, 0.10], [0.012, 0.150], [0, 0.150]], 10).move(0.052, 0.052, 0), DUNKEL, "bugmg optik")]
 }
 
 /// die Antenne: ein Stab von 2 m auf ihrem Gummifuß, ihr Fuß im Ursprung

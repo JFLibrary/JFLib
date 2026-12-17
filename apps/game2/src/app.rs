@@ -128,8 +128,10 @@ struct PadEingabe {
     springen: bool,
     pause: bool,
     hupe: bool,
-    /// (experiment) the Tiger's gun
+    /// (experiment) the Tiger's gun, its machine gun held, the sight
     feuer: bool,
+    mg: bool,
+    zoom: i8,
     /// (the bench) the next thing or the one before, the next tool or the one before, the drawers, getting up
     weiter: i8,
     werkzeug: i8,
@@ -153,6 +155,8 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
         pause: down(plat::PAD_START),
         hupe: down(plat::PAD_Y),
         feuer: down(plat::PAD_RB),
+        mg: held(plat::PAD_LB),
+        zoom: down(plat::PAD_UP) as i8 - down(plat::PAD_DOWN) as i8,
         weiter: down(plat::PAD_RIGHT) as i8 + down(plat::PAD_DOWN) as i8 - down(plat::PAD_LEFT) as i8 - down(plat::PAD_UP) as i8,
         werkzeug: down(plat::PAD_RB) as i8 - down(plat::PAD_LB) as i8,
         schublade: down(plat::PAD_X),
@@ -213,6 +217,10 @@ pub struct App2 {
     /// (experiment) the Tiger's gun: pressed since the last tick, the left button held
     feuer: bool,
     abzug: bool,
+    /// its machine gun held, the seat asked for, the frames of its sight and its visor
+    mg: bool,
+    platz: Option<u8>,
+    optik: crate::panzer_hud::Optik,
     antwort: Option<u8>,
     blick: (f64, f64),
     zoom: f64,
@@ -312,6 +320,9 @@ impl App2 {
             knueppel: false,
             feuer: false,
             abzug: false,
+            mg: false,
+            platz: None,
+            optik: crate::panzer_hud::Optik::default(),
             antwort: None,
             blick: (0.0, 0.0),
             zoom: 0.0,
@@ -597,7 +608,7 @@ impl App2 {
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, bank: Bankeingabe::default() };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, bank: Bankeingabe::default() };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -605,6 +616,7 @@ impl App2 {
         self.weiter = false;
         self.hupe = false;
         self.feuer = false;
+        self.platz = None;
         self.antwort = None;
         e
     }
@@ -702,7 +714,7 @@ impl App2 {
     /// the cells' events into the game's collision
     fn streamen(&mut self) {
         let Some(s) = self.spiel.as_mut() else { return };
-        let fokus = s.fokus();
+        let fokus = s.fernblick();
         let ev = self.szene.borrow_mut().streamen(fokus);
         if ev.is_empty() {
             return;
@@ -731,7 +743,8 @@ impl App2 {
         bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
         // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture
         // already; not at the bench and on the way there, its camera is its own)
-        if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() {
+        let innen = s.platz().is_some_and(|p| p != game2_core::panzer::Platz::Kommandant);
+        if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() && !innen {
             let mut kam = s.kamera;
             kam.yaw -= self.kam_rest[0] * (1.0 - k);
             kam.pitch -= self.kam_rest[1] * (1.0 - k);
@@ -742,7 +755,7 @@ impl App2 {
         // (experiment) the Tiger's shot shakes the picture for a moment
         if let Some(p) = bild.leben.panzer.as_ref().filter(|p| s.modus == Modus::ImPanzer && p.schuss.is_some() && p.seit < 0.7) {
             let (st, _) = physics::math::sincos(p.seit * 55.0);
-            let a = (1.0 - p.seit / 0.7) * (1.0 - p.seit / 0.7);
+            let a = (1.0 - p.seit / 0.7) * (1.0 - p.seit / 0.7) / if innen { p.zoom } else { 1.0 };
             let v = bild.ansicht;
             bild.ansicht.forward = (v.forward + v.up * (0.014 * a * st)).normalize_or_zero();
             bild.ansicht.eye = v.eye - v.forward * (0.22 * a) + v.up * (0.05 * a * st);
@@ -878,7 +891,7 @@ impl App2 {
     }
 
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        App2::panel(ui, w, h, 440, 410);
+        App2::panel(ui, w, h, 440, 425);
         ui.heading(1, TS_TITLE, &t(NAME));
         ui.text(TS_BODY | TX_WRAP, &t("Eine Kleinstadt im Sommer 1912"));
         ui.spacer(8);
@@ -894,7 +907,7 @@ impl App2 {
         ui.spacer(6);
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Leertaste springen, Maus oder Pfeile: umsehen, E benutzen, Esc Pause"));
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen"));
-        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Tiger: W A S D fahren, Maus zielen, F oder linke Maustaste feuern, Leertaste bremsen, E aussteigen"));
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Tiger: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren, linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, E aussteigen"));
         if !self.hinweis_menu.is_empty() {
             ui.text(TS_CAPTION | TX_WRAP, &self.hinweis_menu.clone());
         }
@@ -983,34 +996,11 @@ impl App2 {
             };
             App2::block(ui, m, unten, 0, &[format!("{}  ·  {}", crate::texte::fuell(&t("{} km/h"), &[format!("{kmh}")]), gang)], true);
         }
-        // (experiment) the Tiger: its speed, the gun, where the view points and where the bore does
-        if let (Modus::ImPanzer, Some(p)) = (s.modus, &s.panzer) {
-            let kmh = (p.tempo(&s.sim).abs() * 3.6 + 0.5) as i64;
-            let rohr = if p.geladen() >= 1.0 { t("geladen") } else { crate::texte::fuell(&t("lädt, {} s"), &[format!("{}", ((1.0 - p.geladen()) * game2_core::panzer::LADEZEIT + 0.99) as i64)]) };
-            App2::block(ui, m, unten, 0, &[format!("{}  ·  {}", crate::texte::fuell(&t("{} km/h"), &[format!("{kmh}")]), rohr)], true);
-            App2::block(ui, w - m, unten, 2, &[t("F oder linke Maustaste: feuern  ·  E: aussteigen")], false);
+        // (experiment) in the Tiger: the frame of the seat, its weapons, the crew
+        if s.modus == Modus::ImPanzer {
             let sicht = self.szene.borrow();
-            let (v, fov) = (sicht.bild.ansicht, sicht.bild.fov);
-            let d = p.zielpunkt(&s.sim) - v.eye;
-            let z = d.dot(v.forward);
-            let (sn, cs) = physics::math::sincos(0.5 * fov);
-            let (cx, cy) = (w / 2, h / 2);
-            // (lines and circles in 1/256 px)
-            for (dicke, farbe) in [(4, 0x8000_0000u32), (2, 0xE0FF_FFFF)] {
-                ui.draw_color(farbe);
-                for (x, y) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
-                    ui.draw_line((cx + x * ui.dp(5)) << 8, (cy + y * ui.dp(5)) << 8, (cx + x * ui.dp(13)) << 8, (cy + y * ui.dp(13)) << 8, ui.dp(dicke) << 8);
-                }
-            }
-            if z > 1.0 {
-                let k = 0.5 * h as f64 * cs / sn / z;
-                let (x, y) = ((0.5 * w as f64 + d.dot(v.right()) * k) as i32, (0.5 * h as f64 - d.dot(v.up) * k) as i32);
-                if x > 0 && y > 0 && x < w && y < h {
-                    for (dicke, farbe) in [(4, 0x8000_0000u32), (2, if p.geladen() >= 1.0 { 0xFFFF_B040 } else { 0xC0C0_C0C0 })] {
-                        ui.draw_color(farbe);
-                        ui.draw_circle(x << 8, y << 8, ui.dp(11) << 8, ui.dp(dicke) << 8);
-                    }
-                }
+            if let Some(st) = &sicht.bild.leben.panzer {
+                crate::panzer_hud::zeichnen(ui, &mut self.optik, w, h, s, st, &sicht.bild.ansicht, sicht.bild.fov);
             }
         }
         // the message and the hint
@@ -1256,11 +1246,12 @@ fn taste(k: &KeyEvent) -> u32 {
         VK_UP => plat::KC_UP,
         VK_DOWN => plat::KC_DOWN,
         VK_SHIFT => plat::KC_SHIFT_LEFT,
+        v if (VK_F1..VK_F1 + 3).contains(&v) => plat::KC_F1 + (v - VK_F1),
         _ => 0,
     }
 }
 
-fn text(ui: &mut Ui, x: i32, y: i32, s: &str, px: i32, bold: bool, color: u32) {
+pub fn text(ui: &mut Ui, x: i32, y: i32, s: &str, px: i32, bold: bool, color: u32) {
     // (a shadow under the text keeps it readable on every background)
     ui.draw_color(0xA000_0000);
     ui.draw_text(x + 1, y + 1, s, ((px as u32) << 16) | if bold { FONT_BOLD } else { FONT_REG });
@@ -1269,7 +1260,7 @@ fn text(ui: &mut Ui, x: i32, y: i32, s: &str, px: i32, bold: bool, color: u32) {
 }
 
 /// an estimate of a text's width (to centre and align it right)
-fn text_w(s: &str, px: i32) -> i32 {
+pub fn text_w(s: &str, px: i32) -> i32 {
     (s.chars().count() as f64 * px as f64 * 0.55) as i32
 }
 
@@ -1385,6 +1376,9 @@ impl App for App2 {
                             plat::KC_ENTER => self.weiter = true,
                             plat::KC_H => self.hupe = true,
                             plat::KC_F => self.feuer = true,
+                            plat::KC_F1 => self.platz = Some(0),
+                            plat::KC_F2 => self.platz = Some(1),
+                            plat::KC_F3 => self.platz = Some(2),
                             c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => self.antwort = Some((c - plat::KC_1) as u8),
                             _ => {}
                         }
@@ -1399,7 +1393,9 @@ impl App for App2 {
         // the mouse: caught, it turns the view (S36); where the platform cannot catch it and at the bench the right button held
         // turns it; the wheel zooms
         self.fangen(ui, aktiv, neu);
-        if inp.btn & (1 << BTN_RIGHT) != 0 && !self.gefangen {
+        // (experiment: in the Tiger the right button is the machine gun)
+        let im_panzer = self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ImPanzer);
+        if inp.btn & (1 << BTN_RIGHT) != 0 && !self.gefangen && !im_panzer {
             if let Some((x0, y0)) = self.maus {
                 self.blick.0 += (inp.x - x0) as f64 * DREH_MAUS;
                 self.blick.1 += (inp.y - y0) as f64 * DREH_MAUS;
@@ -1422,6 +1418,14 @@ impl App for App2 {
         let gedrueckt = inp.btn & (1 << BTN_LEFT) != 0;
         self.feuer |= self.zustand == Zustand::Spielen && (self.pad.feuer || gedrueckt && !self.abzug);
         self.abzug = gedrueckt || self.zustand != Zustand::Spielen;
+        // the right one is the machine gun, held; the pad: the left shoulder, X the next seat, up and down the sight
+        self.mg = self.zustand == Zustand::Spielen && (inp.btn & (1 << BTN_RIGHT) != 0 || self.pad.mg);
+        if let Some(p) = self.spiel.as_ref().and_then(|s| s.platz()) {
+            if self.pad.schublade {
+                self.platz = Some((p.nr() as u8 + 1) % 3);
+            }
+            self.zoom += self.pad.zoom as f64;
+        }
         if self.zustand == Zustand::Spielen {
             self.bank_bild(&inp, h, w);
         }

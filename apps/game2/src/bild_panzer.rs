@@ -25,14 +25,14 @@ use crate::welt::Welt;
 pub const NAME: &str = "tiger";
 
 /// the groups by the beginning of their parts' names (the longer names first)
-const GRUPPEN: [&str; 12] = ["wanne", "turm", "rohr", "laufrad a", "laufrad b", "lauf", "luke", "antenne", "treibrad", "leitrad", "kette", "schwinge"];
+const GRUPPEN: [&str; 13] = ["wanne", "bugmg", "turm", "rohr", "laufrad a", "laufrad b", "lauf", "luke", "antenne", "treibrad", "leitrad", "kette", "schwinge"];
 
 fn gruppe(name: &str) -> Option<&'static str> {
     GRUPPEN.iter().find(|g| name.starts_with(**g) && name[g.len()..].starts_with(' ')).copied()
 }
 
 /// room for the particles that live at once
-const TEILCHEN: u32 = 2048;
+const TEILCHEN: u32 = 4096;
 
 /// the instances of one copy of a group (one per material)
 type Stueck = Vec<InstanceId>;
@@ -45,10 +45,22 @@ struct Wolken {
     brocken: EmitterId,
     auspuff: EmitterId,
     ketten: EmitterId,
+    /// a machine gun's flash, its tracers by how long they fly (LEUCHTSPUR), the dust and the sparks of a bullet, the shell's own light
+    mg: EmitterId,
+    spuren: [EmitterId; 5],
+    staub: EmitterId,
+    splitter: EmitterId,
+    granate: [EmitterId; 5],
 }
+
+/// the lives of tracers (s): the next shorter one of what a bullet flies (it must not come out behind the wall it meets)
+const LEUCHTSPUR: [f32; 5] = [0.03, 0.08, 0.2, 0.5, 1.2];
+/// the bullets' speed as they are seen, the shell's
+const KUGEL_V: f64 = 620.0;
 
 pub struct Teile {
     wanne: Stueck,
+    bugmg: Stueck,
     turm: Stueck,
     rohr: Stueck,
     lauf: Stueck,
@@ -67,6 +79,9 @@ pub struct Teile {
     uhr: f64,
     takt: f64,
     schuss: u32,
+    /// that shot has arrived, the last bullet seen
+    angekommen: bool,
+    kugel: u32,
     rest: [f64; 2],
     /// the scene's own lights (the workshop's lamps): the flash joins them
     lampen: Vec<Light>,
@@ -127,6 +142,39 @@ fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
         (e.size, e.gravity, e.drag) = ([0.30, 1.3], -0.28, 1.2);
         e.color = [[0.40, 0.35, 0.27, 0.11], [0.40, 0.36, 0.29, 0.0]];
     });
+    let mg = e(8, &|e| {
+        (e.life, e.speed, e.spread, e.radius) = ([0.018, 0.035], [2.0, 9.0], 0.35, 0.02);
+        (e.size, e.drag) = ([0.10, 0.26], 2.0);
+        e.color = [[15.0, 8.0, 2.6, 1.0], [6.0, 2.0, 0.3, 0.0]];
+    });
+    let staub = e(9, &|e| {
+        e.blend = ParticleBlend::Alpha;
+        (e.life, e.speed, e.spread, e.radius) = ([0.35, 0.95], [0.6, 3.6], 0.7, 0.05);
+        (e.size, e.gravity, e.drag) = ([0.12, 0.75], 0.3, 2.6);
+        e.color = [[0.50, 0.45, 0.36, 0.42], [0.50, 0.46, 0.39, 0.0]];
+    });
+    let splitter = e(10, &|e| {
+        (e.shape, e.stretch) = (ParticleShape::Streak, 0.010);
+        (e.life, e.speed, e.spread, e.radius) = ([0.08, 0.30], [4.0, 16.0], 0.9, 0.02);
+        (e.size, e.gravity, e.drag) = ([0.022, 0.012], 9.8, 1.0);
+        e.color = [[14.0, 7.0, 2.2, 1.0], [4.0, 1.0, 0.1, 0.0]];
+    });
+    let mut spur = |seed: u32, leben: f32, v: f64, breit: f32, lang: f32, farbe: [f32; 3]| {
+        let mut e = Emitter::new(seed);
+        (e.shape, e.stretch) = (ParticleShape::Streak, lang);
+        (e.life, e.speed) = ([leben, leben], [v as f32, v as f32]);
+        (e.size, e.gravity) = ([breit, breit], 2.0);
+        e.color = [[farbe[0], farbe[1], farbe[2], 1.0]; 2];
+        s.add_emitter(&e)
+    };
+    let mut spuren = Vec::new();
+    let mut granate = Vec::new();
+    for (i, l) in LEUCHTSPUR.into_iter().enumerate() {
+        spuren.push(spur(20 + i as u32, l, KUGEL_V, 0.045, 0.011, [9.0, 5.6, 1.6])?);
+        granate.push(spur(30 + i as u32, l, panzer::V0, 0.16, 0.010, [16.0, 7.5, 2.0])?);
+    }
+    let fuenf = |v: Vec<EmitterId>| -> gpu::Result<[EmitterId; 5]> { v.try_into().map_err(|_| gpu::GpuError::Invalid("bild_panzer: fünf Leuchtspuren")) };
+    let (spuren, granate) = (fuenf(spuren)?, fuenf(granate)?);
     s.set_particles(TEILCHEN)?;
     Ok(Wolken {
         blitz: s.add_emitter(&blitz)?,
@@ -136,6 +184,11 @@ fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
         brocken: s.add_emitter(&brocken)?,
         auspuff: s.add_emitter(&auspuff)?,
         ketten: s.add_emitter(&ketten)?,
+        mg: s.add_emitter(&mg)?,
+        spuren,
+        staub: s.add_emitter(&staub)?,
+        splitter: s.add_emitter(&splitter)?,
+        granate,
     })
 }
 
@@ -160,6 +213,7 @@ impl Teile {
             Ok(out)
         };
         let mut eins = |name: &str| stueck(name, r, s);
+        let bugmg = eins("bugmg")?;
         let (wanne, turm, rohr, lauf, luke, antenne) = (eins("wanne")?, eins("turm")?, eins("rohr")?, eins("lauf")?, eins("luke")?, eins("antenne")?);
         let mut rollen = [Vec::new(), Vec::new()];
         let mut arme = [Vec::new(), Vec::new()];
@@ -181,6 +235,7 @@ impl Teile {
         }
         Ok(Some(Teile {
             wanne,
+            bugmg,
             turm,
             rohr,
             lauf,
@@ -197,18 +252,20 @@ impl Teile {
             uhr: 0.0,
             takt: f64::NAN,
             schuss: 0,
+            angekommen: true,
+            kugel: 0,
             rest: [0.0; 2],
             lampen: s.lights().to_vec(),
             leuchtet: false,
         }))
     }
 
-    /// `takt`: the game's time in ticks
-    pub fn setzen(&mut self, s: &mut Scene, st: Option<&Stand>, takt: f64) -> gpu::Result<()> {
+    /// `takt`: the game's time in ticks; `innen`: the picture is seen from the player's seat
+    pub fn setzen(&mut self, s: &mut Scene, st: Option<&Stand>, takt: f64, innen: bool) -> gpu::Result<()> {
         let Some(st) = st else {
             if !self.weg {
                 self.weg = true;
-                let alle = [&self.wanne, &self.turm, &self.rohr, &self.lauf, &self.luke, &self.antenne].into_iter().chain(self.trieb.iter()).chain(self.leit.iter()).chain(self.rollen.iter().flatten()).chain(self.arme.iter().flatten()).chain(self.glieder.iter().flatten());
+                let alle = [&self.wanne, &self.bugmg, &self.turm, &self.rohr, &self.lauf, &self.luke, &self.antenne].into_iter().chain(self.trieb.iter()).chain(self.leit.iter()).chain(self.rollen.iter().flatten()).chain(self.arme.iter().flatten()).chain(self.glieder.iter().flatten());
                 for id in alle.flatten() {
                     s.set_transform(*id, &UNTEN)?;
                 }
@@ -225,11 +282,14 @@ impl Teile {
         };
         let l = st.lage;
         leg(s, &self.wanne, &l)?;
+        leg(s, &self.bugmg, &panzer::bug_iso(&l, st.bug))?;
         let turm = turm_iso(&l, st.turm);
         let rohr = turm.mul(&rohr_iso(st.rohr));
         leg(s, &self.turm, &turm)?;
         leg(s, &self.rohr, &rohr)?;
-        leg(s, &self.lauf, &rohr.mul(&Iso::at(Vec3::new(0.0, 0.0, -st.zurueck))))?;
+        // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there)
+        let optik = innen && st.platz == panzer::Platz::Richtschuetze;
+        leg(s, &self.lauf, &if optik { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else { rohr.mul(&Iso::at(Vec3::new(0.0, 0.0, -st.zurueck))) })?;
         // (the lid swings up over its hinge on the left)
         let u = st.luke * st.luke * (3.0 - 2.0 * st.luke);
         leg(s, &self.luke, &turm.mul(&Iso::new(Vec3::new(panzer::KUPPEL[0], panzer::KUPPEL_Y + 0.004, panzer::KUPPEL[1]), Quat::from_axis_angle(Vec3::Y, -0.5 * core::f64::consts::PI))).mul(&Iso::at(Vec3::new(0.0, 0.0, -0.385))).mul(&um_x(-u * 1.95)))?;
@@ -263,13 +323,16 @@ impl Teile {
     }
 
     fn wolken_setzen(&mut self, s: &mut Scene, st: &Stand, takt: f64, rohr: &Iso) -> gpu::Result<()> {
-        let dt = if self.takt.is_finite() { clamp((takt - self.takt) * DT, 0.0, 0.25) } else { 0.0 };
+        // (a script's run draws seldom: what was in the air then has gone meanwhile)
+        let lang = if self.takt.is_finite() { clamp((takt - self.takt) * DT, 0.0, 60.0) } else { 0.0 };
+        let dt = lang.min(0.25);
         if !self.takt.is_finite() {
             // (a shot of before this scene is not seen again)
             self.schuss = st.schuss.map_or(0, |x| x.nr);
+            self.kugel = st.kugeln.iter().flatten().map(|k| k.nr).max().unwrap_or(0);
         }
         self.takt = takt;
-        self.uhr += dt;
+        self.uhr += lang;
         s.set_time(self.uhr);
         let w = &self.wolken;
         let l = st.lage;
@@ -290,6 +353,15 @@ impl Teile {
             }
             let unten = Vec3::new(x.muendung.x, l.pos.y + 0.5, x.muendung.z);
             s.emit(w.boden, unten.to_array(), [0.0, 1.0, 0.0], 34)?;
+            // (its tracer, as long as it flies)
+            if let Some(i) = LEUCHTSPUR.iter().rposition(|l| (*l as f64) < x.flug) {
+                s.emit(w.granate[i], (x.muendung + r * 2.0).to_array(), r.to_array(), 1)?;
+            }
+            self.angekommen = false;
+        }
+        // ---- it arrives
+        if let Some(x) = st.schuss.filter(|x| !self.angekommen && x.nr == self.schuss && st.seit >= x.flug) {
+            self.angekommen = true;
             if let Some((p, n)) = x.treffer {
                 let o = (p + n * 0.1).to_array();
                 s.emit(w.blitz, o, n.to_array(), 10)?;
@@ -297,6 +369,24 @@ impl Teile {
                 s.emit(w.brocken, o, n.to_array(), 60)?;
                 s.emit(w.boden, o, n.to_array(), 60)?;
                 s.emit(w.pulver, o, n.to_array(), 30)?;
+            }
+        }
+        // ---- the machine guns
+        let mut neu: Vec<panzer::Kugel> = st.kugeln.iter().flatten().filter(|k| k.nr > self.kugel).copied().collect();
+        neu.sort_by_key(|k| k.nr);
+        for k in neu {
+            self.kugel = k.nr;
+            let (o, r) = (k.von.to_array(), k.richtung.to_array());
+            s.emit(w.mg, o, r, 5)?;
+            if k.leucht {
+                if let Some(i) = LEUCHTSPUR.iter().rposition(|l| (*l as f64) < k.weit / KUGEL_V) {
+                    s.emit(w.spuren[i], (k.von + k.richtung * 1.2).to_array(), r, 1)?;
+                }
+            }
+            if let Some((p, n)) = k.treffer {
+                let o = (p + n * 0.04).to_array();
+                s.emit(w.staub, o, n.to_array(), 5)?;
+                s.emit(w.splitter, o, n.to_array(), if k.leucht { 7 } else { 3 })?;
             }
         }
         // ---- the flash lights what is around

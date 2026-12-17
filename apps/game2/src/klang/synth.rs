@@ -109,10 +109,13 @@ pub enum Ton {
     // ---- (experiment) the Tiger's gun, its shell in a wall
     Kanone,
     Einschlag,
+    /// a shot of a machine gun, a new belt put in
+    Mg,
+    Gurt,
 }
 
 impl Ton {
-    pub const ALLE: [Ton; 63] = [
+    pub const ALLE: [Ton; 65] = [
         Ton::Schritt(Grund::Pflaster),
         Ton::Schritt(Grund::Platten),
         Ton::Schritt(Grund::Kies),
@@ -177,6 +180,8 @@ impl Ton {
         Ton::Landung(Grund::Holz),
         Ton::Kanone,
         Ton::Einschlag,
+        Ton::Mg,
+        Ton::Gurt,
     ];
 
     /// its place in ALLE
@@ -245,6 +250,8 @@ impl Ton {
             Ton::Absprung => ("absprung", "die Figur stößt sich zum Sprung ab: die Sohlen scharren, die Weste fliegt auf", 260, 4),
             Ton::Kanone => ("kanone", "die Kanone des Tigers: der Knall, der Druck, das Grollen zwischen den Häusern", 3200, 2),
             Ton::Einschlag => ("einschlag", "das Geschoss schlägt ein: der Schlag, Steine fallen", 2300, 2),
+            Ton::Mg => ("mg", "ein Schuss des Maschinengewehrs: trocken und hell, ein kurzes Echo", 260, 5),
+            Ton::Gurt => ("gurt", "ein neuer Gurt: der Deckel auf, der Gurt hinein, zu, durchgeladen", 2600, 2),
             Ton::Landung(Grund::Pflaster) => ("landung_pflaster", "beide Füße landen auf Pflaster: zwei Absätze kurz nacheinander, das Gewicht dumpf darunter", 420, 4),
             Ton::Landung(Grund::Platten) => ("landung_platten", "beide Füße landen auf Gehwegplatten", 420, 4),
             Ton::Landung(Grund::Kies) => ("landung_kies", "beide Füße landen im Kies: er spritzt weg", 480, 4),
@@ -832,6 +839,23 @@ fn bau(t: Ton, variante: u32) -> Vec<f32> {
                 b.rausch(Rausch { at: at + 25.0 * v, len: 1700.0, was: Was::Tief, f0: 380.0, f1: 70.0, q: 0.7, an: 45.0, ab: 4.0, g });
             }
             b.moden(980.0 + 40.0 * v, 0.10, 1.0, &[(1180.0, 260.0, 1.0), (2650.0, 170.0, 0.7), (4100.0, 90.0, 0.4)]);
+        }
+        Ton::Mg => {
+            b.rausch(Rausch { at: 0.0, len: 34.0, was: Was::Hoch, f0: 2300.0 + 220.0 * v, f1: 1300.0, q: 0.8, an: 0.2, ab: 5.0, g: 1.0 });
+            b.gleit(Gleit { at: 0.0, len: 70.0, f0: 210.0 + 14.0 * v, f1: 85.0, ober: 0.4, an: 0.3, ab: 5.0, g: 0.9 });
+            b.rausch(Rausch { at: 1.0, len: 90.0, was: Was::Tief, f0: 1500.0, f1: 320.0, q: 0.7, an: 0.4, ab: 5.5, g: 1.3 });
+            // (the bolt, the echo)
+            b.moden(22.0, 0.10, 1.0 + 0.03 * v, &[(1850.0, 16.0, 1.0), (3400.0, 9.0, 0.6)]);
+            b.rausch(Rausch { at: 60.0 + 6.0 * v, len: 190.0, was: Was::Tief, f0: 700.0, f1: 200.0, q: 0.7, an: 14.0, ab: 4.5, g: 0.22 });
+        }
+        Ton::Gurt => {
+            for (at, f, g) in [(40.0, 900.0, 0.7), (620.0, 620.0, 0.4), (1180.0, 740.0, 0.5), (1640.0, 520.0, 0.9), (2080.0, 1150.0, 0.8), (2230.0, 820.0, 1.0)] {
+                b.moden(at + 18.0 * v, g, 1.0, &[(f, 22.0, 1.0), (f * 2.7, 11.0, 0.5), (f * 4.3, 6.0, 0.3)]);
+            }
+            for i in 0..9 {
+                let (g, at) = (b.zw(0.05, 0.16), 700.0 + 44.0 * i as f64 + b.zw(0.0, 12.0));
+                b.moden(at, g, 1.0, &[(2600.0, 8.0, 1.0), (4100.0, 5.0, 0.6)]);
+            }
         }
         Ton::Einschlag => {
             b.rausch(Rausch { at: 0.0, len: 500.0, was: Was::Tief, f0: 1500.0, f1: 160.0, q: 0.7, an: 1.0, ab: 5.0, g: 2.0 });

@@ -221,6 +221,9 @@ pub fn anisotropie(q: Option<&Quality>) -> u16 {
     crate::arg("--anisotropie").and_then(|n| n.parse::<u16>().ok()).filter(|n| (1..=16).contains(n)).unwrap_or_else(|| q.map_or(1, |q| q.anisotropy))
 }
 
+/// the sun's shadows reach this far (m)
+const SCHATTEN: f64 = 60.0;
+
 /// the picture of style 1 at the GPU's Quality: sun with soft shadows over the cascades, sky light, ambient occlusion,
 /// HDR with automatic exposure, bloom, a gentle grade, FXAA.  (After wave 4, the frame times) the cascades test their casters
 /// against the view swept toward the sun (wave 4b, Scene::set_shadow_casters: exact, the same picture; game2 --bench
@@ -233,7 +236,7 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     // ((S35) three cascades instead of four, 0 to 8, 19 and 60 m: where the first two of four ended at 4 and 9 m one does, the others
     // are as they were; each costs half a millisecond in the old town whatever it covers)
     let (cascades, split) = if base.cascades > 3 { (3, 0.63) } else { (base.cascades, 0.75) };
-    s.set_shadows(Some(&Shadows { distance: 60.0, split, reach: 120.0, cascades, ..base }))?;
+    s.set_shadows(Some(&Shadows { distance: SCHATTEN, split, reach: 120.0, cascades, ..base }))?;
     s.set_shadow_casters(true);
     let mut sl = SkyLight::new(l.himmel, l.boden);
     sl.glow = l.glanz;
@@ -296,6 +299,8 @@ pub struct Bild {
     pub raeder: [Iso; 4],
     /// (S18) the figure sits at the wheel (it drives)
     pub faehrt: bool,
+    /// (experiment) the player is in the Tiger
+    pub im_panzer: bool,
     /// the steering wheel's turn: -1 full right .. 1 full left (game2_core spiel.rs: Wagen::lenkrad)
     pub lenkrad: f64,
     pub tuer: f64,
@@ -349,6 +354,7 @@ impl Bild {
             auto: a,
             raeder: [a; 4],
             faehrt: false,
+            im_panzer: false,
             lenkrad: 0.0,
             tuer: 0.0,
             zeit: Tageszeit::Morgen,
@@ -411,6 +417,7 @@ impl Bild {
         self.fov = a.feld + (b.feld - a.feld) * k;
         self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah && !b.am_werk).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
         self.faehrt = s.modus == game2_core::spiel::Modus::ImAuto;
+        self.im_panzer = s.modus == game2_core::spiel::Modus::ImPanzer;
         self.lenkrad = a.lenkrad + (b.lenkrad - a.lenkrad) * k;
         for (i, p) in s.leute.iter().enumerate() {
             if let (Some(g), Some(fb)) = (leute.get(i), self.leute.get_mut(i)) {
@@ -1096,7 +1103,12 @@ impl Szene {
     /// everything into the scene for a frame of w x h
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
         let sofort = self.sofort() && !self.geduldig;
+        // (experiment) the magnification of the Tiger's sight: the pieces in full detail and the sun's shadows reach as much farther
+        let nah = self.bild.leben.panzer.as_ref().filter(|p| self.bild.im_panzer && p.platz == game2_core::panzer::Platz::Richtschuetze).map_or(1.0, |p| p.zoom.clamp(1.0, 2.6));
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
+        if let Some(sh) = g.s.shadows().filter(|sh| (sh.distance - SCHATTEN * nah).abs() > 0.5) {
+            g.s.set_shadows(Some(&Shadows { distance: SCHATTEN * nah, ..sh }))?;
+        }
         // ((S35) the town: the stand-ins, then the near pieces, each in the place of its stand-in)
         if let (Some(c), Some(st), false) = (g.stadt.as_mut(), self.strom.as_mut(), self.halt) {
             // ((S33) a new pack first: the streamers' cells have its numbers already.  A cell whose new data is on its way waits
@@ -1127,6 +1139,8 @@ impl Szene {
             // (a script's headless run draws only for its shots, offscreen pictures want everything: there the cells that wait
             // for textures come in at once)
             for n in 0..400 {
+                // (experiment: through the Tiger's sight what is far is seen as near: full detail up to there)
+                c.horizont.set_at_once(NAH_TAUSCH * nah_faktor() * nah);
                 let f = c.fern.update(&st.fern, &mut g.r, &mut g.s)?;
                 c.horizont.before(&mut c.nah, &st.nah, &c.fern, &st.fern, &auge, sofort || self.eilig);
                 let k = c.nah.update(&st.nah, &mut g.r, &mut g.s)?;
@@ -1280,7 +1294,7 @@ impl Szene {
             l.setzen(&mut g.r, &mut g.s, &leben.leute, leben.takt)?;
         }
         if let Some(p) = g.panzer.as_mut() {
-            p.setzen(&mut g.s, leben.panzer.as_ref(), leben.takt)?;
+            p.setzen(&mut g.s, leben.panzer.as_ref(), leben.takt, self.bild.im_panzer)?;
         }
         if let Some(b) = g.bank.as_mut() {
             b.setzen(&mut g.r, &mut g.s, &leben.bank)?;

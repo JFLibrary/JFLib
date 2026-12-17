@@ -7,6 +7,7 @@
 //   wanne     Boden y = 0, die Mitte der aufliegenden Kette z = 0
 //   turm      der Drehpunkt: die Mitte des Turmkranzes auf dem Wannendach
 //   rohr      die Blende: die Schildzapfen; lauf: derselbe Bezug, er läuft beim Schuss zurück
+//   bugmg     die Mitte der Kugel in der Fahrerfront, das MG nach +z
 //   luke      das Scharnier der Kommandantenluke; antenne: ihr Fuß
 //   laufrad a, laufrad b, treibrad, leitrad: die Achse entlang x, die Mitte der Kette x = 0, außen +x (linke Seite)
 //   kette     ein Glied: der Bolzen im Ursprung, der nächste bei z = +TEILUNG, innen (zu den Rollen) +y
@@ -29,7 +30,7 @@ let ROST = "tiger_auspuff"
 let WEISS = "tiger_weiss"
 
 // ---- die Passung (modeltool --pruefen): die Teile sind geschweißt, geschraubt und gesteckt; was eine Gruppe in sich tut, ist gewollt
-for g in ["wanne *", "turm *", "rohr *", "lauf *", "luke *", "antenne *", "laufrad a *", "laufrad b *", "treibrad *", "leitrad *", "kette *", "schwinge *"] { model.allow(g, g) }
+for g in ["wanne *", "bugmg *", "turm *", "rohr *", "lauf *", "luke *", "antenne *", "laufrad a *", "laufrad b *", "treibrad *", "leitrad *", "kette *", "schwinge *"] { model.allow(g, g) }
 model.allow("kette *", "treibrad *")                                  // die Zähne greifen durch die Fenster der Glieder
 model.allow("lauf *", ["rohr *", "turm *"])                           // das Rohr in Hülse und Blende, sein Ende im Turm
 model.allow("rohr *", "turm *")
@@ -38,7 +39,8 @@ model.allow("luke *", "turm kuppel*", 0.025)
 model.allow("antenne *", "wanne *", 0.011)
 model.allow("schwinge *", ["laufrad *", "wanne *"])
 model.allow(["treibrad *", "leitrad *"], "wanne lager")
-model.exempt(["wanne *", "turm *", "rohr *", "lauf *", "luke *", "antenne *", "laufrad *", "treibrad *", "leitrad *", "kette *", "schwinge *"], ["free_end", "hidden", "coincident", "open"])
+model.allow("bugmg *", "wanne *")                                     // die Kugel in ihrer Blende
+model.exempt(["wanne *", "bugmg *", "turm *", "rohr *", "lauf *", "luke *", "antenne *", "laufrad *", "treibrad *", "leitrad *", "kette *", "schwinge *"], ["free_end", "hidden", "coincident", "open"])
 
 // ---- Werkzeuge
 

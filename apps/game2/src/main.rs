@@ -66,6 +66,7 @@ mod klang;
 mod ledger;
 mod leute_bilder;
 mod messung;
+mod panzer_hud;
 mod ruhe;
 mod szene;
 mod takt;

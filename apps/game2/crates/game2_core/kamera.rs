@@ -135,6 +135,7 @@ impl Spiel {
                 self.kamera_seite = feder(self.kamera_seite, seite, &mut self.kamera_halten_seite);
                 self.kamera.target = self.drehpunkt(self.kamera.yaw, self.kamera_seite);
             }
+            // (in the two seats inside the eye is the seat's: Spiel::ansicht_raum)
             Modus::ImPanzer => self.kamera.target = self.panzer_drehpunkt(),
             Modus::ImAuto => {
                 let l = self.auto_lage();

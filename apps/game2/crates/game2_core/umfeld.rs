@@ -221,9 +221,11 @@ pub enum LautArt {
     Wiehern,
     /// a person says good day (no words: a murmur)
     Gruss,
-    /// (experiment) the Tiger's gun; its shell meets something
+    /// (experiment) the Tiger's gun; its shell meets something; a shot of a machine gun, a new belt
     Kanone,
     Einschlag,
+    Mg,
+    Gurt,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

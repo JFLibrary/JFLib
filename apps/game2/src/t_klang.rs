@@ -44,8 +44,8 @@ use crate::klang::{Gehoert, Klang, Rahmen};
 use crate::Ctx;
 
 /// the samples of every sound, of the lasting sources, of the scenes, as bits: the same on every target
-// (experiment: with the Tiger's gun and its shell at the end; without them 0x3ca8_3d96_8fbe_6a9b, the others are the same samples)
-const SUMME_TOENE: u64 = 0x9077_8e19_6331_2a80;
+// (experiment: with the Tiger's gun, its shell and the machine gun at the end; without them 0x3ca8_3d96_8fbe_6a9b, the others are the same samples)
+const SUMME_TOENE: u64 = 0x4529_c74a_f81c_8617;
 const SUMME_QUELLEN: u64 = 0x413a_9132_a3dc_b9f7;
 const SUMME_SZENEN: u64 = 0x2ecd_f862_6673_66c6;
 

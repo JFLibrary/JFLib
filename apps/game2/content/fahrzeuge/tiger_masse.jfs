@@ -32,3 +32,4 @@ let MUENDUNG = 4.300         // die Mündung vor den Schildzapfen
 let RUECKLAUF = 0.580        // so weit läuft das Rohr zurück
 let KUPPEL = [0.460, -0.300] // x, z der Kommandantenkuppel im Turm
 let KUPPEL_Y = 1.100         // ihr Rand über dem Wannendach
+let BUG_MG = [-0.620, 1.535, 1.935] // die Mitte der Kugel des Bug-MGs in der Fahrerfront

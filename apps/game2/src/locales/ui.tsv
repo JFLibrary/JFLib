@@ -261,7 +261,17 @@ Grüßen	Greet
 „Grüß Gott!“	“God bless you!”
 „Haben Sie eine Uhr, die Kuckuck ruft?“	“Have you got a clock that calls cuckoo?”
 In den Tiger steigen	Climb into the Tiger
-geladen	loaded
+Fahrer	Driver
+Richtschütze	Gunner
+Kommandant	Commander
+8,8-cm-Kanone	8.8 cm gun
+Turm-MG	Turret MG
+Bug-MG	Bow MG
+bereit	ready
+leer	empty
 lädt, {} s	loading, {} s
-F oder linke Maustaste: feuern  ·  E: aussteigen	F or left mouse button: fire  ·  E: get out
-Im Tiger: W A S D fahren, Maus zielen, F oder linke Maustaste feuern, Leertaste bremsen, E aussteigen	In the Tiger: W A S D drive, mouse aims, F or left mouse button fires, Space brakes, E gets out
+neuer Gurt, {} s	new belt, {} s
+Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  E: aussteigen	Mouse: look and aim  ·  right mouse button: bow MG  ·  E: get out
+linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom	Left mouse button: gun  ·  right mouse button: turret MG  ·  wheel: zoom
+Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen	Mouse: look  ·  wheel: distance  ·  W A S D: drive  ·  E: get out
+Im Tiger: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren, linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, E aussteigen	In the Tiger: F1 driver, F2 gunner, F3 commander, W A S D drive, left mouse button gun, right mouse button MG, wheel zoom, E gets out

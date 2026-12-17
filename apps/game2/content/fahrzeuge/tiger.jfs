@@ -18,9 +18,10 @@ let add = fn(teile, setze) { for t in teile { model.add(setze(t.m), t.mat, t.nam
 let hier = fn(m) { return m }
 
 if int(params.get("teile", 0)) == 1 {
-  for g in [wa.wanne(), wa.antenne(), tu.turm(), tu.rohr(), tu.lauf(), tu.luke(), f.laufrad("a"), f.laufrad("b"), f.treibrad(), f.leitrad(), f.glied(), f.schwinge()] { add(g, hier) }
+  for g in [wa.wanne(), wa.bugmg(), wa.antenne(), tu.turm(), tu.rohr(), tu.lauf(), tu.luke(), f.laufrad("a"), f.laufrad("b"), f.treibrad(), f.leitrad(), f.glied(), f.schwinge()] { add(g, hier) }
 } else {
   add(wa.wanne(), hier)
+  add(wa.bugmg(), fn(m) { return m.move(M.BUG_MG[0], M.BUG_MG[1], M.BUG_MG[2]) })
   add(wa.antenne(), fn(m) { return m.move(-1.30, M.DACH, -1.00) })
   let im_turm = fn(m) { return m.move(0, M.DACH, M.TURM_Z) }
   add(tu.turm(), im_turm)
