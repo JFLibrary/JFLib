@@ -1,0 +1,244 @@
+// (Experiment) Die Bäume der Heide: Kiefer, Birke, Wacholder.  Je Funktion eine Liste von Teilen {m, mat, name}, der Fuß 0,3 m im Boden (der ist
+// nicht eben).  Das Spiel stellt jeden tausendmal hin, gedreht und skaliert: höchstens drei Materialien, geschlossene Polster mit den Normalen
+// ihrer Masse, Zweige nur als Karten aus vier Dreiecken (werkzeug.jfs).
+//
+//   kiefer(variante), birke(variante), wacholder(variante)
+//   materialien(art), kameras(r, h)
+
+let w = import("werkzeug.jfs")
+let mat = import("material.jfs")
+let zw = w.zw
+
+// was ineinander stecken darf: Äste in Stamm und Polstern, Karten überall; ganz im Laub ist unsichtbar, kein Fehler
+model.allow("stamm", ["aeste", "stamm", "masse", "zweige"])
+model.allow("aeste", ["aeste", "masse", "zweige"])
+model.allow("masse", ["masse", "zweige"])
+model.allow("zweige", ["zweige"])
+model.exempt(["zweige", "aeste", "masse"], ["hidden", "free_end", "coincident"])
+
+fn materialien(art) {
+  if art == "kiefer" { mat.nimm(["kiefer_rinde", "kiefer_masse", "kiefer_karte"]) }
+  if art == "birke" { mat.nimm(["birke_rinde", "birke_karte"]) }
+  if art == "wacholder" { mat.nimm(["wacholder_masse", "wacholder_karte"]) }
+}
+
+fn hinein(teile, um = nil) { w.hinein(teile, um) }
+
+fn kameras(r, h) {
+  model.camera("nah", [0.6, 1.7, 3.0], [0, 1.7, 0], 60, 1000, 1000)
+  model.camera("ganz", [0.0, 1.7, h * 1.25], [0, h * 0.5, 0], 50, 900, 1300)
+  model.camera("krone", [r * 0.9, h * 0.8, r * 1.1], [0, h * 0.78, 0], 55, 1200, 1000)
+  model.camera("auf", [1.8, 1.6, 2.4], [0, h * 0.8, 0], 70, 1000, 1200)
+  model.camera("weit", [0, 1.7, 60], [0, h * 0.5, 0], 22, 1000, 1000)
+}
+
+// ---- die Kiefer
+
+/// ein Polster: ein flacher Ballen mit einem kleineren daran, darauf und darum Zweige, die nach oben und außen stehen
+fn _polster(z, k, c, r, hoch, karten, mitte, massen, zweige) {
+  // (der Ballen kleiner als das Polster: sein Rand sind die Zweige)
+  let m = w.klumpen(r * 0.84, r * hoch * 0.86, r * zw(z, 0.70, 0.92), 7, 5, 0.15, w.ganz(z, 1, 99999)).rotate_y(zw(z, 0, 360))
+  let a = zw(z, 0, 360)
+  let r2 = r * zw(z, 0.52, 0.66)
+  let c2 = vec(math.sin_deg(a), zw(z, 0.0, 0.25), math.cos_deg(a)) * (r * 0.72)
+  let m2 = w.klumpen(r2, r2 * hoch * 1.1, r2, 6, 4, 0.15, w.ganz(z, 1, 99999)).move(c2)
+  // (Licht von oben: die Normalen weg von einem Punkt unter dem Polster)
+  let von = c + vec(0, -r * 0.7, 0)
+  massen.push(w.glatt(m.move(c), von, 0.6).uv(1.0))
+  massen.push(w.glatt(m2.move(c), von, 0.6).uv(1.0))
+  for i in 0..karten {
+    let az = zw(z, 0, 360)
+    // (am Rand dichter, ein paar unter ihm: dort hängt der Ast durch)
+    let neig = 124.0 * math.sqrt(zw(z, 0.0, 1.0))
+    let auf2 = i % 4 == 0
+    let o = auf2 ? c + c2 : c
+    let q = auf2 ? r2 : r
+    // auf der Fläche des Ballens, ein Stück darin
+    let p = o + vec(math.sin_deg(az) * math.sin_deg(neig) * q, math.cos_deg(neig) * q * hoch, math.cos_deg(az) * math.sin_deg(neig) * q) * 0.57
+    let l = zw(z, 0.60, 0.96)
+    zweige.push(w.stelle(k, p, l * zw(z, 0.95, 1.15), l, zw(z, -70, 70), neig * 0.80 + zw(z, -14, 14), az).normals_from(von, 0.8))
+  }
+}
+
+fn kiefer(variante) {
+  let z = w.samen("kiefer ${variante}")
+  let k = w.karte(0.06)
+  let aeste = []
+  let massen = []
+  let zweige = []
+  // der Stamm: je Variante sein Weg
+  let WEG = [
+    [[0, -0.3, 0], [0.02, 0.35, 0.0], [0.10, 2.6, 0.04], [0.06, 5.4, 0.16], [-0.12, 8.2, 0.10], [-0.02, 10.6, -0.10], [0.22, 12.6, -0.02], [0.14, 14.4, 0.10]],
+    [[0, -0.3, 0], [0.03, 0.35, 0.02], [0.28, 2.6, 0.06], [0.66, 5.2, 0.02], [0.90, 7.8, -0.16], [0.80, 10.0, -0.14], [0.36, 12.2, 0.06], [0.18, 14.0, 0.02]],
+    [[0, -0.3, 0], [-0.02, 0.35, 0.02], [-0.14, 2.4, -0.06], [-0.16, 5.0, 0.10], [0.10, 7.6, 0.18], [0.24, 9.8, 0.02], [0.02, 11.8, -0.12], [-0.10, 13.4, -0.06]],
+  ][variante - 1]
+  let RADIUS = [0.27, 0.195, 0.17, 0.155, 0.14, 0.12, 0.085, 0.05]
+  let weg = [vec(p) for p in WEG]
+  let stamm = w.roehre(weg, RADIUS, 9)
+  // ---- die Krone: [Höhe am Stamm, wohin (Grad), wie weit, wie hoch darüber, Halbmesser des Polsters]
+  let KRONE = [
+    [[0.64, 20, 2.9, 0.7, 1.15], [0.68, 150, 2.4, 0.5, 1.0], [0.72, 265, 3.1, 0.9, 1.2], [0.77, 75, 2.6, 0.9, 1.15], [0.80, 205, 2.3, 1.0, 1.1], [0.84, 320, 2.5, 1.0, 1.15], [0.89, 120, 1.6, 1.1, 1.05], [0.92, 250, 1.4, 1.2, 1.0], [0.95, 20, 1.3, 1.2, 1.05], [1.0, 180, 0.2, 0.75, 1.1]],
+    [[0.60, 250, 2.6, 0.5, 1.0], [0.70, 95, 2.0, 0.6, 0.95], [0.74, 290, 3.3, 1.2, 1.25], [0.78, 200, 2.6, 0.8, 1.1], [0.82, 40, 2.2, 1.0, 1.1], [0.86, 270, 2.4, 1.7, 1.15], [0.90, 130, 1.7, 1.1, 1.05], [0.94, 330, 1.5, 1.2, 1.0], [0.97, 60, 1.0, 1.3, 0.95], [1.0, 240, 0.9, 1.1, 1.05]],
+    [[0.70, 100, 3.5, 1.4, 1.2], [0.72, 340, 3.3, 1.5, 1.2], [0.75, 215, 3.7, 1.6, 1.3], [0.80, 40, 3.1, 1.6, 1.2], [0.84, 160, 2.7, 1.5, 1.15], [0.87, 285, 2.9, 1.6, 1.2], [0.91, 0, 1.8, 1.7, 1.1], [0.94, 120, 1.5, 1.6, 1.05], [0.97, 240, 1.4, 1.6, 1.1], [1.0, 60, 0.3, 1.0, 1.1]],
+  ][variante - 1]
+  let obere = weg[len(weg) - 1]
+  for q in KRONE {
+    let t = q[0]
+    // (die Höhe am Stamm als Anteil seiner Punkte über dem Kahlen)
+    let von = w.auf(weg, t)
+    let az = q[1] + zw(z, -12, 12)
+    let hin = vec(math.sin_deg(az), 0, math.cos_deg(az))
+    let lang = q[2] * zw(z, 0.92, 1.08)
+    let ende = von + hin * lang + vec(0, q[3], 0)
+    let r = q[4] * zw(z, 0.93, 1.07)
+    if lang > 0.8 {
+      // erst waagrecht hinaus, dann hinauf
+      let p = [von, von + hin * (lang * 0.35) + vec(0, -0.02 * lang, 0), von + hin * (lang * 0.72) + vec(0, q[3] * 0.35, 0), ende]
+      let r0 = 0.035 + 0.016 * lang
+      aeste.push(w.roehre(p, [r0, r0 * 0.8, r0 * 0.58, r0 * 0.38], 5, [0, 0, -11.5]))
+      // ein kleineres Polster auf halbem Weg
+      if lang > 1.9 {
+        let s = w.ja(z, 0.5) ? 1.0 : -1.0
+        let seit = vec(hin.z, 0, -hin.x) * (s * zw(z, 0.5, 0.9))
+        let c = p[2] + seit + vec(0, zw(z, 0.35, 0.6), 0)
+        aeste.push(w.roehre([vec.lerp(p[1], p[2], 0.5), vec.lerp(p[1], c, 0.65), c], [r0 * 0.5, r0 * 0.4, r0 * 0.3], 4, [0, 0, -11.5]))
+        _polster(z, k, c, r * 0.62, 0.42, 26, obere, massen, zweige)
+      }
+    }
+    _polster(z, k, ende, r, 0.40, 53, obere, massen, zweige)
+  }
+  // ---- tote Stummel am kahlen Stamm
+  for i in 0..6 {
+    let y = 3.6 + 1.05 * i + zw(z, -0.3, 0.3)
+    let t = 0.0
+    while w.auf(weg, t).y < y { t += 0.01 }
+    let az = i * 137.5 + zw(z, -20, 20)
+    let von = w.auf(weg, t)
+    let hin = vec(math.sin_deg(az), zw(z, -0.15, 0.35), math.cos_deg(az))
+    let l = zw(z, 0.35, 0.95)
+    aeste.push(w.roehre([von, von + hin * (l * 0.55), von + hin * l + vec(0, zw(z, -0.12, 0.05), 0)], [0.036, 0.026, 0.014], 4))
+  }
+  return [w.teil(stamm, "kiefer_rinde", "stamm"), w.teil(geom.merge(aeste), "kiefer_rinde", "aeste"), w.teil(geom.merge(massen), "kiefer_masse", "masse"),
+          w.teil(geom.merge(zweige), "kiefer_karte", "zweige")]
+}
+
+// ---- die Birke
+
+fn birke(variante) {
+  let z = w.samen("birke ${variante}")
+  let k = w.haenge(0.08)
+  let aeste = []
+  let zweige = []
+  let WEG = [
+    [[0, -0.3, 0], [0.0, 0.3, 0.0], [0.08, 1.8, 0.03], [0.16, 3.6, -0.04], [0.06, 5.6, -0.02], [0.12, 7.6, 0.08], [0.26, 9.4, 0.10], [0.36, 11.0, 0.04]],
+    [[0, -0.3, 0], [0.0, 0.3, 0.02], [-0.10, 1.6, 0.06], [-0.28, 3.2, 0.10], [-0.46, 5.2, 0.06], [-0.54, 7.2, -0.06], [-0.44, 9.0, -0.12], [-0.40, 10.6, -0.06]],
+  ][variante - 1]
+  let weg = [vec(p) for p in WEG]
+  let stamm = w.roehre(weg, [0.185, 0.145, 0.12, 0.105, 0.088, 0.066, 0.044, 0.024], 9)
+  // (die Äste tragen die Rinde der Zweige: den obersten Streifen der Textur)
+  let staemme = [weg]
+  if variante == 2 {
+    let zweiter = [weg[3], vec(0.28, 4.6, -0.10), vec(0.72, 6.6, -0.22), vec(0.92, 8.4, -0.20), vec(0.98, 9.8, -0.10)]
+    aeste.push(w.roehre(zweiter, [0.075, 0.07, 0.055, 0.038, 0.02], 7))
+    staemme.push(zweiter)
+  }
+  // ---- die Äste: steil aus dem Stamm, oben über und mit den Spitzen hinab; an ihnen hängen die Zweige
+  let mitte = vec(variante == 2 ? 0.2 : 0.15, 4.6, 0)
+  let haengen = fn(p, l, b, az) {
+    zweige.push(w.stelle(k, p, b, l, zw(z, -35, 35), zw(z, -16, 12), az).normals_from(mitte, 0.75))
+  }
+  let n = variante == 2 ? 29 : 31
+  for i in 0..n {
+    let st = staemme[i % 3 == 2 ? len(staemme) - 1 : 0]
+    let t = 0.47 + 0.53 * (i + 0.5) / n
+    if st != weg { t = 0.25 + 0.72 * (i + 0.5) / n }
+    let von = w.auf(st, t)
+    let az = 137.5 * i + zw(z, -18, 18)
+    let hin = vec(math.sin_deg(az), 0, math.cos_deg(az))
+    // unten lang, oben kurz
+    let h = von.y / 11.0
+    let lang = (2.9 - 2.2 * math.max(0.0, h - 0.32)) * zw(z, 0.85, 1.12)
+    let auf = lang * zw(z, 0.62, 0.82)
+    let p = [von, von + hin * (lang * 0.30) + vec(0, auf * 0.50, 0), von + hin * (lang * 0.62) + vec(0, auf * 0.92, 0), von + hin * (lang * 0.88) + vec(0, auf * 0.94, 0), von + hin * lang + vec(0, auf * 0.66, 0)]
+    aeste.push(w.roehre(p, [0.034, 0.026, 0.019, 0.014, 0.010], 3).scale(1, 0.01, 0.15).move(0, 0, -11.0).uv(1.0).move(0, 0, 11.0).scale(1, 100, 1.0 / 0.15))
+    let m = variante == 2 ? 18 : 19
+    for j in 0..m {
+      let s = 0.30 + 0.70 * (j + zw(z, 0, 1)) / m
+      let o = w.auf(p, s)
+      let l = zw(z, 0.75, 1.45) * (1.0 - 0.25 * math.max(0.0, h - 0.5))
+      let b = l * zw(z, 0.50, 0.74)
+      // (so weit neben dem Ast, dass die Karte ihn noch berührt)
+      let wohin = az + zw(z, -80, 80)
+      let quer = vec(math.cos_deg(wohin), 0, -math.sin_deg(wohin)) * (zw(z, -0.36, 0.36) * b)
+      haengen(o + quer + vec(0, zw(z, 0.03, 0.14), 0), l, b, wohin)
+    }
+  }
+  // die Spitze: aufrechte kleine Ruten, oben überhängend
+  for st in staemme {
+    let o = st[len(st) - 1]
+    for j in 0..14 {
+      let az = 137.5 * j
+      let hin = vec(math.sin_deg(az), 0, math.cos_deg(az))
+      haengen(o + hin * zw(z, 0.02, 0.26) + vec(0, zw(z, -0.35, 0.42), 0), zw(z, 0.75, 1.15), zw(z, 0.55, 0.8), az)
+    }
+  }
+  return [w.teil(stamm, "birke_rinde", "stamm"), w.teil(geom.merge(aeste), "birke_rinde", "aeste"), w.teil(geom.merge(zweige), "birke_karte", "zweige")]
+}
+
+// ---- der Wacholder
+
+/// eine Säule, oben spitz: Ringe übereinander, ihr Halbmesser nach der Höhe; unruhig
+fn _saeule(z, fuss, h, r, neig, az, n, m) {
+  let p = [[0.0, 0.0], [r * 0.72, 0.0]]
+  for i in 1..m {
+    let t = float(i) / m
+    p.push([r * (0.74 + 1.05 * t - 0.2 * t * t) * math.pow(1.0 - t, 0.62), h * t])
+  }
+  p.push([0.0, h])
+  return geom.lathe(p, n, 60).jitter(r * 0.15, w.ganz(z, 1, 99999)).rotate_y(zw(z, 0, 360)).rotate_x(neig).rotate_y(az).move(fuss)
+}
+
+fn wacholder(variante) {
+  let z = w.samen("wacholder ${variante}")
+  let k = w.karte(0.05)
+  let massen = []
+  let zweige = []
+  // [Fuß x, z, Höhe, Halbmesser, Neigung, wohin]
+  let SAEULEN = [
+    [[0.0, 0.0, 3.42, 0.50, 1, 40], [0.30, 0.12, 2.55, 0.36, 6, 70], [-0.26, 0.20, 2.80, 0.34, 4, 300], [0.02, -0.32, 2.30, 0.38, 6, 185], [-0.28, -0.20, 1.75, 0.34, 8, 235]],
+    [[-0.28, 0.02, 3.45, 0.42, 3, 280], [0.30, -0.06, 2.95, 0.40, 6, 85], [0.06, 0.30, 2.20, 0.38, 7, 10], [0.02, -0.34, 1.95, 0.36, 7, 180], [-0.52, 0.16, 1.60, 0.30, 9, 300]],
+  ][variante - 1]
+  for i in 0..len(SAEULEN) {
+    let s = SAEULEN[i]
+    let fuss = vec(s[0], -0.25, s[1])
+    let gross = i < 2
+    let von = fuss + vec(0, s[2] * 0.30, 0)
+    let m = _saeule(z, fuss, s[2], s[3], s[4], s[5], gross ? 9 : 7, gross ? 8 : 6)
+    massen.push(w.glatt(m, von, 0.35).uv(1.0))
+    // die Triebe: an der Säule, steil aufwärts, ein wenig ab
+    let kk = gross ? 78 : 44
+    let achse = vec(math.sin_deg(s[4]) * math.sin_deg(s[5]), math.cos_deg(s[4]), math.sin_deg(s[4]) * math.cos_deg(s[5]))
+    let ziele = []
+    let wie = []
+    for j in 0..kk {
+      let t = 0.04 + 0.92 * (j + zw(z, 0, 1)) / kk
+      let az = 137.5 * j + zw(z, -15, 15)
+      ziele.push(fuss + achse * (s[2] * t) + vec(math.sin_deg(az), 0, math.cos_deg(az)) * (s[3] * 1.6 * (1.0 - 0.7 * t)))
+      wie.push([az, t])
+    }
+    let f = m.closest(ziele)
+    for j in 0..kk {
+      let az = wie[j][0]
+      let t = wie[j][1]
+      let l = zw(z, 0.34, 0.56) * (1.0 - 0.2 * t)
+      let p = f[j].point - vec(f[j].normal) * 0.07 - vec(0, l * 0.22, 0)
+      if p.y < -0.25 { p = vec(p.x, -0.25, p.z) }
+      zweige.push(w.stelle(k, p, l * 0.62, l, zw(z, -40, 40), zw(z, 8, 26), az).normals_from(von, 0.6))
+    }
+    // ihre Spitze
+    for j in 0..2 {
+      zweige.push(w.stelle(k, fuss + achse * (s[2] - 0.34), 0.30, 0.46, 90 * j, s[4], s[5]).normals_from(von, 0.5))
+    }
+  }
+  return [w.teil(geom.merge(massen), "wacholder_masse", "masse"), w.teil(geom.merge(zweige), "wacholder_karte", "zweige")]
+}

@@ -1,0 +1,12 @@
+// (Experiment) Ein Stück Heide, 2,5 x 2,5 m, in voller Blüte: Polster, die ineinander gewachsen sind, rosa-violette Ähren über graugrünen
+// Trieben, Lücken dazwischen (dort sieht man den Boden).  variante=1,2,3; stufe=1: dasselbe Stück für weiter weg
+//   modeltool heide.jfs --param variante=1 [--param stufe=1] --out DIR --cameras --tex 1024
+let k = import("kraut.jfs")
+let v = int(params.get("variante", 1))
+let stufe = int(params.get("stufe", 0))
+model.name("Heide ${v}${stufe > 0 ? " fern" : ""}")
+k.materialien("heide")
+k.hinein(k.heide(v, stufe))
+model.budget(stufe > 0 ? 500 : 2400)
+model.expect_fit()
+k.kameras()

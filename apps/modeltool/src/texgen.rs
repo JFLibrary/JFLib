@@ -941,7 +941,8 @@ fn look(kind: &str) -> Look {
         "arcs" => l(0.01, 1.3, 0.45, 0.014),
         "curb" => l(0.004, 1.2, 0.35, 0.02),
         "flags" => l(0.007, 1.3, 0.35, 0.025),
-        _ => l(0.0005, 0.6, 0.2, 0.01),
+        // (experiment) the heath (texgen_munster.rs)
+        _ => crate::texgen_munster::look(kind).map_or(l(0.0005, 0.6, 0.2, 0.01), |[a, b, c, d]| l(a, b, c, d)),
     }
 }
 
@@ -984,7 +985,8 @@ fn texel(s: &TexSpec, u: f64, v: f64) -> Px {
         "arcs" => crate::texgen_pflaster::arcs(s, u, v),
         "curb" => crate::texgen_pflaster::curb(s, u, v),
         "flags" => crate::texgen_pflaster::flags(s, u, v),
-        _ => paint(s, u, v),
+        // (experiment) the heath: its ground, its plants (texgen_munster.rs; not in KINDS either)
+        _ => crate::texgen_munster::texel(s, u, v).unwrap_or_else(|| paint(s, u, v)),
     }
 }
 

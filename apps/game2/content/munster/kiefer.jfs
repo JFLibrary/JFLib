@@ -1,0 +1,11 @@
+// (Experiment) Waldkiefer der Lüneburger Heide, 16 m: zwei Drittel kahler Stamm, unten grau, oben fuchsrot, ein paar tote Aststummel, darüber
+// eine lockere flache Krone aus einzelnen dunklen Polstern.  variante=1: gerade, 2: schief und zweigipflig, 3: breiter Schirm
+//   modeltool kiefer.jfs --param variante=1 --out DIR --cameras --tex 1024
+let b = import("baeume.jfs")
+let v = int(params.get("variante", 1))
+model.name("Kiefer ${v}")
+b.materialien("kiefer")
+b.hinein(b.kiefer(v))
+model.budget(5000)
+model.expect_fit()
+b.kameras(8.0, 16.0)

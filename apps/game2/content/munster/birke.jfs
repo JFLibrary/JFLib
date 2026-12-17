@@ -1,0 +1,11 @@
+// (Experiment) Birke, 12 m: weißer Stamm mit schwarzen Malen, am Fuß dunkel, dünne hängende Zweige mit kleinen hellen Blättern: man sieht den
+// Himmel hindurch.  variante=1: ein Stamm, 2: gegabelt, lockerer
+//   modeltool birke.jfs --param variante=1 --out DIR --cameras --tex 1024
+let b = import("baeume.jfs")
+let v = int(params.get("variante", 1))
+model.name("Birke ${v}")
+b.materialien("birke")
+b.hinein(b.birke(v))
+model.budget(5000)
+model.expect_fit()
+b.kameras(6.5, 12.0)
