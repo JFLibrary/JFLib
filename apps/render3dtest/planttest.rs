@@ -393,7 +393,8 @@ fn compare(t: &mut T, what: &str, w: &World, clip: &RefClip, cam: &Camera, origi
         t.ok(missing.is_empty() && extra.is_empty() && !soll.is_empty(),
              &format!("{what}, kind {k}: {} plants, the reference has {} ({} in doubt); {} missing {:?}, {} too many {:?}", ist.len(), soll.len(), soll.values().filter(|s| s.doubt).count(), missing.len(),
                       missing.first(), extra.len(), extra.first()));
-        t.ok(high < 2e-3 && size < if w.mask.is_some() { 0.02 } else { 2e-3 } && level == 0, &format!("{what}, kind {k}: the ground within {:.2} mm, the size within {size:.4}, {level} on another level", 1000.0 * high));
+        // (the mask comes through a sampler whose fractions have 8 bits; a plant that only just grows is small by 16 times that)
+        t.ok(high < 2e-3 && size < if w.mask.is_some() { 0.07 } else { 2e-3 } && level == 0, &format!("{what}, kind {k}: the ground within {:.2} mm, the size within {size:.4}, {level} on another level", 1000.0 * high));
     }
 }
 
