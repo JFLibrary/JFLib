@@ -1,0 +1,29 @@
+# voicechat: the window: an address that is none, a room of one's own, the modes, the key, leaving.  The microphone
+# is jfgui_AUDIO_INPUT's (silence in the tests); scripts open no loudspeaker
+focus #101
+key ctrl+a
+type "nowhere"
+click "Raum eröffnen"
+expect text:"Keine Adresse: so sieht eine aus: 192.168.1.20:7337" exists
+focus #101
+key ctrl+a
+type "127.0.0.1:0"
+click "Raum eröffnen"
+wait real 500
+expect text:"Alice (Sie)" exists
+expect text:"Verbunden · Mikrofon: noch nicht gebraucht" exists
+keydown v code 25
+wait real 300
+expect text:"Verbunden · Mikrofon: hört zu" exists
+keyup v code 25
+wait real 300
+expect text:"Verbunden · Mikrofon: aus" exists
+click "Offenes Mikrofon"
+wait real 300
+expect text:"Verbunden · Mikrofon: hört zu" exists
+click "Mikrofon stumm"
+wait real 300
+expect text:"Verbunden · Mikrofon: aus" exists
+shot build/voicechat.png
+click "Verlassen"
+expect "Raum eröffnen" exists

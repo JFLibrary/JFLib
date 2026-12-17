@@ -2205,6 +2205,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "voicechat"
+version = "0.1.0"
+dependencies = [
+ "jflib-build",
+ "jflib-netchan",
+ "jflib-plat",
+ "jflib-rt",
+ "jflib-style-winui",
+ "jflib-ui",
+ "jflib-voice",
+]
+
+[[package]]
 name = "voicetest"
 version = "0.1.0"
 dependencies = [
