@@ -393,7 +393,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         foto(&mut st, &format!("heli_{n}_kanzel"), o + Vec3::new(3.4, 3.0, -5.6), o + Vec3::new(0.0, 2.2, -2.4), 44.0)?;
     }
     // ---- what drives: from outside, then the game's own view from each of its seats
-    let wagen: Vec<(Iso, &'static str, usize, f64)> = st.s.gefecht.as_ref().map_or(Vec::new(), |g| g.panzer.iter().filter(|p| p.flug.is_none()).map(|p| (p.lage(&st.s.sim), p.bau.art.datei(), p.nr, p.bau.halb.z)).collect());
+    let wagen: Vec<(Iso, &'static str, usize, f64)> = st.s.gefecht.as_ref().map_or(Vec::new(), |g| g.panzer.iter().map(|p| (p.lage(&st.s.sim), p.bau.art.datei(), p.nr, p.bau.halb.z)).collect());
     for (l, n, nr, lang) in wagen {
         let name = format!("fahr_{n}");
         if !will(&name) {
