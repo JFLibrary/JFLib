@@ -375,10 +375,14 @@ impl<'a> RefClip<'a> {
         best
     }
 
-    /// the surface's height straight under (x, z) (world): the ray from high above
-    pub fn height(&self, x: f64, z: f64) -> Option<f64> {
+    /// the surface straight under (x, z) (world): the ray from high above
+    pub fn under(&self, x: f64, z: f64) -> Option<RefHit> {
         let top = self.src.top() + self.o[1] + 10.0;
-        self.trace([x, top, z], [0.0, -1.0, 0.0], 0.0, 1e7).map(|h| h.p[1])
+        self.trace([x, top, z], [0.0, -1.0, 0.0], 0.0, 1e7)
+    }
+
+    pub fn height(&self, x: f64, z: f64) -> Option<f64> {
+        self.under(x, z).map(|h| h.p[1])
     }
 }
 

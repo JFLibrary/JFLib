@@ -667,6 +667,35 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         foto(&mut st, &format!("{name}_seite"), a(12.5 * d, 3.0, 5.0), a(0.0, 1.8 * d * d, 3.0), 50.0)?;
     }
     foto(&mut st, "15_strasse", auf(-150.0, 540.0, 2.4), auf(-330.0, 460.0, 0.5), 55.0)?;
+    // ---- the heather in the wind: calm, a fresh wind, and as one walks through it (each picture after half a second of the game, a frame a tick)
+    for (n, wind, schritt) in [("16_wind_still", 0.0f32, 0.0), ("16_wind", 6.0, 0.0), ("16_wind_gehend", 6.0, 1.4)] {
+        if !will(n) {
+            continue;
+        }
+        let vorher = st.sz.scene_mut().map_or([0.0; 2], |s| s.wind());
+        if let Some(s) = st.sz.scene_mut() {
+            s.set_wind([0.9 * wind, 0.45 * wind]);
+        }
+        let (mut img, mut davor) = (None, None);
+        for k in 0..32 {
+            st.s.tick(&Eingabe::default());
+            st.bild(m);
+            let weg = Vec3::new(0.2, 0.0, -1.0) * (schritt * DT * k as f64);
+            st.sz.bild.im_panzer = false;
+            st.sz.bild.ansicht = ansicht(auf(hx, hz + 20.0, 1.7) + weg, auf(hx + 4.0, hz, 0.4) + weg);
+            davor = img.take().or(davor);
+            img = st.off.frame(&st.dev, &mut st.sz, k >= 30).map_err(|e| format!("{e}"))?;
+        }
+        if let Some(s) = st.sz.scene_mut() {
+            s.set_wind(vorher);
+        }
+        if let (Some(a), Some(b)) = (&davor, &img) {
+            // (the pixels that differ from the frame before: by more than 4, by more than 16)
+            let z = |g: u8| a.chunks_exact(4).zip(b.chunks_exact(4)).filter(|(a, b)| (0..3).any(|k| a[k].abs_diff(b[k]) > g)).count() as f64 * 400.0 / b.len() as f64;
+            out(&format!("  {n}: {:.2} % der Pixel ändern sich um mehr als 4 Stufen, {:.2} % um mehr als 16\n", z(4), z(16)));
+        }
+        sitze += u32::from(!img.is_some_and(|i| speichern(dir, n, &i, w, h)));
+    }
     // ---- a bridge over the ditch, stage by stage
     if will("bruecke") {
         if let Some((nr, koerper, mitte)) = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().find(|p| p.bau.bruecke.is_some()).map(|p| (p.nr, p.koerper, p.bau.mitte))) {

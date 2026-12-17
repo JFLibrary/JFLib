@@ -185,23 +185,24 @@ fn plant_ground(p: vec2f) -> PlantGround {
         }
         let cells = 1 << u32(k);
         let t = (vec2f(g & vec2i(cells - 1)) + part) / f32(cells);
-        let a = terrain_point(vec4i(c.x, c.y, k, 1), 0u, false).pos;
-        let d = terrain_point(vec4i(c.x + 1, c.y + 1, k, 1), 0u, false).pos;
+        // (the weights morph as the heights do: a plant at the border of two windows does not come and go with them)
+        let pa = terrain_point(vec4i(c.x, c.y, k, 1), 0u, true);
+        let pd = terrain_point(vec4i(c.x + 1, c.y + 1, k, 1), 0u, true);
         let right = t.x >= t.y;
         let q = select(vec2i(0, 1), vec2i(1, 0), right);
-        let b = terrain_point(vec4i(c.x + q.x, c.y + q.y, k, 1), 0u, false).pos;
+        let pb = terrain_point(vec4i(c.x + q.x, c.y + q.y, k, 1), 0u, true);
+        let a = pa.pos;
+        let b = pb.pos;
+        let d = pd.pos;
         let s = terrain.base.w * f32(cells);
         // (along x then z, or along z then x)
         let one = (b.y - a.y) / s;
         let two = (d.y - b.y) / s;
         out.slope = select(vec2f(two, one), vec2f(one, two), right);
         out.h = a.y + (out.slope.x * t.x + out.slope.y * t.y) * s;
-        let wa = t_weights(k, c.x, c.y);
-        let wb = t_weights(k, c.x + q.x, c.y + q.y);
-        let wd = t_weights(k, c.x + 1, c.y + 1);
         let far = min(t.x, t.y);
         let near = max(t.x, t.y);
-        out.weights = wa * (1.0 - near) + wb * (near - far) + wd * far;
+        out.weights = pa.weights * (1.0 - near) + pb.weights * (near - far) + pd.weights * far;
         out.ok = true;
         return out;
     }
@@ -371,8 +372,9 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     }
     let seen = clamp((gone - d) / (0.25 * gone), 0.0, 1.0);
     let out_there = clamp((d - kind.place.y) / max(kind.place.z - kind.place.y, 1e-3), 0.0, 1.0);
-    // (at the edge of what it likes it stays smaller)
-    let scale = mix(kind.size.x, kind.size.y, plant_low(h2)) * mix(1.0, kind.size.z, out_there) * (0.55 + 0.45 * clamp(2.0 * (grows - luck) / max(kind.place.w, 1e-3), 0.0, 1.0))
+    // (at the edge of what it likes it stays smaller, down to nothing: the land under it moves a little as the camera comes near)
+    let likes = clamp((grows - luck) / max(kind.place.w, 1e-3), 0.0, 1.0);
+    let scale = mix(kind.size.x, kind.size.y, plant_low(h2)) * mix(1.0, kind.size.z, out_there) * min(0.55 + 0.9 * likes, 1.0) * min(16.0 * likes, 1.0)
         * seen * seen * (3.0 - 2.0 * seen);
     let radius = kind.patches.z * scale + 0.5 * kind.tint0.w;
     if !plant_in_view(pos, radius) {
@@ -461,6 +463,8 @@ struct PlantOut {
     @location(5) before: vec4f,
     // the material, the kind, the cross-fade's byte
     @location(6) @interpolate(flat) ids: vec3u,
+    // how far the wind moved it on the screen since the last frame (pixels)
+    @location(7) own: f32,
 }
 
 struct PlantPoint {
@@ -533,6 +537,8 @@ fn vs_plant(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) ->
     var out: PlantOut;
     out.position = view.view_proj * vec4f(p.world, 1.0);
     out.before = pf.before * vec4f(p.before, 1.0);
+    let here = pf.before * vec4f(p.world, 1.0);
+    out.own = length(out.before.xy / max(out.before.w, 1e-3) - here.xy / max(here.w, 1e-3)) * 0.5 * pf.size.y;
     out.normal = p.normal;
     out.world = p.world;
     out.uv = vec4f(v.position_u.w, v.normal_v.w, p.high, plant_sun(p.world) * s.y);
@@ -578,8 +584,12 @@ fn plant_light(f: PlantOut, front: bool) -> LookLight {
     return out;
 }
 
-// where the point was in the last frame minus where it is (uv), as temporal.wgsl's fs_motion gives it
+// where the point was in the last frame minus where it is (uv), as temporal.wgsl's fs_motion gives it; what the wind hardly moves
+// goes with the camera like the rest of the picture (temporal.wgsl STILL): the far fields come as much to rest as the land
 fn plant_motion(f: PlantOut) -> vec4f {
+    if f.own < 0.12 {
+        return vec4f(64.0, 64.0, 0.0, 1.0);
+    }
     let was = vec2f(f.before.x, -f.before.y) / f.before.w * 0.5 + 0.5;
     let is = f.position.xy * pf.size.zw - vec2f(pf.shift.x, -pf.shift.y) * 0.5;
     return vec4f(was - is, 0.0, 1.0);

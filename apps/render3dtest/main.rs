@@ -221,6 +221,8 @@ mod lodtest;
 // (GAME2 wave 2b) the picture of style 1; its gallery image is the browser's too
 #[cfg(not(target_arch = "wasm32"))]
 mod looktest;
+#[cfg(not(target_arch = "wasm32"))]
+mod planttest;
 mod temporaltest;
 mod lookgallery;
 #[cfg(not(target_arch = "wasm32"))]

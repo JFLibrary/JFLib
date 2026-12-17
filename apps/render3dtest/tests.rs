@@ -1473,7 +1473,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 56] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 57] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1506,7 +1506,9 @@ pub fn run() -> i32 {
                                           // (GAME2 before wave 5, S32) the lists kept from prepare to prepare (liststest.rs)
                                           ("lists", crate::liststest::lists),
                                           // (GAME2 wave 5) the anti-aliasing over time, the textures' filter (temporaltest.rs)
-                                          ("temporal", crate::temporaltest::temporal), ("filter", crate::temporaltest::filter)];
+                                          ("temporal", crate::temporaltest::temporal), ("filter", crate::temporaltest::filter),
+                                          // (GAME2 engine wave 1) plants as fields (planttest.rs)
+                                          ("plants", crate::planttest::plants)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();
