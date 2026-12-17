@@ -29,6 +29,7 @@ use core::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
 
 use super::{AudioError, D_LOST, D_RUNNING, Feed, SOUND_ERROR, SOUND_INFO, SOUND_NOTIFY, SOUND_QUESTION, SOUND_WARNING};
 use crate::{Sem, Thread, thread_spawn};
+pub(crate) use super::capture::none as input;
 
 #[link(name = "ole32", kind = "raw-dylib")]
 unsafe extern "system" {

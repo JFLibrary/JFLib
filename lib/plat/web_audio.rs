@@ -25,6 +25,7 @@ use core::sync::atomic::{AtomicU32, AtomicU8, Ordering};
 use rt::sync::SpinLock;
 
 use super::{AudioError, D_BLOCKED, D_LOST, D_RUNNING, Feed, W_PLAY};
+pub(crate) use super::capture::none as input;
 
 const OP_OPEN: u32 = 1;
 const OP_CLOSE: u32 = 2;

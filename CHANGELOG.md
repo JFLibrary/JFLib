@@ -205,9 +205,11 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **modeltool:** (game 2 wave 5) the far stand-in of a block of a town (`--fernteil`: its shell simplified, everything else painted onto it by rays), its collision on its own (`--kollteil`, held against what was built: no floor higher than the one that is seen), near pieces without the faces nobody can see (`--stueck S`, `--ohne-kollision`), a model's pictures as textures ready for the GPU (`--glb-bilder`)
 - **Tests:** jfWord: `JfWordImeInstrumentation` (apps/jfWord/android/tests) drives the page through a real `GalleryInputConnection`: commits, compositions with suggestions, an earlier word composed again, deletions, selections, line breaks, a stale session
 - **plat:** The permission `audio.input` (also after `ask`; `policy::audio_input_allowed()`, `audio_input_granted()`): without the line `audio::Capture::open` gives `AudioError::Denied` ("PERMDENY audio.input"); `audio.output` does not include it
+- **plat:** `jfgui_AUDIO_INPUT` names what a capture hears instead of the microphone (`silence`, `tone[:HZ]`, a WAV file, `none`, `asking`, `denied`); in a dry run (`jfgui_AUDIO_DRYRUN=1`, `audio::set_dry_run`, headless scripts) it hears silence
 - **ui:** The permission page names `audio.input`: "Das Mikrofon benutzen" / "Use the microphone", in all the library's languages
 - **jflib_build:** PERMISSIONS: `audio.input` is a known key
 - **cargo_jflib:** `audio.input` in the packages: the Flatpak's `--socket=pulseaudio`, the MSIX device capability `microphone`, `NSMicrophoneUsageDescription` and the entitlement `com.apple.security.device.audio-input` on macOS, `RECORD_AUDIO` in the Android manifest the tool writes (an own manifest without it is refused)
+- **Build:** `build_rs.py`, `tools/`: `audio.input` in the permission check, the app templates and the packages (Flatpak, MSIX, Apple bundles, the Android manifest's check); no test script opens a microphone (`jfgui_AUDIO_INPUT=silence` unless a script names more)
 
 ### Changed
 

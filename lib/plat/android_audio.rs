@@ -23,6 +23,7 @@ use core::ffi::c_void;
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use super::{AudioError, D_RUNNING, Feed, W_PLAY};
+pub(crate) use super::capture::none as input;
 
 unsafe extern "C" {
     fn jfgui_host_audio_open(feed: *mut c_void, rate: i32, channels: i32, buffer_frames: i32) -> usize;
