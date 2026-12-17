@@ -79,6 +79,7 @@ mod t_kamera;
 mod t_klang;
 mod t_leben;
 mod t_menu;
+mod t_flug;
 mod t_gefecht;
 mod t_panzer;
 mod t_passanten;
@@ -159,7 +160,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -194,6 +195,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "leben" => t_leben::run(&mut c),
             // (experiment)
             "panzer" => t_panzer::run(&mut c),
+            "flug" => t_flug::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

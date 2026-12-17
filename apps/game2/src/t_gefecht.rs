@@ -37,7 +37,7 @@ pub fn run(c: &mut Ctx) -> Result<(), String> {
 }
 
 fn ziel(art: Art) -> Result<Ziel, String> {
-    Ok(Ziel { bau: alloc::sync::Arc::new(Bauart::lesen(art)?), lage: Iso::IDENTITY, turm: 0.0, rohr: 0.0, tempo: Vec3::ZERO, turm_da: true, wrack: false })
+    Ok(Ziel { seite: 0, luft: false, bau: alloc::sync::Arc::new(Bauart::lesen(art)?), lage: Iso::IDENTITY, turm: 0.0, rohr: 0.0, tempo: Vec3::ZERO, turm_da: true, wrack: false })
 }
 
 /// a shell of one kind from 100 m away to a point, from a direction (degrees round the tank, 0 from the front, 90 from its left), so high

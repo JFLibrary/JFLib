@@ -24,6 +24,9 @@ use crate::welt::{EBENE_AUTO, EBENE_TUER, EBENE_WELT};
 #[derive(Clone, Debug)]
 pub struct Ziel {
     pub bau: Arc<Bauart>,
+    /// whose side, whether it flies
+    pub seite: u8,
+    pub luft: bool,
     pub lage: Iso,
     pub turm: f64,
     pub rohr: f64,

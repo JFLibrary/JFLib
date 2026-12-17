@@ -66,8 +66,10 @@ pub mod umfeld;
 /// the traffic on the roads
 pub mod verkehr;
 /// (experiment) the tanks: their kinds, one of them, what a shell does to it, all of them against each other, their crews
+pub mod arten;
 pub mod bauart;
 pub mod beschuss;
+pub mod flug;
 pub mod gefecht;
 pub mod panzer;
 pub mod panzer_ki;

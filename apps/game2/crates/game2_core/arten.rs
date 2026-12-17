@@ -1,0 +1,250 @@
+// arten -- (experiment) which vehicles and helicopters there are, and what each can do (by hand, after the real ones)
+//
+//   Art      the kinds, in the order of everything that counts them; a new one is a line of the table `arten!` at the end and its Werte
+//   Werte    what it can do
+//
+// Its model is content/fahrzeuge/NAME.jfs, its dimensions and its armour NAME_masse.jfs and NAME_panzerung.jfs (bauart.rs reads them).
+
+use core::f64::consts::PI;
+
+use crate::waffen::*;
+
+const GRAD: f64 = PI / 180.0;
+
+/// what of a gun stays on its target while the hull moves
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stabil {
+    Nichts,
+    /// only its height
+    Hoehe,
+    Ganz,
+}
+
+/// what it can do
+#[derive(Clone, Copy, Debug)]
+pub struct Werte {
+    pub masse: f64,
+    /// forwards and backwards at most (m/s), the push (m/s²) and where its power ends it (m²/s³; a helicopter: how fast it climbs, m/s),
+    /// turning on the spot (rad/s)
+    pub vor: f64,
+    pub zurueck: f64,
+    pub anzug: f64,
+    pub kraft: f64,
+    pub wenden: f64,
+    /// the motor's revolutions a minute: idling, at most
+    pub drehzahl: [f64; 2],
+    /// the turret's and the gun's speed (rad/s) and how fast they gather it (rad/s²), how far the turret turns to each side, the gun's
+    /// limits
+    pub turm_tempo: f64,
+    pub turm_auf: f64,
+    pub rohr_tempo: f64,
+    pub rohr_auf: f64,
+    pub schwenk: f64,
+    pub rohr: [f64; 2],
+    pub stabil: Stabil,
+    /// the sight's magnifications and the share of their speed turret and gun have at each
+    pub zoom: [f64; 3],
+    pub zoom_tempo: [f64; 3],
+    /// it measures the distance and lifts the gun by itself
+    pub rechner: bool,
+    /// what it fires, the main gun first (waffen.rs)
+    pub waffen: &'static [Waffe],
+    /// how often its crew can put out a fire
+    pub loescher: u8,
+    /// the machine guns: shots a second, rounds in a belt, aboard for each
+    pub mg_tempo: f64,
+    pub gurt: u32,
+    pub mg_vorrat: u32,
+}
+
+// ---- the tanks
+
+const TIGER: Werte = Werte {
+    masse: 57_000.0,
+    vor: 10.5,
+    zurueck: 3.2,
+    anzug: 1.9,
+    kraft: 12.0,
+    wenden: 0.44,
+    drehzahl: [620.0, 1940.0],
+    turm_tempo: 8.51 * GRAD,
+    turm_auf: 0.6,
+    rohr_tempo: 5.0 * GRAD,
+    rohr_auf: 0.45,
+    schwenk: PI,
+    rohr: [-8.0 * GRAD, 17.0 * GRAD],
+    stabil: Stabil::Nichts,
+    zoom: [1.5, 2.5, 5.0],
+    zoom_tempo: [1.0, 0.62, 0.30],
+    rechner: false,
+    waffen: &[KWK_88],
+    loescher: 1,
+    mg_tempo: 14.0,
+    gurt: 150,
+    mg_vorrat: 2250,
+};
+
+const SHERMAN: Werte = Werte {
+    masse: 33_600.0,
+    vor: 11.6,
+    zurueck: 1.9,
+    anzug: 2.2,
+    kraft: 13.5,
+    wenden: 0.42,
+    drehzahl: [650.0, 2600.0],
+    turm_tempo: 24.0 * GRAD,
+    turm_auf: 0.9,
+    rohr_tempo: 7.0 * GRAD,
+    rohr_auf: 0.6,
+    rohr: [-10.0 * GRAD, 25.0 * GRAD],
+    stabil: Stabil::Hoehe,
+    zoom: [1.5, 3.0, 5.0],
+    zoom_tempo: [0.75, 0.36, 0.17],
+    waffen: &[M1_76],
+    mg_tempo: 9.0,
+    gurt: 250,
+    mg_vorrat: 3000,
+    ..TIGER
+};
+
+const LEOPARD: Werte = Werte {
+    masse: 66_500.0,
+    vor: 18.5,
+    zurueck: 8.5,
+    anzug: 3.1,
+    kraft: 20.0,
+    wenden: 0.78,
+    drehzahl: [700.0, 2600.0],
+    turm_tempo: 40.0 * GRAD,
+    turm_auf: 2.0,
+    rohr_tempo: 14.0 * GRAD,
+    rohr_auf: 1.4,
+    schwenk: PI,
+    rohr: [-9.0 * GRAD, 20.0 * GRAD],
+    stabil: Stabil::Ganz,
+    zoom: [2.0, 4.0, 12.0],
+    zoom_tempo: [0.50, 0.20, 0.06],
+    rechner: true,
+    waffen: &[L55_120, SPRENG_120],
+    loescher: 2,
+    mg_tempo: 20.0,
+    gurt: 250,
+    mg_vorrat: 4500,
+};
+
+const ABRAMS: Werte = Werte {
+    masse: 63_000.0,
+    vor: 18.0,
+    zurueck: 9.5,
+    anzug: 3.2,
+    kraft: 20.5,
+    drehzahl: [900.0, 3000.0],
+    rohr: [-10.0 * GRAD, 20.0 * GRAD],
+    zoom: [3.0, 6.0, 13.0],
+    zoom_tempo: [0.32, 0.14, 0.055],
+    waffen: &[M256_120, SPRENG_120],
+    mg_tempo: 12.5,
+    gurt: 200,
+    mg_vorrat: 5000,
+    ..LEOPARD
+};
+
+// ---- the helicopters (wenden: how fast they turn about themselves in the hover)
+
+/// a heavy one with two rotors, its cannon at the right side: it aims with the whole helicopter
+pub const KA_52: Werte = Werte {
+    masse: 10_400.0,
+    vor: 74.0,
+    zurueck: 22.0,
+    anzug: 6.0,
+    kraft: 13.0,
+    wenden: 1.25,
+    drehzahl: [600.0, 1500.0],
+    turm_tempo: 70.0 * GRAD,
+    turm_auf: 6.0,
+    rohr_tempo: 60.0 * GRAD,
+    rohr_auf: 6.0,
+    schwenk: 12.0 * GRAD,
+    rohr: [-37.0 * GRAD, 9.0 * GRAD],
+    stabil: Stabil::Ganz,
+    zoom: [1.5, 4.0, 12.0],
+    zoom_tempo: [0.75, 0.28, 0.09],
+    rechner: true,
+    waffen: &[A42_30, RAKETE_80, WICHR],
+    loescher: 1,
+    mg_tempo: 10.0,
+    gurt: 0,
+    mg_vorrat: 0,
+};
+
+struct Eintrag {
+    datei: &'static str,
+    name: &'static str,
+    hinweis: &'static str,
+    seite: u8,
+    werte: Werte,
+    texte: [&'static str; 2],
+}
+
+macro_rules! arten {
+    ($($art:ident $datei:literal $name:literal $hinweis:literal $seite:literal $werte:ident;)*) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum Art {
+            $($art,)*
+        }
+        impl Art {
+            pub const ZAHL: usize = [$($datei,)*].len();
+            pub const ALLE: [Art; Art::ZAHL] = [$(Art::$art,)*];
+        }
+        const TAFEL: [Eintrag; Art::ZAHL] = [$(
+            Eintrag {
+                datei: $datei,
+                name: $name,
+                hinweis: $hinweis,
+                seite: $seite,
+                werte: $werte,
+                texte: [include_str!(concat!("../../content/fahrzeuge/", $datei, "_masse.jfs")), include_str!(concat!("../../content/fahrzeuge/", $datei, "_panzerung.jfs"))],
+            },
+        )*];
+    };
+}
+
+// the kind, its model's name (content/modelle.txt), its name and what "use" says beside it (German keys), on whose side its crew fights
+arten! {
+    Tiger "tiger" "Tiger" "In den Tiger steigen" 0 TIGER;
+    Sherman "sherman" "Sherman" "In den Sherman steigen" 1 SHERMAN;
+    Leopard "leopard" "Leopard 2" "In den Leopard 2 steigen" 0 LEOPARD;
+    Abrams "abrams" "Abrams" "In den Abrams steigen" 1 ABRAMS;
+}
+
+impl Art {
+    pub fn nr(self) -> usize {
+        self as usize
+    }
+
+    pub fn datei(self) -> &'static str {
+        TAFEL[self.nr()].datei
+    }
+
+    pub fn name(self) -> &'static str {
+        TAFEL[self.nr()].name
+    }
+
+    pub fn hinweis(self) -> &'static str {
+        TAFEL[self.nr()].hinweis
+    }
+
+    /// on whose side its crew fights where nobody says otherwise
+    pub fn seite(self) -> u8 {
+        TAFEL[self.nr()].seite
+    }
+
+    pub fn werte(self) -> Werte {
+        TAFEL[self.nr()].werte
+    }
+
+    /// its files: the dimensions, the armour
+    pub fn texte(self) -> [&'static str; 2] {
+        TAFEL[self.nr()].texte
+    }
+}

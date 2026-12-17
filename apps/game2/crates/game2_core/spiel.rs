@@ -161,6 +161,8 @@ pub struct Eingabe {
     pub halten: bool,
     pub waffe: Option<u8>,
     pub auf: bool,
+    /// a helicopter: down (up is `bremse`)
+    pub sinken: bool,
 }
 
 /// on foot or in the car
@@ -538,6 +540,7 @@ impl Spiel {
 
     /// (4c) their tick before the physics: what the player does in his seat, the crews, the shells
     fn panzer_tick(&mut self, e: &Eingabe) {
+        let auge = (self.modus == Modus::ImPanzer).then(|| self.ansicht_raum());
         let Some(mut g) = self.gefecht.take() else { return };
         if e.zuruecksetzen {
             self.gefecht = Some(g);
@@ -549,6 +552,7 @@ impl Spiel {
             self.melde(if self.modus == Modus::ImPanzer { "Das Gefecht beginnt: Die anderen Panzer sind irgendwo in der Stadt." } else { "Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu." }, Vec::new());
         }
         let drin = self.modus == Modus::ImPanzer;
+        let kurs = g.mein().filter(|p| drin && p.flug.is_some()).map(|p| p.kurs(&self.sim));
         let alt = g.mein().map_or(Platz::Kommandant, |p| p.platz);
         let sicht = g.mein().filter(|_| drin).and_then(|p| p.ansicht(&self.sim));
         let neu = e.platz.and_then(|n| Platz::ALLE.get(n as usize).copied());
@@ -564,11 +568,18 @@ impl Spiel {
             platz: neu,
             halten: e.halten,
             waffe: e.waffe,
+            sinken: e.sinken,
+            auge,
         };
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf) {
             p.offen = !p.offen;
         }
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
+        // (the camera behind a helicopter turns with it)
+        if let (Some(a), Some(p)) = (kurs, g.mein().filter(|p| p.flug.is_some())) {
+            let dreht = self.sim.velocity(p.koerper).map_or(0.0, |v| v.1.y) * DT;
+            self.kamera.yaw = game::camera::wrap_angle(self.kamera.yaw + if a.is_finite() { dreht } else { 0.0 });
+        }
         let jetzt = g.mein().map_or(Platz::Kommandant, |p| p.platz);
         let sieger = g.sieger;
         self.gefecht = Some(g);
@@ -631,8 +642,8 @@ impl Spiel {
     /// down from the tank on the side where there is room; not while it moves
     pub fn panzer_aussteigen(&mut self) -> bool {
         let Some((l, tempo)) = self.panzer().map(|p| (p.lage(&self.sim), p.tempo(&self.sim))) else { return false };
-        if tempo.abs() > 1.0 {
-            self.melde("Erst anhalten.", Vec::new());
+        if tempo.abs() > 1.0 || self.panzer().is_some_and(|p| p.flug.as_ref().is_some_and(|f| f.luft)) {
+            self.melde(if self.panzer().is_some_and(|p| p.flug.is_some()) { "Erst landen." } else { "Erst anhalten." }, Vec::new());
             return false;
         }
         for (x, z) in [(2.45, 0.6), (-2.45, 0.6), (2.45, -1.6), (-2.45, -1.6), (0.0, -3.9), (0.0, 4.0)] {

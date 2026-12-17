@@ -289,7 +289,7 @@ impl Gefecht {
         self.fliegen(sim, laute);
         // ---- who is left
         if self.an && self.sieger.is_none() {
-            let lebt = |s: u8| self.panzer.iter().any(|p| p.bau.art.seite() == s && !p.zerstoert());
+            let lebt = |s: u8| self.panzer.iter().any(|p| p.seite == s && !p.zerstoert());
             match (lebt(0), lebt(1)) {
                 (true, false) => self.sieger = Some(0),
                 (false, true) => self.sieger = Some(1),
@@ -594,17 +594,21 @@ impl Gefecht {
         if p.zerstoert() {
             return;
         }
-        p.schaden.ende = Some(Untergang { ende, seit: 0.0, knall, wrack: ende == Ende::Beschaedigt, turm_ab: None });
+        // (a helicopter in the air comes down first; one that fell goes up where it hit)
+        let (fliegt, schlug) = p.flug.as_ref().map_or((false, false), |f| (f.luft && f.ueber > 2.0 && f.aufprall < 3.0, f.aufprall >= 3.0));
+        let (ende, knall) = if fliegt || schlug { (Ende::Ausgebrannt, true) } else { (ende, knall) };
+        p.schaden.ende = Some(Untergang { ende, seit: if schlug { STICHFLAMME - 0.5 * DT } else { 0.0 }, knall, wrack: ende == Ende::Beschaedigt, turm_ab: None, stuerzt: fliegt });
         (p.schaden.brennt, p.schaden.flickt) = (0.0, None);
         p.platz = crate::panzer::Platz::Kommandant;
         let o = turm_iso(&p.bau, &p.lage(sim), p.turm).transform_point(p.bau.turm_mitte);
         let was = match (ende, knall) {
+            (_, _) if fliegt => Was::Brand,
             (Ende::Beschaedigt, _) => Was::Aus,
             (_, true) => Was::Stichflamme,
             _ => Was::Brand,
         };
         self.melden(was, o, Vec3::Y, Vec3::Y, Some(i));
-        laute.push(Laut { art: if knall { LautArt::Stichflamme } else { LautArt::Treffer }, ort: o });
+        laute.push(Laut { art: if knall && !fliegt { LautArt::Stichflamme } else { LautArt::Treffer }, ort: o });
     }
 
     /// what goes on in a tank: the fire, the mending, the end
@@ -615,6 +619,13 @@ impl Gefecht {
         let mitte = l.transform_point(Vec3::new(0.0, p.bau.dach, p.bau.turm_z));
         // ---- the end goes its way
         if let Some(mut u) = p.schaden.ende {
+            if u.stuerzt {
+                let unten = p.flug.as_ref().is_none_or(|f| f.aufprall > 2.5 || f.ueber < 0.4);
+                if !unten {
+                    return;
+                }
+                (u.stuerzt, u.seit) = (false, STICHFLAMME - 0.5 * DT);
+            }
             let vorher = u.seit;
             u.seit += DT;
             let hier = |t: f64| vorher < t && u.seit >= t;
@@ -622,7 +633,10 @@ impl Gefecht {
             if u.ende == Ende::Ausgebrannt {
                 if u.knall && hier(STICHFLAMME) {
                     u.wrack = true;
-                    u.turm_ab = turm_werfen(sim, p, &l, uhr);
+                    u.turm_ab = if p.flug.is_some() { heck_werfen(sim, p, &l, uhr) } else { turm_werfen(sim, p, &l, uhr) };
+                    if let Some(f) = p.flug.as_mut() {
+                        (f.luft, f.dreht) = (false, 0.0);
+                    }
                     was = Some(Was::Explosion);
                 } else if !u.knall && hier(BRENNT_AUS) {
                     u.wrack = true;
@@ -644,6 +658,12 @@ impl Gefecht {
                 self.melden(w, mitte, Vec3::Y, Vec3::Y, Some(i));
                 laute.push(Laut { art: if w == Was::Explosion { LautArt::Explosion } else { LautArt::Stichflamme }, ort: mitte });
             }
+            return;
+        }
+        // ---- a hard landing, a wall, the ground
+        if p.schaden.struktur <= 0.0 {
+            let brennt = p.schaden.brennt > 0.0;
+            self.enden(sim, i, if brennt { Ende::Ausgebrannt } else { Ende::Beschaedigt }, false, laute);
             return;
         }
         // ---- a fire
@@ -744,6 +764,25 @@ fn turm_werfen(sim: &mut Simulation, p: &Panzer, l: &Iso, uhr: u64) -> Option<ph
     let dreht = 1.5 + 1.3 * w.f64();
     // (over the side it flies to)
     sim.set_velocity(id, v0 + Vec3::new(c * seit, hoch, s * seit), Vec3::new(s * dreht, 0.5 * (w.f64() - 0.5), -c * dreht));
+    Some(id)
+}
+
+/// a helicopter's tail breaks off: a body of its own beside the fuselage
+fn heck_werfen(sim: &mut Simulation, p: &Panzer, l: &Iso, uhr: u64) -> Option<physics::BodyId> {
+    let f = p.bau.luft.as_ref()?;
+    let mut w = Pcg32::derive(0x6865_636B, uhr.wrapping_mul(8).wrapping_add(p.nr as u64));
+    let halb = f.heck_halb * 0.88;
+    let i = Iso::new(l.transform_point(f.heck_mitte + Vec3::new(0.0, 0.15, -0.35)), l.rot);
+    let masse = 0.08 * p.bau.w.masse;
+    let k = masse / 3.0;
+    let koerper = RigidBody::dynamic(Shape::cuboid(halb), i)
+        .with_mass(MassProps::new(masse, Vec3::ZERO, Mat3::diagonal(Vec3::new(k * (halb.y * halb.y + halb.z * halb.z), k * (halb.x * halb.x + halb.z * halb.z), k * (halb.x * halb.x + halb.y * halb.y)))))
+        .with_friction(0.8)
+        .with_layers(EBENE_PANZER, EBENE_WELT | EBENE_TUER | EBENE_AUTO);
+    let id = sim.add(koerper).ok()?;
+    let v = sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0) * 0.5;
+    let seit = l.rot.rotate(Vec3::new(2.0 * w.f64() - 1.0, 0.0, -1.2)) * (1.5 + 1.5 * w.f64());
+    sim.set_velocity(id, Vec3::new(v.x, 0.0, v.z) + seit + Vec3::new(0.0, 2.5 + 1.5 * w.f64(), 0.0), Vec3::new(0.6 * w.f64(), 1.6 * (w.f64() - 0.5), 0.8 * (w.f64() - 0.5)));
     Some(id)
 }
 

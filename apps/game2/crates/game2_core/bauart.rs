@@ -1,7 +1,6 @@
-// bauart -- (experiment) the kinds of tanks: what the models' files say of them (content/fahrzeuge/NAME_masse.jfs, NAME_panzerung.jfs;
-// PANZER.md explains both) and what they can do (the table WERTE)
+// bauart -- (experiment) the kinds of vehicles: what the models' files say of them (content/fahrzeuge/NAME_masse.jfs, NAME_panzerung.jfs;
+// PANZER.md and FAHRZEUG.md explain both); which there are and what they can do: arten.rs
 //
-//   Art        which one; Art::ALLE in the order of everything that counts them
 //   Bauart     its dimensions, its armour as convex bodies with a thickness for each face, the parts inside, its values
 //   Koerper    a convex prism: strahl says where a ray goes in and out and through which plates
 //   Modul      a box with something in it that can break
@@ -17,192 +16,12 @@ use physics::math::sqrt;
 use physics::Vec3;
 
 use crate::daten::{Daten, Wert};
-use crate::waffen::*;
+pub use crate::arten::{Art, Stabil, Werte};
 
 /// the most road wheels a side
 pub const ACHSEN: usize = 8;
 
 const GRAD: f64 = core::f64::consts::PI / 180.0;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Art {
-    Tiger,
-    Sherman,
-    Leopard,
-    Abrams,
-}
-
-impl Art {
-    pub const ALLE: [Art; 4] = [Art::Tiger, Art::Sherman, Art::Leopard, Art::Abrams];
-
-    pub fn nr(self) -> usize {
-        self as usize
-    }
-
-    /// the model's name (content/modelle.txt)
-    pub fn datei(self) -> &'static str {
-        ["tiger", "sherman", "leopard", "abrams"][self.nr()]
-    }
-
-    /// the name the player reads
-    pub fn name(self) -> &'static str {
-        ["Tiger", "Sherman", "Leopard 2", "Abrams"][self.nr()]
-    }
-
-    /// on whose side its crew fights
-    pub fn seite(self) -> u8 {
-        match self {
-            Art::Tiger | Art::Leopard => 0,
-            Art::Sherman | Art::Abrams => 1,
-        }
-    }
-}
-
-/// what of a gun stays on its target while the hull moves
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Stabil {
-    Nichts,
-    /// only its height
-    Hoehe,
-    Ganz,
-}
-
-/// what a tank can do (by hand, after the real ones)
-#[derive(Clone, Copy, Debug)]
-pub struct Werte {
-    pub masse: f64,
-    /// forwards and backwards at most (m/s), the push (m/s²) and where its power ends it (m²/s³), turning on the spot (rad/s)
-    pub vor: f64,
-    pub zurueck: f64,
-    pub anzug: f64,
-    pub kraft: f64,
-    pub wenden: f64,
-    /// the motor's revolutions a minute: idling, at most
-    pub drehzahl: [f64; 2],
-    /// the turret's and the gun's speed (rad/s) and how fast they gather it (rad/s²), the gun's limits
-    pub turm_tempo: f64,
-    pub turm_auf: f64,
-    pub rohr_tempo: f64,
-    pub rohr_auf: f64,
-    pub rohr: [f64; 2],
-    pub stabil: Stabil,
-    /// the sight's magnifications and the share of their speed turret and gun have at each
-    pub zoom: [f64; 3],
-    pub zoom_tempo: [f64; 3],
-    /// it measures the distance and lifts the gun by itself
-    pub rechner: bool,
-    /// what it fires, the main gun first (waffen.rs)
-    pub waffen: &'static [Waffe],
-    /// how often its crew can put out a fire
-    pub loescher: u8,
-    /// the machine guns: shots a second, rounds in a belt, aboard for each
-    pub mg_tempo: f64,
-    pub gurt: u32,
-    pub mg_vorrat: u32,
-}
-
-const WERTE: [Werte; 4] = [
-    Werte {
-        masse: 57_000.0,
-        vor: 10.5,
-        zurueck: 3.2,
-        anzug: 1.9,
-        kraft: 12.0,
-        wenden: 0.44,
-        drehzahl: [620.0, 1940.0],
-        turm_tempo: 8.51 * GRAD,
-        turm_auf: 0.6,
-        rohr_tempo: 5.0 * GRAD,
-        rohr_auf: 0.45,
-        rohr: [-8.0 * GRAD, 17.0 * GRAD],
-        stabil: Stabil::Nichts,
-        zoom: [1.5, 2.5, 5.0],
-        zoom_tempo: [1.0, 0.62, 0.30],
-        rechner: false,
-        waffen: &[KWK_88],
-        loescher: 1,
-        mg_tempo: 14.0,
-        gurt: 150,
-        mg_vorrat: 2250,
-    },
-    Werte {
-        masse: 33_600.0,
-        vor: 11.6,
-        zurueck: 1.9,
-        anzug: 2.2,
-        kraft: 13.5,
-        wenden: 0.42,
-        drehzahl: [650.0, 2600.0],
-        turm_tempo: 24.0 * GRAD,
-        turm_auf: 0.9,
-        rohr_tempo: 7.0 * GRAD,
-        rohr_auf: 0.6,
-        rohr: [-10.0 * GRAD, 25.0 * GRAD],
-        stabil: Stabil::Hoehe,
-        zoom: [1.5, 3.0, 5.0],
-        zoom_tempo: [0.75, 0.36, 0.17],
-        rechner: false,
-        waffen: &[M1_76],
-        loescher: 1,
-        mg_tempo: 9.0,
-        gurt: 250,
-        mg_vorrat: 3000,
-    },
-    Werte {
-        masse: 66_500.0,
-        vor: 18.5,
-        zurueck: 8.5,
-        anzug: 3.1,
-        kraft: 20.0,
-        wenden: 0.78,
-        drehzahl: [700.0, 2600.0],
-        turm_tempo: 40.0 * GRAD,
-        turm_auf: 2.0,
-        rohr_tempo: 14.0 * GRAD,
-        rohr_auf: 1.4,
-        rohr: [-9.0 * GRAD, 20.0 * GRAD],
-        stabil: Stabil::Ganz,
-        zoom: [2.0, 4.0, 12.0],
-        zoom_tempo: [0.50, 0.20, 0.06],
-        rechner: true,
-        waffen: &[L55_120, SPRENG_120],
-        loescher: 2,
-        mg_tempo: 20.0,
-        gurt: 250,
-        mg_vorrat: 4500,
-    },
-    Werte {
-        masse: 63_000.0,
-        vor: 18.0,
-        zurueck: 9.5,
-        anzug: 3.2,
-        kraft: 20.5,
-        wenden: 0.78,
-        drehzahl: [900.0, 3000.0],
-        turm_tempo: 40.0 * GRAD,
-        turm_auf: 2.0,
-        rohr_tempo: 14.0 * GRAD,
-        rohr_auf: 1.4,
-        rohr: [-10.0 * GRAD, 20.0 * GRAD],
-        stabil: Stabil::Ganz,
-        zoom: [3.0, 6.0, 13.0],
-        zoom_tempo: [0.32, 0.14, 0.055],
-        rechner: true,
-        waffen: &[M256_120, SPRENG_120],
-        loescher: 2,
-        mg_tempo: 12.5,
-        gurt: 200,
-        mg_vorrat: 5000,
-    },
-];
-
-/// the models' files: the dimensions, the armour
-const DATEIEN: [[&str; 2]; 4] = [
-    [include_str!("../../content/fahrzeuge/tiger_masse.jfs"), include_str!("../../content/fahrzeuge/tiger_panzerung.jfs")],
-    [include_str!("../../content/fahrzeuge/sherman_masse.jfs"), include_str!("../../content/fahrzeuge/sherman_panzerung.jfs")],
-    [include_str!("../../content/fahrzeuge/leopard_masse.jfs"), include_str!("../../content/fahrzeuge/leopard_panzerung.jfs")],
-    [include_str!("../../content/fahrzeuge/abrams_masse.jfs"), include_str!("../../content/fahrzeuge/abrams_panzerung.jfs")],
-];
 
 /// which part of a tank something belongs to: it moves with it
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -402,7 +221,8 @@ pub struct Bauart {
     pub antrieb: Antrieb,
     // ---- the running gear, one side
     pub achsen: Vec<f64>,
-    /// which wheel is on each axle: 0 "a", 1 "b"
+    /// how many of them a picture shows (a helicopter's folding gear is made of joints), which wheel is on each axle: 0 "a", 1 "b"
+    pub raeder: usize,
     pub rad: Vec<u8>,
     pub rolle_r: f64,
     pub rolle_y: f64,
@@ -521,7 +341,7 @@ fn prisma(gruppe: Gruppe, zy: bool, p: &[[f64; 2]], von: f64, bis: f64, platten:
 impl Bauart {
     /// the kind a file of the content describes
     pub fn lesen(art: Art) -> Result<Bauart, String> {
-        let [masse, panzerung] = DATEIEN[art.nr()];
+        let [masse, panzerung] = art.texte();
         Bauart::aus(art, masse, panzerung).map_err(|e| format!("{}: {e}", art.datei()))
     }
 
@@ -533,7 +353,7 @@ impl Bauart {
     pub fn aus(art: Art, masse: &str, panzerung: &str) -> Result<Bauart, String> {
         let d = Daten::lesen(masse).map_err(|e| format!("die Maße: {e}"))?;
         let q = Daten::lesen(panzerung).map_err(|e| format!("die Panzerung: {e}"))?;
-        let w = WERTE[art.nr()];
+        let w = art.werte();
         let z = |n: &str| d.get(n).and_then(|v| v.zahl()).ok_or_else(|| format!("{n} fehlt oder ist keine Zahl"));
         let ja = |n: &str| match d.get(n) {
             Some(Wert::Bool(b)) => Ok(*b),
@@ -552,7 +372,7 @@ impl Bauart {
         };
         let kette = antrieb == Antrieb::Kette;
         let sonst = |n: &str, v: f64| d.get(n).and_then(|x| x.zahl()).unwrap_or(v);
-        let achsen = zahlen("ACHSEN_Z")?;
+        let mut achsen = zahlen("ACHSEN_Z")?;
         let arm_nach = if kette { zahlen("ARM_NACH")? } else { alloc::vec![1.0; achsen.len()] };
         let je = |n: &str, v: f64| -> Result<Vec<f64>, String> {
             if d.get(n).is_none() {
@@ -561,11 +381,20 @@ impl Bauart {
             let l = zahlen(n)?;
             if l.len() == achsen.len() { Ok(l) } else { Err(format!("{n}: so viele wie Achsen")) }
         };
-        let (spur_je, lenken) = (je("SPUR_JE", sonst("SPUR", 0.0))?, je("LENKEN", 0.0)?);
-        let getrieben = je("ANGETRIEBEN", 1.0)?.into_iter().map(|v| v > 0.0).collect();
+        let raeder = achsen.len();
+        let (mut spur_je, mut lenken) = (je("SPUR_JE", sonst("SPUR", 0.0))?, je("LENKEN", 0.0)?);
+        let mut getrieben: Vec<bool> = je("ANGETRIEBEN", 1.0)?.into_iter().map(|v| v > 0.0).collect();
         let rad: Vec<u8> = l("ROLLEN_ART")?.iter().map(|v| u8::from(v.text() == Some("b"))).collect();
         if achsen.len() < (match antrieb { Antrieb::Kette => 3, Antrieb::Rad => 2, Antrieb::Luft => 0 }) || achsen.len() > ACHSEN || arm_nach.len() != achsen.len() || rad.len() != achsen.len() {
             return Err(String::from("ACHSEN_Z, ROLLEN_ART und ARM_NACH: drei bis acht Achsen, gleich viele"));
+        }
+        let (mut arm_nach, mut rad) = (arm_nach, rad);
+        if antrieb == Antrieb::Luft && achsen.len() < 2 {
+            // (a gear that folds away is made of joints: it stands on springs under its fuselage)
+            let (m, h) = (z3("WANNE_MITTE")?, z3("WANNE_HALB")?);
+            achsen = alloc::vec![m.z + 0.55 * h.z, m.z - 0.55 * h.z];
+            (spur_je, lenken, getrieben) = (alloc::vec![1.1; 2], alloc::vec![0.0; 2], alloc::vec![false; 2]);
+            (arm_nach, rad) = (alloc::vec![1.0; 2], alloc::vec![0; 2]);
         }
         if achsen.windows(2).any(|a| a[1] >= a[0]) {
             return Err(String::from("ACHSEN_Z: von vorn nach hinten"));
@@ -761,6 +590,7 @@ impl Bauart {
             art,
             w,
             antrieb,
+            raeder,
             achsen,
             rad,
             rolle_r,

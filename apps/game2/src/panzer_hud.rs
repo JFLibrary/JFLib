@@ -562,8 +562,8 @@ fn zustand(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand) {
     let oben = if !g.an {
         t("G: Gefecht beginnen")
     } else {
-        let seite = p.bau.art.seite();
-        let lebt = |s: u8| g.panzer.iter().filter(|q| q.bau.art.seite() == s && !q.zerstoert()).count();
+        let seite = p.seite;
+        let lebt = |s: u8| g.panzer.iter().filter(|q| q.seite == s && !q.zerstoert()).count();
         fuell(&t("Gefecht: {} gegen {}  ·  R: alle neu aufstellen"), &[format!("{}", lebt(seite)), format!("{}", lebt(1 - seite))])
     };
     let bo = text_w(&oben, ui.dp(15)) + ui.dp(36);

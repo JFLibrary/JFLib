@@ -276,7 +276,7 @@ impl Ki {
     fn suchen(&self, b: &Lagebild, auge: Vec3, seite: u8) -> Option<usize> {
         let mut best: Option<(f64, usize)> = None;
         for (i, z) in b.ziele.iter().enumerate() {
-            if z.wrack || z.bau.art.seite() == seite {
+            if z.wrack || z.seite == seite {
                 continue;
             }
             let d = weite(z.lage.pos, auge);
@@ -332,7 +332,7 @@ impl Ki {
         let l = p.lage(b.sim);
         let turm = turm_iso(&p.bau, &l, p.turm);
         let auge = turm.transform_point(Vec3::new(0.0, p.bau.turm_mitte.y + p.bau.turm_halb.y + 0.25, 0.0));
-        let seite = p.bau.art.seite();
+        let seite = p.seite;
         let mut a = Auftrag::default();
         // ---- look (a fifth of a second between two looks, each crew in its own tick)
         if (b.uhr + 3 * self.nr as u64).is_multiple_of(12) {
@@ -409,7 +409,7 @@ impl Ki {
             let (m, r) = p.bohrung(b.sim);
             let frei = match strahl(b.sim, b.ziele, Some(p.nr), m, r, weit + 30.0) {
                 None => true,
-                Some(x) => x.panzer == Some(nr) || x.panzer.is_some_and(|k| b.ziele[k].bau.art.seite() != p.bau.art.seite()) || x.t > weit - 2.5 && x.panzer.is_none(),
+                Some(x) => x.panzer == Some(nr) || x.panzer.is_some_and(|k| b.ziele[k].seite != p.seite) || x.t > weit - 2.5 && x.panzer.is_none(),
             };
             if frei {
                 a.feuer = true;
@@ -425,7 +425,7 @@ impl Ki {
     fn fahren(&mut self, b: &Lagebild, p: &Panzer, l: &physics::Iso, a: &mut Auftrag) {
         let hier = [l.pos.x, l.pos.z];
         let v = p.tempo(b.sim);
-        let seite = p.bau.art.seite();
+        let seite = p.seite;
         // ---- back out of where it is stuck
         self.tun = Tun::Steht;
         self.wer = None;
@@ -466,7 +466,7 @@ impl Ki {
         self.neu -= DT;
         if self.neu <= 0.0 {
             self.neu = 9.0;
-            let ziel = b.ziele.iter().filter(|z| !z.wrack && z.bau.art.seite() != seite).min_by(|x, y| weite(x.lage.pos, l.pos).total_cmp(&weite(y.lage.pos, l.pos)));
+            let ziel = b.ziele.iter().filter(|z| !z.wrack && z.seite != seite).min_by(|x, y| weite(x.lage.pos, l.pos).total_cmp(&weite(y.lage.pos, l.pos)));
             match ziel {
                 Some(z) => {
                     self.weg = b.strassen.weg(hier, [z.lage.pos.x, z.lage.pos.z], &self.meiden);
