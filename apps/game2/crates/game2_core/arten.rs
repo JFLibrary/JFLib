@@ -306,6 +306,23 @@ const BUEFFEL: Werte = Werte {
     ..DIENST
 };
 
+/// the American one: a thin fast barrel, two missiles in a box at its side that swings up for them
+const BRADLEY: Werte = Werte {
+    masse: 30_400.0,
+    vor: 17.0,
+    zurueck: 5.0,
+    anzug: 2.9,
+    kraft: 14.8,
+    wenden: 0.92,
+    drehzahl: [700.0, 2600.0],
+    turm_tempo: 60.0 * GRAD,
+    rohr_tempo: 45.0 * GRAD,
+    rohr: [-10.0 * GRAD, 59.0 * GRAD],
+    waffen: &[M242, TOW],
+    mg_vorrat: 2200,
+    ..PUMA
+};
+
 // ---- on wheels (wenden has no meaning: they steer)
 
 const BOXER: Werte = Werte {
@@ -573,6 +590,7 @@ arten! {
     Pzh2000 "pzh_2000" "PzH 2000" "In die PzH 2000 steigen" 0 PZH_2000;
     Dachs "pionierpanzer_dachs" "Dachs" "In den Dachs steigen" 0 DACHS;
     Bueffel "bergepanzer_bueffel" "Büffel" "In den Büffel steigen" 0 BUEFFEL;
+    Bradley "m2a3_bradley" "Bradley" "In den Bradley steigen" 0 BRADLEY;
 }
 
 impl Art {

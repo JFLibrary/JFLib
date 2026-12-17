@@ -130,6 +130,9 @@ pionierpanzer_dachs_wrack2 fahrzeuge/pionierpanzer_dachs.jfs teile=1 zustand=aus
 bergepanzer_bueffel fahrzeuge/bergepanzer_bueffel.jfs teile=1
 bergepanzer_bueffel_wrack1 fahrzeuge/bergepanzer_bueffel.jfs teile=1 zustand=beschaedigt
 bergepanzer_bueffel_wrack2 fahrzeuge/bergepanzer_bueffel.jfs teile=1 zustand=ausgebrannt
+m2a3_bradley fahrzeuge/m2a3_bradley.jfs teile=1
+m2a3_bradley_wrack1 fahrzeuge/m2a3_bradley.jfs teile=1 zustand=beschaedigt
+m2a3_bradley_wrack2 fahrzeuge/m2a3_bradley.jfs teile=1 zustand=ausgebrannt
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger

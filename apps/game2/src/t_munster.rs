@@ -557,6 +557,27 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
         lauf(&mut st.s, 60, &Eingabe::default());
     }
+    // ---- the engineers' vehicles with their arms out (the values of the joints in their order, degrees and metres)
+    for (n, werte) in [("pionierpanzer_dachs", &[31.0, 0.0, -24.0, 1.8, 0.0][..]), ("bergepanzer_bueffel", &[0.0, 20.0, 42.0, 2.6, 3.2])] {
+        let name = format!("arbeit_{n}");
+        if !will(&name) {
+            continue;
+        }
+        let Some(i) = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art.datei() == n)) else { continue };
+        let o = Iso::new(g.ort(430.0, 180.0) + Vec3::new(0.0, 0.05, 0.0), Quat::IDENTITY);
+        let (koerper, mitte) = st.s.gefecht.as_ref().map(|g| (g.panzer[i].koerper, g.panzer[i].bau.mitte)).ok_or("gefecht")?;
+        st.s.sim.set_iso(koerper, Iso::new(o.transform_point(mitte), o.rot));
+        lauf(&mut st.s, 60, &Eingabe::default());
+        if let Some(p) = st.s.gefecht.as_mut().map(|g| &mut g.panzer[i]) {
+            for (k, w) in p.arme().into_iter().zip(werte) {
+                p.gelenke[k] = if p.bau.gelenke[k].art == game2_core::bauart::Bewegung::Schub { *w } else { w * GRAD };
+            }
+        }
+        lauf(&mut st.s, 90, &Eingabe::default());
+        let a = |x: f64, y: f64, z: f64| o.transform_point(Vec3::new(x, y, z));
+        foto(&mut st, &name, a(-9.5, 3.4, 13.5), a(0.0, 1.6, 3.5), 50.0)?;
+        foto(&mut st, &format!("{name}_seite"), a(12.5, 3.0, 5.0), a(0.0, 1.8, 3.0), 50.0)?;
+    }
     foto(&mut st, "15_strasse", auf(-150.0, 540.0, 2.4), auf(-330.0, 460.0, 0.5), 55.0)?;
     if will("kosten") {
         // what a frame costs: the heath from the ground, the park, from the air
