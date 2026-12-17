@@ -5,11 +5,59 @@ microphone's samples and the connection, and between the connection and the loud
 It is plain Rust, without the standard library and without a line of `unsafe` code, and without
 I/O and a clock of its own: samples and messages go in and come out of plain functions.
 
+- **`Chat`**, a client: push to talk, voice activation or an open microphone, 64 channels (it talks
+  into one and listens to any), who speaks, and for each speaker mute, volume, a place in stereo and a
+  filter of the app's own.
+- **`Relay`**, the server: passes speech on to those who may hear it. The app's rules are a trait
+  (`Hearing`: who may speak where, who hears whom and how loud), so a team's channel, a distance in a
+  game's world or a raised hand are a few lines. It never decodes speech and never keeps it, it trusts
+  no client, and it has limits for every speaker and every listener.
 - **`codec`**: speech at 16 kHz in packets of 20 ms with a constant size, 8 to 32 kbit/s, and a
   decoder that covers packets that were lost. The same packets give the same samples on every
   platform.
 - **`front`**: level control and "is somebody speaking?" for a microphone; **`jitter`**: packets that
   arrive when they like, played every 20 ms; **`mix`**: voices into stereo.
+
+## How it is used
+
+The client, with [`jflib-plat`](https://crates.io/crates/jflib-plat)'s microphone and sound output
+(both run at `voice::RATE`) and any connection that carries messages, for example
+[`jflib-netchan`](https://crates.io/crates/jflib-netchan)'s:
+
+```rust
+use jflib::voice::{Chat, ChatConfig, Event};
+
+let mut chat = Chat::new(ChatConfig::DEFAULT); // push to talk, 24 kbit/s
+chat.connect(true);                            // connected; true: the connection is encrypted
+
+// every frame
+chat.talk(key_is_down);
+chat.record(&microphone);                      // mono, any number of samples
+if !chat.message(&data, now_ns) { /* one of the app's own messages */ }
+while let Some(m) = chat.take_out() {
+    if m.reliable { client.send_reliable(&m.data)?; } else { client.send(&m.data)?; }
+}
+while let Some(Event::Speaking { peer, on, .. }) = chat.poll(now_ns) { /* show it */ }
+chat.play(&mut loudspeakers);                  // left and right, any number of frames
+```
+
+The server:
+
+```rust
+use jflib::voice::{Everyone, Relay, RelayConfig};
+
+let mut relay = Relay::new(RelayConfig::DEFAULT);
+relay.join(conn, player, room, true);          // who takes part, in which room
+relay.message(conn, &data, now_ns, &mut Everyone);
+while let Some(m) = relay.take_out() { /* send m.data to m.conn */ }
+```
+
+## Privacy
+
+`Chat::wants_microphone` says when the microphone is needed; an app that opens its capture only then
+has it closed while nobody holds the key. Over a connection that is not encrypted neither side sends
+speech unless the app allows it. The relay can hear nothing, because it does not decode, but speech is
+not end-to-end encrypted: whoever runs the server could.
 
 ## Platforms
 

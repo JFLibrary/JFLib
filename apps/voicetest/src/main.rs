@@ -2,8 +2,8 @@
 // synthetic (say.rs); exit code = failures
 //
 //   voicetest --check [--quick]     every group (tests/check.uis)
-//   voicetest --test NAME           one group: codec front jitter
-//   voicetest --bench               what a frame costs to encode, decode and cover
+//   voicetest --test NAME           one group: codec front jitter relay chat
+//   voicetest --bench               what a frame costs to encode, decode and cover, a relay's round
 //   voicetest --wav DIR             (by hand, for ears) the test voices as WAV files: as they are, after the codec
 //                                   at three rates, with a tenth of the packets lost
 #![no_std]
@@ -12,10 +12,12 @@
 
 extern crate alloc;
 
+mod chat;
 mod codec;
 mod front;
 mod jitter;
 mod measure;
+mod relay;
 mod say;
 
 use alloc::format;
@@ -100,6 +102,8 @@ const GROUPS: &[Group] = &[
     ("codec", codec::run),
     ("front", front::run),
     ("jitter", jitter::run),
+    ("relay", relay::run),
+    ("chat", chat::run),
 ];
 
 fn voicetest() -> i32 {
@@ -107,6 +111,7 @@ fn voicetest() -> i32 {
     let mut t = T { passes: 0, fails: 0, quick: flag("--quick") };
     if flag("--bench") {
         codec::bench();
+        relay::bench();
         return 0;
     }
     if let Some(dir) = plat::arg_value("--wav") {
@@ -114,7 +119,7 @@ fn voicetest() -> i32 {
     }
     let only: Option<String> = plat::arg_value("--test");
     if only.is_none() && !flag("--check") {
-        out("usage: voicetest --check [--quick] | --test codec|front|jitter | --bench | --wav DIR\n");
+        out("usage: voicetest --check [--quick] | --test codec|front|jitter|relay|chat | --bench | --wav DIR\n");
         return 2;
     }
     for (name, run) in GROUPS.iter().filter(|g| only.as_deref().is_none_or(|o| o == g.0)) {
