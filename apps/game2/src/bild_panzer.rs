@@ -50,6 +50,11 @@ pub fn fertig_machen(namen: &str) -> Result<(), String> {
     let dir = crate::welt::ordner().ok_or("keine gebackene Welt")?;
     let bau = Bauart::alle()?;
     for n in namen.split(',') {
+        if n.starts_with("munster_") {
+            let bytes = crate::bild_munster::fern_schreiben(&alloc::format!("{dir}/modelle/{n}"), n)?;
+            crate::out(&alloc::format!("{n}: {:.1} MB Fernbild\n", bytes as f64 / 1e6));
+            continue;
+        }
         let stamm = n.trim_end_matches("_wrack1").trim_end_matches("_wrack2");
         let b = bau.iter().find(|b| b.art.datei() == stamm).ok_or_else(|| alloc::format!("{n}: kein Fahrzeug aus arten.rs"))?;
         let bytes = crate::fuhrpark::fertig_schreiben(&alloc::format!("{dir}/modelle/{n}"), &gruppierung(b))?;
@@ -605,6 +610,7 @@ impl Teile {
         if !welt.hat_modell(NAME) {
             return Ok(None);
         }
+        let t0 = plat::time_us();
         let e = |x: gpu::GpuError| alloc::format!("Panzer: {x}");
         let bau = Bauart::alle()?;
         let mut v = Vorrat::default();
@@ -644,8 +650,8 @@ impl Teile {
             }
         }
         let wolken = wolken(s).map_err(e)?;
-        if crate::flag("--panzer-bilder") {
-            crate::out(&alloc::format!("  die Panzer: {} Modelle, {} Dreiecke in den Gruppen, {:.1} MB Texturen\n", namen.len(), v.dreiecke, v.texel as f64 / 1e6));
+        if crate::flag("--panzer-bilder") || heide {
+            crate::out(&alloc::format!("  die Panzer: {} Modelle, {} Dreiecke in den Gruppen, {:.1} MB Texturen, {:.1} s\n", namen.len(), v.dreiecke, v.texel as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6));
         }
         Ok(Some(Teile {
             bau,

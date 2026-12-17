@@ -8,7 +8,7 @@ names in modelle.txt (none: every vehicle that has wrecks, every munster_ model;
 
 A vehicle is then made small and quick to read: the game works its groups and their levels out once (game2 --modell-fertig -> fertig.bin), of
 the glTF only the materials stay, and the textures lose the sizes the game does not take (--nur-kleiner: only this, for models that are
-there).
+there).  A tree of the heath gets its far pictures worked out (fern.bin).
 """
 import json
 import shutil
@@ -112,6 +112,8 @@ def main():
         if fahrzeug and "meshes" in glb(ziel / "model.glb"):
             subprocess.run([spiel, "--modell-fertig", name, "--welt", welt], check=True, stdout=subprocess.DEVNULL)
             kleiner(ziel)
+        if name.startswith(("munster_kiefer", "munster_birke", "munster_wacholder")):
+            subprocess.run([spiel, "--modell-fertig", name, "--welt", welt], check=True, stdout=subprocess.DEVNULL)
         # (the pictures lie in the glTF and as textures besides)
         if (ziel / "tex").exists():
             shutil.rmtree(ziel / "tex")

@@ -226,15 +226,8 @@ impl Holer<'_> {
                 continue;
             }
             let netz = self.ganz(n.trim_start_matches("munster_"))?;
-            let pfad = format!("{}/model.glb", self.welt.modell_ordner(&n));
-            let doc = plat::read_file(&pfad).and_then(|b| gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).ok());
-            // (the far picture has no shade of its own in it: darker by what the crown shades itself near by)
-            let dunkel = match name {
-                "kiefer" => [0.34, 0.40, 0.36],
-                "birke" => [0.50, 0.55, 0.50],
-                _ => [0.55; 3],
-            };
-            if let Some(imp) = doc.as_ref().and_then(|d| fernbild(d, dunkel)) {
+            let ordner = self.welt.modell_ordner(&n);
+            if let Some(imp) = fern_lesen(&ordner).or_else(|| fern_rechnen(&ordner, name)) {
                 let imp = self.r.add_impostor(&imp).map_err(fehler)?;
                 self.fern(&netz, imp)?;
             }
@@ -272,6 +265,47 @@ impl Holer<'_> {
         }
         Ok(())
     }
+}
+
+/// the far pictures of a tree, worked out from its model
+fn fern_rechnen(ordner: &str, name: &str) -> Option<render3d::impostor::ImpostorBake> {
+    let doc = gltf::load(&plat::read_file(&format!("{ordner}/model.glb"))?, &mut |_| None, &gltf::Limits::DEFAULT).ok()?;
+    // (the far picture has no shade of its own in it: darker by what the crown shades itself near by)
+    let dunkel = match name {
+        n if n.starts_with("kiefer") => [0.34, 0.40, 0.36],
+        n if n.starts_with("birke") => [0.50, 0.55, 0.50],
+        _ => [0.55; 3],
+    };
+    fernbild(&doc, dunkel)
+}
+
+const FERN: &str = "fern.bin";
+
+/// game2 --modell-fertig munster_kiefer1: a tree's far pictures worked out once and written beside its model
+pub fn fern_schreiben(ordner: &str, name: &str) -> Result<usize, String> {
+    let b = fern_rechnen(ordner, name.trim_start_matches("munster_")).ok_or_else(|| format!("{name}: kein Fernbild"))?;
+    let mut o: Vec<u8> = Vec::new();
+    for v in [b.frames, b.size] {
+        o.extend(v.to_le_bytes());
+    }
+    for v in b.center.iter().chain([&b.radius]) {
+        o.extend(v.to_le_bytes());
+    }
+    o.extend(&b.albedo);
+    o.extend(&b.normal);
+    if plat::write_file(&format!("{ordner}/{FERN}"), &o) { Ok(o.len()) } else { Err(format!("{ordner}: lässt sich nicht schreiben")) }
+}
+
+fn fern_lesen(ordner: &str) -> Option<render3d::impostor::ImpostorBake> {
+    let b = plat::read_file(&format!("{ordner}/{FERN}"))?;
+    let u = |k: usize| b.get(k..k + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    let f = |k: usize| u(k).map(f32::from_bits);
+    let (frames, size) = (u(0)?, u(4)?);
+    let n = (frames as usize).checked_mul(size as usize)?.checked_pow(2)?.checked_mul(4)?;
+    if b.len() != 24 + 2 * n {
+        return None;
+    }
+    Some(render3d::impostor::ImpostorBake { frames, size, center: [f(8)?, f(12)?, f(16)?], radius: f(20)?, albedo: b[24..24 + n].to_vec(), normal: b[24 + n..].to_vec() })
 }
 
 /// the far pictures of a model
@@ -487,6 +521,9 @@ fn beton(r: &mut Renderer, s: &mut Scene, g: &Gelaende, stoff: MaterialId, pads:
 
 impl Teile {
     pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt, g: &Arc<Gelaende>, q: &Quality) -> Result<Teile, String> {
+        let t0 = plat::time_us();
+        let mut uhr = Vec::new();
+        let mut zeit = |was: &str| uhr.push(format!("{was} {:.1}", (plat::time_us() - t0) as f64 / 1e6));
         let mut v = Vorrat::default();
         v.mindestens = 1024;
         let mut h = Holer { welt, v, r };
@@ -546,6 +583,7 @@ impl Teile {
         s.add(Instance { mesh, material: wasser, transform: Transform::at([FURT[0], munster::wasserspiegel(), FURT[1]]) }).map_err(fehler)?;
         let himmel = himmel(h.r, s).map_err(fehler)?;
         waldmeer(h.r, s, g).map_err(fehler)?;
+        zeit("Boden");
         // ---- the trees
         let mut kinder = Vec::new();
         for (name, _, _) in PFLANZEN {
@@ -560,6 +598,7 @@ impl Teile {
                 baeume.push(Baumbild { inst, ort: b.ort, gier: b.gier, gross: b.gross as f32 });
             }
         }
+        zeit("Bäume");
         // ---- what men built (each kind once; the boards of the lanes with their numbers)
         let mut haeuser: Vec<(String, Netz)> = Vec::new();
         let mut bahn = 0;
@@ -610,6 +649,7 @@ impl Teile {
             }
             scheiben.push(x);
         }
+        zeit("Bauten");
         // ---- the heather and the grass near by
         let arten = [h.varianten("heide", [1.0; 3])?, h.varianten("gras", STROH)?];
         let fern = [h.varianten("heide_fern", [1.0; 3])?, h.varianten("gras_fern", STROH)?];
@@ -628,7 +668,8 @@ impl Teile {
         }
         let zahl = ((2 * WEITE + 1) * (2 * WEITE + 1)) as usize;
         let flecken = (0..zahl).map(|_| Fleck { inst: Vec::new(), ort: None }).collect();
-        crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6));
+        zeit("Kraut");
+        crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
         Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, arten, flecken, mitte: None })
     }
 
