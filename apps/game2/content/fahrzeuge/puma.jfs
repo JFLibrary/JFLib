@@ -1,0 +1,29 @@
+// (Experiment) Der Schützenpanzer Puma als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
+// turm, rohr, gelenk_NAME, auf).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let lm = import("puma_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("puma_masse.jfs")
+let f = import("puma_fahrwerk.jfs")
+let wa = import("puma_wanne.jfs")
+let tu = import("puma_turm.jfs")
+let ge = import("puma_gelenke.jfs")
+let wr = import("puma_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+lm.all()
+
+let T = {wanne: wa.wanne, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, gelenk: ge.gelenk, rakete: ge.rakete,
+  laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "Puma", {antrieb: "kette"})
+bau.kameras(M, 7.4)
+// dazu: von hinten in den Kampfraum, der Starter links, der Platz des Fahrers und die Luken rechts
+model.camera("rampe", [-1.9, 2.3, -8.4], [0.1, 1.15, -3.2], 34)
+model.camera("raum", [0.10, 1.75, -4.6], [0.0, 1.25, -1.6], 60)
+model.camera("starter", [4.6, 3.6, 2.6], [1.3, 2.6, 0.0], 34)
+model.camera("luken", [-3.4, 4.4, 2.6], [-0.4, 2.2, 0.4], 44)
+model.budget(700000)
