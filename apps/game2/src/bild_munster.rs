@@ -507,10 +507,33 @@ fn beton(r: &mut Renderer, s: &mut Scene, g: &Gelaende, stoff: MaterialId, pads:
     let mut platte = |x0: f64, z0: f64, x1: f64, z1: f64| {
         let ort = Vec3::new(0.5 * (x0 + x1), 0.0, 0.5 * (z0 + z1));
         let y = g.hoehe(ort.x, ort.z) as f32;
-        let (hx, hz) = ((0.5 * (x1 - x0)) as f32, (0.5 * (z1 - z0)) as f32);
-        let p = vec![[-hx, y, -hz], [hx, y, -hz], [hx, y, hz], [-hx, y, hz]];
-        let uv = p.iter().map(|p| [p[0] / 4.0, p[2] / 4.0]).collect();
-        lege(p, uv, vec![0, 2, 1, 0, 3, 2], ort)
+        // (four slabs at a time, each four turned or mirrored by its place: no crack comes back in rows)
+        let (mut p, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new());
+        let (hx, hz) = (0.5 * (x1 - x0), 0.5 * (z1 - z0));
+        let (nx, nz) = ((2.0 * hx / 4.0 + 0.999) as i64, (2.0 * hz / 4.0 + 0.999) as i64);
+        for k in 0..nz {
+            for i in 0..nx {
+                let wurf = (munster::rausch(i as f64 + 0.5, k as f64 + 0.5, 1.0, 77) * 4096.0) as u32;
+                let o = p.len() as u32;
+                for (a, b) in [(0.0f64, 0.0f64), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+                    let (x, z) = ((4.0 * (i as f64 + a)).min(2.0 * hx), (4.0 * (k as f64 + b)).min(2.0 * hz));
+                    let (mut u, mut v) = (x / 4.0 - i as f64, z / 4.0 - k as f64);
+                    if wurf & 1 != 0 {
+                        (u, v) = (v, u);
+                    }
+                    if wurf & 2 != 0 {
+                        u = 1.0 - u;
+                    }
+                    if wurf & 4 != 0 {
+                        v = 1.0 - v;
+                    }
+                    p.push([(x - hx) as f32, y, (z - hz) as f32]);
+                    uv.push([u as f32, v as f32]);
+                }
+                ix.extend([o, o + 2, o + 1, o, o + 3, o + 2]);
+            }
+        }
+        lege(p, uv, ix, ort)
     };
     platte(HOF[0], HOF[1], HOF[2], HOF[3])?;
     if pads {

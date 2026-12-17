@@ -333,7 +333,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
     let will = |n: &str| nur.as_ref().is_none_or(|l| l.iter().any(|x| n.starts_with(x.as_str())));
     let m = Tageszeit::Morgen;
-    let mut fehler = 0;
+    let (mut fehler, mut sitze) = (0, 0);
     lauf(&mut st.s, 60, &Eingabe::default());
     let g = st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("kein Gelände")?;
     let mut foto = |st: &mut Studio, name: &str, auge: Vec3, ziel: Vec3, fov: f64| -> Result<(), String> {
@@ -392,6 +392,30 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         foto(&mut st, &format!("heli_{n}"), o + Vec3::new(7.5, 2.4, -10.5), o + Vec3::new(0.0, 2.1, -1.0), 48.0)?;
         foto(&mut st, &format!("heli_{n}_kanzel"), o + Vec3::new(3.4, 3.0, -5.6), o + Vec3::new(0.0, 2.2, -2.4), 44.0)?;
     }
+    // ---- what drives: from outside, then the game's own view from each of its seats
+    let wagen: Vec<(Iso, &'static str, usize, f64)> = st.s.gefecht.as_ref().map_or(Vec::new(), |g| g.panzer.iter().filter(|p| p.flug.is_none()).map(|p| (p.lage(&st.s.sim), p.bau.art.datei(), p.nr, p.bau.halb.z)).collect());
+    for (l, n, nr, lang) in wagen {
+        let name = format!("fahr_{n}");
+        if !will(&name) {
+            continue;
+        }
+        let d = 1.15 * lang + 2.2;
+        let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
+        foto(&mut st, &name, a(-0.95 * d, 2.3, 1.45 * d), a(0.0, 1.1, 0.0), 48.0)?;
+        foto(&mut st, &format!("{name}_heck"), a(1.1 * d, 2.9, -1.35 * d), a(0.0, 1.1, 0.0), 48.0)?;
+        st.s.benutzen(&format!("panzer:{nr}"));
+        lauf(&mut st.s, 60, &Eingabe::default());
+        for platz in 0..3 {
+            st.s.tick(&Eingabe { platz: Some(platz), ..Eingabe::default() });
+            lauf(&mut st.s, 40, &Eingabe::default());
+            st.bild(m);
+            st.bild(m);
+            let img = st.bild_lesen(14)?;
+            sitze += u32::from(!speichern(dir, &format!("{name}_platz{}", platz + 1), &img, w, h));
+        }
+        st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
+        lauf(&mut st.s, 60, &Eingabe::default());
+    }
     foto(&mut st, "15_strasse", auf(-150.0, 540.0, 2.4), auf(-330.0, 460.0, 0.5), 55.0)?;
     if will("kosten") {
         // what a frame costs: the heath from the ground, the park, from the air
@@ -416,7 +440,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             out(&format!("  {n}: Vorbereiten {:.2} ms, Bild {:.2} ms (Median)\n", mitte(|t| t.0), mitte(|t| t.1)));
         }
     }
-    Ok(fehler)
+    Ok(fehler + sitze)
 }
 
 /// game2 --munster-schlacht: who does what to whom in a fight on the training area
