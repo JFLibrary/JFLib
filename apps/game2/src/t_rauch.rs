@@ -1,0 +1,265 @@
+// t_rauch -- (engine wave 1) game2 --rauch-bilder DIR [--nur NAME,..] [--res WxH]: smoke, dust and fire over time, offscreen, drawn as the
+// window draws them (a frame per tick, 60 a second, the anti-aliasing over time in its stride): per series one sheet of twelve moments,
+// DIR/NAME.png, each moment half the resolution wide.  --einzeln: every moment as a picture of its own besides
+//
+//   the training area: knall (a tank's ammunition goes up), brand (a wreck burns), schuss and schuss_optik (the gun from outside and through
+//   the sight), mg, einschlag (a shell in the earth), sprengung (a bursting shell), platte (a shell on armour), fahrt (dust behind the
+//   tracks), rotor (a helicopter's wash), nebel and nebel_innen (a smoke screen from outside and from within), rakete (a missile's trail)
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use game2_core::bauart::Art;
+use game2_core::gefecht::{Vorfall, Was};
+use game2_core::panzer::Ende;
+use game2_core::spiel::{Eingabe, DT};
+use physics::{Iso, Quat, Vec3};
+
+use crate::bilder::{ansicht, aufloesung, speichern, Studio};
+use crate::out;
+use crate::szene::Tageszeit;
+
+/// the open heath where the series of the training area are taken
+const PLATZ: [f64; 2] = [-640.0, 300.0];
+
+/// where the camera stands; None: the game's own view
+type Kamera = Option<(Vec3, Vec3, f64)>;
+
+struct Lauf {
+    st: Studio,
+    dir: String,
+    w: u32,
+    h: u32,
+    nur: Option<Vec<String>>,
+    zeit: Tageszeit,
+    fehler: u32,
+}
+
+impl Lauf {
+    fn will(&self, n: &str) -> bool {
+        self.nur.as_ref().is_none_or(|l| l.iter().any(|x| x == n))
+    }
+
+    /// a tick of the game and the frame of it
+    fn tick(&mut self, e: &Eingabe, k: Kamera, lesen: bool) -> Result<Option<Vec<u8>>, String> {
+        self.st.s.tick(e);
+        self.st.bild(self.zeit);
+        if let Some((auge, ziel, fov)) = k {
+            self.st.sz.bild.im_panzer = false;
+            self.st.sz.bild.ansicht = ansicht(auge, ziel);
+            self.st.sz.bild.fov = fov.to_radians();
+        }
+        self.st.off.frame(&self.st.dev, &mut self.st.sz, lesen).map_err(|e| format!("{e}"))
+    }
+
+    /// frames until the picture stands still
+    fn ruhe(&mut self, n: u32, k: Kamera) -> Result<(), String> {
+        for _ in 0..n {
+            self.tick(&Eingabe::default(), k, false)?;
+        }
+        Ok(())
+    }
+
+    /// a sheet of the moments (seconds from now), `e` the player's hands in each tick
+    fn reihe(&mut self, name: &str, k: Kamera, momente: &[f64], e: &dyn Fn(u32) -> Eingabe) -> Result<(), String> {
+        let (w, h) = (self.w as usize, self.h as usize);
+        let spalten = 4;
+        let zeilen = momente.len().div_ceil(spalten);
+        let (cw, ch) = (w / 2, h / 2);
+        let mut blatt = alloc::vec![255u8; spalten * cw * zeilen * ch * 4];
+        let mut tick = 0u32;
+        for (i, m) in momente.iter().enumerate() {
+            let soll = (m / DT + 0.5) as u32;
+            let mut img = None;
+            while tick <= soll {
+                img = self.tick(&e(tick), k, tick == soll)?;
+                tick += 1;
+            }
+            let Some(img) = img else { return Err(format!("{name}: zwei Momente in einem Takt")) };
+            if crate::flag("--einzeln") {
+                self.fehler += u32::from(!speichern(&self.dir, &format!("{name}_{i:02}"), &img, self.w, self.h));
+            }
+            let (ox, oy) = (i % spalten * cw, i / spalten * ch);
+            for y in 0..ch {
+                for x in 0..cw {
+                    let q = ((oy + y) * spalten * cw + ox + x) * 4;
+                    for c in 0..3 {
+                        let a = |dx: usize, dy: usize| img[((2 * y + dy) * w + 2 * x + dx) * 4 + c] as u32;
+                        blatt[q + c] = ((a(0, 0) + a(1, 0) + a(0, 1) + a(1, 1) + 2) / 4) as u8;
+                    }
+                }
+            }
+        }
+        self.fehler += u32::from(!speichern(&self.dir, name, &blatt, (spalten * cw) as u32, (zeilen * ch) as u32));
+        Ok(())
+    }
+
+    /// something happens now
+    fn vorfall(&mut self, was: Was, ort: Vec3, normal: Vec3, richtung: Vec3, mass: f64) {
+        if let Some(g) = self.st.s.gefecht.as_mut() {
+            let nr = g.vorfaelle.iter().map(|v| v.nr).max().unwrap_or(0) + 1;
+            g.vorfaelle.push(Vorfall { nr, was, ort, normal, richtung, panzer: None, mass, gruppe: None });
+        }
+    }
+
+    /// vehicle number i of the fight onto the heath
+    fn stellen(&mut self, i: usize, x: f64, z: f64, hoch: f64, gier: f64) -> Result<Iso, String> {
+        let g = self.st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("kein Gelände")?;
+        let o = Iso::new(g.ort(x, z) + Vec3::new(0.0, 0.05 + hoch, 0.0), Quat::from_axis_angle(Vec3::Y, gier));
+        let (koerper, mitte) = self.st.s.gefecht.as_ref().map(|g| (g.panzer[i].koerper, g.panzer[i].bau.mitte)).ok_or("gefecht")?;
+        self.st.s.sim.set_iso(koerper, Iso::new(o.transform_point(mitte), o.rot));
+        self.st.s.sim.set_velocity(koerper, Vec3::ZERO, Vec3::ZERO);
+        Ok(o)
+    }
+
+    fn nummer(&self, art: &str) -> Result<usize, String> {
+        self.st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art.datei() == art)).ok_or_else(|| format!("kein {art}"))
+    }
+}
+
+/// twelve moments from a to b, close together at first
+fn dicht(a: f64, b: f64) -> Vec<f64> {
+    (0..12).map(|i| { let t = i as f64 / 11.0; a + (b - a) * t * t }).collect()
+}
+
+fn gleich(a: f64, b: f64) -> Vec<f64> {
+    (0..12).map(|i| a + (b - a) * i as f64 / 11.0).collect()
+}
+
+fn munster(l: &mut Lauf) -> Result<(), String> {
+    let nichts = |_: u32| Eingabe::default();
+    let g = l.st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("kein Gelände")?;
+    let [px, pz] = PLATZ;
+    let hier = |x: f64, y: f64, z: f64| g.ort(px + x, pz + z) + Vec3::new(0.0, y, 0.0);
+    for _ in 0..60 {
+        l.st.s.tick(&Eingabe::default());
+    }
+    let leo = l.nummer(Art::Leopard.datei())?;
+    let hoch = Vec3::Y;
+    if l.will("sprengung") {
+        let k = Some((hier(-13.0, 2.2, 15.0), hier(0.0, 2.6, 0.0), 55.0));
+        l.ruhe(40, k)?;
+        l.vorfall(Was::Sprengung, hier(0.0, 0.05, 0.0), hoch, -hoch, 7.0);
+        l.reihe("sprengung", k, &dicht(0.034, 4.5), &nichts)?;
+    }
+    if l.will("einschlag") {
+        let k = Some((hier(-7.0, 1.7, 8.0), hier(0.0, 1.0, 0.0), 55.0));
+        l.ruhe(60, k)?;
+        l.vorfall(Was::Einschlag, hier(0.0, 0.0, 0.0), hoch, Vec3::new(0.3, -0.4, -0.8).normalize_or_zero(), 1.0);
+        l.reihe("einschlag", k, &dicht(0.034, 2.5), &nichts)?;
+    }
+    if l.will("platte") {
+        let o = l.stellen(leo, px, pz, 0.0, 0.6)?;
+        let k = Some((hier(-6.0, 2.2, 8.0), hier(0.0, 1.6, 0.0), 50.0));
+        l.ruhe(60, k)?;
+        l.vorfall(Was::Durchschlag, o.transform_point(Vec3::new(0.4, 1.6, 2.6)), o.rot.rotate(Vec3::new(0.0, 0.5, 0.86)), o.rot.rotate(Vec3::new(0.0, 0.0, -1.0)), 1.2);
+        l.reihe("platte", k, &dicht(0.034, 2.0), &nichts)?;
+    }
+    if l.will("schuss") || l.will("schuss_optik") || l.will("mg") || l.will("fahrt") {
+        l.stellen(leo, px, pz, 0.0, 0.0)?;
+        l.st.s.benutzen(&format!("panzer:{leo}"));
+        let k = Some((hier(-8.0, 2.6, 9.0), hier(0.0, 1.8, -4.0), 55.0));
+        l.ruhe(90, k)?;
+        l.tick(&Eingabe { platz: Some(1), ..Eingabe::default() }, k, false)?;
+        if l.will("schuss") {
+            l.ruhe(40, k)?;
+            l.reihe("schuss", k, &dicht(0.034, 2.6), &|t| Eingabe { feuer: t == 0, ..Eingabe::default() })?;
+            l.ruhe(60 * 7, k)?;
+        }
+        if l.will("schuss_optik") {
+            l.ruhe(60, None)?;
+            l.reihe("schuss_optik", None, &dicht(0.034, 2.0), &|t| Eingabe { feuer: t == 0, ..Eingabe::default() })?;
+            l.ruhe(60 * 7, None)?;
+        }
+        if l.will("mg") {
+            l.ruhe(30, k)?;
+            l.reihe("mg", k, &gleich(0.1, 1.2), &|_| Eingabe { mg: true, ..Eingabe::default() })?;
+        }
+        if l.will("fahrt") {
+            let k = Some((hier(-11.0, 2.4, -16.0), hier(0.0, 1.2, -8.0), 60.0));
+            l.tick(&Eingabe { platz: Some(0), ..Eingabe::default() }, k, false)?;
+            l.ruhe(30, k)?;
+            l.reihe("fahrt", k, &gleich(0.5, 6.0), &|_| Eingabe { vor: 1.0, ..Eingabe::default() })?;
+        }
+        l.st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
+        for _ in 0..60 {
+            l.st.s.tick(&Eingabe::default());
+        }
+    }
+    if l.will("knall") || l.will("brand") {
+        l.stellen(leo, px, pz, 0.0, 0.9)?;
+        let k = Some((hier(-17.0, 3.4, 20.0), hier(0.0, 4.6, 0.0), 58.0));
+        l.ruhe(60, k)?;
+        if let Some(g) = l.st.s.gefecht.as_mut() {
+            g.beenden(&mut l.st.s.sim, leo, Ende::Ausgebrannt, true);
+        }
+        if l.will("knall") {
+            l.reihe("knall", k, &[0.1, 0.45, 0.634, 0.667, 0.75, 0.9, 1.1, 1.4, 1.9, 2.6, 4.0, 6.0], &nichts)?;
+        }
+        if l.will("brand") {
+            let k = Some((hier(-11.0, 2.2, 13.0), hier(0.5, 3.6, 0.0), 58.0));
+            for _ in 0..60 * 6 {
+                l.tick(&Eingabe::default(), k, false)?;
+            }
+            l.reihe("brand", k, &gleich(0.0, 5.5), &nichts)?;
+        }
+    }
+    if l.will("rotor") {
+        if let Some(i) = l.st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.flug.is_some())) {
+            let (x, z) = (px + 40.0, pz - 60.0);
+            let o = l.stellen(i, x, z, 0.0, 0.5)?;
+            l.st.s.benutzen(&format!("panzer:{i}"));
+            let a = |x: f64, y: f64, z: f64| o.transform_point(Vec3::new(x, y, z));
+            let k = Some((a(-15.0, 3.0, 17.0), a(0.0, 2.0, 0.0), 58.0));
+            for _ in 0..60 * 9 {
+                l.tick(&Eingabe::default(), k, false)?;
+            }
+            l.reihe("rotor", k, &gleich(0.0, 4.4), &|_| Eingabe { bremse: true, ..Eingabe::default() })?;
+            l.st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
+        }
+    }
+    if l.will("nebel") || l.will("nebel_innen") {
+        let wolken: Vec<Vec3> = (0..8).map(|i| hier(-60.0 + 9.0 * i as f64, 0.0, -40.0 - 2.0 * (i % 3) as f64)).collect();
+        let k = Some((hier(-34.0, 2.4, -10.0), hier(-28.0, 3.0, -40.0), 60.0));
+        l.ruhe(60, k)?;
+        if let Some(g) = l.st.s.gefecht.as_mut() {
+            g.nebel.extend(wolken.iter().map(|o| (*o, 0.0)));
+        }
+        if l.will("nebel") {
+            l.reihe("nebel", k, &dicht(0.05, 14.0), &nichts)?;
+        } else {
+            l.ruhe(60 * 8, k)?;
+        }
+        if l.will("nebel_innen") {
+            if let Some(g) = l.st.s.gefecht.as_mut() {
+                g.nebel.clear();
+                g.nebel.extend(wolken.iter().map(|o| (*o, 0.0)));
+            }
+            let k = Some((hier(-28.5, 1.8, -41.0), hier(-20.0, 2.2, -62.0), 60.0));
+            l.ruhe(60 * 5, k)?;
+            l.reihe("nebel_innen", k, &gleich(0.0, 5.5), &nichts)?;
+        }
+    }
+    Ok(())
+}
+
+fn laufen(dir: &str) -> Result<u32, String> {
+    let (w, h) = aufloesung();
+    let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
+    let zeit = if crate::flag("--abend") { Tageszeit::Abend } else { Tageszeit::Morgen };
+    let st = Studio::munster(w, h)?;
+    let mut l = Lauf { st, dir: String::from(dir), w, h, nur, zeit, fehler: 0 };
+    munster(&mut l)?;
+    Ok(l.fehler)
+}
+
+pub fn run(dir: &str) -> i32 {
+    match laufen(dir.trim_end_matches(['/', '\\'])) {
+        Ok(n) => i32::from(n > 0),
+        Err(e) => {
+            out(&format!("game2 --rauch-bilder: {e}\n"));
+            1
+        }
+    }
+}

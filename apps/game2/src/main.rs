@@ -18,6 +18,7 @@
 //   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
 //   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
+//   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
@@ -87,6 +88,7 @@ mod t_gefecht;
 mod t_munster;
 mod t_panzer;
 mod t_passanten;
+mod t_rauch;
 mod t_reparatur;
 mod t_spiel;
 mod t_takt;
@@ -239,6 +241,9 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--munster-bilder") {
         return t_munster::bilder(&dir);
+    }
+    if let Some(dir) = arg("--rauch-bilder") {
+        return t_rauch::run(&dir);
     }
     if flag("--munster-schlacht") {
         return t_munster::schlacht();
