@@ -222,6 +222,8 @@ mod lodtest;
 #[cfg(not(target_arch = "wasm32"))]
 mod looktest;
 mod temporaltest;
+#[cfg(not(target_arch = "wasm32"))]
+mod smoketest;
 mod lookgallery;
 #[cfg(not(target_arch = "wasm32"))]
 mod lookscene;

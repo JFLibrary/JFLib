@@ -22,6 +22,7 @@ use gpu::{AdapterInfo, AdapterKind, Device, Level};
 use crate::look::{Ao, Bloom, SoftShadows};
 use crate::post::Antialias;
 use crate::shadow::Shadows;
+use crate::smoke::SmokeDetail;
 
 /// how much a GPU can draw, as far as it says (GpuClass::of)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -98,6 +99,9 @@ pub struct Quality {
     pub antialias: Antialias,
     /// (GAME2 wave 5) the samples along a slanted texture (Renderer::set_anisotropy): High 8, Medium 4, Low 2, Software 1
     pub anisotropy: u16,
+    /// (engine wave 1) smoke, dust and fire (Scene::set_smoke): High 128 texels a picture, Medium and Low 64 with fewer puffs, Software none
+    /// (ready-made effects then emit plain discs: effects.rs)
+    pub smoke: Option<SmokeDetail>,
 }
 
 impl Quality {
@@ -123,7 +127,13 @@ impl Quality {
             GpuClass::Low => (Antialias::Fxaa, 2),
             GpuClass::Software => (Antialias::Fxaa, 1),
         };
-        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom, antialias, anisotropy }
+        let smoke = match class {
+            GpuClass::High => Some(SmokeDetail::new()),
+            GpuClass::Medium => Some(SmokeDetail { tile: 64, cover: 8.0, share: 0.7, ..SmokeDetail::new() }),
+            GpuClass::Low => Some(SmokeDetail { tile: 64, frames: 12, cover: 4.0, share: 0.45, ..SmokeDetail::new() }),
+            GpuClass::Software => None,
+        };
+        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom, antialias, anisotropy, smoke }
     }
 
     /// the defaults of an adapter on a device of this level

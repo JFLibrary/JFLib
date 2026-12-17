@@ -67,13 +67,16 @@ pub struct Emitter {
     pub gravity: f32,
     /// linear drag (1 / seconds): the velocity falls by e^(-drag t) towards gravity / drag
     pub drag: f32,
+    /// (engine wave 1) Some: smoke, dust, steam or fire with pictures over its life, lit by the scene (smoke.rs); the colour is then what it
+    /// throws back of the light (a streak's: its light, or a lit splinter's colour).  Not in the viewmodel's space.  None: as ever
+    pub puff: Option<crate::smoke::Puff>,
 }
 
 impl Emitter {
     /// additive white discs of 0.1 that fade out over a second, at speed 1 straight along the direction
     pub const fn new(seed: u32) -> Emitter {
         Emitter { seed, blend: ParticleBlend::Additive, shape: ParticleShape::Disc, stretch: 0.0, viewmodel: false, life: [1.0, 1.0], speed: [1.0, 1.0], spread: 0.0,
-                  radius: 0.0, size: [0.1, 0.1], color: [[1.0, 1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 0.0]], gravity: 0.0, drag: 0.0 }
+                  radius: 0.0, size: [0.1, 0.1], color: [[1.0, 1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 0.0]], gravity: 0.0, drag: 0.0, puff: None }
     }
 
     pub(crate) fn check(&self) -> Result<()> {
@@ -84,6 +87,12 @@ impl Emitter {
             && self.speed[0] >= 0.0 && self.size.iter().all(|&s| s >= 0.0) && self.stretch >= 0.0 && (0.0..=core::f32::consts::PI).contains(&self.spread)
             && self.radius >= 0.0 && self.drag >= 0.0 && self.life[1] <= LIFE_MAX && self.size.iter().all(|&s| s <= 60000.0) && self.gravity.abs() <= 60000.0
             && self.drag <= 60000.0 && self.stretch <= 60000.0 && self.color.iter().flatten().all(|&c| (0.0..=60000.0).contains(&c));
+        if self.puff.is_some_and(|p| !p.check()) {
+            return Err(GpuError::Invalid("Puff: finite values, shares 0 ..= 1, glow 0 ..= 60000, grow 0.05 ..= 20, thin 0 ..= 0.9, turn 0 ..= 100 with a <= b, swirl 0 ..= 1000 and 0 ..= 100, through 0 ..= 20"));
+        }
+        if self.puff.is_some() && self.viewmodel {
+            return Err(GpuError::Invalid("Emitter: a Puff in the viewmodel's space is not built"));
+        }
         if fine {
             Ok(())
         } else {
@@ -109,8 +118,9 @@ impl EmitterId {
     }
 }
 
-/// bytes of a particle's record (particles.wgsl Particle)
-pub(crate) const PARTICLE_BYTES: u64 = 64;
+/// words and bytes of a particle's record (particles.wgsl Particle)
+pub(crate) const PARTICLE_WORDS: usize = 16;
+pub(crate) const PARTICLE_BYTES: u64 = 4 * PARTICLE_WORDS as u64;
 /// flags of a record: additive, a streak, in the viewmodel's space
 pub(crate) const P_ADDITIVE: u32 = 1;
 pub(crate) const P_STREAK: u32 = 2;
@@ -124,10 +134,25 @@ pub fn hash(x: u32) -> u32 {
 }
 
 /// a stream of uniform numbers in [0, 1) from a seed
-struct Stream(u32);
+pub(crate) struct Stream(u32);
 
 impl Stream {
-    fn next(&mut self) -> f64 {
+    /// particle `serial` of an emitter with this seed
+    pub(crate) fn of(seed: u32, serial: u32) -> Stream {
+        Stream(hash(seed ^ hash(serial.wrapping_mul(0x9E37_79B9))))
+    }
+
+    /// a direction in the cone: cos(theta) uniform in [cos(spread), 1], the azimuth from a point of the unit disc
+    pub(crate) fn cone(&mut self, aim: &Aim) -> V3 {
+        let (x, y) = self.disc();
+        let r2 = x * x + y * y;
+        let ct = 1.0 - r2 * (1.0 - aim.cos);
+        let st = math::sqrt((1.0 - ct * ct).max(0.0));
+        let (ux, uy) = if r2 > 0.0 { let r = math::sqrt(r2); (x / r, y / r) } else { (1.0, 0.0) };
+        math::add(math::mul(aim.dir, ct), math::add(math::mul(aim.a, st * ux), math::mul(aim.b, st * uy)))
+    }
+
+    pub(crate) fn next(&mut self) -> f64 {
         self.0 = hash(self.0);
         (self.0 >> 8) as f64 / (1u32 << 24) as f64
     }
@@ -144,7 +169,7 @@ impl Stream {
     }
 
     /// a point in the unit ball (rejection; after 32 tries the middle)
-    fn ball(&mut self) -> V3 {
+    pub(crate) fn ball(&mut self) -> V3 {
         for _ in 0..32 {
             let p = [2.0 * self.next() - 1.0, 2.0 * self.next() - 1.0, 2.0 * self.next() - 1.0];
             if math::dot(p, p) <= 1.0 {
@@ -155,12 +180,12 @@ impl Stream {
     }
 }
 
-fn lerp(r: [f32; 2], t: f64) -> f64 {
+pub(crate) fn lerp(r: [f32; 2], t: f64) -> f64 {
     r[0] as f64 + (r[1] as f64 - r[0] as f64) * t
 }
 
 /// two f32 as two halves in a word (the first in the low half), as WGSL's pack2x16float
-fn halves(a: f32, b: f32) -> u32 {
+pub(crate) fn halves(a: f32, b: f32) -> u32 {
     to_half(a) as u32 | (to_half(b) as u32) << 16
 }
 
@@ -181,21 +206,20 @@ impl Aim {
         let b = math::cross(d, a);
         Aim { dir: d, a, b, cos: math::sincos(e.spread as f64).1 }
     }
+
+    /// the cone's axis
+    pub(crate) fn axis(&self) -> V3 {
+        self.dir
+    }
 }
 
 /// particle `serial` of emitter e (its seed's stream), born at `at` (the world's position relative to the origin, or the
 /// viewmodel's in the camera's space) at birth_us: its record (particles.wgsl Particle)
-pub(crate) fn spawn(e: &Emitter, aim: &Aim, serial: u32, at: V3, birth_us: u32) -> [u32; 16] {
-    let mut s = Stream(hash(e.seed ^ hash(serial.wrapping_mul(0x9E37_79B9))));
+pub(crate) fn spawn(e: &Emitter, aim: &Aim, serial: u32, at: V3, birth_us: u32) -> [u32; PARTICLE_WORDS] {
+    let mut s = Stream::of(e.seed, serial);
     let life = lerp(e.life, s.next());
     let speed = lerp(e.speed, s.next());
-    // a direction in the cone: cos(theta) uniform in [cos(spread), 1], the azimuth from a point of the unit disc
-    let (x, y) = s.disc();
-    let r2 = x * x + y * y;
-    let ct = 1.0 - r2 * (1.0 - aim.cos);
-    let st = math::sqrt((1.0 - ct * ct).max(0.0));
-    let (ux, uy) = if r2 > 0.0 { let r = math::sqrt(r2); (x / r, y / r) } else { (1.0, 0.0) };
-    let d = math::add(math::mul(aim.dir, ct), math::add(math::mul(aim.a, st * ux), math::mul(aim.b, st * uy)));
+    let d = s.cone(aim);
     let off = math::mul(s.ball(), e.radius as f64);
     let p = math::add(at, off);
     let v = math::mul(d, speed);

@@ -30,6 +30,8 @@
 //        with its own lens in front of the world: the world's depth 0 ..= 0.5, its own 0.5 ..= 1); scene.set_outline (lines
 //        from the depth buffer) and set_antialias (FXAA): post.rs, post.wgsl; scene.set_particles, add_emitter, emit,
 //        set_time (billboards moved in a compute shader, sorted, one draw): particles.rs, particles.wgsl
+//   (engine wave 1) Emitter::puff, scene.emit_as(id, &Emission), set_smoke: smoke, dust, steam and fire with pictures over their life that
+//        the renderer makes itself, lit by the scene, in a layer of their own (smoke.rs, smoke.wgsl, smoke_sheet.rs, smoke_sheet.wgsl)
 //   (G7h) Quality::of(&device): the GPU's class (GpuClass: Software, Low, Medium, High from the adapter's kind, vendor
 //        and name) and the defaults that follow, shadows and the scene's size, for an app's automatic settings (quality.rs)
 //   (GAME2 wave 1c, G7j) scene.set_terrain(Some(&TerrainDesc)), update_terrain(&source), invalidate_terrain(min, max): a
@@ -82,8 +84,11 @@ pub mod math;
 pub mod particles;
 mod post;
 mod quality;
+mod ring;
 mod scene;
 mod shadow;
+pub mod smoke;
+mod smoke_sheet;
 mod store;
 mod temporal;
 mod terrain;
@@ -98,6 +103,8 @@ pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
 pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows};
 pub use post::{Antialias, Outline};
 pub use quality::{GpuClass, Quality};
+pub use smoke::{Emission, Puff, SmokeDetail};
+pub use smoke_sheet::Sheet;
 pub use temporal::{Temporal, TemporalStats};
 pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainDesc, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};
 pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
@@ -249,6 +256,39 @@ pub const VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN;
 pub const FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN;
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH;
+/// (engine wave 1) smoke, dust and fire: the puffs (smoke.rs), the making of their pictures (smoke_sheet.rs)
+pub const SMOKE_WGSL: &str = include_str!("smoke.wgsl");
+pub const SMOKE_SHEET_WGSL: &str = include_str!("smoke_sheet.wgsl");
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_SMOKE_SPV: &[u32] = spv::CS_SMOKE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_WHOLE_SPV: &[u32] = spv::VS_WHOLE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_DISTANCE_SPV: &[u32] = spv::FS_DISTANCE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_PUFF_SPV: &[u32] = spv::VS_PUFF;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PUFF_SPV: &[u32] = spv::FS_PUFF;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_OVER_SPV: &[u32] = spv::FS_OVER;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_MOVED_SPV: &[u32] = spv::FS_MOVED;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_SPARK_SPV: &[u32] = spv::VS_SPARK;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_SPARK_SPV: &[u32] = spv::FS_SPARK;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_NOISE_SPV: &[u32] = spv::CS_NOISE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_FLOW_SPV: &[u32] = spv::CS_FLOW;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_DENSITY_SPV: &[u32] = spv::CS_DENSITY;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_SUM_SPV: &[u32] = spv::CS_SUM;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_PROJECT_SPV: &[u32] = spv::CS_PROJECT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_MIP_SPV: &[u32] = spv::CS_MIP;
 /// (GAME2 wave 2a) the skinning pass (skin.wgsl): its WGSL, and its entry point compiled
 pub const SKIN_WGSL: &str = include_str!("skin.wgsl");
 #[cfg(not(target_arch = "wasm32"))]
@@ -701,6 +741,8 @@ pub struct Renderer {
     pub(crate) imp: Vec<bool>,
     imp_tex: Vec<Option<(TextureId, TextureId)>>,
     pub(crate) shadow: shadow::ShadowMap,
+    /// (engine wave 1) smoke, dust and fire (smoke.rs), made with the first scene that has some
+    pub(crate) smoke: smoke::RendererSmoke,
     /// (G5c) the environment as the GPU holds it, None before set_environment
     pub(crate) env: Option<Environment>,
     pub(crate) textures: texture::Textures,
@@ -1046,6 +1088,7 @@ impl Renderer {
             shadow_depth,
             shadow_mask,
             mask_in_shadow: true,
+            smoke: smoke::RendererSmoke::default(),
             imp_draw,
             imp_shadow,
             imp: Vec::new(),
@@ -1863,6 +1906,8 @@ impl Renderer {
         // (G7f) the viewmodel's view, the particles
         let vm = s.vm.as_ref().filter(|_| s.viewmodel().is_some());
         let parts = s.particles.as_ref().filter(|p| p.cs_group.is_some() && p.render.is_some() && p.list.sort.is_some());
+        // (engine wave 1) smoke, dust and fire
+        let smoke = self.smoke_now(s, depth.view, now)?;
         // the frame before read and wrote everything this one writes (the shadow map: its passes' own layout
         // transitions, Sampled -> DepthTarget -> Sampled)
         e.barrier(Access::COPY_READ | Access::COPY_WRITE | Access::COMPUTE_READ | Access::COMPUTE_WRITE | Access::INDIRECT | Access::INDEX_VERTEX | Access::GRAPHICS_READ,
@@ -1928,30 +1973,11 @@ impl Renderer {
             e.copy_buffer(&f.stage, POST_AT, &self.post.ubo, 0, post::OUTLINE_BYTES);
         }
         if let Some(p) = parts {
-            if p.fresh {
-                e.fill_buffer(&p.buf, 0, p.buf.size(), 0);
-                if p.copies[0].1 > 0 {
-                    e.barrier(Access::COPY_WRITE, Access::COPY_WRITE);
-                }
-            } else if !p.zero_frame.is_empty() {
-                // (third review) dead records about to wake: their places zeroed (the new records lie elsewhere)
-                for &(first, count) in &p.zero_frame {
-                    e.fill_buffer(&p.buf, first as u64 * particles::PARTICLE_BYTES, count as u64 * particles::PARTICLE_BYTES, 0);
-                }
-                if p.copies[0].1 > 0 {
-                    e.barrier(Access::COPY_WRITE, Access::COPY_WRITE);
-                }
-            }
-            if let Some(up) = &f.spawn {
-                for &(first, count, at) in &p.copies {
-                    if count > 0 {
-                        e.copy_buffer(up, at, &p.buf, first as u64 * particles::PARTICLE_BYTES, count as u64 * particles::PARTICLE_BYTES);
-                    }
-                }
-            }
+            p.ring.record(e, f.spawn.as_ref());
             e.copy_buffer(&f.stage, PFRAME_AT, &p.frame_ubo, 0, PFRAME_BYTES);
             e.copy_buffer(&f.stage, PHEAD_AT, &p.list.buf, 0, BLEND_HEAD);
         }
+        self.smoke_copies(e, s);
         if let Some(up) = &s.full_up {
             let n = s.slots.len() as u64;
             e.copy_buffer(up, 0, &s.spheres, 0, n * 16);
@@ -2021,7 +2047,7 @@ impl Renderer {
         if let (Some(p), Some(g), Some(sg)) = (parts, parts.and_then(|p| p.cs_group.as_ref()), parts.and_then(|p| p.list.sort.as_ref())) {
             e.set_compute_pipeline(&self.post.particles_cs);
             e.set_bind_group(0, g);
-            e.dispatch(p.cap.div_ceil(64), 1, 1);
+            e.dispatch(p.ring.cap.div_ceil(64), 1, 1);
             self.sort_list(e, sg, p.list.cap);
         }
         // every view's counts and lists before the indirect draws and the vertex shaders read them; (G7f) the sorted
@@ -2063,7 +2089,7 @@ impl Renderer {
         }
         // (GAME2 wave 2b) a scene in linear light: its passes into images of the renderer's and the passes after them (hdr.rs)
         if let Some(v) = s.look.variant.filter(|v| *v != look::Variant::Plain) {
-            let ctx = hdr::Ctx { color, clear: clear_linear, depth, pyramid, outline: outline_group, image, vm, parts, ts, base, now };
+            let ctx = hdr::Ctx { color, clear: clear_linear, depth, pyramid, outline: outline_group, image, vm, parts, smoke, ts, base, now };
             return self.record_hdr(e, s, v, ctx);
         }
         // (G5d) phase 1 keeps colour and depth for phase 2 and leaves the depth buffer to the pyramid's compute shader:
@@ -2077,8 +2103,10 @@ impl Renderer {
             Some(im) => ColorAttachment { view: im.tex.view(), load: Load::Clear, clear: color.clear, store: true, before: Layout::Undefined, after: Layout::Sampled },
             None => color,
         };
-        let n_color = 1 + pyramid.is_some() as usize + 2 * outline as usize;
-        let n_depth = 1 + pyramid.is_some() as usize + outline as usize;
+        // (engine wave 1: the smoke over all of it in a pass of its own, and an empty one at the end that leaves the depth buffer as the
+        // caller wants it)
+        let n_color = 1 + pyramid.is_some() as usize + 2 * outline as usize + smoke.is_some() as usize;
+        let n_depth = 1 + pyramid.is_some() as usize + outline as usize + smoke.is_some() as usize;
         let cat = |k: usize| {
             let (first, last) = (k == 0, k + 1 == n_color);
             ColorAttachment { load: if first { scene_color.load } else { Load::Keep }, before: if first { scene_color.before } else { Layout::ColorTarget },
@@ -2158,6 +2186,16 @@ impl Renderer {
             e.begin_render(&RenderPassDesc { color: &[cat(k + 1)], depth: Some(dat(k)) });
             self.draw_blend(e, s);
             self.draw_particles(e, s, parts);
+            e.end_render();
+        }
+        // (engine wave 1) the smoke: its layer, then over the picture, its streaks with it
+        if let Some(n) = &smoke {
+            self.smoke_layer(e, n);
+            e.begin_render(&RenderPassDesc { color: &[cat(n_color - 1)], depth: None });
+            self.smoke_over(e, n, false);
+            self.smoke_sparks(e, n, false);
+            e.end_render();
+            e.begin_render(&RenderPassDesc { color: &[], depth: Some(dat(n_depth - 1)) });
             e.end_render();
         }
         // (G7f) FXAA from the scene's image into the target (it covers every pixel)

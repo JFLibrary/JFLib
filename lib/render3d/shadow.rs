@@ -265,6 +265,11 @@ impl ShadowMap {
                                                                  BindEntry { binding: 4, resource: Resource::Buffer { buffer: details, offset: 0, size: 0 } }] })
     }
 
+    /// (engine wave 1) every cascade as one array (smoke.rs looks the sun up in it)
+    pub fn array(&self) -> &TextureView {
+        &self.array
+    }
+
     /// (GAME2 wave 2b) a larger detail table (look.rs): group 2 binds it
     pub fn set_details(&mut self, dev: &Device, details: &Buffer) -> Result<()> {
         self.group = ShadowMap::make_group(dev, &self.layout, &self.array, &self.sampler, &self.env_view, &self.env_sampler, details)?;
