@@ -225,6 +225,28 @@ const BOXER: Werte = Werte {
     ..LEOPARD
 };
 
+/// a light open car with a machine gun on a post: fast, small, and nothing on it stops a bullet
+const JEEP: Werte = Werte {
+    masse: 2_350.0,
+    vor: 31.0,
+    zurueck: 8.0,
+    anzug: 4.2,
+    kraft: 27.0,
+    drehzahl: [750.0, 4200.0],
+    turm_tempo: 120.0 * GRAD,
+    turm_auf: 9.0,
+    rohr_tempo: 80.0 * GRAD,
+    rohr_auf: 8.0,
+    rohr: [-10.0 * GRAD, 45.0 * GRAD],
+    stabil: Stabil::Nichts,
+    zoom: [1.0, 2.0, 4.0],
+    zoom_tempo: [0.8, 0.45, 0.22],
+    rechner: false,
+    waffen: &[MG5],
+    loescher: 0,
+    ..BOXER
+};
+
 // ---- the helicopters (wenden: how fast they turn about themselves in the hover)
 
 /// a heavy one with two rotors, its cannon at the right side: it aims with the whole helicopter
@@ -345,6 +367,7 @@ arten! {
     T90M "t_90m" "T-90M" "In den T-90M steigen" 1 T_90M;
     UhTiger "uh_tiger" "UH Tiger" "In den UH Tiger steigen" 0 UH_TIGER;
     TigreHad "tigre_had" "Tigre HAD" "In den Tigre HAD steigen" 0 TIGRE_HAD;
+    Jeep "jeep" "Wolf" "In den Wolf steigen" 0 JEEP;
 }
 
 impl Art {

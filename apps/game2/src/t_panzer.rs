@@ -157,9 +157,9 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))), || format!("{n}: keine Munition"));
     let dick = b.koerper.iter().flat_map(|k| &k.platten).map(|p| p.1).fold(0.0, f64::max);
     c.note(&format!("{n}: {} Körper, {} Teile darin, die dickste Platte {dick:.0} mm, {} Glieder", b.koerper.len(), b.module.len(), b.glieder));
-    // (a box of thin sheet outside is one too)
-    let duenn = 1.0;
-    c.check(dick > duenn && b.koerper.iter().flat_map(|k| &k.platten).all(|p| p.1 >= duenn && p.1 < 2000.0), || format!("{n}: eine Platte ohne sinnvolle Dicke"));
+    // (glass counts as half a millimetre of steel, the open top of a car as nothing)
+    let duenn = 0.1;
+    c.check(dick > 1.0 && b.koerper.iter().flat_map(|k| &k.platten).all(|p| p.1 >= duenn && p.1 < 2000.0), || format!("{n}: eine Platte ohne sinnvolle Dicke"));
     c.check(b.muendungen.len() >= b.w.waffen.iter().filter(|w| w.rohrwaffe()).map(|w| w.muendung + w.rohre).max().unwrap_or(1), || format!("{n}: eine Waffe ohne Mündung"));
     c.check(!b.raketen.is_empty() || !b.w.waffen.iter().any(|w| w.flug == game2_core::waffen::Flug::Lenk), || format!("{n}: Lenkflugkörper ohne Starter"));
     c.check(b.gelenke.len() <= panzer::GELENKE, || format!("{n}: {} Gelenke", b.gelenke.len()));

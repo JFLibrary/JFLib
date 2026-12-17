@@ -299,6 +299,8 @@ pub struct Bauart {
     pub haut: f64,
     /// its springs: the strength, the damping, how far the weight presses them in
     pub feder: f64,
+    /// what each axle's springs carry of it (a car's heavier end has the stiffer ones: it stands level)
+    pub feder_je: [f64; ACHSEN],
     pub daempfer: f64,
     pub ruhe: f64,
 }
@@ -602,6 +604,15 @@ impl Bauart {
         let ruhe = match antrieb { Antrieb::Kette => 0.1059, Antrieb::Rad => 0.13, Antrieb::Luft => 0.09 };
         let feder = w.masse * 9.81 / (2.0 * n * ruhe);
         let daempfer = 0.758 * sqrt(feder * w.masse / (2.0 * n));
+        let mut feder_je = [1.0; ACHSEN];
+        if antrieb == Antrieb::Rad {
+            let z = &achsen[..n as usize];
+            let m = z.iter().sum::<f64>() / n;
+            let k = n * (z3("WANNE_MITTE")?.z - m) / z.iter().map(|z| (z - m) * (z - m)).sum::<f64>();
+            for (f, z) in feder_je.iter_mut().zip(z) {
+                *f = (1.0 + k * (z - m)).clamp(0.4, 1.6);
+            }
+        }
         let b = Bauart {
             art,
             w,
@@ -677,6 +688,7 @@ impl Bauart {
             module,
             ketten,
             feder,
+            feder_je,
             daempfer,
             ruhe,
         };

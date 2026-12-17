@@ -866,9 +866,10 @@ impl Panzer {
                 }
                 let p = l.transform_point(Vec3::new(x, ry + hoch - rr - auf, z));
                 let vp = sim.velocity_at(self.koerper, p).unwrap_or(Vec3::ZERO);
-                let mut kraft = bau.feder * druck.min(bau.ein + bau.ruhe) - bau.daempfer * vp.dot(up);
+                let feder = bau.feder * bau.feder_je[i];
+                let mut kraft = feder * druck.min(bau.ein + bau.ruhe) - bau.daempfer * vp.dot(up);
                 if hoch > bau.ein {
-                    kraft += 4.25 * bau.feder * (hoch - bau.ein);
+                    kraft += 4.25 * feder * (hoch - bau.ein);
                 }
                 if kraft <= 0.0 {
                     continue;

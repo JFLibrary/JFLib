@@ -94,6 +94,9 @@ munster_bahnschild3 munster/bahnschild.jfs nummer=3
 munster_bahnschild4 munster/bahnschild.jfs nummer=4
 munster_bahnschild5 munster/bahnschild.jfs nummer=5
 munster_bahnschild6 munster/bahnschild.jfs nummer=6
+jeep fahrzeuge/jeep.jfs teile=1
+jeep_wrack1 fahrzeuge/jeep.jfs teile=1 zustand=beschaedigt
+jeep_wrack2 fahrzeuge/jeep.jfs teile=1 zustand=ausgebrannt
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger
