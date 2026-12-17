@@ -252,7 +252,7 @@ const JEEP: Werte = Werte {
     turm_auf: 9.0,
     rohr_tempo: 80.0 * GRAD,
     rohr_auf: 8.0,
-    rohr: [-10.0 * GRAD, 45.0 * GRAD],
+    rohr: [-10.0 * GRAD, 40.0 * GRAD],
     stabil: Stabil::Nichts,
     zoom: [1.0, 2.0, 4.0],
     zoom_tempo: [0.8, 0.45, 0.22],
@@ -260,6 +260,20 @@ const JEEP: Werte = Werte {
     waffen: &[MG5],
     loescher: 0,
     ..BOXER
+};
+
+/// the American one: twice the weight, a heavy machine gun in a ring on its roof
+const HMMWV: Werte = Werte {
+    masse: 4_700.0,
+    vor: 30.0,
+    anzug: 3.8,
+    kraft: 25.0,
+    drehzahl: [700.0, 3600.0],
+    turm_tempo: 90.0 * GRAD,
+    rohr_tempo: 70.0 * GRAD,
+    rohr: [-10.0 * GRAD, 45.0 * GRAD],
+    waffen: &[M2_127],
+    ..JEEP
 };
 
 // ---- the helicopters (wenden: how fast they turn about themselves in the hover)
@@ -336,6 +350,22 @@ const TIGRE_HAD: Werte = Werte {
     ..UH_TIGER
 };
 
+/// the heaviest of the western ones, its cannon under the belly looks almost everywhere
+const AH_64E: Werte = Werte {
+    masse: 9_200.0,
+    vor: 79.0,
+    zurueck: 24.0,
+    anzug: 6.4,
+    kraft: 12.0,
+    wenden: 1.3,
+    turm_tempo: 100.0 * GRAD,
+    rohr_tempo: 80.0 * GRAD,
+    schwenk: 86.0 * GRAD,
+    rohr: [-60.0 * GRAD, 11.0 * GRAD],
+    waffen: &[M230, RAKETE_70, HELLFIRE],
+    ..KA_52
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -384,6 +414,8 @@ arten! {
     TigreHad "tigre_had" "Tigre HAD" "In den Tigre HAD steigen" 0 TIGRE_HAD;
     Jeep "jeep" "Wolf" "In den Wolf steigen" 0 JEEP;
     Skyranger35 "skyranger_35" "Skyranger 35" "In den Skyranger steigen" 0 SKYRANGER_35;
+    Hmmwv "hmmwv" "HMMWV" "In den HMMWV steigen" 0 HMMWV;
+    Ah64E "ah_64e_apache" "AH-64E Apache" "In den Apache steigen" 0 AH_64E;
 }
 
 impl Art {

@@ -59,6 +59,10 @@ pub fn geld(p: i64) -> String {
 /// the window's own texts and the hints of game2_core
 pub const FENSTER: &[&str] = &[
     // (experiment) the tanks
+    "In den Apache steigen",
+    "AH-64E Apache",
+    "In den HMMWV steigen",
+    "HMMWV",
     "In den Skyranger steigen",
     "Skyranger 35",
     "In den Wolf steigen",

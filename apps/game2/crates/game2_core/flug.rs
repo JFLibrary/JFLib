@@ -300,9 +300,12 @@ impl Panzer {
         f.halten = matches!(hand, Hand::Spieler(_)).then(|| l.rot.rotate(dreh(f.visier).rotate(VORN)));
         // ---- the gun
         let k = self.kranz();
-        let soll = [clamp(f.visier[0], -w.schwenk, w.schwenk), clamp(f.visier[1], w.rohr[0], w.rohr[1])];
+        // (near the ground no lower than its muzzle stays out of the earth)
+        let (hoch, lang) = ((self.bau.dach + self.bau.zapfen[0] + f.ueber.max(0.0) - 0.22).max(0.0), self.bau.muendung);
+        let tief = if hoch < lang { w.rohr[0].max(-atan2(hoch, sqrt(lang * lang - hoch * hoch))) } else { w.rohr[0] };
+        let soll = [clamp(f.visier[0], -w.schwenk, w.schwenk), clamp(f.visier[1], tief, w.rohr[1])];
         self.turm = clamp(hin(self.turm, soll[0], w.turm_tempo * k * DT), -w.schwenk, w.schwenk);
-        self.rohr = if self.kanone_ganz() { hin(self.rohr, soll[1], w.rohr_tempo * k * DT) } else { hin(self.rohr, w.rohr[0], 0.5 * DT) };
+        self.rohr = if self.kanone_ganz() { hin(self.rohr, soll[1], w.rohr_tempo * k * DT) } else { hin(self.rohr, tief, 0.5 * DT) };
         f.folgt = (self.turm - f.visier[0]).abs() < 0.035 && (self.rohr - f.visier[1]).abs() < 0.035;
         self.flug = Some(f);
     }
