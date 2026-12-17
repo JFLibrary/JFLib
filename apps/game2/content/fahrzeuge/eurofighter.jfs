@@ -1,0 +1,63 @@
+// (Munster) Das Jagdflugzeug Eurofighter als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_...); dazu
+//   fahrwerk=0..1   das Fahrwerk mit seinen Klappen (1: ausgefahren); lasten=0: ohne alles darunter; duese=GRAD: die Lamellen nach innen geneigt
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let em = import("eurofighter_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("eurofighter_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let ze = import("eurofighter_zelle.jfs")
+let fl = import("eurofighter_fluegel.jfs")
+let fw = import("eurofighter_fahrwerk.jfs")
+let wa = import("eurofighter_waffen.jfs")
+let wr = import("eurofighter_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+em.all()
+
+fn rumpf() { return lw.teile(ze.zellenteile() + fl.fluegelteile() + fl.finnenteile() + wa.waffenteile(), "rumpf") }
+fn gelenk(name) {
+  if name == "haube" { return ze.haube() }
+  return name.starts_with("bein") || name.starts_with("rad") || name.starts_with("klappe") ? fw.gelenk(name) : fl.gelenk(name)
+}
+let EINZELN = int(params.get("teile", 0)) == 1
+fn weitere() {
+  if int(params.get("lasten", 1)) == 0 { return wa.lamellen(float(params.get("duese", 14))) }
+  return EINZELN ? wa.lamelle() + wa.lasten(true) : wa.lamellen(float(params.get("duese", 14))) + wa.lasten(false)
+}
+let T = {rumpf: rumpf, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, gelenk: gelenk, weitere: weitere, wrack: wr.wrack}
+// (das Spiel stellt Beine und Klappen nacheinander: jet.rs)
+let f = float(params.get("fahrwerk", 1))
+let stufe = fn(a, b, x) { let u = math.clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u) }
+let stellung = fn(g) { return g.name.starts_with("bein") ? g.bis * (1 - stufe(0.28, 1.0, f)) : g.name.starts_with("klappe") ? g.bis * (1 - stufe(0.0, 0.30, f)) : nil }
+bau.bauen(M, T, "Eurofighter", {antrieb: "luft", stellung: stellung})
+for n in ["duesenblatt *", "last *"] { model.allow(n, n); model.allow(n, ["rumpf *", "turm *"], 0.05); model.exempt([n], ["free_end", "hidden", "coincident", "open"]) }
+// (die Räder sitzen auf ihren Achsen; die Hutze der Kanone in der Flügelwurzel)
+model.allow("gelenk rad *", "gelenk bein *", 0.12)
+model.allow("turm *", "rumpf *", 0.20)
+// (das Leitwerk eines Wracks legt das Spiel für sich hin)
+model.exempt(["wrack turm *"], ["floats"])
+// (--param bild=a,b: nur diese Kameras)
+let BILD = params.get("bild", nil)
+fn kam(n, von, nach, fov, w = 1600, h = 1000) { if BILD == nil || BILD.split(",").contains(n) { model.camera(n, von, nach, fov, w, h) } }
+if BILD == nil { bau.luft_kameras(M, 16.0) }
+kam("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.0, M.PILOT[2] + 6], 66)
+kam("tafel", [0.0, 3.36, 4.80], [0.0, 2.84, 5.60], 62)
+kam("sitz", [1.7, 4.5, 6.4], [0.0, 3.0, 4.9], 40)
+kam("einlauf", [1.9, 1.15, 7.0], [0.1, 1.65, 4.2], 34)
+kam("fahrwerk", [4.6, 0.8, 2.4], [1.5, 1.0, -0.8], 40)
+kam("bugfahrwerk", [2.4, 0.7, 5.4], [0.0, 0.8, 3.5], 40)
+kam("bauch", [2.6, 0.2, 4.6], [0.2, 1.4, -0.4], 60)
+kam("duesen", [2.0, 2.7, -10.0], [0.0, 2.3, -6.2], 34)
+kam("lasten", [7.0, 1.2, 3.2], [3.2, 1.6, -0.9], 40)
+kam("ganz", [13.5, 6.0, 12.5], [0.0, 1.9, -0.4], 44, 1800, 1000)
+kam("silhouette", [60.0, 2.6, 0.9], [0.0, 2.6, 0.9], 8.4, 1800, 700)
+kam("drauf", [0.01, 40.0, 0.9], [0.0, 0.0, 0.9], 22, 1400, 1400)
+kam("stirn", [0.0, 2.5, 60.0], [0.0, 2.5, 0.0], 6.0, 1800, 800)
+kam("drunter", [0.01, -38.0, 0.9], [0.0, 2.0, 0.9], 22, 1400, 1400)
+// (eine freie Kamera: --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(420000)

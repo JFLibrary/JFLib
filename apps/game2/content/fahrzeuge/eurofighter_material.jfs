@@ -1,0 +1,42 @@
+// (Munster) Die Materialien nur des Eurofighters: ein einziges helles Grau, das Radom und die Antennenfelder etwas anders; Scheiben, Cockpit, Düsen,
+// Fahrwerk, Waffen; und was nach dem Absturz davon bleibt.  Ohne Hoheitszeichen und ohne Schrift.
+let _defs = [
+  ["eurofighter_lack", {texture: "paint", color: "#969ea2", tile: 2.8, wear: 0.16, seed: 901}],
+  ["eurofighter_unten_lack", {texture: "paint", color: "#9fa7aa", tile: 2.8, wear: 0.20, seed: 902}],
+  ["eurofighter_radom", {texture: "paint", color: "#7f878b", tile: 1.4, wear: 0.18, seed: 903}],
+  ["eurofighter_feld", {texture: "paint", color: "#868d88", tile: 1.2, wear: 0.22, seed: 904}],               // Antennenfelder, Vorderkanten
+  ["eurofighter_fuge", {color: "#4b5154", roughness: 0.75}],
+  ["eurofighter_zeichen", {texture: "paint", color: "#6b7377", tile: 0.8, wear: 0.35, seed: 905}],             // eine neutrale Nummer, Trittmarken
+  ["eurofighter_weiss", {texture: "paint", color: "#e4e4de", tile: 0.7, wear: 0.25, seed: 906}],               // Fahrwerk, Schächte
+  ["eurofighter_schacht", {texture: "paint", color: "#b9bbae", tile: 0.8, wear: 0.35, seed: 907}],
+  ["eurofighter_blank", {texture: "zinc", color: "#a7abad", tile: 0.4, wear: 0.3, roughness: 0.30, seed: 908}],
+  ["eurofighter_stahl", {texture: "cast_iron", color: "#565a5c", tile: 0.4, wear: 0.35, seed: 909}],
+  ["eurofighter_duese", {texture: "cast_iron", color: "#57504a", tile: 0.5, wear: 0.45, seed: 910}],           // die Lamellen: heißer Stahl
+  ["eurofighter_hitze", {texture: "cast_iron", color: "#3c3733", tile: 0.6, wear: 0.5, seed: 911}],
+  ["eurofighter_gummi", {color: "#1c1c1c", roughness: 0.92}],
+  ["eurofighter_scheibe", {color: "#a9b4b0", roughness: 0.04, alpha: 0.18}],
+  ["eurofighter_glas", {color: "#86c79a", roughness: 0.04, alpha: 0.16}],                                     // die Scheibe des Blickfelddarstellers
+  ["eurofighter_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
+  ["eurofighter_innen", {texture: "paint", color: "#565c5f", tile: 0.7, wear: 0.25, seed: 912}],
+  ["eurofighter_tafel", {texture: "paint", color: "#25292b", tile: 0.6, wear: 0.2, seed: 913}],
+  ["eurofighter_schirm", {color: "#0c1718", roughness: 0.10}],
+  ["eurofighter_bild", {color: "#7fd6a0", roughness: 0.5}],
+  ["eurofighter_polster", {texture: "linen", color: "#4c5145", tile: 0.3, wear: 0.4, count: 48, seed: 914}],
+  ["eurofighter_gurt", {texture: "linen", color: "#8a8668", tile: 0.2, wear: 0.3, count: 40, seed: 915}],
+  ["eurofighter_gelb", {texture: "paint", color: "#d3aa3a", tile: 0.6, wear: 0.35, seed: 916}],
+  ["eurofighter_rot", {color: "#a3241c", roughness: 0.35}],
+  ["eurofighter_gruen", {color: "#2f8a4a", roughness: 0.2}],
+  ["eurofighter_flugkoerper", {texture: "paint", color: "#c3c7c8", tile: 0.8, wear: 0.25, seed: 917}],
+  ["eurofighter_bombe", {texture: "paint", color: "#5d6452", tile: 0.8, wear: 0.3, seed: 918}],
+  ["eurofighter_licht", {color: "#a3ae93", roughness: 0.6}],                                                   // die Streifen fürs Fliegen im Verband
+  ["eurofighter_band", {color: "#b5892c", roughness: 0.5}],
+  // ---- nach dem Absturz
+  ["eurofighter_blech", {texture: "zinc", color: "#74777a", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 919}],
+  ["eurofighter_grundierung", {texture: "paint", color: "#7c8468", tile: 0.9, wear: 0.4, seed: 920}],
+  ["eurofighter_angebrannt_lack", {texture: "burnt", color: "#8b9296", color2: "#6f6a60", tile: 2.6, wear: 0.22, seed: 921}],
+  ["eurofighter_verkohlt_lack", {texture: "burnt", color: "#4a4c4b", color2: "#3a352e", tile: 1.9, wear: 0.30, seed: 922}],
+  ["eurofighter_gerippe_brand", {texture: "burnt", color: "#7c786f", color2: "#69645b", tile: 1.0, wear: 0.06, seed: 923}],
+  ["eurofighter_alu", {texture: "zinc", color: "#7b7974", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 924}],
+  ["eurofighter_kohle", {texture: "burnt", color: "#1c1a18", color2: "#100f0e", tile: 0.8, wear: 0.0, seed: 925}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

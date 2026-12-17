@@ -7,29 +7,29 @@ let ANTRIEB = "luft"
 // ---- was nur ein Flugzeug hat: die Ringe der Schubdüsen und ihre Lamellen, die Spitze des linken Flügels, der Bremsschirm, und was darunter hängt:
 // die Waffe (ihre Nummer in arten.rs), ihre Mitte, ihre Gruppe im Modell; je Waffe in der Reihenfolge, in der sie fällt
 let JET = {
-  duesen: [[0.505, 2.170, -6.120], [-0.505, 2.170, -6.120]], duese_r: 0.445, blaetter: 14,
+  duesen: [[0.505, 2.170, -6.120], [-0.505, 2.170, -6.120]], duese_r: 0.428, blaetter: 14,
   spitze: [5.470, 1.930, -3.300], schirm: [0.0, 3.020, -6.280],
   lasten: [
     {waffe: 1, ort: [4.760, 1.700, -1.900], gruppe: "last iris"}, {waffe: 1, ort: [-4.760, 1.700, -1.900], gruppe: "last iris"},
-    {waffe: 2, ort: [0.780, 1.190, -3.350], gruppe: "last meteor"}, {waffe: 2, ort: [-0.780, 1.190, -3.350], gruppe: "last meteor"},
-    {waffe: 2, ort: [0.780, 1.170, 1.560], gruppe: "last meteor"}, {waffe: 2, ort: [-0.780, 1.170, 1.560], gruppe: "last meteor"},
+    {waffe: 2, ort: [0.780, 1.150, -3.350], gruppe: "last meteor"}, {waffe: 2, ort: [-0.780, 1.150, -3.350], gruppe: "last meteor"},
+    {waffe: 2, ort: [0.780, 1.090, 1.560], gruppe: "last meteor"}, {waffe: 2, ort: [-0.780, 1.090, 1.560], gruppe: "last meteor"},
     {waffe: 3, ort: [3.950, 1.470, -1.250], gruppe: "last brimstone"}, {waffe: 3, ort: [-3.950, 1.470, -1.250], gruppe: "last brimstone"},
     {waffe: 3, ort: [4.150, 1.650, -1.250], gruppe: "last brimstone"}, {waffe: 3, ort: [-4.150, 1.650, -1.250], gruppe: "last brimstone"},
     {waffe: 3, ort: [3.750, 1.650, -1.250], gruppe: "last brimstone"}, {waffe: 3, ort: [-3.750, 1.650, -1.250], gruppe: "last brimstone"},
-    {waffe: 4, ort: [3.080, 1.560, -0.700], gruppe: "last bombe"}, {waffe: 4, ort: [-3.080, 1.560, -0.700], gruppe: "last bombe"},
-    {waffe: 4, ort: [2.240, 1.560, -0.150], gruppe: "last bombe"}, {waffe: 4, ort: [-2.240, 1.560, -0.150], gruppe: "last bombe"},
+    {waffe: 4, ort: [3.180, 1.560, -0.800], gruppe: "last bombe"}, {waffe: 4, ort: [-3.180, 1.560, -0.800], gruppe: "last bombe"},
+    {waffe: 4, ort: [2.420, 1.560, -0.350], gruppe: "last bombe"}, {waffe: 4, ort: [-2.420, 1.560, -0.350], gruppe: "last bombe"},
   ]}
 
 // ---- das Fahrwerk: ein Rad unter dem Einlauf, zwei an den Flügeln; die Räder hängen an ihren Beinen (GELENKE)
-let ACHSEN_Z = [3.620, -0.820]
+let ACHSEN_Z = [3.800, -0.820]
 let ROLLEN_ART = ["b", "a"]
-let SPUR_JE = [0.0, 1.640]
+let SPUR_JE = [0.0, 1.850]
 let LENKEN = [1.0, 0.0]
 let ANGETRIEBEN = [0, 0]
-let ROLLE_R = 0.400
-let ROLLE_Y = 0.400
+let ROLLE_R = 0.380
+let ROLLE_Y = 0.380
 let ROLLE_R_B = 0.280
-let REIFEN = 0.260
+let REIFEN = 0.250
 let AUS = 0.14
 let EIN = 0.16
 
@@ -71,22 +71,24 @@ let GELENKE = [
   {name: "flaperon innen rechts", an: "rumpf", ort: [-1.180, 2.092, -3.620], achse: [-1, 0, 0], art: "dreh", von: -26, bis: 26, ruhe: 0, tempo: 60, nutzen: "jet"},
   {name: "flaperon aussen links", an: "rumpf", ort: [3.200, 2.021, -3.475], achse: [-1, 0, 0], art: "dreh", von: -26, bis: 26, ruhe: 0, tempo: 60, nutzen: "jet"},
   {name: "flaperon aussen rechts", an: "rumpf", ort: [-3.200, 2.021, -3.475], achse: [-1, 0, 0], art: "dreh", von: -26, bis: 26, ruhe: 0, tempo: 60, nutzen: "jet"},
-  {name: "seitenruder", an: "rumpf", ort: [0.0, 3.200, -5.840], achse: [0, 1, 0], art: "dreh", von: -24, bis: 24, ruhe: 0, tempo: 50, nutzen: "jet"},
-  {name: "luftbremse", an: "rumpf", ort: [0.0, 3.395, 2.560], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 46, ruhe: 0, tempo: 50, nutzen: "jet"},
-  {name: "bein bug", an: "rumpf", ort: [0.0, 1.560, 3.900], achse: [1, 0, 0], art: "dreh", von: 0, bis: 98, ruhe: 0, tempo: 40, nutzen: "jet"},
-  {name: "rad bug", an: "bein bug", ort: [0.0, -1.280, -0.280], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
-  {name: "klappe bug links", an: "rumpf", ort: [0.270, 1.205, 3.300], achse: [0, 0, -1], art: "dreh", von: 0, bis: 88, ruhe: 0, tempo: 60, nutzen: "jet"},
-  {name: "klappe bug rechts", an: "rumpf", ort: [-0.270, 1.205, 3.300], achse: [0, 0, 1], art: "dreh", von: 0, bis: 88, ruhe: 0, tempo: 60, nutzen: "jet"},
-  {name: "bein links", an: "rumpf", ort: [1.760, 1.900, -0.820], achse: [0, 0, -1], art: "dreh", von: 0, bis: 84, ruhe: 0, tempo: 40, nutzen: "jet"},
-  {name: "bein rechts", an: "rumpf", ort: [-1.760, 1.900, -0.820], achse: [0, 0, 1], art: "dreh", von: 0, bis: 84, ruhe: 0, tempo: 40, nutzen: "jet"},
-  {name: "rad links", an: "bein links", ort: [-0.120, -1.500, 0.0], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
-  {name: "rad rechts", an: "bein rechts", ort: [0.120, -1.500, 0.0], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
-  {name: "klappe haupt links", an: "rumpf", ort: [0.170, 1.268, -0.820], achse: [0, 0, 1], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 60, nutzen: "jet"},
-  {name: "klappe haupt rechts", an: "rumpf", ort: [-0.170, 1.268, -0.820], achse: [0, 0, -1], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "seitenruder", an: "rumpf", ort: [0.0, 3.200, -5.840], achse: [0, -1, 0], art: "dreh", von: -24, bis: 24, ruhe: 0, tempo: 50, nutzen: "jet"},
+  {name: "luftbremse", an: "rumpf", ort: [0.0, 3.395, 2.560], achse: [1, 0, 0], art: "dreh", von: 0, bis: 46, ruhe: 0, tempo: 50, nutzen: "jet"},
+  {name: "bein bug", an: "rumpf", ort: [0.0, 1.600, 3.900], achse: [1, 0, 0], art: "dreh", von: 0, bis: 92, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "rad bug", an: "bein bug", ort: [0.0, -1.320, -0.100], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "klappe bug links", an: "rumpf", ort: [0.270, 1.172, 3.150], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "klappe bug rechts", an: "rumpf", ort: [-0.270, 1.172, 3.150], achse: [0, 0, 1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "bein links", an: "rumpf", ort: [2.020, 2.000, -0.820], achse: [0, 0, -1], art: "dreh", von: 0, bis: 84, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "bein rechts", an: "rumpf", ort: [-2.020, 2.000, -0.820], achse: [0, 0, 1], art: "dreh", von: 0, bis: 84, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "rad links", an: "bein links", ort: [-0.170, -1.620, 0.0], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "rad rechts", an: "bein rechts", ort: [0.170, -1.620, 0.0], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "klappe innen links", an: "rumpf", ort: [0.060, 1.200, -0.820], achse: [0, 0, 1], art: "dreh", von: 0, bis: 93, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "klappe innen rechts", an: "rumpf", ort: [-0.060, 1.200, -0.820], achse: [0, 0, -1], art: "dreh", von: 0, bis: 93, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "klappe aussen links", an: "rumpf", ort: [0.860, 1.276, -0.820], achse: [0, 0, -1], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "klappe aussen rechts", an: "rumpf", ort: [-0.860, 1.276, -0.820], achse: [0, 0, 1], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 60, nutzen: "jet"},
 ]
 
 // ---- womit es zusammenstößt: der Rumpf (vorn der Einlauf, hinten nicht bis zu den Düsen: es hebt die Nase), das Leitwerk
 let WANNE_MITTE = [0.0, 2.150, 0.700]
 let WANNE_HALB = [1.050, 0.880, 5.900]
-let HECK_MITTE = [0.0, 3.300, -5.300]
-let HECK_HALB = [1.000, 1.700, 1.600]
+let HECK_MITTE = [0.0, 2.890, -4.500]
+let HECK_HALB = [0.220, 1.350, 2.300]

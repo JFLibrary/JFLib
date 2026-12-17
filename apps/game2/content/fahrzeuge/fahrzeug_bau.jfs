@@ -88,8 +88,10 @@ fn bauen(M, T, name, o = {}) {
     }
     let arten = []
     for a in M.ROLLEN_ART { if !arten.contains(a) { arten.push(a) } }
-    for a in arten { setze(hol("laufrad")(a), hier) }
+    // (die Räder eines Flugzeugs hängen an ihren Beinen: Gelenke)
+    if T.get("laufrad", nil) != nil { for a in arten { setze(T.laufrad(a), hier) } }
     for g in gelenke { setze(hol("gelenk")(g.name), hier) }
+    if T.get("weitere", nil) != nil { setze(T.weitere(), hier) }
     return nil
   }
   // ---- zusammengesetzt
@@ -108,7 +110,12 @@ fn bauen(M, T, name, o = {}) {
     for p in M.ANTENNEN { let hin = fn(m) { return m.move(p[0], p[1], p[2]) }; setze(T.antenne(), M.ANTENNEN_AM_TURM ? fn(m) { return im_turm(hin(m)) } : hin) }
   }
   // die Gelenke, jedes an dem, woran es hängt
-  let wert = fn(g) { return float(params.get("gelenk_${g.name.replace(" ", "_")}", auf ? g.bis : g.ruhe)) }
+  // (o.stellung: ein Flugzeug stellt manche nach einer eigenen Regel)
+  let stellung = o.get("stellung", nil)
+  let wert = fn(g) {
+    let eigen = stellung == nil ? nil : stellung(g)
+    return float(params.get("gelenk_${g.name.replace(" ", "_")}", eigen != nil ? eigen : auf ? g.bis : g.ruhe))
+  }
   let finde = fn(n) { for g in gelenke { if g.name == n { return g } }; return nil }
   let welt = fn(an, m) {
     let a = an
@@ -127,6 +134,8 @@ fn bauen(M, T, name, o = {}) {
     assert(false, "die Gelenke hängen im Kreis aneinander")
   }
   for g in gelenke { setze(hol("gelenk")(g.name), fn(m) { return welt(g.name, m) }) }
+  // (o.antrieb "luft": was ein Flugzeug besonders trägt, an seinem Platz)
+  if T.get("weitere", nil) != nil { setze(T.weitere(), hier) }
   if T.get("rakete", nil) != nil { for p in M.RAKETEN { setze(T.rakete(), fn(m) { return welt(M.RAKETEN_AN, m.move(p[0], p[1], p[2])) }) } }
   // ---- die Räder (und die Kette)
   let rad = T.get("laufrad", nil)
@@ -135,6 +144,7 @@ fn bauen(M, T, name, o = {}) {
   for s in [1, -1] {
     let seite = fn(m) { return s > 0 ? m.move(M.SPUR, 0, 0) : m.move(M.SPUR, 0, 0).mirror("x") }
     for i in 0..len(M.ACHSEN_Z) {
+      if rad == nil { continue }
       let z = M.ACHSEN_Z[i]
       if antrieb == "kette" {
         setze(rad(M.ROLLEN_ART[i]), fn(m) { return seite(m.rotate_x(i * 37).move(0, M.ROLLE_Y, z)) })
