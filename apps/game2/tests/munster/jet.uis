@@ -1,11 +1,15 @@
 #!args --welt build/game2-stadt
 #!timeout 600
-# (Munster) the Eurofighter with its head-up display, headless: `cmd 20 N` puts the player in it (t_jet_bilder::stellen): on its stand, on the
+# (Munster) the Eurofighter with its head-up display, headless: on foot to it and in (`cmd 16 25`), a take-off by the keys; `cmd 20 N` puts the player in it (t_jet_bilder::stellen): on its stand, on the
 # runway, lifting off, in a turn, on the way in with the help, behind a helicopter with the gun, a missile and a bomb for what stands on the park
 click "Truppenübungsplatz Munster"
 wait 9000
-cmd 20 0
-wait 4000
+cmd 16 25
+wait 800
+expect text:"[E]  In den Eurofighter steigen" exists
+key e
+wait 800
+expect text:"F3  Von außen" exists
 key f1
 wait 1500
 shot build/jet_stand.png
@@ -18,7 +22,19 @@ wait 600
 keydown w
 wait 3500
 shot build/jet_bahn.png
+wait 5500
+# (the nose up with the arrow key, as with the mouse)
+keydown up
+wait 400
+keyup up
+wait 2500
+shot build/jet_abheben.png
+key f3
+wait 1500
+shot build/jet_steigt.png
 keyup w
+key f1
+wait 300
 cmd 20 3
 wait 500
 shot build/jet_kurve.png

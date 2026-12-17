@@ -195,9 +195,9 @@ impl Teile {
         };
         let brand = {
             let mut e = Emitter::new(74);
-            (e.life, e.speed, e.spread, e.radius) = ([0.06, 0.20], [0.5, 4.0], 1.0, 0.22);
-            (e.size, e.gravity, e.drag) = ([0.95, 0.35], 0.0, 1.0);
-            e.color = [[16.0, 7.0, 1.6, 1.0], [6.0, 1.6, 0.25, 0.0]];
+            (e.life, e.speed, e.spread, e.radius) = ([0.03, 0.10], [0.5, 6.0], 1.0, 0.30);
+            (e.size, e.gravity, e.drag) = ([0.90, 0.40], 0.0, 1.0);
+            e.color = [[9.0, 3.6, 0.8, 0.8], [4.0, 1.0, 0.15, 0.0]];
             s.add_emitter(&e)?
         };
         let qualm = {
@@ -379,8 +379,8 @@ impl Eins {
                 if st.brennt || i % 2 == 0 {
                     s.emit(t.qualm, p.to_array(), [0.0, 1.0, 0.0], 1)?;
                 }
-                if st.brennt && i + 6 > n {
-                    s.emit(t.brand, p.to_array(), (-weg).normalize_or_zero().to_array(), 4)?;
+                if st.brennt && i + 4 > n {
+                    s.emit(t.brand, p.to_array(), (-weg).normalize_or_zero().to_array(), 3)?;
                 }
             }
             if st.brennt {

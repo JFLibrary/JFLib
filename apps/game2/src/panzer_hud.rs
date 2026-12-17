@@ -524,7 +524,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     }
     // the speed, what the keys do
     let v = s.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
-    let kmh = (if fliegt { sqrt(v.x * v.x + v.z * v.z) } else { p.tempo(&s.sim).abs() } * 3.6 + 0.5) as i64;
+    let kmh = (if jet { v.length() } else if fliegt { sqrt(v.x * v.x + v.z * v.z) } else { p.tempo(&s.sim).abs() } * 3.6 + 0.5) as i64;
     let auf = p.bau.gelenke.iter().any(|g| g.nutzen == game2_core::bauart::Nutzen::Auf);
     let tasten = match platz {
         _ if jet => "Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: Bremsschirm  ·  E: aussteigen",

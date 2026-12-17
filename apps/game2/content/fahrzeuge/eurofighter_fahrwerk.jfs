@@ -20,7 +20,7 @@ fn bein_bug() {
   let r = zahl("rad bug").ort
   let t = []
   let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
-  add(geom.merge(um_x([[0, -0.205], [0.032, -0.205], [0.032, 0.205], [0, 0.205]], 12), um_x([[0, -0.090], [0.062, -0.090], [0.062, 0.090], [0, 0.090]], 16)), S, "bolzen")
+  add(geom.merge(um_x([[0, -0.2525], [0.032, -0.2525], [0.032, 0.2525], [0, 0.2525]], 12), um_x([[0, -0.090], [0.062, -0.090], [0.062, 0.090], [0, 0.090]], 16)), S, "bolzen")
   add(geom.lathe([[0, -0.760], [0.048, -0.760], [0.060, -0.744], [0.060, -0.690], [0.050, -0.676], [0.050, -0.090], [0.060, -0.050], [0.060, 0.000], [0, 0.000]], 18, 35), W, "zylinder")
   add(geom.cylinder(0.034, 0.300, 14).move(0, -1.010, 0), BL, "kolben")
   // die Gabel auf einer Seite, die Achse
@@ -82,6 +82,20 @@ fn _klappe(w, l, a, haut_mat) {
   t.push(teil(geom.merge([lw.um_z([[0, -0.050], [0.014, -0.050], [0.014, 0.050], [0, 0.050]], 8).move(0, -0.002, z * l) for z in [-0.34, 0.0, 0.34]]), S, "scharnier"))
   return t
 }
+/// die große Klappe unter dem Bauch, links: ihre Haut hat die Form des Bauchs bis um die Ecke herum; gebaut geschlossen, dann aufgeklappt
+fn _klappe_bauch() {
+  let g = zahl("klappe bauch links")
+  let auf = fn(m) { return m.move(-g.ort[0], -g.ort[1], -g.ort[2]).rotate_z(-g.bis) }
+  let z0 = g.ort[2] + 0.440
+  let z1 = g.ort[2] - 0.440
+  let H = fn(a, b, t0, t1, d, tief) { return ze.haut(fo.BAUCH, a, b, t0, t1, d, tief, 99.0, 0.5, 40) }
+  let t = [teil(auf(H(z0, z1, 0.125, 5.150, 0.012, 0.0)), ze.U, "haut")]
+  let r = [H(z - 0.012 + 0.024, z - 0.012, 0.20, 4.90, 0.022, 0.011) for z in [z1 + 0.06, g.ort[2] - 0.13, g.ort[2] + 0.13, z0 - 0.06]]
+  for q in [[0.20, 0.34], [2.55, 2.65], [4.78, 4.90]] { r.push(H(z0 - 0.04, z1 + 0.04, q[0], q[1], 0.022, 0.011)) }
+  t.push(teil(auf(geom.merge(r)), W, "rahmen"))
+  t.push(teil(geom.merge([lw.um_z([[0, -0.050], [0.014, -0.050], [0.014, 0.050], [0, 0.050]], 8).move(0, -0.002, z * 0.880) for z in [-0.34, 0.0, 0.34]]), S, "scharnier"))
+  return t
+}
 fn gelenk(name) {
   let links = !name.ends_with("rechts")
   let l = []
@@ -90,7 +104,7 @@ fn gelenk(name) {
   else if name.starts_with("bein") { l = bein_haupt() }
   else if name.starts_with("rad") { l = rad_haupt() }
   else if name.starts_with("klappe bug") { l = _klappe(0.262, 1.755, 1, ze.U) }
-  else if name.starts_with("klappe innen") { l = _klappe(0.412, 0.880, -1, ze.U) }
-  else { l = _klappe(0.378, 0.880, 1, ze.U) }
+  // (eine große Klappe je Seite, innen angeschlagen: das Bein schwingt von außen herein und kommt an ihr nicht vorbei)
+  else { l = _klappe_bauch() }
   return lw.teile(links ? l : lw.rechts(l), "gelenk ${name}")
 }

@@ -83,10 +83,8 @@ let GELENKE = [
   {name: "bein rechts", an: "rumpf", ort: [-2.020, 2.000, -0.820], achse: [0, 0, 1], art: "dreh", von: 0, bis: 84, ruhe: 0, tempo: 40, nutzen: "jet"},
   {name: "rad links", an: "bein links", ort: [-0.170, -1.620, 0.0], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
   {name: "rad rechts", an: "bein rechts", ort: [0.170, -1.620, 0.0], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
-  {name: "klappe innen links", an: "rumpf", ort: [0.060, 1.200, -0.820], achse: [0, 0, 1], art: "dreh", von: 0, bis: 93, ruhe: 0, tempo: 60, nutzen: "jet"},
-  {name: "klappe innen rechts", an: "rumpf", ort: [-0.060, 1.200, -0.820], achse: [0, 0, -1], art: "dreh", von: 0, bis: 93, ruhe: 0, tempo: 60, nutzen: "jet"},
-  {name: "klappe aussen links", an: "rumpf", ort: [0.860, 1.276, -0.820], achse: [0, 0, -1], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 60, nutzen: "jet"},
-  {name: "klappe aussen rechts", an: "rumpf", ort: [-0.860, 1.276, -0.820], achse: [0, 0, 1], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "klappe bauch links", an: "rumpf", ort: [0.060, 1.200, -0.820], achse: [0, 0, 1], art: "dreh", von: 0, bis: 92, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "klappe bauch rechts", an: "rumpf", ort: [-0.060, 1.200, -0.820], achse: [0, 0, -1], art: "dreh", von: 0, bis: 92, ruhe: 0, tempo: 60, nutzen: "jet"},
 ]
 
 // ---- womit es zusammenstößt: der Rumpf (vorn der Einlauf, hinten nicht bis zu den Düsen: es hebt die Nase), das Leitwerk

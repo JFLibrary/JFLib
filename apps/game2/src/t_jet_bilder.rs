@@ -254,6 +254,14 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
         f.von(&mut st, "jet_start", o.pos + Vec3::new(13.0, -4.0, 21.0), o.pos + Vec3::new(0.0, 1.5, -2.0), 52.0)?;
         f.von(&mut st, "jet_start_vorn", o.pos + Vec3::new(-12.0, -2.0, -26.0), o.pos + Vec3::new(0.0, 1.5, 0.0), 48.0)?;
         f.sitz(&mut st, "jet_start_aussen", 2)?;
+        // (the gear on its way in)
+        for (k, n) in ["jet_start_fahrwerk_1", "jet_start_fahrwerk_2"].into_iter().enumerate() {
+            fliegt(&mut st.s, Vec3::new(BAHN_X, 160.0, -600.0), [0.0, 8.0, 0.0], 115.0, 1.2, true, [0.0, 12.0]);
+            mit(&mut st.s, i, |j| (j.unten, j.fahrwerk) = (false, [0.62, 0.36][k]));
+            st.tick(&Eingabe::default(), Tageszeit::Morgen)?;
+            let o = iso(&st.s, i);
+            f.von(&mut st, n, a(&o, 5.5, -2.5, 9.0), a(&o, 0.0, 1.2, 0.0), 50.0)?;
+        }
     }
     // ---- in the air
     if f.will("jet_kurve") {
@@ -309,6 +317,29 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
     }
     f.von(&mut st, "jet_land_platz_oben", Vec3::new(-400.0, 2600.0, 2600.0), Vec3::new(-400.0, 0.0, 100.0), 60.0)?;
     f.von(&mut st, "jet_land_naht", Vec3::new(-1500.0, 160.0, 1500.0), Vec3::new(-400.0, 0.0, 1150.0), 60.0)?;
+    // ---- what a frame costs: the apron, low and fast over the woods, high up
+    if f.will("jet_kosten") {
+        for (n, a, kurs, neigt) in [("Vorfeld", platz(-930.0, 7.0, 470.0), -130.0, -5.0), ("tief, 150 m", Vec3::new(-300.0, 165.0, 2900.0), 0.0, -4.0), ("600 m", Vec3::new(-2600.0, 600.0, 3400.0), 60.0, -10.0), ("3000 m", Vec3::new(-2600.0, 3000.0, 3400.0), 60.0, -25.0)] {
+            let mut zeiten: Vec<(u64, u64)> = Vec::new();
+            for k in 0..150 {
+                st.s.tick(&Eingabe::default());
+                st.bild(Tageszeit::Morgen);
+                let weg = richtung(kurs, 0.0) * (if n == "Vorfeld" { 0.1 } else { 3.6 } * k as f64);
+                st.sz.bild.im_panzer = false;
+                st.sz.bild.ansicht = ansicht(a + weg, a + weg + richtung(kurs, neigt) * 100.0);
+                let (_, v, b) = st.off.frame_zeiten(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
+                if k >= 40 {
+                    zeiten.push((v, b));
+                }
+            }
+            let mitte = |f: fn(&(u64, u64)) -> u64, teil: usize| {
+                let mut x: Vec<u64> = zeiten.iter().map(f).collect();
+                x.sort_unstable();
+                x[(x.len() - 1) * teil / 100] as f64 / 1000.0
+            };
+            out(&format!("  {n}: Vorbereiten {:.2} ms, Bild {:.2} ms (Median), {:.2} ms (95 von 100)\n", mitte(|t| t.0, 50), mitte(|t| t.1, 50), mitte(|t| t.1, 95)));
+        }
+    }
     // ---- hit: smoke from an engine; the seat; what is left of it
     if f.will("jet_ende") {
         stellen(&mut st.s, 3);

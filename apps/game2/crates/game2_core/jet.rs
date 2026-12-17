@@ -751,6 +751,8 @@ impl Panzer {
     fn jet_gelenke(&mut self, fahrwerk: f64, ruder: [f64; 3], alpha: f64, klappe: f64, rad: f64) {
         let [nick, roll, gier] = ruder;
         let bau = self.bau.clone();
+        // (slow in the air: they droop)
+        let haengt = self.jet().map_or(0.0, |j| 0.40 * fahrwerk * stufe(135.0, 95.0, j.tempo) * stufe(20.0, 50.0, j.tempo));
         for (g, w) in bau.gelenke.iter().zip(self.gelenke.iter_mut()).filter(|(g, _)| g.nutzen == crate::bauart::Nutzen::Jet) {
             let links = if g.name.ends_with("links") { 1.0 } else { -1.0 };
             let n = g.name.as_str();
@@ -763,7 +765,7 @@ impl Panzer {
             } else if n.starts_with("canard") {
                 g.bis * nick
             } else if n.starts_with("flaperon") {
-                g.bis * clamp(-0.65 * nick + links * roll, -1.0, 1.0)
+                g.bis * clamp(haengt - 0.65 * nick + links * roll, -1.0, 1.0)
             } else if n.starts_with("vorfluegel") {
                 g.bis * stufe(0.06, 0.30, alpha)
             } else if n.starts_with("seitenruder") {

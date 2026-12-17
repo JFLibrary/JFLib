@@ -84,14 +84,17 @@ build/win/game2.exe --test takt                                          # the p
 ```
 
 **The training area Munster** (17.12.2026, docs/GAME2.md "Der Übungsplatz Munster"): a part of its own beside the story, in the start menu once its
-models are baked -- a present-day training area on the Lüneburg Heath with 25 vehicles and helicopters, firing ranges and a fight against crews.
+models are baked -- a present-day training area on the Lüneburg Heath with 25 vehicles and helicopters, firing ranges and a fight against crews, and an airfield with a
+Eurofighter that one taxis, flies over 27 km of land, fights with and lands again (docs/GAME2.md "Der Flugplatz und der Eurofighter").
 Nothing of it is in Gerbersheim: its models, their list (`content/modelle_munster.txt`), its folder and its tool are apart from the town's.
 
 ```sh
 python apps/game2/tools/munster.py                        # its models into build/game2-munster, linked beside the program (--munster DIR: another folder)
 python apps/game2/tools/munster.py --skripte              # its window scripts (tests/munster; they need the bake, the suite leaves them out)
 build/release/win/game2.exe --munster-bilder DIR --welt build/game2-stadt   # pictures of the map and of every vehicle from outside and from its seats
+build/release/win/game2.exe --munster-bilder DIR --nur jet --welt build/game2-stadt   # the jet, its airfield, the land from above (jet_kosten: what a frame takes)
 build/release/win/game2.exe --munster-schlacht            # a fight without a picture: who does what to whom
+build/release/win/game2.exe --test jet                    # the jet flown in numbers: run, climb, turn, stall, landing, weapons, damage, the edge of the air
 ```
 
 **Change something in the town and see it in the running game** (before wave 5, S33):
@@ -166,6 +169,8 @@ the pause, without the window's focus, in every script and test, and where there
 | `src/bild_bank.rs` | (wave 5) the bench in the scene: the devices' parts from one baked model (`modelle/geraete`), tools, spare parts, the counter and the shelf |
 | `game2_core`: `munster.rs`, `arten.rs`, `bauart.rs`, `panzer.rs`, `flug.rs`, `waffen.rs`, `beschuss.rs`, `gefecht.rs`, `panzer_ki.rs` | the training area: its ground and ranges; the kinds of vehicles with their numbers, what their model's data files say, one of them driving (tracks, wheels, joints) and flying, weapons, what a shell does to armour, the fight, the crews |
 | `src/bild_munster.rs`, `bild_panzer.rs`, `panzer_hud.rs`, `flug_hud.rs`, `t_munster.rs`, `t_panzer.rs`, `t_gefecht.rs`, `t_flug.rs`, `tools/munster.py`, `content/munster/` | its picture, its HUD, its tests and pictures, its bake, the things of its map; the vehicles are in `content/fahrzeuge` beside the town's (`PANZER.md`, `FAHRZEUG.md`) |
+| `game2_core`: `jet.rs`, `flugplatz.rs`, `schleudersitz.rs` | the jet: its wings, engines and controller (where the pilot's mark is, it flies), gear, brakes, landing aid; the airfield, the glide path, how far one may fly, what lies beyond the map; the ejection seat and the parachute |
+| `src/bild_jet.rs`, `bild_weite.rs`, `bild_flugplatz.rs`, `jet_hud.rs`, `t_jet.rs`, `t_jet_bilder.rs`, `tests/munster/jet.uis` | nozzles, flame, stores, parachutes, flares, trails; the land to the horizon (fields, tracks, woods, lakes, roads, villages); runway, markings, lamps; the head-up display; the tests, the pictures, the window script with the head-up display |
 | `src/bilder.rs` | `--bilder`, `--bankbilder`, the group `bild` |
 | `crates/game2_core/weg.rs`, `netz.rs`, `bahn.rs`, `verkehr.rs` | (wave 5) lines by their length; the lanes and the ways over the junctions (`content/fahrzeuge/netz.jfs`); the tram on line 1 with a driver's interface and the timetable's driver who uses it; the traffic: vehicles on their routes that keep their distance, give way at the junctions, brake for people and go round what is parked. Each shows where it is about to go (`umfeld.rs`, `Absicht`): the people leave that strip of ground or wait beside it (`passanten.rs`, `vor_der_fahrt`) |
 | `src/fuhrpark.rs`, `src/bild_verkehr.rs`, `src/bilder_verkehr.rs` | (wave 5) the vehicles' models merged by what moves, materials shared by name, levels of detail; the tram, the traffic, the horses (skinned, their steps by the way they go) and the reins in the scene; `--verkehr-bilder` and `--bench-teil verkehr` |
