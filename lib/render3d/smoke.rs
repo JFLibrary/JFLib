@@ -613,6 +613,10 @@ impl SceneSmoke {
         &self.list
     }
 
+    pub(crate) fn ready(&self) -> &Buffer {
+        &self.ready
+    }
+
     /// (Scene::prepare) the records born, the block, the groups -> bytes that go up
     pub(crate) fn prepare(&mut self, r: &Renderer, slot: usize, fr: &Frame) -> Result<u64> {
         self.now = fr.time;

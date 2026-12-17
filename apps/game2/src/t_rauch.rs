@@ -7,6 +7,8 @@
 //   tracks), rotor (a helicopter's wash), nebel and nebel_innen (a smoke screen from outside and from within)
 //   the town (--welt must be all of it): kamin (a smoking chimney), daecher (the roofs from the market), strasse (a car on a road of gravel),
 //   brunnen (the fountain's splashes)
+//   game2 --rauch-bilder DIR --kosten [--nur stadt,schlacht,nebel]: no pictures but what the smoke costs the GPU: the same places drawn without
+//   it, with the layer at half the picture's size and at its own, by turns
 
 use alloc::format;
 use alloc::string::String;
@@ -253,6 +255,83 @@ fn munster(l: &mut Lauf) -> Result<(), String> {
     Ok(())
 }
 
+/// the GPU's time of a place without smoke, with it, with its layer as large as the picture: by turns over the game's next ticks
+fn kosten_hier(l: &mut Lauf, name: &str, k: Kamera) -> Result<(), String> {
+    let e = |e: gpu::GpuError| format!("{e}");
+    let ts = l.st.dev.create_timestamps(2).map_err(e)?;
+    let fein = l.st.sz.rauch_fein(None).map_err(e)?.ok_or("kein Rauch auf dieser Stufe")?;
+    let mut voll = fein;
+    voll.half = false;
+    let arten = [None, Some(fein), Some(voll)];
+    let mut ms: [Vec<f64>; 3] = Default::default();
+    for n in 0..3 * 90 {
+        l.st.s.tick(&Eingabe::default());
+        l.st.bild(l.zeit);
+        if let Some((auge, ziel, fov)) = k {
+            l.st.sz.bild.im_panzer = false;
+            l.st.sz.bild.ansicht = ansicht(auge, ziel);
+            l.st.sz.bild.fov = fov.to_radians();
+        }
+        l.st.sz.rauch_fein(arten[n % 3]).map_err(e)?;
+        let t = l.st.off.frame_gpu(&l.st.dev, &mut l.st.sz, &ts).map_err(e)?;
+        if n >= 30 {
+            ms[n % 3].push(t);
+        }
+    }
+    l.st.sz.rauch_fein(Some(fein)).map_err(e)?;
+    let [ohne, halb, ganz] = ms.map(|mut v| { v.sort_by(f64::total_cmp); (v[v.len() / 2], v[v.len() * 95 / 100]) });
+    out(&format!("  {name}: ohne {:.2} ms, Rauch +{:.2} (95 %: {:.2} gegen {:.2}), die Schicht in voller Größe +{:.2} (95 %: {:.2})\n", ohne.0, halb.0 - ohne.0, halb.1, ohne.1, ganz.0 - ohne.0, ganz.1));
+    Ok(())
+}
+
+fn kosten_munster(l: &mut Lauf) -> Result<(), String> {
+    if l.will("nebel") {
+        let g = l.st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("kein Gelände")?;
+        let hier = |x: f64, y: f64, z: f64| g.ort(PLATZ[0] + x, PLATZ[1] + z) + Vec3::new(0.0, y, 0.0);
+        let wolken: Vec<Vec3> = (0..8).map(|i| hier(-60.0 + 9.0 * i as f64, 0.0, -40.0 - 2.0 * (i % 3) as f64)).collect();
+        for (name, k) in [("acht Nebelwolken von außen", (hier(-34.0, 2.4, -10.0), hier(-28.0, 3.0, -40.0), 60.0)), ("mitten darin", (wolken[4] + Vec3::new(1.5, 1.8, 1.5), hier(-20.0, 2.2, -62.0), 60.0))] {
+            if let Some(g) = l.st.s.gefecht.as_mut() {
+                g.nebel.clear();
+                g.nebel.extend(wolken.iter().map(|o| (*o, 0.0)));
+            }
+            l.ruhe(60 * 8, Some(k))?;
+            kosten_hier(l, name, Some(k))?;
+        }
+        if let Some(g) = l.st.s.gefecht.as_mut() {
+            g.nebel.clear();
+        }
+    }
+    if l.will("schlacht") {
+        l.st.s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
+        for k in 0..5 {
+            for _ in 0..if k == 0 { 60 * 72 } else { 60 * 14 } {
+                l.st.s.tick(&Eingabe::default());
+            }
+            let Some(q) = l.st.s.gefecht.as_ref() else { break };
+            // (behind a vehicle of one side that has the nearest of the other before it)
+            let da: Vec<(Vec3, u8)> = q.panzer.iter().filter(|p| !p.zerstoert() && p.flug.is_none()).map(|p| (p.lage(&l.st.s.sim).pos, p.seite)).collect();
+            let paar = da.iter().flat_map(|a| da.iter().map(move |b| (a, b))).filter(|(a, b)| a.1 != b.1).min_by(|x, y| (x.0.0 - x.1.0).length().total_cmp(&(y.0.0 - y.1.0).length()));
+            let Some((a, b)) = paar else { break };
+            let hin = (b.0 - a.0).normalize_or_zero();
+            let kam = Some((a.0 - hin * 13.0 + Vec3::new(0.0, 4.6, 0.0), a.0 + hin * 30.0 + Vec3::new(0.0, 1.4, 0.0), 52.0));
+            l.ruhe(60 * 4, kam)?;
+            kosten_hier(l, &format!("Schlacht nach {} s", 72 + 18 * k), kam)?;
+        }
+    }
+    Ok(())
+}
+
+fn kosten_stadt(l: &mut Lauf) -> Result<(), String> {
+    for (name, eye, ziel) in crate::ansichten::ORTE.into_iter().filter(|o| ["markt_west", "kirche", "von_oben"].contains(&o.0)) {
+        let (a, z) = (Vec3::from(eye), Vec3::from(ziel));
+        crate::ansichten::hinstellen(&mut l.st.sz, &l.st.dev, &mut l.st.off, a, z)?;
+        let k = Some((a, z, 60.0));
+        l.ruhe(60, k)?;
+        kosten_hier(l, name, k)?;
+    }
+    Ok(())
+}
+
 /// the series of the town
 const STADT: [&str; 4] = ["kamin", "daecher", "strasse", "brunnen"];
 
@@ -291,6 +370,14 @@ fn laufen(dir: &str) -> Result<u32, String> {
     let zeit = if crate::flag("--abend") { Tageszeit::Abend } else { Tageszeit::Morgen };
     let st = Studio::munster(w, h)?;
     let mut l = Lauf { st, dir: String::from(dir), w, h, nur, zeit, faehrt: None, fehler: 0 };
+    if crate::flag("--kosten") {
+        kosten_munster(&mut l)?;
+        if l.will("stadt") {
+            l.st = Studio::neu(w, h)?;
+            kosten_stadt(&mut l)?;
+        }
+        return Ok(0);
+    }
     if STADT.iter().any(|n| l.will(n)) {
         if l.nur.as_ref().is_some_and(|n| n.iter().all(|x| STADT.contains(&x.as_str()))) {
             // (nothing of the training area is wanted)

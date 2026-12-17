@@ -1919,9 +1919,10 @@ impl Scene {
     }
 
     /// (engine wave 1; tests, tools) the list of the last frame's puffs and streaks (a VkDrawIndirectCommand, then per puff 4 u32: its key,
-    /// its place in the ring, 1 for a streak, 0; sorted) and the ring of their records (32 u32 each; smoke::place reads one)
-    pub fn smoke_buffers(&self) -> Option<(&Buffer, &Buffer)> {
-        self.smoke.as_ref().map(|p| (p.list(), &p.ring.buf))
+    /// its place in the ring, 1 for a streak, 0; sorted), the ring of their records (32 u32 each; smoke::place reads one) and what was made
+    /// ready to draw of each (40 f32: smoke.wgsl's Ready, first its place and its radius)
+    pub fn smoke_buffers(&self) -> Option<(&Buffer, &Buffer, &Buffer)> {
+        self.smoke.as_ref().map(|p| (p.list(), &p.ring.buf, p.ready()))
     }
 
     /// (engine wave 1; tests, tools) what the puffs' places are relative to (it stays while something lives, wherever the scene's goes)

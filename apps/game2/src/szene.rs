@@ -1420,6 +1420,13 @@ impl Szene {
         Ok(())
     }
 
+    /// (engine wave 1; t_rauch.rs) the smoke of the next pictures finer or coarser, None: not drawn -> what the quality level gives it
+    pub fn rauch_fein(&mut self, d: Option<render3d::SmokeDetail>) -> gpu::Result<Option<render3d::SmokeDetail>> {
+        let Some(g) = self.gpu.as_mut() else { return Ok(None) };
+        g.s.set_smoke(d.as_ref())?;
+        Ok(g.q.smoke)
+    }
+
     pub fn record<'a>(&'a self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>) -> gpu::Result<()> {
         self.record_mit(e, target, None)
     }

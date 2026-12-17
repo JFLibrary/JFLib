@@ -1,8 +1,9 @@
 // smoketest -- (engine wave 1) smoke, dust and fire (render3d's smoke.rs, smoke_sheet.rs, effects.rs)
 //   render3dtest --smoke-sheets DIR [--tile N] [--frames N]   the pictures of the puffs as PNGs, a file per kind
-//   render3dtest --smoke-shots DIR [--nur NAME,..] [--res WxH] [--wind X,Z] [--plain] [--single]   the ready-made effects over time in a
-//                                                             small scene, a sheet of twelve moments each (a frame every 1/60 s, as a game
-//                                                             draws them); --single: each moment as a picture besides
+//   render3dtest --smoke-shots DIR [--nur NAME,..] [--res WxH] [--wind X,Z] [--eye X,Y,Z] [--plain] [--single]   the ready-made effects over
+//                                                             time in a small scene, a sheet of twelve moments each (a frame every 1/60 s,
+//                                                             as a game draws them); --single: each moment as a picture besides
+//   the test group is pufftest.rs's
 
 use alloc::format;
 use alloc::vec;
@@ -12,7 +13,8 @@ use gpu::*;
 
 use crate::tests::{out, T};
 
-fn layers_of(t: &mut T, dev: &Device, tex: &Texture) -> Option<Vec<u8>> {
+/// the pictures of an array of textures (their finest level), one after the other
+pub fn layers_of(t: &mut T, dev: &Device, tex: &Texture) -> Option<Vec<u8>> {
     let (w, h, n) = (tex.width(), tex.height(), tex.layers());
     let row = (w * 4).next_multiple_of(256);
     let size = row as u64 * h as u64 * n as u64;

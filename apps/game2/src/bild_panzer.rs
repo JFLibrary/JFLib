@@ -282,8 +282,8 @@ fn um_x(w: f64) -> Iso {
     Iso::new(Vec3::ZERO, Quat::from_axis_angle(Vec3::X, w))
 }
 
-/// the streaks of what flies: they shine, behind the smoke that lies before them
-fn streifen(s: &mut Scene) -> gpu::Result<Streifen> {
+/// the streaks of what flies: they shine, behind the smoke that lies before them (`fein`; where there are no puffs, as plain streaks)
+fn streifen(s: &mut Scene, fein: bool) -> gpu::Result<Streifen> {
     let mut neu = |seed: u32, leben: f32, v: f64, breit: [f32; 2], lang: f32, fall: f32, farbe: [[f32; 4]; 2]| {
         let mut e = Emitter::new(seed);
         (e.shape, e.stretch) = (ParticleShape::Streak, lang);
@@ -291,7 +291,7 @@ fn streifen(s: &mut Scene) -> gpu::Result<Streifen> {
         (e.size, e.gravity, e.color) = (breit, fall, farbe);
         let mut p = Puff::new(Sheet::Dust);
         (p.fade, p.wind) = ([0.0, 1.0], 0.0);
-        e.puff = Some(p);
+        e.puff = fein.then_some(p);
         s.add_emitter(&e)
     };
     let mut spuren = Vec::new();
@@ -462,7 +462,7 @@ impl Teile {
             }
         }
         let rauch = Rauch::neu(s, TEILCHEN, fein, &EFFEKTE, WIND_HEIDE).map_err(e)?;
-        let streifen = streifen(s).map_err(e)?;
+        let streifen = streifen(s, fein.is_some()).map_err(e)?;
         {
             crate::out(&alloc::format!("  die Panzer: {} Modelle, {} Dreiecke in den Gruppen, {:.1} MB Texturen, {:.1} s\n", namen.len(), v.dreiecke, v.texel as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6));
         }

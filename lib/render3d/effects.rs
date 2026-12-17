@@ -683,13 +683,15 @@ impl Effects {
             return Ok(());
         }
         self.count = self.count.wrapping_add(1);
-        let (more, dense) = (d.strength.min(2.0) * self.share, denser(d, self.share));
+        let (share, dense) = (self.share, denser(d, self.share));
         let m = self.of(x)?;
         let glow = m.glow;
         for (k, (id, l)) in m.layers.iter().enumerate() {
             let Many::Once(n) = l.many else { continue };
             // (what is left of a particle comes as often)
-            let n = n * more * l.share(d);
+            let all = n * d.strength.min(2.0) * l.share(d);
+            // (a smaller share takes the last one of nothing away)
+            let n = if all >= 1.0 { (all * share).max(1.0) } else { all * share };
             let left = (hash(self.count.wrapping_mul(31).wrapping_add(k as u32)) >> 8) as f64 / (1u32 << 24) as f64;
             let n = math::floor(n) + if left < n - math::floor(n) { 1.0 } else { 0.0 };
             emit(s, *id, l, d, n as u32, 0.0, dense)?;
@@ -698,7 +700,7 @@ impl Effects {
             self.flashes.push(Flash { glow: g, at: ahead(d, math::norm(d.dir), g.ahead * d.size), age: 0.0, size: d.size, candela: d.strength });
         }
         if x == Effect::Explosion {
-            let n = (7.0 * more) as u32;
+            let n = (7.0 * d.strength.min(2.0) * share) as u32;
             let root = math::sqrt(d.size);
             for k in 0..n {
                 let u = |j: u32| (hash(self.count.wrapping_mul(977) ^ hash(8 * k + j)) >> 8) as f64 / (1u32 << 24) as f64;
