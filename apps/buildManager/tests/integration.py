@@ -1,4 +1,4 @@
-"""Real JSONL service acceptance run. --release also tests and packages Kritzel for both OSes."""
+"""Real JSONL service acceptance run. --release also tests and packages template for both OSes."""
 import argparse
 import hashlib
 import json
@@ -79,7 +79,7 @@ def main():
         catalog = service.request('catalog')
         assert 'buildManager' in [app['id'] for app in catalog['apps']]
         print('Catalog:', len(catalog['apps']), 'apps;', catalog['capabilities'], flush=True)
-        profile = dict(name='Acceptance', apps=['Kritzel'] if a.release else ['template', 'gallery'],
+        profile = dict(name='Acceptance', apps=['template'] if a.release else ['template', 'gallery'],
             targets=['win', 'linux'] if a.release else ['win', 'linux', 'web'], styles=['winui'] if a.release else ['winui', 'classic'],
             mode='release' if a.release else 'development', optimization='o2', jobs=8,
             tests=a.release, output='build/manager-integration')

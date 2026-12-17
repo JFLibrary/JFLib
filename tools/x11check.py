@@ -5,14 +5,15 @@ Starts a Linux build in WSL with jfgui_BACKEND=x11|wayland, finds its RAIL windo
 ("<title> (<distro>)"), posts mouse / keyboard messages to it (never SendInput: the
 real mouse and keyboard stay untouched), captures it and measures idle CPU time.
 
-  python tools/x11check.py kritzel [--backend x11] [--exe build/linux/Kritzel]
-      capture, Ctrl+A Ctrl+C -> image/png for another X client (X11), idle CPU
+  python tools/x11check.py window [--backend x11] [--exe build/linux/template]
+      an app's window with the library's title bar (jfgui_CSD=1): capture, idle CPU
       (/proc/PID/stat over 3 s), title-bar drag (window moves), maximize / restore
       buttons, close button -> exit 0
   python tools/x11check.py keys [--backend x11] [--exe build/linux/linuxtest]
       German layout text: q Q AltGr+q=@ AltGr+e=EUR a-umlaut Shift+7=/ ... (E_TEXT)
   python tools/x11check.py clip [--exe build/linux/linuxtest]
-      X11 clipboard both ways against a small Python X client (UTF-8, INCR both ways),
+      X11 clipboard both ways against a small Python X client (UTF-8, a picture as
+      image/png, INCR both ways),
       X11 <-> Wayland through Weston's selection bridge
   python tools/x11check.py present [--exe build/linux/linuxtest]
       partial presents through MIT-SHM (memfd), MIT-SHM (SysV) and PutImage: the
@@ -59,7 +60,7 @@ real mouse and keyboard stay untouched), captures it and measures idle CPU time.
       its own -- X11: no WM_TRANSIENT_FOR, type NORMAL, not SKIP_TASKBAR; Wayland: no
       xdg_toplevel.set_parent; its own RAIL window; no input, the run ends by itself
   python tools/x11check.py all [--bindir build/linux] [--out-dir build]
-      every check on X11, kritzel + keys + grab + windows + popups + edges + csd + appwin on Wayland
+      every check on X11, window + keys + grab + windows + popups + edges + csd + appwin on Wayland
 
 WSLg shows undecorated X11 windows with a 32 px transparent margin (Weston XWM
 shadow); the margin is measured from the capture.  Exit code 0 = all checks passed.
@@ -278,19 +279,19 @@ def lt_exe(a):
     return a.exe if a.exe and "linuxtest" in a.exe else a.bindir + "/linuxtest"
 
 
-def check_kritzel(a):
+def check_window(a):
     backend = a.backend
-    print(f"--- Kritzel on {backend}")
-    app = App(a.exe if a.exe and "Kritzel" in a.exe else a.bindir + "/Kritzel", ["--log-events"], backend, "Kritzel",
-              log=f"build/x11check_kritzel_{backend}.log")
+    print(f"--- an app's window on {backend}")
+    app = App(a.exe if a.exe and "template" in a.exe else a.bindir + "/template", ["--log-events", "--size", "900x600"], backend,
+              "JFLib Template", env={"jfgui_CSD": "1"}, log=f"build/x11check_window_{backend}.log")
     hwnd = app.window()
-    if not check(hwnd is not None, f"{backend}: Kritzel window appears"):
+    if not check(hwnd is not None, f"{backend}: the app's window appears"):
         app.kill()
         return
     w, h, px, pos = wait_content(hwnd)
     time.sleep(0.5)
     w, h, px, pos = wslcap.capture(hwnd, False)
-    out = os.path.join(a.out_dir, f"x11check_kritzel_{backend}.png")
+    out = os.path.join(a.out_dir, f"x11check_window_{backend}.png")
     wslcap.write_png(out, w, h, px)
     m = margin_of(w, h, px)          # WSLg: 32 px shadow margin around undecorated X11 windows
     if m == 0 and backend == "x11":
@@ -303,20 +304,6 @@ def check_kritzel(a):
         # desktop in the transparent margin, so the pixel test above can not see it)
         m = (w - cw) // 2
     print(f"window {w}x{h}, margin {m}, content {cw}x{ch} -> {out}")
-    if backend == "x11":
-        # Ctrl+A, Ctrl+C: Kritzel offers the canvas as image/png to other X clients
-        fg = user32.GetForegroundWindow()
-        user32.SetForegroundWindow(hwnd)
-        time.sleep(0.8)
-        chord(hwnd, "ctrl", "a")
-        chord(hwnd, "ctrl", "c")
-        time.sleep(1.0)
-        write_pyx()
-        r = wsl("timeout 10 python3 build/x11check_pyx.py get image/png")
-        check(r.stdout.startswith("GOT ") and "89504e470d0a1a0a" in r.stdout,
-              "x11: Kritzel Ctrl+A Ctrl+C -> image/png for other X clients", r.stdout.strip() or r.stderr.strip())
-        if fg:
-            user32.SetForegroundWindow(fg)
     # idle CPU
     pid = find_child_pid(app)
     if pid:
@@ -336,7 +323,7 @@ def check_kritzel(a):
     time.sleep(1.5)
     cw2, ch2 = content_size(app, (cw, ch))
     check(cw2 > cw + 100, f"{backend}: maximize button", f"{cw}x{ch} -> {cw2}x{ch2}")
-    wslcap.write_png(os.path.join(a.out_dir, f"x11check_kritzel_{backend}_max.png"),
+    wslcap.write_png(os.path.join(a.out_dir, f"x11check_window_{backend}_max.png"),
                      *wslcap.capture(hwnd, False)[:3])
     # WSLg quirk: a maximized undecorated X11 window is drawn with the 32 px shadow
     # offset, but pointer input is mapped without it
@@ -355,7 +342,7 @@ def check_kritzel(a):
         rc = app.wait(8)
     check(rc == 0, f"{backend}: close button ends the app with exit code 0", f"exit {rc}")
     if rc is None:
-        wslcap.write_png(os.path.join(a.out_dir, f"x11check_kritzel_{backend}_noclose.png"),
+        wslcap.write_png(os.path.join(a.out_dir, f"x11check_window_{backend}_noclose.png"),
                          *wslcap.capture(hwnd, False)[:3])
         app.kill()
 
@@ -569,6 +556,19 @@ def check_dpi(a):
           next((l for l in out.splitlines() if l.startswith("window")), "?"))
 
 
+def check_clip_png(exe):
+    """A picture an app offers with CLIP_PNG, read by another X client as image/png; on a private
+    selection, so the clipboard of the desktop stays as it is."""
+    app = App(exe, ["--test", "clip", "--png", "1", "--hold", "6000"], "x11", "jfgui Linux test",
+              env={"jfgui_X11SELECTION": "jfgui_TEST_SELECTION"}, log="build/x11check_clip_png.log")
+    app.window()
+    time.sleep(3.0)
+    r = wsl("timeout 10 env PYX_SELECTION=jfgui_TEST_SELECTION python3 build/x11check_pyx.py get image/png")
+    check(r.stdout.startswith("GOT ") and "89504e470d0a1a0a" in r.stdout, "x11: another X client pastes our picture (image/png)",
+          r.stdout.strip() or r.stderr.strip())
+    check(app.wait(15) == 0, "x11: linuxtest --test clip --png 1 passes")
+
+
 def check_clip(a):
     print("--- clipboard on x11")
     write_pyx()
@@ -593,6 +593,7 @@ def check_clip(a):
           "x11: another X client pastes our text", r.stdout.strip() or r.stderr.strip())
     app.wait(15)
     owner.kill()
+    check_clip_png(exe)
     # 3: X11 <-> Wayland (Weston) selection bridge -- the path WSLg forwards to Windows
     x = App(exe, ["--test", "clip", "--text", "'X11 → Wayland Größe'", "--hold", "7000"], "x11",
             "jfgui Linux test", log="build/x11check_clip5.log")
@@ -759,7 +760,7 @@ def check_csd(a):
         cw2, ch2 = content_size(app, (cw1, ch1))
         check(cw2 > cw1 + 100, f"{backend} {tag}: the top row of the maximize button maximizes", f"{cw1}x{ch1} -> {cw2}x{ch2}")
         mx2 = 115 if layout else cw2 - 69
-        click(hwnd, mx2, 16)                    # restore (maximized: no margin, see check_kritzel)
+        click(hwnd, mx2, 16)                    # restore (maximized: no margin, see check_window)
         time.sleep(1.5)
         cw3, ch3 = content_size(app, (cw2, ch2))
         check((cw3, ch3) == (cw1, ch1), f"{backend} {tag}: the maximize button restores", f"-> {cw3}x{ch3}")
@@ -1741,15 +1742,15 @@ def main():
     except Exception:
         pass
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["kritzel", "keys", "clip", "present", "grab", "dpi", "conn", "windows", "popups", "edges", "csd", "appwin", "all"])
+    ap.add_argument("what", choices=["window", "keys", "clip", "present", "grab", "dpi", "conn", "windows", "popups", "edges", "csd", "appwin", "all"])
     ap.add_argument("--backend", default="x11", choices=["x11", "wayland"])
     ap.add_argument("--exe", help="the app of a single check")
-    ap.add_argument("--bindir", default="build/linux", help="where Kritzel / linuxtest are (default build/linux)")
+    ap.add_argument("--bindir", default="build/linux", help="where template / gallery / linuxtest are (default build/linux)")
     ap.add_argument("--out-dir", default="build")
     a = ap.parse_args()
     os.chdir(ROOT)
-    if a.what in ("kritzel", "all"):
-        check_kritzel(a)
+    if a.what in ("window", "all"):
+        check_window(a)
     if a.what in ("keys", "all"):
         check_keys(a)
     if a.what in ("clip", "all"):
@@ -1774,7 +1775,7 @@ def main():
         check_appwin(a)
     if a.what == "all":
         a.backend = "wayland"
-        check_kritzel(a)
+        check_window(a)
         check_keys(a)
         check_grab(a)
         check_windows(a)

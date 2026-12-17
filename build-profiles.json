@@ -2,9 +2,9 @@
   "version": 1,
   "builds": [
     {
-      "name": "Kritzel – Entwicklung",
+      "name": "Gallery – Entwicklung",
       "apps": [
-        "Kritzel"
+        "gallery"
       ],
       "targets": [
         "win",
@@ -18,9 +18,9 @@
       "output": "build/manager"
     },
     {
-      "name": "Kritzel – Release WinUI",
+      "name": "Gallery – Release WinUI",
       "apps": [
-        "Kritzel"
+        "gallery"
       ],
       "targets": [
         "win",
@@ -39,12 +39,12 @@
   "starts": [
     {
       "name": "Standard",
-      "app": "Kritzel",
+      "app": "gallery",
       "argv": []
     },
     {
       "name": "Dunkel · 150 %",
-      "app": "Kritzel",
+      "app": "gallery",
       "argv": [
         "--theme",
         "dark",

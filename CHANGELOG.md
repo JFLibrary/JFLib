@@ -242,6 +242,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 ### Removed
 
 - **netio:** SSH: `ssh::Transport` (the hand-rolled transport, a server side for tests) is gone: a server is netpkt::ssh::Core::server; `W` and `R` are netpkt's (`R::skip` gives the bytes); a later key exchange that shows another host key is refused whatever the rule
+- **apps:** The drawing app Kritzel is in its own repository, [JFLibrary/Kritzel](https://github.com/JFLibrary/Kritzel), built from the crate `jflib` on crates.io; the checks that used it as their app take `template`, `gallery` and jfWord
 
 ### Fixed
 

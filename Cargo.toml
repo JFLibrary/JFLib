@@ -103,7 +103,6 @@ members = [
     "apps/BackupCraft/crates/bc_tape",
     "apps/BackupCraft/crates/bc_vm",
     "apps/BackupCraft/crates/bc_volume",
-    "apps/Kritzel",
     "apps/agenttest",
     "apps/androidGallery",
     "apps/appimagert",
@@ -300,7 +299,7 @@ codegen-units = 16
 strip = "symbols"
 
 # the crates whose speed matters in development builds too (build_rs.py's compute_crate): pixels and
-# codecs stay fast in the tests (pdf draws pages), Kritzel draws with its own pixel loops, physicstest's references run
+# codecs stay fast in the tests (pdf draws pages), physicstest's references run
 # hundreds of thousands of queries, modeltool's checks build meshes of a few 100 000 triangles, animtest poses
 # a hundred figures per frame
 [profile.dev.package.jflib-gfx]
@@ -404,9 +403,6 @@ opt-level = 2
 opt-level = 2
 
 [profile.dev.package.jflib-geom]
-opt-level = 2
-
-[profile.dev.package.Kritzel]
 opt-level = 2
 
 # text_shape and the crates it pins from crates.io: optimised as build_rs.py's earlier Cargo build of them did

@@ -6,15 +6,15 @@ time; the installed program contains only that style.  The setup and the .deb ar
 `--formats` adds AppImage, RPM, Flatpak and MSIX (below, "Other formats").
 
 ```
-python tools/package.py Kritzel                          # build/dist/Kritzel_Setup.exe
-                                                         # build/dist/kritzel_0.1.0_amd64.deb
-python tools/package.py Kritzel --styles winui,classic   # a subset of the styles
-python tools/package.py Kritzel --no-deb                 # Windows only (--no-win: .deb only)
-python tools/package.py Kritzel --out build/pkg          # another output folder
-python tools/package.py Kritzel --impl asm               # legacy: the assembly reference, build/dist_asm
-python tools/package.py Kritzel --sign                   # every signature required (below)
-python tools/package.py Kritzel --repo build/repo        # also a signed apt repository
-python tools/package.py Kritzel --update build/channel   # also a signed update channel (UPDATES.md)
+python tools/package.py template                          # build/dist/template_Setup.exe
+                                                          # build/dist/jfgui-template_0.1.0_amd64.deb
+python tools/package.py template --styles winui,classic   # a subset of the styles
+python tools/package.py template --no-deb                 # Windows only (--no-win: .deb only)
+python tools/package.py template --out build/pkg          # another output folder
+python tools/package.py template --impl asm               # legacy: the assembly reference, build/dist_asm
+python tools/package.py template --sign                   # every signature required (below)
+python tools/package.py template --repo build/repo        # also a signed apt repository
+python tools/package.py template --update build/channel   # also a signed update channel (UPDATES.md)
 python tools/package.py template --formats all             # every format (--formats appimage,flatpak, ...)
 ```
 
@@ -59,7 +59,7 @@ the same .deb layout.
 | `styles/S/INFO` | line 1: the style's name in the setup / debconf, line 2: a one-line description; further lines `name.<lang>=` and `desc.<lang>=` (`<lang>` a language code such as `en`, `fr`) give both in another language, and the setup shows them in the user's (`--impl asm`: `legacy/ASMLIB/styles/S/INFO`) |
 
 The texts of `PACKAGE` and the .deb's questions are German; the setup's own texts follow the user's
-language (below). Example, `apps/Kritzel/PACKAGE`:
+language (below). Example, the `PACKAGE` of [Kritzel](https://github.com/JFLibrary/Kritzel):
 
 ```
 display=Kritzel
@@ -187,7 +187,7 @@ packaged setup is that exe with a payload and a trailer appended.
 
   ```
   set ASMINST_SHELL_DIR=%CD%\build\dist\test\shell
-  build\dist\Kritzel_Setup.exe --script build\dist\inst.uis --dir %CD%\build\dist\test\inst
+  build\dist\template_Setup.exe --script build\dist\inst.uis --dir %CD%\build\dist\test\inst
   build\dist\test\inst\uninstall.exe --uninstall --script build\dist\un.uis
   ```
 
@@ -277,8 +277,8 @@ on Windows a setup's ProgID with another command counts as another program's (as
 and put back).
 
 ```
-sudo apt install ./build/dist/kritzel_0.1.0_amd64.deb
-sudo dpkg-reconfigure kritzel             # pick another style
+sudo apt install ./build/dist/jfgui-template_0.1.0_amd64.deb
+sudo dpkg-reconfigure jfgui-template      # pick another style
 ```
 
 Tests never install the package on the real WSL system: check it with
@@ -661,8 +661,8 @@ not on this machine, so the AAB is not built (no download without the user's con
 ## ARM64: one package per processor (`--arch aarch64`)
 
 ```
-python tools/package.py Kritzel --arch aarch64                  # build/dist/Kritzel_Setup_arm64.exe
-                                                                # build/dist/kritzel_0.1.0_arm64.deb
+python tools/package.py template --arch aarch64                 # build/dist/template_Setup_arm64.exe
+                                                                # build/dist/jfgui-template_0.1.0_arm64.deb
 python tools/package.py template --arch aarch64 --formats all   # every format for ARM64
 ```
 

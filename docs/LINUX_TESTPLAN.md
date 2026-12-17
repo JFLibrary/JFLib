@@ -276,7 +276,7 @@ GNOME und KDE auf Fedora haben keine X11-Sitzung mehr; Xfce läuft auf X11.
 
 ```bash
 T=$(mktemp -d)
-for a in BackupCraft JFNetworker Kritzel PaintCraft jfWord buildManager gallery datagallery \
+for a in BackupCraft jfWord buildManager gallery datagallery \
          editortest docktest dndtest diagramtest themedemo traydemo screentest spelltest svgtest \
          termtest mdviewtest fontpicktest; do
   [ -x build/linux/$a ] || { echo "$a: not built"; continue; }
@@ -319,7 +319,7 @@ Xwayland, PulseAudio-Server von WSLg) oder gegen Fake-Busse lief.
    benannten Instanzen, Text in einer Instanz sieht aus wie im Dialog. **CFF2**
    (Noto CJK VF): die Schritte in Abschnitt 3.
 6. **Pakete** (PACKAGING.md „Other formats“; Fedora: `rpm-build`, `rpm-sign`):
-   `python3 tools/package.py Kritzel --formats rpm,flatpak,appimage` mit Signatur
+   `python3 tools/package.py template --formats rpm,flatpak,appimage` mit Signatur
    (`--sign`, Testschlüssel). Das RPM mit `sudo dnf install ./build/dist/…rpm` installieren,
    aus dem Startmenü starten, Dateizuordnung prüfen, mit `dnf remove` entfernen. Das Flatpak
    für den Nutzer installieren, starten, Dateidialog über das Portal, Update auf die nächste

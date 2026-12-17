@@ -8,9 +8,9 @@ The library is designed to be used by AI Agents, not by Humans – Thus the enti
 
 JFLIB brings widgets, layout, text, 2D graphics, image formats, and platform integration
 together in one library. This repository contains both the library and its applications:
-from small GUI examples to Kritzel, jfWord, and the Build Manager. JFPainter, the image editor
+from small GUI examples to jfWord and the Build Manager. JFPainter, the image editor
 formerly called PaintCraft, has its own repository, [JFLibrary/JFPainter](https://github.com/JFLibrary/JFPainter);
-so do the network simulator JFNetworker, [JFLibrary/JFNetworker](https://github.com/JFLibrary/JFNetworker), and its scripting language
+so do the drawing app Kritzel, [JFLibrary/Kritzel](https://github.com/JFLibrary/Kritzel), the network simulator JFNetworker, [JFLibrary/JFNetworker](https://github.com/JFLibrary/JFNetworker), and its scripting language
 JFScript, [JFLibrary/JFScript](https://github.com/JFLibrary/JFScript).
 The Rust code uses `#![no_std]`, `core`, and `alloc`; an app of its own may use `std` and `std`
 crates (the feature `std` of `jflib`, [docs/GUIDE.md](docs/GUIDE.md)). Cargo builds the library and the apps,
@@ -175,7 +175,7 @@ The following table describes the build paths available in the current repositor
 | **Android** | Native APK, `--target android` | `androidGallery` and `jfWord`, ARM64 and x86-64 emulator; Android 8 / API 26 or later; threads, network, files, printing and the system's fonts as on the desktop, tested on the emulator and an Android 16 phone, the emulator's run also as the workflow `android.yml` ([Android plan](docs/ANDROID.md)) |
 | **macOS** | Native app for Apple silicon and Intel Macs, `--target mac` (`--arch x86_64`; built on a Mac) | AppKit windows, menus, Dock, notifications and services; GPU through Metal; `NAME.app` and `.dmg`, updates of the whole bundle; one program for both processors, macOS 13 or later; Metal on an Intel Mac's GPU is built but not tested ([Intel Mac plan](docs/INTEL_MAC.md)); no sound yet |
 | **iOS, iPadOS** | Native ARM64 app, `--target ios` (built on a Mac; `--sim` for the simulator) | `androidGallery` as an iPhone and iPad app: UIKit host, touch, the iPad's menu bar and pointer, Apple Pencil, keyboards, sensors, files, clipboard, GPU through Metal; iOS 16 or later |
-| **Web** | WebAssembly and a shared browser host, `--target web` | Includes `template`, `gallery`, `Kritzel`, and `jfWord` |
+| **Web** | WebAssembly and a shared browser host, `--target web` | Includes `template`, `gallery`, and `jfWord` |
 
 The documented browser test matrix covers Chromium and Firefox. Separate Safari/iOS
 validation has not yet been documented here. The `macos` style is independent of the
@@ -199,7 +199,7 @@ The first column is the app's folder under `apps/`: `cd apps/NAME`, then `cargo 
 | --- | --- | --- |
 | [`template`](apps/template/main.rs) | A click counter as a starting point for your own GUIs | Windows, Linux, Web |
 | [`gallery`](apps/gallery/main.rs) | A widget gallery for exploring controls, layout, and styles | Windows, Linux, Web |
-| [`Kritzel`](apps/Kritzel/README.md) | A drawing app with brushes, shapes, text, selections, and layers | Windows, Linux, Web |
+| [Kritzel](https://github.com/JFLibrary/Kritzel) | A drawing app with brushes, shapes, text, selections, layers, and transparency; now in its own repository and built from the crate `jflib` on crates.io | Windows, Linux, Web |
 | [JFPainter](https://github.com/JFLibrary/JFPainter) | An image editor with layers, history, effects, many image formats, and native plugins; formerly PaintCraft, now in its own repository and built from the crate `jflib` on crates.io | Windows, Linux, Web |
 | [`jfWord`](apps/jfWord/README.md) | A word processor with a ribbon, page view, text styles, tables, references, and DOCX support | Windows, Linux, Web, Android |
 | [`buildManager`](apps/buildManager/README.md) | A graphical build app for applications, styles, profiles, tests, and release packages | Windows, Linux |
@@ -324,8 +324,7 @@ smoke test and a README; the [developer guide](docs/GUIDE.md) (section 2) explai
 
 ```sh
 # Build individual apps
-python build_rs.py app Kritzel --target win
-python build_rs.py app Kritzel --target win
+python build_rs.py app gallery --target win
 python build_rs.py app jfWord --target win
 
 # Build Windows and Linux together; both Rust targets must be installed
@@ -335,7 +334,7 @@ python build_rs.py app jfWord --target both
 python build_rs.py run gallery --target win -- --theme dark
 
 # Optimized build in build/release/win/
-python build_rs.py app Kritzel --target win --release
+python build_rs.py app gallery --target win --release
 
 # Build all apps for a target, or just the library components
 python build_rs.py all --target win
@@ -368,7 +367,7 @@ An app's loadable modules, such as codectest's `jxlenc.dll` or `jxlenc.so`, are 
 rustup target add aarch64-pc-windows-msvc aarch64-unknown-linux-gnu
 python build_rs.py app gallery --target both --arch aarch64    # build/win-arm64/, build/linux-arm64/
 python build_rs.py test coretest --target linux --arch aarch64 # static Linux programs under qemu-aarch64 in WSL
-python tools/package.py Kritzel --arch aarch64                 # Kritzel_Setup_arm64.exe, kritzel_0.1.0_arm64.deb
+python tools/package.py template --arch aarch64                # template_Setup_arm64.exe, jfgui-template_0.1.0_arm64.deb
 ```
 
 The ARM64 programs are built on the x86-64 PC like the others; the x86-64 programs and packages do
@@ -631,7 +630,7 @@ JFLIB_STYLE=kde cargo run     # an app of your own: jflib::style is then the KDE
 under its own name (`jflib::style_kde::STYLE`) for a switch at run time. The apps of this repository
 name their style in their `Cargo.toml`.
 
-**The apps use the same styles. Here is Kritzel with Classic:**
+**The apps use the same styles. Here is [Kritzel](https://github.com/JFLibrary/Kritzel) with Classic:**
 
 ![Kritzel displaying the same JFLIB drawing in the Classic style](docs/images/readme/kritzel-classic.png)
 
@@ -755,8 +754,8 @@ links lead nowhere.
 ## License
 
 JFLib is dual-licensed under the [MIT License](LICENSE-MIT) or the
-[Apache License 2.0](LICENSE-APACHE), at your option. The apps Kritzel and
-BackupCraft are released under the MIT License (their `license.txt`). Third-party code,
+[Apache License 2.0](LICENSE-APACHE), at your option. The app
+BackupCraft is released under the MIT License (its `license.txt`). Third-party code,
 data and fonts keep their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 and [styles/NOTICE.md](styles/NOTICE.md).
 

@@ -9,7 +9,7 @@ between them at run time ([Switching the style at run time](#switching-the-style
 
 | Style | Crate | Look | Used by |
 |---|---|---|---|
-| `winui` (default) | `styles/winui` | Windows 11 / WinUI 3 Fluent: rounded controls, JFLib Sans (Selawik), accent pills, Mica colours | Kritzel, every app without a `STYLE` file |
+| `winui` (default) | `styles/winui` | Windows 11 / WinUI 3 Fluent: rounded controls, JFLib Sans (Selawik), accent pills, Mica colours | every app without a `STYLE` file |
 | `classic` | `styles/classic` | Windows 2000 / Office 97: grey 3D bevels, square controls, DejaVu Sans Condensed, navy selection, gradient title bars | `--style classic` |
 | `macos` | `styles/macos` | macOS Sonoma: grey window, white push buttons, blue default button and selection, pop-up buttons with the blue chevron square, overlay scrollers, traffic-light title bars (close at the left, centred titles), dialog buttons right-aligned with the default last; JFLib Sans stands in for SF Pro | `--style macos` |
 | `kde` | `styles/kde` | KDE Plasma Breeze: light buttons with an outline, highlight-blue hover and focus frames, Breeze window decoration (chevron buttons, round red close on hover), dialog buttons right-aligned with the default first; DejaVu Sans | `--style kde` |

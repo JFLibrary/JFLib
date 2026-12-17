@@ -8,11 +8,11 @@
                                       the look (dpkg-reconfigure <deb> changes it), the choice is
                                       an update-alternatives link /usr/bin/<deb>; .desktop + icons
 
-  python tools/package.py Kritzel [--styles winui,kde] [--no-deb] [--no-win] [--out build/dist]
-  python tools/package.py Kritzel --impl asm [--out build/dist_asm]          (legacy mode)
-  python tools/package.py Kritzel [--sign] [--repo build/repo] [--update build/channel
+  python tools/package.py template [--styles winui,kde] [--no-deb] [--no-win] [--out build/dist]
+  python tools/package.py template --impl asm [--out build/dist_asm]          (legacy mode)
+  python tools/package.py template [--sign] [--repo build/repo] [--update build/channel
                                   [--update-url https://host/channel] [--update-key FILE]]
-  python tools/package.py Kritzel --formats setup,deb,appimage,rpm,flatpak,msix,dmg | all
+  python tools/package.py template --formats setup,deb,appimage,rpm,flatpak,msix,dmg | all
 
 --formats (default setup,deb) adds the other formats (tools/pkg_linux.py, tools/pkg_msix.py,
 docs/PACKAGING.md):

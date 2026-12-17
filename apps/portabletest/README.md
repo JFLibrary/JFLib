@@ -52,7 +52,7 @@ how often they agree.
 Real canvas/browser acceptance is separate:
 
 ```text
-node tools/tests/web_apps.mjs build/office-universal --engine=chromium,firefox --only=template,gallery,jfWord,Kritzel
+node tools/tests/web_apps.mjs build/office-universal --engine=chromium,firefox --only=template,gallery,jfWord
 python tools/tests/web_transfer.py build/office-universal
 ```
 

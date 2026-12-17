@@ -322,7 +322,7 @@ def make_hallo(run, vendor):
     (d / "Cargo.toml.in").rename(d / "Cargo.toml")
     cfg = d / ".cargo" / "config.toml"
     cfg.write_text(cfg.read_text(encoding="utf-8") + source_config(vendor), encoding="utf-8")
-    ico = ROOT / "apps" / "Kritzel" / "res" / "app.ico"
+    ico = ROOT / "apps" / "BackupCraft" / "res" / "app.ico"
     (d / "res").mkdir()
     shutil.copyfile(ico, d / "res" / "app.ico")
     (d / "target").mkdir()                       # tests/smoke.uis writes its shot there; the build goes elsewhere
