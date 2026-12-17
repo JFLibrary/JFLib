@@ -1185,7 +1185,7 @@ sim.set_heights(id, [x0, z0], [5, 5], &neue);                        // gegraben
 
 **Gemessen** (Ryzen 5 3600, Release, ein Hügelland von 1281 × 1281 Punkten zu 2 m, also 2,5 km; andere Builds liefen mit, beide Formen abwechselnd):
 
-| | 64 Kacheln als Dreiecksnetze | ein Höhenfeld |
+| | 1600 Kacheln als Dreiecksnetze | ein Höhenfeld |
 | --- | ---: | ---: |
 | bauen | 3993 ms | 2,5 ms |
 | Speicher | 181,9 MB (109,5 Byte je Punkt) | 6,6 MB (4,03 Byte) |

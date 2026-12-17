@@ -3372,7 +3372,7 @@ Der Teil b der Welle. In `lib/`: Höhenfelder ([PHYSICS.md](PHYSICS.md#höhenfel
 ([RENDER3D.md](RENDER3D.md#pflanzen-game2-engine-welle-1)) und Schatten jenseits der Kaskaden ([RENDER3D.md](RENDER3D.md#ferne-schatten-game2-engine-welle-1)).
 Was das Spiel daraus macht:
 
-- **Der Boden des Übungsplatzes ist ein Feld** (`game2_core/munster.rs`, `Karte::boden`) statt 64 Netzen, und sein Raster ist jetzt **1 m statt 2 m**: ein Löffel gräbt
+- **Der Boden des Übungsplatzes ist ein Feld** (`game2_core/munster.rs`, `Karte::boden`) statt 1600 Netzen, und sein Raster ist jetzt **1 m statt 2 m**: ein Löffel gräbt
   feiner, die Form der Karte ist geblieben (die Wände des Panzergrabens fallen weiter über 2 m ab). Die Höhen rechnen alle Kerne (`Vorarbeit::reihe`, 0,6 s); gegraben wird in dasselbe Feld hinein
   (`Simulation::set_heights`), kein Stück wird neu gebaut. Das Bild nimmt dieselben Punkte (sieben Stufen des Geländes statt sechs). Die Kollision der Stadt ist unverändert.
 - **Heide, Gras, Blumen** (`bild_munster.rs` `kraut_arten`, `src/kraut.rs`): sieben Arten auf der GPU statt der Quadrate der CPU. Die Polster der Heide bis 320 m statt 115 m, ohne
