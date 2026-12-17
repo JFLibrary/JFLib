@@ -542,6 +542,7 @@ impl Panzer {
             bau: self.bau.clone(),
             seite: self.seite,
             luft: self.flug.as_ref().is_some_and(|f| f.luft),
+            ueber: self.flug.as_ref().map_or(0.0, |f| f.ueber),
             lage: self.lage(sim),
             turm: self.turm,
             rohr: self.rohr,

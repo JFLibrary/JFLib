@@ -27,6 +27,8 @@ pub struct Ziel {
     /// whose side, whether it flies
     pub seite: u8,
     pub luft: bool,
+    /// how far above the ground it flies (m)
+    pub ueber: f64,
     pub lage: Iso,
     pub turm: f64,
     pub rohr: f64,

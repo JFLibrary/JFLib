@@ -522,6 +522,9 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if p.waffen.len() > 1 && (fliegt || platz == Platz::Richtschuetze) {
         hilfe = format!("{hilfe}  ·  {}", fuell(&t("1 bis {}: Waffe"), &[format!("{}", p.waffen.len())]));
     }
+    if fliegt && s.gefecht.as_ref().is_some_and(|g| g.an) {
+        hilfe = format!("{hilfe}  ·  {}", t("unter 20 m: erst aus der Nähe zu entdecken"));
+    }
     if !p.arme().is_empty() && aussen_sitz {
         hilfe = if p.arbeitet { t("W S: das gewählte Gelenk  ·  A D: drehen  ·  1 bis 9: Gelenk wählen  ·  B: wieder fahren") } else { format!("{hilfe}  ·  {}", t("B: am Arm arbeiten")) };
     }

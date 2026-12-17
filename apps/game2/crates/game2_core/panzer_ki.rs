@@ -199,6 +199,8 @@ impl Lagebild<'_> {
 
 /// how far a crew sees a tank, how near it goes to one it sees
 const SICHT: f64 = 650.0;
+/// lower than this nobody sees a helicopter from afar (m above the ground)
+pub const TIEF: f64 = 20.0;
 const NAH: f64 = 170.0;
 /// so long it looks before its first shot (s; and up to as much again)
 const REAKTION: f64 = 1.9;
@@ -352,9 +354,19 @@ impl Ki {
             }
             let d = weite(z.lage.pos, auge);
             // (what flies is seen from farther, with a radar from farther still)
-            let sicht = if z.luft { if self.radar { 1400.0 } else { 900.0 } } else { SICHT };
+            let sicht = match (z.luft, self.radar) {
+                // (who flies low is lost among the trees and the hills, for a radar too)
+                (true, _) if z.ueber < TIEF => 620.0,
+                (true, true) => 1400.0,
+                (true, false) => 900.0,
+                _ => SICHT,
+            };
+            if d > sicht {
+                continue;
+            }
+            // (what a flak is there for first)
             let d = if z.luft && self.radar { 0.3 * d } else { d };
-            if d > sicht || best.is_some_and(|x| d * if Some(i) == self.ziel { 0.6 } else { 1.0 } >= x.0) {
+            if best.is_some_and(|x| d * if Some(i) == self.ziel { 0.6 } else { 1.0 } >= x.0) {
                 continue;
             }
             if b.frei(auge, z.turm_mitte(), 1.2) || b.frei(auge, z.wanne_mitte() + Vec3::new(0.0, 0.3, 0.0), 1.8) {
