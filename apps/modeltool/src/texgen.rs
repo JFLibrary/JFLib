@@ -784,11 +784,11 @@ fn burnt(s: &TexSpec, u: f64, v: f64) -> Px {
     let fein = fbm(u, v, 14, 14, 3, seed ^ 1);
     let korn = vnoise(u * 110.0, v * 110.0, 110, 110, seed ^ 2);
     // rust: from a dark brown to orange
-    let rost = mix([0.205, 0.115, 0.080], [0.46, 0.255, 0.135], smoothstep(0.30, 0.75, 0.55 * fein + 0.45 * gross));
+    let rost = mix([0.165, 0.108, 0.085], [0.335, 0.215, 0.148], smoothstep(0.34, 0.80, 0.55 * fein + 0.45 * gross));
     let mut c = scale(rost, 0.85 + 0.3 * korn);
     // ash: grey-white, in the middle of the hottest places
     let asche = smoothstep(0.60, 0.78, fbm(u, v, 5, 5, 3, seed ^ 3)) * s.wear;
-    c = mix(c, [0.56, 0.53, 0.49], asche * 0.75);
+    c = mix(c, [0.40, 0.37, 0.335], asche * 0.62);
     // the old paint where the fire did not reach
     let alt = smoothstep(s.wear - 0.16, s.wear + 0.10, 1.0 - fbm(u, v, 4, 4, 3, seed ^ 4) * 0.9) * (1.0 - smoothstep(0.85, 1.0, s.wear));
     let farben = mix(farbe, zwei, smoothstep(0.50, 0.54, fbm(u, v, 3, 3, 2, seed ^ 5)));

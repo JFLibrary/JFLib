@@ -8,13 +8,14 @@ let M = import("tiger_masse.jfs")
 let f = import("tiger_fahrwerk.jfs")
 let wa = import("tiger_wanne.jfs")
 let tu = import("tiger_turm.jfs")
+let wr = import("tiger_wrack.jfs")
 
 mat.all()
 fm.all()
 pm.all()
 tm.all()
 
-let T = {wanne: wa.wanne, bugmg: wa.bugmg, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, glied: f.glied, schwinge: f.schwinge}
+let T = {wanne: wa.wanne, bugmg: wa.bugmg, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
 bau.bauen(M, T, "Tiger")
 bau.kameras(M)
 model.budget(700000)

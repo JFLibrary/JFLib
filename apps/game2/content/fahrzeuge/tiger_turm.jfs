@@ -43,6 +43,9 @@ fn _dach(z) { return z <= 0.15 ? TO : TO - (z - 0.15) * 0.0875 }
 /// an die gebogene Wand hinten: m steht in der xy-Ebene mit der Rückseite auf z = 0; a: 0 nach hinten, 90 nach links
 fn _wand(m, a, y, ab = 0) { return m.rotate_y(180 - a).move((TR + ab) * math.sin_deg(a), y, TZ - (TR + ab) * math.cos_deg(a)) }
 
+/// ein Treffer an der gebogenen Wand (a: 0 hinten, 90 links)
+fn an_wand(m, a, y, ab = 0) { return _wand(m, a, y, ab) }
+
 /// die Kuppel des Kommandanten: eine Trommel mit fünf Sehschlitzen, offen nach oben; darin sein Platz
 fn _kuppel(add) {
   let o = fn(m) { return m.move(M.KUPPEL[0], 0, M.KUPPEL[1]) }

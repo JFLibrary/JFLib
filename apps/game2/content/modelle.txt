@@ -18,6 +18,17 @@ kutscher fahrzeuge/fahrer.jfs rolle=kutscher
 pferd fahrzeuge/pferd.jfs
 # (Experiment) der Tiger, jede bewegliche Gruppe in ihrem eigenen Bezug (src/bild_panzer.rs)
 tiger fahrzeuge/tiger.jfs teile=1
+tiger_wrack1 fahrzeuge/tiger.jfs teile=1 zustand=beschaedigt
+tiger_wrack2 fahrzeuge/tiger.jfs teile=1 zustand=ausgebrannt
+sherman fahrzeuge/sherman.jfs teile=1
+sherman_wrack1 fahrzeuge/sherman.jfs teile=1 zustand=beschaedigt
+sherman_wrack2 fahrzeuge/sherman.jfs teile=1 zustand=ausgebrannt
+leopard fahrzeuge/leopard.jfs teile=1
+leopard_wrack1 fahrzeuge/leopard.jfs teile=1 zustand=beschaedigt
+leopard_wrack2 fahrzeuge/leopard.jfs teile=1 zustand=ausgebrannt
+abrams fahrzeuge/abrams.jfs teile=1
+abrams_wrack1 fahrzeuge/abrams.jfs teile=1 zustand=beschaedigt
+abrams_wrack2 fahrzeuge/abrams.jfs teile=1 zustand=ausgebrannt
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger

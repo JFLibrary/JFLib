@@ -131,10 +131,12 @@ fn _deck(add) {
 }
 
 /// die Kettenbleche an den Seiten (vier je Seite), vorn und hinten die Schmutzfänger
-fn _bleche(add) {
-  let sb = []
-  let bo = []
+fn _bleche(add, weg = [], krumm = []) {
+  for s in [1, -1] {
   for k in 0..4 {
+    if weg.contains("${s} ${k}") { continue }
+    let sb = []
+    let bo = []
     let z0 = -2.84 + k * 1.19
     let z1 = z0 + 1.180
     sb.push(geom.extrude([[WO - 0.004, 1.312], [WO - 0.004, 1.300], [1.792, 1.281], [1.824, 1.206], [1.834, 1.210], [1.800, 1.292]], z1 - z0).move(0, 0, (z0 + z1) / 2))
@@ -142,9 +144,14 @@ fn _bleche(add) {
     for i in 0..5 { bo.push(schraube(0.011, 0.010).rotate_z(-90).move(WO + 0.006, 1.334, z0 + 0.10 + i * 0.245)) }
     // Rippen quer gegen das Flattern
     for i in 0..2 { sb.push(geom.extrude([[WO, 1.303], [1.794, 1.291], [1.794, 1.2985], [WO, 1.316]], 0.030).move(0, 0, z0 + 0.35 + i * 0.48)) }
+    let hier = fn(m) { return s > 0 ? m : m.mirror("x") }
+    let b = geom.merge(sb)
+    // (verbogen: außen hochgedrückt und gestaucht)
+    if krumm.contains("${s} ${k}") { b = b.soft_move([1.80, 1.28, z0 + 0.75], 0.62, [-0.07, k % 2 == 0 ? 0.17 : -0.13, 0.05]) }
+    add(hier(b), TARN, "kettenblech")
+    add(hier(geom.merge(bo)), STAHL, "kettenblech schrauben")
   }
-  add(beide(geom.merge(sb)), TARN, "kettenblech")
-  add(beide(geom.merge(bo)), STAHL, "kettenblech schrauben")
+  }
   let vw = [[1.93, 1.300], [2.50, 1.306], [2.80, 1.280], [3.00, 1.205], [3.12, 1.085], [3.17, 0.950]]
   let hw = [[-2.82, 1.300], [-2.94, 1.282], [-3.03, 1.215], [-3.08, 1.100], [-3.09, 0.960]]
   let sf = [_blech(vw, 0.012, 1.00, 1.800), _blech([[p[0], p[1] - 0.030] for p in vw], 0.050, 1.800, 1.812),
@@ -152,7 +159,9 @@ fn _bleche(add) {
   // zwei Sicken auf dem vorderen, das Scharnier quer
   for x in [1.22, 1.56] { sf.push(_blech([[p[0] + 0.002, p[1] + 0.007] for p in vw.slice(0, 5)], 0.012, x - 0.02, x + 0.02)) }
   sf.push(rohr_durch(0.013, [[1.01, 1.318, 2.46], [1.79, 1.318, 2.46]], 8))
-  add(beide(geom.merge(sf)), TARN, "schmutzfaenger")
+  let f1 = geom.merge(sf)
+  add(krumm.contains("vorn") ? f1.soft_move([1.5, 1.05, 3.10], 0.75, [0.0, 0.20, -0.16]) : f1, TARN, "schmutzfaenger")
+  if !weg.contains("vorn rechts") { add(f1.mirror("x"), TARN, "schmutzfaenger") }
 }
 
 /// Seile und Werkzeug auf dem Dach
@@ -222,7 +231,9 @@ fn _hinten(add) {
   add(geom.merge(kiste(-1.43, 1.42, -3.008, -1.11, 1.45, -2.84), kiste(-1.43, 1.54, -3.008, -1.11, 1.57, -2.84)), STAHL, "klotz baender")
 }
 
-fn wanne() {
+/// o: für die Wracks: luken {"1": Grad, "-1": Grad} (die Klappen des Fahrers, des Funkers), weg und krumm: Kettenbleche als "Seite Nummer"
+/// (1 links, -1 rechts, 0 hinten), "vorn"
+fn wanne(o = {}) {
   let t = []
   let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
   // ---- die Bleche: unten die Wanne mit Bug, oben der Kasten über den Ketten
@@ -251,14 +262,16 @@ fn wanne() {
   add(_vorn(um_z([[0.145, -0.02], [0.235, -0.02], [0.235, 0.030], [0.205, 0.062], [0.170, 0.076], [0.152, 0.076], [0.146, 0.060]], 44, 35), -0.62, 1.535), TARN, "kugelblende")
   // ---- das Dach vorn: zwei Luken, zwei Lampen mit ihren Kabeln, der Lüfter, der Schutzring des Turms
   for s in [1, -1] {
-    for p in _fahrerluke(s) { add(p.m.move(s * 0.985, YD - 0.002, 1.515), p.mat, p.name) }
+    let auf = o.get("luken", {}).get("${s}", 0)
+    if auf != 0 { add(geom.cylinder(0.262, 0.006, 40).move(s * 0.985, YD - 0.001, 1.515), DUNKEL, "luke schacht") }
+    for p in _fahrerluke(s) { add((auf == 0 ? p.m : p.m.move(-s * 0.285, -0.035, 0).rotate_z(-s * auf).move(s * 0.285, 0.035, 0)).move(s * 0.985, YD - 0.002, 1.515), p.mat, p.name) }
     for p in _lampe() { add(p.m.move(s * 1.36, YD - 0.004, 1.74), p.mat, p.name) }
     add(rohr_durch(0.007, [[s * 1.36, YD + 0.10, 1.665], [s * 1.36, YD + 0.03, 1.63], [s * 1.39, YD + 0.003, 1.58], [s * 1.42, YD + 0.003, 1.44]], 8), GUMMI, "lampe kabel")
   }
   add(pilz(0.135, 0.085).move(0, YD - 0.004, 1.60), TARN, "luefter vorn")
   add(geom.lathe([[1.045, -0.004], [1.085, -0.004], [1.085, 0.012], [1.062, 0.040], [1.045, 0.040]], 72, 30).move(0, YD, M.TURM_Z), TARN, "schutzring")
   _deck(add)
-  _bleche(add)
+  _bleche(add, o.get("weg", []), o.get("krumm", []))
   _geraet(add)
   _hinten(add)
   // drei Ersatzglieder auf dem Bug unter ihren Leisten
@@ -274,8 +287,8 @@ fn bugmg() {
   let k = []
   for i in 0..15 { let w = -90 + 180.0 * i / 14; k.push([math.max(0.146 * math.cos_deg(w), 0.0), 0.146 * math.sin_deg(w)]) }
   return [
-    teil(geom.merge(um_z(k, 36, 50), um_z([[0, 0.11], [0.074, 0.11], [0.066, 0.158], [0.036, 0.172], [0, 0.172]], 28, 40)), TARN, "bugmg kugel"),
-    teil(geom.merge(um_z([[0, 0.15], [0.029, 0.15], [0.029, 0.220], [0.022, 0.230], [0, 0.230]], 16, 35), um_z([[0, 0.22], [0.0125, 0.22], [0.0125, 0.405], [0.017, 0.408], [0.017, 0.450], [0, 0.450]], 14, 35)), STAHL, "bugmg rohr"),
+    teil(geom.merge(um_z(k, 36, 50), um_z([[0, 0.11], [0.070, 0.11], [0.062, 0.150], [0.036, 0.162], [0, 0.162]], 28, 40)), TARN, "bugmg kugel"),
+    teil(geom.merge(um_z([[0, 0.14], [0.026, 0.14], [0.026, 0.196], [0.020, 0.204], [0, 0.204]], 16, 35), um_z([[0, 0.19], [0.0115, 0.19], [0.0115, 0.262], [0.016, 0.265], [0.016, 0.296], [0, 0.296]], 14, 35)), STAHL, "bugmg rohr"),
     teil(um_z([[0, 0.10], [0.012, 0.10], [0.012, 0.150], [0, 0.150]], 10).move(0.052, 0.052, 0), DUNKEL, "bugmg optik")]
 }
 

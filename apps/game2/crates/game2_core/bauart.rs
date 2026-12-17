@@ -250,9 +250,9 @@ const WERTE: [Werte; 4] = [
 /// the models' files: the dimensions, the armour
 const DATEIEN: [[&str; 2]; 4] = [
     [include_str!("../../content/fahrzeuge/tiger_masse.jfs"), include_str!("../../content/fahrzeuge/tiger_panzerung.jfs")],
-    [include_str!("../../content/fahrzeuge/tiger_masse.jfs"), include_str!("../../content/fahrzeuge/tiger_panzerung.jfs")],
-    [include_str!("../../content/fahrzeuge/tiger_masse.jfs"), include_str!("../../content/fahrzeuge/tiger_panzerung.jfs")],
-    [include_str!("../../content/fahrzeuge/tiger_masse.jfs"), include_str!("../../content/fahrzeuge/tiger_panzerung.jfs")],
+    [include_str!("../../content/fahrzeuge/sherman_masse.jfs"), include_str!("../../content/fahrzeuge/sherman_panzerung.jfs")],
+    [include_str!("../../content/fahrzeuge/leopard_masse.jfs"), include_str!("../../content/fahrzeuge/leopard_panzerung.jfs")],
+    [include_str!("../../content/fahrzeuge/abrams_masse.jfs"), include_str!("../../content/fahrzeuge/abrams_panzerung.jfs")],
 ];
 
 /// which part of a tank something belongs to: it moves with it

@@ -1,0 +1,118 @@
+// (Experiment) Werkzeug für die Wracks der Panzer: Teile des heilen mit anderem Material übernehmen, Ruß, Asche, Durchschüsse, Schrammen,
+// Risse, Glieder einer Kette, die am Boden liegt.  (Der Sherman hat es zuerst gehabt und behält seines.)
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+let RUSS = "panzer_russ"
+let DUNKEL = "panzer_dunkel"
+
+/// die Teile einer Gruppe ins Wrack: an ihrem Platz (hin), mit dem Material nach dem Feuer, ohne die, deren Name so beginnt
+fn nimm(t, gruppe, liste, hin, feuer, ohne = [], eigen = {}) {
+  for p in liste {
+    if len([o for o in ohne if p.name.starts_with(o)]) > 0 { continue }
+    // (hinter offenen Luken ist es rußschwarz)
+    let innen = p.name.ends_with(" schacht") || p.name == "turm kuppel innen"
+    let mat = innen ? RUSS : eigen.get(p.name, feuer.get(p.mat, p.mat))
+    if mat == "" { continue }
+    t.push(teil(hin(p.m), mat, "wrack ${gruppe} ${p.name}"))
+  }
+}
+
+/// ein unregelmäßiger Fleck in der xy-Ebene, so gut wie flach, die Rückseite auf z = 0; hoch: so viel höher als breit (Ruß steigt auf)
+fn fleck(r, saat, dick = 0.003, hoch = 1.0, n = 44) {
+  let u = []
+  for i in 0..n {
+    let a = 360.0 * i / n
+    let q = r * (0.84 + 0.09 * math.sin_deg(a * 2 + saat * 71) + 0.05 * math.sin_deg(a * 5 + saat * 37) + 0.035 * math.sin_deg(a * 9 + saat * 113))
+    let y = q * math.sin_deg(a)
+    u.push([q * math.cos_deg(a), y > 0 ? y * hoch : y])
+  }
+  return geom.region([u], dick, {})
+}
+
+/// ein Durchschuss mit seinem Ruß, in der xy-Ebene (die Wand bei z = 0) -> Teile; auf Rost (nach dem Brand) nur der dunkelste
+fn treffer(r, saat, rand, name, rost = false) {
+  let t = wz.loch(r, rand, name)
+  if rost {
+    t.push(teil(fleck(r * 2.9, saat, 0.0030, 1.5), RUSS, name + " russ"))
+    return t
+  }
+  t.push(teil(fleck(r * 5.2, saat, 0.0026, 1.45).move(0, 0, -0.0006), RUSS, name + " russ hell"))
+  t.push(teil(fleck(r * 3.6, saat + 3, 0.0034, 1.55).move(0, 0, -0.0004), RUSS, name + " russ dunkel"))
+  t.push(teil(fleck(r * 2.3, saat + 5, 0.0040, 1.35).move(0, 0, -0.0002), RUSS, name + " russ"))
+  return t
+}
+
+/// eine Schramme: das Geschoss ist abgeglitten; eine blanke Rinne mit aufgeworfenem Rand, nach rechts oben (w Grad)
+fn schramme(l, w, name) {
+  let rinne = geom.sphere(0.5, 16, 8).move(0, -0.5, 0).scale(l, 0.052, 0.020)
+  let rand = geom.sphere(0.5, 16, 8).move(0, -0.5, 0).scale(l * 1.12, 0.084, 0.012)
+  return [teil(rand.rotate_z(w), RUSS, name + " rand"), teil(rinne.rotate_z(w), "panzer_stahl", name)]
+}
+
+/// Asche oder Schutt auf einer waagerechten Fläche: ein flacher, unebener Haufen
+fn haufen(r, h, saat) {
+  let c = cage.lathe([[0, -0.012], [r, -0.012], [r * 0.86, h * 0.50], [r * 0.45, h * 0.95], [0, h]], 10)
+  for i in 0..9 {
+    let a = 40.0 * i + saat * 37
+    let q = (i % 2 == 0 ? 0.30 : -0.34) * r * (0.6 + 0.4 * math.sin_deg(i * 151 + saat * 83))
+    c = c.soft_move([r * math.cos_deg(a), 0, r * math.sin_deg(a)], r * 0.55, [q * math.cos_deg(a), 0, q * math.sin_deg(a)])
+  }
+  return c.mesh(1)
+}
+
+/// ein Riss, von innen aufgesprengt: dunkel, der Rand in Zacken nach außen gebogen, in der xy-Ebene -> Teile
+fn aufriss(rx, ry, saat, rand, name) {
+  let z = []
+  let u = []
+  let n = 9
+  for i in 0..n * 2 {
+    let a = 360.0 * i / (n * 2)
+    let q = i % 2 == 0 ? 1.0 : 0.74 + 0.10 * math.sin_deg(saat * 61 + i * 83)
+    u.push([rx * q * math.cos_deg(a), ry * q * math.sin_deg(a)])
+  }
+  for i in 0..n {
+    // (eine Zacke: ihr Fuß am Rand des Lochs, die Spitze nach außen gebogen)
+    let a = 360.0 * i / n + 180.0 / n
+    let b = 0.060 + 0.020 * math.sin_deg(saat * 47 + i * 101)
+    let l = 0.095 + 0.040 * math.sin_deg(saat * 29 + i * 67)
+    let s = geom.region([[[-b, 0.0], [b, 0.0], [b * 0.30, -l], [-b * 0.25, -l * 0.85]]], 0.016, {}).rotate_x(-112 - 24 * math.sin_deg(i * 131))
+    z.push(s.rotate_z(a - 90).move(rx * 0.96 * math.cos_deg(a), ry * 0.96 * math.sin_deg(a), -0.004))
+  }
+  return [teil(geom.region([u], 0.004, {}), DUNKEL, name), teil(geom.merge(z), rand, name + " zacken")]
+}
+
+/// Glieder einzeln auf einen Weg [[x, y, z], ...] gelegt, die Linie der Bolzen; verkehrt: die Führungszähne nach unten -> Teile
+fn liegend(M, glied, p, verkehrt = false) {
+  let s = [0.0]
+  for i in 1..len(p) { s.push(s[i - 1] + vec(p[i]).distance(p[i - 1])) }
+  let ganz = s[len(s) - 1]
+  let n = int(ganz / M.TEILUNG)
+  let bei = fn(x) {
+    let i = 1
+    while i < len(p) - 1 && s[i] < x { i += 1 }
+    return vec(p[i - 1]).lerp(p[i], math.clamp((x - s[i - 1]) / (s[i] - s[i - 1]), 0, 1))
+  }
+  let l = [[] for g in glied]
+  for i in 0..n {
+    let a = bei(i * M.TEILUNG)
+    let d = bei((i + 1) * M.TEILUNG) - a
+    let gier = math.atan2(d.x, d.z) * 180 / math.pi
+    let nick = math.asin(math.clamp(d.y / d.length(), -1, 1)) * 180 / math.pi
+    // (ein liegendes Glied liegt nie ganz gerade)
+    let wackel = 0.9 * math.sin_deg(i * 97)
+    for j in 0..len(glied) {
+      let m = verkehrt ? glied[j].m.rotate_z(180) : glied[j].m
+      l[j].push(m.rotate_z(wackel).rotate_x(-nick).rotate_y(gier).move(a))
+    }
+  }
+  return [teil(geom.merge(l[j]), glied[j].mat, glied[j].name) for j in 0..len(glied)]
+}
+
+/// Teile, so weit gehoben oder gesenkt, dass sie auf dem Boden liegen; hin: ihre Lage ohne die Höhe -> die Funktion mit der Höhe
+fn am_boden(liste, hin) {
+  let unten = geom.merge([hin(p.m) for p in liste]).bounds().min.y
+  return fn(m) { return hin(m).move(0, 0.001 - unten, 0) }
+}
