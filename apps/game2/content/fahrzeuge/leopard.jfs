@@ -1,0 +1,22 @@
+// (Experiment) Der Leopard 2 A7V als Modell: PANZER.md und panzer_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let lm = import("leopard_material.jfs")
+let bau = import("panzer_bau.jfs")
+let M = import("leopard_masse.jfs")
+let f = import("leopard_fahrwerk.jfs")
+let wa = import("leopard_wanne.jfs")
+let tu = import("leopard_turm.jfs")
+let wr = import("leopard_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+lm.all()
+
+let T = {wanne: wa.wanne, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad,
+  stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "Leopard 2 A7V")
+bau.kameras(M, 7.3)
+model.budget(700000)
