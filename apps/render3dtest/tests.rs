@@ -778,7 +778,7 @@ pub fn gallery_image_in(t: &mut T, dev: &Device, desc: RendererDesc) -> Option<V
     let e = shot(t, dev, &mut off, &mut rg, &mut sg, "gallery, glTF")?;
     let mut all = vec![a, b, c, d, e];
     // (G7f: then G7F's)
-    for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()) {
+    for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()).chain(crate::lookgallery::SMOKE.iter()) {
         let mut r = t.res(Renderer::new(dev, &desc), "Renderer::new")?;
         let mut s = t.res(crate::terraintest::gallery_in(name, &mut r, format), name)?;
         all.push(shot(t, dev, &mut off, &mut r, &mut s, name)?);
@@ -803,6 +803,7 @@ fn levels(t: &mut T) {
     names.extend_from_slice(&TERRAIN);
     names.extend_from_slice(&crate::skinlimb::SKIN);
     names.extend_from_slice(&crate::lookgallery::LOOK);
+    names.extend_from_slice(&crate::lookgallery::SMOKE);
     for (i, name) in names.iter().enumerate() {
         let (n, m) = diff(&a[i], &b[i]);
         // (Apple's GPUs: the textured gallery picks levels and texels from derivatives that vary from run to run,
@@ -1379,7 +1380,7 @@ fn dump(dir: &str) -> i32 {
     for (level, dev) in [("voll", voll), ("basis", basis)] {
         let Some(dev) = dev else { continue };
         let Some(imgs) = gallery_image_in(&mut t, &dev, desc) else { continue };
-        for (i, name) in GALLERY_NAMES.iter().chain(LATER.iter()).chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()).enumerate() {
+        for (i, name) in GALLERY_NAMES.iter().chain(LATER.iter()).chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()).chain(crate::lookgallery::SMOKE.iter()).enumerate() {
             let file = format!("{dir}/{level}_{name}.{ext}");
             t.ok(plat::write_file(&file, &imgs[i]), &format!("write {file}"));
             names.push(file);

@@ -152,8 +152,8 @@ impl Probe {
         }
         // G5c; (G7f) double-sided, blended, after removals; (G7f part 2) orthographic, the cartoon look, outlines, FXAA,
         // particles, the viewmodel
-        // (GAME2 wave 1c) the terrain; (GAME2 wave 2a) skinned limbs; (wave 2b) the picture of style 1
-        for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()) {
+        // (GAME2 wave 1c) the terrain; (GAME2 wave 2a) skinned limbs; (wave 2b) the picture of style 1; (engine wave 1) smoke
+        for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()).chain(crate::lookgallery::SMOKE.iter()) {
             let mut r = Renderer::new(dev, &linear_desc(Format::Rgba8Unorm))?;
             let mut s = crate::terraintest::gallery_in(name, &mut r, Format::Rgba8Unorm)?;
             let mut off = Off::new(dev, GALLERY_W, GALLERY_H, Format::Rgba8Unorm)?;
