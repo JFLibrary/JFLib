@@ -1,0 +1,20 @@
+// (Experiment) Die Materialien der Fahrzeuge auf dem Fahrgestell des Leopard 1 (leopard1_*.jfs): der Dreifarb-Fleckentarn der NATO (Bronzegrün,
+// Lederbraun, Teerschwarz), heil und angebrannt; seine Farben allein (Räder, Kleinteile, Rohre); die Kette; was nach einem Brand bleibt.  Das
+// Übrige: panzer_material.jfs.  Ein Fahrzeug nimmt sie mit all() und braucht nur für seine Besonderheiten eigene.
+let _defs = [
+  ["leopard1_tarn", {texture: "camo_nato", color: "#4d563b", color2: "#594737", tile: 3.6, wear: 0.50, seed: 14}],
+  ["leopard1_gruen_lack", {texture: "armor_paint", color: "#4d563b", tile: 2.0, wear: 0.30, seed: 84}],
+  ["leopard1_braun_lack", {texture: "armor_paint", color: "#594737", tile: 2.0, wear: 0.30, seed: 85}],
+  ["leopard1_schwarz_lack", {texture: "armor_paint", color: "#171715", tile: 2.0, wear: 0.25, seed: 86}],
+  ["leopard1_innen_lack", {texture: "armor_paint", color: "#9aa08a", tile: 2.0, wear: 0.35, seed: 87}],                      // innen: hell gestrichen
+  ["leopard1_kette", {texture: "cast_iron", color: "#443f39", tile: 0.4, wear: 0.65, seed: 88}],
+  ["leopard1_gummi", {color: "#1d1d1b", roughness: 0.92}],                                                                    // Lappen, Polster, Schürzenstreifen
+  ["leopard1_orange", {color: "#c96a1e", roughness: 0.3}],                                                                    // Blinker
+  // ---- angebrannt und ausgebrannt
+  ["leopard1_angebrannt_tarn", {texture: "burnt", color: "#4d563b", color2: "#594737", tile: 3.2, wear: 0.42, seed: 89}],
+  ["leopard1_ausgebrannt_tarn", {texture: "burnt", color: "#3e4531", color2: "#4b3c2f", tile: 2.6, wear: 0.74, seed: 90}],   // fast ganz verbrannt
+  ["leopard1_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 91}],           // der Rand eines Rußflecks
+  ["leopard1_asche", {texture: "plaster", color: "#48443e", tile: 0.4, wear: 0.9, seed: 92}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

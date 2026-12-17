@@ -1,0 +1,75 @@
+// (Experiment) Die Maße des Flakpanzers Gepard: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+let NAME = "Gepard"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk des Leopard 1 (wörtlich wie MASSE in leopard1_fahrwerk.jfs): sieben Doppelrollen, 66 cm im Durchmesser, auf 4,32 m
+let ACHSEN_Z = [2.160, 1.455, 0.750, -0.035, -0.740, -1.445, -2.160]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.330
+let ROLLE_Y = 0.414
+let AUS = 0.13
+let EIN = 0.20
+let SPUR = 1.350
+let ARM = 0.400
+let ARM_X = 1.040
+let ARM_Y = 0.575
+let ARM_NACH = [1, 1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 85 Glieder zu 160 mm, 550 mm breit, mit Gummipolstern
+let GLIEDER = 85
+let TEILUNG = 0.160
+let KETTENBREITE = 0.550
+let BOLZEN_Y = 0.052
+let AUF_ROLLE = 0.032
+let DURCHHANG = 0.010
+let ZAEHNE = 11
+let TRIEB = [-2.930, 0.730]
+let LEIT = [2.838, 0.700]
+let LEIT_R = 0.290
+let STUETZROLLEN = [[1.810, 0.890, 0.085], [0.360, 0.890, 0.085], [-0.390, 0.890, 0.085], [-1.800, 0.890, 0.085]]
+
+// ---- der Turm auf dem Dach der Wanne; die zwei Kanonen außen an seinen Seiten heben sich zusammen um die Zapfen
+let DACH = 1.540
+let TURM_X = 0.000
+let TURM_Z = 0.200
+let ZAPFEN = [0.820, 0.000]
+let MUENDUNG = 3.940
+let MUENDUNGEN = [[-1.470, 0.000, 3.940], [1.470, 0.000, 3.940]]
+let RUECKLAUF = 0.060
+let TURM_MG = nil
+let BUG_MG = nil
+// über und vor dem rechten Periskop (dem des Richtschützen): hoch genug über den Zapfen und weit genug davor, dass der Blick auf seinem Bogen von
+// -10 bis 85 Grad immer über dem Dach bleibt
+let OPTIK = [-0.520, 0.880, 0.620]
+// je Seite vier Becher auf der schrägen Ecke des Vorbaus
+let NEBEL = [[1.016, 0.340, 0.932, 65, 42], [0.929, 0.340, 1.062, 53, 42], [0.843, 0.340, 1.191, 41, 42], [0.756, 0.340, 1.321, 29, 42],
+  [-1.016, 0.340, 0.932, -65, 42], [-0.929, 0.340, 1.062, -53, 42], [-0.843, 0.340, 1.191, -41, 42], [-0.756, 0.340, 1.321, -29, 42]]
+
+// ---- die eine breite Luke für beide, der Kommandant links darin; ihr Deckel klappt nach hinten
+let KUPPEL = [0.215, -0.320]
+let KUPPEL_Y = 1.432
+let LUKE = [0.000, 1.446, -0.655, 0, 100]
+let ANTENNEN = [[0.920, 1.380, -1.080], [-0.920, 1.380, -1.080]]
+let ANTENNEN_AM_TURM = true
+
+// ---- was sich sonst bewegt
+let GELENKE = [
+  {name: "fahrerluke", an: "wanne", ort: [-0.225, 1.558, 2.180], achse: [0, -1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "munitionsklappe l", an: "turm", ort: [0.600, 0.475, -1.464], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 60, nutzen: "haube"},
+  {name: "munitionsklappe r", an: "turm", ort: [-0.600, 0.475, -1.464], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 60, nutzen: "haube"},
+  {name: "radar", an: "turm", ort: [0.000, 1.940, -1.640], achse: [0, 1, 0], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 360, nutzen: "radar"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let INSASSEN = []
+
+// die Augen: der Fahrer vor seinem mittleren Winkelspiegel
+let SEHSCHLITZ = [-0.540, 1.592, 2.450]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.015, 0.050]
+let WANNE_HALB = [1.690, 0.525, 3.500]
+let TURM_MITTE = [0.0, 0.730, -0.050]
+let TURM_HALB = [1.700, 0.650, 1.380]

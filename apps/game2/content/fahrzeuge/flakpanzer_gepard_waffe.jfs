@@ -1,0 +1,91 @@
+// (Experiment) Die zwei 35-mm-Kanonen des Flakpanzers Gepard, außen an den Seiten des Turms.  rohr: die gepanzerten Gehäuse an ihren Zapfen, die
+// Rohrwiegen; lauf: die zwei Rohre mit Mündungsbremse und den Spulen, die jede Granate messen.  Beide im Bezug der Schildzapfen (PANZER.md); was links
+// sitzt, heißt " l", rechts " r": so kann das Wrack jede Kanone für sich nehmen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("leopard1_fahrwerk.jfs")
+let M = import("flakpanzer_gepard_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let TARN = f.TARN
+let GRUEN = f.GRUEN
+let SCHWARZ = f.SCHWARZ
+let STAHL = f.STAHL
+let DUNKEL = f.DUNKEL
+let LAPPEN = f.LAPPEN
+
+let X = M.MUENDUNGEN[1][0]     // x der linken Kanone
+let X0 = 1.245                 // ihr Gehäuse: innen, außen
+let X1 = 1.700
+
+/// das Gehäuse einer Kanone von der Seite (links): hinten kurz, damit es bei 85 Grad über dem Dach der Wanne bleibt
+let UMRISS = [[-0.655, -0.100], [-0.585, -0.185], [0.960, -0.185], [1.230, -0.115], [1.230, 0.115], [1.010, 0.200], [-0.500, 0.200], [-0.655, 0.100]]
+fn gehaeuse() { return zy(UMRISS, X0, X1).bevel(0.022, 1) }
+
+/// alles, was sich an einer Kanone hebt (links gebaut, s = -1: rechts) -> Teile "rohr ... l"
+fn kanone(s) {
+  let t = []
+  let n = s > 0 ? "l" : "r"
+  let add = fn(m, mat, name) { t.push(teil(s > 0 ? m : m.mirror("x"), mat, "rohr ${name} ${n}")) }
+  add(gehaeuse(), TARN, "gehaeuse")
+  // die Zapfen: innen die Trommel, durch die der Gurt kommt, außen die gestufte Nabe mit dem Auswurf
+  add(um_x([[0, 1.040], [0.222, 1.040], [0.222, 1.180], [0.250, 1.192], [0.250, X0 + 0.010], [0, X0 + 0.010]], 36, 30), GRUEN, "trommel")
+  add(um_x([[0, X1 - 0.02], [0.232, X1 - 0.02], [0.232, X1 + 0.016], [0.214, X1 + 0.030], [0.176, X1 + 0.030], [0.168, X1 + 0.094], [0.150, X1 + 0.112], [0.096, X1 + 0.112], [0.090, X1 + 0.136], [0, X1 + 0.138]], 36, 30), TARN, "nabe")
+  add(geom.merge(wz.kranz_x(12, 0.195, X1 + 0.028, 0.010, 0.011), wz.kranz_x(8, 0.124, X1 + 0.110, 0.008, 0.009)), STAHL, "nabe schrauben")
+  // der Auswurf der Hülsen: ein Schacht schräg nach hinten unten
+  add(geom.difference(zy([[-0.420, -0.110], [-0.215, -0.110], [-0.215, 0.085], [-0.350, 0.085], [-0.420, 0.030]], X1 - 0.010, X1 + 0.090).bevel(0.008, 1), zy([[-0.60, -0.090], [-0.240, -0.090], [-0.240, 0.030], [-0.60, 0.030]], X1 + 0.012, X1 + 0.075)), GRUEN, "auswurf")
+  add(zy([[-0.404, -0.092], [-0.238, -0.092], [-0.238, 0.032], [-0.404, 0.032]], X1 + 0.010, X1 + 0.014), DUNKEL, "auswurf grund")
+  // oben zwei Deckel mit Scharnieren und Griffen, außen zwei Tafeln, hinten die Tür
+  add(geom.merge(kiste(X0 + 0.045, 0.192, -0.460, X1 - 0.045, 0.216, 0.190).bevel(0.007, 1), kiste(X0 + 0.045, 0.192, 0.230, X1 - 0.045, 0.216, 0.940).bevel(0.007, 1),
+    zy([[0.300, -0.150], [0.930, -0.150], [1.120, -0.095], [1.120, 0.095], [0.960, 0.150], [0.300, 0.150]], X1 - 0.006, X1 + 0.014).bevel(0.006, 1), kiste(X0 + 0.050, -0.085, -0.675, X1 - 0.050, 0.085, -0.648).bevel(0.008, 1)), TARN, "deckel")
+  let b = [schraube(0.011, 0.010).move(x, 0.214, z) for x in [X0 + 0.070, X1 - 0.070] for z in [-0.430, -0.135, 0.160, 0.260, 0.585, 0.910]]
+  b += [griff(0.12, 0.032).rotate_y(90).move(X, 0.213, z) for z in [-0.135, 0.585]]
+  b += [schraube(0.011, 0.010).rotate_z(-90).move(X1 + 0.012, p[1], p[0]) for p in [[0.330, -0.120], [0.330, 0.120], [0.620, -0.120], [0.620, 0.120], [0.910, -0.120], [0.930, 0.120], [1.090, -0.070], [1.090, 0.070]]]
+  b += [schraube(0.010, 0.009).rotate_x(-90).move(x, y, -0.674) for x in [X0 + 0.075, X1 - 0.075] for y in [-0.060, 0.060]]
+  b += [um_x([[0, X1 - 0.085], [0.009, X1 - 0.085], [0.009, X1 - 0.005], [0, X1 - 0.005]], 8).rotate_y(0).move(0, 0.202, z) for z in [-0.320, 0.060, 0.360, 0.800]]
+  add(geom.merge(b), STAHL, "schrauben")
+  // unten eine Rippe, vorn der Flansch und die gestufte Wiege des Rohrs mit zwei Schellen, unter ihr der Puffer
+  add(geom.merge(kiste(X - 0.120, -0.205, -0.100, X + 0.120, -0.178, 0.850).bevel(0.008, 1)), GRUEN, "rippe")
+  add(um_z([[0, 1.210], [0.172, 1.210], [0.172, 1.252], [0.160, 1.264], [0.132, 1.264], [0.126, 1.300], [0.122, 1.660], [0.100, 1.700], [0.096, 2.020], [0.086, 2.036], [0, 2.036]], 32, 30).scale(1, 0.98, 1).move(X, 0, 0), TARN, "wiege")
+  add(geom.merge(wz.kranz_x(10, 0.146, 1.262, 0.010, 0.011).rotate_y(-90).move(X, 0, 0), um_z([[0.094, 1.690], [0.122, 1.690], [0.122, 1.730], [0.094, 1.730], [0.094, 1.690]], 24, 30).move(X, 0, 0), um_z([[0.092, 1.960], [0.110, 1.960], [0.110, 1.995], [0.092, 1.995], [0.092, 1.960]], 24, 30).move(X, 0, 0)), STAHL, "wiege schrauben")
+  add(geom.merge(um_z([[0, 1.200], [0.036, 1.200], [0.036, 1.600], [0.026, 1.612], [0, 1.612]], 14, 30).move(X, -0.132, 0), um_z([[0, 1.600], [0.016, 1.600], [0.016, 1.725], [0, 1.725]], 10).move(X, -0.132, 0), kiste(X - 0.028, -0.150, 1.695, X + 0.028, -0.090, 1.735).bevel(0.006, 1)), GRUEN, "puffer")
+  // das Kabel der Messspulen kommt aus dem Gehäuse
+  add(rohr_durch(0.010, [[X + 0.060, 0.170, 1.030], [X + 0.050, 0.180, 1.200], [X + 0.030, 0.136, 1.330], [X + 0.026, 0.132, 1.640], [X + 0.022, 0.108, 1.720], [X + 0.020, 0.106, 2.010]], 7), LAPPEN, "kabel")
+  return t
+}
+
+fn rohr() { return kanone(1) + kanone(-1) }
+
+/// ein Rohr (links gebaut): hinten in der Wiege geführt, vorn die gelochte Bremse und der Becher mit den Messspulen -> Teile "lauf ... l"
+fn einlauf(s, mats = [GRUEN, SCHWARZ]) {
+  let t = []
+  let n = s > 0 ? "l" : "r"
+  let add = fn(m, mat, name) { let q = m.move(X, 0, 0); t.push(teil(s > 0 ? q : q.mirror("x"), mat, "lauf ${name} ${n}")) }
+  let L = M.MUENDUNG
+  add(um_z([[0, 1.100], [0.066, 1.100], [0.066, 2.180], [0.060, 2.210], [0.054, 2.900], [0.048, 2.940], [0.045, L - 0.560], [0, L - 0.560]], 24, 25), mats[0], "rohr")
+  add(um_z([[0, L - 0.580], [0.054, L - 0.580], [0.060, L - 0.565], [0.060, L - 0.530], [0.055, L - 0.520], [0.055, L - 0.300], [0, L - 0.300]], 24, 28), mats[1], "bremse")
+  let lo = []
+  for k in 0..4 { for i in 0..8 { lo.push(geom.cylinder(0.0130, 0.0035, 6).move(0, 0.0525, L - 0.485 + k * 0.048).rotate_z(45 * i + (k % 2) * 22.5)) } }
+  add(geom.merge(lo), DUNKEL, "bremse loecher")
+  // der Becher der Messspulen: hinten ein Konus, zwei dicke Ringe, dazwischen Stege, vorn offen
+  let ri = [um_z([[0.040, L - 0.320], [0.060, L - 0.320], [0.094, L - 0.285], [0.098, L - 0.270], [0.098, L - 0.215], [0.090, L - 0.205], [0.040, L - 0.205], [0.040, L - 0.320]], 26, 28),
+    um_z([[0.044, L - 0.085], [0.090, L - 0.085], [0.098, L - 0.075], [0.098, L - 0.014], [0.090, L], [0.052, L], [0.044, L - 0.010], [0.044, L - 0.085]], 26, 28)]
+  for a in [0, 60, 120, 180, 240, 300] { ri.push(kiste(-0.012, 0.064, L - 0.212, 0.012, 0.086, L - 0.078).bevel(0.003, 1).rotate_z(a)) }
+  add(geom.merge(ri), mats[0], "messspulen")
+  add(um_z([[0.030, L - 0.215], [0.050, L - 0.215], [0.050, L - 0.075], [0.030, L - 0.075], [0.030, L - 0.215]], 18, 30), STAHL, "spulenkern")
+  add(um_z([[0, L - 0.150], [0.031, L - 0.150], [0.031, L - 0.140], [0, L - 0.140]], 14), DUNKEL, "seele")
+  // die Leitung am Rohr entlang mit ihren Schellen
+  add(rohr_durch(0.0075, [[0.020, 0.073, 2.00], [0.020, 0.073, 2.19], [0.020, 0.064, 2.26], [0.020, 0.060, 2.89], [0.020, 0.052, 2.98], [0.020, 0.050, L - 0.62], [0.020, 0.064, L - 0.56], [0.020, 0.064, L - 0.32], [0.020, 0.080, L - 0.29]], 6), LAPPEN, "leitung")
+  add(geom.merge([um_z([[q[1] - 0.004, q[0] - 0.012], [q[1] + 0.005, q[0] - 0.012], [q[1] + 0.005, q[0] + 0.012], [q[1] - 0.004, q[0] + 0.012], [q[1] - 0.004, q[0] - 0.012]], 16, 30) for q in [[2.45, 0.0605], [2.80, 0.0580], [3.15, 0.0500]]]), STAHL, "schellen")
+  return t
+}
+
+fn lauf() { return einlauf(1) + einlauf(-1) }
