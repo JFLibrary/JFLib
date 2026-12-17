@@ -1,0 +1,74 @@
+// (Experiment) Die Maße des Schützenpanzers M2A3 Bradley: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: 6,55 m lang, 3,60 m breit mit der Zusatzpanzerung, das Dach des Turms auf 2,57 m, sein Visier auf 2,97 m, der Kopf des Kommandanten
+// darüber; Auflage der Kette 3,91 m, Spur 2,44 m, Kette 533 mm breit mit Gliedern zu 152 mm, Drehkranz 1,52 m; der Turm sitzt rechts der Mitte.
+let NAME = "Bradley"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk: sechs Doppelrollen je Seite an Drehstäben, paarweise etwas näher; das Triebrad vorn, das Leitrad hinten, drei Stützrollen
+let ACHSEN_Z = [1.955, 1.205, 0.375, -0.375, -1.205, -1.955]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.305
+let ROLLE_Y = 0.380
+let AUS = 0.13
+let EIN = 0.19
+let SPUR = 1.220
+let ARM = 0.360
+let ARM_X = 0.972
+let ARM_Y = 0.560
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: ein Bolzen je Glied, der Führungszahn in der Mitte, Gummipolster
+let GLIEDER = 82
+let TEILUNG = 0.1524
+let KETTENBREITE = 0.533
+let BOLZEN_Y = 0.045
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.010
+let ZAEHNE = 11
+let TRIEB = [2.640, 0.760]
+let LEIT = [-2.635, 0.640]
+let LEIT_R = 0.245
+let STUETZROLLEN = [[1.580, 0.835, 0.090], [0.000, 0.835, 0.090], [-1.580, 0.835, 0.090]]
+
+// ---- Wanne, Turm, Rohr
+let DACH = 1.950
+let TURM_X = -0.250
+let TURM_Z = 0.100
+let ZAPFEN = [0.345, 0.600]
+let MUENDUNG = 2.420
+let MUENDUNGEN = [[0.0, 0.0, 2.420]]
+let RUECKLAUF = 0.045
+let KUPPEL = [-0.440, -0.170]
+let KUPPEL_Y = 0.712
+let LUKE = [-0.440, 0.716, -0.475, 0, 97]
+let ANTENNEN = [[0.760, 0.650, -0.780], [-0.760, 0.650, -0.780]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [0.760, 1.996, 1.514]
+// (das Visier sitzt fest auf dem Dach, das Auge dreht sich mit dem Rohr: so weit vor seinem Fenster bleibt es bis 59 Grad vor ihm und hat freie Sicht)
+let OPTIK = [0.452, 0.320, 0.600]
+let TURM_MG = [-0.175, 0.010, 0.640]
+let BUG_MG = nil
+let WANNE_MITTE = [0.0, 1.200, 0.050]
+let WANNE_HALB = [1.800, 0.730, 3.220]
+let TURM_MITTE = [0.0, 0.400, -0.130]
+let TURM_HALB = [1.020, 0.360, 1.250]
+
+// ---- die Gelenke: die Rampe, der Starter (er hängt an der linken Seite des Turms herab und schwingt nach außen hoch), die große Dachluke über
+// dem Kampfraum, die Luken von Fahrer und Richtschütze (die des Kommandanten ist luke)
+let GELENKE = [
+  {name: "rampe", an: "wanne", ort: [0.0, 0.560, -3.072], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 108, ruhe: 0, tempo: 38, nutzen: "rampe"},
+  {name: "werfer", an: "turm", ort: [1.045, 0.650, -0.020], achse: [0, 0, 1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 45, nutzen: "werfer"},
+  {name: "luke dach", an: "wanne", ort: [0.050, 1.984, -2.310], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 96, ruhe: 0, tempo: 60, nutzen: "luke"},
+  {name: "luke fahrer", an: "wanne", ort: [1.075, 1.978, 1.110], achse: [0, 0, -1], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke richtschuetze", an: "turm", ort: [0.440, 0.700, -0.525], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 97, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+let RAKETEN = [[0.170, -0.148, 0.020], [0.170, -0.420, 0.020]]
+let RAKETEN_AN = "werfer"
+let NEBEL = [[0.700, 0.250, 0.830, 28, 38], [0.800, 0.250, 0.755, 42, 38], [0.665, 0.350, 0.750, 28, 38], [0.765, 0.350, 0.680, 42, 38],
+  [-0.700, 0.250, 0.830, -28, 38], [-0.800, 0.250, 0.755, -42, 38], [-0.665, 0.350, 0.750, -28, 38], [-0.765, 0.350, 0.680, -42, 38]]
+let INSASSEN = []
+
+// ---- nur für das Modell: x der beiden Zahnkränze neben der Mitte der Kette
+let KRANZ = 0.133

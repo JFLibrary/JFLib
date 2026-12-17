@@ -1,0 +1,32 @@
+// (Experiment) Der Schützenpanzer M2A3 Bradley als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
+// zustand, turm, rohr, gelenk_NAME, auf).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let lm = import("m2a3_bradley_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("m2a3_bradley_masse.jfs")
+let f = import("m2a3_bradley_fahrwerk.jfs")
+let wa = import("m2a3_bradley_wanne.jfs")
+let tu = import("m2a3_bradley_turm.jfs")
+let ge = import("m2a3_bradley_gelenke.jfs")
+let wr = import("m2a3_bradley_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+lm.all()
+
+let T = {wanne: wa.wanne, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, gelenk: ge.gelenk, rakete: ge.rakete,
+  laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "Bradley", {antrieb: "kette"})
+bau.kameras(M, 6.5)
+// dazu: von hinten in den Kampfraum, der Starter links, der Platz des Fahrers und die Luken rechts
+model.camera("rampe", [-2.2, 2.2, -7.6], [0.1, 1.10, -2.8], 34)
+model.camera("raum", [0.10, 1.60, -4.2], [0.0, 1.15, -1.4], 60)
+model.camera("starter", [4.2, 3.2, 2.6], [1.0, 2.3, 0.2], 34)
+model.camera("luken", [-2.8, 4.6, -1.8], [-0.1, 2.2, 0.0], 44)
+// (und von links hinten: wo die ausgebrannte Wanne geschmolzen ist, wo mit daneben=1 der Turm liegt)
+model.camera("schmelze", [4.8, 3.0, -4.4], [0.6, 1.1, -1.9], 42)
+if int(params.get("daneben", 0)) == 1 { model.camera("daneben", [6.8, 2.9, -3.6], [4.1, 0.75, -0.5], 46) }
+model.budget(700000)
