@@ -204,7 +204,7 @@ impl Teile {
             schirm: Vec::new(),
             spitzen: None,
             heck: None,
-            quellen: [Source::new(Effect::Trail), Source::new(Effect::Trail), Source::new(Effect::Trail), Source::new(Effect::Fire)],
+            quellen: [Source::new(Effect::Trail), Source::new(Effect::Trail), Source::new(Effect::Trail), Source::new(Effect::Flare)],
         };
         let blatt = gruppe(BLATT);
         for _ in 0..j.duesen.len() * j.blaetter {
@@ -343,7 +343,7 @@ impl Eins {
         let dicht = clamp((j.last - 4.2) / 3.0, 0.0, 1.0) * clamp((j.tempo - 90.0) / 60.0, 0.0, 1.0);
         if let Some(alt) = self.spitzen.filter(|alt| dicht > 0.0 && weg(alt[0], sp[0])) {
             for k in 0..2 {
-                rauch.fx.run(s, &mut self.quellen[k], &Dose::new(sp[k].to_array()).along(alt[k].to_array()).sized(0.45).strong(0.25 + 0.45 * dicht).tinted([1.1; 3]), dt)?;
+                rauch.fx.run(s, &mut self.quellen[k], &Dose::new(sp[k].to_array()).along(alt[k].to_array()).sized(0.62).strong(0.6 + 1.2 * dicht).tinted([1.1; 3]), dt)?;
             }
         }
         // ---- hurt engines, a fire: what trails behind it, as dense as it is fast
@@ -352,8 +352,10 @@ impl Eins {
             let d = Dose::new(hier.to_array()).along(alt.to_array());
             rauch.fx.run(s, &mut self.quellen[2], &d.sized(if st.brennt { 2.4 } else { 1.6 }).strong(if st.brennt { 2.0 } else { 1.1 }).tinted([0.075, 0.07, 0.068]), dt)?;
             if st.brennt {
-                let mut f = d.sized(1.3).strong(2.0).smoky(0.0);
-                f.carried = ((hier - alt) * (0.8 / dt)).to_array();
+                // (a torch behind it that goes most of its way with it)
+                let weg = (hier - alt) * (1.0 / dt);
+                let mut f = Dose::towards(hier.to_array(), (-weg).normalize_or_zero().to_array()).along(alt.to_array()).sized(1.5).strong(1.6).smoky(0.0);
+                f.carried = (weg * 0.88).to_array();
                 rauch.fx.run(s, &mut self.quellen[3], &f, dt)?;
             }
         }
