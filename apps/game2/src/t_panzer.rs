@@ -129,7 +129,6 @@ pub fn run(c: &mut Ctx) {
 /// a kind's numbers: the armour goes round the parts inside, the eyes are not in the armour behind them, the wheels do not touch
 fn arten(c: &mut Ctx, b: &Bauart) {
     let n = b.art.name();
-    let luft = b.antrieb == Antrieb::Luft;
     let r = b.achsen.windows(2).map(|w| w[0] - w[1]).fold(f64::MAX, f64::min);
     // (wheels that stand nearer than they are thick are put into each other: two kinds of them by turns)
     let geschachtelt = b.rad.windows(2).all(|w| w[0] != w[1]);
@@ -158,7 +157,8 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))), || format!("{n}: keine Munition"));
     let dick = b.koerper.iter().flat_map(|k| &k.platten).map(|p| p.1).fold(0.0, f64::max);
     c.note(&format!("{n}: {} Körper, {} Teile darin, die dickste Platte {dick:.0} mm, {} Glieder", b.koerper.len(), b.module.len(), b.glieder));
-    let duenn = if luft || b.antrieb == Antrieb::Rad { 1.0 } else { 5.0 };
+    // (a box of thin sheet outside is one too)
+    let duenn = 1.0;
     c.check(dick > duenn && b.koerper.iter().flat_map(|k| &k.platten).all(|p| p.1 >= duenn && p.1 < 2000.0), || format!("{n}: eine Platte ohne sinnvolle Dicke"));
     c.check(b.muendungen.len() >= b.w.waffen.iter().filter(|w| w.rohrwaffe()).map(|w| w.muendung + w.rohre).max().unwrap_or(1), || format!("{n}: eine Waffe ohne Mündung"));
     c.check(!b.raketen.is_empty() || !b.w.waffen.iter().any(|w| w.flug == game2_core::waffen::Flug::Lenk), || format!("{n}: Lenkflugkörper ohne Starter"));

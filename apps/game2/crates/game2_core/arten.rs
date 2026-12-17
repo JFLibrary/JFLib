@@ -149,6 +149,30 @@ const ABRAMS: Werte = Werte {
     ..LEOPARD
 };
 
+// ---- infantry fighting vehicles and the like
+
+const PUMA: Werte = Werte {
+    masse: 43_000.0,
+    vor: 19.4,
+    zurueck: 8.3,
+    anzug: 3.5,
+    kraft: 18.5,
+    wenden: 0.95,
+    drehzahl: [800.0, 3600.0],
+    turm_tempo: 60.0 * GRAD,
+    turm_auf: 3.0,
+    rohr_tempo: 45.0 * GRAD,
+    rohr_auf: 2.4,
+    rohr: [-10.0 * GRAD, 45.0 * GRAD],
+    zoom: [2.0, 5.0, 12.0],
+    zoom_tempo: [0.45, 0.18, 0.065],
+    waffen: &[MK30, SPIKE],
+    mg_tempo: 14.8,
+    gurt: 200,
+    mg_vorrat: 2000,
+    ..LEOPARD
+};
+
 // ---- the helicopters (wenden: how fast they turn about themselves in the hover)
 
 /// a heavy one with two rotors, its cannon at the right side: it aims with the whole helicopter
@@ -215,6 +239,7 @@ arten! {
     Sherman "sherman" "Sherman" "In den Sherman steigen" 1 SHERMAN;
     Leopard "leopard" "Leopard 2" "In den Leopard 2 steigen" 0 LEOPARD;
     Abrams "abrams" "Abrams" "In den Abrams steigen" 1 ABRAMS;
+    Puma "puma" "Puma" "In den Puma steigen" 0 PUMA;
 }
 
 impl Art {
