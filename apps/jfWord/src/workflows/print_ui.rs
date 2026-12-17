@@ -26,6 +26,16 @@ fn paper_of(short: u32, long: u32) -> u32 {
         .map_or(plat::PAPER_A4, |s| s.0)
 }
 
+/// the print job's title: the document's name without its extension ("Dokument.docx" ->
+/// "Dokument"; a name that is only an extension or has none stays), "Dokument" without one
+fn job_title(name: &str) -> &str {
+    match name.rfind('.') {
+        Some(dot) if dot > 0 => &name[..dot],
+        _ if name.is_empty() => "Dokument",
+        _ => name,
+    }
+}
+
 /// printing is there (CAP_PRINT: the platform prints and PERMISSIONS allows it) for a document of
 /// the own model (the preserved DOCX view shows a text excerpt, no pages)
 pub(crate) fn print_available(word: &Word) -> bool {
@@ -59,7 +69,9 @@ impl Word {
         if pages == 0 || w == 0 || h == 0 {
             return Err(String::from("Das Dokument hat keine Seite zum Drucken."));
         }
-        let title = if self.path_name.is_empty() { "Dokument" } else { self.path_name.as_str() };
+        // the job's name without the document's extension: "Save as PDF" names its file after it
+        // ("Dokument.pdf", not "Dokument.docx.pdf"), the spooler lists it so
+        let title = job_title(&self.path_name);
         let mut job = plat::PrintJob::new(None, title);
         job.paper = paper_of(w.min(h), w.max(h));
         // fitted into the printable area, centred: on paper of the document's size (a PDF)

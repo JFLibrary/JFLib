@@ -35,6 +35,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - A second `tooltip()` for the same widget in one pass replaces the first instead of drawing over it (a ribbon button names itself and the app adds its fuller text: a shorter text on top left the longer one showing at its sides)
 - A ribbon group's dialog launcher is 4 DIP wider than the caption is high: its 16 DIP icon, set 4 DIP in, lost its right edge to the button's clip
 - Menus get their popup ids from a table (one per static array and salt, in the order first needed) instead of a 20-bit hash of the array's address: two submenus of one menu could share an id in one build and not in another, both counted as open and the later one's rows showed under the earlier row (JFDiagrammer's Weitere Shapes › Allgemein without its stencils in one Linux build, found by JD35)
+- Android: the on-screen keyboard reaches `ui.textbox_surface` (jfWord's page): the surface published its text to the host but never took the keyboard's edits back, so commits and compositions were lost (`adb input text` sends keys and hid it). The keyboard's edit now replaces only the part that differs (the caller keeps the formats around it), and a multi-line box keeps its line breaks (they were filtered out with every edit, and the keyboard's Enter was lost)
 
 ## [0.2.2] - 2026-12-02
 

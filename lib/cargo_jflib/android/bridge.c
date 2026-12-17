@@ -31,6 +31,7 @@ extern uint32_t jfgui_frame_delay(void);
 extern uint32_t jfgui_editor_snapshot(void);
 extern uintptr_t jfgui_editor_data(void);
 extern uint32_t jfgui_editor_replace(uint32_t id, uint32_t length, uint32_t anchor, uint32_t caret);
+extern uint32_t jfgui_preedit(uint32_t length, uint32_t caret);
 extern uint32_t jfgui_a11y(uint32_t on);
 extern uint32_t jfgui_a11y_act(uint32_t win, uint32_t key_lo, uint32_t key_hi, uint32_t act, int32_t a, int32_t b,
                                double value, uint32_t length);
@@ -358,6 +359,21 @@ JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryActivity_nativeText(
     (*env)->GetByteArrayRegion(env, text, 0, length, (jbyte *)buffer);
     if ((*env)->ExceptionCheck(env)) return;
     jfgui_text((uint32_t)length);
+    jfgui_input(time_ms());
+}
+/* The keyboard's composition while a field the app draws itself has it (GalleryInputConnection,
+ * no text box published): the field's preedit, the caret a byte offset (lib/plat/android_ime.rs). */
+JNIEXPORT void JNICALL Java_org_jflib_gallery_GalleryActivity_nativePreedit(
+        JNIEnv *env, jclass cls, jbyteArray text, jint caret) {
+    (void)cls;
+    if (!started || !text) return;
+    jsize length = (*env)->GetArrayLength(env, text);
+    if (length < 0 || length > 16384 || caret < 0 || caret > length) return;
+    uintptr_t buffer = jfgui_buffer((uint32_t)length);
+    if (!buffer) return;
+    if (length) (*env)->GetByteArrayRegion(env, text, 0, length, (jbyte *)buffer);
+    if ((*env)->ExceptionCheck(env)) return;
+    jfgui_preedit((uint32_t)length, (uint32_t)caret);
     jfgui_input(time_ms());
 }
 /* The accessibility tree (GalleryAccessibility.java, lib/plat/web_a11y.rs): the mirror on or

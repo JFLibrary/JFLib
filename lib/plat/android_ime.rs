@@ -109,3 +109,16 @@ pub extern "C" fn jfgui_editor_replace(id: u32, len: u32, anchor: u32, caret: u3
     *EDIT.lock() = Some((id, bytes, anchor, caret));
     super::jfgui_event(crate::E_WAKE as u32, 0, 0, 0, 0, 0, 0)
 }
+/// A field the app draws itself (ui.richtext, ui.code_editor, a canvas with ime_inline) has the
+/// keyboard and no text box is published: GalleryInputConnection hands the keyboard's composition
+/// over as the preedit the field draws at its caret (text from the shared JNI input buffer, the
+/// caret a byte offset in it; empty: none), as iOS does; the commit comes as text (jfgui_text).
+#[unsafe(no_mangle)]
+pub extern "C" fn jfgui_preedit(len: u32, caret: u32) -> u32 {
+    if len > 16384 { return 0; }
+    let Some(bytes) = super::input(len) else { return 0; };
+    let Ok(text) = core::str::from_utf8(&bytes) else { return 0; };
+    let Some(win) = super::windows::text_target() else { return 0; };
+    crate::ime_preedit_set(win, text, caret as usize);
+    super::jfgui_event(crate::E_WAKE as u32, 0, 0, 0, 0, 0, 0)
+}
