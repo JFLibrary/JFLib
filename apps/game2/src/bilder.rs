@@ -147,7 +147,7 @@ impl Studio {
     pub fn munster(w: u32, h: u32) -> Result<Studio, String> {
         let dir = crate::welt::ordner().ok_or("keine gebackene Welt (python apps/game2/tools/welt.py)")?;
         let welt = Arc::new(Welt::laden(&dir)?);
-        let g = Arc::new(game2_core::munster::Gelaende::neu());
+        let g = crate::app::munster_gelaende();
         let orte = game2_core::orte::Orte::eingebaut()?;
         let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
         crate::app::munster_hinstellen(&mut s, |a| welt.hat_modell(a.datei()));

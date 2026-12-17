@@ -260,6 +260,8 @@ pub struct Gelaende {
     pub baeume: Vec<Baum>,
     /// beyond the edge, for the picture alone
     pub ferne: Vec<Baum>,
+    /// its tiles as bodies, worked out beforehand (platten: on many threads; empty: a game makes its own)
+    pub platten: Vec<Option<RigidBody>>,
 }
 
 fn stelle(i: usize) -> f64 {
@@ -309,7 +311,7 @@ impl Gelaende {
                 }
             }
         }
-        let mut m = Gelaende { h: Vec::with_capacity(N * N), g: Vec::with_capacity(N * N), platte: Vec::with_capacity(N * N), beton, sand, bauten: Vec::new(), baeume: Vec::new(), ferne: Vec::new() };
+        let mut m = Gelaende { h: Vec::with_capacity(N * N), g: Vec::with_capacity(N * N), platte: Vec::with_capacity(N * N), beton, sand, bauten: Vec::new(), baeume: Vec::new(), ferne: Vec::new(), platten: Vec::new() };
         for k in 0..N {
             for j in 0..N {
                 m.messen(stelle(j), stelle(k), strasse[k * N + j] as f64, weg[k * N + j] as f64);
@@ -587,6 +589,16 @@ impl Gelaende {
         Some(RigidBody::fixed(Shape::mesh(m), Iso::at(Vec3::new(mx, 0.0, mz))).with_layers(EBENE_WELT, u32::MAX))
     }
 
+    /// how many tiles of collision there are, and one of them as a body
+    pub fn platten_zahl() -> usize {
+        (N - 1) / T * ((N - 1) / T)
+    }
+
+    pub fn platte_nr(&self, n: usize) -> Option<RigidBody> {
+        let reihe = (N - 1) / T;
+        self.kachel(n % reihe, n / reihe, &Erde::default(), &dreiecke())
+    }
+
     /// the collision: the ground in tiles, the buildings -> the tiles
     pub fn koerper(&self, sim: &mut Simulation, masse: &Kollision) -> Vec<Option<BodyId>> {
         let idx = dreiecke();
@@ -594,7 +606,11 @@ impl Gelaende {
         let leer = Erde::default();
         for kz in 0..(N - 1) / T {
             for kx in 0..(N - 1) / T {
-                kacheln.push(self.kachel(kx, kz, &leer, &idx).and_then(|b| sim.add(b).ok()));
+                let b = match self.platten.get(kacheln.len()) {
+                    Some(b) => b.clone(),
+                    None => self.kachel(kx, kz, &leer, &idx),
+                };
+                kacheln.push(b.and_then(|b| sim.add(b).ok()));
             }
         }
         for b in &self.bauten {

@@ -215,6 +215,23 @@ pub fn panzer_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
 /// everything there is on the training area: what rolls in two rows on the vehicle park, its fronts to the gate, the helicopters on their pads.
 /// In a fight the red side (what comes from the east, some kinds more than once: those wait in the north from the start) comes from the north,
 /// the blue one, all the others, from the south; who works rather than fights stays on the park
+/// the training area's ground, its tiles of collision worked out on every core
+pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
+    use game2_core::munster::Gelaende;
+    let mut g = Gelaende::neu();
+    let fertig = rt::sync::SpinLock::new(Vec::new());
+    let ganz = plat::parallel_for(Gelaende::platten_zahl(), &|n, _| {
+        let b = g.platte_nr(n);
+        fertig.lock().push((n, b));
+    });
+    if ganz.is_ok() {
+        let mut v = core::mem::take(&mut *fertig.lock());
+        v.sort_unstable_by_key(|x| x.0);
+        g.platten = v.into_iter().map(|x| x.1).collect();
+    }
+    Arc::new(g)
+}
+
 pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     use game2_core::munster::{HOF, LAGER_Y, PADS};
     if s.gefecht.is_some() {
@@ -511,7 +528,7 @@ impl App2 {
 
     /// (experiment) a game on the training area
     fn munster_spiel(&mut self) {
-        let g = self.gelaende.get_or_insert_with(|| Arc::new(game2_core::munster::Gelaende::neu())).clone();
+        let g = self.gelaende.get_or_insert_with(munster_gelaende).clone();
         self.karte(Some(g.clone()));
         let mut s = Spiel::munster(&self.orte, self.inhalt.clone(), g).unwrap_or_else(|e| panic!("{e}"));
         let w = self.welt.clone();
