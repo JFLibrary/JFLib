@@ -96,7 +96,7 @@ impl Ziel {
         v
     }
 
-    /// the track a ray meets: how far, which side (0 left), where it leaves the band's box again
+    /// the track (a wheel: left and right by turns) a ray meets: how far, which one, where it leaves its box again
     fn kette(&self, o: Vec3, d: Vec3) -> Option<(f64, usize, f64)> {
         let (lo, ld) = (self.lage.inverse_transform_point(o), self.lage.rot.inverse_rotate(d));
         let mut best: Option<(f64, usize, f64)> = None;

@@ -335,6 +335,10 @@ pub enum Teil {
     Turmkranz,
     Geschuetz,
     Optik,
+    /// a helicopter's: the main rotor's head, the tail rotor with its shaft, a seat
+    Rotor,
+    Heckrotor,
+    Cockpit,
 }
 
 impl Teil {
@@ -348,6 +352,9 @@ impl Teil {
             Teil::Turmkranz => "Turmdrehkranz",
             Teil::Geschuetz => "Kanone",
             Teil::Optik => "Zieloptik",
+            Teil::Rotor => "Rotorkopf",
+            Teil::Heckrotor => "Heckrotor",
+            Teil::Cockpit => "Cockpit",
         }
     }
 }
@@ -360,10 +367,90 @@ pub struct Modul {
     pub hi: Vec3,
 }
 
+/// what carries it
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Antrieb {
+    Kette,
+    Rad,
+    Luft,
+}
+
+/// what a part that moves on a joint hangs on
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum An {
+    /// the hull, a helicopter's fuselage
+    Wanne,
+    Turm,
+    Rohr,
+    /// another joint (its number in Bauart::gelenke)
+    Gelenk(usize),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Bewegung {
+    Dreh,
+    Schub,
+    /// it turns without an end (a radar)
+    Dauer,
+}
+
+/// who moves a joint
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Nutzen {
+    /// doors, the ramp, a tarpaulin, a side board, hatches, a canopy: open and shut with one key
+    Auf,
+    /// the working place: shovel, excavator, crane, winch, bridge
+    Arm,
+    Werfer,
+    Radar,
+    Fahrwerk,
+    Rohrstuetze,
+}
+
+/// a part that moves on a joint (FAHRZEUG.md)
+#[derive(Clone, Debug)]
+pub struct Gelenk {
+    pub name: String,
+    pub an: An,
+    pub ort: Vec3,
+    pub achse: Vec3,
+    pub art: Bewegung,
+    /// its stops and how it stands while the vehicle drives (radians or metres), how fast it goes
+    pub von: f64,
+    pub bis: f64,
+    pub ruhe: f64,
+    pub tempo: f64,
+    pub nutzen: Nutzen,
+}
+
+/// what only a helicopter has
+#[derive(Clone, Debug)]
+pub struct Luftteile {
+    /// the main rotor's hub, its radius, the way it turns (1 anticlockwise from above), the mast's lean forward (radians)
+    pub rotor: Vec3,
+    pub rotor_r: f64,
+    pub sinn: f64,
+    pub neigung: f64,
+    /// the lower one of two that turn against each other
+    pub rotor_2: Option<Vec3>,
+    pub heckrotor: Option<Vec3>,
+    pub heckrotor_r: f64,
+    pub pilot: Vec3,
+    pub schuetze: Vec3,
+    /// the rocket pods: the front of each, how many are in it
+    pub behaelter: Vec<(Vec3, u32)>,
+    pub triebwerk: Vec<Vec3>,
+    pub heck_mitte: Vec3,
+    pub heck_halb: Vec3,
+    /// the radius of the second kind of wheel
+    pub rolle_r_b: f64,
+}
+
 #[derive(Clone, Debug)]
 pub struct Bauart {
     pub art: Art,
     pub w: Werte,
+    pub antrieb: Antrieb,
     // ---- the running gear, one side
     pub achsen: Vec<f64>,
     /// which wheel is on each axle: 0 "a", 1 "b"
@@ -379,6 +466,11 @@ pub struct Bauart {
     /// per axle: 1 its arm trails, -1 it leads; the right side the other way round
     pub arm_nach: Vec<f64>,
     pub arm_gegen: bool,
+    // ---- wheels: per axle how far from the middle, its share of the steering, whether the motor turns it; the full lock (radians)
+    pub spur_je: Vec<f64>,
+    pub lenken: Vec<f64>,
+    pub getrieben: Vec<bool>,
+    pub einschlag: f64,
     // ---- the track
     pub glieder: usize,
     pub teilung: f64,
@@ -393,9 +485,12 @@ pub struct Bauart {
     pub stuetz: Vec<[f64; 3]>,
     // ---- the hull, the turret, the gun
     pub dach: f64,
+    pub turm_x: f64,
     pub turm_z: f64,
     pub zapfen: [f64; 2],
     pub muendung: f64,
+    /// every muzzle in the gun's frame
+    pub muendungen: Vec<Vec3>,
     pub ruecklauf: f64,
     pub kuppel: [f64; 2],
     pub kuppel_y: f64,
@@ -412,10 +507,17 @@ pub struct Bauart {
     pub halb: Vec3,
     pub turm_mitte: Vec3,
     pub turm_halb: Vec3,
+    // ---- what moves besides, the guided missiles and what they hang on, the smoke launchers (place, yaw, height), who one sees sitting
+    pub gelenke: Vec<Gelenk>,
+    pub raketen: Vec<Vec3>,
+    pub raketen_an: An,
+    pub nebel: Vec<(Vec3, f64, f64)>,
+    pub insassen: Vec<(Vec3, f64)>,
+    pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
     pub module: Vec<Modul>,
-    pub ketten: [Koerper; 2],
+    pub ketten: Vec<Koerper>,
     /// its springs: the strength, the damping, how far the weight presses them in
     pub feder: f64,
     pub daempfer: f64,
@@ -490,24 +592,45 @@ impl Bauart {
         let z2 = |n: &str| d.get(n).and_then(|v| v.zahlen::<2>()).ok_or_else(|| format!("{n}: [a, b] erwartet"));
         let z3 = |n: &str| d.get(n).and_then(|v| v.zahlen::<3>()).map(v3).ok_or_else(|| format!("{n}: [x, y, z] erwartet"));
         let zahlen = |n: &str| -> Result<Vec<f64>, String> { l(n)?.iter().map(|v| v.zahl().ok_or_else(|| format!("{n}: nur Zahlen"))).collect() };
+        // (a tank's file names no drive: a track)
+        let antrieb = match d.get("ANTRIEB").and_then(|v| v.text()) {
+            None | Some("kette") => Antrieb::Kette,
+            Some("rad") => Antrieb::Rad,
+            Some("luft") => Antrieb::Luft,
+            Some(a) => return Err(format!("ANTRIEB: {a}")),
+        };
+        let kette = antrieb == Antrieb::Kette;
+        let sonst = |n: &str, v: f64| d.get(n).and_then(|x| x.zahl()).unwrap_or(v);
         let achsen = zahlen("ACHSEN_Z")?;
-        let arm_nach = zahlen("ARM_NACH")?;
+        let arm_nach = if kette { zahlen("ARM_NACH")? } else { alloc::vec![1.0; achsen.len()] };
+        let je = |n: &str, v: f64| -> Result<Vec<f64>, String> {
+            if d.get(n).is_none() {
+                return Ok(alloc::vec![v; achsen.len()]);
+            }
+            let l = zahlen(n)?;
+            if l.len() == achsen.len() { Ok(l) } else { Err(format!("{n}: so viele wie Achsen")) }
+        };
+        let (spur_je, lenken) = (je("SPUR_JE", sonst("SPUR", 0.0))?, je("LENKEN", 0.0)?);
+        let getrieben = je("ANGETRIEBEN", 1.0)?.into_iter().map(|v| v > 0.0).collect();
         let rad: Vec<u8> = l("ROLLEN_ART")?.iter().map(|v| u8::from(v.text() == Some("b"))).collect();
-        if achsen.len() < 3 || achsen.len() > ACHSEN || arm_nach.len() != achsen.len() || rad.len() != achsen.len() {
+        if achsen.len() < (match antrieb { Antrieb::Kette => 3, Antrieb::Rad => 2, Antrieb::Luft => 0 }) || achsen.len() > ACHSEN || arm_nach.len() != achsen.len() || rad.len() != achsen.len() {
             return Err(String::from("ACHSEN_Z, ROLLEN_ART und ARM_NACH: drei bis acht Achsen, gleich viele"));
         }
         if achsen.windows(2).any(|a| a[1] >= a[0]) {
             return Err(String::from("ACHSEN_Z: von vorn nach hinten"));
         }
         let mut stuetz = Vec::new();
-        for s in l("STUETZROLLEN")? {
+        for s in d.get("STUETZROLLEN").and_then(|v| v.liste()).unwrap_or(&[]) {
             stuetz.push(s.zahlen::<3>().ok_or("STUETZROLLEN: [z, y, r] erwartet")?);
         }
         let mut antennen = Vec::new();
-        for s in l("ANTENNEN")? {
+        for s in d.get("ANTENNEN").and_then(|v| v.liste()).unwrap_or(&[]) {
             antennen.push(v3(s.zahlen::<3>().ok_or("ANTENNEN: [x, y, z] erwartet")?));
         }
-        let luke = d.get("LUKE").and_then(|v| v.zahlen::<5>()).ok_or("LUKE: [x, y, z, Gier, Winkel] erwartet")?;
+        let luke = match d.get("LUKE") {
+            None | Some(Wert::Nil) => [0.0; 5],
+            Some(v) => v.zahlen::<5>().ok_or("LUKE: [x, y, z, Gier, Winkel] erwartet")?,
+        };
         let bug_mg = match d.get("BUG_MG") {
             None | Some(Wert::Nil) => None,
             Some(v) => Some(v3(v.zahlen::<3>().ok_or("BUG_MG: [x, y, z] oder nil erwartet")?)),
@@ -560,6 +683,9 @@ impl Bauart {
                 Some("turmkranz") => Teil::Turmkranz,
                 Some("geschuetz") => Teil::Geschuetz,
                 Some("optik") => Teil::Optik,
+                Some("rotor") => Teil::Rotor,
+                Some("heckrotor") => Teil::Heckrotor,
+                Some("cockpit") => Teil::Cockpit,
                 // (others the game has no use for)
                 _ => continue,
             };
@@ -570,67 +696,173 @@ impl Bauart {
             }
             module.push(Modul { teil, gruppe: gruppe(k)?, lo, hi });
         }
-        // ---- the tracks: an outline around both end wheels
-        let (trieb, leit, leit_r) = (z2("TRIEB")?, z2("LEIT")?, z("LEIT_R")?);
-        let (zaehne, teilung, breite, spur) = (z("ZAEHNE")?, z("TEILUNG")?, z("KETTENBREITE")?, z("SPUR")?);
-        let tr = zaehne * teilung / core::f64::consts::TAU + 0.05;
-        let lr = leit_r + 0.08;
-        let (v, vr, h, hr) = if trieb[0] > leit[0] { (trieb, tr, leit, lr) } else { (leit, lr, trieb, tr) };
-        let umriss = [[achsen[achsen.len() - 1], 0.0], [achsen[0], 0.0], [v[0] + vr, v[1] - 0.1], [v[0] + 0.5 * vr, v[1] + vr], [h[0] - 0.5 * hr, h[1] + hr], [h[0] - hr, h[1] - 0.1]];
-        let band = |x: f64| {
-            let platten = (0..8).map(|_| (String::from("Kette"), 20.0)).collect();
-            prisma(Gruppe::Wanne, true, &umriss, x - 0.5 * breite, x + 0.5 * breite, platten, [6, 7])
+        // ---- the tracks: an outline around both end wheels; a wheel: a box around its tyre
+        let (trieb, leit, leit_r) = if kette { (z2("TRIEB")?, z2("LEIT")?, z("LEIT_R")?) } else { ([0.0; 2], [0.0; 2], 0.0) };
+        let (zaehne, teilung) = if kette { (z("ZAEHNE")?, z("TEILUNG")?) } else { (1.0, 0.1) };
+        let spur = spur_je.first().copied().unwrap_or(0.0);
+        let rolle_r = sonst("ROLLE_R", 0.3);
+        let breite = sonst("KETTENBREITE", sonst("REIFEN", 0.3));
+        let mut ketten = Vec::new();
+        if kette {
+            let tr = zaehne * teilung / core::f64::consts::TAU + 0.05;
+            let lr = leit_r + 0.08;
+            let (v, vr, h, hr) = if trieb[0] > leit[0] { (trieb, tr, leit, lr) } else { (leit, lr, trieb, tr) };
+            let umriss = [[achsen[achsen.len() - 1], 0.0], [achsen[0], 0.0], [v[0] + vr, v[1] - 0.1], [v[0] + 0.5 * vr, v[1] + vr], [h[0] - 0.5 * hr, h[1] + hr], [h[0] - hr, h[1] - 0.1]];
+            for x in [spur, -spur] {
+                let platten = (0..8).map(|_| (String::from("Kette"), 20.0)).collect();
+                ketten.push(prisma(Gruppe::Wanne, true, &umriss, x - 0.5 * breite, x + 0.5 * breite, platten, [6, 7]).map_err(|e| format!("die Kette: {e}"))?);
+            }
+        } else if antrieb == Antrieb::Rad {
+            // (left and right by turns, from the front)
+            for (a, x) in achsen.iter().zip(&spur_je) {
+                for x in [*x, -x] {
+                    let r = 0.92 * rolle_r;
+                    let umriss = [[a - 0.5 * r, 0.02], [a + 0.5 * r, 0.02], [a + r, rolle_r], [a + 0.5 * r, rolle_r + r], [a - 0.5 * r, rolle_r + r], [a - r, rolle_r]];
+                    let platten = (0..8).map(|_| (String::from("Reifen"), 6.0)).collect();
+                    ketten.push(prisma(Gruppe::Wanne, true, &umriss, x - 0.5 * breite, x + 0.5 * breite, platten, [6, 7]).map_err(|e| format!("ein Reifen: {e}"))?);
+                }
+            }
+        }
+        // ---- the joints
+        let mut gelenke: Vec<Gelenk> = Vec::new();
+        for (i, g) in d.get("GELENKE").and_then(|v| v.liste()).unwrap_or(&[]).iter().enumerate() {
+            let fehlt = |n: &str| format!("GELENKE {i}: {n} fehlt");
+            let t = |n: &str| g.get(n).and_then(|v| v.text()).ok_or_else(|| fehlt(n));
+            let f = |n: &str| g.get(n).and_then(|v| v.zahl()).ok_or_else(|| fehlt(n));
+            let v = |n: &str| g.get(n).and_then(|v| v.zahlen::<3>()).map(v3).ok_or_else(|| fehlt(n));
+            let an = match t("an")? {
+                "wanne" | "rumpf" => An::Wanne,
+                "turm" => An::Turm,
+                "rohr" => An::Rohr,
+                n => An::Gelenk(gelenke.iter().position(|g| g.name == n).ok_or_else(|| format!("GELENKE {i}: hängt an {n}, das vor ihm stehen muss"))?),
+            };
+            let art = match t("art")? {
+                "dreh" => Bewegung::Dreh,
+                "schub" => Bewegung::Schub,
+                "dauer" => Bewegung::Dauer,
+                a => return Err(format!("GELENKE {i}: art {a}")),
+            };
+            let nutzen = match t("nutzen")? {
+                "tuer" | "rampe" | "plane" | "bordwand" | "haube" | "luke" => Nutzen::Auf,
+                "arm" => Nutzen::Arm,
+                "werfer" => Nutzen::Werfer,
+                "radar" => Nutzen::Radar,
+                "fahrwerk" => Nutzen::Fahrwerk,
+                "rohrstuetze" => Nutzen::Rohrstuetze,
+                a => return Err(format!("GELENKE {i}: nutzen {a}")),
+            };
+            let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
+            gelenke.push(Gelenk { name: String::from(t("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen });
+        }
+        let raketen_an = match d.get("RAKETEN_AN").and_then(|v| v.text()) {
+            None | Some("wanne") | Some("rumpf") => An::Wanne,
+            Some("turm") => An::Turm,
+            Some("rohr") => An::Rohr,
+            Some(n) => An::Gelenk(gelenke.iter().position(|g| g.name == n).ok_or_else(|| format!("RAKETEN_AN: {n} gibt es nicht"))?),
         };
-        let ketten = [band(spur).map_err(|e| format!("die Kette: {e}"))?, band(-spur).map_err(|e| format!("die Kette: {e}"))?];
-        let n = achsen.len() as f64;
+        let reihe = |n: &str, zahl: usize| -> Result<Vec<Vec<f64>>, String> {
+            let mut out = Vec::new();
+            for e in d.get(n).and_then(|v| v.liste()).unwrap_or(&[]) {
+                let z: Vec<f64> = e.liste().unwrap_or(&[]).iter().filter_map(|v| v.zahl()).collect();
+                if z.len() != zahl {
+                    return Err(format!("{n}: je {zahl} Zahlen"));
+                }
+                out.push(z);
+            }
+            Ok(out)
+        };
+        let raketen: Vec<Vec3> = reihe("RAKETEN", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect();
+        let nebel = reihe("NEBEL", 5)?.iter().map(|v| (Vec3::new(v[0], v[1], v[2]), v[3] * GRAD, v[4] * GRAD)).collect();
+        let insassen = reihe("INSASSEN", 4)?.iter().map(|v| (Vec3::new(v[0], v[1], v[2]), v[3] * GRAD)).collect();
+        let muendung = z("MUENDUNG")?;
+        let mut muendungen: Vec<Vec3> = reihe("MUENDUNGEN", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect();
+        if muendungen.is_empty() {
+            muendungen.push(Vec3::new(0.0, 0.0, muendung));
+        }
+        let nabe = |n: &str| d.get(n).and_then(|v| v.zahlen::<2>()).map(|a| Vec3::new(0.0, a[0], a[1]));
+        let luft = if antrieb == Antrieb::Luft {
+            Some(Luftteile {
+                rotor: nabe("ROTOR").ok_or("ROTOR: [y, z] erwartet")?,
+                rotor_r: z("ROTOR_R")?,
+                sinn: z("ROTOR_SINN")?,
+                neigung: z("ROTOR_NEIGUNG")? * GRAD,
+                rotor_2: nabe("ROTOR_2"),
+                heckrotor: d.get("HECKROTOR").and_then(|v| v.zahlen::<3>()).map(v3),
+                heckrotor_r: sonst("HECKROTOR_R", 1.0),
+                pilot: z3("PILOT")?,
+                schuetze: z3("SCHUETZE")?,
+                behaelter: reihe("BEHAELTER", 4)?.iter().map(|v| (Vec3::new(v[0], v[1], v[2]), v[3] as u32)).collect(),
+                triebwerk: reihe("TRIEBWERK", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect(),
+                heck_mitte: z3("HECK_MITTE")?,
+                heck_halb: z3("HECK_HALB")?,
+                rolle_r_b: sonst("ROLLE_R_B", rolle_r),
+            })
+        } else {
+            None
+        };
+        let n = (achsen.len() as f64).max(2.0);
         // (all of them sit as deep in their springs as the Tiger and sway as little)
-        let ruhe = 0.1059;
+        // (a wheel is softer sprung than a track's, a helicopter's gear has little way)
+        let ruhe = match antrieb { Antrieb::Kette => 0.1059, Antrieb::Rad => 0.13, Antrieb::Luft => 0.09 };
         let feder = w.masse * 9.81 / (2.0 * n * ruhe);
         let daempfer = 0.758 * sqrt(feder * w.masse / (2.0 * n));
         let b = Bauart {
             art,
             w,
+            antrieb,
             achsen,
             rad,
-            rolle_r: z("ROLLE_R")?,
-            rolle_y: z("ROLLE_Y")?,
-            aus: z("AUS")?,
-            ein: z("EIN")?,
+            rolle_r,
+            rolle_y: sonst("ROLLE_Y", rolle_r),
+            aus: sonst("AUS", 0.12),
+            ein: sonst("EIN", 0.15),
             spur,
-            arm: z("ARM")?,
-            arm_x: z("ARM_X")?,
-            arm_y: z("ARM_Y")?,
+            arm: if kette { z("ARM")? } else { 1.0 },
+            arm_x: if kette { z("ARM_X")? } else { 0.0 },
+            arm_y: if kette { z("ARM_Y")? } else { rolle_r },
             arm_nach,
-            arm_gegen: ja("ARM_GEGEN")?,
-            glieder: z("GLIEDER")? as usize,
+            arm_gegen: kette && ja("ARM_GEGEN")?,
+            spur_je,
+            lenken,
+            getrieben,
+            einschlag: sonst("EINSCHLAG", 30.0) * GRAD,
+            glieder: if kette { z("GLIEDER")? as usize } else { 0 },
             teilung,
             breite,
-            bolzen_y: z("BOLZEN_Y")?,
-            auf_rolle: z("AUF_ROLLE")?,
-            durchhang: z("DURCHHANG")?,
+            bolzen_y: sonst("BOLZEN_Y", 0.0),
+            auf_rolle: sonst("AUF_ROLLE", 0.0),
+            durchhang: sonst("DURCHHANG", 0.0),
             zaehne,
             trieb,
             leit,
             leit_r,
             stuetz,
             dach: z("DACH")?,
+            turm_x: sonst("TURM_X", 0.0),
             turm_z: z("TURM_Z")?,
             zapfen: z2("ZAPFEN")?,
-            muendung: z("MUENDUNG")?,
+            muendung,
+            muendungen,
             ruecklauf: z("RUECKLAUF")?,
-            kuppel: z2("KUPPEL")?,
-            kuppel_y: z("KUPPEL_Y")?,
+            kuppel: if antrieb == Antrieb::Luft { [0.0; 2] } else { z2("KUPPEL")? },
+            kuppel_y: sonst("KUPPEL_Y", 0.0),
             luke: (Vec3::new(luke[0], luke[1], luke[2]), luke[3] * GRAD, luke[4] * GRAD),
             antennen,
-            antennen_am_turm: ja("ANTENNEN_AM_TURM")?,
-            sehschlitz: z3("SEHSCHLITZ")?,
+            antennen_am_turm: ja("ANTENNEN_AM_TURM").unwrap_or(false),
+            sehschlitz: if antrieb == Antrieb::Luft { z3("PILOT")? } else { z3("SEHSCHLITZ")? },
             optik: z3("OPTIK")?,
-            turm_mg: z3("TURM_MG")?,
+            turm_mg: d.get("TURM_MG").and_then(|v| v.zahlen::<3>()).map(v3).unwrap_or(Vec3::new(0.0, 0.0, muendung)),
             bug_mg,
             mitte: z3("WANNE_MITTE")?,
             halb: z3("WANNE_HALB")?,
             turm_mitte: z3("TURM_MITTE")?,
             turm_halb: z3("TURM_HALB")?,
+            gelenke,
+            raketen,
+            raketen_an,
+            nebel,
+            insassen,
+            luft,
             koerper,
             module,
             ketten,
@@ -641,7 +873,7 @@ impl Bauart {
         if (b.rolle_y - b.bolzen_y - b.auf_rolle - b.rolle_r).abs() > 2e-3 {
             return Err(format!("ROLLE_Y ist {}, BOLZEN_Y + AUF_ROLLE + ROLLE_R sind {}", b.rolle_y, b.bolzen_y + b.auf_rolle + b.rolle_r));
         }
-        if b.glieder < 40 || b.glieder > 200 {
+        if kette && (b.glieder < 40 || b.glieder > 200) {
             return Err(format!("GLIEDER: {}", b.glieder));
         }
         Ok(b)

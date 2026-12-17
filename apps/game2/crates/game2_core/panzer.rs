@@ -37,7 +37,7 @@ use physics::math::{atan2, clamp, sincos, sqrt};
 use physics::{BodyId, Filter, Iso, MassProps, Mat3, Quat, RigidBody, Shape, Simulation, Vec3};
 
 pub use crate::bauart::ACHSEN;
-use crate::bauart::{Bauart, Stabil, Teil};
+use crate::bauart::{An, Antrieb, Bauart, Bewegung, Nutzen, Stabil, Teil};
 use crate::beschuss::{strahl, Treff, Ziel};
 use crate::spiel::{DT, REICHWEITE};
 use crate::umfeld::{Laut, LautArt};
@@ -268,6 +268,8 @@ pub struct Schaden {
     pub kette: [f64; 2],
     /// for the picture: 0 on its wheels .. 1 on the ground
     pub liegt: [f64; 2],
+    /// the flat tyres, a bit for each (left and right by turns, from the front)
+    pub reifen: u16,
     /// seconds it has been burning (0: it is not), what is left to put that out with
     pub brennt: f64,
     pub loescher: u8,
@@ -280,7 +282,7 @@ pub struct Schaden {
 
 impl Schaden {
     fn heil(b: &Bauart) -> Schaden {
-        Schaden { struktur: 1.0, teile: alloc::vec![1.0; b.module.len()], kette: [0.0; 2], liegt: [0.0; 2], brennt: 0.0, loescher: b.w.loescher, flickt: None, abgeblasen: false, ende: None }
+        Schaden { struktur: 1.0, teile: alloc::vec![1.0; b.module.len()], kette: [0.0; 2], liegt: [0.0; 2], reifen: 0, brennt: 0.0, loescher: b.w.loescher, flickt: None, abgeblasen: false, ende: None }
     }
 }
 
@@ -319,6 +321,11 @@ pub struct Panzer {
     /// the speed and the turn the driver has asked for so far
     pub fahrt: f64,
     pub wende: f64,
+    /// wheels: how far the steering is turned (radians, to the left)
+    pub lenk: f64,
+    /// where every joint stands (Bauart::gelenke), whether doors, ramp and hatches are open
+    pub gelenke: Vec<f64>,
+    pub offen: bool,
     /// the turret's turn in the hull (0 ahead, + to the left) and the gun's height, how fast the turret turns
     pub turm: f64,
     turm_tempo: f64,
@@ -391,6 +398,9 @@ impl Panzer {
             ketten: [Kette::default(); 2],
             fahrt: 0.0,
             wende: 0.0,
+            lenk: 0.0,
+            gelenke: bau.gelenke.iter().map(|g| g.ruhe).collect(),
+            offen: false,
             turm: 0.0,
             turm_tempo: 0.0,
             rohr: 0.03,
@@ -616,18 +626,22 @@ impl Panzer {
         let (rr, ry) = (bau.rolle_r, bau.rolle_y);
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
+        let rad = bau.antrieb == Antrieb::Rad;
+        let bremst = faehrt.is_none_or(|b| b.bremse) || !bemannt;
         // (the six places under a wheel: along its rim, on two lines across the track)
         let (dz, dx) = (0.675 * rr, 0.234 * bau.breite);
         let stellen = [(-dz, dx), (0.0, dx), (dz, dx), (-dz, -dx), (0.0, -dx), (dz, -dx)];
         for (s, kette) in self.ketten.iter_mut().enumerate() {
-            let x = if s == 0 { bau.spur } else { -bau.spur };
             for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
+                let x = if s == 0 { bau.spur_je[i] } else { -bau.spur_je[i] };
                 let z = bau.achsen[i];
+                // (a flat tyre stands a fifth of its height lower)
+                let platt = if rad && self.schaden.reifen & 1 << (2 * i + s) != 0 { 0.20 * rr } else { 0.0 };
                 let (mut hoch, mut normal) = (f64::NEG_INFINITY, up);
                 for (dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
                     if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + ry + bau.aus + 0.02, &filter) {
-                        let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz);
+                        let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz) - platt;
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal) = (y, h.normal);
                         }
@@ -653,11 +667,16 @@ impl Panzer {
                 let kraft = kraft.min(12.0 * teil * 9.81);
                 r.traegt = true;
                 // the track's grip
-                let f = (ahead - normal * ahead.dot(normal)).normalize_or_zero();
+                // (a wheel that is steered rolls its own way)
+                let hin = if rad { l.rot.rotate(dreh([self.lenk * bau.lenken[i], 0.0]).rotate(VORN)) } else { ahead };
+                let f = (hin - normal * hin.dot(normal)).normalize_or_zero();
                 let q = normal.cross(f);
                 let grenze = kraft * DT;
-                let jl = clamp((kette.tempo - vp.dot(f)) * teil * 0.8, -GRIFF * grenze, GRIFF * grenze);
-                let jq = clamp(-vp.dot(q) * teil * 0.8, -GRIFF_QUER * grenze, GRIFF_QUER * grenze);
+                let (griff, quer) = if rad { (0.85, 0.80) } else { (GRIFF, GRIFF_QUER) };
+                // (a wheel the motor does not turn rolls along; the brake is on all of them)
+                let tempo = if rad && !bau.getrieben[i] && !bremst { vp.dot(f) } else { kette.tempo };
+                let jl = clamp((tempo - vp.dot(f)) * teil * 0.8, -griff * grenze, griff * grenze);
+                let jq = clamp(-vp.dot(q) * teil * 0.8, -quer * grenze, quer * grenze);
                 kraefte.push((up * grenze + f * jl + q * jq, p));
             }
         }
@@ -675,6 +694,8 @@ impl Panzer {
         // (a torn track, a dead motor: it stays where it is)
         let b = b.filter(|_| self.faehrt()).unwrap_or(&leer);
         let matt = 0.40 + 0.60 * motor.min(self.teil(|t| t == Teil::Getriebe));
+        // (every flat tyre costs)
+        let matt = matt / (1.0 + 0.35 * self.schaden.reifen.count_ones() as f64);
         let soll = if b.bremse { 0.0 } else if b.vor > 0.0 { w.vor * matt * b.vor.min(1.0) } else { w.zurueck * b.vor.max(-1.0) };
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
         let gegen = soll * self.fahrt < -1e-9 || b.bremse;
@@ -688,8 +709,15 @@ impl Panzer {
         self.fahrt = hin(self.fahrt, soll, rate * DT);
         // (held up by a wall the tracks slip, but do not race)
         self.fahrt = clamp(self.fahrt, v - 1.4, v + 1.4);
+        if self.bau.antrieb == Antrieb::Rad {
+            // the wheels follow the hand, no farther than the speed allows; the hull turns as they roll
+            let ganz = self.bau.einschlag / (1.0 + 0.012 * v * v);
+            self.lenk = hin(self.lenk, -clamp(b.seite, -1.0, 1.0) * ganz, 1.1 * DT);
+            self.wende = 0.0;
+        }
         // steering: back it goes round as a car does
         let seite = if self.fahrt < -0.3 { -b.seite } else { b.seite };
+        let seite = if self.bau.antrieb == Antrieb::Rad { 0.0 } else { seite };
         let grenze = w.wenden.min(KURVE / self.fahrt.abs().max(0.1));
         self.wende = hin(self.wende, -clamp(seite, -1.0, 1.0) * grenze, WENDEN_AUF * DT);
         for (s, k) in self.ketten.iter_mut().enumerate() {
@@ -912,6 +940,21 @@ impl Panzer {
             self.antenne_tempo[k] += (soll - om * om * self.antenne[k] - 2.0 * d * om * self.antenne_tempo[k]) * DT;
             self.antenne[k] = clamp(self.antenne[k] + self.antenne_tempo[k] * DT, -0.45, 0.45);
         }
+        // the joints go to where they are wanted
+        let (motor, offen) = (self.drehzahl > 100.0, self.offen);
+        for (g, w) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()) {
+            let soll = match (g.art, g.nutzen) {
+                (Bewegung::Dauer, _) => {
+                    if motor {
+                        *w = game::camera::wrap_angle(*w + g.tempo * DT);
+                    }
+                    continue;
+                }
+                (_, Nutzen::Auf) => if offen { g.bis } else { g.ruhe },
+                _ => continue,
+            };
+            *w = hin(*w, soll, g.tempo * DT);
+        }
         // a torn track falls, a mended one comes up again
         for (l, k) in self.schaden.liegt.iter_mut().zip(self.schaden.kette) {
             *l = hin(*l, if k > 0.0 { 1.0 } else { 0.0 }, DT / KETTE_FAELLT);
@@ -1004,7 +1047,7 @@ pub fn ruecklauf(weit: f64, t: f64) -> f64 {
 
 /// the turret's frame in the world, the gun's in the turret's
 pub fn turm_iso(b: &Bauart, lage: &Iso, turm: f64) -> Iso {
-    lage.mul(&Iso::new(Vec3::new(0.0, b.dach, b.turm_z), Quat::from_axis_angle(Vec3::Y, turm)))
+    lage.mul(&Iso::new(Vec3::new(b.turm_x, b.dach, b.turm_z), Quat::from_axis_angle(Vec3::Y, turm)))
 }
 
 pub fn rohr_iso(b: &Bauart, rohr: f64) -> Iso {
@@ -1264,6 +1307,28 @@ impl Weg {
         }
         // the middle of link 0 carried onto the sprocket's circle
         weg / self.trieb_r + (self.trieb.0 - 0.5 * t) / self.trieb_r - self.trieb.1
+    }
+}
+
+/// a joint's frame in the world for the values of all of them
+pub fn gelenk_iso(b: &Bauart, lage: &Iso, turm: f64, rohr: f64, werte: &[f64], k: usize) -> Iso {
+    let g = &b.gelenke[k];
+    let w = werte.get(k).copied().unwrap_or(g.ruhe);
+    let eigen = match g.art {
+        Bewegung::Schub => Iso::at(g.ort + g.achse * w),
+        _ => Iso::new(g.ort, Quat::from_axis_angle(g.achse, w)),
+    };
+    an_iso(b, lage, turm, rohr, werte, g.an).mul(&eigen)
+}
+
+/// the frame of what a joint or a missile hangs on
+pub fn an_iso(b: &Bauart, lage: &Iso, turm: f64, rohr: f64, werte: &[f64], an: An) -> Iso {
+    match an {
+        An::Wanne => *lage,
+        An::Turm => turm_iso(b, lage, turm),
+        An::Rohr => turm_iso(b, lage, turm).mul(&rohr_iso(b, rohr)),
+        // (a joint hangs on one before it in the list: that ends)
+        An::Gelenk(k) => gelenk_iso(b, lage, turm, rohr, werte, k),
     }
 }
 

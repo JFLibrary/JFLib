@@ -160,7 +160,8 @@ pub fn flickzeit(f: Flick, b: &Bauart) -> f64 {
             Teil::Turmkranz => 9.0,
             Teil::Geschuetz => 13.0,
             Teil::Optik => 6.0,
-            Teil::Tank | Teil::Munition(_) => 1.0,
+            // (what a helicopter lost in the air no crew mends on the ground)
+            Teil::Tank | Teil::Munition(_) | Teil::Rotor | Teil::Heckrotor | Teil::Cockpit => 1.0,
         },
     }
 }
@@ -403,7 +404,12 @@ impl Gefecht {
         let (mut knall, mut abblasen, mut brand) = (false, None, false);
         let p = &mut self.panzer[i];
         let mut riss = None;
-        if let Some(k) = e.kette.filter(|&k| p.schaden.kette[k] == 0.0) {
+        if p.bau.antrieb == crate::bauart::Antrieb::Rad {
+            // (a tyre: it drives on, lame)
+            if let Some(k) = e.kette {
+                p.schaden.reifen |= 1 << k;
+            }
+        } else if let Some(k) = e.kette.filter(|&k| p.schaden.kette.get(k) == Some(&0.0)) {
             p.schaden.kette[k] = DT;
             riss = Some(k);
         }
