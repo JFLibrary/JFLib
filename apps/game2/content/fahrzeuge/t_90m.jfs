@@ -1,0 +1,29 @@
+// (Experiment) Der Kampfpanzer T-90M als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
+// turm, rohr, daneben).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let tm = import("t_90m_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("t_90m_masse.jfs")
+let f = import("t_90m_fahrwerk.jfs")
+let wa = import("t_90m_wanne.jfs")
+let tu = import("t_90m_turm.jfs")
+let wr = import("t_90m_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+tm.all()
+
+let T = {wanne: wa.wanne, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke,
+  laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "T-90M", {antrieb: "kette"})
+bau.kameras(M, 6.9)
+// dazu: die linke Wange, die Waffenstation, das Heck; beim ausgebrannten der Kranz mit dem Karussell und der Turm, der daneben auf dem Dach liegt
+model.camera("wange", [2.4, 2.5, 3.6], [0.8, 1.8, 1.1], 40)
+model.camera("station", [-2.2, 3.4, 2.4], [-0.6, 2.4, 0.2], 40)
+model.camera("heck", [3.2, 2.6, -4.4], [0.9, 1.3, -2.2], 40)
+model.camera("schacht", [0.6, 4.2, -1.6], [0.0, 1.0, 0.1], 40)
+model.camera("turm_liegt", [8.6, 3.2, -5.2], [3.4, 0.7, 0.2], 46)
+model.budget(700000)

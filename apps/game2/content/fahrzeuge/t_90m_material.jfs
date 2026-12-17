@@ -1,0 +1,22 @@
+// (Experiment) Die Materialien nur des T-90M: der Anstrich in drei Farben (Grün, Sand, Schwarz mit klaren Rändern), heil und angebrannt, seine
+// Farben allein (Räder, Kleinteile, das Rohr); die Kette; die Gummischürzen; das Übrige: panzer_material.jfs
+let _defs = [
+  ["t_90m_tarn", {texture: "camo_nato", color: "#4b5339", color2: "#8f8160", tile: 4.2, wear: 0.62, seed: 83}],
+  ["t_90m_gruen_lack", {texture: "armor_paint", color: "#4b5339", tile: 2.0, wear: 0.45, seed: 84}],
+  ["t_90m_sand_lack", {texture: "armor_paint", color: "#8f8160", tile: 2.0, wear: 0.45, seed: 85}],
+  ["t_90m_kette", {texture: "cast_iron", color: "#443d36", tile: 0.4, wear: 0.7, seed: 86}],
+  ["t_90m_gummi", {texture: "armor_paint", color: "#2a2926", tile: 1.6, wear: 0.6, roughness: 0.95, seed: 95}],   // Schürzen, Lappen, Kappen
+  ["t_90m_plane", {texture: "linen", color: "#565a40", tile: 0.4, wear: 0.5, count: 48, seed: 87}],
+  ["t_90m_holz", {texture: "oak", color: "#6d5c44", tile: 0.7, wear: 0.7, seed: 96}],               // der Balken
+  ["t_90m_auspuff", {texture: "cast_iron", color: "#54402f", tile: 0.5, wear: 0.9, seed: 97}],
+  ["t_90m_messing", {texture: "brass", color: "#a5824a", tile: 0.3, wear: 0.4, seed: 88}],
+  // ---- nach dem Treffer, nach dem Brand
+  ["t_90m_angebrannt_tarn", {texture: "burnt", color: "#4b5339", color2: "#8f8160", tile: 3.2, wear: 0.58, seed: 89}],
+  ["t_90m_ausgebrannt_tarn", {texture: "burnt", color: "#454d32", color2: "#7d7052", tile: 2.6, wear: 0.80, seed: 90}],
+  ["t_90m_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 91}],
+  ["t_90m_verbund", {texture: "plaster", color: "#6a6252", tile: 0.4, wear: 1.0, seed: 92}],       // das Innere aufgerissener Kästen
+  ["t_90m_asche", {texture: "plaster", color: "#3b352e", tile: 0.4, wear: 0.9, seed: 93}],
+  ["t_90m_schmelze", {texture: "plaster", color: "#5c5953", tile: 0.5, wear: 0.4, seed: 94}],          // geflossenes Aluminium der Laufrollen
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
