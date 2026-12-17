@@ -162,6 +162,23 @@ fn folgen(c: &mut Ctx) -> Result<(), String> {
     c.check((lage(&s).pos - von).length() < 0.4 && p(&s).drehzahl < 1.0, || String::from("folgen: ohne Motor fährt er"));
     lauf(&mut s, 900, &Eingabe::default());
     c.check(p(&s).teil(|t| t == Teil::Motor) > 0.4, || String::from("folgen: der Motor wird nicht geflickt"));
+    // ---- barrel to armour: the muzzle is behind the other's turret, the shell meets it
+    let mut s = ebene()?;
+    for (art, x, g) in [(Art::Leopard, 0.0, 0.0), (Art::Sherman, -5.2, 0.0)] {
+        let o = (Vec3::new(X + x, 0.0, 0.0), g);
+        s.panzer_dazu(art, o, o);
+    }
+    lauf(&mut s, 60, &Eingabe::default());
+    s.benutzen("panzer:0");
+    s.tick(&Eingabe { platz: Some(1), ..Eingabe::default() });
+    if let Some(g) = s.gefecht.as_mut() {
+        (g.panzer[0].turm, g.panzer[0].rohr) = (90.0 * GRAD, 0.0);
+    }
+    lauf(&mut s, 2, &Eingabe::default());
+    s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
+    lauf(&mut s, 4, &Eingabe::default());
+    let m = s.gefecht.as_ref().and_then(|g| g.meldung.clone());
+    c.check(m.as_ref().is_some_and(|m| m.art == Art::Sherman && m.ausgang == Ausgang::Durchschlagen), || format!("folgen: aus nächster Nähe: {m:?}"));
     // ---- the ring, the gun
     let mut s = zwei()?;
     kaputt(&mut s, 0, |t| matches!(t, Teil::Turmkranz | Teil::Geschuetz), 0.0);

@@ -1584,8 +1584,10 @@ impl App for App2 {
                     }
                     CMD_TUER => self.stelle(w.welt(Vec3::new(4.15, 0.0, 1.6)), w.welt(Vec3::new(4.15, 1.4, 0.0))),
                     CMD_PANZER => {
-                        let (s, c) = physics::math::sincos(PANZER_GIER);
-                        self.stelle(PANZER_ORT + Vec3::new(c, 0.0, -s) * 3.1, PANZER_ORT + Vec3::new(0.0, 1.4, 0.0));
+                        // (beside the one of that number)
+                        let (o, g) = PANZER[(arg as usize).min(PANZER.len() - 1)].1;
+                        let (s, c) = physics::math::sincos(g);
+                        self.stelle(o + Vec3::new(c, 0.0, -s) * 3.1, o + Vec3::new(0.0, 1.4, 0.0));
                     }
                     CMD_AUTO => {
                         let a = o.auto;

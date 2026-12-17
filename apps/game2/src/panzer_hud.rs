@@ -220,9 +220,11 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
             let stufen = b.w.zoom;
             if b.w.rechner {
                 // (a cross with a gap, a dot where the shell goes: the tank lifts the gun by itself)
-                for (x, y) in [(-1.0, 0.0), (1.0, 0.0), (0.0, 1.0)] {
-                    z.strich([cx + x * 14.0 * e, cy + y * 14.0 * e], [cx + x * 74.0 * e, cy + y * 74.0 * e]);
-                    z.strich([cx + x * 74.0 * e - y * 7.0 * e, cy + y * 74.0 * e - x * 7.0 * e], [cx + x * 74.0 * e + y * 7.0 * e, cy + y * 74.0 * e + x * 7.0 * e]);
+                for (breit, farbe) in [(4.0, 0xA010_1010u32), (1.8, 0xF0FF_B347)] {
+                    for (x, y) in [(-1.0, 0.0), (1.0, 0.0), (0.0, 1.0)] {
+                        z.linie([cx + x * 14.0 * e, cy + y * 14.0 * e], [cx + x * 74.0 * e, cy + y * 74.0 * e], breit, farbe);
+                        z.linie([cx + x * 74.0 * e - y * 7.0 * e, cy + y * 74.0 * e - x * 7.0 * e], [cx + x * 74.0 * e + y * 7.0 * e, cy + y * 74.0 * e + x * 7.0 * e], breit, farbe);
+                    }
                 }
                 z.kreis([cx, cy], 2.2 * e, 0.0, 0xF0FF_5A3C);
                 let ziele = s.gefecht.as_ref().map_or(Vec::new(), |g| g.ziele(&s.sim));
@@ -481,7 +483,10 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
     stift.kreis(o, r, 0.0, 0xF042_483E);
     stift.kreis(o, r, 2.4, farbe(kranz));
     let g = p.teil(|t| t == Teil::Geschuetz);
-    stift.linie(dreh(0.0, 0.5 * bau.turm_halb.z), dreh(0.0, (bau.zapfen[1] + bau.muendung).min(bau.halb.z + 0.9)), 4.2, farbe(g));
+    // (the barrel not out of the plate)
+    let quer = (0.5 * b as f64 - 6.0 * e) / m;
+    let lang_rohr = (bau.zapfen[1] + bau.muendung).min(bau.halb.z + 0.9).min(quer / sn.abs().max(0.05));
+    stift.linie(dreh(0.0, 0.5 * bau.turm_halb.z), dreh(0.0, lang_rohr), 4.2, farbe(g));
     let seh = p.teil(|t| t == Teil::Optik);
     stift.kreis(dreh(bau.optik.x, bau.zapfen[1]), 2.6 * e, 0.0, farbe(seh));
     for k in 0..bau.module.len() {

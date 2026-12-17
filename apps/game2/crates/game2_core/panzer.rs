@@ -823,7 +823,10 @@ impl Panzer {
         self.ruhig = 0;
         self.seit = 0.0;
         self.granaten -= 1;
-        self.abschuss = Some((m - r * 1.5, d));
+        // (a tank so near that the barrel reaches into it is hit all the same: the shell begins before it)
+        let o = m - r * (self.bau.muendung - 0.8);
+        let davor = ziele.iter().enumerate().filter(|(i, _)| *i != self.nr).filter_map(|(_, z)| z.strahl(o, r)).map(|x| x.0).fold(f64::INFINITY, f64::min);
+        self.abschuss = Some(if davor < self.bau.muendung - 0.8 { (o + r * (davor - 0.1), r) } else { (m - r * 1.5, d) });
         self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: m, richtung: d });
         self.laute.push(Laut { art: LautArt::Kanone, ort: m });
     }
