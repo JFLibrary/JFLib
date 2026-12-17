@@ -175,6 +175,12 @@ pub fn licht(t: Tageszeit) -> Licht {
     }
 }
 
+/// (experiment) the same over open land: no walls around, the whole sky and the bright ground light what lies in the shade
+pub fn licht_heide(t: Tageszeit) -> Licht {
+    let l = licht(t);
+    Licht { himmel: l.himmel.map(|v| 1.75 * v), boden: [1.9 * l.boden[0], 2.0 * l.boden[1], 1.5 * l.boden[2]], ..l }
+}
+
 fn norm(v: [f64; 3]) -> [f64; 3] {
     let l = physics::math::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     [v[0] / l, v[1] / l, v[2] / l]
@@ -1174,8 +1180,10 @@ impl Szene {
         // (experiment) the magnification of the Tiger's sight: the pieces in full detail and the sun's shadows reach as much farther
         let nah = self.bild.leben.gefecht.meiner().filter(|p| self.bild.im_panzer && p.platz == game2_core::panzer::Platz::Richtschuetze).map_or(1.0, |p| p.zoom.clamp(1.0, 2.6));
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
-        if let Some(sh) = g.s.shadows().filter(|sh| (sh.distance - SCHATTEN * nah).abs() > 0.5) {
-            g.s.set_shadows(Some(&Shadows { distance: SCHATTEN * nah, ..sh }))?;
+        // (over open land one looks farther)
+        let weit = if self.gelaende.is_some() { 1.9 * SCHATTEN } else { SCHATTEN };
+        if let Some(sh) = g.s.shadows().filter(|sh| (sh.distance - weit * nah).abs() > 0.5) {
+            g.s.set_shadows(Some(&Shadows { distance: weit * nah, ..sh }))?;
         }
         // ((S35) the town: the stand-ins, then the near pieces, each in the place of its stand-in)
         if let (Some(c), Some(st), false) = (g.stadt.as_mut(), self.strom.as_mut(), self.halt) {
@@ -1225,7 +1233,7 @@ impl Szene {
         }
         // the light of the time of day
         if g.zeit != Some(self.bild.zeit) {
-            einstellen(&mut g.s, &g.q, &licht(self.bild.zeit))?;
+            einstellen(&mut g.s, &g.q, &if self.gelaende.is_some() { licht_heide(self.bild.zeit) } else { licht(self.bild.zeit) })?;
             g.zeit = Some(self.bild.zeit);
         }
         // the door's leaves: found once their piece is in the scene (it goes when the figure is far away, and its instances with it: then
