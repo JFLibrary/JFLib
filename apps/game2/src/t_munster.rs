@@ -714,6 +714,9 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         // what a frame costs: the heath from the ground, the park, from the air
         for (n, a, z) in [("Heide", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)), ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)), ("Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0))] {
             let mut zeiten: Vec<(u64, u64)> = Vec::new();
+            if let Some(sc) = st.sz.scene_mut() {
+                sc.set_stats(true);
+            }
             for k in 0..120 {
                 st.s.tick(&Eingabe::default());
                 st.bild(m);
@@ -725,12 +728,30 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
                     zeiten.push((a, b));
                 }
             }
-            let mitte = |f: fn(&(u64, u64)) -> u64| {
-                let mut x: Vec<u64> = zeiten.iter().map(f).collect();
-                x.sort_unstable();
-                x[x.len() / 2] as f64 / 1000.0
+            let mitte = |mut x: Vec<f64>| {
+                x.sort_unstable_by(f64::total_cmp);
+                x.get(x.len() / 2).copied().unwrap_or(0.0)
             };
-            out(&format!("  {n}: Vorbereiten {:.2} ms, Bild {:.2} ms (Median)\n", mitte(|t| t.0), mitte(|t| t.1)));
+            let bilder = st.sz.scene_mut().map_or(Vec::new(), |sc| {
+                sc.collect_stats();
+                let f = sc.take_stats();
+                sc.set_stats(false);
+                f
+            });
+            let gut: Vec<_> = bilder.iter().skip(30).filter_map(|f| f.stamps.map(|s| (s, f))).collect();
+            let von = |w: &dyn Fn(&([f64; 4], &render3d::FrameStats)) -> f64| mitte(gut.iter().map(w).collect());
+            out(&format!("  {n}: Vorbereiten {:.2} ms, Bild {:.2} ms; GPU {:.2} ms (Median)\n", mitte(zeiten.iter().map(|t| t.0 as f64 / 1000.0).collect()), mitte(zeiten.iter().map(|t| t.1 as f64 / 1000.0).collect()), von(&|x| x.0[3] - x.0[0])));
+            out(&format!(
+                "    Hochladen {:.2}, Sicht {:.2}, Schatten {}, erster Durchgang {:.2}, Pyramide {:.2}, zweite Sicht {:.2}, danach {:.2}; {} Instanzen\n",
+                von(&|x| x.0[1] - x.0[0]),
+                von(&|x| x.0[2] - x.0[1]),
+                (0..3).map(|k| format!("{:.2}+{:.2}", von(&|x| x.1.cascades[k][0]), von(&|x| x.1.cascades[k][1]))).collect::<Vec<_>>().join(" "),
+                von(&|x| x.1.draw - x.1.occlusion[2]),
+                von(&|x| x.1.occlusion[0]),
+                von(&|x| x.1.occlusion[1]),
+                von(&|x| x.1.occlusion[2]),
+                von(&|x| x.1.visible as f64)
+            ));
         }
     }
     Ok(fehler + sitze)

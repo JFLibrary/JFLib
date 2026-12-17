@@ -184,21 +184,9 @@ enum Beginn {
     Stand(Vec<u8>),
 }
 
-/// the training area's ground, its tiles of collision worked out on every core
+/// the training area's ground
 pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
-    use game2_core::munster::Gelaende;
-    let mut g = Gelaende::neu();
-    let fertig = rt::sync::SpinLock::new(Vec::new());
-    let ganz = plat::parallel_for(Gelaende::platten_zahl(), &|n, _| {
-        let b = g.platte_nr(n);
-        fertig.lock().push((n, b));
-    });
-    if ganz.is_ok() {
-        let mut v = core::mem::take(&mut *fertig.lock());
-        v.sort_unstable_by_key(|x| x.0);
-        g.platten = v.into_iter().map(|x| x.1).collect();
-    }
-    Arc::new(g)
+    Arc::new(game2_core::munster::Gelaende::neu())
 }
 
 pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
