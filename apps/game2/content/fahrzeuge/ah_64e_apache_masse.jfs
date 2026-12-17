@@ -1,0 +1,70 @@
+// (Experiment) Die Maße des Kampfhubschraubers AH-64E Apache: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.
+// Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.
+// Das Vorbild: Rumpf 15,06 m, Höhe 3,84 m über dem Rotorkopf und 4,9 m über dem Radar auf dem Mast, Rotor 14,63 m, Heckrotor 2,80 m, Stummelflügel
+// 5,23 m, Spur 2,03 m, Radstand 10,59 m, über beide drehenden Rotoren 17,73 m.
+let NAME = "AH-64E Apache"
+let ANTRIEB = "luft"
+
+// ---- die Rotoren: von oben gesehen gegen den Uhrzeiger; der Heckrotor sitzt links an der Finne, seine vier Blätter stehen als flaches X (55 Grad)
+let ROTOR = [3.800, 0.0]
+let ROTOR_R = 7.315
+let ROTOR_SINN = 1
+let ROTOR_NEIGUNG = 5
+let ROTOR_2 = nil
+let HECKROTOR = [0.430, 2.900, -9.030]
+let HECKROTOR_R = 1.400
+
+// ---- das feste Fahrwerk: zwei Haupträder an geschobenen Schwingen unter dem Cockpit, ein Spornrad ganz am Ende des Auslegers
+let ACHSEN_Z = [1.440, -9.150]
+let ROLLEN_ART = ["a", "b"]
+let SPUR_JE = [1.015, 0.0]
+let LENKEN = [0.0, 0.0]
+let ROLLE_R = 0.330
+let ROLLE_Y = 0.330
+let ROLLE_R_B = 0.180
+let AUS = 0.03
+let EIN = 0.05
+
+// ---- die Augen: der Schütze vorn und tief, der Pilot hinter ihm und höher; das Visier ist die große Trommel an der Nase (ihr linkes, großes Fenster)
+let PILOT = [0.0, 2.560, 1.750]
+let SCHUETZE = [0.0, 2.080, 3.200]
+let OPTIK = [0.230, 1.225, 5.380]
+let INSASSEN = [[0.0, 1.780, 1.720, 0], [0.0, 1.300, 3.170, 0]]
+
+// ---- die Bordkanone (30 mm) in ihrer Gabel unter dem Bauch, zwischen den Schwingen
+let TURM_X = 0.0
+let DACH = 0.895
+let TURM_Z = 3.020
+let ZAPFEN = [-0.360, 0.0]
+let MUENDUNG = 1.360
+let MUENDUNGEN = [[0.0, 0.0, 1.360]]
+let RUECKLAUF = 0.045
+let KANONE_GIER = [-86, 86]
+let KANONE_HOEHE = [-60, 11]
+let TURM_MITTE = [0.0, -0.235, 0.420]
+let TURM_HALB = [0.200, 0.235, 0.960]
+
+// ---- unter den Flügeln: innen je ein Behälter mit 19 ungelenkten Raketen von 70 mm, außen je ein Starter mit vier Lenkflugkörpern an Schienen
+let BEHAELTER = [[1.620, 1.215, 0.760, 19], [-1.620, 1.215, 0.760, 19]]
+let RAKETEN = [[2.135, 1.320, -0.020], [2.465, 1.320, -0.020], [2.135, 0.990, -0.020], [2.465, 0.990, -0.020],
+  [-2.135, 1.320, -0.020], [-2.465, 1.320, -0.020], [-2.135, 0.990, -0.020], [-2.465, 0.990, -0.020]]
+let RAKETEN_AN = "rumpf"
+let NEBEL = []
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+// ---- wo das Abgas austritt: hinter den drei Kästen der Abgaskühler, nach außen und hinten
+let TRIEBWERK = [[1.250, 2.300, -2.150], [-1.250, 2.300, -2.150]]
+
+// ---- was sich bewegt: beide Türen sitzen rechts und schwingen um die Dachkante nach oben
+let GELENKE = [
+  {name: "haube vorn", an: "rumpf", ort: [-0.360, 2.340, 3.200], achse: [0, 0, -1], art: "dreh", von: 0, bis: 78, ruhe: 0, tempo: 50, nutzen: "haube"},
+  {name: "haube hinten", an: "rumpf", ort: [-0.375, 2.810, 1.580], achse: [0, 0, -1], art: "dreh", von: 0, bis: 78, ruhe: 0, tempo: 50, nutzen: "haube"},
+]
+
+// ---- womit er zusammenstößt: der Rumpf mit den Triebwerken, der Heckausleger mit dem Leitwerk
+let WANNE_MITTE = [0.0, 1.950, 1.500]
+let WANNE_HALB = [1.000, 1.050, 3.850]
+let HECK_MITTE = [0.0, 2.200, -6.050]
+let HECK_HALB = [0.450, 1.150, 3.650]

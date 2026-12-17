@@ -1,0 +1,570 @@
+// (Experiment) Die zwei Wracks des AH-64E (FAHRZEUG.md), gebaut aus den Teilen des heilen: beschädigt (hart auf dem Bauch gelandet, eine Schwinge nach außen
+// gedrückt, die andere abgerissen wie die Kanone, der Ausleger hinter den Triebwerken abgeknickt, Blätter verbogen und gebrochen, Einschüsse, Scheiben
+// gesprungen) und ausgebrannt (die Haut aus Aluminium geschmolzen und ausgelaufen, das nackte Gerippe eingesunken, Triebwerke und Getriebe als Klumpen
+// darin, der Ausleger daneben).  Zwei Gruppen im Bezug des Rumpfs: wanne (der Rumpf und was am Boden liegt), turm (der Ausleger).
+
+let M = import("ah_64e_apache_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let pw = import("panzer_wrack.jfs")
+let lw = import("luft_werkzeug.jfs")
+let wr = import("luft_wrack.jfs")
+let ze = import("ah_64e_apache_zelle.jfs")
+let an = import("ah_64e_apache_anbau.jfs")
+let ro = import("ah_64e_apache_rotor.jfs")
+let wa = import("ah_64e_apache_waffen.jfs")
+
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let ohne = wr.ohne
+let nur = wr.nur
+let bewegt = wr.bewegt
+let auf_boden = wr.auf_boden
+let hart = wr.hart
+let zufall = wr.zufall
+let rohr_durch = wz.rohr_durch
+let FORM = ze.FORM
+let HAUBE = ze.HAUBE
+let WANGE = ze.WANGE
+let L = ze.L
+let H = ze.H
+let K = ze.K
+let STAHL = ze.STAHL
+let GLAS = ze.GLAS
+let INNEN = ze.INNEN
+let GRUND = ze.GRUND
+let BLECH = "ah_64e_apache_blech"
+let RUSS = "panzer_russ"
+let DUNKEL = "panzer_dunkel"
+let SPRUNG = "ah_64e_apache_sprung"
+let LB = "ah_64e_apache_angebrannt_lack"
+let NUMMER = "317"
+
+let BLATT = {blatt: ro.BLATT, nase: ro.NASE, band: ro.PLATTE, faser: "ah_64e_apache_gurt"}
+
+// ---- Werkzeug nur hier
+
+/// ein Blatt, von dem nur der Holm und etwas Gewebe übrig ist
+fn _schmal() { let o = ro.werte(); return {R: o.R, wurzel: o.wurzel, tiefe: 0.30, dicke: 0.14, sinn: o.sinn, anstell: 12, schraenkung: 16, durchhang: 0.28, pfeil_ab: o.pfeil_ab, pfeil: 0.1} }
+/// der Rotor mit seinem Kopf: je Blatt [bis Radius, Knicke] oder nil (am Hals abgerissen); drehung, dann an seinen Platz
+fn _rotor(blaetter, dreh, mats, kopf_nach = nil) {
+  let o = kopf_nach == nil ? ro.werte() : _schmal()
+  let t = ro.kopf()
+  for k in 0..4 {
+    let h = ro.hals()
+    // (wo das Blatt ganz fort ist, hängt nur noch ein Dämpfer daran)
+    t += [teil(x.m.rotate_y(90.0 * k), x.mat, "${x.name} ${k}") for x in h if blaetter[k] != nil || !["blattbolzen", "daempfer stangen"].contains(x.name)]
+  }
+  if kopf_nach != nil { t = wr.getauscht(ohne(t, ["zugbaender", "daempfer 1", "daempfer 2"]), {}, kopf_nach) }
+  for k in 0..4 {
+    let b = blaetter[k]
+    if b == nil { continue }
+    t += [teil(x.m.rotate_y(90.0 * k), x.mat, "${x.name} ${k}") for x in wr.blatt_kaputt(o, ro.GRIFF - 0.055, b[0], b[1], 11 * k + 3, mats)]
+  }
+  return lw.teile(t, "rotor", fn(m) { return an.mast(m.rotate_y(dreh)) })
+}
+/// Teile in einen Treffer auf die Haut gesetzt
+fn _auf(F, z, t, liste, hoch = -0.0015, dreh = 0) { return [teil(lw.auflegen(F, z, t, x.m.scale(1, 1, 1.7).rotate_z(dreh), hoch), x.mat, x.name) for x in liste] }
+/// ein Durchschuss im dünnen Blech, auf z = 0: ein blanker, aufgeworfener Rand, wenig Ruß
+fn _durch(r, saat, name, russ = 1.75) { return wz.loch(r, BLECH, name) + [teil(pw.fleck(r * russ, saat, 0.0030, 1.2), RUSS, name + " russ")] }
+/// Einschüsse in die Haut: [[z, t, Halbmesser], ...]
+fn _einschuesse(F, orte, name, rechts = false) {
+  let t = []
+  for i in 0..len(orte) { let q = orte[i]; t += _auf(F, q[0], q[1], _durch(q[2], 5 + i * 3, "${name} ${i}"), -0.0015, q[1] > 8 ? 180 : 0) }
+  return rechts ? lw.rechts(t) : t
+}
+/// eine Tür gestellt, im Bezug des Rumpfs
+fn _gelenk(liste, nr, wert) {
+  let g = M.GELENKE[nr]
+  return bewegt(liste, fn(m) { return m.rotate_z(wert * g.achse[2]).move(g.ort[0], g.ort[1], g.ort[2]) })
+}
+fn _name(liste, davor) { return [teil(t.m, t.mat, "${davor} ${t.name}") for t in liste] }
+fn _um(liste, von, nach) { return [teil(t.m, t.mat, t.name.replace(von, nach)) for t in liste] }
+/// die Seite wählen: links gebaut, sonst gespiegelt
+fn _seite(liste, links, wort) { return [teil(links ? t.m : t.m.mirror("x"), t.mat, "${t.name} ${wort}") for t in liste] }
+/// Scherben in einem Fenster (ze.SEITE_1 ...)
+fn _scherben(f, rz, rt, saat, lang = 0.42) { return wr.scherben(FORM, f[0], f[1], rz, rt, saat, 0.008, lang, ze.KNICKE) }
+
+/// die Schwinge links mit ihrem Rad, um ihr Lager nach oben (a) und außen (b) gedrückt; gummi: mit Reifen
+fn _schwinge(a, b, gummi = true, weit = 0.130) {
+  let o = an.SCHWINGE[0]
+  let dreh = fn(m) { return m.move(-o[0], -o[1], -o[2]).rotate_x(a).rotate_z(-10).rotate_y(-b).move(o[0] + weit, o[1] + 0.130, o[2]) }
+  return bewegt(nur(an.strebe(), ["schwinge bolzen", "achse", "bremse"]), dreh) + bewegt([x for x in an.strebe() if x.name == "schwinge"], dreh) +
+    bewegt(bewegt(an.laufrad("a", gummi), fn(m) { return m.rotate_x(40).move(M.SPUR_JE[0], M.ROLLE_Y, M.ACHSEN_Z[0]) }), dreh)
+}
+/// der Flügel links: innen bis BRUCH_X und, um a Grad um diese Linie gedreht, der Rest mit dem, was an ihm hängt (Teile)
+let BRUCH_X = 1.960
+fn _kipp(m, a) { return m.move(-BRUCH_X, -1.700, 0).rotate_z(a).move(BRUCH_X, 1.700, 0) }
+fn _fluegel_links(a, farbe, dazu) {
+  let innen = lw.fluegel([an.fluegelschnitt(x) for x in [0.540, 0.900, 1.260, 1.620, BRUCH_X]], 9, 30, 0.10)
+  let aussen = lw.fluegel([an.fluegelschnitt(x) for x in [BRUCH_X - 0.030, 2.160, 2.340, 2.520, 2.615]], 9, 30, 0.10)
+  return [teil(innen, farbe, "fluegel innen"), teil(_kipp(aussen, a), farbe, "fluegel aussen")] + nur(an.fluegel(), ["fluegelwurzel"]) + an.triebwerkstraeger() + bewegt(dazu, fn(m) { return _kipp(m, a) })
+}
+
+// ---- beschädigt
+
+// so ist der Ausleger an der Bruchstelle abgeknickt: seine Spitze liegt am Boden
+let KNICK_AB = -6.35
+let KNICK_SEITE = 13.0
+fn _knick(m) { return m.move(0, -1.60, 3.60).rotate_x(KNICK_AB).rotate_y(KNICK_SEITE).rotate_z(-5).move(0.03, 1.54, -3.67) }
+/// der Rumpf, wie er liegt, ohne seine Höhe über dem Boden: nach links gekippt, die Nase tiefer
+fn _liegt(m) { return m.rotate_z(-4).rotate_x(1.2) }
+
+// die Beulen: Blech -> [[Mitte, Halbmesser, Versatz], ...]
+let BEULEN = {
+    "bauch vorn": [[[0.10, 0.90, 3.90], 0.60, [0.02, 0.080, 0]], [[-0.25, 0.90, 3.15], 0.45, [0.02, 0.050, 0]]],
+    "bauch cockpit": [[[0.28, 0.89, 2.20], 0.65, [-0.02, 0.080, 0]]],
+    "bauch mitte": [[[0.10, 0.88, 0.40], 0.60, [0, 0.070, 0]]],
+    "bauch hinten": [[[0.30, 0.90, -0.80], 0.50, [-0.03, 0.075, 0]]],
+    "bauch heck": [[[0.05, 1.03, -3.25], 0.45, [0, 0.060, 0]]],
+    "kasten unten vorn links": [[[0.72, 0.90, 3.40], 0.55, [-0.02, 0.085, 0]], [[0.85, 1.00, 2.80], 0.35, [-0.05, 0.05, 0]]],
+    "kasten unten hinten links": [[[0.74, 0.90, 1.90], 0.50, [-0.03, 0.090, 0]]],
+    "kasten unten vorn rechts": [[[-0.72, 0.90, 3.10], 0.55, [0.02, 0.060, 0]]],
+    "kasten vorn links": [[[0.70, 1.10, 4.28], 0.36, [-0.090, 0.03, -0.04]]],
+    "kasten tuer hinten rechts": [[[-0.94, 1.22, 2.34], 0.34, [0.075, 0, 0]]],
+    "seite mitte unten links": [[[0.62, 1.45, -0.80], 0.40, [-0.070, 0, 0]]],
+    "seite heck unten links": [[[0.45, 1.50, -3.42], 0.40, [-0.080, 0.02, 0]]],
+    "seite heck oben": [[[0.08, 2.12, -3.42], 0.46, [0.02, -0.080, 0]], [[-0.38, 1.88, -3.45], 0.36, [0.06, 0, 0.02]]],
+    "haube mitte": [[[-0.25, 3.10, 0.10], 0.45, [0.02, -0.070, 0]]],
+}
+fn _haut_beschaedigt() {
+  // was vom Ruß des linken Triebwerks und vom Feuer an der Bruchstelle geschwärzt ist
+  let schwarz = ["haube ende", "seite hinten oben links", "seite heck oben", "haube auslauf"]
+  let t = []
+  let alle = [[FORM, b] for b in ze.BLECHE if ze.in_teil("rumpf", b[1] - 0.01)] + [[HAUBE, [b[0], b[1], math.max(b[2], ze.BRUCH), b[3], b[4], b[5], b[6]]] for b in ze.HAUBENBLECHE] + [[WANGE, b] for b in ze.WANGENBLECHE]
+  for q in alle {
+    for x in ze.blech(q[0], q[1], 0.28, 0.5) {
+      if x.name == "kasten tuer vorn links" { continue }
+      let m = x.m
+      for d in BEULEN.get(x.name, []) { m = m.soft_move(d[0], d[1], d[2]) }
+      t.push(teil(BEULEN.get(x.name, nil) == nil ? m : hart(m), schwarz.contains(x.name) ? LB : x.mat, "haut ${x.name}"))
+    }
+  }
+  return t
+}
+/// der offene Gerätekasten vorn links: seine Tür ist weg, dahinter die Rückwand, zwei Böden voller Geräte mit Griffen und Kabeln
+fn _geraete(brand = false) {
+  let t = []
+  t.push(teil(lw.haut(WANGE, 3.900, 2.640, 1.95, 5.05, 0.006, 0.230), brand ? RUSS : INNEN, "geraete rueckwand"))
+  let g = []
+  let k = []
+  let f = []
+  for q in [[3.82, 3.50, 1.055, 1.215], [3.46, 3.16, 1.055, 1.200], [3.12, 2.74, 1.055, 1.225], [3.80, 3.58, 1.243, 1.370], [3.52, 3.14, 1.243, 1.385], [3.08, 2.86, 1.243, 1.360]] {
+    if brand && (q[0] == 3.46 || q[0] == 3.80) { continue }
+    g.push(kiste(0.645, q[2], q[1], 0.838, q[3], q[0]).bevel(0.008, 1))
+    f.push(kiste(0.838, q[2] + 0.012, q[1] + 0.014, 0.844, q[3] - 0.012, q[0] - 0.014))
+    let z = (q[0] + q[1]) / 2
+    k.push(rohr_durch(0.006, [[0.834, q[2] + 0.035, z - 0.06], [0.872, q[2] + 0.035, z - 0.06], [0.872, q[2] + 0.035, z + 0.06], [0.834, q[2] + 0.035, z + 0.06]], 6))
+    for d in [-0.085, 0.085] { k.push(um_x([[0, 0.834], [0.016, 0.834], [0.016, 0.862], [0, 0.862]], 8).move(0, q[3] - 0.035, z + d)) }
+  }
+  t.push(teil(geom.merge(g), brand ? "ah_64e_apache_gerippe_brand" : K, "geraete"))
+  if !brand { t.push(teil(geom.merge(f), "ah_64e_apache_tafel", "geraete blenden")) }
+  t.push(teil(geom.merge(k + [kiste(0.560, 1.044, 2.640, 0.880, 1.058, 3.900), kiste(0.560, 1.234, 2.640, 0.880, 1.246, 3.900)]), brand ? "panzer_stahl_brand" : STAHL, "geraete gestell"))
+  if !brand { t.push(teil(geom.merge([rohr_durch(0.009, [[0.850, 1.18, 3.74], [0.895, 1.12, 3.60], [0.890, 1.05, 3.52], [0.850, 1.17, 3.30]], 6), rohr_durch(0.008, [[0.850, 1.34, 3.36], [0.900, 1.26, 3.22], [0.935, 1.02, 3.16], [0.955, 0.93, 3.10]], 6), rohr_durch(0.007, [[0.850, 1.19, 2.96], [0.905, 1.22, 2.90], [0.880, 1.33, 2.94]], 6)]), "ah_64e_apache_gummi", "geraete kabel")) }
+  return t
+}
+/// die linke Verkleidung: die große Klappe ist heruntergeschlagen, dahinter das Triebwerk
+fn _triebwerk_offen() {
+  let x = an.GX + an.GB
+  let y = an.GY
+  let t = [teil(kiste(x - 0.010, y - 0.250, -0.980, x + 0.0052, y + 0.170, 0.230), DUNKEL, "oeffnung")]
+  let p = []
+  for k in 0..4 { p.push(rohr_durch(0.013 + 0.005 * (k % 2), [[x + 0.004, y - 0.20 + 0.11 * k, -0.960], [x + 0.020, y - 0.18 + 0.10 * k, -0.62], [x + 0.016, y - 0.21 + 0.11 * k, -0.20], [x + 0.022, y - 0.20 + 0.10 * k, 0.08], [x + 0.004, y - 0.19 + 0.11 * k, 0.215]], 6)) }
+  for q in [[-0.16, -0.30, 0.15, 0.14], [0.02, -0.82, 0.22, 0.12], [-0.22, -0.72, 0.18, 0.12], [0.03, 0.02, 0.13, 0.11]] { p.push(kiste(x - 0.002, y + q[0], q[1], x + 0.030, y + q[0] + q[3], q[1] + q[2]).bevel(0.006, 1)) }
+  for z in [-0.48, 0.12, -0.90] { p.push(geom.region([wz.runde(-0.012, -0.245, 0.012, 0.165, 0.004, 2)], 0.022, {}).rotate_y(90).move(x, y, z)) }
+  t.push(teil(geom.merge(p), STAHL, "aggregate"))
+  let d = cage.box(0.010, 0.430, 1.220, 1, 4, 6).mesh(0).soft_move([0, 0.42, 0.50], 0.46, [0.060, -0.03, -0.03]).soft_move([0, 0.25, -0.45], 0.30, [0.030, 0, 0])
+  t.push(teil(hart(d.rotate_z(-146).move(x + 0.006, y - 0.256, -0.375)), H, "klappe haengt"))
+  return t
+}
+/// eine Wand quer durch den Rumpf bei z
+fn _schott(z, tief = 0.010) { return geom.region([[[p.x, p.y] for p in [lw.unter(FORM, z, k * 1.0, tief) for k in 0..16]]], 0.012, {}).move(0, 0, z - 0.006) }
+
+/// die Trommel an der Nase ist nach oben gestaucht und verdreht, ihre Fenster sind zerschlagen
+fn _visier_kaputt() {
+  // (gebeult ist nur die Trommel selbst: ihre Fenster sitzen starr in ihren Gehäusen)
+  let st = fn(x) { return x.name == "trommel haelften" || x.name == "trommel ringe" ? hart(x.m.soft_move([0.40, 1.02, 5.02], 0.34, [-0.05, 0.100, -0.02]).soft_move([-0.38, 1.40, 5.02], 0.28, [0.03, -0.07, 0]), 40) : x.m }
+  return [teil(st(x).move(0, -1.47, -5.04).rotate_x(-7).rotate_z(6).move(0, 1.49, 5.02), x.mat, x.name) for x in an.trommel(-9, 13, true)] + bewegt(an.vorbau(), fn(m) { return hart(m.soft_move([0.10, 1.50, 5.10], 0.36, [0, 0.030, -0.03]), 46) }) +
+    an.nachtsicht(24, -38)
+}
+fn _beschaedigt_rumpf() {
+  let t = _haut_beschaedigt()
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // (die Spanten geben mit dem Blech nach)
+  let alle = []
+  for k in BEULEN.keys() { alle += BEULEN[k] }
+  let beule = fn(m, f = 1.0) { for d in alle { m = m.soft_move(d[0], d[1], [d[2][0] * f, d[2][1] * f, d[2][2]]) }; return m }
+  t += bewegt(ze.gerippe(GRUND, "rumpf", 0.28), fn(m) { return hart(beule(m, 1.15)) })
+  add(beule(wr.zacken(FORM, -3.597, 0.2, 15.8, 13, -0.24, 0.07, 83)), BLECH, "bruch zacken")
+  add(_schott(-3.20, 0.030), GRUND, "schott")
+  t += [teil(x.name == "cockpit innenhaut" ? beule(x.m, 1.15) : x.m, x.mat, x.name) for x in ze.cockpit()] + an.haubenteile()
+  t += bewegt(ohne(an.anbauten("", "rumpf", false), ["nieten", "antennen", "scheinwerfer", "bauchlicht", "drahtschneider", "stutzen"]), fn(m) { return beule(m) })
+  t += _seite(bewegt(ohne(an.kastenteile(true), ["kasten griffe"]), beule), true, "links") + bewegt(_seite(an.kastenteile(), false, "rechts"), beule) + _geraete()
+  // ---- die Nase eingedrückt
+  t += nur(ze.nase(), ["nase schrauben"]) + bewegt(ohne(ze.nase(), ["nase schrauben"]), fn(m) { return hart(m.soft_move([0.10, 1.05, 4.78], 0.40, [-0.01, 0.070, -0.04]), 46) }) + _visier_kaputt()
+  // ---- die Scheiben: vorn gesprungen, die Frontscheibe des Piloten herausgebrochen, links vorn gesprungen, links hinten zerschlagen
+  t += ohne(ze.frontscheiben(), ["front hinten scheibe"]) + ohne(ze.seitenteile(), ["seite hinten scheibe"]) + nur(ze.wischer(), ["wischer"])
+  add(_scherben(ze.FRONT_2, 0.035, 0.09, 3, 0.36), GLAS, "scherben front hinten")
+  add(_scherben(ze.SEITE_2, 0.05, 0.11, 17, 0.40), GLAS, "scherben seite hinten")
+  for q in [[4.06, 8.30, 0.19, 2], [3.84, 7.68, 0.12, 5], [3.18, 8.30, 0.16, 8], [3.52, 5.70, 0.19, 11], [1.66, 7.60, 0.18, 14]] {
+    add(lw.auflegen(FORM, q[0], q[1], wr.sprung(q[2], q[3]).scale(1, 1, 3), -0.0085), SPRUNG, "sprung ${q[3]}")
+    add(lw.auflegen(FORM, q[0], q[1], geom.cylinder(0.016, 0.009, 9).rotate_x(90), -0.0085), DUNKEL, "sprung loch ${q[3]}")
+  }
+  // ---- die Tür des Piloten rechts hängt offen, ihre Scheibe ist zerschlagen (die des Schützen liegt am Boden)
+  let tu = ohne(ze.tuer("haube hinten"), ["gelenk haube hinten scheibe"])
+  let o = M.GELENKE[1].ort
+  tu.push(teil(_scherben(ze.SEITE_2, 0.05, 0.11, 21).mirror("x").move(-o[0], -o[1], -o[2]), GLAS, "gelenk haube hinten scherben"))
+  t += _gelenk(_um(tu, "gelenk haube hinten", "tuer"), 1, 34)
+  // ---- die Triebwerke: links die Klappe heruntergeschlagen, Ruß um die Abgaskühler
+  let tw = an.triebwerk()
+  let weg = ["klappe", "verschluesse"]
+  t += [teil(x.name == "gondel" ? hart(x.m.soft_move([1.20, 2.10, 0.60], 0.40, [-0.08, 0.05, -0.04]), 30) : x.m, x.name == "gondel" || x.name == "kuehler" ? LB : x.mat, "triebwerk links ${x.name}") for x in ohne(tw, weg)] + _name(_triebwerk_offen(), "triebwerk links")
+  t += _seite(_name(tw, "triebwerk"), false, "rechts")
+  // ---- die Flügel: links außen nach oben geknickt, sein Starter ist abgerissen; rechts hängt er noch, hinten losgerissen
+  t += _seite(_fluegel_links(13, L, ohne(an.spitze("panzer_rot"), ["positionslicht", "staurohr"]) + nur(wa.starter(), ["aufhaengung aussen pylon"])), true, "links")
+  add(_bruch_fluegel(), BLECH, "fluegel bruch links")
+  t += _seite(an.fluegel() + an.triebwerkstraeger() + an.spitze("ah_64e_apache_gruen"), false, "rechts")
+  t += _seite(bewegt(wa.behaelter(9), fn(m) { return hart(m.soft_move([1.62, 1.03, 0.74], 0.40, [0.04, 0.100, -0.06]), 30) }), true, "links") + _seite(wa.behaelter(0), false, "rechts")
+  let r0 = M.RAKETEN[0]
+  let r1 = M.RAKETEN[1]
+  let xs = (r0[0] + r1[0]) / 2
+  let ha = fn(m) { return m.move(-xs, -1.48, -0.30).rotate_x(-6).rotate_z(4).move(xs, 1.492, 0.30) }
+  let sa = wa.starter()
+  t += _seite(nur(sa, ["aufhaengung"]), false, "rechts") + _seite(bewegt(ohne(sa, ["aufhaengung"]), ha), false, "rechts")
+  for i in [0, 1, 3] { let p = M.RAKETEN[i]; t += _name(bewegt(wa.rakete(), fn(m) { return ha(m.move(p[0], p[1], p[2])).mirror("x") }), "rechts ${i}") }
+  // ---- die Kanone ist abgerissen (sie liegt am Boden), ihr Ring blieb; das Radar ist zur Seite geschlagen
+  t += wa.lafettenring() + [teil(geom.cylinder(0.208, 0.030, 26).move(0, M.DACH, M.TURM_Z), DUNKEL, "lafette loch")]
+  t += bewegt(an.mastradar(9), fn(m) { return hart(m.soft_move([0.55, 4.75, 0.35], 0.42, [-0.14, -0.03, -0.09]), 42) })
+  for q in [[0.18, 4.66, 205, 0.034, 3], [0.0, 4.60, 248, 0.030, 8]] { t += [teil(an.mast(x.m.scale(1, 1, 2.2).rotate_y(q[2]).move(math.sin_deg(q[2]) * (an.RADAR_R - 0.012) + q[0] * 0.0, q[1] - 3.80, math.cos_deg(q[2]) * (an.RADAR_R - 0.012)).move(0, -0.190, 0).rotate_z(9).rotate_x(-3.6).move(0, 0.190, 0)), x.mat, x.name) for x in _durch(q[3], q[4], "treffer radar ${q[4]}")] }
+  // ---- das Fahrwerk: links nach außen gedrückt, rechts ist die Schwinge abgebrochen (sie liegt am Boden)
+  t += _name(_schwinge(47, 24), "links")
+  // ---- der Rotor: ein Blatt gebrochen, eines kurz, zwei verbogen
+  t += _rotor([[7.315, [[2.1, 5], [4.6, 8]]], [3.25, [[2.4, 14]]], [5.80, [[2.2, 7], [3.9, 12]]], [2.60, [[2.1, -6]]]], 34, BLATT)
+  // ---- Einschüsse
+  t += _einschuesse(FORM, [[2.30, 3.55, 0.026], [1.80, 4.40, 0.026], [0.86, 4.80, 0.030], [0.20, 4.60, 0.032], [-1.02, 4.55, 0.034], [-1.95, 5.30, 0.030], [-3.02, 4.60, 0.034], [0.80, 12.2, 0.028], [-0.62, 12.4, 0.030], [-2.50, 11.5, 0.036], [-3.10, 11.9, 0.030]], "treffer")
+  t += _einschuesse(WANGE, [[2.34, 4.30, 0.028], [2.14, 2.70, 0.030], [1.10, 4.10, 0.028]], "treffer kasten links") + _einschuesse(WANGE, [[3.60, 4.10, 0.030], [3.05, 2.70, 0.028], [2.30, 4.40, 0.032], [1.90, 2.60, 0.026]], "treffer kasten rechts", true)
+  t += _einschuesse(HAUBE, [[0.22, 0.70, 0.034], [-0.95, 0.60, 0.030]], "treffer haube", true)
+  for q in [[0.06, 0.09, 0.036, 3], [-0.52, -0.12, 0.032, 6], [-0.80, 0.02, 0.030, 9]] {
+    t += [teil(x.m.scale(1, 1, 1.5).rotate_y(90).move(an.GX + an.GB + 0.0045, an.GY + q[1], q[0]).mirror("x"), x.mat, x.name) for x in _durch(q[2], q[3], "treffer triebwerk ${q[3]}", 2.2)]
+  }
+  return t
+}
+/// das gerissene Blech am Bruch des linken Flügels
+fn _bruch_fluegel() {
+  let l = []
+  for i in 0..9 {
+    let s = an.fluegelschnitt(BRUCH_X)
+    let p = s[0].lerp(s[1], (i + 0.5) / 9.0)
+    let h = lw.profildicke((i + 0.5) / 9.0) * s[2]
+    let e = p + vec(zufall(i, 0.03, 0.12), -h - zufall(i + 20, 0.0, 0.09), zufall(i + 40, -0.05, 0.05))
+    l.push(geom.sweep(profile.rect(zufall(i + 60, 0.04, 0.12), 0.004), [[p.x - 0.05, p.y - h + 0.003, p.z], [p.x + 0.015, p.y - h - 0.003, p.z], [e.x, e.y, e.z]], false, 40))
+  }
+  return geom.merge(l)
+}
+
+/// der Ausleger: seine Bleche, an der Bruchstelle zerrissen
+fn _bruchbeule(m) { return m.soft_move([0.36, 1.35, -3.66], 0.46, [-0.08, 0.04, 0.03]).soft_move([-0.15, 2.07, -3.66], 0.42, [0.03, -0.09, 0]) }
+fn _beschaedigt_heck() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  for b in ze.BLECHE { if ze.in_teil("heck", b[1] - 0.01) { for x in ze.blech(FORM, b, 0.28, 0.5) { t.push(teil(b[1] == ze.BRUCH ? hart(_bruchbeule(x.m)) : x.m, x.mat, "haut ${x.name}")) } } }
+  t += bewegt(ze.gerippe(GRUND, "heck", 0.28), _bruchbeule) + ohne(an.anbauten(NUMMER, "heck"), ["nieten", "antennen heck"])
+  // das Leitwerk: die linke Hälfte der Höhenflosse und der Sporn sind abgebrochen (sie liegen am Boden)
+  let h = an.heckteile()
+  t += ohne(h, ["hoehenflosse", "wellenhaube", "stellzylinder"])
+  let s = fn(x, v, hz, d) { return [[x, 1.285, v], [x, 1.185, hz], d, [0, 1, 0]] }
+  add(lw.fluegel([s(-1.705, -9.080, -9.640, 0.034), s(-1.650, -8.985, -9.670, 0.070), s(-0.260, -8.850, -9.710, 0.110), s(0.260, -8.850, -9.710, 0.110), s(0.570, -8.880, -9.702, 0.101)], 9), L, "hoehenflosse")
+  add(geom.merge([geom.sweep(profile.rect(zufall(i + 50, 0.035, 0.105), 0.004), [[0.53, 1.302 - 0.012 * i, -8.95 - 0.095 * i], [0.585, 1.296 - 0.012 * i, -8.95 - 0.095 * i], [0.62 + zufall(i + 20, 0, 0.07), 1.285 - 0.012 * i + zufall(i + 30, -0.09, 0.05), -8.95 - 0.095 * i + zufall(i + 70, -0.05, 0.05)]], false, 40) for i in 0..8]), BLECH, "hoehenflosse bruch")
+  add(geom.merge(rohr_durch(0.026, [[0, 1.350, -9.260], [0, 1.520, -9.130]], 12), rohr_durch(0.015, [[0, 1.225, -9.356], [0, 1.365, -9.249]], 10)), ze.BLANK, "stellzylinder")
+  add(geom.sweep(an.WELLENPROFIL, [[0.03, 2.140, -3.86], [0, 2.074, -4.20], [0, 2.012, -5.00], [0, 1.945, -6.00], [0, 1.910, -6.60], [0, 1.849, -7.62]], false, 40), L, "wellenhaube")
+  add(an.huelle([an.ring([0, 1.215, -8.46], [0, -0.81, -0.585], 0.078, 0.088, 2.6, 16), an.ring([0, 1.130, -8.522], [0, -0.81, -0.585], 0.076, 0.086, 2.6, 16), an.ring([0.01, 1.105, -8.540], [0, -0.7, -0.7], 0.050, 0.060, 2.6, 16)], 45), BLECH, "sporn stumpf")
+  // der Heckrotor: zwei Blätter ganz, eines gebrochen, eines fort
+  let hr = ro.heckkopf()
+  let p = ro.PAARE
+  let bl = fn(liste, k, w, n) { return [teil(x.m.move(p[k][1], 0, 0).rotate_x(p[k][0] + w), x.mat, "${x.name} ${n}") for x in liste] }
+  hr += bl(ro.heckblatt(), 0, 0, 1) + bl(ro.heckblatt(0.86), 0, 180, 2) + bl(ro.heckblatt(), 1, 0, 3)
+  t += lw.teile(hr, "heckrotor", fn(m) { return m.rotate_x(8).move(M.HECKROTOR[0], M.HECKROTOR[1], M.HECKROTOR[2]) })
+  // Blech, Kabel und das Ende der Welle an der Bruchstelle
+  add(_bruchbeule(wr.zacken(FORM, -3.605, 0.2, 15.8, 13, 0.32, 0.10, 61)), BLECH, "bruch zacken")
+  let k = []
+  for q in [[0.20, 1.82, 1], [-0.22, 1.66, 2], [0.10, 1.36, 3], [-0.11, 1.92, 4]] { k.push(rohr_durch(0.010, [[q[0], q[1], -4.325], [q[0] * 0.9, q[1] - 0.02, -3.55], [q[0] * 1.1 + zufall(q[2], -0.1, 0.1), q[1] - 0.10, -3.34], [q[0] * 0.7, q[1] - 0.24, -3.24]], 6)) }
+  k.push(rohr_durch(0.028, [[0.02, 2.118, -3.92], [0.02, 2.126, -3.60], [0.05, 2.085, -3.44]], 10))
+  add(geom.merge(k), STAHL, "bruch kabel")
+  add(_schott(-4.32, 0.004), GRUND, "schott")
+  t += _einschuesse(FORM, [[-4.55, 4.5, 0.030], [-6.10, 4.2, 0.030], [-7.45, 4.7, 0.028], [-5.35, 11.7, 0.032], [-7.75, 11.8, 0.028]], "treffer")
+  for q in [[2.75, 0.45, 1], [2.55, 0.58, -1], [2.20, 0.30, -1]] {
+    let pu = an.auf_finne(an.FINNE, q[0], q[1], 0.0015)
+    let m1 = fn(m) { let x = m.scale(1, 1, 2).rotate_y(90).move(pu.x, pu.y, pu.z); return q[2] > 0 ? x : x.mirror("x") }
+    t += [teil(m1(x.m), x.mat, x.name) for x in _durch(0.036, 4, "treffer finne ${int(q[0] * 100)}")]
+  }
+  return bewegt(t, _knick)
+}
+
+/// die abgerissene Kanone, auf der Seite
+fn _kanone(hoch) {
+  let t = wa.turm() + [teil(t.m.rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1]), t.mat, t.name) for t in wa.rohr() + wa.lauf()]
+  return [teil(t.m.rotate_z(-97).rotate_x(3), t.mat, t.name) for t in t]
+}
+/// was abgerissen um das Wrack liegt, jedes auf dem Boden
+fn _beschaedigt_boden() {
+  let t = []
+  // die Tür des Schützen rechts, auf ihrer Außenseite; die Tür des Gerätekastens links
+  let tu = ohne(ze.tuer("haube vorn"), ["gelenk haube vorn scheibe"])
+  let o = M.GELENKE[0].ort
+  tu.push(teil(_scherben(ze.SEITE_1, 0.05, 0.11, 33, 0.5).mirror("x").move(-o[0], -o[1], -o[2]), GLAS, "gelenk haube vorn scherben"))
+  t += auf_boden(bewegt(_um(tu, "gelenk haube vorn", "tuer am boden"), fn(m) { return m.rotate_z(82).rotate_x(2).rotate_y(-24).move(-2.55, 0, 3.75) }))
+  let kt = [x for b in ze.WANGENBLECHE if b[0] == "kasten tuer vorn" for x in ze.blech(WANGE, b, 0.28, 0.5) if x.name.ends_with("links")]
+  t += auf_boden([teil(hart(x.m.soft_move([0.94, 1.2, 3.6], 0.5, [0.05, 0.06, 0]).move(-0.90, -1.2, -3.27).rotate_z(88).rotate_y(38).move(1.95, 0, 3.75)), L, "kasten tuer am boden") for x in kt])
+  // Stücke der Blätter
+  let b = ro.werte()
+  t += auf_boden(_name(bewegt(wr.blattstueck(b, 3.30, 7.315, [[5.2, 7]], 5, BLATT), fn(m) { return m.rotate_z(178).rotate_x(-1.5).rotate_y(64).move(-6.6, 0, 0.4) }), "stueck a"))
+  t += auf_boden(_name(bewegt(wr.blattstueck(b, 2.65, 5.4, [[3.9, -5]], 9, BLATT), fn(m) { return m.rotate_z(4).rotate_y(-31).move(4.6, 0, -4.4) }), "stueck b"))
+  t += auf_boden(_name(bewegt(wr.blattstueck(b, 5.85, 7.315, [], 14, BLATT), fn(m) { return m.rotate_z(-3).rotate_y(105).move(-2.3, 0, 6.4) }), "stueck c"))
+  // die rechte Schwinge mit ihrem Rad und Federbein
+  let s = ohne(an.strebe(), ["schwinge lager", "drahtschneider", "federbein balg", "bremsleitung"]) + bewegt(an.laufrad("a"), fn(m) { return m.move(M.SPUR_JE[0], M.ROLLE_Y, M.ACHSEN_Z[0]) })
+  t += auf_boden(_name(bewegt(s, fn(m) { return m.move(-0.85, -0.50, -1.8).rotate_z(78).rotate_y(150).move(-2.35, 0, 1.55) }), "am boden"))
+  // der Sporn mit seinem Rad
+  let f = an.sporn() + bewegt(an.laufrad("b"), fn(m) { return m.move(0, M.ROLLE_R_B, M.ACHSEN_Z[1]) })
+  t += auf_boden(_name(bewegt(f, fn(m) { return m.move(0, -0.6, 8.9).rotate_z(84).rotate_y(-35).move(1.50, 0, -7.6) }), "am boden"))
+  // die linke Hälfte der Höhenflosse
+  let fs = fn(x, v, hz, d) { return [[x, 1.285, v], [x, 1.185, hz], d, [0, 1, 0]] }
+  let hf = lw.fluegel([fs(0.545, -8.878, -9.702, 0.101), fs(0.900, -8.912, -9.690, 0.091), fs(1.300, -8.950, -9.680, 0.080), fs(1.650, -8.985, -9.670, 0.070), fs(1.705, -9.080, -9.640, 0.034)], 9).soft_move([1.50, 1.24, -9.0], 0.40, [0, 0.07, -0.08])
+  t += auf_boden([teil(hart(hf.move(-1.1, -1.24, 9.3), 34).rotate_z(7).rotate_y(-48).move(1.75, 0, -8.9), L, "hoehenflosse am boden")])
+  // der Starter, der links hing, auf der Seite, noch zwei Flugkörper an ihm; einer daneben, einer unter dem rechten Flügel
+  let y = (M.RAKETEN[0][1] + M.RAKETEN[2][1]) / 2
+  let x = (M.RAKETEN[0][0] + M.RAKETEN[1][0]) / 2
+  let gestell = ohne(wa.starter(), ["aufhaengung aussen pylon"])
+  for i in [0, 2] { let p = M.RAKETEN[i]; gestell += _name(bewegt(wa.rakete(), fn(m) { return m.move(p[0], p[1], p[2]) }), "${i}") }
+  t += auf_boden(_name(bewegt(gestell, fn(m) { return m.move(-x, -y, 0).rotate_z(-82).rotate_y(19).move(2.75, 0, 0.30) }), "starter am boden"))
+  t += auf_boden(_name(bewegt(wa.rakete(), fn(m) { return m.rotate_z(20).rotate_y(71).move(3.6, 0, 2.1) }), "am boden 1"))
+  t += auf_boden(_name(bewegt(wa.rakete(), fn(m) { return m.rotate_z(30).rotate_y(-24).move(-3.15, 0, 0.1) }), "am boden 2"))
+  t += auf_boden(_name(bewegt(_kanone(-9), fn(m) { return m.rotate_y(42).move(-1.75, 0, 4.95) }), "am boden"))
+  return t
+}
+
+fn _beschaedigt() {
+  let r = bewegt(_beschaedigt_rumpf(), _liegt)
+  let h = bewegt(_beschaedigt_heck(), _liegt)
+  let y = math.min(wr.unten(r), wr.unten(h))
+  let tief = fn(m) { return m.move(0, -y, 0) }
+  return {wanne: bewegt(r, tief) + _beschaedigt_boden(), turm: bewegt(h, tief)}
+}
+
+// ---- ausgebrannt
+
+let STAHLB = "panzer_stahl_brand"
+let RIPPE = "ah_64e_apache_gerippe_brand"
+let KOHLE = "ah_64e_apache_kohle"
+let ALU = "ah_64e_apache_alu"
+let VL = "ah_64e_apache_verkohlt_lack"
+let ASCHE = "panzer_asche"
+let VERKOHLT = {blatt: KOHLE, nase: STAHLB, band: KOHLE, faser: KOHLE}
+/// was bei dem Brand aus jedem Material wird ("": es ist fort)
+let FEUER = {"ah_64e_apache_lack": VL, "ah_64e_apache_hell_lack": LB, "ah_64e_apache_teile_lack": VL, "ah_64e_apache_waffe_lack": RIPPE, "ah_64e_apache_flugkoerper": RIPPE, "ah_64e_apache_radom": KOHLE, "ah_64e_apache_blatt": KOHLE, "ah_64e_apache_nase": STAHLB,
+  "ah_64e_apache_gelb": "", "ah_64e_apache_weiss": "", "ah_64e_apache_kopf": STAHLB, "ah_64e_apache_blank": STAHLB, "ah_64e_apache_rohr": STAHLB, "ah_64e_apache_scheibe": "", "ah_64e_apache_gummi": "", "ah_64e_apache_innen": RIPPE, "ah_64e_apache_grundierung": RIPPE,
+  "ah_64e_apache_tafel": RIPPE, "ah_64e_apache_schirm": RUSS, "ah_64e_apache_bild": "", "ah_64e_apache_polster": "", "ah_64e_apache_gurt": "", "ah_64e_apache_hitze": STAHLB, "ah_64e_apache_leuchtstreifen": "", "ah_64e_apache_fenster": RUSS, "ah_64e_apache_sprung": "",
+  "ah_64e_apache_gruen": "", "panzer_dunkel": RUSS, "panzer_optik": RUSS, "panzer_rot": "", "panzer_glas": ""}
+fn _verbrannt(liste) { return wr.getauscht(liste, FEUER) }
+
+/// wie das Gerippe zusammengesunken ist: die Rahmen des Cockpits und der Rücken hinter dem Getriebe hängen durch, die linke Seite ist ausgebaucht
+fn _sack(m) {
+  return m.soft_move([0.10, 2.35, 3.20], 1.05, [0.10, -0.26, 0.10]).soft_move([0.05, 2.90, 1.60], 1.10, [0.12, -0.38, 0.06]).soft_move([0.0, 2.55, -1.60], 1.40, [-0.06, -0.46, 0]).soft_move([0.62, 1.90, -0.30], 0.85, [0.14, -0.10, 0])
+    .soft_move([-0.55, 1.90, -2.10], 0.70, [0.12, -0.08, 0]).soft_move([0, 1.60, 4.60], 0.60, [0.04, -0.10, -0.03]).soft_move([0.95, 1.40, 2.60], 0.80, [0.06, -0.12, 0])
+}
+fn _rippe(z, t0, t1) { return lw.haut(FORM, z + 0.018, z - 0.018, t0, t1, 0.030, 0.006, 99.0, 0.34) }
+fn _gerippe_brand() {
+  let l = []
+  // Spanten: z, t unten, t oben (dazwischen fehlt, was weggeschmolzen ist)
+  for q in [[4.71, -8, 8], [4.42, -8, 8], [4.12, -3.9, 3.9], [3.80, -4.0, 3.6], [3.55, -3.8, 4.0], [3.20, -4.0, 3.8], [2.84, -8, 8], [2.72, -8, 8], [2.42, -3.8, 4.0], [2.10, -4.0, 3.7], [1.74, -3.6, 4.0], [1.40, -4.0, 3.9], [1.05, -8, 8],
+    [0.74, -7.0, 5.4], [0.40, -8, 6.6], [0.10, -6.2, 8], [-0.20, -8, 8], [-0.58, -5.8, 6.8], [-0.98, -8, 4.8], [-1.40, -8, 8], [-1.84, -7.2, 7.0], [-2.32, -6.0, 8], [-2.80, -8, 8], [-3.14, -6.6, 8], [-3.46, -8, 6.2]] { l.push(_rippe(q[0], q[1], q[2])) }
+  // Stringer: t, z vorn, z hinten
+  for q in [[3, 4.69, -3.52], [-3, 4.69, -1.38], [1, 4.40, -3.52], [-1, 4.40, -3.52], [4, 4.40, 0.12], [-4, 4.40, -0.58], [5, 4.40, 2.86], [-5, 4.40, 1.07], [5, 2.70, -0.58], [-5, 1.03, -2.30], [7, 4.40, 1.07], [-7, 4.40, 1.07], [5, -1.42, -3.52], [7, 1.03, -0.18], [7, -1.42, -2.78],
+    [-7, 0.38, -3.12], [-3, -1.84, -3.52], [8, -2.82, -3.44], [6, -1.42, -3.12]] {
+    l.push(lw.haut(FORM, q[1], q[2], q[0] - 0.10, q[0] + 0.10, 0.022, 0.006, 0.26, 1.0))
+  }
+  return l
+}
+/// die Rahmen der Gerätekästen (links gebaut)
+fn _kastenrippen(saat) {
+  let l = [lw.haut(WANGE, z + 0.016, z - 0.016, 0.1, zufall(saat + z * 10, 4.4, 6.0), 0.024, 0.006, 99.0, 0.34) for z in [4.30, 3.92, 3.48, 3.05, 2.62, 2.20, 1.78, 1.36, 0.98]]
+  for q in [[2.0, 4.28, 0.80], [5.0, 4.28, 1.38], [3.1, 3.90, 2.64]] { l.push(lw.haut(WANGE, q[1], q[2], q[0] - 0.09, q[0] + 0.09, 0.020, 0.006, 0.26, 1.0)) }
+  return geom.merge(l)
+}
+/// was von der Haut übrig ist: [z vorn, z hinten, t unten, t oben, wie wild der obere Rand ist, Material]; oben ist das Aluminium weggeschmolzen, unten lag es
+/// auf dem Boden und blieb kühler
+let RESTE = [
+  [4.72, 4.44, -2.9, 2.9, 0.0, VL], [4.40, 2.86, -2.9, 2.9, 0.0, LB], [2.82, 1.07, -2.9, 2.9, 0.0, VL], [1.03, -0.18, -2.9, 2.9, 0.0, LB], [-0.22, -1.38, -2.9, 2.9, 0.0, VL], [-1.42, -2.78, -2.9, 2.9, 0.0, LB], [-2.82, -3.54, -2.9, 2.9, 0.0, VL],
+  [4.71, 4.44, 2.95, 4.5, 0.6, VL], [4.40, 2.86, 2.95, 3.85, 0.4, LB], [2.70, 1.07, 2.95, 3.80, 0.6, VL], [1.02, 0.10, 2.95, 4.2, 1.2, VL], [0.04, -1.38, 2.95, 3.9, 0.9, RIPPE], [-1.43, -2.77, 2.95, 4.4, 1.4, VL], [-2.83, -3.54, 2.95, 4.9, 1.2, LB]]
+let RESTE_RECHTS = [[4.71, 4.44, 2.95, 5.3, 0.7, VL], [4.40, 2.86, 2.95, 4.50, 0.5, LB], [2.70, 1.07, 2.95, 4.7, 0.5, VL], [1.02, -0.18, 2.95, 6.0, 1.2, VL], [-0.22, -1.38, 2.95, 5.1, 1.3, RIPPE], [-1.43, -2.77, 2.95, 6.2, 1.0, VL], [-2.83, -3.54, 2.95, 6.3, 1.3, LB]]
+let RESTE_WANGE = [[4.50, 3.50, 0.1, 3.2, 1.0, VL], [3.46, 2.64, 0.1, 1.9, 0.6, LB], [2.60, 1.80, 0.1, 2.5, 0.9, VL], [1.74, 0.64, 0.1, 3.6, 1.3, LB]]
+let RESTE_WANGE_RECHTS = [[4.50, 3.94, 0.1, 5.2, 0.9, LB], [3.90, 2.64, 0.1, 3.3, 1.2, VL], [2.60, 1.38, 0.1, 4.6, 1.2, LB], [1.34, 0.64, 0.1, 4.2, 1.5, VL]]
+fn _rest(F, q, saat) {
+  let rand = fn(z) { return q[3] + (q[4] == 0 ? 0.0 : q[4] * (0.55 * math.sin_deg(z * 340 + saat * 47) + 0.30 * math.sin_deg(z * 910 + saat * 131) + 0.15 * math.sin_deg(z * 1730 + saat * 17))) }
+  return wr.fetzen(F, q[0], q[1], fn(z) { return q[2] }, rand, math.max(5, int((q[0] - q[1]) / 0.085)), q[4] == 0 ? 10 : 6, saat, 0.026)
+}
+/// das Hauptgetriebe: ein gerippter Klumpen mit den Antriebswellen zu beiden Seiten
+fn _getriebe() {
+  let r = []
+  for k in 0..9 { r.push(kiste(-0.013, 2.06, 0.17, 0.013, 2.78, 0.365).rotate_y(40.0 * k)) }
+  return [teil(geom.merge(geom.lathe([[0, 1.90], [0.24, 1.90], [0.30, 2.00], [0.30, 2.22], [0.38, 2.28], [0.38, 2.40], [0.31, 2.46], [0.31, 2.72], [0.25, 2.86], [0.18, 2.94], [0.18, 3.22], [0, 3.22]], 26, 30), geom.merge(r),
+    um_x([[0, -0.70], [0.075, -0.70], [0.075, -0.52], [0.048, -0.50], [0.048, 0.50], [0.075, 0.52], [0.075, 0.70], [0, 0.70]], 16, 30).move(0, 2.36, 0.10), geom.cylinder(0.14, 0.32, 16).rotate_x(-90).move(0, 2.20, -0.28)), STAHLB, "getriebe")]
+}
+/// das Radar nach dem Brand: die Haube ist verbrannt bis auf ihre Schale, darin steht schief die flache Antenne
+fn _radar_brand() {
+  let hin = fn(m) { return an.mast(m.move(0, -0.190, 0).rotate_z(22).rotate_x(-9).move(0, 0.190, 0)) }
+  let t = [teil(x.m, STAHLB, x.name) for x in an.mastradar(22) if !x.name.starts_with("mastradar haube")]
+  let n = 40
+  let R = an.RADAR_R
+  let ring = fn(r, y, w, d) { return [[(r - d) * math.cos_deg(360.0 * k / n), y + w * (0.6 * math.sin_deg(360.0 * k * 3 / n + 40) + 0.4 * math.sin_deg(360.0 * k * 7 / n)), (r - d) * math.sin_deg(360.0 * k / n)] for k in 0..n] }
+  let m = cage.loft([ring(0.30, 0.552, 0, 0), ring(0.455, 0.552, 0, 0), ring(0.565, 0.606, 0, 0), ring(R, 0.665, 0, 0), ring(R, 0.780, 0.085, 0), ring(R, 0.786, 0.085, 0.010), ring(R, 0.672, 0, 0.012), ring(0.560, 0.620, 0, 0.012), ring(0.30, 0.566, 0, 0)], true, "ngon", "ngon").mesh(0)
+  t.push(teil(hin(hart((m.check().outward ? m : m.flip()).soft_move([0.5, 0.70, 0.3], 0.45, [-0.10, -0.05, -0.05]), 40)), KOHLE, "mastradar schale"))
+  let ra = geom.region([wz.runde(-0.400, 0.0, 0.400, 0.300, 0.02, 2)] + [wz.runde(-0.370 + 0.125 * i, 0.030, -0.265 + 0.125 * i, 0.270, 0.01, 1) for i in 0..6], 0.030, {})
+  t.push(teil(hin(geom.merge(ra.rotate_x(-16).move(0, 0.560, 0.05), geom.cylinder(0.11, 0.16, 16).move(0, 0.555, -0.02))), STAHLB, "mastradar antenne"))
+  return t
+}
+
+fn _ausgebrannt_rumpf() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let g = _gerippe_brand()
+  for i in 0..len(g) { add(hart(_sack(g[i])), RIPPE, "gerippe ${i}") }
+  add(hart(_sack(_kastenrippen(1))), RIPPE, "kasten rippen links")
+  add(hart(_sack(_kastenrippen(7).mirror("x"))), RIPPE, "kasten rippen rechts")
+  for i in 0..len(RESTE) { add(hart(_sack(_rest(FORM, RESTE[i], i + 1))), RESTE[i][5], "haut rest ${i}") }
+  for i in 0..len(RESTE_RECHTS) { add(hart(_sack(_rest(FORM, RESTE_RECHTS[i], i + 21).mirror("x"))), RESTE_RECHTS[i][5], "haut rest rechts ${i}") }
+  for i in 0..len(RESTE_WANGE) { add(hart(_sack(_rest(WANGE, RESTE_WANGE[i], i + 41))), RESTE_WANGE[i][5], "kasten rest ${i}") }
+  for i in 0..len(RESTE_WANGE_RECHTS) { add(hart(_sack(_rest(WANGE, RESTE_WANGE_RECHTS[i], i + 61).mirror("x"))), RESTE_WANGE_RECHTS[i][5], "kasten rest rechts ${i}") }
+  t += _seite(bewegt(ohne(_geraete(true), ["geraete rueckwand"]), fn(m) { return m.move(0.045, -0.085, 0) }), true, "links") + _seite(bewegt(ohne(_geraete(true), ["geraete rueckwand"]), fn(m) { return m.rotate_x(1.2).move(0.022, 0.020, -0.04) }), false, "rechts")
+  // Fetzen, die vom Rücken und vom Dach hängen
+  add(hart(_sack(wr.fetzen(FORM, -1.46, -2.50, fn(z) { return 7.0 + 0.2 * math.sin_deg(z * 700) }, fn(z) { return 10.0 + 0.9 * math.sin_deg(z * 500) }, 12, 8, 51, 0.10))), VL, "haut ruecken")
+  add(hart(_sack(wr.fetzen(FORM, 2.02, 1.14, fn(z) { return 6.9 + 0.2 * math.sin_deg(z * 600) }, fn(z) { return 8.3 + 0.8 * math.sin_deg(z * 540) }, 12, 6, 57, 0.08))), VL, "haut dach")
+  add(_schott(4.69, 0.03), STAHLB, "bug wand")
+  // ---- die Nase: die Trommel hängt gekippt an ihrem Träger, das Nachtsichtgerät liegt auf dem Vorbau
+  t += bewegt(_verbrannt(an.trommel(-34, -11)), fn(m) { return m.move(0, -1.50, -5.04).rotate_x(7).rotate_z(5).move(0.01, 1.43, 5.02) })
+  t += bewegt(_verbrannt(an.vorbau()), fn(m) { return hart(m.soft_move([0.12, 1.56, 5.05], 0.30, [0, -0.07, 0]).move(0, -0.045, 0), 46) })
+  t += bewegt(_verbrannt(ohne(an.nachtsicht(18, 40), ["nachtsicht fuss"])), fn(m) { return m.move(0, -1.782, -4.975).rotate_z(58).move(0.085, 1.690, 4.900) })
+  // ---- das Cockpit: Böden, Wände, die Schalen der Sitze, die Instrumententräger ohne Schirme
+  let co = ohne(ze.cockpit(), ["cockpit innenhaut", "cockpit tasten", "cockpit vorn blende", "cockpit hinten blende", "cockpit vorn zielgeraet", "cockpit vorn tafel rahmen", "cockpit vorn tafel bild", "cockpit hinten tafel rahmen", "cockpit hinten tafel bild", "cockpit vorn sitz schloss", "cockpit hinten sitz schloss", "cockpit hebel"])
+  t += [teil(x.name == "cockpit boden" ? x.m : hart(_sack(x.m)), x.mat, x.name) for x in _verbrannt(co)]
+  for q in [[0.30, 0.08, 0.02, 3.70, ze.BODEN_1, 1], [0.32, 0.09, -0.04, 2.22, ze.BODEN_2, 2]] { add(wr.asche(q[0], q[1], q[5]).move(q[2], q[4] - 0.001, q[3]), ASCHE, "asche cockpit ${q[5]}") }
+  // ---- die Triebwerke: rechts hängt es noch in den Resten seiner Verkleidung, links ist es auf die Flügelwurzel gefallen
+  let re = fn(m) { return m.rotate_x(-6).rotate_z(5).move(-0.88, 2.14, -0.42) }
+  t += _um(bewegt(wr.triebwerkskern(2.00, 0.225, STAHLB, STAHLB), re), "triebwerk", "triebwerk rechts")
+  let sinkt = fn(m) { return m.move(0.905, -2.285, 0).rotate_x(-5).move(-0.905, 2.140, 0) }
+  let go = an.gondel().mirror("x").soft_move([-1.10, 2.62, 0.45], 0.55, [0.10, -0.24, -0.05]).soft_move([-1.24, 2.15, -0.60], 0.50, [0.15, 0.02, 0]).soft_move([-0.90, 2.68, -0.70], 0.50, [0, -0.20, 0])
+  add(hart(sinkt(go)), VL, "gondel rechts")
+  let ab = [x for x in an.triebwerk() if ["kuehler", "kuehler kragen", "kuehler leitbleche", "kuehler grund", "kuehler streben"].contains(x.name)]
+  t += [teil(sinkt(x.m.mirror("x")), x.mat, "${x.name} rechts") for x in _verbrannt(ab)]
+  t += _um(bewegt(wr.triebwerkskern(2.00, 0.225, STAHLB, STAHLB), fn(m) { return m.rotate_x(5).rotate_y(12).rotate_z(-28).move(0.98, 1.985, -0.35) }), "triebwerk", "triebwerk links")
+  // ---- Getriebe und Rotorkopf: abgesackt und nach links gekippt, an ihm die verkohlten Blätter
+  let kipp = fn(m) { return m.move(0, -2.40, 0).rotate_x(6).rotate_z(-14).move(0.04, 1.98, 0.02) }
+  t += bewegt(_getriebe(), kipp)
+  t += bewegt(_rotor([[3.1, [[2.1, 22], [2.7, 20]]], nil, [4.6, [[2.15, 10], [3.1, 24]]], [2.5, [[2.1, 16]]]], 12, VERKOHLT, STAHLB), kipp) + bewegt(_radar_brand(), kipp)
+  // ---- die Flügel: links eingeknickt, rechts ist das äußere Stück abgebrochen (es liegt am Boden)
+  let biege = fn(m, a) { return m.move(-0.55, -1.71, 0).rotate_z(a).move(0.55, 1.71, 0) }
+  for x in _fluegel_links(-8, VL, []) {
+    if x.name == "deck trittflaechen" { continue }
+    if x.name == "triebwerkstraeger" { continue }
+    add(hart(biege(x.m.soft_move([1.3, 1.72, -0.1], 0.45, [0, -0.06, 0.03]).soft_move([2.2, 1.70, -0.4], 0.40, [0, 0.07, 0.04]), -11), 30), x.name == "fluegel innen" ? VL : RIPPE, "${x.name} links")
+  }
+  let ri = lw.fluegel([an.fluegelschnitt(x) for x in [0.540, 0.820, 1.100, 1.380, 1.660, 1.800]], 7, 30, 0.10)
+  add(hart(biege(ri.soft_move([1.3, 1.72, 0.2], 0.45, [0, -0.07, -0.05]), -6).mirror("x"), 30), VL, "fluegel rechts")
+  t += _seite([teil(biege(x.m, -6), VL, x.name) for x in nur(an.fluegel(), ["fluegelwurzel"])], false, "rechts")
+  // von den Trägern der Triebwerke blieben ein paar Streben
+  let st = geom.merge([rohr_durch(0.020, p, 8) for p in [[[0.585, 1.78, 0.405], [0.66, 2.06, 0.24], [0.80, 2.04, 0.12]], [[0.600, 1.60, -0.205], [0.76, 1.84, -0.36]], [[0.600, 1.72, -0.985], [0.66, 2.06, -0.98], [0.84, 2.02, -0.96]], [[0.600, 1.62, -1.405], [0.78, 1.86, -1.10]]]])
+  add(geom.merge(st, st.mirror("x")), STAHLB, "streben triebwerke")
+  // ---- das Fahrwerk: die Reifen sind verbrannt, die Schwingen nach außen gedrückt
+  t += _verbrannt(wa.lafettenring())
+  t += _name(_verbrannt(_schwinge(44, 12, false)), "links") + _seite(_verbrannt(_schwinge(41, 17, false)), false, "rechts")
+  // Asche und Trümmer im Rumpf
+  for q in [[0.38, 0.20, 0.05, 0.60, 5], [0.40, 0.24, -0.04, -0.40, 6], [0.36, 0.16, 0.03, -1.60, 7], [0.26, 0.12, 0.0, -2.70, 8]] { add(wr.asche(q[0], q[1], q[4]).move(q[2], q[3] < -1 ? 0.925 + (-1 - q[3]) * 0.055 : 0.915, q[3]), ASCHE, "asche rumpf ${q[4]}") }
+  let tb = []
+  for i in 0..14 { tb.push(geom.box(zufall(i, 0.04, 0.24), zufall(i + 9, 0.02, 0.06), zufall(i + 20, 0.08, 0.36)).rotate_z(zufall(i + 40, -25, 25)).rotate_y(zufall(i + 30, 0, 180)).move(zufall(i + 50, -0.30, 0.30), zufall(i + 60, 0.893, 0.935), zufall(i + 70, -1.1, 0.9))) }
+  add(geom.merge(tb), STAHLB, "truemmer rumpf")
+  return t
+}
+
+/// der Ausleger: vorn offen, seine Spanten nackt, hinten steht das Leitwerk noch, angesengt
+fn _ausgebrannt_heck() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let nach = {"ah_64e_apache_lack": LB, "ah_64e_apache_hell_lack": VL, "ah_64e_apache_teile_lack": VL, "ah_64e_apache_gummi": ""}
+  for b in ze.BLECHE { if b[1] <= -5.20 { for x in ze.blech(FORM, b, 0.30, 0.5) { t.push(teil(x.m, nach.get(x.mat, x.mat), "haut ${x.name}")) } } }
+  t += wr.gefaerbt(ze.gerippe(RIPPE, "heck"), RIPPE)
+  for q in [[-3.66, -8, 8], [-4.02, -8, 5.6], [-4.40, -6.8, 8], [-4.80, -8, 8]] { add(_rippe(q[0], q[1], q[2]), RIPPE, "spant ${q[0]}") }
+  for q in [1, -1, 4, -4, 6, -6] { add(lw.haut(FORM, -3.62, -5.21, q - 0.10, q + 0.10, 0.018, 0.006), RIPPE, "stringer ${q}") }
+  for i in 0..3 {
+    let q = [[-2.9, 2.9, 0.5, VL], [2.95, 5.2, 1.4, LB], [-5.8, -2.95, 1.2, RIPPE]][i]
+    // (nach vorn zu ist weniger übrig)
+    let m = wr.fetzen(FORM, -3.70, -5.202, fn(z) { return q[0] + (i == 2 ? math.max(0.0, (z + 5.2) * 1.5) * (0.6 + 0.4 * math.sin_deg(z * 900)) : 0.0) }, fn(z) { return q[1] - (i == 1 ? math.max(0.0, (z + 5.2) * 1.3) * (0.6 + 0.4 * math.sin_deg(z * 1100)) : 0.0) }, 14, 8, 61 + i, 0.020)
+    add(hart(m), q[3], "haut rest ${i}")
+  }
+  add(wr.zacken(FORM, -5.198, 5.4, 10.1, 6, 0.28, 0.04, 75), VL, "haut zacken")
+  let h = ohne(an.heckteile(), ["hecklicht", "blitzlicht", "finne leisten", "wellenhaube", "stellzylinder"])
+  for x in h { t.push(teil(x.m, nach.get(x.mat, STAHLB), x.name)) }
+  // die nackte Welle auf dem Ausleger in ihren Lagern
+  add(geom.merge(rohr_durch(0.026, [[0, 2.110, -3.75], [0, 2.085, -4.40], [0, 2.035, -5.20], [0, 1.970, -6.20], [0, 1.880, -7.64]], 10), geom.merge([kiste(-0.045, lw.punkt(FORM, z, 8.0).y - 0.012, z - 0.025, 0.045, lw.punkt(FORM, z, 8.0).y + 0.062, z + 0.025).bevel(0.006, 1) for z in [-4.80, -5.60, -6.40, -7.10]])), STAHLB, "welle")
+  add(an.huelle([an.ring([0, 1.215, -8.46], [0, -0.81, -0.585], 0.078, 0.088, 2.6, 16), an.ring([0, 1.000, -8.615], [0, -0.81, -0.585], 0.072, 0.082, 2.6, 16)], 45), STAHLB, "sporn stumpf")
+  // der Heckrotor: drei verkohlte Stümpfe
+  let hr = wr.getauscht(ro.heckkopf(), {}, STAHLB)
+  let p = ro.PAARE
+  for q in [[0, 0, 0.90], [0, 180, 0.62], [1, 180, 0.74]] { hr += [teil(x.m.move(p[q[0]][1], 0, 0).rotate_x(p[q[0]][0] + q[1]), KOHLE, "blatt ${q[0]} ${q[1]}") for x in ro.heckblatt(q[2]) if x.name == "blatt"] }
+  t += lw.teile(hr, "heckrotor", fn(m) { return m.rotate_x(25).move(M.HECKROTOR[0], M.HECKROTOR[1], M.HECKROTOR[2]) })
+  add(_schott(-5.26, 0.012), RUSS, "schott")
+  add(wr.asche(0.19, 0.08, 12).scale(1, 1, 2.6).move(0, 1.088, -4.55), ASCHE, "asche heck")
+  for q in [[0.10, 1.80, 1], [-0.13, 1.64, 2]] { add(rohr_durch(0.012, [[q[0], q[1], -5.255], [q[0], q[1] - 0.04, -4.40], [q[0] * 1.5, q[1] - 0.28, -3.62]], 6), STAHLB, "leitung ${q[2]}") }
+  return t
+}
+
+/// das ausgebrannte Gestell eines Starters, auf die Seite gefallen, auf y = 0; die Flugkörper sind verbrannt, einer liegt als leere Hülle darin
+fn _starter_brand() {
+  let l = [teil(t.m.soft_move([0.17, 0.25, 0.4], 0.5, [0.05, -0.05, 0]).rotate_z(88), t.name == "gestell" ? RIPPE : STAHLB, t.name) for t in wa.schienen() if t.name != "kabel" && t.name != "schuhe"]
+  let y = wr.unten(l)
+  let r = wa.RR
+  let h = um_z([[r, -0.80], [r, 0.30], [r - 0.008, 0.30], [r - 0.008, -0.80]], 14, 35).soft_move([0, 0.07, -0.1], 0.40, [0, -0.05, 0])
+  return [teil(t.m.move(0, -y, 0), t.mat, t.name) for t in l] + [teil(h.rotate_y(12).move(0.52, r - 0.003, 0.10), RIPPE, "huelse")]
+}
+fn _ausgebrannt_boden() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // Aluminium, das ausgelaufen und erstarrt ist; Asche
+  for q in [[0.90, 0.52, 1.15, -0.55, 1], [0.58, 0.44, -1.20, -0.10, 2], [0.62, 0.40, 1.05, 2.15, 3], [0.50, 0.36, -1.10, 2.95, 4], [0.44, 0.52, 0.10, -4.00, 5], [0.34, 0.24, 2.05, -0.10, 6], [0.30, 0.22, -0.75, 4.55, 7], [0.36, 0.26, 0.95, 3.90, 8], [0.26, 0.20, -1.75, 1.05, 9], [0.48, 0.34, -0.75, -2.60, 10]] { add(wr.pfuetze(q[0], q[1], q[4] * 5, 0.018).move(q[2], 0, q[3]), ALU, "pfuetze ${q[4]}") }
+  for q in [[0.64, 0.06, 1.25, 0.95, 14], [0.60, 0.06, -1.30, -1.50, 15], [0.50, 0.05, -1.25, 1.75, 16], [0.50, 0.06, 1.05, -2.60, 17], [0.45, 0.05, 0.20, 5.35, 18]] { add(wr.asche(q[0], q[1], q[4]).move(q[2], 0, q[3]), ASCHE, "asche ${q[4]}") }
+  // die Behälter und Starter sind abgerissen und ausgebrannt
+  let be = ohne(wa.behaelter(30), ["aufhaengung"])
+  let b = M.BEHAELTER[0]
+  for s in [1, -1] {
+    t += auf_boden(_seite(bewegt(_verbrannt(be), fn(m) { return hart(m.move(-b[0], -b[1], -b[2] + 0.80).soft_move([0.1, 0.20, 0.3], 0.36, [0, -0.09, 0]).soft_move([0.15, 0.05, -0.4], 0.32, [-0.07, 0.02, 0]), 30).rotate_z(40 * s).rotate_y(s > 0 ? 8 : -24).move(s > 0 ? 1.72 : 2.00, 0, s > 0 ? 0.30 : 1.35) }), s > 0, s > 0 ? "links" : "rechts"))
+    t += auf_boden(_name(bewegt(_starter_brand(), fn(m) { return s > 0 ? m.rotate_y(17).move(2.75, 0, 0.75) : m.rotate_y(-35).move(-3.05, 0, -1.50) }), s > 0 ? "starter links" : "starter rechts"))
+  }
+  // das äußere Stück des rechten Flügels, der Sporn, verkohlte Streifen der Blätter, Rahmen der Türen, die Kanone
+  let fl = lw.fluegel([an.fluegelschnitt(x) for x in [1.800, 2.000, 2.200, 2.520, 2.615]], 7, 30, 0.10).soft_move([2.1, 1.70, 0.2], 0.30, [0, -0.05, -0.04])
+  t += auf_boden([teil(hart(fl.move(-2.20, -1.70, 0), 30).rotate_z(9).rotate_y(40).move(-2.35, 0, 0.20), VL, "fluegel stueck")])
+  let f = _verbrannt(an.sporn() + bewegt(an.laufrad("b", false), fn(m) { return m.move(0, M.ROLLE_R_B, M.ACHSEN_Z[1]) }))
+  t += auf_boden(_name(bewegt(f, fn(m) { return m.move(0, -0.6, 8.9).rotate_z(87).rotate_y(30).move(2.05, 0, -5.6) }), "am boden"))
+  t += auf_boden(_name(bewegt(_verbrannt(_kanone(-16)), fn(m) { return m.rotate_y(56).move(-1.70, 0, 4.60) }), "am boden"))
+  let o = _schmal()
+  t += auf_boden(_name(bewegt(wr.blattstueck(o, 2.6, 7.0, [[4.1, 4], [5.4, -6]], 25, VERKOHLT), fn(m) { return m.rotate_z(176).rotate_y(70).move(-5.2, 0, -0.4) }), "streifen a"))
+  t += auf_boden(_name(bewegt(wr.blattstueck(o, 3.4, 6.3, [[4.8, 6]], 29, VERKOHLT), fn(m) { return m.rotate_z(3).rotate_y(-52).move(4.3, 0, -2.6) }), "streifen b"))
+  t += auf_boden(_name(bewegt(wr.blattstueck(o, 4.8, 6.7, [], 34, VERKOHLT), fn(m) { return m.rotate_z(2).rotate_y(24).move(1.95, 0, 4.2) }), "streifen c"))
+  for vorn in [true, false] {
+    let n = vorn ? "haube vorn" : "haube hinten"
+    let m = nur(ze.tuer(n), ["gelenk ${n} rahmen", "gelenk ${n} scharniere"])
+    t += auf_boden([teil(x.m, x.mat == STAHL ? STAHLB : RIPPE, x.name.replace("gelenk ${n}", "tuer ${vorn ? "vorn" : "hinten"}")) for x in bewegt(m, fn(q) { return hart(q.soft_move([-0.10, -0.5, 0.4], 0.7, [-0.10, 0.08, 0]), 30).rotate_z(84).rotate_y(vorn ? -32 : 20).move(vorn ? -2.35 : -2.75, 0, vorn ? 3.2 : 1.9) })])
+  }
+  return t
+}
+
+fn _ausgebrannt() {
+  let r = _ausgebrannt_rumpf()
+  let y = wr.unten(r)
+  let h = bewegt(_ausgebrannt_heck(), fn(m) { return m.move(0, -1.6, 3.6).rotate_x(1.5).rotate_z(-6).rotate_y(13).move(0.42, 0, -4.15) })
+  return {wanne: bewegt(r, fn(m) { return m.move(0, -y, 0) }) + _ausgebrannt_boden(), turm: auf_boden(h)}
+}
+
+fn wrack(zustand) {
+  let um = fn(liste, gruppe) { return [teil(t.m, t.mat, "wrack ${gruppe} ${t.name}") for t in liste] }
+  let w = zustand == "beschaedigt" ? _beschaedigt() : _ausgebrannt()
+  return {wanne: um(w.wanne, "wanne"), turm: um(w.turm, "turm")}
+}
