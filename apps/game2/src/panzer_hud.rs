@@ -216,7 +216,11 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
     };
     if p.flug.is_some() {
         if !p.zerstoert() {
-            crate::flug_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
+            if p.jet().is_some() {
+                crate::jet_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
+            } else {
+                crate::flug_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
+            }
             tafel(ui, w, h, s, p, platz);
         }
         zustand(ui, w, h, s, p, st);
@@ -473,7 +477,13 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let (b, hoch) = (ui.dp(250), ui.dp(28));
     let x = w - rand - b;
     let mut y = h - rand - 3 * (hoch + ui.dp(3));
+    let jet = p.jet().is_some();
     for (i, (q, name)) in Platz::ALLE.into_iter().zip(if p.flug.is_some() { ["Pilot", "Waffenoffizier", "Von außen"] } else if p.zug.is_some() { ["Geschützführer", "Richtschütze", "Von außen"] } else { ["Fahrer", "Richtschütze", "Kommandant"] }).enumerate() {
+        // (a jet has one seat; where the second one's plate would be, its flares)
+        if jet && q == Platz::Richtschuetze {
+            zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("X  {}", t("Täuschkörper")), &format!("{}", p.nebel), false);
+            continue;
+        }
         zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("F{}  {}", i + 1, t(name)), "", q == platz);
     }
     // the weapons of the seat
@@ -485,7 +495,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         let stand = if !p.bereit() { t("nicht in Stellung") } else if !p.kanone_ganz() && p.waffe().rohrwaffe() { t("zerstört") } else if p.granaten() == 0 { t("leer") } else if g >= 1.0 { t("bereit") } else { fuell(&t("lädt, {} s"), &[sek((1.0 - g) * p.ladezeit())]) };
         // (a belt: what is in it, what is left; the one chosen is lit, the others wait with their key)
         for (k, (s, w)) in p.waffen.iter().zip(p.bau.w.waffen).enumerate() {
-            let zahl = if w.magazin > 1 { format!("{} / {}", s.drin, s.vorrat) } else { format!("{}", s.alle()) };
+            let zahl = if jet { format!("{}", s.alle()) } else if w.magazin > 1 { format!("{} / {}", s.drin, s.vorrat) } else { format!("{}", s.alle()) };
             let taste = if p.waffen.len() > 1 { format!("{}  ", k + 1) } else { String::new() };
             let mein = k == p.wahl;
             // (that it is ready its green bar says too)
@@ -518,9 +528,10 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     }
     // the speed, what the keys do
     let v = s.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
-    let kmh = (if fliegt { sqrt(v.x * v.x + v.z * v.z) } else { p.tempo(&s.sim).abs() } * 3.6 + 0.5) as i64;
+    let kmh = (if jet { v.length() } else if fliegt { sqrt(v.x * v.x + v.z * v.z) } else { p.tempo(&s.sim).abs() } * 3.6 + 0.5) as i64;
     let auf = p.bau.gelenke.iter().any(|g| g.nutzen == game2_core::bauart::Nutzen::Auf);
     let tasten = match platz {
+        _ if jet => "Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: Bremsschirm  ·  E: aussteigen",
         Platz::Richtschuetze if fliegt => "W A S D: Visier  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  Leertaste, Umschalt: steigen, sinken",
         _ if fliegt => "W S: vor, zurück  ·  A D: drehen  ·  Leertaste: steigen  ·  Umschalt: sinken  ·  Maus: zielen  ·  linke Maustaste: Feuer  ·  E: aussteigen",
         Platz::Fahrer if p.bau.bug_mg.is_none() => "W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen",
@@ -537,7 +548,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if aussen_sitz && s.gefecht.as_ref().is_some_and(|g| g.panzer.len() > 1) {
         hilfe = format!("{hilfe}  ·  {}", t("Bild auf, Bild ab: anderes Fahrzeug"));
     }
-    if fliegt && s.gefecht.as_ref().is_some_and(|g| g.an) {
+    if fliegt && !jet && s.gefecht.as_ref().is_some_and(|g| g.an) {
         hilfe = format!("{hilfe}  ·  {}", t("unter 20 m: erst aus der Nähe zu entdecken"));
     }
     if !p.arme().is_empty() && aussen_sitz {
@@ -549,13 +560,13 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if p.bau.bruecke.is_some() && aussen_sitz {
         hilfe = format!("{hilfe}  ·  {}", t("V: Brücke ablegen, aufnehmen"));
     }
-    if !p.bau.nebel.is_empty() && p.nebel > 0 {
+    if !p.bau.nebel.is_empty() && p.nebel > 0 && !jet {
         hilfe = format!("{hilfe}  ·  {}", fuell(&t("X: Nebel ({})"), &[format!("{}", p.nebel)]));
     }
     if p.bau.w.haubitze && p.feuerleit.is_none() {
         hilfe = format!("{hilfe}  ·  {}", t("B: Feuerleitkarte"));
     }
-    if auf && platz != Platz::Richtschuetze {
+    if auf && platz != Platz::Richtschuetze && !jet {
         hilfe = format!("{hilfe}  ·  {}", t("T: Türen und Luken"));
     }
     let hilfe = crate::geschuetz_hud::hilfe(p).unwrap_or(hilfe);

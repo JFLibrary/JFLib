@@ -544,6 +544,11 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 // ---- the pictures
 
 pub fn bilder(dir: &str) -> i32 {
+    // (the jet's are in their own file)
+    crate::t_jet_bilder::bilder(dir).unwrap_or_else(|| uebrige(dir))
+}
+
+pub fn uebrige(dir: &str) -> i32 {
     match lauf_bilder(dir.trim_end_matches(['/', '\\'])) {
         Ok(n) => i32::from(n > 0),
         Err(e) => {

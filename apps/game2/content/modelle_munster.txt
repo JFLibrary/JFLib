@@ -125,3 +125,6 @@ brueckenleger_leguan_wrack2 fahrzeuge/brueckenleger_leguan.jfs teile=1 zustand=a
 feldhaubitze fahrzeuge/feldhaubitze.jfs teile=1
 feldhaubitze_wrack1 fahrzeuge/feldhaubitze.jfs teile=1 zustand=beschaedigt
 feldhaubitze_wrack2 fahrzeuge/feldhaubitze.jfs teile=1 zustand=ausgebrannt
+eurofighter fahrzeuge/eurofighter.jfs teile=1
+eurofighter_wrack1 fahrzeuge/eurofighter.jfs teile=1 zustand=beschaedigt
+eurofighter_wrack2 fahrzeuge/eurofighter.jfs teile=1 zustand=ausgebrannt

@@ -26,13 +26,15 @@ pub struct Rauch {
     /// the scene's own lights (lamps): those of the fires join them
     lampen: Vec<Light>,
     leuchtet: bool,
+    /// what else shines in this frame (a jet's burner, flares)
+    pub eigene: Vec<Light>,
 }
 
 impl Rauch {
     pub fn neu(s: &mut Scene, teilchen: u32, fein: Option<&render3d::SmokeDetail>, effekte: &[Effect], wind: [f32; 2]) -> gpu::Result<Rauch> {
         s.set_particles(teilchen)?;
         s.set_wind(wind);
-        Ok(Rauch { fx: Effects::new(s, fein, effekte)?, uhr: 0.0, takt: f64::NAN, lampen: s.lights().to_vec(), leuchtet: false })
+        Ok(Rauch { fx: Effects::new(s, fein, effekte)?, uhr: 0.0, takt: f64::NAN, lampen: s.lights().to_vec(), leuchtet: false, eigene: Vec::new() })
     }
 
     /// the first picture of it is still to come
@@ -53,6 +55,7 @@ impl Rauch {
     /// the end of a frame's smoke: what flies on, the lights of what burns into the scene
     pub fn lichter(&mut self, s: &mut Scene, lang: f64, auge: [f64; 3]) -> gpu::Result<()> {
         let mut l = self.fx.frame(s, lang, auge, LICHTER)?;
+        l.append(&mut self.eigene);
         if !l.is_empty() || self.leuchtet {
             self.leuchtet = !l.is_empty();
             l.splice(0..0, self.lampen.iter().copied());

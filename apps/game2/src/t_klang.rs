@@ -219,7 +219,10 @@ fn quellen(c: &mut Ctx, bank: &Bank) {
         let t0 = plat::time_us();
         let v = quelle(bank, f, 10.0, 100 + i as u64);
         let ns = (plat::time_us() - t0) as f64 * 1000.0 / v.len() as f64;
-        h = fnv(h, &v);
+        // (the jet's came later: the sum is that of all before it)
+        if name != "dauer_strahl" {
+            h = fnv(h, &v);
+        }
         let (s, p) = (stark(&v), spitze(&v));
         zeilen.push(format!("{} {:.2}/{:.2} {:.0} ns", name.trim_start_matches("dauer_"), s, p, ns));
         c.check(v.iter().all(|x| x.is_finite()) && s > 0.012 && s < 0.5 && p < 2.2, || format!("{name}: Pegel {s:.3}, die lauteste Probe {p:.2}"));

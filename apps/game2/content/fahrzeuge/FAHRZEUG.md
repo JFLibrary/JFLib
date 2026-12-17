@@ -7,7 +7,7 @@ Hauptskript ruft `fahrzeug_bau.jfs` statt `panzer_bau.jfs`:
 ```js
 let bau = import("fahrzeug_bau.jfs")
 bau.bauen(M, T, "Puma", {antrieb: "kette"})   // oder "rad", "luft"
-bau.kameras(M, 7.4)                            // für Hubschrauber luft_kameras(M, Länge des Rumpfs)
+bau.kameras(M, 7.4)                            // für Hubschrauber und Flugzeuge luft_kameras(M, Länge des Rumpfs)
 ```
 
 Ein reiner Kampfpanzer (T-90M, T-64BV) darf bei `panzer_bau.jfs` bleiben, wenn er kein Gelenk hat; nimmt er `fahrzeug_bau.jfs`, braucht seine
@@ -162,9 +162,53 @@ Rotorkopf als Klumpen darin, Blätter als verkohlte Streifen.
 
 | | Dreiecke |
 | --- | --- |
+| Flugzeug heil mit `teile=1` | höchstens 110 000 (eine Last höchstens 1 500) |
 | Hubschrauber heil mit `teile=1` | höchstens 110 000 (ein Rotor höchstens 9 000, eine Rakete höchstens 900) |
 | Radfahrzeug heil mit `teile=1` | höchstens 90 000 (ein Rad höchstens 6 000) |
 | ein Wrack | höchstens 170 000 |
+
+## Flugzeuge mit festen Flügeln (`antrieb: "luft"`, mit `JET`)
+
+Alles wie bei den Hubschraubern, nur ohne `ROTOR` und seine Verwandten; dafür steht in `NAME_masse.jfs` ein `JET`. Daran erkennt das Spiel, dass es ein Jet
+ist (`game2_core/jet.rs`). Das Vorbild im Ordner ist `eurofighter*.jfs`.
+
+```js
+let JET = {
+  duesen: [[0.505, 2.170, -6.120], ...], duese_r: 0.428, blaetter: 14,   // die Ringe der Schubdüsen: Mitte, Halbmesser, wie viele Lamellen
+  spitze: [5.470, 1.930, -3.300],                                        // die Spitze des linken Flügels (dort reißen die Wirbelfahnen ab)
+  schirm: [0.0, 3.020, -6.280],                                          // wo der Bremsschirm hängt
+  lasten: [{waffe: 1, ort: [4.760, 1.700, -1.900], gruppe: "last iris"}, ...],   // je Stück: die Nummer der Waffe in arten.rs, seine Mitte, seine Gruppe
+}
+```
+
+- `lasten`: je Waffe so viele, wie `vorrat` in `waffen.rs` sagt, in der Reihenfolge, in der sie fallen. Was verschossen ist, verschwindet unter dem Flügel;
+  am Versorger kommt es wieder.
+- Gruppen mit `teile=1` zusätzlich: `duesenblatt` (**eine** Lamelle, das Scharnier im Ursprung, nach -z; das Spiel setzt sie `blaetter` mal um jeden Ring und
+  neigt sie: im Leerlauf halb, bei vollem Schub eng, mit Nachbrenner weit) und je Art von Last eine Gruppe `last …`, ihre Mitte im Ursprung, vorn +z.
+- `turm` ist die fest eingebaute Kanone; `TURM_X`, `DACH`, `TURM_Z`, `MUENDUNGEN` sagen, wo sie sitzt. Es gibt einen Platz: `PILOT`.
+- Die Räder sind Gelenke an ihren Beinen, es gibt kein `laufrad`; `ACHSEN_Z`, `SPUR_JE`, `ROLLE_R`, `ROLLE_R_B` braucht das Fahrwerk im Spiel trotzdem.
+- `WANNE_MITTE`, `WANNE_HALB`, `HECK_…`: hinten nicht bis zu den Düsen, sonst schlägt es beim Abheben auf.
+
+Was der Flug stellt, hat `nutzen: "jet"`; das Spiel kennt es am Anfang des Namens:
+
+| Gelenk | sein Wert |
+| --- | --- |
+| `canard …`, `flaperon …`, `seitenruder` | -1 bis 1 mal `bis`: Nicken, Rollen, Gieren; im Langsamflug hängen die Flaperons |
+| `luftbremse` | 0 bis `bis` |
+| `bein …` | `ruhe` ausgefahren, `bis` eingefahren |
+| `klappe …` | die Klappen der Schächte: `ruhe` zu, `bis` offen; sie gehen vor den Beinen auf |
+| `rad …` | dreht sich mit dem Weg |
+| `sitz` | steht still; er ist ein Gelenk, weil er mit dem Piloten hinausfliegt |
+
+`haube` bleibt `nutzen: "haube"` (die Taste T am Boden, und mit ihr das Aussteigen). Zwei Haken in `fahrzeug_bau.jfs` helfen dem zusammengesetzten
+Modell: `T.weitere()` baut, was an festen Plätzen hängt (Lamellen, Lasten), `stellung: fn(g)` in den Optionen gibt einem Gelenk seinen Wert nach eigener Regel (nil: wie
+sonst). So zeigt `--param fahrwerk=0.4` Beine und Klappen so, wie das Spiel sie nacheinander fährt.
+
+`MODULE`: `motor` (zwei: links zuerst), `fluegel` (je Seite eines: zerreißt er, trägt er nicht mehr), `ruder`, `tank`, `munition`, `cockpit`, `optik`, `geschuetz`.
+
+Geprüft wird es ausgefahren, eingefahren und auf dem Weg dazwischen (`fahrwerk=1`, `0.9` … `0`: dort streifen Räder gern ihren Schacht), mit offener Haube (`auf=1`), mit den
+Rudern an beiden Anschlägen und als Wrack.
+Im Wrack ist `turm` das Leitwerk; das Spiel legt es für sich.
 
 ## Prüfen
 

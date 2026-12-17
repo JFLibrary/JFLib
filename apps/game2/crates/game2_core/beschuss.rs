@@ -36,6 +36,8 @@ pub struct Ziel {
     /// its turret still sits on it
     pub turm_da: bool,
     pub wrack: bool,
+    /// flares and foil hang behind it: a radar loses it for a moment
+    pub stoert: bool,
 }
 
 /// the first thing on a ray
@@ -81,7 +83,9 @@ impl Ziel {
         let m = self.lage.transform_point(Vec3::new(0.0, 1.4, 0.0)) - o;
         let t = m.dot(d).max(0.0);
         let q = m - d * t;
-        q.dot(q) < 5.6 * 5.6
+        // (an aircraft is longer)
+        let r = if self.bau.halb.z > 5.4 && self.bau.luft.as_ref().is_some_and(|f| f.jet.is_some()) { 9.6 } else { 5.6 };
+        q.dot(q) < r * r
     }
 
     fn durchgaenge(&self, o: Vec3, d: Vec3) -> Vec<Eintritt> {

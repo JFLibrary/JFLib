@@ -21,6 +21,7 @@ use physics::math::{clamp, sin, sincos, sqrt};
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
 use crate::daten::{Daten, Wert};
+use crate::flugplatz;
 use crate::welt::EBENE_WELT;
 
 /// half the side of the area one can be in, the grid's spacing, its samples a side
@@ -57,10 +58,12 @@ const GRABEN_Y: f64 = 9.0;
 
 /// half the width of the road of concrete slabs
 pub const STRASSE_B: f64 = 3.6;
-const BETON: [&[[f64; 2]]; 3] = [
+const BETON: [&[[f64; 2]]; 4] = [
     &[[0.0, 735.0], [0.0, 640.0], [-40.0, 560.0], [-190.0, 500.0], [-380.0, 450.0], [-520.0, 420.0], [-640.0, 412.0], [-800.0, 412.0]],
     &[[0.0, 640.0], [90.0, 560.0], [180.0, 490.0], [300.0, 440.0], [430.0, 415.0], [600.0, 420.0], [740.0, 380.0], [830.0, 250.0], [850.0, 60.0], [840.0, -150.0], [790.0, -340.0], [720.0, -470.0], [700.0, -520.0]],
     &[[208.0, 800.0], [300.0, 800.0], [395.0, 770.0]],
+    // (to the airfield)
+    &[[-800.0, 412.0], [-850.0, 425.0], [-892.0, 452.0], [-946.0, 460.0]],
 ];
 const SANDWEGE: [&[[f64; 2]]; 7] = [
     &[[-40.0, 560.0], [-70.0, 400.0], [-20.0, 240.0], [-90.0, 60.0], [-60.0, -140.0], [-150.0, -330.0], [-80.0, -540.0], [-180.0, -760.0], [-60.0, -960.0], [160.0, -1060.0]],
@@ -167,10 +170,10 @@ fn gross(x: f64, z: f64) -> f64 {
     let r = uebung_r(x, z);
     h = misch(h, 9.0 + 3.0 * (rausch(x, z, 120.0, 14) - 0.5), stufe(UEBUNG[2] + 90.0, UEBUNG[2] - 40.0, r));
     // ---- the level places
-    for (q, y, weich) in [(LAGER, LAGER_Y, 110.0), (HELI, LAGER_Y, 90.0), (DORF, DORF_Y, 90.0)] {
+    for (q, y, weich) in [(LAGER, LAGER_Y, 110.0), (HELI, LAGER_Y, 90.0), (DORF, DORF_Y, 90.0), (flugplatz::PLATZ, flugplatz::PLATZ_Y, 52.0)] {
         h = misch(h, y, stufe(weich, 6.0, kasten(q, x, z)));
     }
-    h
+    flugplatz::einflug(x, z, h)
 }
 
 fn uebung_r(x: f64, z: f64) -> f64 {
@@ -279,6 +282,9 @@ pub fn wald(x: f64, z: f64) -> f64 {
     for (q, weich) in [(LAGER, 46.0), (HELI, 70.0), (DORF, 40.0)] {
         w *= stufe(8.0, weich, kasten(q, x, z));
     }
+    if flugplatz::frei(x, z) {
+        return 0.0;
+    }
     let quer = (x - BAHN_X).abs();
     if z < BAHN_Z + 90.0 && z > BAHN_ENDE - 60.0 {
         w *= stufe(BAHN_B + 14.0, BAHN_B + 36.0, quer);
@@ -346,7 +352,7 @@ impl Vorarbeit {
 impl Reihe {
     /// one sample of the grid; `ds`, `dw`: how far the concrete, the sandy ways are
     fn messen(&mut self, x: f64, z: f64, ds: f64, dw: f64) {
-        let platz = kasten(LAGER, x, z).min(kasten(HELI, x, z)).min(kasten(DORF, x, z));
+        let platz = kasten(LAGER, x, z).min(kasten(HELI, x, z)).min(kasten(DORF, x, z)).min(kasten(flugplatz::PLATZ, x, z));
         let eben = 1.0 - stufe(4.0, 26.0, platz);
         let glatt = (1.0 - stufe(STRASSE_B + 0.6, STRASSE_B + 7.0, ds)).max(eben);
         // ---- the small humps; a sandy way runs a little sunk
@@ -399,8 +405,9 @@ impl Reihe {
         let s = hd + gr + sa + er;
         let b8 = |v: f64| (v / s * 255.0 + 0.5) as u8;
         self.h.push(y as f32);
-        self.g.push([b8(hd), b8(gr), b8(sa), b8(er)]);
-        self.platte.push(u8::from(ds < STRASSE_B || hof || pad));
+        // (nothing grows in the airfield's hangars)
+        self.g.push(if flugplatz::halle(x, z) { [0, 0, 255, 0] } else { [b8(hd), b8(gr), b8(sa), b8(er)] });
+        self.platte.push(u8::from(ds < STRASSE_B || hof || pad || flugplatz::beton(x, z)));
     }
 }
 
@@ -472,7 +479,7 @@ impl Gelaende {
         let o = N as i64 - 1;
         if a < 0 || b < 0 || a > o || b > o {
             let (x, z) = (i as f64 * RASTER, k as f64 * RASTER);
-            return (fern(x, z) as f32, boden_fern(x, z));
+            return ((fern(x, z) - flugplatz::versenkt(x, z)) as f32, boden_fern(x, z));
         }
         let n = b as usize * N + a as usize;
         // (the plate's edge: nothing of the ground comes through it)
@@ -538,6 +545,16 @@ impl Gelaende {
         self.hin("hangar", 560.0, 872.0, 180.0);
         self.hin("flugleitung", 662.0, 860.0, 180.0);
         self.hin("windsack", 400.0, 716.0, 0.0);
+        // the airfield: its hangars open to the apron, the controllers between them and the runway's middle, a windsock at each end
+        for h in flugplatz::HANGARS {
+            self.hin("hangar", h[0], h[1], -90.0);
+        }
+        self.hin("flugleitung", -936.0, 590.0, -90.0);
+        self.hin("windsack", flugplatz::BAHN_X + 52.0, flugplatz::BAHN_Z[0] + 190.0, 0.0);
+        self.hin("windsack", flugplatz::BAHN_X + 52.0, flugplatz::BAHN_Z[1] - 190.0, 0.0);
+        for z in [345.0, 460.0, 555.0] {
+            self.hin("lampe", flugplatz::VORFELD[2] + 2.5, z, 0.0);
+        }
         // the range: the tower behind the firing line, the posts with the numbers of the lanes
         self.hin("leitstand", BAHN_X + 96.0, BAHN_Z + 62.0, 180.0);
         for k in 0..6 {
@@ -571,7 +588,7 @@ impl Gelaende {
                 let (q, a, gr, gier) = (w.f64(), w.f64(), w.f64(), w.f64() * core::f64::consts::TAU);
                 let Some((i, l, _, _)) = Self::index(x, z) else {
                     // (the wood goes on beyond the edge, thinner: one sees only its top)
-                    if q < 0.24 {
+                    if q < 0.24 && !flugplatz::frei(x, z) {
                         self.ferne.push(Baum { art: u8::from(a > 0.82), ort: self.ort(x, z), gier, gross: 0.80 + 0.40 * gr });
                     }
                     continue;
@@ -596,6 +613,7 @@ impl Gelaende {
                     && kasten(LAGER, x, z) > 6.0
                     && kasten(HELI, x, z) > 40.0
                     && kasten(DORF, x, z) > 4.0
+                    && !flugplatz::frei(x, z)
                     && !((x - BAHN_X).abs() < BAHN_B + 12.0 && z < BAHN_Z + 70.0 && z > BAHN_ENDE - 30.0)
                     && !(x > gx0 - 8.0 && x < gx1 + 8.0 && (z - gz).abs() < 22.0)
                     && furt_d(x, z) > 1.5
@@ -644,12 +662,21 @@ impl Gelaende {
     }
 }
 
+/// the ground beyond the map's edge (flugplatz.rs: the land far out)
+pub fn hoehe_fern(x: f64, z: f64) -> f64 {
+    fern(x, z)
+}
+
 /// beyond the edge: the same land without what men did to it
-fn fern(x: f64, z: f64) -> f64 {
-    gross(x, z) + 1.3 * (rausch(x, z, 44.0, 15) - 0.5) + 0.62 * (rausch(x, z, 15.0, 16) - 0.5)
+pub(crate) fn fern(x: f64, z: f64) -> f64 {
+    flugplatz::uebergang(x, z, gross(x, z) + 1.3 * (rausch(x, z, 44.0, 15) - 0.5) + 0.62 * (rausch(x, z, 15.0, 16) - 0.5))
 }
 
 fn boden_fern(x: f64, z: f64) -> [u8; 4] {
+    // (in line with the runway no wood: grass)
+    if flugplatz::frei(x, z) {
+        return [0, 205, 50, 0];
+    }
     let g = (40.0 * rausch(x, z, 60.0, 36)) as u8;
     [g, 70, 0, 185 - g]
 }
@@ -866,6 +893,22 @@ impl Karte {
             self.faellen(sim, i, [v[0] / l, v[1] / l]);
         }
         alle.len() as u32
+    }
+
+    /// a jet meets a tree's crown: where, with which wing (0 the left; None: with its middle).  The tree falls
+    pub fn krone(&mut self, sim: &mut Simulation, l: &Iso, v: Vec3) -> Option<(Vec3, Option<usize>)> {
+        let alle = self.finden(l.pos.x, l.pos.z, 11.0, |b| b.art != ZAUN && b.ort.y + 0.94 * PFLANZEN[b.art as usize].2 * b.gross > l.pos.y + 1.6);
+        let lang = sqrt(v.x * v.x + v.z * v.z).max(1e-6);
+        for i in alle {
+            let o = self.gelaende.baeume[i].ort;
+            let q = l.inverse_transform_point(Vec3::new(o.x, l.pos.y + 2.0, o.z));
+            // (within its half of the delta)
+            if q.z.abs() < 8.0 && q.x.abs() < 1.6 + 4.4 * clamp((4.0 - q.z) / 6.5, 0.0, 1.0) {
+                self.faellen(sim, i, [v.x / lang, v.z / lang]);
+                return Some((Vec3::new(o.x, l.pos.y + 2.0, o.z), if q.x.abs() < 1.7 { None } else { Some(usize::from(q.x < 0.0)) }));
+            }
+        }
+        None
     }
 
     /// a tick: what falls falls, the targets go up and down and to and fro

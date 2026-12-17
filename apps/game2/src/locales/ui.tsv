@@ -467,3 +467,37 @@ B: Feuerleitkarte  ·  A D: das Geschütz drehen  ·  T: fahrbereit machen  ·  
 T: in Stellung gehen  ·  A D: das Geschütz drehen  ·  Maus: umsehen  ·  E: weggehen  ·  der Lkw hängt es mit V an	T: set up  ·  A D: turn the gun  ·  mouse: look around  ·  E: step away  ·  the lorry hitches it with V
 Maus: umsehen  ·  E: weggehen	mouse: look around  ·  E: step away
 nicht in Stellung	not set up
+In den Eurofighter steigen	Get into the Eurofighter
+Eurofighter	Eurofighter
+Noch einmal E: Schleudersitz.	E once more: ejection seat.
+Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
+Gut gelandet.	Landed safely.
+Gut gelandet. Ein Hubschrauber hat Sie zum Flugplatz zurückgebracht.	Landed safely. A helicopter has brought you back to the airfield.
+27-mm-Bordkanone	27 mm cannon
+IRIS-T	IRIS-T
+Meteor	Meteor
+Brimstone	Brimstone
+Lenkbombe 227 kg	Guided bomb 227 kg
+Tragfläche	Wing
+Ruder	Control surfaces
+Täuschkörper	Flares
+Anflughilfe	Landing aid
+Bahn {}  ·  {} km	Runway {}  ·  {} km
+Boden {} m	Ground {} m
+Bremsschirm	Braking parachute
+Fahrwerk	Landing gear
+Flugplatz {} km	Airfield {} km
+Luftbremse	Airbrake
+Nachbrenner	Afterburner
+Hochziehen!	Pull up!
+Beide Triebwerke aus! Gleiten und landen, oder zweimal E.	Both engines out! Glide and land, or press E twice.
+Flügel verloren! Zweimal E: Schleudersitz.	Wing lost! Press E twice: ejection seat.
+Rand des Luftraums: Das Flugzeug dreht um.	Edge of the airspace: the aircraft turns back.
+Zu langsam! Schub geben, Nase senken.	Too slow! Add thrust, lower the nose.
+Fahrwerk! Taste T.	Landing gear! Press T.
+Ein Triebwerk ausgefallen.	One engine out.
+Die Triebwerke laufen hoch.	The engines spool up.
+Maus hoch: abheben	Mouse up: take off
+V: Bremsschirm  ·  Leertaste: bremsen	V: braking parachute  ·  Space: brake
+W: Schub  ·  A D oder Maus: lenken  ·  die Startbahn liegt im Westen	W: thrust  ·  A D or mouse: steer  ·  the runway lies to the west
+Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: Bremsschirm  ·  E: aussteigen	Mouse: where it flies  ·  W S: thrust  ·  A D: roll  ·  Space: brake  ·  left mouse button: fire  ·  right: look round  ·  T: gear, canopy  ·  B: landing aid  ·  V: braking parachute  ·  E: get out

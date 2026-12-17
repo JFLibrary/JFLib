@@ -35,7 +35,7 @@ pub fn run(c: &mut Ctx) -> Result<(), String> {
 const VIER: [Art; 4] = [Art::Tiger, Art::Sherman, Art::Leopard, Art::Abrams];
 
 fn ziel(art: Art) -> Result<Ziel, String> {
-    Ok(Ziel { seite: 0, luft: false, ueber: 0.0, bau: alloc::sync::Arc::new(Bauart::lesen(art)?), lage: Iso::IDENTITY, turm: 0.0, rohr: 0.0, tempo: Vec3::ZERO, turm_da: true, wrack: false })
+    Ok(Ziel { seite: 0, luft: false, ueber: 0.0, bau: alloc::sync::Arc::new(Bauart::lesen(art)?), lage: Iso::IDENTITY, turm: 0.0, rohr: 0.0, tempo: Vec3::ZERO, turm_da: true, wrack: false, stoert: false })
 }
 
 /// a shell of one kind from 100 m away to a point, from a direction (degrees round the tank, 0 from the front, 90 from its left), so high

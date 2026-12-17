@@ -23,13 +23,13 @@ use crate::app::{text, text_w};
 use crate::panzer_hud::{kompass, Stift};
 use crate::texte::t;
 
-const GRUEN: u32 = 0xE08C_F0A0;
-const MATT: u32 = 0x808C_F0A0;
-const WARM: u32 = 0xF0FF_B347;
-const ROT: u32 = 0xF0FF_5A3C;
+pub const GRUEN: u32 = 0xE08C_F0A0;
+pub const MATT: u32 = 0x808C_F0A0;
+pub const WARM: u32 = 0xF0FF_B347;
+pub const ROT: u32 = 0xF0FF_5A3C;
 
 /// a short text in the glass
-fn wort(z: &mut Stift, x: f64, y: f64, s: &str, gross: f64, farbe: u32, mitte: bool) {
+pub fn wort(z: &mut Stift, x: f64, y: f64, s: &str, gross: f64, farbe: u32, mitte: bool) {
     let px = (gross * z.e) as i32;
     let b = text_w(s, px);
     let x = if mitte { x as i32 - b / 2 } else { x as i32 };

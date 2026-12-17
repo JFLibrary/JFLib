@@ -58,6 +58,21 @@ pub struct Waffe {
     /// the first of its muzzles in Bauart::muendungen and how many it fires by turns (guns only)
     pub muendung: usize,
     pub rohre: usize,
+    /// (an aircraft's guided ones) how far it finds and follows its target (m; 0: as the others), the cosine of the cone it looks into, what it
+    /// finds; it bursts beside what it has missed by less than this (m); a bomb: no motor, it falls and glides
+    pub reichweite: f64,
+    pub kegel: f64,
+    pub sucht: Sucht,
+    pub naehe: f64,
+    pub gleitet: bool,
+}
+
+/// what a guided weapon's eye takes for a target
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sucht {
+    Alles,
+    Luft,
+    Boden,
 }
 
 impl Waffe {
@@ -145,6 +160,11 @@ const LEER: Waffe = Waffe {
     spreng: 0.0,
     muendung: 0,
     rohre: 1,
+    reichweite: 0.0,
+    kegel: 0.978,
+    sucht: Sucht::Alles,
+    naehe: 0.0,
+    gleitet: false,
 };
 
 // ---- the tanks' guns
@@ -192,3 +212,14 @@ pub const HELLFIRE: Waffe = Waffe { name: "Hellfire", kaliber: 178.0, durchschla
 pub const ATAKA: Waffe = Waffe { name: "Ataka", kaliber: 130.0, durchschlag: 850.0, v0: 400.0, magazin: 4, nachladen: 10.0, vorrat: 16, ..LENK };
 pub const WICHR: Waffe = Waffe { name: "Wichr", kaliber: 130.0, durchschlag: 900.0, v0: 560.0, magazin: 6, nachladen: 12.0, vorrat: 12, ..LENK };
 pub const STURM: Waffe = Waffe { name: "Schturm", kaliber: 130.0, durchschlag: 650.0, v0: 345.0, magazin: 2, nachladen: 10.0, vorrat: 8, ..LENK };
+
+// ---- what a jet carries (what it has is in the belt and on the rails: nothing is loaded in the air)
+
+/// one barrel, 28 shots a second, fixed in the right wing's root
+pub const BK_27: Waffe = Waffe { name: "27-mm-Bordkanone", munition: Munition::Spreng, kaliber: 27.0, durchschlag: 48.0, abfall: 14.0, v0: 1025.0, tempo: 28.0, magazin: 150, nachladen: 8.0, vorrat: 150, rueckstoss: 400.0, streut: 0.0022, splitter: 0.25, wirkung: 0.20, spreng: 1.6, ..LEER };
+/// against what flies: near and nimble; far and fast
+pub const IRIS_T: Waffe = Waffe { name: "IRIS-T", munition: Munition::Spreng, kaliber: 127.0, durchschlag: 40.0, v0: 520.0, magazin: 2, nachladen: 8.0, vorrat: 2, wirkung: 1.2, spreng: 8.0, reichweite: 6_000.0, kegel: 0.80, sucht: Sucht::Luft, naehe: 4.5, ..LENK };
+pub const METEOR: Waffe = Waffe { name: "Meteor", munition: Munition::Spreng, kaliber: 178.0, durchschlag: 50.0, v0: 760.0, magazin: 4, nachladen: 8.0, vorrat: 4, wirkung: 1.4, spreng: 11.0, reichweite: 14_000.0, kegel: 0.88, sucht: Sucht::Luft, naehe: 6.0, ..LENK };
+/// against what drives: a missile, a bomb that finds its target by itself
+pub const BRIMSTONE: Waffe = Waffe { name: "Brimstone", kaliber: 178.0, durchschlag: 950.0, v0: 380.0, magazin: 6, nachladen: 8.0, vorrat: 6, reichweite: 7_000.0, kegel: 0.94, sucht: Sucht::Boden, ..LENK };
+pub const LENKBOMBE: Waffe = Waffe { name: "Lenkbombe 227 kg", munition: Munition::Spreng, kaliber: 273.0, durchschlag: 120.0, v0: 0.0, magazin: 4, nachladen: 8.0, vorrat: 4, wirkung: 1.9, spreng: 22.0, reichweite: 9_000.0, kegel: 0.92, sucht: Sucht::Boden, gleitet: true, ..LENK };

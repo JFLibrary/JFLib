@@ -1,0 +1,190 @@
+// (Munster) Die Form des Eurofighters: Rumpf, Einlauf und Haube als Verläufe von Querschnitten (Tabellen, dazwischen glatt), der Flügel als Profil über
+// seinem Grundriss.  Was darauf liegt, holt sich seine Punkte hier; die Haut selbst: luft_werkzeug.haut über den Formen.
+//
+//   RUMPF   der Körper von der Nase bis zu den Düsen, t = 0 unten in der Mitte, 6 die breiteste Stelle, 12 oben in der Mitte
+//   BAUCH   der Einlauf unter ihm und der Bauch bis zu den Düsen, ebenso
+//   KANZEL  Frontscheibe und Haube, t = 0 die Kante des Cockpits, 8 oben in der Mitte
+
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let teil = lw.teil
+
+// ---- [z, halbe Breite, unten, oben, Höhe der größten Breite, wie eckig unten, oben (2: eine Ellipse)]
+let _RUMPF = [
+  [8.930, 0.026, 2.404, 2.456, 2.430, 2.0, 2.0],
+  [8.600, 0.140, 2.296, 2.560, 2.428, 2.0, 2.0],
+  [8.100, 0.272, 2.176, 2.694, 2.434, 2.0, 2.0],
+  [7.500, 0.392, 2.076, 2.828, 2.444, 2.0, 2.0],
+  [6.950, 0.478, 2.016, 2.934, 2.456, 2.1, 2.0],
+  [6.300, 0.556, 1.972, 3.042, 2.470, 2.3, 2.1],
+  [5.600, 0.618, 1.950, 3.100, 2.480, 2.4, 2.2],
+  [4.800, 0.684, 1.940, 3.140, 2.480, 2.5, 2.2],
+  [4.000, 0.764, 1.930, 3.220, 2.464, 2.6, 2.15],
+  [3.500, 0.830, 1.916, 3.360, 2.450, 2.6, 2.0],
+  [2.600, 0.950, 1.850, 3.420, 2.424, 2.8, 1.80],
+  [1.200, 1.036, 1.750, 3.420, 2.384, 3.0, 1.70],
+  [-1.000, 1.060, 1.720, 3.360, 2.340, 3.0, 1.70],
+  [-3.200, 1.044, 1.720, 3.250, 2.300, 3.0, 1.80],
+  [-4.800, 1.022, 1.700, 3.070, 2.240, 3.0, 2.1],
+  [-5.800, 1.008, 1.670, 2.850, 2.190, 3.2, 2.7],
+  [-6.120, 1.000, 1.662, 2.706, 2.180, 3.3, 3.2],
+]
+let _BAUCH = [
+  [4.420, 0.850, 1.222, 1.862, 1.560, 5.0, 5.0],
+  [3.600, 0.920, 1.180, 1.900, 1.560, 4.6, 4.0],
+  [2.600, 0.992, 1.170, 2.000, 1.600, 4.2, 3.0],
+  [0.000, 1.030, 1.196, 2.100, 1.660, 4.0, 3.0],
+  [-2.500, 1.014, 1.256, 2.100, 1.720, 3.8, 3.0],
+  [-4.600, 1.006, 1.430, 2.100, 1.820, 3.2, 2.6],
+  [-6.120, 0.994, 1.652, 2.200, 1.980, 3.3, 2.6],
+]
+// die Haube über der Kante des Cockpits: [z, ihr Scheitel, wie rund]
+let KANTE = 9.3
+let _KANZEL = [[6.300, 3.052, 2.0], [6.050, 3.250, 2.0], [5.800, 3.430, 2.0], [5.500, 3.600, 2.1], [5.100, 3.748, 2.2], [4.700, 3.806, 2.2], [4.300, 3.796, 2.2], [3.900, 3.708, 2.1], [3.560, 3.560, 2.0], [3.200, 3.452, 1.9]]
+
+/// der Wert jeder Spalte einer Tabelle bei z (Catmull und Rom, nie über die Nachbarn hinaus)
+fn werte(T, z) {
+  let n = len(T)
+  if z >= T[0][0] { return T[0] }
+  if z <= T[n - 1][0] { return T[n - 1] }
+  let i = 0
+  while z < T[i + 1][0] { i += 1 }
+  let b = T[i]
+  let c = T[i + 1]
+  let a = T[math.max(0, i - 1)]
+  let d = T[math.min(n - 1, i + 2)]
+  let h = b[0] - c[0]
+  let u = (b[0] - z) / h
+  let l = [z]
+  for k in 1..len(b) {
+    // (die Steigungen nach den Abständen der Querschnitte)
+    let m0 = i > 0 ? (c[k] - a[k]) / (a[0] - c[0]) * h : c[k] - b[k]
+    let m1 = i < n - 2 ? (d[k] - b[k]) / (b[0] - d[0]) * h : c[k] - b[k]
+    let u2 = u * u
+    let u3 = u2 * u
+    let v = b[k] * (2 * u3 - 3 * u2 + 1) + m0 * (u3 - 2 * u2 + u) + c[k] * (3 * u2 - 2 * u3) + m1 * (u3 - u2)
+    let lo = math.min(b[k], c[k])
+    let hi = math.max(b[k], c[k])
+    l.push(math.clamp(v, lo - 0.15 * (hi - lo), hi + 0.15 * (hi - lo)))
+  }
+  return l
+}
+fn _hoch(x, e) { return x <= 0 ? 0.0 : math.pow(x, e) }
+/// ein Querschnitt aus diesen Werten: 13 Punkte von unten nach oben
+fn querschnitt(w) {
+  let l = []
+  for k in 0..13 {
+    if k <= 6 {
+      let a = 15.0 * k
+      l.push([w[1] * _hoch(math.sin_deg(a), 2.0 / w[5]), w[4] - (w[4] - w[2]) * _hoch(math.cos_deg(a), 2.0 / w[5])])
+    } else {
+      let a = 15.0 * (k - 6)
+      l.push([k == 12 ? 0.0 : w[1] * _hoch(math.cos_deg(a), 2.0 / w[6]), w[4] + (w[3] - w[4]) * _hoch(math.sin_deg(a), 2.0 / w[6])])
+    }
+  }
+  l[0] = [0.0, w[2]]
+  return l
+}
+fn staffel(von, bis, feste, schritt) {
+  let l = [von]
+  let z = von
+  for f in feste + [bis] {
+    if f >= z - 0.0001 { continue }
+    let n = math.max(1, int(math.ceil((z - f) / schritt - 0.001)))
+    for k in 1..n + 1 { l.push(z + (f - z) * k / n) }
+    z = f
+  }
+  return l
+}
+fn _form(T, zs, schieb = nil) {
+  let F = []
+  for z in zs {
+    let q = querschnitt(werte(T, z))
+    F.push(schieb == nil ? [z, q] : [z, q, [schieb(z, p) for p in q]])
+  }
+  return F
+}
+let RUMPF = _form(_RUMPF, staffel(8.930, -6.120, [8.6, 7.16, 6.3, 5.6, 3.56, 2.56, 1.0, -0.36, -1.28, -2.2, -4.4], 0.42))
+// (der Einlauf: oben steht seine Kante weiter vorn als unten, in der Mitte der Unterlippe am weitesten hinten)
+fn _schraeg(z, p) { let k = math.clamp((z - 3.4) / 1.02, 0, 1); return k * k * (0.44 * (p[1] - 1.222) / 0.64 - 0.06) }
+let BAUCH = _form(_BAUCH, staffel(4.420, -6.120, [4.06, 2.25, 1.0, -0.36, -1.28, -2.2, -4.4], 0.46), _schraeg)
+let KANZEL = []
+for z in staffel(6.300, 3.200, [5.62, 3.56], 0.175) {
+  let w = werte(_KANZEL, z)
+  let s = lw.punkt(RUMPF, z, KANTE)
+  let l = []
+  for k in 0..9 {
+    let a = 11.25 * k
+    l.push([k == 8 ? 0.0 : s.x * _hoch(math.cos_deg(a), 2.0 / w[2]), s.y + math.max(0.004, w[1] - s.y) * _hoch(math.sin_deg(a), 2.0 / w[2])])
+  }
+  KANZEL.push([z, l])
+}
+
+// ---- der Flügel: Vorderkante, Hinterkante, Mitte und Dicke über x
+let FL_INNEN = 0.98
+let FL_AUSSEN = 5.400
+fn vorderkante(x) { return 4.150 - 1.327 * x }
+fn hinterkante(x) { return -4.500 + 0.154 * (x - 1.0) }
+fn mitte(x) { return 2.100 - 0.0355 * (x - 1.0) }
+fn dicke(x) { return 0.290 - 0.0520 * (x - 1.0) }
+/// oben (seite 1) oder unten (-1) auf dem Flügel
+fn auf_fluegel(x, z, seite, mehr = 0.0) {
+  let v = vorderkante(x)
+  let c = math.clamp((v - z) / (v - hinterkante(x)), 0, 1)
+  return vec(x, mitte(x) + seite * (math.max(0.008, lw.profildicke(c) * dicke(x)) + mehr), z)
+}
+/// ein Stück des Flügels zwischen den Linien vorn(x) und hinten(x) über die Stellen xs; art "ganz", "oben" (nur die obere Schale) oder "unten"
+fn fluegelstueck(xs, vorn, hinten, art = "ganz", n = 8, glatt = 35, mehr = 0.0) {
+  let ringe = []
+  for x in xs {
+    let a = vorn(x)
+    let b = hinten(x)
+    let nase = math.abs(a - vorderkante(x)) < 0.0005
+    // (zur Nase hin enger)
+    let zs = [a + (b - a) * (nase ? math.pow(1.0 * k / n, 1.7) : 1.0 * k / n) for k in 0..n + 1]
+    let o = [auf_fluegel(x, z, 1, mehr) for z in zs]
+    let u = [auf_fluegel(x, z, -1, mehr) for z in zs]
+    if art == "oben" { u = [vec(p.x, p.y - 0.026, p.z) for p in o] }
+    if art == "unten" { o = [vec(p.x, p.y + 0.026, p.z) for p in u] }
+    let l = [o[n - k] for k in 0..n + 1] + u
+    ringe.push(l)
+  }
+  let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(glatt)
+}
+fn stellen(a, b, schritt = 0.42) { let n = math.max(1, int(math.ceil((b - a) / schritt))); return [a + (b - a) * 1.0 * k / n for k in 0..n + 1] }
+/// ein Profil als Ring: [[Anteil der Tiefe, halbe Dicke], ...]; oben von hinten nach vorn, unten zurück
+fn profil(n = 8, stumpf = 0.06) {
+  let h = fn(c) { return math.max(stumpf * 0.5, lw.profildicke(c)) }
+  let l = []
+  for k in 0..n + 1 { let c = math.pow(1.0 - 1.0 * k / n, 1.7); l.push([c, k == n ? 0.0 : h(c)]) }
+  for k in 1..n + 1 { let c = math.pow(1.0 * k / n, 1.7); l.push([c, -h(c)]) }
+  return l
+}
+/// auf beide Seiten
+fn zwei(m) { return geom.merge(m, m.mirror("x")) }
+/// eine dunkle Fuge auf einer Form, durch Punkte [[z, t], ...], dicht unterteilt, damit sie der Wölbung folgt
+fn fuge(F, p, r = 0.0030, schritt = 0.16) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let n = math.max(1, int(math.ceil(math.max(lw.punkt(F, a[0], a[1]).distance(lw.punkt(F, b[0], b[1])) / schritt, math.abs(a[1] - b[1]) / 0.6))))
+    for k in 0..n { l.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]) }
+  }
+  l.push(p[len(p) - 1])
+  return lw.linie(F, l, r, -0.0006, 4)
+}
+/// eine Fuge auf dem Flügel durch Punkte [[x, z], ...]
+fn fuge_fl(p, seite, r = 0.0030) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    let n = math.max(1, int(math.ceil(math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])) / 0.30)))
+    for k in 0..n { l.push(auf_fluegel(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, seite, 0.0006)) }
+  }
+  let e = p[len(p) - 1]
+  l.push(auf_fluegel(e[0], e[1], seite, 0.0006))
+  return geom.sweep(profile.circle(r, 4), l, false, 60)
+}

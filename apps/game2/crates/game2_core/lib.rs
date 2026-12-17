@@ -72,9 +72,12 @@ pub mod arten;
 pub mod bauart;
 pub mod beschuss;
 pub mod flug;
+pub mod flugplatz;
+pub mod jet;
 pub mod gefecht;
 pub mod panzer;
 pub mod panzer_ki;
+pub mod schleudersitz;
 pub mod waffen;
 /// lines on the ground by their length
 pub mod weg;

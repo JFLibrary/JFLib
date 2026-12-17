@@ -131,8 +131,10 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     // (wheels that stand nearer than they are thick are put into each other: two kinds of them by turns)
     let geschachtelt = b.rad.windows(2).all(|w| w[0] != w[1]);
     c.check(r > 1.94 * b.rolle_r || geschachtelt, || format!("{n}: die Laufräder stehen {r:.3} m auseinander, sind aber {:.3} dick", 2.0 * b.rolle_r));
+    // (an aircraft has no turret, its missiles hang in places of their own: t_jet.rs)
+    let jet = b.art.jet().is_some();
     for (g, wort) in [(game2_core::bauart::Gruppe::Wanne, "Wanne"), (game2_core::bauart::Gruppe::Turm, "Turm")] {
-        c.check(b.koerper.iter().any(|k| k.gruppe == g), || format!("{n}: {wort} ohne Panzerung"));
+        c.check(jet || b.koerper.iter().any(|k| k.gruppe == g), || format!("{n}: {wort} ohne Panzerung"));
     }
     // every part in some body of its group (its corners a hand's breadth outside at most)
     for m in &b.module {
@@ -152,7 +154,7 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     // (a trailer drives with nothing, its ammunition stands beside it)
     let gezogen = b.gezogen.is_some();
     for t in [Teil::Motor, Teil::Getriebe, Teil::Tank, Teil::Turmkranz, Teil::Geschuetz, Teil::Optik] {
-        c.check(b.module.iter().any(|m| m.teil == t) || gezogen && t == Teil::Getriebe, || format!("{n}: {t:?} fehlt"));
+        c.check(b.module.iter().any(|m| m.teil == t) || gezogen && t == Teil::Getriebe || jet && matches!(t, Teil::Getriebe | Teil::Turmkranz), || format!("{n}: {t:?} fehlt"));
     }
     c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))) || gezogen, || format!("{n}: keine Munition"));
     let dick = b.koerper.iter().flat_map(|k| &k.platten).map(|p| p.1).fold(0.0, f64::max);
@@ -161,7 +163,7 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     let duenn = 0.1;
     c.check(dick > 1.0 && b.koerper.iter().flat_map(|k| &k.platten).all(|p| p.1 >= duenn && p.1 < 2000.0), || format!("{n}: eine Platte ohne sinnvolle Dicke"));
     c.check(b.muendungen.len() >= b.w.waffen.iter().filter(|w| w.rohrwaffe()).map(|w| w.muendung + w.rohre).max().unwrap_or(1), || format!("{n}: eine Waffe ohne Mündung"));
-    c.check(!b.raketen.is_empty() || !b.w.waffen.iter().any(|w| w.flug == game2_core::waffen::Flug::Lenk), || format!("{n}: Lenkflugkörper ohne Starter"));
+    c.check(jet || !b.raketen.is_empty() || !b.w.waffen.iter().any(|w| w.flug == game2_core::waffen::Flug::Lenk), || format!("{n}: Lenkflugkörper ohne Starter"));
     c.check(b.gelenke.len() <= panzer::GELENKE, || format!("{n}: {} Gelenke", b.gelenke.len()));
     if b.antrieb != Antrieb::Kette {
         return;

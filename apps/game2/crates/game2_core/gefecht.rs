@@ -98,9 +98,24 @@ pub struct Geschoss {
     pub durchschlag: f64,
     /// how often it glanced off
     pub prall: u8,
-    /// a guided one's target
+    /// a guided one's target; the flare it follows instead
     pub ziel: Option<usize>,
+    pub koeder: Option<u32>,
 }
+
+/// a burning flare behind a jet
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fackel {
+    pub nr: u32,
+    /// the group it left with
+    pub gruppe: u32,
+    pub ort: Vec3,
+    pub v: Vec3,
+    pub seit: f64,
+}
+
+/// how long one burns (s)
+pub const FACKEL_DAUER: f64 = 4.5;
 
 /// what the player reads of a hit: his own, or one on his tank
 #[derive(Clone, Debug, PartialEq)]
@@ -150,6 +165,10 @@ pub struct Gefecht {
     hilfe: u8,
     /// the clouds of the smoke launchers: where, since when (s)
     pub nebel: Vec<(Vec3, f64)>,
+    /// the jets' flares; the air they may use (the training area's: None elsewhere)
+    pub fackeln: Vec<Fackel>,
+    fackel: u32,
+    pub luftraum: Option<crate::flugplatz::Luftraum>,
     /// the crews are awake
     pub an: bool,
     /// the side that is left over
@@ -196,7 +215,7 @@ pub fn flickzeit(f: Flick, b: &Bauart) -> f64 {
             Teil::Geschuetz => 13.0,
             Teil::Optik => 6.0,
             // (what a helicopter lost in the air no crew mends on the ground)
-            Teil::Tank | Teil::Munition(_) | Teil::Rotor | Teil::Heckrotor | Teil::Cockpit => 1.0,
+            Teil::Tank | Teil::Munition(_) | Teil::Rotor | Teil::Heckrotor | Teil::Cockpit | Teil::Fluegel | Teil::Ruder => 1.0,
         },
     }
 }
@@ -215,6 +234,9 @@ impl Gefecht {
             ansage: None,
             hilfe: 0,
             nebel: Vec::new(),
+            fackeln: Vec::new(),
+            fackel: 0,
+            luftraum: None,
             an: false,
             sieger: None,
             aufstellung: Vec::new(),
@@ -259,7 +281,8 @@ impl Gefecht {
                 ort.y = h.point.y + 0.02;
             }
             // (a helicopter begins the fight in the air: on the ground it would be a target)
-            let luft = kampf && self.bau[art.nr()].luft.is_some();
+            // (a jet waits for its pilot)
+            let luft = kampf && self.bau[art.nr()].luft.as_ref().is_some_and(|f| f.jet.is_none());
             if luft {
                 ort.y += 38.0;
             }
@@ -277,6 +300,7 @@ impl Gefecht {
         }
         self.geschosse.clear();
         self.nebel.clear();
+        self.fackeln.clear();
         self.seil = None;
         for b in self.bruecken.drain(..) {
             sim.remove(b.koerper);
@@ -337,7 +361,8 @@ impl Gefecht {
             let ich = spieler.filter(|_| i == self.mein);
             let auftrag = match ich {
                 Some(_) => None,
-                None if self.an && !self.panzer[i].zerstoert() => {
+                // (no crew of its own flies a jet)
+                None if self.an && !self.panzer[i].zerstoert() && self.panzer[i].jet().is_none() => {
                     let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr };
                     Some(self.ki[i].tick(&bild))
                 }
@@ -348,10 +373,24 @@ impl Gefecht {
                 (None, Some(a)) => Hand::Besatzung(a),
                 _ => Hand::Niemand,
             };
+            let luftraum = self.luftraum;
             let p = &mut self.panzer[i];
+            if let Some(j) = p.flug.as_mut().and_then(|f| f.jet.as_mut()) {
+                j.raum = luftraum;
+            }
             p.wolken.clone_from(&wolken);
             p.vor_schritt(sim, &ziele, hand);
-            if p.wirft {
+            if p.wirft && p.jet().is_some() {
+                // (a group of them out of both dispensers, down and to the sides)
+                let l = p.lage(sim);
+                let v = sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
+                let gruppe = self.fackel;
+                for (k, &(o, gier, hoch)) in p.bau.nebel.iter().enumerate() {
+                    self.fackel += 1;
+                    let d = l.rot.rotate(crate::panzer::dreh([gier, hoch]).rotate(crate::panzer::VORN));
+                    self.fackeln.push(Fackel { nr: self.fackel, gruppe, ort: l.transform_point(o), v: v + d * (26.0 + 5.0 * (k % 3) as f64), seit: 0.0 });
+                }
+            } else if p.wirft {
                 // (they burst some thirty metres off, in a half circle where the launchers point)
                 let t = turm_iso(&p.bau, &p.lage(sim), p.turm);
                 let n = p.bau.nebel.len();
@@ -371,7 +410,9 @@ impl Gefecht {
                 let w = *p.waffe();
                 // (a howitzer's charge for its arc, which is longer than a shell is followed otherwise)
                 let (v0, weit) = if p.abschuss_v > 0.0 { (p.abschuss_v, -6000.0) } else { (w.v0, 0.0) };
-                self.geschosse.push(Geschoss { nr: self.geschoss, waffe: w, von: i, ort: von, v: d * v0, weit, durchschlag: w.durchschlag, prall: 0, ziel });
+                // (what leaves a jet has its speed too)
+                let mit = if p.jet().is_some() { sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0) } else { Vec3::ZERO };
+                self.geschosse.push(Geschoss { nr: self.geschoss, waffe: w, von: i, ort: von, v: d * v0 + mit, weit, durchschlag: w.durchschlag, prall: 0, ziel, koeder: None });
             }
             self.zustand(sim, i, ich.is_some() || auftrag.is_some(), laute);
         }
@@ -381,10 +422,17 @@ impl Gefecht {
             self.versorgen(sim);
         }
         self.ziehen(sim);
+        for f in self.fackeln.iter_mut() {
+            f.ort = f.ort + f.v * DT;
+            f.v = f.v * (1.0 - 0.9 * DT) - Vec3::new(0.0, 6.0 * DT, 0.0);
+            f.seit += DT;
+        }
+        self.fackeln.retain(|f| f.seit < FACKEL_DAUER);
         self.fliegen(sim, laute);
         // ---- who is left
         if self.an && self.sieger.is_none() {
-            let lebt = |s: u8| self.panzer.iter().any(|p| p.seite == s && !p.zerstoert());
+            // (an empty jet at its place does not fight)
+            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && (p.jet().is_none() || spieler.is_some() && i == self.mein));
             match (lebt(0), lebt(1)) {
                 (true, false) => self.sieger = Some(0),
                 (false, true) => self.sieger = Some(1),
@@ -590,7 +638,7 @@ impl Gefecht {
         self.geschoss += 1;
         let waffe = self.panzer[von].bau.w.waffen[0];
         let v0 = waffe.v0;
-        self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von, ort, v: richtung * v0, weit: 0.0, durchschlag, prall: 0, ziel: None });
+        self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von, ort, v: richtung * v0, weit: 0.0, durchschlag, prall: 0, ziel: None, koeder: None });
     }
 
     /// the shells' way in this tick
@@ -604,8 +652,20 @@ impl Gefecht {
             let faellt = match g.waffe.flug {
                 Flug::Geschoss => 9.81,
                 Flug::Rakete => 2.5,
+                Flug::Lenk if g.waffe.gleitet => 9.81,
                 Flug::Lenk => 0.0,
             };
+            // (flares before its target's heat: it may take one of them for it)
+            if let Some(z) = g.ziel.and_then(|z| ziele.get(z)).filter(|z| g.waffe.flug == Flug::Lenk && z.stoert && (z.lage.pos - g.ort).length() < 1800.0) {
+                let hier = self.fackeln.iter().filter(|f| f.seit < 2.5 && (f.ort - z.lage.pos).length() < 260.0).min_by(|a, b| a.nr.cmp(&b.nr));
+                if let Some(f) = hier {
+                    let mut w = Pcg32::derive(0x6661_636B, g.nr as u64 * 4096 + u64::from(f.gruppe));
+                    if w.f64() < 0.4 {
+                        (g.ziel, g.koeder) = (None, Some(f.nr));
+                    }
+                }
+            }
+            let koeder = g.koeder.and_then(|n| self.fackeln.iter().find(|f| f.nr == n)).map(|f| f.ort);
             // (one without a target of its own follows the sight of who fired it)
             let geleitet = self.panzer.get(g.von).and_then(|p| p.leitpunkt);
             let hin = match (g.waffe.flug, g.ziel.and_then(|z| ziele.get(z)).filter(|z| !z.wrack), geleitet) {
@@ -616,15 +676,19 @@ impl Gefecht {
                     let t = w.length() / g.v.length().max(1.0);
                     Some((p + z.tempo * t + Vec3::new(0.0, (0.05 * w.length()).min(6.0) * if w.length() > 60.0 { 1.0 } else { 0.0 }, 0.0) - g.ort).normalize_or_zero())
                 }
+                (Flug::Lenk, None, _) if g.koeder.is_some() => koeder.map(|p| (p - g.ort).normalize_or_zero()),
                 (Flug::Lenk, None, Some(p)) if (p - g.ort).dot(g.v) > 0.0 => Some((p - g.ort).normalize_or_zero()),
                 _ => None,
             };
+            if g.waffe.gleitet {
+                g.v = g.v * (1.0 - 0.00004 * g.v.length() * DT);
+            }
             if let Some(hin) = hin {
                 // (it turns as fast as its fins let it)
                 let jetzt = g.v.normalize_or_zero();
                 let quer = hin - jetzt;
                 let q = quer.length();
-                let schwenk = 1.5 * DT;
+                let schwenk = if g.waffe.gleitet { 0.30 } else { 1.5 } * DT;
                 let neu = if q > schwenk { (jetzt + quer * (schwenk / q)).normalize_or_zero() } else { hin };
                 g.v = neu * g.v.length();
             }
@@ -650,12 +714,12 @@ impl Gefecht {
                 }
             }
             // (a small shell with a fuse bursts beside what flies)
-            if w.spreng > 0.0 && w.kaliber < 60.0 && w.flug == Flug::Geschoss && erster.is_none() {
+            if w.spreng > 0.0 && (w.kaliber < 60.0 && w.flug == Flug::Geschoss || w.naehe > 0.0) && erster.is_none() {
                 let nah = ziele.iter().enumerate().filter(|(i, z)| *i != g.von && z.luft && !z.wrack).find_map(|(_, z)| {
                     let m = z.wanne_mitte();
                     let t = (m - g.ort).dot(d).clamp(0.0, grenze);
                     let p = g.ort + d * t;
-                    ((p - m).length() < 1.2 + 0.75 * w.spreng + z.bau.halb.x && t < l).then_some(p)
+                    ((p - m).length() < if w.naehe > 0.0 { w.naehe + z.bau.halb.x } else { 1.2 + 0.75 * w.spreng + z.bau.halb.x } && t < l).then_some(p)
                 });
                 if let Some(p) = nah {
                     self.sprengen(sim, p, &w, g.von, None, g.nr, laute);
@@ -710,7 +774,14 @@ impl Gefecht {
             g.ort = g.ort + schritt;
             g.v.y -= faellt * DT;
             g.weit += l;
-            g.weit < WEIT * if w.flug == Flug::Lenk { 2.0 } else { 1.0 }
+            // (beyond the map no body is the ground)
+            if self.luftraum.is_some() && crate::flugplatz::draussen(g.ort.x, g.ort.z) && g.ort.y < crate::munster::fern(g.ort.x, g.ort.z) {
+                if w.spreng > 0.0 {
+                    self.sprengen(sim, g.ort, &w, g.von, None, g.nr, laute);
+                }
+                return false;
+            }
+            g.weit < if w.reichweite > 0.0 { 1.3 * w.reichweite } else { WEIT * if w.flug == Flug::Lenk { 2.0 } else { 1.0 } }
         });
         alle.append(&mut self.geschosse);
         self.geschosse = alle;
@@ -925,7 +996,7 @@ impl Gefecht {
 
     /// what goes on in a tank: the fire, the mending, the end
     fn zustand(&mut self, sim: &mut Simulation, i: usize, bemannt: bool, laute: &mut Vec<Laut>) {
-        let uhr = self.uhr;
+        let (uhr, luftraum) = (self.uhr, self.luftraum);
         let p = &mut self.panzer[i];
         let l = p.lage(sim);
         let mitte = l.transform_point(Vec3::new(0.0, p.bau.dach, p.bau.turm_z));
@@ -945,7 +1016,9 @@ impl Gefecht {
             if u.ende == Ende::Ausgebrannt {
                 if u.knall && hier(STICHFLAMME) {
                     u.wrack = true;
-                    u.turm_ab = if p.flug.is_some() { heck_werfen(sim, p, &l, uhr) } else if p.zug.is_some() { None } else { turm_werfen(sim, p, &l, uhr) };
+                    // (beyond the map nothing carries a body: the pieces stay together)
+                    let haelt = p.jet().is_none() || luftraum.is_none() || !crate::flugplatz::draussen(l.pos.x, l.pos.z);
+                    u.turm_ab = if !haelt { None } else if p.flug.is_some() { heck_werfen(sim, p, &l, uhr) } else if p.zug.is_some() { None } else { turm_werfen(sim, p, &l, uhr) };
                     if let Some(f) = p.flug.as_mut() {
                         (f.luft, f.dreht) = (false, 0.0);
                     }

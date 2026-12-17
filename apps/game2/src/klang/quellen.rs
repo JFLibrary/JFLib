@@ -34,6 +34,8 @@ pub enum Art {
     Bahn { tempo: f64, last: f64 },
     /// (Munster) a helicopter: how many blades go by a second, how hard they pull 0 .. 1
     Rotor { schlaege: f64, last: f64 },
+    /// a jet's engines: how fast they turn, their push, the afterburner (each 0 .. 1)
+    Strahl { dreht: f64, schub: f64, nb: f64 },
     /// hooves and iron tyres: the speed
     Gespann { tempo: f64 },
     /// people talking: how many
@@ -191,6 +193,7 @@ fn zahlen(a: &Art) -> (f64, f64) {
         Art::Bahn { tempo, last } => (tempo.abs().min(30.0), last.abs().min(1.0)),
         Art::Gemurmel { leute } => (leute as f64, 0.0),
         Art::Rotor { schlaege, last } => (schlaege.clamp(0.0, 40.0), last.clamp(0.0, 1.0)),
+        Art::Strahl { dreht, schub, nb } => (dreht.clamp(0.0, 1.0) * (0.34 + 0.66 * schub.clamp(0.0, 1.0)), nb.clamp(0.0, 1.0)),
         Art::Wind { staerke } => (staerke.clamp(0.0, 1.0), 0.0),
         Art::Wasser(_) | Art::Muehlrad => (1.0, 0.0),
         Art::Uhr { periode, .. } => (periode.max(0.05), 0.0),
@@ -249,6 +252,7 @@ impl Quelle {
             Art::Bahn { .. } => self.bahn(out),
             Art::Gespann { .. } => self.gespann(bank, out),
             Art::Rotor { .. } => self.rotor(out),
+            Art::Strahl { .. } => self.strahl(out),
             Art::Gemurmel { leute } => self.gemurmel(out, leute),
             Art::Wind { .. } => self.wind(out),
             Art::Wasser(w) => self.wasser(out, w),
@@ -259,6 +263,34 @@ impl Quelle {
             Art::Spielwerk { .. } => self.spielwerk(out),
         }
         self.neu = false;
+    }
+
+    /// a jet: the compressor sings and hisses while it idles, with the push the torn air behind it rumbles over it; the afterburner crackles
+    fn strahl(&mut self, out: &mut [f32; BLOCK]) {
+        let (a, nb) = (self.a, self.b);
+        let laut = a * a;
+        let hell = 1900.0 + 2300.0 * a;
+        let ab = 1.0 - 62.0 / SR;
+        for o in out.iter_mut() {
+            let x = self.z.r();
+            // (two tones of the compressor, a little apart)
+            for (p, f) in self.ph[..2].iter_mut().zip([hell, 1.013 * hell + 6.0]) {
+                *p += f / SR;
+                *p -= (*p >= 1.0) as u8 as f64;
+            }
+            let ton = sinus(self.ph[0]) + 0.7 * sinus(self.ph[1]);
+            let singen = 0.030 * ton * a * (1.0 - 0.75 * laut);
+            let zischen = self.r[3].band(x, 3300.0 + 1500.0 * a, 0.5) * (0.05 * a + 0.05 * laut);
+            let grollen = 2.1 * self.r[0].band(x, 64.0 + 34.0 * a, 0.45) + 1.2 * self.r[1].band(x, 210.0 + 120.0 * a, 0.45);
+            // (the afterburner's crackle: blows of the air, none like the other)
+            if self.z.z(0.0, 1.0) < 0.0035 + 0.006 * nb {
+                self.e[0] = self.z.z(0.35, 1.2);
+            }
+            self.e[0] *= ab;
+            let knattern = self.r[2].band(self.e[0] * x, 340.0, 0.5) * 2.6 * nb;
+            let schwankt = 0.86 + 0.28 * self.w[0];
+            *o = (singen + zischen + schwankt * (laut * (0.55 + 0.95 * nb) * grollen + knattern)) as f32;
+        }
     }
 
     /// the blades: a soft blow each time one goes by, no two alike, the air they tear; the turbine's whine over it

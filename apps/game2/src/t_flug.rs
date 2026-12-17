@@ -27,7 +27,8 @@ pub fn run(c: &mut Ctx) {
     let mut alle = || -> Result<(), String> {
         for art in Art::ALLE {
             let b = Bauart::lesen(art)?;
-            if b.luft.is_none() {
+            // (one with wings: t_jet.rs)
+            if b.luft.is_none() || art.jet().is_some() {
                 continue;
             }
             zahlen(c, &b);

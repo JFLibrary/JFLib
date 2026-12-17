@@ -3305,7 +3305,7 @@ eigene; ohne sie fehlt nur der Eintrag im Menü.
 
 - **Die Karte** (`game2_core/munster.rs`, `src/bild_munster.rs`): 2,5 × 2,5 km aus Rauschen und gesetzten Orten, kein Plan von GameCAD. Blühende Heide,
   Kiefern, Birken, Wacholder; ein Hof mit Hallen und Kaserne, ein Heliport, ein Panzergelände mit Hügeln, Furt und Panzergraben, sechs Schießbahnen
-  mit festen und fahrenden Scheiben, ein Übungsdorf. 25 000 Bäume, die umfallen können; die Erde lässt sich graben und aufschütten.
+  mit festen und fahrenden Scheiben, ein Übungsdorf. 21 600 Bäume, die umfallen können; die Erde lässt sich graben und aufschütten.
 - **25 Fahrzeuge und Hubschrauber** (`content/fahrzeuge`, Bauplan in `PANZER.md` und `FAHRZEUG.md`; ihre Werte in `game2_core/arten.rs`), jedes mit zwei
   Wracks: Kampf- und Schützenpanzer, Rad- und Flugabwehrfahrzeuge, eine Panzerhaubitze, vier Dienstfahrzeuge, sieben Hubschrauber. Ohne
   Hoheitszeichen und ohne Markennamen.
@@ -3381,6 +3381,69 @@ rollende Räder hört man nicht.
 
 **Offen** auf dem Platz: der Baggerarm stößt nirgends an; der Kran hebt nichts; Bäume verdecken höher als 3,6 m nicht die Sicht der Besatzungen. (Das Raster des Bodens ist seit
 der [Engine-Welle 1](#engine-welle-1-land-und-pflanzen-stand-17122026) 1 m.)
+
+### Der Flugplatz und der Eurofighter (17.12.2026)
+
+Der Wunsch: eine Startbahn auf den Platz, dann ein Eurofighter, mit dem man rollt, startet, kämpft und wieder landet. Einen Gegner in der Luft gibt es
+nicht, und die Besatzungen des Spiels fliegen ihn nicht.
+
+- **Der Flugplatz** (`game2_core/flugplatz.rs`, `src/bild_flugplatz.rs`) liegt im Westen: die Bahn 18/36 mit 1800 × 45 m und allem, was darauf gemalt ist, ein Rollweg
+  mit drei Querwegen, Vorfeld, zwei Hallen, Flugleitung, Windsäcke, Lampen an den Kanten und je Anflug vier Lampen, die rot und weiß den Gleitweg zeigen. Vor und
+  hinter der Bahn ist der Wald gefällt und das Land flach; die Straße zum Hof führt hin.
+- **Das Land darum** (`src/bild_weite.rs`): wo früher ein Waldring aufhörte, liegen jetzt 36 km Land im Umkreis, aus Flurstücken gerechnet: Kiefern- und Laubwald,
+  Äcker in Streifen mit Wegen und Baumreihen, Wiesen, Heide, drei Seen, neun Dörfer, Straßen. Das Spiel fragt dieselben Flurstücke, wenn etwas hineinfliegt. Über den
+  Bäumen des Platzes hebt sich ab 70 m Augenhöhe ein Dach aus Kronen: von oben sah man sonst den braunen Boden zwischen ihnen.
+- **Der Luftraum**: 13,5 km um die Mitte, 6500 m hoch. Ab 10,5 km steht ein Hinweis im Bild, und das Flugzeug dreht sanft um; gegen den Rand fliegt niemand.
+- **Das Modell** (`content/fahrzeuge/eurofighter*.jfs`, `FAHRZEUG.md`): Delta mit Entenflügeln, Einlauf unter dem Bauch, Schubdüsen aus Lamellen, die sich mit dem Schub
+  stellen, Fahrwerk mit Klappen, Luftbremse, Ruder, eine Haube zum Öffnen, Cockpit mit Sitz und Pilot, 16 Lasten, die beim Schuss verschwinden. 15,96 × 10,95 × 5,28 m
+  nach veröffentlichten Maßen; Spur und Radstand nach Zeichnungen geschätzt. Keine Hoheitszeichen, nur eine neutrale 27.
+- **Der Flug** (`game2_core/jet.rs`): Auftrieb, Widerstand, Schub mit Höhe und Mach als echte Kräfte; die Lage führt ein Regler, der die Nase dahin bringt, wohin die Maus
+  zeigt. Darum überzieht es nur, wenn der Schub fehlt, und richtet sich von selbst auf. Zwei Triebwerke, Nachbrenner, 9 g, Strömungsabriss bei 27 Grad.
+- **Landen ohne Pilotenschein**: B schaltet die Anflughilfe ein: Tore den Gleitweg hinab, zwei Nadeln für Seite und Höhe, der Schub hält 274 km/h, das
+  Fahrwerk fährt aus. Kurz über dem Boden fängt es von selbst ab. V wirft den Bremsschirm aus.
+- **Waffen** durch das vorhandene System: 27-mm-Kanone, IRIS-T, Meteor, Brimstone, Lenkbombe, Täuschkörper. Der Versorger lädt alles nach. Die Flugabwehr auf dem Platz
+  schießt auf den Jet, wie auf die Hubschrauber; ihre Regeln sind dieselben.
+- **Schaden**: jedes Triebwerk, jede Tragfläche, die Ruder und der Tank für sich; ein Triebwerk trägt es heim, mit einem Flügel nicht. Zweimal E wirft den Sitz aus; vor einem
+  Aufschlag tut er es selbst. Der Pilot landet am Fallschirm und steht danach unversehrt am Boden, notfalls wieder am Flugplatz.
+
+| Steuerung | |
+| --- | --- |
+| Maus | wohin es fliegt (der Ring); rechte Taste gehalten: umsehen; Rad: Abstand der Kamera |
+| W, S | Schub; bei 100 % rastet er ein, noch einmal W: Nachbrenner |
+| A, D | rollen; am Boden lenken |
+| Leertaste | Luftbremse, am Boden die Radbremsen |
+| linke Maustaste, 1 bis 5, X | Feuer, Waffe, Täuschkörper |
+| T | Fahrwerk (geht auch von selbst), am Boden die Haube |
+| B, V | Anflughilfe, Bremsschirm |
+| E | aussteigen, wenn es steht; in der Luft zweimal: Schleudersitz |
+| F1, F3 | Cockpit, von außen |
+
+| Gemessen (Gruppe `jet`) | |
+| --- | --- |
+| Startstrecke | 229 m mit Nachbrenner, 319 m ohne |
+| am Boden | 1249 km/h, mit Nachbrenner 1367 km/h |
+| von 200 auf 4000 m | 23 s |
+| Kurve | 90 Grad in 4,5 s mit 8,3 g, 179 Grad in 8,1 s; eine Rolle in 1,8 s |
+| Landung | 77 m/s, 572 m mit Schirm, 721 m ohne |
+| ohne Triebwerk | gleitet 8,5 : 1 |
+
+```sh
+build/release/win/game2.exe --test jet                    # 9927 Prüfungen: Startlauf, Steigen, Kurve, Abriss, Landung, Waffen, Schaden, Sitz, Platzrunde, Rand
+build/release/win/game2.exe --munster-bilder DIR --nur jet --welt build/game2-stadt
+python apps/game2/tools/munster.py eurofighter            # nur dieses Modell backen (etwa eine Minute)
+python apps/game2/tools/munster.py --skripte jet          # einsteigen, starten, Kurve, Anflug, Waffen mit dem Blickfeld, ohne Fenster
+```
+
+| RTX 2070 SUPER, 1920 × 1080, offscreen, Median | vorher | jetzt |
+| --- | --- | --- |
+| Bild: Heide am Boden, Hof, aus der Luft | 10,3 / 4,1 / 3,6 ms | 10,4 / 4,2 / 3,6 ms |
+| CPU je Bild | 2,8 ms | 2,9 ms |
+| Laden | 6,3 bis 7,1 s | 6,6 bis 7,5 s |
+| ein Takt im Gefecht | 3,4 ms | 3,6 ms |
+| Bild vom Jet aus: Vorfeld, 150 m, 600 m, 3000 m | | 4,9 / 4,6 / 3,0 / 2,9 ms |
+
+**Offen**: der Dunst über dem fernen Land ist in die Farben gerechnet (von der Mitte des Platzes aus, nicht vom Auge), bis die Luft aus Engine-Welle 1 da ist; die
+Rauchfahnen der Flugkörper sind bei hohem Tempo noch Punkte; der Überschallknall fehlt; Wasser und Dörfer draußen tragen niemanden, der dort landet: er findet sich am Flugplatz wieder.
 
 ## Engine-Welle 1: Luft, Land, Rauch (Zuschnitt 17.12.2026)
 

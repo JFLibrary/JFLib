@@ -100,6 +100,8 @@ pub struct Teile {
     /// into the grass
     spur: Vec<[f64; 2]>,
     gewesen: Vec<Option<Vec3>>,
+    flugplatz: crate::bild_flugplatz::Teile,
+    weite: crate::bild_weite::Weite,
 }
 
 const UNTEN: Transform = Transform { pos: [0.0, -900.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
@@ -361,13 +363,13 @@ fn himmel(r: &mut Renderer, s: &mut Scene) -> gpu::Result<Vec<InstanceId>> {
     // (blended, though nothing shines through: so it casts no shadow)
     d.blend = true;
     let stoff = r.add_material_desc(&d)?;
-    // a dome of the radius 1, its foot a little under the horizon
+    // a dome of the radius 1, its foot well under the horizon (from high up the land ends below it)
     let (mut p, mut n, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     const RING: usize = 64;
     const REIHEN: usize = 18;
     for j in 0..=REIHEN {
         let u = j as f64 / REIHEN as f64;
-        let hoch = (u * u * 90.0 - if j == 0 { 3.0 } else { 0.0 }) * core::f64::consts::PI / 180.0;
+        let hoch = (u * u * 90.0 - if j == 0 { 32.0 } else { 0.0 }) * core::f64::consts::PI / 180.0;
         let (sh, ch) = sincos(hoch);
         for i in 0..=RING {
             let (sn, cs) = sincos(i as f64 * core::f64::consts::TAU / RING as f64);
@@ -385,54 +387,6 @@ fn himmel(r: &mut Renderer, s: &mut Scene) -> gpu::Result<Vec<InstanceId>> {
     }
     let mesh = r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &uv, indices: &ix })?;
     Ok(vec![s.add(Instance { mesh, material: stoff, transform: UNTEN })?])
-}
-
-/// the woods far beyond the edge, where no single tree stands any more: their roof of crowns as one uneven dark green surface
-fn waldmeer(r: &mut Renderer, s: &mut Scene, g: &Gelaende) -> gpu::Result<MeshId> {
-    const RUND: usize = 360;
-    const RINGE: usize = 90;
-    let innen = 1690.0;
-    let (mut p, mut ix) = (Vec::with_capacity((RUND + 1) * (RINGE + 1)), Vec::new());
-    for j in 0..=RINGE {
-        let u = j as f64 / RINGE as f64;
-        // (square inside as the edge is, a circle far out)
-        let weit = innen + 5200.0 * u * u;
-        for i in 0..=RUND {
-            let (sn, cs) = sincos((i % RUND) as f64 * core::f64::consts::TAU / RUND as f64);
-            let eck = 1.0 / cs.abs().max(sn.abs());
-            let l = weit * (eck + (1.0 - eck) * munster::stufe(0.0, 0.6, u));
-            let (x, z) = (l * cs, l * sn);
-            let kronen = 12.5 + 6.0 * (munster::rausch(x, z, 26.0, 61) - 0.5) + 3.0 * (munster::rausch(x, z, 90.0, 62) - 0.5);
-            let y = g.hoehe(x, z) + if j == 0 { -2.0 } else { kronen };
-            p.push([x as f32, y as f32, z as f32]);
-        }
-    }
-    let e = RUND as u32 + 1;
-    for j in 0..RINGE as u32 {
-        for i in 0..RUND as u32 {
-            let a = j * e + i;
-            ix.extend([a, a + 1, a + e, a + 1, a + e + 1, a + e]);
-        }
-    }
-    let mut n = vec![Vec3::ZERO; p.len()];
-    for t in ix.chunks_exact(3) {
-        let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(p[i as usize]));
-        let w = (b - a).cross(c - a);
-        for &i in t {
-            n[i as usize] += w;
-        }
-    }
-    let oben = n.iter().filter(|v| v.y > 0.0).count() * 2 > n.len();
-    if !oben {
-        for t in ix.chunks_exact_mut(3) {
-            t.swap(1, 2);
-        }
-    }
-    let n: Vec<[f32; 3]> = n.into_iter().map(|v| { let v = v.normalize_or_zero() * if oben { 1.0 } else { -1.0 }; [v.x as f32, v.y as f32, v.z as f32] }).collect();
-    let stoff = r.add_material(&Material { roughness: 1.0, ..Material::color(0.050, 0.080, 0.045) })?;
-    let mesh = r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &vec![[0.0; 2]; p.len()], indices: &ix })?;
-    s.add(Instance { mesh, material: stoff, transform: Transform::at([0.0; 3]) })?;
-    Ok(mesh)
 }
 
 /// the slabs of concrete: the roads as bands over the ground, the vehicle park as one plate
@@ -572,6 +526,8 @@ impl Teile {
             d.layers[k] = Some(TerrainLayer::new(stoffe[k], [0.0, 4.0, 4.0, 4.0][k]));
         }
         (d.sharpness, d.normals, d.triplanar) = (0.16, true, false);
+        // (from a jet far outside the map it is still there)
+        d.levels += 1;
         s.set_terrain(Some(&d.for_class(q.class))).map_err(fehler)?;
         // ---- the concrete, the pads
         let pad = h.gruppen("hpad", &[])?;
@@ -603,9 +559,11 @@ impl Teile {
         // points far away, its shadows' maps then say a little less than the ground does: FarShadows::bias)
         let [tief, hoch] = g.tiefste_hoechste();
         s.set_far_shadows(crate::szene::ferne_schatten(tief - 4.0, hoch + 32.0, q).as_ref()).map_err(fehler)?;
-        let wald = waldmeer(h.r, s, g).map_err(fehler)?;
-        h.r.set_far_caster(wald, true).map_err(fehler)?;
         zeit("Boden");
+        // ---- the land as far as a jet sees it, the airfield
+        let weite = crate::bild_weite::neu(h.r, s, g).map_err(fehler)?;
+        let flugplatz = crate::bild_flugplatz::neu(h.r, s, stoffe[4]).map_err(fehler)?;
+        zeit("weites Land");
         // ---- the trees
         let mut kinder = Vec::new();
         for (name, _, _) in PFLANZEN {
@@ -692,7 +650,7 @@ impl Teile {
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, maske, spur, gewesen: Vec::new() })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, flugplatz, weite, maske, spur, gewesen: Vec::new() })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -736,8 +694,10 @@ impl Teile {
 
     pub fn setzen(&mut self, s: &mut Scene, st: &Stand, auge: Vec3) -> gpu::Result<()> {
         for &id in &self.himmel {
-            s.set_transform(id, &Transform { pos: [auge.x, auge.y.min(60.0), auge.z], rot: [0.0, 0.0, 0.0, 1.0], scale: [7000.0; 3] })?;
+            s.set_transform(id, &Transform { pos: [auge.x, auge.y, auge.z], rot: [0.0, 0.0, 0.0, 1.0], scale: [60_000.0; 3] })?;
         }
+        self.flugplatz.setzen(s, auge)?;
+        self.weite.setzen(s, auge)?;
         // ---- the earth that was moved: the ground there anew, nothing grows on it
         if st.erde.stand != self.quelle.1.stand {
             let alt = if st.erde.stand < self.quelle.1.stand { 0 } else { self.quelle.1.stand };

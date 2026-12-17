@@ -93,6 +93,8 @@ pub const CMD_ZEIT: u32 = 14;
 pub const CMD_AUFTRAG: u32 = 15;
 /// (Munster) beside the vehicle of that number (its place in arten.rs)
 pub const CMD_PANZER: u32 = 16;
+/// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
+pub const CMD_JET: u32 = 20;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -214,6 +216,13 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
     for art in Art::ALLE.into_iter().filter(|a| hat(*a) && *a != Art::Feldhaubitze) {
+        // (the jet waits on the airfield, also while the others fight)
+        if art.jet().is_some() {
+            let [x, z, gier] = game2_core::flugplatz::STAND;
+            let o = (Vec3::new(x, y, z), gier);
+            s.panzer_dazu(art, o, o);
+            continue;
+        }
         let fliegt = art.fliegt();
         let steht = if fliegt {
             let p = PADS[luft % PADS.len()];
@@ -889,7 +898,8 @@ impl App2 {
         bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
         // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture
         // already; not at the bench and on the way there, its camera is its own)
-        let innen = s.platz().is_some_and(|p| p != game2_core::panzer::Platz::Kommandant);
+        let jet = s.modus == Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
+        let innen = s.platz().is_some_and(|p| p != game2_core::panzer::Platz::Kommandant) || jet;
         if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() && !innen {
             let mut kam = s.kamera;
             kam.yaw -= self.kam_rest[0] * (1.0 - k);
@@ -1742,6 +1752,14 @@ impl App for App2 {
                     }
                 }
                 self.zustand = Zustand::Spielen;
+                ui.focus(ID_VIEW);
+            }
+            CMD_JET if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    crate::t_jet_bilder::stellen(s, arg as usize);
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
                 ui.focus(ID_VIEW);
             }
             CMD_AUFTRAG if self.scripted => {

@@ -317,6 +317,9 @@ pub struct Spiel {
     zieht: bool,
     /// (Munster) the training area instead of the town
     pub karte: Option<crate::munster::Karte>,
+    /// (Munster) the pilot on his way down under his parachute; the tick the key for the seat was pressed first
+    pub schirm: Option<crate::schleudersitz::Schirm>,
+    pub(crate) notaus: u64,
 }
 
 /// the leaves' boxes (half size) and their centres closed, in the house's frame
@@ -481,6 +484,8 @@ impl Spiel {
             zieht: false,
             sieg_gemeldet: false,
             karte: None,
+            schirm: None,
+            notaus: 0,
             orte,
             inhalt,
         };
@@ -559,6 +564,18 @@ impl Spiel {
                 }
             }
         }
+        // ---- a jet between the crowns of the trees
+        for p in g.panzer.iter_mut().filter(|p| p.jet().is_some() && !p.zerstoert() && p.flug.as_ref().is_some_and(|f| f.luft && f.ueber < 20.0)) {
+            let l = p.lage(&self.sim);
+            let Some((v, _)) = self.sim.velocity(p.koerper) else { continue };
+            if let Some((ort, seite)) = k.krone(&mut self.sim, &l, v) {
+                self.laute.push(Laut { art: LautArt::Aufschlag, ort });
+                match seite {
+                    Some(s) => p.fluegel_schaden(s, 0.55),
+                    None => p.schaden.struktur = 0.0,
+                }
+            }
+        }
         for p in &g.panzer {
             let l = p.lage(&self.sim);
             let Some((v, w)) = self.sim.velocity(p.koerper) else { continue };
@@ -632,6 +649,7 @@ impl Spiel {
             self.gefecht = Some(Gefecht::neu(bau, Arc::new(netz)));
         }
         if let Some(g) = self.gefecht.as_mut() {
+            g.luftraum = self.karte.is_some().then_some(crate::flugplatz::LUFTRAUM);
             g.dazu(&mut self.sim, &mut self.dinge, art, steht, kaempft);
         }
     }
@@ -689,7 +707,8 @@ impl Spiel {
         let alt = g.mein().map_or(Platz::Kommandant, |p| p.platz);
         let sicht = g.mein().filter(|_| drin).and_then(|p| p.ansicht(&self.sim));
         let neu = e.platz.and_then(|n| Platz::ALLE.get(n as usize).copied());
-        let innen = neu.unwrap_or(alt) != Platz::Kommandant && alt != Platz::Kommandant;
+        let jet = drin && g.mein().is_some_and(|p| p.jet().is_some());
+        let innen = neu.unwrap_or(alt) != Platz::Kommandant && alt != Platz::Kommandant || jet;
         let b = Befehl {
             vor: clamp(e.vor, -1.0, 1.0),
             seite: clamp(e.seite, -1.0, 1.0),
@@ -706,7 +725,11 @@ impl Spiel {
             nebel: e.nebel,
             arbeit: e.arbeit,
             kuppeln: e.kuppeln,
+            auf: e.auf,
         };
+        if let Some(j) = g.panzer.get_mut(g.mein).filter(|_| jet).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
+            j.abstand = self.kamera.distance;
+        }
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf) {
             // (a gun on a trailer goes into its place or out of it)
             if p.zug.is_some() { g.ansage = p.stellung_wechseln() } else { p.offen = !p.offen }
@@ -735,8 +758,13 @@ impl Spiel {
         if let Some(a) = ansage {
             self.melde(a, Vec::new());
         }
+        // (nobody is in a jet that breaks up)
+        if jet && self.panzer().is_some_and(|p| p.zerstoert()) {
+            self.schleudern();
+            return;
+        }
         // (up into the hatch, or out of a wreck: the camera looks where the seat below did)
-        if drin && jetzt == Platz::Kommandant && alt != Platz::Kommandant {
+        if drin && !jet && jetzt == Platz::Kommandant && alt != Platz::Kommandant {
             if let Some(v) = sicht {
                 self.kamera.yaw = atan2(-v.forward.x, -v.forward.z);
             }
@@ -781,6 +809,9 @@ impl Spiel {
             (self.kamera.min_distance, self.kamera.max_distance, self.kamera.distance) = (11.0, 48.0, kamera::ABSTAND_LUFT);
             (self.kamera.pitch_min, self.kamera.pitch_max) = (-1.35, 0.75);
         }
+        if self.panzer().is_some_and(|p| p.jet().is_some()) {
+            (self.kamera.min_distance, self.kamera.max_distance, self.kamera.distance) = (14.0, 70.0, kamera::ABSTAND_JET);
+        }
         if let Some(g) = self.gefecht.as_mut() {
             let voll = !g.an;
             let n = g.mein;
@@ -802,7 +833,7 @@ impl Spiel {
     /// straight into the next vehicle that is whole, in a fight the next one of one's own side (its crew takes the other one over)
     pub fn panzer_wechseln(&mut self, vor: i8) {
         let drin = self.modus == Modus::ImPanzer;
-        if !drin && self.modus != Modus::ZuFuss {
+        if !drin && self.modus != Modus::ZuFuss || self.schirm.is_some() {
             return;
         }
         let Some(g) = self.gefecht.as_ref().filter(|g| !g.panzer.is_empty()) else { return };
@@ -832,6 +863,9 @@ impl Spiel {
 
     /// down from the tank on the side where there is room; not while it moves
     pub fn panzer_aussteigen(&mut self) -> bool {
+        if self.notausstieg() {
+            return false;
+        }
         let Some((l, tempo)) = self.panzer().map(|p| (p.lage(&self.sim), p.tempo(&self.sim))) else { return false };
         if tempo.abs() > 1.0 || self.panzer().is_some_and(|p| p.flug.as_ref().is_some_and(|f| f.luft)) {
             self.melde(if self.panzer().is_some_and(|p| p.flug.is_some()) { "Erst landen." } else { "Erst anhalten." }, Vec::new());
@@ -920,6 +954,12 @@ impl Spiel {
         for p in self.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.drehzahl > 100.0) {
             if let (Some(f), Some(b)) = (&p.flug, &p.bau.luft) {
                 let v = self.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
+                if let Some(j) = &f.jet {
+                    let ort = p.lage(&self.sim).transform_point(Vec3::new(0.0, 2.0, -6.0));
+                    let schub = 0.5 * (j.gas[0] + j.gas[1]);
+                    out.push(Dauerlaut { id: 9 << 32 | p.nr as u64, art: crate::umfeld::DauerArt::Strahl { dreht: f.dreht, schub, nb: 0.5 * (j.nb[0] + j.nb[1]) }, ort, tempo: v });
+                    continue;
+                }
                 let ort = p.lage(&self.sim).transform_point(b.rotor);
                 out.push(Dauerlaut { id: 9 << 32 | p.nr as u64, art: crate::umfeld::DauerArt::Rotor { dreht: f.dreht, last: p.gas, doppelt: b.rotor_2.is_some() }, ort, tempo: v });
                 continue;
@@ -1140,6 +1180,9 @@ impl Spiel {
     }
 
     fn gehen(&mut self, e: &Eingabe) {
+        if self.schirm.is_some() {
+            return self.schirm_tick(e);
+        }
         let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
         let input = CharacterInput { wish, run: e.laufen, jump: e.springen && self.luft == 0, crouch: false };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER);
