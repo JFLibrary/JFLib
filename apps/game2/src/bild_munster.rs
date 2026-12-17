@@ -825,8 +825,8 @@ fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
         let mut a = PlantKind::new(l, 0.5);
         (a.spacing, a.density, a.full, a.reach, a.grow) = (1.9, 0.95, 55.0, 260.0, 1.9);
         (a.layers, a.from, a.to) = ([0.0, 1.0, 0.0, 0.35], 0.15, 0.6);
-        (a.size, a.sway, a.foot, a.soft, a.upright) = ([0.75, 1.2], 0.22, 0.35, 0.45, 0.3);
-        a.tints = [[1.05, 1.22, 1.35], [1.40, 1.46, 1.75]];
+        (a.size, a.sway, a.foot, a.soft, a.upright) = ([0.75, 1.2], 0.22, 0.26, 0.5, 0.3);
+        a.tints = [[1.16, 1.28, 1.32], [1.58, 1.62, 1.74]];
         (a.patch, a.patches, a.ground, a.shadow, a.seed) = (13.0, 0.8, 0.9, Some(1), 31);
         out.push(a);
     }
