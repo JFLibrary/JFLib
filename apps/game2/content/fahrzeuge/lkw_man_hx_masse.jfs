@@ -1,0 +1,70 @@
+// (Experiment) Die Maße des Lkw der HX-Reihe (6x6, Pritsche mit Plane, MG auf dem Dachring): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar
+// Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0
+// die Mitte des Wagens (8,50 m) und zugleich das Mittel der drei Achsen.
+let NAME = "LKW HX"
+let ANTRIEB = "rad"
+
+// ---- drei angetriebene Achsen, die vordere lenkt; Radstand 4,20 m bis zur Mitte des Doppelachsaggregats, einzelne Reifen 14.00 R 20
+let ACHSEN_Z = [2.800, -0.700, -2.100]
+let ROLLEN_ART = ["a", "a", "a"]
+let ROLLE_R = 0.630
+let ROLLE_Y = 0.630
+let AUS = 0.18
+let EIN = 0.17
+let SPUR = 1.035
+let SPUR_JE = [1.035, 1.035, 1.035]
+let REIFEN = 0.380
+let KETTENBREITE = 0.380
+let LENKEN = [1.0, 0.0, 0.0]
+let EINSCHLAG = 32
+let ANGETRIEBEN = [1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Ring auf dem Dach der Kabine: turm der Ring mit der Gabel, rohr die Wiege mit MG und Kasten, lauf das Rohr
+let DACH = 3.000
+let TURM_X = 0.0
+let TURM_Z = 2.640
+let ZAPFEN = [0.320, 0.420]
+let MUENDUNG = 0.800
+let MUENDUNGEN = [[0.0, 0.0, 0.800]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.124, -0.235]
+let NEBEL = []
+
+// ---- der Schütze steht in der Dachluke auf dem Podest zwischen den Sitzen; die zwei Deckel liegen immer offen auf dem Dach
+let KUPPEL = [0.0, -0.180]
+let KUPPEL_Y = 0.070
+let LUKE = nil
+
+let ANTENNEN = [[-1.000, 2.900, 1.560]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt.  Die Plane: drei Stücke auf Schienen, jedes über das davor geschoben; alle drei hängen aneinander an "plane" (ohne
+// "plane" ist der Wagen ganz ohne Verdeck)
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.238, 1.480, 3.915], achse: [0, -1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.238, 1.480, 3.915], achse: [0, 1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "heckklappe", an: "wanne", ort: [0.0, 1.545, -4.222], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand l", an: "wanne", ort: [1.222, 1.545, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand r", an: "wanne", ort: [-1.222, 1.545, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "plane", an: "wanne", ort: [0.0, 2.100, 1.200], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 2", an: "plane", ort: [0.0, 0.0, -1.780], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.760, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 3", an: "plane 2", ort: [0.0, 0.0, -1.780], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.760, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: der Fahrer, der Beifahrer, je drei auf den Bänken links und rechts (sie sehen zur Mitte); der Boden 0,46 m darunter
+let INSASSEN = [[0.660, 1.888, 3.150, 0], [-0.660, 1.888, 3.150, 0], [0.820, 2.046, 0.330, -90], [-0.820, 2.046, 0.330, 90], [0.820, 2.046, -1.290, -90], [-0.820, 2.046, -1.290, 90], [0.820, 2.046, -2.920, -90], [-0.820, 2.046, -2.920, 90]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die linke Frontscheibe
+let SEHSCHLITZ = [0.660, 2.638, 3.100]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.880, 0.0]
+let WANNE_HALB = [1.250, 1.080, 4.240]
+let TURM_MITTE = [0.0, 0.300, 0.300]
+let TURM_HALB = [0.440, 0.260, 0.740]
