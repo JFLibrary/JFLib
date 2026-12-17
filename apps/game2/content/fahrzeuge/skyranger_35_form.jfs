@@ -1,0 +1,122 @@
+// (Experiment) Die Form des Skyranger 35: der Umriss des Turms mit seinen ebenen Flächen und das kleine Werkzeug, das Modul, Turm und Wracks
+// teilen (Tafeln auf schrägen Flächen, Gitter, Lüfter).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let kiste = ht.kiste
+let um_z = wz.um_z
+
+// ---- Körper und Flächen im Raum
+
+/// ein konvexer Körper zwischen zwei oder mehr Vielecken gleich vieler Punkte (seine Querschnitte)
+fn zwischen(ringe) {
+  let m = cage.loft([[[p[0], p[1], p[2]] for p in r] for r in ringe], true, "ngon", "ngon").mesh(0).flat()
+  return m.check().outward ? m : m.flip()
+}
+fn _v(p) { return vec(p[0], p[1], p[2]) }
+fn _l(v) { return [v.x, v.y, v.z] }
+/// die Normale eines ebenen Vielecks, gegen den Uhrzeigersinn gesehen
+fn normale(p) { return (_v(p[1]) - _v(p[0])).cross(_v(p[len(p) - 1]) - _v(p[0])).normalized() }
+/// das Vieleck, jede Kante um d nach innen gerückt
+fn enger(p, d) {
+  let n = len(p)
+  let N = normale(p)
+  let l = []
+  for i in 0..n {
+    let a = (_v(p[i]) - _v(p[(i + n - 1) % n])).normalized()
+    let b = (_v(p[(i + 1) % n]) - _v(p[i])).normalized()
+    let h = N.cross(a) + N.cross(b)
+    l.push(_l(_v(p[i]) + h * (2.0 * d / math.max(h.dot(h), 0.2))))
+  }
+  return l
+}
+/// eine aufgesetzte Tafel über dem ebenen Vieleck p (gegen den Uhrzeigersinn, von außen gesehen): dick, die Kante gefast, ringsum spalt frei
+fn tafel(p, dick, fase = 0.012, spalt = 0.006, tief = 0.004) {
+  let N = normale(p)
+  let a = enger(p, spalt)
+  let b = enger(p, spalt + fase)
+  let auf = fn(q, h) { return [_l(_v(x) + N * h) for x in q] }
+  return zwischen([auf(a, -tief), auf(a, dick - fase), auf(b, dick)])
+}
+/// m (auf y = 0, vorn +z) auf das ebene Vieleck p an den Punkt o: oben ist seine Normale, quer (x) liegt waagerecht, +z zeigt hinab
+fn auf_flaeche(m, p, o, heben = 0.0) {
+  let N = normale(p)
+  let nick = math.acos(math.clamp(N.y, -1, 1)) * 180 / math.pi
+  let gier = math.atan2(N.x, N.z) * 180 / math.pi
+  return m.rotate_x(nick).rotate_y(gier).move(o[0] + N.x * heben, o[1] + N.y * heben, o[2] + N.z * heben)
+}
+/// der Punkt eines Vierecks: u längs der ersten Kante, v zur gegenüberliegenden hin; ein Teil von ihm
+fn punkt(p, u, v) {
+  let a = _v(p[0]).lerp(p[1], u)
+  let b = _v(p[3]).lerp(p[2], u)
+  return _l(a.lerp(_l(b), v))
+}
+fn stueck(p, u0, u1, v0 = 0, v1 = 1) { return [punkt(p, u0, v0), punkt(p, u1, v0), punkt(p, u1, v1), punkt(p, u0, v1)] }
+
+// ---- der Turm: Unterkante, der Knick (die breiteste Stelle), das Dach; der Umriss am Knick [x, z], vorn links beginnend, im Uhrzeigersinn
+let YU = 0.075
+let YB = 0.300
+let TO = 0.740
+let GURT = [[0.400, 1.420], [0.850, 1.160], [1.190, 0.560], [1.190, -0.800], [0.740, -1.400], [-0.740, -1.400], [-1.190, -0.800], [-1.190, 0.560], [-0.850, 1.160], [-0.400, 1.420]]
+// die Kanten: 0 Bug links, 1 vordere Ecke (dort sitzt ein Radar), 2 Seite, 3 hintere Ecke (Radar), 4 Heck, 5 bis 8 dasselbe rechts, 9 der Bug
+// unter der Kanone; so weit liegt das Dach hinter dem Knick, so weit die Unterkante
+let OBEN = [0.440, 0.300, 0.120, 0.180, 0.100, 0.180, 0.120, 0.300, 0.440, 0.600]
+let UNTEN = [0.200, 0.170, 0.140, 0.150, 0.120, 0.150, 0.140, 0.170, 0.200, 0.240]
+
+/// der Umriss, jede Kante um s[i] nach innen gerückt: so bleiben alle Flächen zwischen den Höhen eben
+fn _rueck(s) {
+  let n = len(GURT)
+  let g = []
+  for i in 0..n {
+    let a = GURT[i]
+    let b = GURT[(i + 1) % n]
+    let l = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    let d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    g.push([a[0] + d[1] * s[i], a[1] - d[0] * s[i], d[0], d[1]])
+  }
+  let r = []
+  for i in 0..n {
+    let p = g[(i + n - 1) % n]
+    let q = g[i]
+    let k = p[2] * q[3] - p[3] * q[2]
+    let t = ((q[0] - p[0]) * q[3] - (q[1] - p[1]) * q[2]) / k
+    r.push([p[0] + p[2] * t, p[1] + p[3] * t])
+  }
+  return r
+}
+let DACHRING = _rueck(OBEN)
+let FUSSRING = _rueck(UNTEN)
+fn _hoch(r, y) { return [[p[0], y, p[1]] for p in r] }
+/// die obere und die untere Fläche an der Kante i, von außen gesehen gegen den Uhrzeigersinn
+fn flaeche(i) { let j = (i + 1) % 10; return [[GURT[i][0], YB, GURT[i][1]], [GURT[j][0], YB, GURT[j][1]], [DACHRING[j][0], TO, DACHRING[j][1]], [DACHRING[i][0], TO, DACHRING[i][1]]] }
+fn unten(i) { let j = (i + 1) % 10; return [[FUSSRING[i][0], YU, FUSSRING[i][1]], [FUSSRING[j][0], YU, FUSSRING[j][1]], [GURT[j][0], YB, GURT[j][1]], [GURT[i][0], YB, GURT[i][1]]] }
+fn huelle() { return zwischen([_hoch(FUSSRING, YU), _hoch(GURT, YB), _hoch(DACHRING, TO)]) }
+
+// ---- Kleinteile
+
+/// ein versenkter Bolzen mit Scheibe auf y = 0; seitlich auf der linken Flanke bei x
+fn bolzen(r = 0.020) { return geom.lathe([[0, -0.004], [r, -0.003], [r, 0.005], [r * 0.58, 0.007], [r * 0.50, 0.016], [0, 0.016]], 8, 30) }
+fn bolzen_an(x, y, z, r = 0.025) { return bolzen(r).rotate_z(-90).move(x, y, z) }
+
+/// ein Gitter: Rahmen, schräge Lamellen, darunter das Dunkel; liegend um den Ursprung, a breit (x), b tief (z) -> [Rahmen, Lamellen, Grund]
+fn gitter(a, b, n, w = 50, rand = 0.032) {
+  let x = a / 2
+  let z = b / 2
+  let rah = wz.platte([wz.runde(-x, -z, x, z, 0.018, 2), wz.runde(-x + rand, -z + rand, x - rand, z - rand, 0.008, 2)], -0.004, 0.030, 0.005)
+  let l = []
+  for k in 0..n { l.push(geom.box(a - 2 * rand + 0.01, 0.005, math.min((b - 2 * rand) / n * 0.75, 0.034)).rotate_x(w).move(0, 0.011, -z + rand + (b - 2 * rand) * (k + 0.5) / n)) }
+  let m = int(a / 0.26)
+  for k in 1..m + 1 { let q = -x + a * k / (m + 1.0); l.push(kiste(q - 0.004, -0.002, -z + rand, q + 0.004, 0.016, z - rand)) }
+  return [rah, geom.merge(l), kiste(-x + rand - 0.004, -0.003, -z + rand - 0.004, x - rand + 0.004, 0.002, z - rand + 0.004)]
+}
+
+/// ein Lüfter, liegend um den Ursprung, der Halbmesser r: der Ring, sieben Blätter mit Nabe, das Schutzgitter davor, der dunkle Grund
+fn luefter(r) {
+  let ring = geom.lathe([[r, -0.004], [r + 0.030, -0.004], [r + 0.030, 0.026], [r + 0.022, 0.034], [r + 0.006, 0.034], [r, 0.026]], 20, 30)
+  let bl = [geom.cylinder(r * 0.26, 0.022, 10)]
+  for k in 0..7 { bl.push(kiste(-r * 0.15, -0.002, r * 0.20, r * 0.15, 0.002, r * 0.94).rotate_z(32).move(0, 0.012, 0).rotate_y(360.0 * k / 7)) }
+  let gi = []
+  for q in [0.35, 0.62, 0.88] { gi.push(geom.torus(r * q, 0.0040, 16, 3).move(0, 0.0290, 0)) }
+  for k in 0..3 { gi.push(kiste(-r, 0.028, -0.0045, r, 0.033, 0.0045).rotate_y(60 * k)) }
+  return [ring, geom.merge(bl), geom.merge(gi), geom.cylinder(r + 0.004, 0.004, 20).move(0, -0.002, 0)]
+}
