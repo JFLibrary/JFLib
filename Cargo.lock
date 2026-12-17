@@ -793,6 +793,7 @@ dependencies = [
  "jflib-text-shape",
  "jflib-ui",
  "jflib-update",
+ "jflib-voice",
  "jflib-wgsl",
  "jflib-x509",
 ]
@@ -1609,6 +1610,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "jflib-voice"
+version = "0.2.2"
+dependencies = [
+ "jflib-rt",
+]
+
+[[package]]
 name = "jflib-wgsl"
 version = "0.2.2"
 dependencies = [
@@ -2194,6 +2202,16 @@ dependencies = [
  "jflib-rt",
  "jflib-style-winui",
  "jflib-ui",
+]
+
+[[package]]
+name = "voicetest"
+version = "0.1.0"
+dependencies = [
+ "jflib-build",
+ "jflib-plat",
+ "jflib-rt",
+ "jflib-voice",
 ]
 
 [[package]]
