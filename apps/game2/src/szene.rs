@@ -136,6 +136,18 @@ fn norm(v: [f64; 3]) -> [f64; 3] {
     [v[0] / l, v[1] / l, v[2] / l]
 }
 
+/// the GPU's defaults; (engine wave 1) `--klasse hoch|mittel|niedrig|software`: those of another class, to see what a weaker GPU shows
+fn klasse(dev: &Device) -> Quality {
+    let k = match crate::arg("--klasse").as_deref() {
+        Some("hoch") => render3d::GpuClass::High,
+        Some("mittel") => render3d::GpuClass::Medium,
+        Some("niedrig") => render3d::GpuClass::Low,
+        Some("software") => render3d::GpuClass::Software,
+        _ => return Quality::of(dev),
+    };
+    Quality::for_class(k, dev.level())
+}
+
 /// (2026-12-16, the calm picture) the anti-aliasing: the GPU's (over time on those that can afford it, FXAA on the weak ones),
 /// or what `--kanten zeitlich|fxaa|aus` asks for
 pub fn kantenglaettung(q: Option<&Quality>) -> Antialias {
@@ -192,8 +204,9 @@ const SCHATTEN: f64 = 60.0;
 pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     s.set_air(Some(&l.luft.for_class(q.class)))?;
     s.set_wind(l.wind);
+    let mal = |a: [f32; 3], b: [f32; 3]| [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
     let f = s.air_light(l.sonne).ok_or(GpuError::Invalid("game2: die Szene hat keine Luft"))?;
-    s.set_sun(&Sun { direction: norm(l.sonne), color: f.sun.map(|v| v * l.kraft), ambient: [0.0; 3] });
+    s.set_sun(&Sun { direction: norm(l.sonne), color: mal(f.sun, l.kraft), ambient: [0.0; 3] });
     let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
     // ((S35) three cascades instead of four, 0 to 8, 19 and 60 m: where the first two of four ended at 4 and 9 m one does, the others
     // are as they were; each costs half a millisecond in the old town whatever it covers)
@@ -201,12 +214,8 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     // (no sun, no shadows)
     s.set_shadows((l.sonne[1] > 0.0).then_some(&Shadows { distance: SCHATTEN, split, reach: 120.0, cascades, ..base }))?;
     s.set_shadow_casters(true);
-    let mal = |a: [f32; 3], b: [f32; 3]| [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
     let mut sl = SkyLight::new(mal(f.sky.sky, l.himmel), mal(f.sky.ground, l.boden));
-    sl.glow = mal(f.sky.glow, l.himmel);
-    if crate::flag("--luftwerte") {
-        crate::out(&format!("  sonne {:.3?} himmel {:.3?} boden {:.3?} glanz {:.3?} belichtung {}\n", f.sun, sl.sky, sl.ground, sl.glow, f.exposure));
-    }
+    sl.glow = mal(f.sky.glow, l.glanz);
     s.set_sky_light(Some(&sl))?;
     s.set_soft_shadows(q.soft_shadows.as_ref())?;
     let ao = q.ao.map(|mut a| {
@@ -217,7 +226,7 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     });
     s.set_ao(ao.as_ref())?;
     s.set_tonemap(Tonemap::Neutral);
-    s.set_exposure(l.belichtung.unwrap_or(f.exposure / l.kraft));
+    s.set_exposure(l.belichtung.unwrap_or(f.exposure / l.kraft[1]));
     // (2026-12-16) over time where the GPU can (render3d's Temporal: the cross-fades' dots, the noise of shadows and occlusion
     // settle with the edges), the normal maps' far levels with the roughness of what they leave out
     s.set_antialias(kantenglaettung(Some(q)));
@@ -943,7 +952,7 @@ impl Szene {
         desc.compressed_textures = true;
         let mut r = Renderer::new(dev, &desc).map_err(|x| e("Renderer", x))?;
         let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
-        let q = Quality::of(dev);
+        let q = klasse(dev);
         r.set_anisotropy(anisotropie(Some(&q))).map_err(|x| e("Filterung", x))?;
         let w = &self.orte.werkstatt;
         // the ground beyond the quarter: a plate 30 cm under the pavement, 1.2 km around the quarter's middle ((before wave 5,

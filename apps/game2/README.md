@@ -92,6 +92,8 @@ python apps/game2/tools/munster.py                        # its models into buil
 python apps/game2/tools/munster.py --skripte              # its window scripts (tests/munster; they need the bake, the suite leaves them out)
 build/release/win/game2.exe --munster-bilder DIR --welt build/game2-stadt   # pictures of the map and of every vehicle from outside and from its seats
 build/release/win/game2.exe --munster-schlacht            # a fight without a picture: who does what to whom
+build/release/win/game2.exe --zeit abend --wetter nebel    # its time of day (morgen, mittag, abend, daemmerung) and weather (klar, dunstig, nebel): also in its
+                                                          # pause menu, and with --munster-bilder
 ```
 
 **Change something in the town and see it in the running game** (before wave 5, S33):

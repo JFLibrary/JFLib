@@ -26,6 +26,7 @@ use crate::t_panzer::{lauf, GRAD};
 use crate::{out, Ctx};
 
 pub fn run(c: &mut Ctx) {
+    licht(c);
     let mut alle = || -> Result<(), String> {
         let t0 = plat::time_us();
         let g = crate::app::munster_gelaende();
@@ -49,6 +50,42 @@ pub fn run(c: &mut Ctx) {
     };
     if let Err(e) = alle() {
         c.check(false, || e);
+    }
+}
+
+/// (engine wave 1) every time of day in every weather has an air and a light; the town's two are those the user accepted (a white wall in the
+/// sun, the shade under the sky)
+fn licht(c: &mut Ctx) {
+    use crate::szene::{licht, Ort, Tageszeit, Wetter};
+    let mut modell: Option<render3d::AirModel> = None;
+    for ort in [Ort::Stadt, Ort::Heide] {
+        for zeit in Tageszeit::ALLE {
+            for wetter in Wetter::ALLE {
+                let l = licht(ort, zeit, wetter);
+                let m = match &modell {
+                    Some(m) => m.with(&l.luft),
+                    None => render3d::AirModel::new(&l.luft),
+                };
+                let name = format!("{ort:?} {} {}", zeit.kurz(), wetter.kurz());
+                let Ok(m) = m else {
+                    c.check(false, || format!("{name}: keine Luft"));
+                    continue;
+                };
+                let f = m.light(l.sonne);
+                modell = Some(m);
+                let mal = |a: [f32; 3], b: [f32; 3]| [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+                let (sonne, himmel) = (mal(f.sun, l.kraft), mal(f.sky.sky, l.himmel));
+                let gut = sonne.iter().chain(&himmel).all(|v| v.is_finite() && *v >= 0.0) && himmel[2] > 0.0 && f.exposure > 0.0 && (sonne[0] > 0.5 || l.sonne[1] < 0.0 || wetter == Wetter::Nebel);
+                c.check(gut, || format!("{name}: Sonne {sonne:?}, Himmel {himmel:?}, Belichtung {}", f.exposure));
+                let vorher = match (ort, zeit, wetter) {
+                    (Ort::Stadt, Tageszeit::Morgen, Wetter::Klar) => ([3.3, 3.1, 2.8], [0.22, 0.27, 0.37]),
+                    (Ort::Stadt, Tageszeit::Abend, Wetter::Klar) => ([3.2, 1.95, 1.0], [0.13, 0.14, 0.21]),
+                    _ => continue,
+                };
+                let nah = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(x, y)| (x / y - 1.0).abs() < 0.12);
+                c.check(nah(sonne, vorher.0) && nah(himmel, vorher.1), || format!("{name}: Sonne {sonne:?}, Himmel {himmel:?} statt {vorher:?}"));
+            }
+        }
     }
 }
 

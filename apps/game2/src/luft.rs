@@ -96,12 +96,13 @@ pub struct Licht {
     /// towards the sun
     pub sonne: [f64; 3],
     pub luft: Air,
-    /// how much of the model's sunlight falls on the land
-    pub kraft: f32,
-    /// how much of the model's skylight falls on the land, and of what the land throws back, per colour (the picture's shade is lighter and
-    /// warmer than an open sky's: walls, streets and yards throw the sun's light at each other, which no model here counts)
+    /// how much of the model's light falls on the land, per colour: the sun's, the sky's, what the land throws back, the sky's glow towards
+    /// the sun (the picture's shade is lighter and warmer than an open sky's: walls, streets and yards throw the sun's light at each other,
+    /// which no model here counts)
+    pub kraft: [f32; 3],
     pub himmel: [f32; 3],
     pub boden: [f32; 3],
+    pub glanz: [f32; 3],
     /// the exposure before the automatic one (None: the model's own for this light, and the automatic one starts anew with it: where the
     /// player changes the time of day)
     pub belichtung: Option<f32>,
@@ -117,7 +118,7 @@ pub struct Licht {
 
 /// the sun's illuminance above the air, in the game's units: so much, and so blue, that a white wall in the morning's sun is as bright and as
 /// warm as it was (the picture's white balance)
-const SONNE: [f32; 3] = [4.5, 4.9, 5.6];
+const SONNE: [f32; 3] = [4.65, 5.0, 6.0];
 
 /// the sky and the haze are painted so much brighter than the light on the land asks for (as a photograph's sky they would be dark: the
 /// town's has always been a friendly one)
@@ -145,12 +146,15 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
         (_, Tageszeit::Abend) => [-0.75, 0.21, 0.62],
         (_, Tageszeit::Daemmerung) => richtung(-3.6, 152.0),
     };
-    let mut l = Licht { sonne, luft, kraft: 1.0 / HELL, himmel: [1.05, 0.95, 0.75], boden: [0.8; 3], belichtung: Some(1.0), schluessel: 0.3, spanne: [0.7, 2.2], waerme: 0.06, farbe: 1.1, wind: [3.0, 1.1] };
+    let mut l = Licht { sonne, luft, kraft: [1.0 / HELL; 3], himmel: [1.6, 1.5, 1.2], boden: [1.3; 3], glanz: [1.6, 1.5, 1.2], belichtung: Some(1.0), schluessel: 0.26, spanne: [0.7, 2.2], waerme: 0.06, farbe: 1.1, wind: [3.0, 1.1] };
     let mut wolken = Clouds::new(0.22);
-    (wolken.light, wolken.sharpness) = (0.95 / HELL, 0.75);
+    (wolken.light, wolken.sharpness) = (0.95 / HELL, 0.6);
     match ort {
         Ort::Stadt => {
-            l.luft.land = [0.07, 0.085, 0.045];
+            // (measured against the style sample's light: sky 0.22 0.27 0.37, ground 0.14 0.12 0.10, glow 0.07 0.05 0.035)
+            (l.himmel, l.boden, l.glanz) = ([1.5, 1.1, 0.83], [0.42, 0.29, 0.31], [0.33, 0.2, 0.13]);
+            // (the fields about the town, as pale as the land is where it ends)
+            l.luft.land = [0.20, 0.23, 0.14];
             (wolken.size, wolken.shadow) = (620.0, 0.35);
             // mist over the river, which lies two metres under the town
             if zeit == Tageszeit::Morgen {
@@ -161,8 +165,7 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
             }
         }
         Ort::Heide => {
-            l.luft.land = [0.085, 0.075, 0.045];
-            (l.himmel, l.boden) = ([1.6, 1.5, 1.2], [1.3; 3]);
+            l.luft.land = [0.06, 0.08, 0.05];
             (l.belichtung, l.spanne) = (None, [0.7, 1.6]);
             wolken.shadow = 0.45;
         }
@@ -191,12 +194,17 @@ pub fn licht(ort: Ort, zeit: Tageszeit, wetter: Wetter) -> Licht {
         Tageszeit::Mittag => l.waerme = 0.04,
         // (the eye opens to the lower light: the houses in it are as bright as in the morning)
         Tageszeit::Abend => {
-            l.luft.sun = l.luft.sun.map(|v| 1.6 * v);
-            (l.schluessel, l.waerme) = (0.26, 0.12);
+            l.luft.sun = l.luft.sun.map(|v| 1.36 * v);
+            if ort == Ort::Stadt {
+                // (the style sample's evening was redder than the model's: sun 3.2 1.95 1.0, sky 0.13 0.14 0.21, glow 0.10 0.06 0.03)
+                l.kraft = [1.0, 0.82, 0.72].map(|v| v / HELL);
+                (l.himmel, l.glanz) = ([2.05, 0.92, 0.65], [0.62, 0.38, 0.25]);
+            }
+            (l.schluessel, l.waerme) = (0.23, 0.12);
         }
         Tageszeit::Daemmerung => {
-            l.himmel = [1.4; 3];
-            (l.schluessel, l.waerme, l.farbe) = (0.13, 0.0, 1.0);
+            (l.himmel, l.glanz) = ([1.4; 3], [1.4; 3]);
+            (l.schluessel, l.waerme, l.farbe) = (0.13, 0.0, 0.9);
         }
     }
     l.luft.clouds = (wolken.cover > 0.0).then_some(wolken);

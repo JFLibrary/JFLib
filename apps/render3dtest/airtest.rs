@@ -626,6 +626,28 @@ fn way(t: &mut T, dev: &Device) -> Option<()> {
     t.ok(worst.0 < 0.08, &format!("the light of the air before a black plate against the integral along the way: at most {:.1} % off (eye {} m, the sun {} degrees up, {} m away)", 100.0 * worst.0, worst.1, worst.2, worst.3));
     t.ok(worst_t < 0.004, &format!("what the air leaves of a shining plate: at most {worst_t:.4} off"));
     t.ok(worst_b < 0.002, &format!("the same plate blended (air_over) and opaque (the pass): at most {worst_b:.5} apart"));
+    // the seam: a black thing very far away just over the horizon is as bright as the sky beside it (all orders of scattering)
+    let mut far = a;
+    (far.multiple, far.haze) = (1.0, 3.0e-4);
+    l.air(t, &far)?;
+    let mut seam = (0.0f64, 0.0, 0.0);
+    for e in [50.0, 33.0, 12.0] {
+        l.sun(dir(e, 20.0));
+        for az in [20.0, 80.0, 140.0, 200.0] {
+            let c = look([0.0, 30.0, 0.0], dir(0.15, az), 1.0, ASPECT);
+            l.s.set_camera(&c);
+            let sky = l.pic(t, "the sky over the horizon")?.at(32, 24);
+            let tr = Transform { pos: add([0.0, 30.0, 0.0], mul(c.forward, 30_000.0)), rot: quat([0.0, 1.0, 0.0], -(az + 90.0) * PI / 180.0), scale: [3000.0, 3000.0, 1.0] };
+            let id = t.res(l.s.add(Instance { mesh: plate, material: black, transform: tr }), "add")?;
+            let k = off_by(l.pic(t, "a black plate 30 km away")?.at(32, 24), sky, 1e-4);
+            t.res(l.s.remove(id), "remove")?;
+            if k > seam.0 {
+                seam = (k, e, az);
+            }
+        }
+    }
+    t.ok(seam.0 < 0.15, &format!("a black plate 30 km away against the sky beside it: at most {:.1} % apart (the sun {} degrees up, the view {} degrees from x)", 100.0 * seam.0, seam.1, seam.2));
+    l.air(t, &a)?;
     // a particle: a grey disc high up, its middle pixel
     t.res(l.s.set_particles(64), "set_particles")?;
     let mut em = Emitter::new(1);

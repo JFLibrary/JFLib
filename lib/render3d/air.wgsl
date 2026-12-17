@@ -214,7 +214,7 @@ fn cloud_heap(d: vec3f, f: f32, lod: f32, heaps: f32) -> vec3f {
     let h = f * air.cloud.y * air.cloud_n.x * 4.0;
     let fine = textureSampleLevel(air_noise, air_rep, vec2f(w.x, 0.75 * w.y + h), heaps).y
         + textureSampleLevel(air_noise, air_rep, vec2f(w.y + 0.37, h + 0.61 - 0.75 * w.x), heaps).y;
-    return vec3f(q, cloud_puffs(q, lod) + (fine - 1.0) * 0.20);
+    return vec3f(q, cloud_puffs(q, lod) + (fine - 1.0) * 0.22);
 }
 
 fn clouds_at(d: vec3f, nu: f32, noise: f32) -> Puffs {
@@ -235,7 +235,7 @@ fn clouds_at(d: vec3f, nu: f32, noise: f32) -> Puffs {
     let heaps = max(lod + 2.0, log2(max(thick * air.cloud_n.x * 2048.0 * steps, 1.0)));
     // (and the large tile, which hardly changes over the layer's thickness)
     let mid = air.eye.xz + d.xz * cloud_way(air.sun_h.z + 0.3 * thick, d.y);
-    let own = (textureSampleLevel(air_noise, air_rep, (mid * air.cloud_n.x + air.cloud_n.yz) * 7.0, lod + 2.8).y - 0.5) * 0.09 + cloud_large(mid);
+    let own = (textureSampleLevel(air_noise, air_rep, (mid * air.cloud_n.x + air.cloud_n.yz) * 7.0, lod + 2.8).y - 0.5) * 0.055 + cloud_large(mid);
     // towards the sun by a part of the thickness: how much cloud lies before a point
     let lean = air.sun.xz / max(air.sun.y, 0.18) * (0.22 * thick);
     let glow = min(air_phase(nu, 0.55) * 4.0 * AIR_PI, 4.0);
@@ -246,7 +246,7 @@ fn clouds_at(d: vec3f, nu: f32, noise: f32) -> Puffs {
     var f0 = 0.0;
     var g0 = (cloud_heap(d, 0.0, lod, heaps).z + own - cloud_edge(0.0)) * air.cloud.w;
     for (var i = 0u; i < n; i++) {
-        let f1 = min((f32(i) + 0.5 + noise) * steps, 1.0);
+        let f1 = min((f32(i) + 0.75 + 0.5 * noise) * steps, 1.0);
         let h = cloud_heap(d, f1, lod, heaps);
         let g1 = (h.z + own - cloud_edge(f1)) * air.cloud.w;
         let dense = cloud_mean(g0, g1);
@@ -320,12 +320,20 @@ fn fog_part(start: vec3f, d: vec3f, far: f32) -> vec2f {
     return part;
 }
 
+// the light of the fog on a way, what it leaves of the light behind it, how far away it is in the mean (by what it adds)
+struct FogWay {
+    s: vec3f,
+    t: f32,
+    way: f32,
+}
+
 // the fog along d (a unit vector) from `start`, len metres, in steps that grow with the way: its banks and the shafts of light between
 // what stands in it
-fn fog_way(start: vec3f, d: vec3f, len: f32, nu: f32, noise: f32) -> AirWay {
-    var w: AirWay;
+fn fog_way(start: vec3f, d: vec3f, len: f32, nu: f32, noise: f32) -> FogWay {
+    var w: FogWay;
     w.s = vec3f(0.0);
-    w.t = vec3f(1.0);
+    w.t = 1.0;
+    w.way = 0.0;
     let part = fog_part(start, d, len);
     if part.x >= part.y {
         return w;
@@ -339,12 +347,17 @@ fn fog_way(start: vec3f, d: vec3f, len: f32, nu: f32, noise: f32) -> AirWay {
     }
     let n = u32(air.fog.w);
     if n == 0u {
-        return air_fog_plain(y0 + d.y * part.x, y0 + d.y * part.y, part.y - part.x, nu, air_fog_here(start.xz + d.xz * part.y));
+        let f = air_fog_plain(y0 + d.y * part.x, y0 + d.y * part.y, part.y - part.x, nu, air_fog_here(start.xz + d.xz * part.y));
+        w.s = f.s;
+        w.t = f.t.x;
+        w.way = part.x + min(0.5 * (part.y - part.x), 0.7 / whole);
+        return w;
     }
     // (beyond nine depths of it nothing is seen)
     let far = min(part.y - part.x, 9.0 / whole);
     var left = 1.0;
     var sum = vec3f(0.0);
+    var way = 0.0;
     var s0 = part.x;
     for (var i = 0u; i < n; i++) {
         let x = f32(i + 1u) / f32(n);
@@ -357,11 +370,13 @@ fn fog_way(start: vec3f, d: vec3f, len: f32, nu: f32, noise: f32) -> AirWay {
         let bank = 1.0 + air.fog_n.w * (1.6 * (k.x - 0.5) + 0.8 * (k.y - 0.5));
         let taken = 1.0 - exp(-air.fog.x * air_mean(a, b, thin) * max(bank, 0.0) * air_fog_here(p.xz) * (s1 - s0));
         sum += left * taken * air_fog_light(0.5 * (a + b), nu, shaft(p));
+        way += left * taken * s;
         left = left * (1.0 - taken);
         s0 = s1;
     }
     w.s = sum;
-    w.t = vec3f(left);
+    w.t = left;
+    w.way = way / max(1.0 - left, 1e-6);
     return w;
 }
 
@@ -437,9 +452,14 @@ fn air_pixel(at: vec2f, d: f32) -> AirWay {
         w = air_haze(h0, h0 + v.y, len, nu);
     }
     if air.fog.x > 0.0 {
+        // (the haze before the fog's middle lies over it, the rest of it behind)
         let f = fog_way(start, dir, far, nu, noise);
-        w.s = w.s * f.t + f.s;
-        w.t = w.t * f.t;
+        if f.t < 1.0 {
+            let a = air_haze(h0, h0 + dir.y * f.way, f.way, nu);
+            let before = min(a.s, w.s);
+            w.s = before + a.t * f.s + (w.s - before) * f.t;
+            w.t = w.t * f.t;
+        }
     }
     return w;
 }
