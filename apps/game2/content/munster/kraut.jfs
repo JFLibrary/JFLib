@@ -1,0 +1,132 @@
+// (Experiment) Was auf dem Boden der Heide wächst und liegt: Heidekraut, trockenes Gras, ein Findling.  Je Funktion eine Liste von Teilen
+// {m, mat, name}.  Heide und Gras sind Stücke von 2,5 x 2,5 m, die das Spiel dicht an dicht legt, gedreht und skaliert: ihr Rand ist
+// ausgefranst, die Polster stecken 5 cm im Boden (er ist nicht eben), ihre Normalen kommen von weit unten (ein Teppich, keine Bälle).
+//
+//   heide(variante, stufe), gras(variante, stufe), findling()
+//   materialien(art), kameras()
+
+let w = import("werkzeug.jfs")
+let mat = import("material.jfs")
+let zw = w.zw
+
+model.allow("polster", ["polster", "aehren"])
+model.allow("aehren", ["aehren"])
+model.allow("halme", ["halme"])
+model.exempt(["aehren", "polster", "halme"], ["hidden", "free_end", "coincident", "floats"])
+
+fn materialien(art) {
+  if art == "heide" { mat.nimm(["heide_masse", "heide_aehren"]) }
+  if art == "gras" { mat.nimm(["gras_halme"]) }
+  if art == "findling" { mat.nimm(["granit"]) }
+}
+
+fn hinein(teile, um = nil) { w.hinein(teile, um) }
+
+fn kameras() {
+  model.camera("drei", [0.6, 1.7, 3.0], [0, 0.1, 0], 50, 1400, 900)
+  model.camera("knie", [0.4, 0.55, 1.9], [0, 0.22, 0], 50, 1400, 900)
+  model.camera("oben", [0, 4.2, 0.01], [0, 0, 0], 42, 1000, 1000)
+}
+
+/// die Mitten der Polster eines Stücks: auf einem verschobenen Raster, die Reihen versetzt -> [[x, z, Halbmesser, Höhe]]
+fn _mitten(z, n, gross) {
+  let out = []
+  let je = 2.5 / n
+  for i in 0..n {
+    for j in 0..n {
+      let x = (i + 0.5 + (j % 2 == 0 ? 0.22 : -0.22)) * je - 1.25 + zw(z, -0.15, 0.15) * je
+      let y = (j + 0.5) * je - 1.25 + zw(z, -0.2, 0.2) * je
+      out.push([x, y, zw(z, gross[0], gross[1]), zw(z, gross[2], gross[3])])
+    }
+  }
+  return out
+}
+
+fn heide(variante, stufe) {
+  let z = w.samen("heide ${variante}")
+  let k = w.karte(0.05)
+  let polster = []
+  let aehren = []
+  let fern = stufe > 0
+  let mitten = _mitten(z, 4, [0.31, 0.47, 0.20, 0.33])
+  for i in 0..len(mitten) {
+    let q = mitten[i]
+    let x = q[0]
+    let y = q[1]
+    let r = q[2]
+    let h = q[3]
+    let zi = w.samen("heide ${variante} ${i}")
+    // (zwei der sechzehn fehlen: dort sieht man den Boden)
+    if i == (variante * 5) % 16 || i == (variante * 7 + 9) % 16 { continue }
+    let c = vec(x, 0, y)
+    let von = c * 0.75 + vec(0, -1.1, 0)
+    let sx = zw(zi, 0.85, 1.22)
+    let dreh = zw(zi, 0, 360)
+    // der Ballen: flach, seine untere Hälfte im Boden
+    let m = fern ? geom.lathe([[0.0, -0.05], [r * 1.20, -0.05], [r * 0.88, h * 0.66], [0.0, h * 0.84]], 5, 80)
+      : geom.lathe([[0.0, -0.05], [r * 0.96, -0.05], [r * 1.02, h * 0.28], [r * 0.80, h * 0.66], [r * 0.42, h * 0.86], [0.0, h * 0.90]], 7, 80)
+    m = m.jitter(fern ? 0.05 : 0.055, 100 * variante + i)
+    // (nichts tiefer als 6 cm unter dem Boden)
+    polster.push(w.glatt(m.scale(sx, 1.0, 1.0 / sx).rotate_y(dreh).move(c), von, 0.75).uv(1.0))
+    // die Ähren: ringsum am Saum nach außen geneigt, oben aufrecht
+    let n = fern ? 3 : 28
+    for j in 0..n {
+      let az = 137.5 * j + zw(zi, -20, 20)
+      let t = fern ? 0.55 : math.sqrt((j + 0.5) / n)
+      let rr = r * t * 0.94
+      let yy = h * (1.0 - 0.80 * t * t) * 0.78 - 0.02
+      let l = fern ? h * 1.30 : zw(zi, 0.21, 0.31) * (1.0 - 0.10 * t)
+      let p = c + vec(math.sin_deg(az + dreh) * rr * sx, yy - (fern ? h * 0.55 : 0.03), math.cos_deg(az + dreh) * rr / sx)
+      if p.y < -0.04 { p = vec(p.x, -0.04, p.z) }
+      aehren.push(w.stelle(k, p, l * (fern ? 1.7 : zw(zi, 0.95, 1.2)), l, zw(zi, -60, 60), 46.0 * t * t + zw(zi, -8, 8), az + dreh).normals_from(von, 0.85))
+    }
+  }
+  return [w.teil(geom.merge(polster), "heide_masse", "polster"), w.teil(geom.merge(aehren), "heide_aehren", "aehren")]
+}
+
+fn gras(variante, stufe) {
+  let z = w.samen("gras ${variante}")
+  let k = w.karte(0.05)
+  let halme = []
+  let fern = stufe > 0
+  let mitten = _mitten(z, fern ? 5 : 7, [0.10, 0.17, 0.27, 0.48])
+  for i in 0..len(mitten) {
+    let q = mitten[i]
+    let zi = w.samen("gras ${variante} ${i}")
+    if w.ja(zi, 0.12) { continue }
+    let c = vec(q[0], -0.04, q[1])
+    let von = c * 0.8 + vec(0, -1.2, 0)
+    let n = fern ? 4 : w.ganz(zi, 8, 9)
+    for j in 0..n {
+      let az = 137.5 * j + zw(zi, -25, 25)
+      let t = fern ? 0.2 : math.sqrt((j + 0.3) / n)
+      let l = q[3] * (1.16 - 0.30 * t) * zw(zi, 0.88, 1.1) * (fern ? 1.1 : 1.0)
+      let p = c + vec(math.sin_deg(az), 0, math.cos_deg(az)) * (q[2] * t)
+      halme.push(w.stelle(k, p, l * (fern ? 1.5 : zw(zi, 0.85, 1.1)), l, fern ? 45 * j : zw(zi, -80, 80), fern ? 0 : 30.0 * t + zw(zi, -5, 5), az).normals_from(von, 0.9))
+    }
+  }
+  return [w.teil(geom.merge(halme), "gras_halme", "halme")]
+}
+
+fn findling() {
+  // ein Käfig, vom Eis geschliffen: Buckel, eine Schulter, eine abgeplatzte Seite
+  let k = cage.box(2.5, 1.85, 1.85, 3, 2, 2).move(0, -0.34, 0)
+  // eine hohe Schulter links, nach rechts hinab, vorn eine Schräge, hinten eingezogen
+  k = k.soft_move([1.25, 1.5, 0.9], 1.5, [-0.34, -0.62, -0.30])
+  k = k.soft_move([1.25, 1.5, -0.9], 1.2, [-0.40, -0.34, 0.34])
+  k = k.soft_move([-1.25, 1.5, 0.9], 1.1, [0.38, -0.16, -0.36])
+  k = k.soft_move([-1.25, 1.5, -0.9], 1.0, [0.26, -0.30, 0.18])
+  k = k.soft_move([-0.4, 1.5, 0.0], 0.9, [0.0, 0.20, 0.06])
+  k = k.soft_move([1.25, 0.1, 0.9], 1.0, [-0.12, 0.0, -0.40])
+  k = k.soft_move([-1.25, 0.1, -0.9], 0.9, [0.30, 0.0, 0.10])
+  k = k.soft_move([0.4, 0.5, 0.95], 0.7, [0.0, 0.0, 0.16])
+  let m = k.mesh(2).jitter(0.030, 7)
+  // abgeplatzt: zwei Stellen flach gedrückt (kantiger als der Rest)
+  m = m.soft_move([-0.55, 0.75, 0.95], 0.55, [0.02, -0.02, -0.17]).soft_move([0.75, 1.05, 0.55], 0.5, [-0.05, -0.12, -0.06]).soft_move([0.5, 0.9, -0.9], 0.5, [0, 0, 0.14])
+  let g = m.bounds().size
+  let mi = m.bounds().min
+  // genau 2,2 x 1,6 m, 1,3 m hoch über dem Boden, 0,3 m darin
+  m = m.scale(2.2 / g.x, 1.6 / g.y, 1.6 / g.z)
+  let mn = m.bounds()
+  return [w.teil(m.move(-mn.center.x, -0.3 - mn.min.y, -mn.center.z).smooth(38).uv(1.0), "granit", "findling")]
+}

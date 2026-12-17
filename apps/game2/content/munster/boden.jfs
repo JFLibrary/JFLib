@@ -1,0 +1,19 @@
+// (Experiment) Der Boden des Übungsplatzes als Muster: fünf Platten 2 x 2 m nebeneinander, jede mit einem Material, ihre UV von 0 bis 1.
+// Das Spiel nimmt nur die Texturen: die Heide auf 6 m gelegt, das andere auf 4 m (darum ist alles darauf so viel kleiner, als es ist).
+//   modeltool boden.jfs --out DIR --cameras --tex 2048
+let mat = import("material.jfs")
+model.name("Boden des Übungsplatzes")
+let ARTEN = ["heide", "gras", "sand", "erde", "beton"]
+for k in 0..5 {
+  let art = ARTEN[k]
+  mat.nimm(["boden_${art}"])
+  model.add(geom.box(2.0, 0.05, 2.0).move(1.0, -0.05, -1.0).uv(1.0).move(2.2 * (k - 2) - 1.0, 0, 1.0), "boden_${art}", "boden ${art}")
+}
+model.exempt("boden *", ["floats"])
+model.expect_fit()
+model.camera("oben", [0, 13.5, 0.01], [0, 0, 0], 45, 2000, 440)
+model.camera("schraeg", [0, 2.4, 6.4], [0, 0, 0.2], 60, 2000, 800)
+for k in 0..5 {
+  let x = 2.2 * (k - 2)
+  model.camera(ARTEN[k], [x, 2.35, 0.01], [x, 0, 0], 46, 1000, 1000)
+}

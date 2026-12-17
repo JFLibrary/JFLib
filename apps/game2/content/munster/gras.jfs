@@ -1,0 +1,12 @@
+// (Experiment) Ein Stück trockenes Heidegras (Drahtschmiele), 2,5 x 2,5 m: dünne strohfarbene Büschel, 0,25 bis 0,5 m hoch, mit lockeren
+// Rispen.  variante=1,2; stufe=1: dasselbe Stück für weiter weg
+//   modeltool gras.jfs --param variante=1 [--param stufe=1] --out DIR --cameras --tex 1024
+let k = import("kraut.jfs")
+let v = int(params.get("variante", 1))
+let stufe = int(params.get("stufe", 0))
+model.name("Heidegras ${v}${stufe > 0 ? " fern" : ""}")
+k.materialien("gras")
+k.hinein(k.gras(v, stufe))
+model.budget(stufe > 0 ? 350 : 1600)
+model.expect_fit()
+k.kameras()

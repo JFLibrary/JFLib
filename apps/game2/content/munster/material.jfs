@@ -1,0 +1,81 @@
+// (Experiment) Der Übungsplatz: die Materialien seiner Modelle, aus den erzeugten Texturen von modeltool (apps/modeltool/src/texgen_munster.rs
+// für Heide, Bäume, Beton, Blech, Draht; texgen.rs für Putz, Lack, Glas).
+//
+//   nimm(["heide_masse", "heide_aehren"])       diese Materialien festlegen (ein Modell nennt nur, was es braucht)
+//   alle()                                     alle
+//
+// Die Texturen der Zweige (…_karte, …_aehren, …_halme) füllen genau eine Karte von werkzeug.jfs: ihr Fuß unten, oben die Spitze; die der
+// Birke hängt, ihr Ansatz ist oben.  Die Rinden laufen mit der Höhe des Stamms (tile: Umfang, Höhe in Metern).
+
+let _DEFS = {
+  // ---- der Boden (boden.jfs): je 2 m im Modell; das Spiel legt die Heide auf 6 m, das andere auf 4 m (relief: so hoch wie es dort ist)
+  boden_heide: {texture: "heath", color: "#ae7f9b", color2: "#6b6a48", tile: 2.0, wear: 0.4, relief: 0.4, seed: 3},
+  boden_gras: {texture: "drygrass", color: "#c9b784", color2: "#939058", tile: 2.0, wear: 0.4, relief: 0.6, seed: 5},
+  boden_sand: {texture: "heathsand", color: "#cbbfa3", tile: 2.0, wear: 0.5, relief: 0.6, seed: 2},
+  boden_erde: {texture: "forestfloor", color: "#453425", color2: "#8a5c38", tile: 2.0, wear: 0.4, relief: 0.6, seed: 4},
+  boden_beton: {texture: "roadslab", color: "#a39e93", tile: 2.0, wear: 0.6, relief: 0.6, seed: 6},
+  // dieselben Platten in ihrer wahren Größe (Hubschrauberplatz, Höfe)
+  platten: {texture: "roadslab", color: "#a39e93", tile: 4.0, wear: 0.5, seed: 6},
+  // ---- Pflanzen
+  kiefer_rinde: {texture: "pinebark", color: "#7a6f66", color2: "#ab7350", tile: [1.0, 16.0], seed: 1},
+  kiefer_masse: {texture: "pineneedles", color: "#5c6e54", color2: "#1b251b", tile: 1.0, count: 8, seed: 2},
+  kiefer_karte: {texture: "pinespray", color: "#6e8263", tile: 1.0, count: 12, seed: 3},
+  birke_rinde: {texture: "birchbark", color: "#e0dcd0", tile: [0.75, 12.0], seed: 1},
+  birke_karte: {texture: "birchspray", color: "#869a5c", tile: 1.0, count: 8, seed: 2},
+  wacholder_masse: {texture: "juniper", color: "#657159", color2: "#1f281d", tile: 0.55, seed: 1},
+  wacholder_karte: {texture: "juniperspray", color: "#6b785c", tile: 1.0, seed: 2},
+  heide_masse: {texture: "heather", color: "#a97895", color2: "#666b4c", tile: 0.7, seed: 1},
+  heide_aehren: {texture: "heatherspray", color: "#b07d99", color2: "#6a6f4f", tile: 1.0, count: 20, seed: 2},
+  gras_halme: {texture: "grasstuft", color: "#cbbd95", color2: "#97976a", tile: 1.0, count: 38, seed: 1},
+  // ---- Stein, Beton, Metall
+  granit: {texture: "boulder", color: "#8f8880", color2: "#b0b59b", tile: 1.6, wear: 0.6, seed: 1},
+  sichtbeton: {texture: "shuttered", color: "#a5a198", tile: [2.5, 2.5], wear: 0.6, count: 2, seed: 1},
+  sichtbeton_innen: {texture: "shuttered", color: "#8d8a82", tile: [2.5, 2.5], wear: 0.35, count: 2, seed: 2},
+  estrich: {texture: "plaster", color: "#8d8a83", tile: 3.0, wear: 0.8, roughness: 0.8, seed: 9},
+  blech: {texture: "ribbed", color: "#7d8a80", tile: [1.25, 2.5], count: 5, wear: 0.5, seed: 1},
+  blech_grau: {texture: "ribbed", color: "#9aa09e", tile: [1.25, 2.5], count: 5, wear: 0.6, seed: 2},
+  blech_dach: {texture: "ribbed", color: "#6d7270", tile: [1.25, 2.5], count: 4, wear: 0.7, seed: 3},
+  blech_tor: {texture: "ribbed", color: "#5f7163", tile: [1.0, 2.0], count: 8, wear: 0.4, seed: 4},
+  draht: {texture: "wiremesh", color: "#8f9592", tile: 1.0, count: 12, wear: 0.4, seed: 1},
+  // ---- Bauten
+  putz: {texture: "plaster", color: "#d6ccb2", tile: 3.0, wear: 0.65, seed: 11},
+  putz_grau: {texture: "plaster", color: "#b9b4a6", tile: 3.0, wear: 0.7, seed: 12},
+  putz_sockel: {texture: "plaster", color: "#8b877d", tile: 2.0, wear: 0.8, seed: 13},
+  stahl: {texture: "paint", color: "#6e7a74", tile: 1.0, wear: 0.6, seed: 14},
+  stahl_gelb: {texture: "paint", color: "#c99a2e", tile: 1.0, wear: 0.6, seed: 15},
+  stahl_rot: {texture: "paint", color: "#9a3a2c", tile: 1.0, wear: 0.5, seed: 16},
+  stahl_weiss: {texture: "paint", color: "#d9d8d0", tile: 1.0, wear: 0.6, seed: 17},
+  stahl_dunkel: {texture: "paint", color: "#3c413f", tile: 1.0, wear: 0.6, seed: 18},
+  zink: {texture: "zinc", color: "#8f9597", tile: 1.0, wear: 0.6, seed: 2},
+  rost: {texture: "burnt", color: "#6a4a36", color2: "#5a4a40", tile: 1.2, wear: 0.75, seed: 3},
+  russ: {texture: "burnt", color: "#4a4642", color2: "#36322e", tile: 1.6, wear: 0.5, seed: 5},
+  fensterrahmen: {texture: "paint", color: "#e2e0d8", tile: 1.0, wear: 0.5, seed: 19},
+  tuer: {texture: "paint", color: "#4f5e58", tile: 1.0, wear: 0.5, seed: 20},
+  fensterglas: {color: "#1d262b", roughness: 0.08},
+  holz: {texture: "boards", color: "#8a7355", color2: "#6f5a42", tile: 1.2, count: 8, wear: 0.8, seed: 7},
+  gummi: {texture: "rubber", color: "#2c2a28", tile: 0.5, wear: 0.6, seed: 2},
+  farbe_weiss: {texture: "paint", color: "#e4e2da", tile: 1.0, wear: 0.8, seed: 21},
+  farbe_gelb: {texture: "paint", color: "#d8ab33", tile: 1.0, wear: 0.8, seed: 22},
+  farbe_schwarz: {texture: "paint", color: "#26282a", tile: 1.0, wear: 0.5, seed: 23},
+  farbe_rot: {texture: "paint", color: "#a8352a", tile: 1.0, wear: 0.5, seed: 24},
+  leuchte: {color: "#f1eddc", roughness: 0.35},
+  leuchte_gruen: {color: "#59b07a", roughness: 0.3},
+  stoff_orange: {texture: "linen", color: "#d9662a", tile: 0.6, wear: 0.5, count: 64, seed: 4},
+  stoff_weiss: {texture: "linen", color: "#e6e2d8", tile: 0.6, wear: 0.5, count: 64, seed: 5},
+  scheibe_oliv: {texture: "boards", color: "#4b5238", color2: "#8a7350", tile: 2.4, count: 4, wear: 0.5, seed: 8},
+  scheibe_hell: {texture: "boards", color: "#b9b294", color2: "#8a7350", tile: 2.4, count: 4, wear: 0.5, seed: 9},
+  sperrholz: {texture: "boards", color: "#9c8259", color2: "#7d6645", tile: 2.4, count: 2, wear: 0.6, seed: 10},
+}
+
+/// diese Materialien festlegen
+fn nimm(namen) {
+  for n in namen {
+    assert(_DEFS[n] != nil, "material.nimm: kein Material \"${n}\"")
+    model.material(n, _DEFS[n])
+  }
+}
+
+/// alle
+fn alle() {
+  for n in _DEFS.keys() { model.material(n, _DEFS[n]) }
+}

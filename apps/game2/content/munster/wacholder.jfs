@@ -1,0 +1,10 @@
+// (Experiment) Wacholder, 3,2 m: eine dichte, dunkle, graugrüne Säule, spitz.  variante=1: eine Spitze, 2: zwei
+//   modeltool wacholder.jfs --param variante=1 --out DIR --cameras --tex 1024
+let b = import("baeume.jfs")
+let v = int(params.get("variante", 1))
+model.name("Wacholder ${v}")
+b.materialien("wacholder")
+b.hinein(b.wacholder(v))
+model.budget(1800)
+model.expect_fit()
+b.kameras(1.6, 3.2)
