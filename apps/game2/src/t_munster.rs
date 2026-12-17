@@ -26,6 +26,7 @@ use crate::t_panzer::{lauf, GRAD};
 use crate::{out, Ctx};
 
 pub fn run(c: &mut Ctx) {
+    licht(c);
     let mut alle = || -> Result<(), String> {
         let t0 = plat::time_us();
         let g = crate::app::munster_gelaende();
@@ -49,6 +50,42 @@ pub fn run(c: &mut Ctx) {
     };
     if let Err(e) = alle() {
         c.check(false, || e);
+    }
+}
+
+/// (engine wave 1) every time of day in every weather has an air and a light; the town's two are those the user accepted (a white wall in the
+/// sun, the shade under the sky)
+fn licht(c: &mut Ctx) {
+    use crate::szene::{licht, Ort, Tageszeit, Wetter};
+    let mut modell: Option<render3d::AirModel> = None;
+    for ort in [Ort::Stadt, Ort::Heide] {
+        for zeit in Tageszeit::ALLE {
+            for wetter in Wetter::ALLE {
+                let l = licht(ort, zeit, wetter);
+                let m = match &modell {
+                    Some(m) => m.with(&l.luft),
+                    None => render3d::AirModel::new(&l.luft),
+                };
+                let name = format!("{ort:?} {} {}", zeit.kurz(), wetter.kurz());
+                let Ok(m) = m else {
+                    c.check(false, || format!("{name}: keine Luft"));
+                    continue;
+                };
+                let f = m.light(l.sonne);
+                modell = Some(m);
+                let mal = |a: [f32; 3], b: [f32; 3]| [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+                let (sonne, himmel) = (mal(f.sun, l.kraft), mal(f.sky.sky, l.himmel));
+                let gut = sonne.iter().chain(&himmel).all(|v| v.is_finite() && *v >= 0.0) && himmel[2] > 0.0 && f.exposure > 0.0 && (sonne[0] > 0.5 || l.sonne[1] < 0.0 || wetter == Wetter::Nebel);
+                c.check(gut, || format!("{name}: Sonne {sonne:?}, Himmel {himmel:?}, Belichtung {}", f.exposure));
+                let vorher = match (ort, zeit, wetter) {
+                    (Ort::Stadt, Tageszeit::Morgen, Wetter::Klar) => ([3.3, 3.1, 2.8], [0.22, 0.27, 0.37]),
+                    (Ort::Stadt, Tageszeit::Abend, Wetter::Klar) => ([3.2, 1.95, 1.0], [0.13, 0.14, 0.21]),
+                    _ => continue,
+                };
+                let nah = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(x, y)| (x / y - 1.0).abs() < 0.12);
+                c.check(nah(sonne, vorher.0) && nah(himmel, vorher.1), || format!("{name}: Sonne {sonne:?}, Himmel {himmel:?} statt {vorher:?}"));
+            }
+        }
     }
 }
 
@@ -560,14 +597,15 @@ pub fn uebrige(dir: &str) -> i32 {
 
 fn lauf_bilder(dir: &str) -> Result<u32, String> {
     use crate::bilder::{ansicht, aufloesung, speichern, Studio};
-    use crate::szene::Tageszeit;
+    use crate::szene::{Tageszeit, Wetter};
     let (w, h) = aufloesung();
     let t0 = plat::time_us();
     let mut st = Studio::munster(w, h)?;
     out(&format!("  bereit nach {:.1} s\n", (plat::time_us() - t0) as f64 / 1e6));
     let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
     let will = |n: &str| nur.as_ref().is_none_or(|l| l.iter().any(|x| n.starts_with(x.as_str())));
-    let m = if crate::arg("--zeit").as_deref() == Some("abend") { Tageszeit::Abend } else { Tageszeit::Morgen };
+    let m = crate::arg("--zeit").and_then(|s| Tageszeit::aus(&s)).unwrap_or(Tageszeit::Morgen);
+    st.sz.bild.wetter = crate::arg("--wetter").and_then(|s| Wetter::aus(&s)).unwrap_or(Wetter::Klar);
     let (mut fehler, mut sitze) = (0, 0);
     lauf(&mut st.s, 60, &Eingabe::default());
     let g = st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("kein Gelände")?;
@@ -617,6 +655,17 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     foto(&mut st, "12_wald", auf(-330.0, 620.0, 1.8), auf(-400.0, 560.0, 2.5), 60.0)?;
     foto(&mut st, "13_luftbild", Vec3::new(-300.0, 330.0, 1180.0), Vec3::new(80.0, 0.0, 100.0), 60.0)?;
     foto(&mut st, "14_luft_nord", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0), 60.0)?;
+    // ---- (engine wave 1) the sky: towards the sun and away from it, from the heath and from a helicopter's height
+    {
+        let s = crate::szene::licht(crate::szene::Ort::Heide, m, st.sz.bild.wetter).sonne;
+        let l = physics::math::sqrt(s[0] * s[0] + s[2] * s[2]);
+        let hin = Vec3::new(s[0] / l, 0.0, s[2] / l);
+        let quer = Vec3::new(-hin.z, 0.0, hin.x);
+        for (n, h, z, zu) in [("luft_sonne", 1.7, 12.0, hin), ("luft_gegen", 1.7, 9.0, -hin), ("luft_quer", 1.7, 9.0, quer), ("luft_heli", 190.0, -6.0, hin), ("luft_heli_quer", 190.0, -9.0, quer)] {
+            let o = auf(hx - 30.0, hz + 60.0, h);
+            foto(&mut st, n, o, o + zu * 50.0 + Vec3::new(0.0, z, 0.0), 60.0)?;
+        }
+    }
     // ---- the helicopters close by, somebody in the first one, its rotor running
     let pads: Vec<(Vec3, &'static str, usize)> = st.s.gefecht.as_ref().map_or(Vec::new(), |g| g.panzer.iter().filter(|p| p.flug.is_some()).map(|p| (p.lage(&st.s.sim).pos, p.bau.art.datei(), p.nr)).collect());
     for (k, (o, n, nr)) in pads.into_iter().enumerate() {
@@ -767,22 +816,36 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         }
     }
     if will("kosten") {
-        // what a frame costs: the heath from the ground, the park, from the air
+        // what a frame costs: the heath from the ground, the park, from the air; (engine wave 1) the air and its parts by turns in blocks of
+        // 30 frames
+        type Art = (&'static str, fn(&mut render3d::Air) -> bool);
+        let arten: [Art; 4] = [("wie es ist", |_| true), ("ohne Luft", |_| false), ("ohne Wolken", |a| { a.clouds = None; true }), ("ohne Nebel", |a| { a.fog = None; true })];
         for (n, a, z) in [("Heide", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)), ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)), ("Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0))] {
-            let mut zeiten: Vec<(u64, u64)> = Vec::new();
+            let mut zeiten: [Vec<(u64, u64)>; 4] = Default::default();
             if let Some(sc) = st.sz.scene_mut() {
                 sc.set_stats(true);
             }
-            for k in 0..120 {
+            let voll = st.sz.scene_mut().and_then(|s| s.air());
+            for k in 0..480 {
+                let art = (k / 30) % 4;
+                if k % 30 == 0 {
+                    if let (Some(s), Some(mut a)) = (st.sz.scene_mut(), voll) {
+                        let an = arten[art].1(&mut a);
+                        s.set_air(an.then_some(&a)).map_err(|e| format!("{e}"))?;
+                    }
+                }
                 st.s.tick(&Eingabe::default());
                 st.bild(m);
-                let weg = Vec3::new(0.10 * k as f64, 0.0, 0.0);
+                let weg = Vec3::new(0.10 * (k % 30) as f64, 0.0, 0.0);
                 st.sz.bild.im_panzer = false;
                 st.sz.bild.ansicht = ansicht(a + weg, z + weg);
                 let (_, a, b) = st.off.frame_zeiten(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
-                if k >= 30 {
-                    zeiten.push((a, b));
+                if k % 30 >= 6 {
+                    zeiten[art].push((a, b));
                 }
+            }
+            if let (Some(s), Some(a)) = (st.sz.scene_mut(), voll) {
+                s.set_air(Some(&a)).map_err(|e| format!("{e}"))?;
             }
             let mitte = |mut x: Vec<f64>| {
                 x.sort_unstable_by(f64::total_cmp);
@@ -795,7 +858,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
                 f
             });
             let eigene = st.sz.scene_mut().map_or(Vec::new(), |sc| sc.take_pass_times());
-            let pflanzen = |k: usize| mitte(eigene.iter().skip(30).map(|p| p.plants[k]).collect());
+            let pflanzen = |k: usize| mitte(eigene.iter().take(30).skip(6).map(|p| p.plants[k]).collect());
             let kraut = st.sz.scene_mut().map(|sc| sc.plant_stats()).unwrap_or_default();
             // (both maps of the far shadows anew, a part of them a frame: what that adds to those frames)
             if let Some(sc) = st.sz.scene_mut() {
@@ -812,9 +875,10 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
                 sc.take_pass_times().iter().map(|p| p.far).filter(|t| *t > 0.01).collect()
             });
             teile.sort_unstable_by(f64::total_cmp);
-            let gut: Vec<_> = bilder.iter().skip(30).filter_map(|f| f.stamps.map(|s| (s, f))).collect();
+            let gut: Vec<_> = bilder.iter().take(30).skip(6).filter_map(|f| f.stamps.map(|s| (s, f))).collect();
             let von = |w: &dyn Fn(&([f64; 4], &render3d::FrameStats)) -> f64| mitte(gut.iter().map(w).collect());
-            out(&format!("  {n}: Vorbereiten {:.2} ms, Bild {:.2} ms; GPU {:.2} ms (Median)\n", mitte(zeiten.iter().map(|t| t.0 as f64 / 1000.0).collect()), mitte(zeiten.iter().map(|t| t.1 as f64 / 1000.0).collect()), von(&|x| x.0[3] - x.0[0])));
+            // (the passes of the first thirty frames: with the air)
+            out(&format!("  {n}: GPU {:.2} ms (Median)\n", von(&|x| x.0[3] - x.0[0])));
             out(&format!(
                 "    Hochladen {:.2}, Sicht {:.2}, Schatten {}, erster Durchgang {:.2}, Pyramide {:.2}, zweite Sicht {:.2}, danach {:.2}; {} Instanzen\n",
                 von(&|x| x.0[1] - x.0[0]),
@@ -828,6 +892,15 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             ));
             out(&format!("    ferne Schatten, die Karten neu: {} Bilder, zusammen {:.2} ms, das teuerste {:.2}\n", teile.len(), teile.iter().sum::<f64>(), teile.last().copied().unwrap_or(0.0)));
             out(&format!("    Pflanzen: setzen {:.2}, zeichnen {:.2}; {kraut:?}\n", pflanzen(0), pflanzen(1)));
+            for ((art, _), zeiten) in arten.iter().zip(&zeiten) {
+                // (a busy machine only makes a frame longer: the quietest tenth says what it costs)
+                let teil = |f: fn(&(u64, u64)) -> u64, wo: f64| {
+                    let mut x: Vec<u64> = zeiten.iter().map(f).collect();
+                    x.sort_unstable();
+                    x[(x.len() as f64 * wo) as usize] as f64 / 1000.0
+                };
+                out(&format!("  {n}, {art}: Vorbereiten {:.2} ms, Bild {:.2} ms (Median), {:.2} ms (das ruhigste Zehntel)\n", teil(|t| t.0, 0.5), teil(|t| t.1, 0.5), teil(|t| t.1, 0.1)));
+            }
         }
     }
     Ok(fehler + sitze)

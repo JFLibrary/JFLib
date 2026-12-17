@@ -70,6 +70,7 @@ use core::cell::Cell;
 
 use gpu::*;
 
+mod air;
 mod dfg;
 /// (engine wave 1) ready-made smoke, dust, fire and water
 pub mod effects;
@@ -100,6 +101,7 @@ mod texture;
 
 pub(crate) use store::{Counts, Ids, Kind, Pool, slot};
 
+pub use air::{Air, AirLight, AirModel, Clouds, Fog, FogBand};
 pub use dfg::{DFG, DFG_N, dfg_table};
 pub use env::{Environment, EnvironmentData, SKY_SIZE, Sky, env_dir, env_face, from_half, to_half};
 pub use shadow::{CASCADES_MAX, Cascade, Shadows};
@@ -201,13 +203,33 @@ pub const PARTICLES_WGSL: &str = include_str!("particles.wgsl");
 pub const TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"));
 /// (GAME2 wave 2b) the picture of style 1: draw.wgsl with look.wgsl appended (the main pass's look); the terrain's (draw.wgsl,
 /// terrain.wgsl, look.wgsl, look_terrain.wgsl); the passes after a scene in linear light
-pub const LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgsl"));
-pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"));
+/// ((engine wave 1) both with the air's block and the clouds' shadows: air_over.wgsl, air_cloud.wgsl)
+pub const LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"));
+pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"),
+                                            include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"));
 pub const HDR_WGSL: &str = include_str!("hdr.wgsl");
 /// (GAME2 engine wave 1) the maps of the sun's shadows beyond the cascades
 pub const FAR_SHADOW_WGSL: &str = include_str!("far_shadow.wgsl");
-/// (GAME2 engine wave 1) plants as fields: draw.wgsl, terrain.wgsl, look.wgsl, look_terrain.wgsl with plants.wgsl appended
-pub const PLANTS_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"), include_str!("plants.wgsl"));
+/// (GAME2 engine wave 1) plants as fields: draw.wgsl, terrain.wgsl, look.wgsl, look_terrain.wgsl with the clouds' shadows and
+/// plants.wgsl appended
+pub const PLANTS_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"),
+                                     include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("plants.wgsl"));
+/// (engine wave 1) the air: the sky's table, the pass over the scene's image, the last pass with a pattern against bands (air.rs); the
+/// particles seen through it
+pub const AIR_WGSL: &str = concat!(include_str!("hdr.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("air.wgsl"));
+pub const PARTICLES_AIR_WGSL: &str = concat!(include_str!("particles.wgsl"), include_str!("air_over.wgsl"), include_str!("particles_air.wgsl"));
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_SKY_SPV: &[u32] = spv::FS_SKY;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_AIR_SPV: &[u32] = spv::FS_AIR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_COMPOSE_AIR_SPV: &[u32] = spv::FS_COMPOSE_AIR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_FINAL_AIR_SPV: &[u32] = spv::FS_FINAL_AIR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PARTICLE_AIR_SPV: &[u32] = spv::FS_PARTICLE_AIR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_BLEND_LOOK_AIR_SPV: &[u32] = spv::FS_BLEND_LOOK_AIR;
 /// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
 pub const TEMPORAL_WGSL: &str = include_str!("temporal.wgsl");
 /// far_shadow.wgsl's entry points, and draw.wgsl's impostors seen from above
@@ -300,7 +322,7 @@ pub const FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN;
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH;
 /// (engine wave 1) smoke, dust and fire: the puffs (smoke.rs), the making of their pictures (smoke_sheet.rs)
-pub const SMOKE_WGSL: &str = include_str!("smoke.wgsl");
+pub const SMOKE_WGSL: &str = concat!(include_str!("smoke.wgsl"), include_str!("air_over.wgsl"));
 pub const SMOKE_SHEET_WGSL: &str = include_str!("smoke_sheet.wgsl");
 #[cfg(not(target_arch = "wasm32"))]
 pub const CS_SMOKE_SPV: &[u32] = spv::CS_SMOKE;
@@ -2017,6 +2039,8 @@ impl Renderer {
             if let (true, Some(p)) = (v != look::Variant::Plain, &self.look.post) {
                 e.copy_buffer(&f.stage, look::HDR_AT, &p.ubo, 0, look::HDR_BYTES);
             }
+            // (engine wave 1) the air's block (zeros without it: look.wgsl's pipelines read it)
+            e.copy_buffer(&f.stage, look::AIR_AT, &self.shadow.air.ubo, 0, air::AIR_BYTES);
         }
         // (G7f) the blended instances' list: no instances yet; their blocks' arguments: none yet
         if let (true, Some(b)) = (s.blend_on, &s.blocks) {
@@ -2496,6 +2520,13 @@ impl Renderer {
         let Some(g) = &p.render else { return };
         // (GAME2 wave 2b) into the scene's image in linear light: hdr.rs's pipeline
         match (_s.look.variant, &self.look.post) {
+            // (engine wave 1) through the air
+            (Some(look::Variant::Hdr | look::Variant::Split), Some(_)) if _s.look.air.is_some() && self.look.air.is_some() => {
+                if let Some(a) = self.look.air.as_deref() {
+                    e.set_render_pipeline(&a.particles);
+                    e.set_bind_group(1, &a.over);
+                }
+            }
             (Some(look::Variant::Hdr | look::Variant::Split), Some(h)) => e.set_render_pipeline(&h.particles),
             _ => e.set_render_pipeline(&self.post.particles),
         }
@@ -2509,7 +2540,7 @@ impl Renderer {
     fn draw_blend<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene) {
         let (true, Some(pipe), Some(group), Some(b)) = (s.blend_on, &self.blend, &s.blend.render, &s.blocks) else { return };
         // (GAME2 wave 2b) look.wgsl's
-        let pipe = s.look.variant.and_then(|v| self.look.blend(v)).unwrap_or(pipe);
+        let pipe = s.look.variant.and_then(|v| self.look.blend(v, s.look.air.is_some())).unwrap_or(pipe);
         e.set_render_pipeline(pipe);
         e.set_bind_group(0, group);
         e.set_bind_group(1, &self.textures.group);

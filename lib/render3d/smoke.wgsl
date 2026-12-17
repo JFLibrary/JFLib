@@ -22,7 +22,7 @@ struct Smoke {
     drawn_with: mat4x4f,
     plain: mat4x4f,
     before: mat4x4f,
-    // the eye, forward (w: the near plane), right, up, relative to the origin; right.w, up.w: the shift (NDC)
+    // the eye (w 1: the scene has air), forward (w: the near plane), right, up, relative to the origin; right.w, up.w: the shift (NDC)
     eye: vec4f,
     fwd: vec4f,
     right: vec4f,
@@ -176,6 +176,8 @@ struct ListRead {
 @group(0) @binding(9) var<storage, read> drawn: ListRead;
 @group(0) @binding(10) var<storage, read> ready: array<Ready>;
 @group(0) @binding(11) var<storage, read> measured: array<u32, 4>;
+// the air over the scene (air_over.wgsl, appended: lib.rs SMOKE_WGSL)
+@group(0) @binding(12) var<uniform> air: AirBlock;
 
 @group(1) @binding(0) var depth: texture_depth_2d;
 @group(1) @binding(1) var distances: texture_2d<f32>;
@@ -670,7 +672,10 @@ fn fs_puff(f: PuffOut) -> LayerOut {
     let alpha = 1.0 - pow(1.0 - min(there, 0.995), f.body.x * seen);
     let e = lights.sun_dir.w;
     var color = vec4f((light * alpha + fire) * e, alpha);
-    // (engine wave 1) the air between the eye and the puff goes here: color = air_over(color, f.world);
+    // the air between the eye and the puff (the block may hold another scene's where this one has none)
+    if smoke.eye.w != 0.0 {
+        color = air_over(color, f.world);
+    }
     out.light = color;
     // what goes with it, weighted by what is seen of it
     let w = clamp(max(alpha, 0.25 * max(fire.x, fire.y)), 0.0, 1.0);
@@ -850,6 +855,9 @@ fn fs_spark(f: SparkOut) -> @location(0) vec4f {
         left = 1.0 - textureLoad(layer, h, 0).w * smoothstep(0.96, 1.04, f.uv.z / max(middle, 1e-3));
     }
     var c = f.light.xyz * lights.sun_dir.w;
+    if smoke.eye.w != 0.0 {
+        c = air_over(vec4f(c, 1.0 - f.kind.x), air_place(f.position.xy, f.uv.z)).xyz;
+    }
     if lights.sun_color.w != 0.0 {
         c = neutral(c);
     }

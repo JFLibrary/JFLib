@@ -1,15 +1,16 @@
 // lookgallery -- (GAME2 wave 2b) the gallery's picture of style 1, drawn by --dump and in the browser (web.rs,
 // tests/engine_web.mjs): every part at once on a small scene (a floor, a wall, columns, a box, a bright ball): ambient
 // occlusion at half resolution, soft shadows with blended cascades, the sky light, bloom, an automatic exposure, a
-// grading table
+// grading table.  (Engine wave 1) And the air: sky, clouds with their shadows, fog with the sun's shafts between columns that go into
+// the distance, a pane seen through it
 
 use render3d::effects::{Dose, Effect, Effects, Source};
-use render3d::{Antialias, Ao, AutoExposure, Bloom, Camera, Grade, Instance, Light, Material, Renderer, Scene, Shadows, SkyLight, SmokeDetail, SoftShadows, Sun, Transform};
+use render3d::{Air, Antialias, Ao, AutoExposure, Bloom, Camera, Clouds, Fog, Grade, Instance, Light, Material, MaterialDesc, Renderer, Scene, Shadows, SkyLight, SmokeDetail, SoftShadows, Sun, Transform};
 
 use crate::common::{GALLERY_H, GALLERY_W, arena_camera, arena_in, arena_scene, cube, prism};
 
-/// its name in the gallery
-pub const LOOK: [&str; 1] = ["look"];
+/// their names in the gallery
+pub const LOOK: [&str; 2] = ["look", "air"];
 
 /// (engine wave 1) the galleries of smoke, dust and fire: `smoke` in the scene above (in linear light before the tone mapper, the layer at half
 /// the size), `puffs` in the arena of common.rs (straight into the target before FXAA, the layer as large as the picture)
@@ -87,5 +88,40 @@ pub fn look_gallery(r: &mut Renderer) -> gpu::Result<Scene> {
     g.saturation = 1.1;
     g.warmth = 0.1;
     s.set_grading(Some(&g.lut(17)?))?;
+    Ok(s)
+}
+
+pub fn air_gallery(r: &mut Renderer) -> gpu::Result<Scene> {
+    let cube = r.add_mesh(&cube().data())?;
+    let column = r.add_mesh(&prism(16, 1.0).data())?;
+    let land = r.add_material(&Material::color(0.28, 0.36, 0.16))?;
+    let stone = r.add_material(&Material::color(0.75, 0.68, 0.55))?;
+    let mut glass = MaterialDesc::new(Material::color(0.5, 0.65, 0.8));
+    glass.material.base_color[3] = 0.45;
+    glass.blend = true;
+    let glass = r.add_material_desc(&glass)?;
+    let mut s = Scene::new(r)?;
+    let at = |p: [f64; 3], k: [f32; 3]| Transform { pos: p, rot: [0.0, 0.0, 0.0, 1.0], scale: k };
+    s.add(Instance { mesh: cube, material: land, transform: at([0.0, -0.5, 0.0], [2500.0, 0.5, 2500.0]) })?;
+    for i in 0..9 {
+        let z = -6.0 * (i * i) as f64 - 4.0;
+        s.add(Instance { mesh: column, material: stone, transform: at([-3.0 - 1.5 * i as f64, 3.0, z], [0.7, 3.0, 0.7]) })?;
+        s.add(Instance { mesh: column, material: stone, transform: at([3.5 + 2.0 * i as f64, 3.0, z], [0.7, 3.0, 0.7]) })?;
+    }
+    s.add(Instance { mesh: cube, material: glass, transform: at([0.6, 1.4, -9.0], [1.6, 1.4, 0.05]) })?;
+    s.set_camera(&Camera::look_at([0.0, 1.7, 6.0], [0.4, 3.0, -10.0], [0.0, 1.0, 0.0], 0.9, GALLERY_W as f64 / GALLERY_H as f64, 0.05, f64::INFINITY));
+    let sun = [-0.5, 0.42, -0.75];
+    let mut air = Air::new([4.4, 4.5, 4.9]);
+    air.haze = 1.5e-4;
+    air.fog = Some(Fog::new(120.0, 0.0, 3.0));
+    air.clouds = Some(Clouds::new(0.35));
+    s.set_air(Some(&air))?;
+    let light = s.air_light(sun).ok_or(gpu::GpuError::Invalid("air"))?;
+    s.set_sun(&Sun { direction: sun, color: light.sun, ambient: [0.0; 3] });
+    s.set_sky_light(Some(&light.sky))?;
+    s.set_shadows(Some(&Shadows { cascades: 2, size: 1024, distance: 60.0, ..Shadows::DEFAULT }))?;
+    let mut ao = Ao::new(1.0);
+    ao.half = true;
+    s.set_ao(Some(&ao))?;
     Ok(s)
 }

@@ -30,7 +30,7 @@ use physics::{Iso, Quat, Vec3};
 use render3d::effects::{Dose, Effect, Effects, Source};
 use render3d::{Emitter, EmitterId, Instance, InstanceId, Material, MaterialId, MeshData, MeshId, ParticleShape, Puff, Renderer, Scene, Sheet, Transform};
 
-use crate::bild_rauch::{boden_staub, Rauch, WIND_HEIDE};
+use crate::bild_rauch::{boden_staub, Rauch};
 use crate::fuhrpark::{transform, Lader, Modell, Vorrat};
 use crate::welt::Welt;
 
@@ -492,7 +492,7 @@ impl Teile {
                 a.wrack[k - 1] = Some([hol("wrack wanne"), hol("wrack turm")]);
             }
         }
-        let rauch = Rauch::neu(s, TEILCHEN, fein, &EFFEKTE, WIND_HEIDE).map_err(e)?;
+        let rauch = Rauch::neu(s, TEILCHEN, fein, &EFFEKTE).map_err(e)?;
         let streifen = streifen(s, fein.is_some()).map_err(e)?;
         {
             crate::out(&alloc::format!("  die Panzer: {} Modelle, {} Dreiecke in den Gruppen, {:.1} MB Texturen, {:.1} s\n", namen.len(), v.dreiecke, v.texel as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6));

@@ -27,8 +27,6 @@ const SCHORNSTEINE: &str = include_str!("../content/stadt/schornsteine.txt");
 /// the roads without paving: half the width, then x z of their points (tools/ungepflastert.py)
 const UNGEPFLASTERT: &str = include_str!("../content/stadt/ungepflastert.txt");
 
-/// the wind over the roofs (m/s along x and z): hardly any
-const WIND: [f32; 2] = [0.75, 0.35];
 /// room for the particles that live at once
 const TEILCHEN: u32 = 4096;
 /// one chimney in so many smokes; at most so many at once, the nearest; they begin and end between these distances (m)
@@ -90,7 +88,7 @@ impl Stadtrauch {
             Kamin { ort, gross: 1.0 + 0.6 * k(2), stark: 0.75 + 0.25 * k(3), quelle: Source::new(Effect::Chimney), an: 0.0 }
         }).collect();
         let wege = zeilen(UNGEPFLASTERT).filter(|z| z.len() >= 5).map(|z| (z[0], z[1..].chunks_exact(2).map(|p| [p[0], p[1]]).collect())).collect();
-        Ok(Stadtrauch { rauch: Rauch::neu(s, TEILCHEN, fein, &[Effect::Chimney, Effect::Dust, Effect::Spray], WIND)?, kamine, wege, staub: BTreeMap::new(), auto: None, brunnen: [Source::new(Effect::Spray); 4], auge: None })
+        Ok(Stadtrauch { rauch: Rauch::neu(s, TEILCHEN, fein, &[Effect::Chimney, Effect::Dust, Effect::Spray])?, kamine, wege, staub: BTreeMap::new(), auto: None, brunnen: [Source::new(Effect::Spray); 4], auge: None })
     }
 
     /// a frame: the game's time (ticks), the eye, the vehicles, the player's car

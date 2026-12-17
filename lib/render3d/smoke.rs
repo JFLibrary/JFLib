@@ -351,7 +351,7 @@ impl Post {
         let (cs, vs, fs) = (Stages::COMPUTE, Stages::VERTEX, Stages::FRAGMENT);
         use BindingKind::{Sampler as Smp, StorageBuffer as Rw, StorageBufferRead as Ro, Texture as Tex, UniformBuffer as Uni};
         let cs_layout = dev.create_bind_group_layout(&[b(0, Uni, cs), b(1, Ro, cs), b(2, Rw, cs), b(3, Rw, cs), b(4, Uni, cs), b(5, Ro, cs), b(6, Rw, cs), b(7, Tex, cs), b(8, Smp, cs)])?;
-        let draw_layout = dev.create_bind_group_layout(&[b(0, Uni, vs | fs), b(4, Uni, fs), b(9, Ro, vs), b(10, Ro, vs), b(11, Ro, vs)])?;
+        let draw_layout = dev.create_bind_group_layout(&[b(0, Uni, vs | fs), b(4, Uni, fs), b(12, Uni, fs), b(9, Ro, vs), b(10, Ro, vs), b(11, Ro, vs)])?;
         let depth_layout = dev.create_bind_group_layout(&[b(0, Tex, fs)])?;
         let sheet_layout = dev.create_bind_group_layout(&[b(1, Tex, fs), b(4, Tex, fs), b(5, Tex, fs), b(6, Tex, fs), b(7, Smp, fs)])?;
         let over_layout = dev.create_bind_group_layout(&[b(0, Tex, fs), b(1, Tex, fs), b(2, Tex, fs), b(3, Tex, fs)])?;
@@ -572,6 +572,8 @@ pub(crate) struct Frame<'a> {
     /// the target's size (Renderer::set_size)
     pub size: (u32, u32),
     pub viewmodel: bool,
+    /// the scene has air (air.rs)
+    pub air: bool,
     pub lights: &'a Buffer,
     pub punctual: (&'a Buffer, u32),
 }
@@ -635,8 +637,8 @@ impl SceneSmoke {
             let g = |layout, entries: &[BindEntry]| dev.create_bind_group(&BindGroupDesc { layout, entries });
             let sort = g(&r.sort_layout, &[buf(0, &self.list)])?;
             let cs = g(&p.cs_layout, &[buf(0, &self.block), buf(1, &self.ring.buf), buf(2, &self.list), buf(3, &self.ready), buf(4, fr.lights), buf(5, fr.punctual.0), buf(6, &self.meter),
-                                       BindEntry { binding: 7, resource: Resource::Texture(r.shadow.array()) }, BindEntry { binding: 8, resource: Resource::Sampler(&p.shadow_smp) }])?;
-            let draw = g(&p.draw_layout, &[buf(0, &self.block), buf(4, fr.lights), buf(9, &self.list), buf(10, &self.ready), buf(11, &self.meter)])?;
+                                       BindEntry { binding: 7, resource: Resource::Texture(r.shadow.map()) }, BindEntry { binding: 8, resource: Resource::Sampler(&p.shadow_smp) }])?;
+            let draw = g(&p.draw_layout, &[buf(0, &self.block), buf(4, fr.lights), buf(12, &r.shadow.air.ubo), buf(9, &self.list), buf(10, &self.ready), buf(11, &self.meter)])?;
             self.groups = Some((sort, cs, draw));
             self.of = key;
         }
@@ -650,7 +652,7 @@ impl SceneSmoke {
         w[32..48].copy_from_slice(&fr.before.unwrap_or(core::array::from_fn(|k| fr.block[k])));
         let v4 = |v: V3, x: f64| [v[0] as f32, v[1] as f32, v[2] as f32, x as f32];
         let c = fr.camera;
-        w[48..52].copy_from_slice(&v4(math::sub(c.eye, fr.origin), 0.0));
+        w[48..52].copy_from_slice(&v4(math::sub(c.eye, fr.origin), fr.air as u32 as f64));
         w[52..56].copy_from_slice(&v4(c.forward, c.near));
         w[56..60].copy_from_slice(&v4(math::cross(c.forward, c.up), fr.shift[0]));
         w[60..64].copy_from_slice(&v4(c.up, fr.shift[1]));

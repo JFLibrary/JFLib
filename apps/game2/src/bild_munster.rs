@@ -1,7 +1,7 @@
 // bild_munster -- (Munster) the training area in the heath in the scene (game2_core munster.rs says where everything is)
 //
 //   Stand     what a picture needs of it: the trees that fall, the targets
-//   Teile     the ground (render3d's terrain: heather, grass, sand, earth by their weights), the slabs of concrete, the pool, the sky, the trees with
+//   Teile     the ground (render3d's terrain: heather, grass, sand, earth by their weights), the slabs of concrete, the pool, the trees with
 //             their levels and far pictures, the buildings, the targets; heather, grass and flowers as fields (kraut.rs)
 //
 // The models are baked apart from the town's (content/modelle_munster.txt, tools/munster.py); what is not there yet is drawn as a plain shape.
@@ -17,7 +17,7 @@ use game2_core::spiel::Spiel;
 use physics::math::{clamp, sincos, sqrt};
 use physics::{Iso, Quat, Vec3};
 use render3d::impostor::{bake, ImpostorPart};
-use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, TextureData, TextureRef, Transform};
+use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, TextureData, Transform};
 
 use crate::fuhrpark::{transform, Gruppierung, Lader, Modell, Vorrat};
 use crate::kraut::{self, Maske};
@@ -93,7 +93,6 @@ pub struct Teile {
     /// which of them the last picture had lying, how far
     gefallen: usize,
     scheiben: Vec<[Vec<InstanceId>; 3]>,
-    himmel: Vec<InstanceId>,
     /// where heather and grass grow (render3d's plants)
     maske: Maske,
     /// per kind of vehicle how far its tracks lie from its middle and their half width (0: none), per vehicle where it last pressed them
@@ -103,8 +102,6 @@ pub struct Teile {
     flugplatz: crate::bild_flugplatz::Teile,
     weite: crate::bild_weite::Weite,
 }
-
-const UNTEN: Transform = Transform { pos: [0.0, -900.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
 
 fn fehler(x: gpu::GpuError) -> String {
     format!("Munster: {x}")
@@ -322,73 +319,6 @@ fn fernbild(doc: &gltf::Document, dunkel: [f32; 3]) -> Option<render3d::impostor
     bake(&parts, 8, 96)
 }
 
-/// the sky: a blue that pales to the horizon, loose summer clouds, as a picture on the inside of a dome
-fn himmel(r: &mut Renderer, s: &mut Scene) -> gpu::Result<Vec<InstanceId>> {
-    const W: usize = 2048;
-    const H: usize = 512;
-    let mut px = vec![0u8; W * H * 4];
-    for y in 0..H {
-        // (the height above the horizon: more rows low down)
-        let u = 1.0 - (y as f64 + 0.5) / H as f64;
-        let hoch = u * u * 90.0;
-        for x in 0..W {
-            let (sn, cs) = sincos(x as f64 * core::f64::consts::TAU / W as f64);
-            let t = clamp(hoch / 55.0, 0.0, 1.0);
-            let m = |a: f64, b: f64, k: f64| a + (b - a) * k;
-            let blau = sqrt(t);
-            let mut c = [m(0.74, 0.24, blau), m(0.82, 0.44, blau), m(0.90, 0.78, blau)];
-            // (a layer of clouds at one height: they grow small towards the horizon)
-            let (sh, ch) = sincos(hoch.max(2.0) * core::f64::consts::PI / 180.0);
-            let weit = (ch / sh).min(24.0);
-            let (a, b) = (cs * weit * 900.0, sn * weit * 900.0);
-            let w = 0.52 * munster::rausch(a, b, 760.0, 51) + 0.28 * munster::rausch(a, b, 300.0, 52) + 0.13 * munster::rausch(a, b, 120.0, 53) + 0.07 * munster::rausch(a, b, 50.0, 54);
-            let dicht = munster::stufe(0.53, 0.70, w) * munster::stufe(1.0, 7.0, hoch);
-            let licht = 0.86 + 0.14 * munster::stufe(0.75, 0.55, w);
-            for (k, v) in [1.0, 0.99, 0.97].into_iter().enumerate() {
-                c[k] = m(c[k], v * licht, 0.9 * dicht);
-            }
-            let o = (y * W + x) * 4;
-            for k in 0..3 {
-                px[o + k] = (clamp(c[k], 0.0, 1.0) * 255.0 + 0.5) as u8;
-            }
-            px[o + 3] = 255;
-        }
-    }
-    let tex = r.add_texture(&TextureData { width: W as u32, height: H as u32, rgba: &px, srgb: true, nearest: false })?;
-    let mut m = Material::color(0.0, 0.0, 0.0);
-    (m.emissive, m.roughness) = ([1.05; 3], 1.0);
-    m.emissive_texture = Some(TextureRef { texture: tex, sampling: render3d::Sampling::LINEAR });
-    let mut d = MaterialDesc::new(m);
-    d.double_sided = true;
-    // (blended, though nothing shines through: so it casts no shadow)
-    d.blend = true;
-    let stoff = r.add_material_desc(&d)?;
-    // a dome of the radius 1, its foot well under the horizon (from high up the land ends below it)
-    let (mut p, mut n, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    const RING: usize = 64;
-    const REIHEN: usize = 18;
-    for j in 0..=REIHEN {
-        let u = j as f64 / REIHEN as f64;
-        let hoch = (u * u * 90.0 - if j == 0 { 32.0 } else { 0.0 }) * core::f64::consts::PI / 180.0;
-        let (sh, ch) = sincos(hoch);
-        for i in 0..=RING {
-            let (sn, cs) = sincos(i as f64 * core::f64::consts::TAU / RING as f64);
-            p.push([(ch * cs) as f32, sh as f32, (ch * sn) as f32]);
-            n.push([(-ch * cs) as f32, -sh as f32, (-ch * sn) as f32]);
-            uv.push([(i as f64 / RING as f64) as f32, (1.0 - u).clamp(0.002, 0.998) as f32]);
-        }
-    }
-    let e = RING as u32 + 1;
-    for j in 0..REIHEN as u32 {
-        for i in 0..RING as u32 {
-            let a = j * e + i;
-            ix.extend([a, a + 1, a + e, a + 1, a + e + 1, a + e]);
-        }
-    }
-    let mesh = r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &uv, indices: &ix })?;
-    Ok(vec![s.add(Instance { mesh, material: stoff, transform: UNTEN })?])
-}
-
 /// the slabs of concrete: the roads as bands over the ground, the vehicle park as one plate
 fn beton(r: &mut Renderer, s: &mut Scene, g: &Gelaende, stoff: MaterialId, pads: bool) -> gpu::Result<()> {
     let mut lege = |p: Vec<[f32; 3]>, uv: Vec<[f32; 2]>, ix: Vec<u32>, ort: Vec3| -> gpu::Result<()> {
@@ -554,7 +484,6 @@ impl Teile {
         }
         let mesh = h.r.add_mesh(&MeshData { positions: &p, normals: &vec![[0.0, 1.0, 0.0]; 49], uvs: &vec![[0.0; 2]; 49], indices: &ix }).map_err(fehler)?;
         s.add(Instance { mesh, material: wasser, transform: Transform::at([FURT[0], munster::wasserspiegel(), FURT[1]]) }).map_err(fehler)?;
-        let himmel = himmel(h.r, s).map_err(fehler)?;
         // (what throws its shadow as far as one sees: the woods, the houses; the ground does by itself.  The land is drawn with fewer
         // points far away, its shadows' maps then say a little less than the ground does: FarShadows::bias)
         let [tief, hoch] = g.tiefste_hoechste();
@@ -646,11 +575,10 @@ impl Teile {
             s.set_plants(&arten).map_err(fehler)?;
             s.set_plant_share(q.plants).map_err(fehler)?;
             maske.anfangs(s).map_err(fehler)?;
-            s.set_wind(crate::bild_rauch::WIND_HEIDE);
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, flugplatz, weite, maske, spur, gewesen: Vec::new() })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new() })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -693,9 +621,6 @@ impl Teile {
     }
 
     pub fn setzen(&mut self, s: &mut Scene, st: &Stand, auge: Vec3) -> gpu::Result<()> {
-        for &id in &self.himmel {
-            s.set_transform(id, &Transform { pos: [auge.x, auge.y, auge.z], rot: [0.0, 0.0, 0.0, 1.0], scale: [60_000.0; 3] })?;
-        }
         self.flugplatz.setzen(s, auge)?;
         self.weite.setzen(s, auge)?;
         // ---- the earth that was moved: the ground there anew, nothing grows on it

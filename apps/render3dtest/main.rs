@@ -125,6 +125,9 @@
 //        smoke       (engine wave 1) smoke, dust and fire: the puffs' motion against the equation stepped on the CPU, one puff's light and
 //                    its fade at a surface pixel by pixel, the order, what must leave a picture as it was, the limit of what large ones
 //                    cover, the anti-aliasing over time, every ready-made effect, refusals (pufftest.rs)
+//        air         (engine wave 1) the air over a scene: the sky, the light of the air before things, fog and clouds against an integration
+//                    in f64, all orders of scattering against light paths at random, any height of sun and eye, far out, off again =
+//                    the old picture (airtest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -137,7 +140,8 @@
 //   render3dtest --bench-blend               the blended draw with and without one large blended mesh (bench.rs)
 //   render3dtest --bench-lists               (GAME2 before wave 5, S32) the CPU's time of Scene::prepare with a town's lists
 //   render3dtest --bench-gltf [--nodes N | --vertices V]   a generated glTF: load time, memory (bench.rs)
-//   render3dtest --gen-shaders FILE          lib/render3d/shaders_spv.rs from lib/render3d/*.wgsl
+//   render3dtest --gen-shaders FILE [--wgsl DIR]   lib/render3d/shaders_spv.rs from lib/render3d/*.wgsl; with --wgsl from the files of DIR
+//                                            (lib/render3d) as they are now, not as they were when this program was built
 //   render3dtest --gen-dfg FILE              lib/render3d/dfg_table.rs: the split-sum's table (render3d::dfg_table)
 //   render3dtest --dump DIR [--format rgba8|bgra8|rgba8srgb|rgba16f|rgba32f [--linear]]   the gallery's images per level,
 //                                            for tests/engine_web.mjs (linear Rgba8Unorm; --format: renderers and targets
@@ -174,6 +178,8 @@ mod cpu;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod gltfgen;
 
+#[cfg(not(target_arch = "wasm32"))]
+mod airtest;
 #[cfg(not(target_arch = "wasm32"))]
 mod alphatest;
 #[cfg(not(target_arch = "wasm32"))]

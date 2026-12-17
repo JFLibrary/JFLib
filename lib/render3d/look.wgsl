@@ -58,6 +58,10 @@ struct Detail {
 
 @group(0) @binding(8) var<uniform> look: Look;
 @group(2) @binding(4) var<storage, read> details: array<Detail>;
+// (engine wave 1) the air (air_over.wgsl's block, zeros without it), the noise of its clouds (air_cloud.wgsl)
+@group(2) @binding(5) var<uniform> air: AirBlock;
+@group(2) @binding(6) var air_noise: texture_2d<f32>;
+@group(2) @binding(7) var air_rep: sampler;
 
 // Material::flags: detail textures
 const DETAIL: u32 = 8u;
@@ -420,8 +424,8 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     if lights.shadow.x > 0.0 && dot(n, lights.sun_dir.xyz) > 0.0 {
         sun = look_shadow(world, ng, px, py, pix);
     }
-    // (GAME2 engine wave 1) what stands farther away than the cascades reach
-    sun = far_shadow(world, ng, sun);
+    // (engine wave 1) what stands farther away in the sun's way than the cascades reach: hills, woods, houses; the clouds
+    sun = far_shadow(world, ng, sun) * cloud_shadow(world);
     var out: LookLight;
     out.normal = ng;
     if (m.flags & TOON) != 0u {
@@ -614,6 +618,24 @@ fn fs_blend_look(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location(0) 
     let a = clamp(c.w, 0.0, 1.0);
     let s = look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, !front, f.position.xy));
     return vec4f(s.xyz * a, a);
+}
+
+// (engine wave 1) the same in a scene with air: seen through it (linear light alone: the passes after it tone map)
+@fragment
+fn fs_blend_look_air(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location(0) vec4f {
+    let dx = dpdxFine(f.uv);
+    let dy = dpdyFine(f.uv);
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    let front = ccw != ((f.flags & 4u) != 0u);
+    if !front && (f.flags & 2u) == 0u {
+        discard;
+    }
+    let m = materials[f.material];
+    let c = base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w);
+    let a = clamp(c.w, 0.0, 1.0);
+    let s = look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, !front, f.position.xy));
+    return air_over(vec4f(s.xyz * a, a), f.world);
 }
 
 // (GAME2 wave 4b) impostors in the picture of style 1 (draw.wgsl's impostor_sample)

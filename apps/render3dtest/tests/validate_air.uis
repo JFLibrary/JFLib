@@ -1,0 +1,4 @@
+#!args --test air --validate
+#!timeout 1800
+# (engine wave 1) a part of the validation (validate.uis): the air's tables and passes, the blended instances and particles seen through
+# it, the fog's shafts in the cascades' maps, under VK_LAYER_KHRONOS_validation and synchronization validation; a validation error fails

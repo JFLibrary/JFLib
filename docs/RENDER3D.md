@@ -53,6 +53,7 @@ for i in &imported.instances { scene.add(*i)?; }
 
 - **Renderer**: `Renderer::new(&device, &RendererDesc::new(farbformat))`, Felder danach einzeln ändern (`#[non_exhaustive]`, seit G5e2): `frames_in_flight` (1 bis 3 Bilder in Arbeit, Vorgabe 2), `encode_srgb` (G5e2, Vorgabe `true`: [sRGB](#srgb-g5e2)), `RendererDesc::encodes_srgb()`, `Renderer::desc()`; `add_mesh(&MeshData)`, `mesh_info(id)`, (G5d) `set_lods(mesh, &[Lod { mesh: Option<MeshId>, below }])`, `lods(mesh)`, `cull_sphere(mesh)`, `LODS_MAX` ([Detailstufen](#detailstufen-g5d)), `add_texture(&TextureData)`, `texture_info(id)`, `texture_count()`, `texture_bytes()`, `add_material(&Material)`, `set_material(id, &Material)`, `alpha_class(id)`, `set_size(b, h)`, `record(&mut encoder, &scene, farbe, tiefe)`, `multi_draw()`, `max_instances()`; (G7f) `remove_mesh(id)`, `remove_material(id)`, `remove_texture(id)`, `mesh_count()`, `material_count()`, `pool_use()` ([Entfernen](#entfernen-g7f)), `add_material_desc(&MaterialDesc)`, `set_material_desc(id, &MaterialDesc)`, `double_sided(id)`.
 - **Scene**: `Scene::new(&renderer)`, `add(Instance)`, `remove(id)`, `set_transform`, `transform`, `set_material`, `set_mesh`, `len`, `set_camera`, `set_sun`, `set_origin`, `prepare(&mut renderer)`, `submitted(id)`, `wait_slot()`, (G5d) `set_occlusion(bool)` und `occlusion()` (die Verdeckung der Kamera, an; [Verdeckung](#verdeckung-g5d)); (G7f) `list_kinds()` (`ListKind { double_sided }`, neben `lists()`), zum Testen `blend_buffer()`, `blend_blocks()` und `blend_drawn()`.
+- **Luft** (Engine-Welle 1): `Scene::set_air(Option<&Air>)`, `air()`, `air_light(sonne)`, `air_model()`; `Air`, `Fog`, `FogBand`, `Clouds`, `AirLight`, `AirModel` ([Luft](#luft-engine-welle-1)).
 - **Werte**: `Transform { pos: [f64; 3], rot: [f32; 4], scale: [f32; 3] }` (`mirrored()`: das Produkt der Skalierungen ist negativ), `Camera` (`look_at`; Sichtfeld, Seitenverhältnis, near, far, `f64::INFINITY` heißt keine ferne Ebene), `Sun { direction, color, ambient }` (Einheiten von KHR_lights_punctual: `color` ist die Beleuchtungsstärke in Lux, eine weiße matte Fläche zur Sonne zeigt `color / π`; `ambient` die Strahldichte einer gleichförmigen Umgebung; `Sun::DEFAULT`: 0,75 π und 0,25), `Scene::set_exposure(f32)` (1), `Scene::set_tonemap(Tonemap::{Neutral, None})` (Neutral).
 - **Materialien** (glTFs Metallic-Roughness-Material): `Material { base_color, metallic, roughness, emissive, base_color_texture, metallic_roughness_texture, normal_texture, normal_scale, occlusion_texture, occlusion_strength, emissive_texture, alpha_cutoff }`, `Material::color(r, g, b)` (metallic 0, roughness 1), `Material::textured(TextureRef)`. Alles wirkt, wie glTF es beschreibt ([PBR](#pbr-g5c)); `alpha_cutoff: Some(c)` ist glTFs MASK. `Material::alpha_class()` → `AlphaClass::{Opaque, Mask, Blend}` (`#[non_exhaustive]`; `Blend` seit G7f): die Listen und Pipelines seiner Instanzen ([Listen je Alpha-Modus](#listen-je-alpha-modus)). (G7f) `MaterialDesc { material, blend, double_sided }` (`#[non_exhaustive]`, `MaterialDesc::new`, `From<Material>`, `alpha_class()`): glTFs BLEND und `doubleSided` ([Doppelseitige Materialien](#doppelseitige-materialien-g7f), [Durchsichtiges](#durchsichtiges-g7f)).
 - **(G7f Teil 2)** `Camera::ortho` (`Some(h)`: orthografisch, h hoch) und `Camera::ortho_at` ([Orthografische Kamera](#orthografische-kamera-g7f)); `MaterialDesc::toon`, `Toon { bands, softness, rim, rim_width }` (`Toon::new`, [Cartoon-Material](#cartoon-material-g7f)); `Scene::set_outline(Option<&Outline>)`, `Outline { width, color, crease }` (`Outline::new`, [Umrisse](#umrisse-g7f)); `Scene::set_antialias(Antialias::{None, Fxaa})` ([Kantenglättung](#kantenglättung-g7f)); `Scene::set_viewmodel(Option<&Viewmodel>)`, `Viewmodel { fov_y, near, far }` (`Viewmodel::new`), `Scene::add_viewmodel(Instance)`, zum Testen `viewmodel_buffers()` ([Waffe vor der Kamera](#waffe-vor-der-kamera-g7f)); `Scene::set_particles(n)`, `particle_capacity`, `set_time`, `time`, `add_emitter`, `set_emitter`, `remove_emitter`, `emit(id, ort, richtung, anzahl)`, `clear_particles`, `Emitter`, `EmitterId`, `ParticleBlend`, `ParticleShape`, zum Testen `particle_buffer()`, `particle_records()`, `particle_epoch()`, `particles::motion`, `particles::hash` ([Partikel](#partikel-g7f)).
@@ -568,6 +569,76 @@ Alles läuft auf Voll und auf Basis (die Tests laufen auf beiden, dieselben Zahl
 | Ende eines Tiefen-Durchgangs (`DepthTarget` → `Sampled`) | späte Fragment-Tests, Schreiben der Tiefe | Vertex-, Fragment-, Rechen-Shader, Lesen | der Hauptdurchgang liest die Ebene (Lesen nach Schreiben); **Mutation**: ohne diesen Übergang (`after: DepthTarget`) meldet die Validierung 30 Fehler (Layout und `READ_AFTER_WRITE`, „Shader stage FRAGMENT reads … previously written … by the attachment storeOp“), die Bilder bleiben auf dieser GPU richtig |
 | Lichtliste hochladen (G5c; die Kopie liegt vor der Barriere nach den Kopien) | Kopie schreibt | Fragment-Shader liest (die Barriere nach den Kopien) | die Lichter dieses Bildes; gegen das Lesen des Bildes davor wartet die Barriere am Anfang (Schreiben nach Lesen). **Mutation**: die Kopie hinter alle Barrieren, direkt vor den Hauptdurchgang gelegt: die Validierung meldet 12 Fehler (`READ_AFTER_WRITE`, „Shader stage FRAGMENT reads VkBuffer … previously written by vkCmdCopyBuffer“), die Bilder bleiben auf dieser GPU richtig |
 | Anlegen der Karte (eigene Übergabe) | — (`Undefined`) | wie oben nach `Sampled`, gelöscht | jede Ebene ist definiert und im erwarteten Layout, auch die einer Kaskade, die nie gezeichnet wird |
+
+## Luft (Engine-Welle 1)
+
+**`Scene::set_air(Some(&Air))`** ([`air.rs`](../lib/render3d/air.rs), [`air.wgsl`](../lib/render3d/air.wgsl), [`air_over.wgsl`](../lib/render3d/air_over.wgsl), [`air_cloud.wgsl`](../lib/render3d/air_cloud.wgsl)): Himmel, Sonnenscheibe, Dunst in der Ferne, Nebel auf dem Land und eine Wolkenschicht mit ihren Schatten, alles aus einem Modell der Atmosphäre und dem Stand der Sonne (`Sun::direction`), vom Zenit bis rund zehn Grad unter dem Horizont.
+
+```rust
+let mut luft = render3d::Air::new([4.5, 4.9, 5.6]).for_class(q.class);   // die Sonne über der Atmosphäre, in den Einheiten von Sun::color
+luft.haze = 1.6e-4;                                                       // 3,9 / Sichtweite
+luft.fog = Some(render3d::Fog::new(170.0, 0.0, 22.0));                    // 170 m Sicht bei y = 0, nach 22 m Höhe ein e-tel
+luft.clouds = Some(render3d::Clouds::new(0.22));                          // 22 % des Himmels
+scene.set_air(Some(&luft))?;
+let l = scene.air_light(richtung).unwrap();                               // was daraus folgt:
+scene.set_sun(&Sun { direction: richtung, color: l.sun, ambient: [0.0; 3] });
+scene.set_sky_light(Some(&l.sky))?;
+scene.set_exposure(l.exposure);
+scene.set_wind([3.0, 1.1]); scene.set_time(t);                            // Wolken und Nebel ziehen
+```
+
+- **Gewählt: Hillaire 2020** („A Scalable and Production Ready Sky and Atmosphere Rendering Technique“) mit der Aufteilung der Transmittanz-Tabelle von Bruneton und Neyret 2008 („Precomputed Atmospheric Scattering“). Moleküle (Rayleigh), Dunst (Mie, mit der Phasenfunktion von Cornette und Shanks 1992) und Ozon über einer runden Erde; die Werte aus seiner Tabelle 1, bis auf das Ozon: seine drei Wellenlängen (680, 550, 440 nm) verfehlen die stärkste Absorption um 600 nm, wo das Rot von sRGB sein Gewicht hat, und jede Dämmerung wurde purpurn; hier ist sie über die drei Grundfarben gewichtet. Brunetons volle Vorberechnung (vierdimensionale Tabellen) trifft die Mehrfachstreuung genauer, kostet aber Sekunden je Änderung des Dunstes; ein Analysehimmel (Preetham, Hosek und Wilkie) kennt weder die Dämmerung noch Orte über dem Boden, und der Dunst vor den Dingen passte nicht zu ihm.
+- **Zwei Tabellen von der CPU, eine von der GPU.** `AirModel` rechnet in `f64` mit eigenen Funktionen (überall dieselben Zahlen) die Transmittanz (128 × 40: nach Höhe und Winkel) und die Mehrfachstreuung (28 × 16: nach Höhe und Sonnenstand); beide hängen weder an der Sonne noch an der Kamera, also einmal je Luft (rund 60 ms; `set_air` mit anderer Sonne, anderem Nebel oder anderen Wolken behält sie). Aus denselben Tabellen rechnet die CPU das Licht (`AirLight`) und die GPU (`fs_sky`) zwei kleine Bilder des Himmels (192 × 108, nach Azimut zur Sonne und Höhe über und unter dem Horizont, nahe dem Horizont feiner): nur, wenn sich Sonne, Licht oder Augenhöhe geändert haben.
+- **Warum zwei Bilder**: Der Dunst streut scharf nach vorn. Im Bild selbst wäre der Hof um die Sonne so grob wie ein Texel (zwei Grad); so steht im zweiten Bild das einmal vom Dunst gestreute Licht ohne Phasenfunktion, und sie kommt je Pixel dazu.
+- **Die Spitze der Phasenfunktion**: Was der Dunst fast geradeaus wirft (der Anteil g² seines Streulichts), zählt als nicht gestreut (Joseph, Wiscombe, Weinman 1976, „The Delta-Eddington Approximation“); das einfach gestreute Licht behält die ganze Phasenfunktion, seine Spitze mit der ganzen Extinktion gewichtet (Nakajima und Tanaka 1988). Ohne das war ein dunstiger Himmel bei tiefer Sonne bis zu 44 % zu dunkel. Darum heißt `haze` auch, was man sieht (3,9 / Sichtweite), nicht die volle Extinktion.
+- **Der Dunst vor den Dingen, ohne Tabelle und ohne Schritte**: In Bodennähe sind die Dichten Exponentialfunktionen der Höhe; ihr Mittel entlang eines geraden Wegs ist eine geschlossene Formel, das Licht der Sonne über der Höhe drei Exponenten. In zwei Hälften des Wegs, weil sich das Licht von oben herab unter tiefer Sonne ändert. Das Übliche ist ein Volumen von 32³ Zellen vor der Kamera (Hillaire): ein Durchgang mehr in jedem Bild, grobe Zellen nahe am Auge, eine Textur mehr für alles Durchsichtige. So genügt allen der Uniform-Block.
+- **Ein Durchgang über das Bild** (`fs_compose_air`: die Komposition der Umgebungsverdeckung und die Luft in einem; ohne Verdeckung `fs_air`, vormultipliziert darüber, ein Alpha für die drei Farben): wo nichts gezeichnet ist, Himmel, Scheibe, Wolken; sonst die Luft davor; der Nebel über beidem. Danach Umrisse, Durchsichtiges, Partikel, die zeitliche Glättung, Belichtung, Bloom, Tonemapper wie bisher: Himmel und Sonne gehen durch alles. Die Löschfarbe sieht man nicht. Eine Szene mit Luft wird immer in linearem Licht gezeichnet; der Tiefenanhang muss `SAMPLED` sein.
+- **`air_over(farbe_vormultipliziert, ort)`** (`air_over.wgsl`): dieselbe Formel am Ende des Fragment-Shaders alles Durchsichtigen (`fs_blend_look_air`, `fs_particle_air`); sie braucht nur den Block (`AirBlock`), keine Textur. Den Ort eines Partikels rechnet `air_place` aus der Position des Fragments. Ohne Luft in der Szene ändert sie nichts.
+- **Nebel** (`Fog { density, base, height, banks, size, forward }`): Dichte nach der Höhe, Bänke aus einem Rauschen, die mit `Scene::wind` ziehen; je Pixel in Schritten, die mit dem Weg wachsen (die Dichte über der Höhe je Schritt exakt), von der Sonne nach vorn gestreut, von oben her dunkler, dazu Himmelslicht. **Strahlen** zwischen Bäumen und Häusern (`shafts`): je Schritt ein Vergleich in der Schattenkarte der Kaskaden (bis `Shadows::distance`).
+- **Entlang einer Linie** (`Fog::along`, `FogBand`): Dunst nur über einem Fluss oder in einer Senke. Der Strahl wird zuerst auf das Stück beschnitten, auf dem es Nebel geben kann (unter fünf seiner Höhen, in der Breite der Linie); wo keiner ist, kostet er nichts.
+- **Wolken** (`Clouds { cover, height, thickness, size, sharpness, shadow, light, drift }`): eine Schicht Schönwetterwolken über der runden Erde, darum zum Horizont hin kleiner, blasser und tiefer. Ihr Feld sind zwei Kacheln eines Rauschens, die zweite 2,37-mal so groß und gedreht (zusammen wiederholen sie sich nicht); die Werte der Kachel sind gleich verteilt, also ist `cover` ein Schwellwert. Der Strahl geht in Schritten durch die Schicht; zwischen zwei Stellen gilt das Feld als linear, so zeigen sich keine Stufen. Licht von der Sonne durch das, was vor der Stelle liegt, vom Himmel oben und vom Land unten. `cloud_shadow(ort)` multipliziert die Sicht der Sonne in `look.wgsl` an einer Stelle (auch fürs Gelände): dieselben Wolken, entlang der Sonne auf das Land geworfen. Steigt die Kamera zur Schicht, bleibt diese über ihr.
+- **Das Licht folgt daraus** (`Scene::air_light`, `AirModel::light`): die Sonne am Boden, das `SkyLight` (oben, Wände zur Sonne und von ihr weg bekommen, was ihnen der Himmel gibt; der helle Hof um die Sonne, den das breite Glühen nicht fasst, geht zur Sonne), eine Belichtung. 0,15 bis 0,2 ms: für eine Sonne, die sich bewegt, nicht in jedem Bild nötig (die Szene behält es, bis sie um ein Hundertstel Grad weiter ist).
+- **Gegen Bänder** im Himmel: `fs_final_air` legt vor den 8 Bit ein stehendes Muster von einer halben Stufe auf die Farben.
+- **Bindungen**: Gruppe 2 bekam 5 (der Block), 6 (das Rauschen, 512² mit vier Kacheln in den Kanälen) und 7 (ein wiederholender Sampler); die Durchgänge haben eine eigene Gruppe 1. Im Fragment-Shader der Meshes sind es damit 13 von 16 Texturen. Ohne Luft geht ein Block aus Nullen mit.
+- **Barrieren**: Die beiden Himmelsbilder gehen `Undefined` → Zielbild → `Sampled`, wenn sie neu gezeichnet werden; der Tiefenpuffer ist beim Durchgang `Sampled` (wie bei der Verdeckung). 0 Fehler der Validierung mit Synchronisationsprüfung (`validate_air.uis`).
+
+| Klasse (`Air::for_class`) | Wolken | Nebel | Strahlen |
+| --- | --- | --- | --- |
+| `High` | 10 Schritte | 6 Schritte | ja |
+| `Medium` | 6 | 4 | nein |
+| `Low` | 3 | ein Schritt, ohne Bänke | nein |
+| `Software` | keine | ein Schritt | nein |
+
+**Geprüft** (`render3dtest --test air`, [`airtest.rs`](../apps/render3dtest/airtest.rs)) gegen eine eigene Integration in `f64`, die keinen Code und keine Tabelle mit der Engine teilt (jeder Strahl in Schritten, die der Dichte folgen, von jedem ein zweiter Gang zur Sonne; alle Ordnungen der Streuung mit zufälligen Lichtwegen):
+
+| Was | Abweichung |
+| --- | --- |
+| Licht der Sonne in 0 bis 60 km Höhe aus der Tabelle | höchstens 0,0005 (von 1) |
+| Himmel, einfach gestreut, Sonne 85° bis −10°, Auge 2 m bis 10 km, 434 Strahlen | im Mittel 0,34 %, höchstens 9,4 % (Sonne −1,5°, Licht 0,0002) |
+| ein halbes Grad über und unter dem Horizont | höchstens 11 % (2 m über dem Boden) |
+| Himmel, alle Ordnungen, gegen Lichtwege, klar und dunstig | am Tag höchstens 20 % über das Rauschen der Wege hinaus, in der Dämmerung 32 % (die Näherung für die Mehrfachstreuung; einfach gestreut allein läge bei dunstiger Luft um die Hälfte darunter) |
+| Dunst vor schwarzen Tafeln, 60 m bis 8 km, vom Boden und aus 1200 m | höchstens 7,2 % (Sonne 3°, von oben), was er durchlässt 0,0008 |
+| dieselbe Tafel durchsichtig und deckend; ein Partikel in 4 km | 0,0005; 0,1 % |
+| eine schwarze Tafel in 30 km gegen den Himmel neben ihr (die Naht am Horizont) | höchstens 22 % (zur tiefen Sonne hin) |
+| Nebel gegen exp(−Tiefe); in acht Schritten und in einem | 0,0003; 0,34 % |
+| dieselbe Welt 2200 km vom Ursprung von zwei Ursprüngen | 0 Werte mehr als 0,01 verschieden |
+| ausgeschaltet | Byte für Byte wie vorher; Voll = Basis exakt; im Browser (Chrome, WebGPU) ein Pixel von 57 600 um eine Stufe anders (Bild `air` der Galerie) |
+
+344 Bilder mit der Sonne von −120° bis 90° und dem Auge von 0 bis 200 km: kein Wert, der keine Zahl ist. Ohne Luft sind alle 88 Bilder der Galerie (`--dump`, zwei Formate, beide Stufen) Byte für Byte die eines Programms von vor dieser Welle. Dass der Test etwas merkt: mit einer um ein Zwanzigstel falschen Skalenhöhe der Moleküle in der Engine schlagen fünf seiner Prüfungen an (der Himmel im Mittel 5,7 statt 0,34 % daneben).
+
+**Kosten** auf der RTX 2070 SUPER in 1080p, GPU je Bild, mit und ohne Luft abwechselnd in Blöcken von 30 Bildern (game2, 17.12.2026; andere Programme liefen mit, darum auch das ruhigste Zehntel):
+
+| | ohne Luft, Median | mit | Mehr (Median; ruhigstes Zehntel) |
+| --- | --- | --- | --- |
+| Stadt, das gespielte Skript (2106 Bilder), klar, Dunst am Fluss | 5,43 ms | 5,60 ms | 0,17; 0,15 ms |
+| Übungsplatz, der Hof (halb Himmel), klar | 3,99 ms | 4,40 ms | 0,41; 0,37 ms |
+| aus der Luft, klar | 3,73 ms | 3,92 ms | 0,19; 0,15 ms |
+| der Hof im Nebel, mit Strahlen | 4,00 ms | 4,54 ms | 0,54; 0,55 ms |
+| aus der Luft im Nebel | 3,46 ms | 3,80 ms | 0,34; 0,36 ms |
+
+Himmel und Dunst allein kosten nichts Messbares (sie stecken in der Komposition), die Wolken je nach Anteil des Himmels bis 0,3 ms, Nebel bis 0,5 ms. Auf der CPU ist kein Unterschied zu messen. Das erste Bild mit Luft dauert 0,09 s länger (Tabellen, Rauschen).
+
+**Nicht gebaut**: Nacht (Mond, Sterne; unter rund −10° bleibt es fast schwarz), Schatten der Wolken im Dunst, Wolken, durch die man fliegt, Regen; das Spiegelbild des Himmels auf glatten Flächen bleibt das `SkyLight`. **Nicht gesehen**: andere GPUs als die RTX 2070 SUPER und lavapipe, Telefone (gebaut für Android).
 
 ## Qualität nach der GPU (G7h)
 

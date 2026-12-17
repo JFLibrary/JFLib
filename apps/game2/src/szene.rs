@@ -128,52 +128,8 @@ const LAMPE_SCHIRM: f32 = 1.5;
 const LAMPE_TIEFER: f64 = 0.9;
 const LAMPE_BODEN: f32 = 0.28;
 
-/// the time of day
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tageszeit {
-    Morgen,
-    Abend,
-}
-
-/// the light of a time of day (modeltool's sample_look.rs: the style sample's, accepted by the user)
-#[derive(Clone, Copy, Debug)]
-pub struct Licht {
-    pub sonne: [f64; 3],
-    pub farbe: [f32; 3],
-    pub himmel: [f32; 3],
-    pub boden: [f32; 3],
-    pub glanz: [f32; 3],
-    pub klar: [f32; 4],
-    pub schluessel: f32,
-    pub waerme: f32,
-}
-
-pub fn licht(t: Tageszeit) -> Licht {
-    match t {
-        // a summer morning: the sun from the south-east, 33 degrees up (the market's north side in the sun)
-        Tageszeit::Morgen => Licht {
-            sonne: [0.5, 0.55, 0.67],
-            farbe: [3.3, 3.1, 2.8],
-            himmel: [0.22, 0.27, 0.37],
-            boden: [0.14, 0.12, 0.10],
-            glanz: [0.07, 0.05, 0.035],
-            klar: [0.45, 0.62, 0.86, 1.0],
-            schluessel: 0.3,
-            waerme: 0.06,
-        },
-        // low evening light from the west, 12 degrees up, orange
-        Tageszeit::Abend => Licht {
-            sonne: [-0.75, 0.21, 0.62],
-            farbe: [3.2, 1.95, 1.0],
-            himmel: [0.13, 0.14, 0.21],
-            boden: [0.10, 0.08, 0.06],
-            glanz: [0.10, 0.06, 0.03],
-            klar: [0.42, 0.38, 0.46, 1.0],
-            schluessel: 0.26,
-            waerme: 0.12,
-        },
-    }
-}
+// ((engine wave 1) the times of day, the weather and the light that follows from them: luft.rs)
+pub use crate::luft::{licht, Licht, Ort, Tageszeit, Wetter};
 
 /// (engine wave 1) the sun's shadows beyond the cascades over a land between two heights, as the GPU affords them (`--fern-schatten aus`:
 /// none, for comparisons)
@@ -184,15 +140,21 @@ pub fn ferne_schatten(tief: f64, hoch: f64, q: &Quality) -> Option<render3d::Far
     render3d::FarShadows::new(tief, hoch).for_quality(q)
 }
 
-/// (Munster) the same over open land: no walls around, the whole sky and the bright ground light what lies in the shade
-pub fn licht_heide(t: Tageszeit) -> Licht {
-    let l = licht(t);
-    Licht { himmel: l.himmel.map(|v| 1.75 * v), boden: [1.9 * l.boden[0], 2.0 * l.boden[1], 1.5 * l.boden[2]], ..l }
-}
-
 fn norm(v: [f64; 3]) -> [f64; 3] {
     let l = physics::math::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     [v[0] / l, v[1] / l, v[2] / l]
+}
+
+/// the GPU's defaults; (engine wave 1) `--klasse hoch|mittel|niedrig|software`: those of another class, to see what a weaker GPU shows
+fn klasse(dev: &Device) -> Quality {
+    let k = match crate::arg("--klasse").as_deref() {
+        Some("hoch") => render3d::GpuClass::High,
+        Some("mittel") => render3d::GpuClass::Medium,
+        Some("niedrig") => render3d::GpuClass::Low,
+        Some("software") => render3d::GpuClass::Software,
+        _ => return Quality::of(dev),
+    };
+    Quality::for_class(k, dev.level())
 }
 
 /// (2026-12-16, the calm picture) the anti-aliasing: the GPU's (over time on those that can afford it, FXAA on the weak ones),
@@ -245,16 +207,24 @@ const SCHATTEN: f64 = 60.0;
 /// --bench-teil vergleich measures it on the scripted play).  (S19, before wave 5) the ambient occlusion at half resolution
 /// (AoSettings::half: the scripted play's GPU 5.24 -> 4.36 ms in the median, 6.71 -> 5.78 in the 95th percentile on the RTX
 /// 2070 SUPER; in the pictures a little softer only along thin bars, window sashes); (S35) three cascades
+///
+/// (Engine wave 1) the air of the place, the time and the weather at the GPU's costs (luft.rs, render3d's Air: sky, haze, fog, clouds); the
+/// sun's colour and the sky light follow from it
 pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
-    s.set_sun(&Sun { direction: norm(l.sonne), color: l.farbe, ambient: [0.0; 3] });
+    s.set_air(Some(&l.luft.for_class(q.class)))?;
+    s.set_wind(l.wind);
+    let mal = |a: [f32; 3], b: [f32; 3]| [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+    let f = s.air_light(l.sonne).ok_or(GpuError::Invalid("game2: die Szene hat keine Luft"))?;
+    s.set_sun(&Sun { direction: norm(l.sonne), color: mal(f.sun, l.kraft), ambient: [0.0; 3] });
     let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
     // ((S35) three cascades instead of four, 0 to 8, 19 and 60 m: where the first two of four ended at 4 and 9 m one does, the others
     // are as they were; each costs half a millisecond in the old town whatever it covers)
     let (cascades, split) = if base.cascades > 3 { (3, 0.63) } else { (base.cascades, 0.75) };
-    s.set_shadows(Some(&Shadows { distance: SCHATTEN, split, reach: 120.0, cascades, ..base }))?;
+    // (no sun, no shadows)
+    s.set_shadows((l.sonne[1] > 0.0).then_some(&Shadows { distance: SCHATTEN, split, reach: 120.0, cascades, ..base }))?;
     s.set_shadow_casters(true);
-    let mut sl = SkyLight::new(l.himmel, l.boden);
-    sl.glow = l.glanz;
+    let mut sl = SkyLight::new(mal(f.sky.sky, l.himmel), mal(f.sky.ground, l.boden));
+    sl.glow = mal(f.sky.glow, l.glanz);
     s.set_sky_light(Some(&sl))?;
     s.set_soft_shadows(q.soft_shadows.as_ref())?;
     let ao = q.ao.map(|mut a| {
@@ -265,7 +235,7 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     });
     s.set_ao(ao.as_ref())?;
     s.set_tonemap(Tonemap::Neutral);
-    s.set_exposure(1.0);
+    s.set_exposure(l.belichtung.unwrap_or(f.exposure / l.kraft[1]));
     // (2026-12-16) over time where the GPU can (render3d's Temporal: the cross-fades' dots, the noise of shadows and occlusion
     // settle with the edges), the normal maps' far levels with the roughness of what they leave out
     s.set_antialias(kantenglaettung(Some(q)));
@@ -279,18 +249,23 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     });
     s.set_bloom(bloom.as_ref())?;
     let mut a = AutoExposure::new(l.schluessel);
-    a.min = 0.7;
-    a.max = 2.2;
+    [a.min, a.max] = l.spanne;
     // ((engine wave 1) `--belichtung X`: this one, for comparing pictures: the first picture's depends on how much of the world was there)
     if let Some(x) = crate::arg("--belichtung").and_then(|x| x.parse::<f32>().ok()).filter(|x| *x > 0.0) {
         (a.min, a.max) = (x, x);
     }
     // (Munster: the Tiger's particles need the scene's clock, which nobody set before; the exposure stays at the first picture's as then)
     (a.speed_up, a.speed_down) = (0.0, 0.0);
+    // ((engine wave 1) where the time of day can change, the picture after the change is exposed anew and nothing of the old one is
+    // blended into it)
+    if l.belichtung.is_none() {
+        s.set_auto_exposure(None)?;
+        s.set_temporal_cut();
+    }
     s.set_auto_exposure(Some(&a))?;
     let mut g = Grade::NEUTRAL;
     g.lift = [0.005, 0.004, 0.0];
-    g.saturation = 1.1;
+    g.saturation = l.farbe;
     g.contrast = 1.1;
     g.warmth = l.waerme;
     s.set_grading(Some(&g.lut(Lut::SIZE)?))?;
@@ -328,6 +303,7 @@ pub struct Bild {
     pub lenkrad: f64,
     pub tuer: f64,
     pub zeit: Tageszeit,
+    pub wetter: Wetter,
     /// (wave 5) the traffic, the tram, the people
     pub leben: LebenBild,
 }
@@ -382,6 +358,7 @@ impl Bild {
             lenkrad: 0.0,
             tuer: 0.0,
             zeit: Tageszeit::Morgen,
+            wetter: Wetter::Klar,
             leben: LebenBild::default(),
         }
     }
@@ -536,7 +513,7 @@ struct Gpu {
     /// the replica: boxes for the figure and the people
     platzhalter: Option<(InstanceId, Vec<InstanceId>)>,
     auto: Vec<AutoTeil>,
-    zeit: Option<Tageszeit>,
+    zeit: Option<(Tageszeit, Wetter)>,
     /// (wave 5; None in the replica)
     verkehr: Option<crate::bild_verkehr::Teile>,
     stadtleute: Option<crate::bild_leute::Teile>,
@@ -654,6 +631,8 @@ pub struct Szene {
     pub kosten: Vec<(f64, f64)>,
     /// (2026-12-16) the last picture's eye and where it looked: a view that jumps starts the anti-aliasing over time anew
     auge: Option<(Vec3, Vec3)>,
+    /// (engine wave 1) the scene's clock in the town: the last picture's tick, the seconds since the first
+    uhr: (f64, f64),
 }
 
 /// the car model's frame in the chassis' (front +z, the origin on the ground between the axles; the chassis looks along -z
@@ -795,7 +774,7 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None })
+        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0) })
     }
 
     /// (Munster) the training area: the town's models, none of its cells
@@ -995,7 +974,7 @@ impl Szene {
         desc.compressed_textures = true;
         let mut r = Renderer::new(dev, &desc).map_err(|x| e("Renderer", x))?;
         let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
-        let q = Quality::of(dev);
+        let q = klasse(dev);
         r.set_anisotropy(anisotropie(Some(&q))).map_err(|x| e("Filterung", x))?;
         let w = &self.orte.werkstatt;
         // the ground beyond the quarter: a plate 30 cm under the pavement, 1.2 km around the quarter's middle ((before wave 5,
@@ -1266,10 +1245,20 @@ impl Szene {
             }
             (self.stats.textures_up, self.stats.cells_up, self.stats.triangles_up) = summe;
         }
-        // the light of the time of day
-        if g.zeit != Some(self.bild.zeit) {
-            einstellen(&mut g.s, &g.q, &if self.gelaende.is_some() { licht_heide(self.bild.zeit) } else { licht(self.bild.zeit) })?;
-            g.zeit = Some(self.bild.zeit);
+        // the light of the time of day and the weather
+        if g.zeit != Some((self.bild.zeit, self.bild.wetter)) {
+            let ort = if self.gelaende.is_some() { Ort::Heide } else { Ort::Stadt };
+            einstellen(&mut g.s, &g.q, &licht(ort, self.bild.zeit, self.bild.wetter))?;
+            g.zeit = Some((self.bild.zeit, self.bild.wetter));
+        }
+        // (the clouds and the mist drift by the scene's clock; on the training area bild_panzer.rs sets it)
+        if g.panzer.is_none() {
+            let (vorher, jetzt) = (self.uhr.0, self.bild.leben.takt);
+            if vorher.is_finite() {
+                self.uhr.1 += ((jetzt - vorher) * game2_core::spiel::DT).clamp(0.0, 1.0);
+            }
+            self.uhr.0 = jetzt;
+            g.s.set_time(self.uhr.1);
         }
         // the door's leaves: found once their piece is in the scene (it goes when the figure is far away, and its instances with it: then
         // they are found again when it comes back; far away the stand-in has a shut door)
@@ -1484,8 +1473,8 @@ impl Szene {
     /// (tiefe.rs) record with a depth buffer of the caller's
     pub fn record_mit<'a>(&'a self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>, tiefe: Option<DepthAttachment<'a>>) -> gpu::Result<()> {
         let Some(g) = &self.gpu else { return Err(GpuError::Invalid("game2: die Szene ist nicht an der GPU")) };
-        let c = licht(self.bild.zeit).klar;
-        g.r.record(e, &g.s, ColorAttachment { clear: c, ..target }, tiefe)
+        // (the sky covers what nothing else does)
+        g.r.record(e, &g.s, ColorAttachment { clear: [0.0, 0.0, 0.0, 1.0], ..target }, tiefe)
     }
 
     /// (offscreen) attach to a device

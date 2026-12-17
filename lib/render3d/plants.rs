@@ -208,7 +208,7 @@ struct Gpu {
     render: Vec<BindGroup>,
     sun: Option<BindGroup>,
     far: Option<BindGroup>,
-    seen: Option<(u32, u64, u64, u64, u32, usize, u64)>,
+    seen: Option<(u32, u64, u64, u64, u32, usize, u64, u32)>,
 }
 
 /// a scene's plants
@@ -701,7 +701,7 @@ fn whole(binding: u32, buffer: &Buffer) -> BindEntry<'_> {
 /// the bind groups, when something they name is another than it was
 fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Result<()> {
     r.plant_pipelines()?;
-    let seen = (r.bindings_gen, f.terrain_gen, p.generation, r.shadow.size as u64, f.cascades.len() as u32, f.cascade_ubos.len(), r.shadow.far_gen);
+    let seen = (r.bindings_gen, f.terrain_gen, p.generation, r.shadow.size as u64, f.cascades.len() as u32, f.cascade_ubos.len(), r.shadow.far_gen, r.shadow.version);
     if p.gpu.seen == Some(seen) {
         return Ok(());
     }
@@ -728,8 +728,9 @@ fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Res
                        BindEntry { binding: 22, resource: Resource::Sampler(&g.smp) }, whole(23, &g.plants)],
         })?);
     }
-    g.sun = Some(dev.create_bind_group(&BindGroupDesc { layout: &pl.sun_layout, entries: &[tex(0, r.shadow.array_view()), BindEntry { binding: 1, resource: Resource::Sampler(&g.smp_cmp) }] })?);
-    g.far = Some(dev.create_bind_group(&BindGroupDesc { layout: &pl.far_layout, entries: &[tex(8, &r.shadow.far.array), whole(10, &r.shadow.far.ubo)] })?);
+    g.sun = Some(dev.create_bind_group(&BindGroupDesc { layout: &pl.sun_layout, entries: &[tex(0, r.shadow.map()), BindEntry { binding: 1, resource: Resource::Sampler(&g.smp_cmp) }] })?);
+    g.far = Some(dev.create_bind_group(&BindGroupDesc { layout: &pl.far_layout, entries: &[whole(5, &r.shadow.air.ubo), tex(6, r.shadow.air.noise.view()), BindEntry { binding: 7, resource: Resource::Sampler(&r.shadow.air.rep) },
+                                                                                                  tex(8, &r.shadow.far.array), whole(10, &r.shadow.far.ubo)] })?);
     if g.none_pyramid.is_none() {
         let t = dev.create_texture(&TextureDesc { width: 1, height: 1, depth: 1, layers: 1, mips: 1, format: Format::R32Float, usage: TextureUsage::SAMPLED | TextureUsage::COPY_DST, cube: false })?;
         dev.queue().write_texture(&TextureRegion::mip(&t, 0), &[0u8; 4], DataLayout::default(), Layout::Undefined, Layout::Sampled)?;
@@ -747,7 +748,7 @@ fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Res
 /// of the look, motion, holes and sides, each when it is first drawn
 pub(crate) struct Pipelines {
     place_layout: BindGroupLayout,
-    /// the far shadows' maps and their block (look.wgsl's bindings)
+    /// the far shadows' maps and their block, the clouds' (look.wgsl's bindings)
     far_layout: BindGroupLayout,
     draw_layout: BindGroupLayout,
     sun_layout: BindGroupLayout,
@@ -816,7 +817,7 @@ impl Pipelines {
             b(23, BindingKind::StorageBufferRead, v),
         ])?;
         let sun_layout = dev.create_bind_group_layout(&[b(0, BindingKind::Texture, v), b(1, BindingKind::Sampler, v)])?;
-        let far_layout = dev.create_bind_group_layout(&[b(8, BindingKind::Texture, cs), b(10, BindingKind::UniformBuffer, cs)])?;
+        let far_layout = dev.create_bind_group_layout(&[b(5, BindingKind::UniformBuffer, cs), b(6, BindingKind::Texture, cs), b(7, BindingKind::Sampler, cs), b(8, BindingKind::Texture, cs), b(10, BindingKind::UniformBuffer, cs)])?;
         let place_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&place_layout, r.hiz_layout(), &far_layout], push_constants: 4 })?;
         let draw_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&draw_layout, &r.textures.layout, &sun_layout], push_constants: 4 })?;
         let shadow_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&draw_layout, &r.textures.layout], push_constants: 4 })?;

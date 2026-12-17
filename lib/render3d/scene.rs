@@ -2654,7 +2654,7 @@ impl Scene {
             if let Some(p) = &mut self.smoke {
                 let s = &self.sun;
                 let fr = crate::smoke::Frame { settings: self.smoke_set, time: self.time, camera: &self.camera, origin: self.origin, sun: math::norm(s.direction), ambient: s.ambient, sky: self.look.sky,
-                                               block: &block, shift, before: self.temporal.before_now, size, viewmodel: self.viewmodel.is_some(), lights: &self.lights,
+                                               block: &block, shift, before: self.temporal.before_now, size, viewmodel: self.viewmodel.is_some(), air: self.look.air.is_some(), lights: &self.lights,
                                                punctual: (&self.punctual_buf, self.punctual_cap) };
                 self.upload.bytes += p.prepare(r, slot, &fr)?;
             }
@@ -2690,6 +2690,13 @@ impl Scene {
         }
         f.stage.write(0, &view)?;
         f.stage.write(LIGHTS_AT, &lights)?;
+        // (engine wave 1) the air: its tables, its block (the clouds' and the fog's drift with the wind)
+        if let Some(a) = &mut self.look.air {
+            let turn = self.temporal.averaged().then(|| self.temporal.turn());
+            let fr = crate::air::Frame { camera: &self.camera, sun: self.sun.direction, origin: self.origin, exposure: self.exposure, time: self.time, wind: self.wind, size, shift, turn,
+                                         viewmodel: self.viewmodel.is_some(), cascades: &self.cascade_info, map: self.shadows.map_or(1, |s| s.size), stage: &f.stage };
+            a.prepare(r, &fr)?;
+        }
         // (G7f) the blended instances' list: a block's vertices, none counted yet; (third review) their blocks' arguments: the
         // dispatch that makes them (0, 1, 1), their draw
         if self.blend_on {

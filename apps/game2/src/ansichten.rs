@@ -2,7 +2,7 @@
 // WxH), offscreen: what a change of how the world is stored and drawn may not change.  Sixteen places all over the town, each
 // loaded around its eye as the game would; --nur NAME[,NAME] only some.  --gegen DIR2: every picture compared with the one of the
 // same name there (how many pixels differ by more than 8 and 24 of 255, the mean difference), the differences as
-// NAME_unterschied.png in DIR (red: more than 24)
+// NAME_unterschied.png in DIR (red: more than 24).  (Engine wave 1) --himmel: places that look at the sky and into the distance instead
 
 use alloc::format;
 use alloc::string::String;
@@ -34,6 +34,18 @@ pub const ORTE: [(&str, [f64; 3], [f64; 3]); 16] = [
     ("weiler", [640.0, 1.7, 800.0], [560.0, 4.0, 850.0]),
     ("wiese", [40.0, 1.7, 60.0], [-120.0, 8.0, -10.0]),
     ("von_oben", [-430.0, 45.0, 110.0], [-250.0, 0.0, -30.0]),
+];
+
+/// (engine wave 1) the sky and the distance (`--himmel`): into the sun of either time, away from it, from a roof over the town, the river
+pub const HIMMEL: [(&str, [f64; 3], [f64; 3]); 8] = [
+    ("sonne_morgen", [40.0, 1.7, 60.0], [90.0, 38.0, 127.0]),
+    ("sonne_abend", [-224.0, 1.7, -24.0], [-299.0, 24.0, 38.0]),
+    ("gegen_die_sonne", [40.0, 1.7, 60.0], [-35.0, 22.0, 122.0]),
+    ("vom_dach", [-262.0, 24.0, -34.0], [-60.0, 12.0, -40.0]),
+    ("vom_dach_west", [-262.0, 24.0, -34.0], [-560.0, 14.0, 60.0]),
+    ("fluss", [33.0, 2.6, -47.0], [38.0, -2.0, -160.0]),
+    ("fluss_weit", [10.0, 7.0, -110.0], [45.0, -2.0, -220.0]),
+    ("hoch", [-250.0, 120.0, 160.0], [-250.0, 60.0, -600.0]),
 ];
 
 fn gewaehlt(name: &str) -> bool {
@@ -89,7 +101,8 @@ fn laufen(dir: &str) -> Result<(), String> {
     let mut off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
     sz.bild.figur = None;
     let gegen = crate::arg("--gegen");
-    for (name, eye, ziel) in ORTE {
+    let orte: &[(&str, [f64; 3], [f64; 3])] = if crate::flag("--himmel") { &HIMMEL } else { &ORTE };
+    for &(name, eye, ziel) in orte {
         if !gewaehlt(name) {
             continue;
         }

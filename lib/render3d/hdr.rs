@@ -171,6 +171,8 @@ pub(crate) struct Node {
     g_cs: OnceCell<BindGroup>,
     /// (GAME2 wave 5) the histories and the motion (temporal.rs)
     temporal: OnceCell<crate::temporal::Set>,
+    /// (engine wave 1) the depth buffer for the air's passes
+    air: OnceCell<BindGroup>,
     used: Cell<u64>,
     next: OnceCell<Box<Node>>,
 }
@@ -309,7 +311,7 @@ pub(crate) fn find<'a>(head: &'a OnceCell<Box<Node>>, depth: &TextureView, now: 
             Some(n) => at = &n.next,
             None => {
                 let _ = at.set(Box::new(Node { depth: depth.clone(), comp: OnceCell::new(), split: OnceCell::new(), ao: Default::default(), bloom: OnceCell::new(),
-                                               g_last: OnceCell::new(), g_cs: OnceCell::new(), temporal: OnceCell::new(), used: Cell::new(now), next: OnceCell::new() }));
+                                               g_last: OnceCell::new(), g_cs: OnceCell::new(), temporal: OnceCell::new(), air: OnceCell::new(), used: Cell::new(now), next: OnceCell::new() }));
                 if let Some(n) = at.get() {
                     return n;
                 }
@@ -395,6 +397,23 @@ impl Renderer {
             (true, None) => return Err(GpuError::Invalid("record: no temporal pipelines (Scene::prepare comes first)")),
             _ => None,
         };
+        // (engine wave 1) the air: its pass reads the depth buffer after the opaque passes
+        let air = match (s.look.air.as_deref(), self.look.air.as_deref()) {
+            (Some(a), Some(ap)) => {
+                if !c.depth.view.usage().contains(TextureUsage::SAMPLED) {
+                    return Err(GpuError::Invalid("record: Scene::set_air needs a depth attachment with TextureUsage::SAMPLED"));
+                }
+                if node.air.get().is_none() {
+                    let _ = node.air.set(self.air_depth(c.depth.view)?);
+                }
+                match (node.air.get(), a.pass()) {
+                    (Some(d), Some(g)) => Some((ap, d, g)),
+                    _ => return Err(GpuError::Invalid("record: Scene::prepare comes first")),
+                }
+            }
+            (Some(_), None) => return Err(GpuError::Invalid("record: Scene::prepare comes first")),
+            _ => None,
+        };
         let up_groups = match bloom {
             Some((b, n)) => Some(b.up(dev, p, n)?),
             None => None,
@@ -409,6 +428,11 @@ impl Renderer {
         let depth = c.depth;
         let pyramid = c.pyramid;
         let outline = c.outline.is_some();
+        // (passes over the opaque image before the blended instances: those then have a pass of their own)
+        let over = outline || air.is_some();
+        if let Some((_, d, _)) = air {
+            self.air_sky(e, s, d);
+        }
         let full = |view: &'a TextureView, clear: [f32; 4], first: bool, last: bool, after_last: Layout| ColorAttachment {
             view,
             load: if first { Load::Clear } else { Load::Keep },
@@ -423,16 +447,16 @@ impl Renderer {
         // with smoke too; after the instances' passes one for the plants)
         let plants = s.plants_on();
         let after = temporal.is_some() || c.smoke.is_some();
-        let n_depth = 1 + pyramid.is_some() as usize + plants as usize + (outline || split || plants) as usize + after as usize;
+        let n_depth = 1 + pyramid.is_some() as usize + plants as usize + (over || split || plants) as usize + after as usize;
         let dat = |k: usize| {
             let (first, last) = (k == 0, k + 1 == n_depth);
             DepthAttachment { load: if first { depth.load } else { Load::Keep }, before: if first { depth.before } else { Layout::Sampled },
                               store: if last { depth.store } else { true }, after: if last { depth.after } else { Layout::Sampled }, ..depth }
         };
         let n_ops = 1 + pyramid.is_some() as usize + plants as usize;
-        // the scene's colour passes: split: the two images in phase 1 and 2; else the scene's image in phase 1, 2, the outline
-        // and the blended instances' pass after it
-        let n_comp = if split { 0 } else { n_ops + if outline { 2 } else { plants as usize } };
+        // the scene's colour passes: split: the two images in phase 1 and 2; else the scene's image in phase 1, 2, the air, the
+        // outline and the blended instances' pass after them
+        let n_comp = if split { 0 } else { n_ops + air.is_some() as usize + outline as usize + (over || plants) as usize };
         let pair = split.then(|| node.split.get()).flatten();
         let ops = |k: usize| -> ([ColorAttachment<'a>; 2], usize) {
             let (first, last) = (k == 0, k + 1 == n_ops);
@@ -444,7 +468,7 @@ impl Renderer {
                 }
             }
         };
-        let blend_here = !split && !outline && !plants;
+        let blend_here = !split && !over && !plants;
         let (att, n) = ops(0);
         e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(0)) });
         self.draw_lists(e, s, &s.view, false);
@@ -523,22 +547,38 @@ impl Renderer {
         self.plant_stamp(e, ts, base, 2);
         // (Split) the occlusion, its blur, the composition into the scene's image
         if let Some(a) = ao {
-            let mut pass = |t: &'a Texture, pipe: &'a RenderPipeline, g: &'a BindGroup, after: Layout| {
+            let mut pass = |t: &'a Texture, pipe: &'a RenderPipeline, g: &'a BindGroup, more: Option<&'a BindGroup>, after: Layout| {
                 e.begin_render(&RenderPassDesc { color: &[ColorAttachment { view: t.view(), load: Load::Discard, clear: [0.0; 4], store: true, before: Layout::Undefined, after }],
                                                  depth: None });
                 e.set_render_pipeline(pipe);
                 e.set_bind_group(0, g);
+                if let Some(m) = more {
+                    e.set_bind_group(1, m);
+                }
                 e.draw(3, 1, 0, 0);
                 e.end_render();
             };
-            pass(&a.raw, &p.ao, &a.g_ao, Layout::Sampled);
-            pass(&a.blur, &p.ao_blur, &a.g_blur, Layout::Sampled);
-            pass(comp, &p.compose, &a.g_compose, Layout::ColorTarget);
+            pass(&a.raw, &p.ao, &a.g_ao, None, Layout::Sampled);
+            pass(&a.blur, &p.ao_blur, &a.g_blur, None, Layout::Sampled);
+            // (engine wave 1: the composition and the air in one)
+            match air {
+                Some((ap, _, g)) => pass(comp, &ap.compose, &a.g_compose, Some(g), Layout::ColorTarget),
+                None => pass(comp, &p.compose, &a.g_compose, None, Layout::ColorTarget),
+            }
+        }
+        // (engine wave 1) without the occlusion the air over the scene's image, blended
+        if let (Some((ap, d, g)), false) = (air, split) {
+            e.begin_render(&RenderPassDesc { color: &[full(comp.view(), c.clear, false, false, Layout::ColorTarget)], depth: None });
+            e.set_render_pipeline(&ap.air);
+            e.set_bind_group(0, d);
+            e.set_bind_group(1, g);
+            e.draw(3, 1, 0, 0);
+            e.end_render();
         }
         // the outline over the opaque image, then the blended instances and the particles (the depth buffer back for their test)
         let k_after = n_ops;
         if let Some(g) = c.outline {
-            let k = n_ops;
+            let k = n_ops + (air.is_some() && !split) as usize;
             let at = if split { ColorAttachment { view: comp.view(), load: Load::Keep, clear: [0.0; 4], store: true, before: Layout::ColorTarget, after: Layout::ColorTarget } }
                      else { full(comp.view(), c.clear, false, k + 1 == n_comp, Layout::Sampled) };
             e.begin_render(&RenderPassDesc { color: &[at], depth: None });
@@ -547,7 +587,7 @@ impl Renderer {
             e.draw(3, 1, 0, 0);
             e.end_render();
         }
-        if split || outline || plants {
+        if split || over || plants {
             let at = ColorAttachment { view: comp.view(), load: Load::Keep, clear: [0.0; 4], store: true, before: Layout::ColorTarget, after: Layout::Sampled };
             e.begin_render(&RenderPassDesc { color: &[at], depth: Some(dat(k_after)) });
             self.draw_blend(e, s);
@@ -618,7 +658,8 @@ impl Renderer {
             None => ColorAttachment { load: Load::Discard, ..c.color },
         };
         e.begin_render(&RenderPassDesc { color: &[out], depth: None });
-        e.set_render_pipeline(&p.last);
+        // (engine wave 1: a sky's slow gradients without bands)
+        e.set_render_pipeline(air.map_or(&p.last, |(ap, _, _)| &ap.last));
         e.set_bind_group(0, last_group);
         e.set_bind_group(1, fg);
         e.draw(3, 1, 0, 0);

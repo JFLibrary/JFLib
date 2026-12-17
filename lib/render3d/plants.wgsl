@@ -97,7 +97,8 @@ struct Plant {
     ground: u32,
     // x: how much of it, or of the land about it, is trodden flat (0: the mask need not be asked again), y: the sun's far light
     state: u32,
-    reserved: u32,
+    // how much of the sun the clouds let through to it (0 ..= 1)
+    clear: f32,
 }
 
 struct PlantDraw {
@@ -413,7 +414,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     out.ground = pack4x8unorm(vec4f(sqrt(clamp(plant_ground_color(ground.weights), vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.0, 0.55, out_there)));
     // ((far_shadow.rs) how much of the sun the hills and woods beyond the cascades leave it, once for all of it)
     out.state = pack2x16unorm(vec2f(about, 1.0 - clamp(far_dark(pos, normalize(vec3f(-ground.slope.x, 1.0, -ground.slope.y))), 0.0, 1.0)));
-    out.reserved = 0u;
+    out.clear = cloud_shadow(pos);
     // its level, two of them in a band of 12 percent before one ends (each plant at a distance of its own)
     var level = 0u;
     var share = 0.0;
@@ -557,7 +558,7 @@ fn vs_plant(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) ->
     out.own = vec2f(length(out.before.xy / max(out.before.w, 1e-3) - here.xy / max(here.w, 1e-3)) * 0.5 * pf.size.y, p.trodden);
     out.normal = p.normal;
     out.world = p.world;
-    out.uv = vec4f(v.position_u.w, v.normal_v.w, p.high, plant_sun(p.world, s.y));
+    out.uv = vec4f(v.position_u.w, v.normal_v.w, p.high, plant_sun(p.world, s.y) * i.clear);
     let t = unpack4x8unorm(i.tint & 0xffffffu);
     out.tint = vec4f(t.xyz * t.xyz * 4.0, 0.0);
     let g = unpack4x8unorm(i.ground);

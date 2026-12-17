@@ -1095,47 +1095,66 @@ fn errors(t: &mut T) {
     t.ok(matches!(off.submit(&mut r, &mut s4), Err(GpuError::DeviceLost)), "a lost device: a frame = DeviceLost");
 }
 
+/// a shader's text: as it is in this program, or (--wgsl DIR, after a change without building this program first) put together from the
+/// files of DIR as lib.rs puts it together
+fn source(built: &'static str, names: &[&str]) -> Option<String> {
+    let Some(dir) = plat::arg_value("--wgsl") else { return Some(String::from(built)) };
+    let mut s = String::new();
+    for n in names {
+        let Some(b) = plat::read_file(&format!("{dir}/{n}.wgsl")) else {
+            out(&format!("FAIL {dir}/{n}.wgsl: not there"));
+            return None;
+        };
+        s.push_str(&String::from_utf8_lossy(&b).replace("\r\n", "\n"));
+    }
+    Some(s)
+}
+
 fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
     let opt = wgsl::CompileOptions { robust: false, ..wgsl::CompileOptions::new(shader::BASIS) };
     let mut outv = Vec::new();
-    for (src, list) in [(render3d::CULL_WGSL, &[("CULL", "main"), ("CULL_BLEND", "main_blend"), ("CULL_EARLY", "early"), ("CULL_LATE", "late"), ("CULL_VM", "main_vm")][..]),
-                        (render3d::SCATTER_WGSL, &[("SCATTER", "main")][..]),
-                        (render3d::DRAW_WGSL, &[("VS", "vs"), ("FS", "fs"), ("FS_MASK", "fs_mask"), ("VS_DEPTH", "vs_depth"), ("VS_SHADOW", "vs_shadow"), ("FS_SHADOW", "fs_shadow"),
+    for (built, files, list) in [(render3d::CULL_WGSL, &["cull"][..], &[("CULL", "main"), ("CULL_BLEND", "main_blend"), ("CULL_EARLY", "early"), ("CULL_LATE", "late"), ("CULL_VM", "main_vm")][..]),
+                        (render3d::SCATTER_WGSL, &["scatter"][..], &[("SCATTER", "main")][..]),
+                        (render3d::DRAW_WGSL, &["draw"][..], &[("VS", "vs"), ("FS", "fs"), ("FS_MASK", "fs_mask"), ("VS_DEPTH", "vs_depth"), ("VS_SHADOW", "vs_shadow"), ("FS_SHADOW", "fs_shadow"),
                                                 ("VS_BLEND", "vs_blend"), ("FS_BLEND", "fs_blend"),
                                                 // (GAME2 wave 4b) impostors
                                                 ("VS_IMPOSTOR", "vs_impostor"), ("FS_IMPOSTOR", "fs_impostor"), ("VS_IMPOSTOR_SHADOW", "vs_impostor_shadow"),
                                                 ("FS_IMPOSTOR_SHADOW", "fs_impostor_shadow"),
                                                 // (GAME2 engine wave 1) ... seen from above
                                                 ("VS_IMPOSTOR_FAR", "vs_impostor_far")][..]),
-                        (render3d::HIZ_WGSL, &[("HIZ_DEPTH", "from_depth"), ("HIZ_DOWN", "down")][..]),
-                        (render3d::SORT_WGSL, &[("SORT_LOCAL", "sort_local"), ("SORT_GLOBAL", "sort_global")][..]),
-                        (render3d::BLOCKS_WGSL, &[("BLOCKS_COUNT", "count"), ("BLOCKS_UP", "up"), ("BLOCKS_TOP", "top"), ("BLOCKS_DOWN", "down"), ("BLOCKS_ONE", "one"),
+                        (render3d::HIZ_WGSL, &["hiz"][..], &[("HIZ_DEPTH", "from_depth"), ("HIZ_DOWN", "down")][..]),
+                        (render3d::SORT_WGSL, &["sort"][..], &[("SORT_LOCAL", "sort_local"), ("SORT_GLOBAL", "sort_global")][..]),
+                        (render3d::BLOCKS_WGSL, &["blocks"][..], &[("BLOCKS_COUNT", "count"), ("BLOCKS_UP", "up"), ("BLOCKS_TOP", "top"), ("BLOCKS_DOWN", "down"), ("BLOCKS_ONE", "one"),
                                                   ("BLOCKS_EXPAND", "expand")][..]),
-                        (render3d::POST_WGSL, &[("VS_FULL", "vs_full"), ("FS_OUTLINE", "fs_outline"), ("FS_FXAA", "fs_fxaa")][..]),
-                        (render3d::PARTICLES_WGSL, &[("CS_PARTICLES", "cs_particles"), ("VS_PARTICLE", "vs_particle"), ("FS_PARTICLE", "fs_particle")][..]),
-                        (render3d::TERRAIN_WGSL, &[("VS_TERRAIN", "vs_terrain"), ("FS_TERRAIN", "fs_terrain"), ("VS_TERRAIN_DEPTH", "vs_terrain_depth")][..]),
+                        (render3d::POST_WGSL, &["post"][..], &[("VS_FULL", "vs_full"), ("FS_OUTLINE", "fs_outline"), ("FS_FXAA", "fs_fxaa")][..]),
+                        (render3d::PARTICLES_WGSL, &["particles"][..], &[("CS_PARTICLES", "cs_particles"), ("VS_PARTICLE", "vs_particle"), ("FS_PARTICLE", "fs_particle")][..]),
+                        (render3d::TERRAIN_WGSL, &["draw", "terrain"][..], &[("VS_TERRAIN", "vs_terrain"), ("FS_TERRAIN", "fs_terrain"), ("VS_TERRAIN_DEPTH", "vs_terrain_depth")][..]),
                         // (GAME2 wave 2a)
-                        (render3d::SKIN_WGSL, &[("CS_SKIN", "skin")][..]),
+                        (render3d::SKIN_WGSL, &["skin"][..], &[("CS_SKIN", "skin")][..]),
                         // (GAME2 wave 2b) the picture of style 1
-                        (render3d::LOOK_WGSL, &[("FS_LOOK", "fs_look"), ("FS_LOOK_MASK", "fs_look_mask"), ("FS_LOOK_SPLIT", "fs_look_split"),
-                                                ("FS_LOOK_SPLIT_MASK", "fs_look_split_mask"), ("FS_BLEND_LOOK", "fs_blend_look"),
+                        (render3d::LOOK_WGSL, &["draw", "look", "air_over", "air_cloud"][..], &[("FS_LOOK", "fs_look"), ("FS_LOOK_MASK", "fs_look_mask"), ("FS_LOOK_SPLIT", "fs_look_split"),
+                                                ("FS_LOOK_SPLIT_MASK", "fs_look_split_mask"), ("FS_BLEND_LOOK", "fs_blend_look"), ("FS_BLEND_LOOK_AIR", "fs_blend_look_air"),
                                                 ("FS_LOOK_IMPOSTOR", "fs_look_impostor"), ("FS_LOOK_SPLIT_IMPOSTOR", "fs_look_split_impostor")][..]),
-                        (render3d::TERRAIN_LOOK_WGSL, &[("FS_TERRAIN_LOOK", "fs_terrain_look"), ("FS_TERRAIN_LOOK_SPLIT", "fs_terrain_look_split")][..]),
-                        (render3d::HDR_WGSL, &[("VS_HDR", "vs_hdr"), ("FS_AO", "fs_ao"), ("FS_AO_BLUR", "fs_ao_blur"), ("FS_COMPOSE", "fs_compose"), ("FS_DOWN0", "fs_down0"),
+                        (render3d::TERRAIN_LOOK_WGSL, &["draw", "terrain", "look", "look_terrain", "air_over", "air_cloud"][..], &[("FS_TERRAIN_LOOK", "fs_terrain_look"), ("FS_TERRAIN_LOOK_SPLIT", "fs_terrain_look_split")][..]),
+                        (render3d::HDR_WGSL, &["hdr"][..], &[("VS_HDR", "vs_hdr"), ("FS_AO", "fs_ao"), ("FS_AO_BLUR", "fs_ao_blur"), ("FS_COMPOSE", "fs_compose"), ("FS_DOWN0", "fs_down0"),
                                                ("FS_DOWN", "fs_down"), ("FS_UP", "fs_up"), ("FS_FINAL", "fs_final"), ("CS_HISTOGRAM", "cs_histogram"),
                                                ("CS_EXPOSURE", "cs_exposure")][..]),
                         // (GAME2 engine wave 1) the sun's shadows beyond the cascades
-                        (render3d::FAR_SHADOW_WGSL, &[("VS_FAR", "vs_far"), ("FS_FAR_FIRST", "fs_far_first"), ("FS_FAR_STEP", "fs_far_step")][..]),
+                        (render3d::FAR_SHADOW_WGSL, &["far_shadow"][..], &[("VS_FAR", "vs_far"), ("FS_FAR_FIRST", "fs_far_first"), ("FS_FAR_STEP", "fs_far_step")][..]),
                         // (GAME2 engine wave 1) plants as fields
-                        (render3d::PLANTS_WGSL, &PLANT_ENTRIES[..]),
+                        (render3d::PLANTS_WGSL, &["draw", "terrain", "look", "look_terrain", "air_over", "air_cloud", "plants"][..], &PLANT_ENTRIES[..]),
                         // (GAME2 wave 5) the anti-aliasing over time
-                        (render3d::TEMPORAL_WGSL, &[("VS_MOTION", "vs_motion"), ("FS_MOTION", "fs_motion"), ("FS_RESOLVE", "fs_resolve"), ("FS_SHARPEN", "fs_sharpen")][..]),
+                        (render3d::TEMPORAL_WGSL, &["temporal"][..], &[("VS_MOTION", "vs_motion"), ("FS_MOTION", "fs_motion"), ("FS_RESOLVE", "fs_resolve"), ("FS_SHARPEN", "fs_sharpen")][..]),
                         // (engine wave 1) smoke, dust and fire, the making of their pictures
-                        (render3d::SMOKE_WGSL, &[("CS_SMOKE", "cs_smoke"), ("VS_WHOLE", "vs_whole"), ("FS_DISTANCE", "fs_distance"), ("VS_PUFF", "vs_puff"), ("FS_PUFF", "fs_puff"),
+                        (render3d::SMOKE_WGSL, &["smoke", "air_over"][..], &[("CS_SMOKE", "cs_smoke"), ("VS_WHOLE", "vs_whole"), ("FS_DISTANCE", "fs_distance"), ("VS_PUFF", "vs_puff"), ("FS_PUFF", "fs_puff"),
                                                  ("FS_OVER", "fs_over"), ("FS_MOVED", "fs_moved"), ("VS_SPARK", "vs_spark"), ("FS_SPARK", "fs_spark")][..]),
-                        (render3d::SMOKE_SHEET_WGSL, &[("CS_NOISE", "cs_noise"), ("CS_FLOW", "cs_flow"), ("CS_DENSITY", "cs_density"), ("CS_SUM", "cs_sum"), ("CS_PROJECT", "cs_project"),
-                                                       ("CS_MIP", "cs_mip")][..])] {
-        match wgsl::compile(src, &opt) {
+                        (render3d::SMOKE_SHEET_WGSL, &["smoke_sheet"][..], &[("CS_NOISE", "cs_noise"), ("CS_FLOW", "cs_flow"), ("CS_DENSITY", "cs_density"), ("CS_SUM", "cs_sum"), ("CS_PROJECT", "cs_project"),
+                                                       ("CS_MIP", "cs_mip")][..]),
+                        // (engine wave 1) the air
+                        (render3d::AIR_WGSL, &["hdr", "air_over", "air_cloud", "air"][..], &[("FS_SKY", "fs_sky"), ("FS_AIR", "fs_air"), ("FS_COMPOSE_AIR", "fs_compose_air"), ("FS_FINAL_AIR", "fs_final_air")][..]),
+                        (render3d::PARTICLES_AIR_WGSL, &["particles", "air_over", "particles_air"][..], &[("FS_PARTICLE_AIR", "fs_particle_air")][..])] {
+        let src = source(built, files)?;
+        match wgsl::compile(&src, &opt) {
             Ok(o) => {
                 for (name, entry) in list {
                     outv.push((*name, o.entry(entry)?.words.clone()));
@@ -1157,7 +1176,7 @@ const PLANT_ENTRIES: [(&str, &str); 9] = [("CS_PLANTS", "cs_plants"), ("CS_PLANT
 
 fn gen_shaders(path: &str) -> i32 {
     let Some(v) = compile_shaders() else { return 1 };
-    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, skin.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl, temporal.wgsl, smoke.wgsl, smoke_sheet.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl + plants.wgsl (shader::BASIS, no robustness); do not edit\n");
+    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, skin.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl, temporal.wgsl, smoke.wgsl, smoke_sheet.wgsl, air.wgsl, particles_air.wgsl, plants.wgsl, put together as lib.rs does (shader::BASIS, no robustness); do not edit\n");
     for (name, w) in &v {
         s.push_str(&format!("pub const {name}: &[u32] = &[\n"));
         for row in w.chunks(10) {
@@ -1197,7 +1216,9 @@ fn shaders(t: &mut T) {
                                        ("VS_TERRAIN", render3d::VS_TERRAIN_SPV), ("FS_TERRAIN", render3d::FS_TERRAIN_SPV), ("VS_TERRAIN_DEPTH", render3d::VS_TERRAIN_DEPTH_SPV),
                                        ("CS_SKIN", render3d::CS_SKIN_SPV)];
     // (GAME2 wave 2b) the picture of style 1
-    let look: [(&str, &[u32]); 27] = [("VS_MOTION", render3d::VS_MOTION_SPV), ("FS_MOTION", render3d::FS_MOTION_SPV), ("FS_RESOLVE", render3d::FS_RESOLVE_SPV), ("FS_SHARPEN", render3d::FS_SHARPEN_SPV),
+    let look: [(&str, &[u32]); 33] = [("FS_SKY", render3d::FS_SKY_SPV), ("FS_AIR", render3d::FS_AIR_SPV), ("FS_COMPOSE_AIR", render3d::FS_COMPOSE_AIR_SPV), ("FS_FINAL_AIR", render3d::FS_FINAL_AIR_SPV),
+                                      ("FS_PARTICLE_AIR", render3d::FS_PARTICLE_AIR_SPV), ("FS_BLEND_LOOK_AIR", render3d::FS_BLEND_LOOK_AIR_SPV),
+                                      ("VS_MOTION", render3d::VS_MOTION_SPV), ("FS_MOTION", render3d::FS_MOTION_SPV), ("FS_RESOLVE", render3d::FS_RESOLVE_SPV), ("FS_SHARPEN", render3d::FS_SHARPEN_SPV),
                                       ("FS_LOOK", render3d::FS_LOOK_SPV), ("FS_LOOK_MASK", render3d::FS_LOOK_MASK_SPV), ("FS_LOOK_SPLIT", render3d::FS_LOOK_SPLIT_SPV),
                                       ("FS_LOOK_SPLIT_MASK", render3d::FS_LOOK_SPLIT_MASK_SPV), ("FS_BLEND_LOOK", render3d::FS_BLEND_LOOK_SPV),
                                       ("FS_TERRAIN_LOOK", render3d::FS_TERRAIN_LOOK_SPV), ("FS_TERRAIN_LOOK_SPLIT", render3d::FS_TERRAIN_LOOK_SPLIT_SPV),
@@ -1495,7 +1516,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 59] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 60] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1532,7 +1553,9 @@ pub fn run() -> i32 {
                                           // (GAME2 engine wave 1) plants as fields (planttest.rs), the shadows beyond the cascades (farshadowtest.rs)
                                           ("plants", crate::planttest::plants), ("farshadow", crate::farshadowtest::farshadow),
                                           // (engine wave 1) smoke, dust and fire (pufftest.rs)
-                                          ("smoke", crate::pufftest::smoke)];
+                                          ("smoke", crate::pufftest::smoke),
+                                          // (engine wave 1) sky, haze, fog, clouds (airtest.rs)
+                                          ("air", crate::airtest::air)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();

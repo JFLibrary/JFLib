@@ -1,7 +1,6 @@
 // bild_rauch -- (engine wave 1) the game's smoke, dust and fire out of render3d's ready-made effects (effects.rs): what both parts share
 //
 //   Rauch      the effects of a scene, its clock (the game's time, going on only), the lights of what burns together with the scene's own
-//   WIND_*     the wind that takes the smoke along
 //   boden_staub  (Munster) the colour of the ground's dust and how much of it there is, by what grows there
 
 use alloc::vec::Vec;
@@ -11,9 +10,6 @@ use game2_core::spiel::DT;
 use physics::math::clamp;
 use render3d::effects::{Effect, Effects};
 use render3d::{Light, Scene};
-
-/// the wind (m/s along x and z): a light one over the heath, hardly any in the town
-pub const WIND_HEIDE: [f32; 2] = [3.2, 1.6];
 
 /// the most lights of smoke and fire at once
 const LICHTER: usize = 10;
@@ -31,9 +27,8 @@ pub struct Rauch {
 }
 
 impl Rauch {
-    pub fn neu(s: &mut Scene, teilchen: u32, fein: Option<&render3d::SmokeDetail>, effekte: &[Effect], wind: [f32; 2]) -> gpu::Result<Rauch> {
+    pub fn neu(s: &mut Scene, teilchen: u32, fein: Option<&render3d::SmokeDetail>, effekte: &[Effect]) -> gpu::Result<Rauch> {
         s.set_particles(teilchen)?;
-        s.set_wind(wind);
         Ok(Rauch { fx: Effects::new(s, fein, effekte)?, uhr: 0.0, takt: f64::NAN, lampen: s.lights().to_vec(), leuchtet: false, eigene: Vec::new() })
     }
 

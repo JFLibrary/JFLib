@@ -1251,6 +1251,8 @@ pub fn gallery_in(name: &str, r: &mut Renderer, format: Format) -> gpu::Result<S
         "look" => crate::lookgallery::look_gallery(r),
         // (engine wave 1) smoke, dust and fire
         "smoke" | "puffs" => crate::lookgallery::smoke_gallery(name, r, format),
+        // (engine wave 1) the air
+        "air" => crate::lookgallery::air_gallery(r),
         _ => later_gallery_in(name, r, format),
     }
 }

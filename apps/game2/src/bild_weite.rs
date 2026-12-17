@@ -13,7 +13,7 @@ use alloc::format;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game2_core::flugplatz::{art, dunst, feld, land, stelle, Flur, DOERFER, FLUR_AB, KRONEN, SEEN};
+use game2_core::flugplatz::{art, feld, land, stelle, Flur, DOERFER, FLUR_AB, KRONEN, SEEN};
 use game2_core::munster::{self, hoehe_fern, rausch, stufe, wurf, Gelaende};
 use physics::math::{clamp, sincos, sqrt};
 use physics::Vec3;
@@ -26,9 +26,6 @@ const SEITEN: i64 = 9;
 const RING: [f64; 2] = [16_500.0, 36_000.0];
 /// texels a side of a parcel's texture
 const N: usize = 256;
-/// the colour of the distance, its bands
-const FERNE: [f32; 3] = [0.56, 0.66, 0.77];
-const BAND: [f32; 6] = [0.0, 0.14, 0.30, 0.46, 0.64, 0.84];
 
 /// what has a texture: the kinds of parcels, then younger pines, younger broadleaves, the tracks between the fields
 const KIEFERN_JUNG: usize = 10;
@@ -548,11 +545,6 @@ fn nummer(a: Flur) -> usize {
     Flur::ALLE.iter().position(|x| *x == a).unwrap_or(0)
 }
 
-fn band(x: f64, z: f64) -> usize {
-    let d = dunst(x, z) as f32;
-    (0..BAND.len()).min_by(|a, b| (BAND[*a] - d).abs().total_cmp(&(BAND[*b] - d).abs())).unwrap_or(0)
-}
-
 /// the parcels whose middle lies in a square of 2 km, a mesh for each kind
 fn quadrat(qx: i64, qz: i64) -> ([f64; 2], Vec<Netz>) {
     let (x0, z0) = (qx as f64 * QUADRAT, qz as f64 * QUADRAT);
@@ -611,11 +603,11 @@ fn quadrat(qx: i64, qz: i64) -> ([f64; 2], Vec<Netz>) {
     (mitte, netze)
 }
 
-/// beyond the parcels: coarse pieces to the horizon, by kind and band
+/// beyond the parcels: coarse pieces to the horizon, by kind
 fn ring() -> Vec<Netz> {
     const RUND: usize = 168;
     const REIHEN: usize = 15;
-    let mut netze: Vec<Netz> = (0..Flur::ALLE.len() * BAND.len()).map(|_| Netz::default()).collect();
+    let mut netze: Vec<Netz> = (0..Flur::ALLE.len()).map(|_| Netz::default()).collect();
     let ort = |i: usize, j: usize| {
         let u = j as f64 / REIHEN as f64;
         let weit = RING[0] - 900.0 + (RING[1] - RING[0] + 900.0) * u * (0.45 + 0.55 * u);
@@ -628,7 +620,7 @@ fn ring() -> Vec<Netz> {
             let m = [0.25 * (e[0][0] + e[1][0] + e[2][0] + e[3][0]), 0.25 * (e[0][1] + e[1][1] + e[2][1] + e[3][1])];
             let (a, b) = feld(m[0], m[1]);
             let a = art(a, b);
-            let n = &mut netze[nummer(a) * BAND.len() + band(m[0], m[1])];
+            let n = &mut netze[nummer(a)];
             let o = n.0.len() as u32;
             for q in e {
                 n.0.push([q[0] as f32, (land(q[0], q[1]) - 3.0 + if a.wald() { 6.0 } else { 0.0 }) as f32, q[1] as f32]);
@@ -673,7 +665,7 @@ impl Weite {
 }
 
 pub fn neu(r: &mut Renderer, s: &mut Scene, g: &Gelaende) -> gpu::Result<Weite> {
-    // ---- the textures and, in four bands of distance, the materials; the parcels, square by square: on every core
+    // ---- the textures and the materials; the parcels, square by square: on every core
     let (bilder, fertig) = (SpinLock::new(Vec::new()), SpinLock::new(Vec::new()));
     let arten = BILDER;
     let seiten = 2 * SEITEN as usize;
@@ -692,20 +684,16 @@ pub fn neu(r: &mut Renderer, s: &mut Scene, g: &Gelaende) -> gpu::Result<Weite> 
     let mut stoffe: Vec<MaterialId> = Vec::new();
     for (n, rgba) in &bilder {
         let t = r.add_texture(&TextureData { width: N as u32, height: N as u32, rgba, srgb: true, nearest: false })?;
-        for d in BAND {
-            let mut m = Material::textured(TextureRef { texture: t, sampling: Sampling::LINEAR });
-            let k = 1.0 - d;
-            (m.base_color, m.roughness) = ([k, k, k, 1.0], if *n == nummer(Flur::See) { 0.16 } else { 1.0 });
-            m.emissive = FERNE.map(|c| 0.80 * c * d);
-            stoffe.push(r.add_material(&m)?);
-        }
+        let mut m = Material::textured(TextureRef { texture: t, sampling: Sampling::LINEAR });
+        m.roughness = if *n == nummer(Flur::See) { 0.16 } else { 1.0 };
+        stoffe.push(r.add_material(&m)?);
     }
     let mut fertig = core::mem::take(&mut *fertig.lock());
     fertig.sort_unstable_by_key(|x| x.0);
     let (mut dreiecke, mut netze_da) = (0, 0);
     for (_, (mitte, netze)) in &fertig {
         for (a, m) in netze.iter().enumerate() {
-            dreiecke += hin(r, s, m, stoffe[a * BAND.len() + band(mitte[0], mitte[1])], *mitte)?;
+            dreiecke += hin(r, s, m, stoffe[a], *mitte)?;
             netze_da += usize::from(!m.3.is_empty());
         }
     }
@@ -714,7 +702,7 @@ pub fn neu(r: &mut Renderer, s: &mut Scene, g: &Gelaende) -> gpu::Result<Weite> 
         dreiecke += hin(r, s, &m, stoffe[k], [0.0; 2])?;
     }
     for d in &SEEN {
-        dreiecke += hin(r, s, &see(d), stoffe[nummer(Flur::See) * BAND.len()], [d[0], d[1]])?;
+        dreiecke += hin(r, s, &see(d), stoffe[nummer(Flur::See)], [d[0], d[1]])?;
     }
     let asphalt = r.add_material(&Material { roughness: 0.95, ..Material::color(0.125, 0.12, 0.112) })?;
     dreiecke += hin(r, s, &strassen(), asphalt, [0.0; 2])?;
