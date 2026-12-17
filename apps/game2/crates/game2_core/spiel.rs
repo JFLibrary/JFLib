@@ -157,6 +157,10 @@ pub struct Eingabe {
     /// a fight begins; all tanks whole on the market again
     pub gefecht: bool,
     pub zuruecksetzen: bool,
+    /// the trigger held, another weapon (0 the first), doors, ramp and hatches open or shut
+    pub halten: bool,
+    pub waffe: Option<u8>,
+    pub auf: bool,
 }
 
 /// on foot or in the car
@@ -558,7 +562,12 @@ impl Spiel {
             blick: if innen { [e.blick_x, e.blick_y] } else { [0.0; 2] },
             zoom: e.zoom,
             platz: neu,
+            halten: e.halten,
+            waffe: e.waffe,
         };
+        if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf) {
+            p.offen = !p.offen;
+        }
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
         let jetzt = g.mein().map_or(Platz::Kommandant, |p| p.platz);
         let sieger = g.sieger;

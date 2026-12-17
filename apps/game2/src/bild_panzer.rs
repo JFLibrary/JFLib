@@ -657,7 +657,8 @@ impl Teile {
         let erst = Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), fn_);
         let y1 = erst.rotate(Vec3::Y);
         let rot = Quat::from_axis_angle(fn_, physics::math::atan2(y1.cross(y).dot(fn_), y1.dot(y))).mul(erst);
-        let klein = if b.w.pfeil { 0.9 } else { 1.0 } as f32;
+        // (a small calibre leaves a small one)
+        let klein = physics::math::sqrt(v.mass).clamp(0.40, 1.25) as f32;
         let gross = if art == 2 { [0.8, 3.6, 1.0] } else { [klein; 3] };
         let lokal = Iso::new(p + fn_ * 0.002, rot);
         if self.marken.len() >= MARKEN {
@@ -700,26 +701,41 @@ impl Teile {
                 let w = &self.wolken;
                 match v.was {
                     Was::Einschlag => {
-                        s.emit(w.blitz, o, n, 10)?;
-                        s.emit(w.funken, o, n, 30)?;
-                        s.emit(w.brocken, o, n, 60)?;
+                        let m = v.mass.clamp(0.12, 1.6);
+                        s.emit(w.blitz, o, n, (10.0 * m) as u32 + 1)?;
+                        s.emit(w.funken, o, n, (30.0 * m) as u32 + 2)?;
+                        s.emit(w.brocken, o, n, (60.0 * m) as u32 + 2)?;
                         // (fewer puffs where it comes in close by: they are as large in the picture as the house)
                         let weit = g.meiner().map_or(60.0, |m| (v.ort - m.lage.pos).length());
-                        s.emit(w.wolke, o, n, clamp(0.6 * weit, 5.0, 26.0) as u32)?;
+                        s.emit(w.wolke, o, n, (clamp(0.6 * weit, 5.0, 26.0) * m) as u32 + 1)?;
+                    }
+                    Was::Sprengung => {
+                        // (a blast of 7 m is a tank's high explosive shell)
+                        let m = (v.mass / 7.0).clamp(0.15, 2.6);
+                        let zahl = |n: f64| (n * m) as u32 + 1;
+                        s.emit(w.ball, o, hoch, zahl(16.0))?;
+                        s.emit(w.blitz, o, hoch, zahl(12.0))?;
+                        s.emit(w.qualm, o, hoch, zahl(14.0))?;
+                        s.emit(w.brocken, o, hoch, zahl(50.0))?;
+                        s.emit(w.truemmer, o, hoch, zahl(14.0))?;
+                        s.emit(w.boden, o, hoch, zahl(18.0))?;
+                        if v.mass > 5.0 {
+                            self.blitze.push((0.12, v.ort + Vec3::new(0.0, 1.0, 0.0)));
+                        }
                     }
                     Was::Abpraller => {
-                        s.emit(w.stahl, o, r, 90)?;
+                        s.emit(w.stahl, o, r, (90.0 * v.mass.clamp(0.1, 1.5)) as u32)?;
                         s.emit(w.blitz, o, r, 5)?;
                         s.emit(w.wolke, o, n, 3)?;
                     }
                     Was::Gestoppt => {
                         s.emit(w.blitz, o, n, 9)?;
-                        s.emit(w.stahl, o, n, 110)?;
+                        s.emit(w.stahl, o, n, (110.0 * v.mass.clamp(0.1, 1.5)) as u32)?;
                         s.emit(w.wolke, o, n, 5)?;
                     }
                     Was::Durchschlag => {
                         s.emit(w.blitz, o, n, 14)?;
-                        s.emit(w.stahl, o, n, 130)?;
+                        s.emit(w.stahl, o, n, (130.0 * v.mass.clamp(0.1, 1.5)) as u32)?;
                         s.emit(w.glut, o, n, 26)?;
                         s.emit(w.qualm, o, n, 5)?;
                     }
@@ -980,7 +996,7 @@ impl Eins {
                 // wants to see where he hit)
                 s.emit(w.pulver, m, r.to_array(), if optik { 0 } else { 16 })?;
                 // (a muzzle brake throws a good part of it to the sides)
-                if !b.w.pfeil {
+                if !b.w.waffen[0].pfeil() {
                     for q in [quer, -quer] {
                         let o = (x.muendung - r * 0.25 + q * 0.15).to_array();
                         let d = (q - r * 0.35).to_array();

@@ -26,12 +26,13 @@ use physics::math::{sincos, sqrt};
 use physics::{Filter, Iso, MassProps, Mat3, RigidBody, Shape, Simulation, Vec3};
 use base::rng::Pcg32;
 
-use crate::bauart::{Art, Bauart, Gruppe, Teil};
-use crate::beschuss::{beschuss, Anflug, Ausgang, Ergebnis, Ziel};
+use crate::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
+use crate::beschuss::{abstand, beschuss, Anflug, Ausgang, Ergebnis, Ziel};
 use crate::panzer::{turm_iso, Befehl, Ende, Flick, Hand, Panzer, Untergang, WEIT};
 use crate::panzer_ki::{Ki, Lagebild, Strassen};
 use crate::spiel::DT;
 use crate::umfeld::{Hindernis, Laut, LautArt};
+use crate::waffen::{Flug, Waffe};
 use crate::welt::{EBENE_AUTO, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
 /// what happened (its place, the surface's direction there, the way the shell flew)
@@ -44,6 +45,8 @@ pub enum Was {
     Gestoppt,
     Durchschlag,
     Austritt,
+    /// a shell, a rocket, a missile bursts (Vorfall::mass: how far)
+    Sprengung,
     /// a track tore (0 left, 1 right), is on its wheels again
     KetteRiss(u8),
     KetteGanz(u8),
@@ -72,6 +75,8 @@ pub struct Vorfall {
     pub normal: Vec3,
     pub richtung: Vec3,
     pub panzer: Option<u8>,
+    /// how big it is: 1 the Tiger's shell; a blast: its radius (m)
+    pub mass: f64,
     /// a hit on armour: which part of the tank
     pub gruppe: Option<Gruppe>,
 }
@@ -83,6 +88,7 @@ const VORFAELLE: usize = 48;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Geschoss {
     pub nr: u32,
+    pub waffe: Waffe,
     /// whose
     pub von: usize,
     pub ort: Vec3,
@@ -92,6 +98,8 @@ pub struct Geschoss {
     pub durchschlag: f64,
     /// how often it glanced off
     pub prall: u8,
+    /// a guided one's target
+    pub ziel: Option<usize>,
 }
 
 /// what the player reads of a hit: his own, or one on his tank
@@ -246,7 +254,7 @@ impl Gefecht {
         if self.vorfaelle.len() >= VORFAELLE {
             self.vorfaelle.remove(0);
         }
-        self.vorfaelle.push(Vorfall { nr: self.vorfall, was, ort, normal, richtung, panzer: panzer.map(|p| p as u8), gruppe: None });
+        self.vorfaelle.push(Vorfall { nr: self.vorfall, was, ort, normal, richtung, panzer: panzer.map(|p| p as u8), mass: 1.0, gruppe: None });
     }
 
     /// before the physics' step.  `spieler`: his hands, where he sits in a tank
@@ -271,10 +279,10 @@ impl Gefecht {
             let p = &mut self.panzer[i];
             p.vor_schritt(sim, &ziele, hand);
             laute.append(&mut p.laute);
-            if let Some((von, d)) = p.abschuss.take() {
+            if let Some((von, d, ziel)) = p.abschuss.take() {
                 self.geschoss += 1;
-                let w = p.bau.w;
-                self.geschosse.push(Geschoss { nr: self.geschoss, von: i, ort: von, v: d * w.v0, weit: 0.0, durchschlag: w.durchschlag, prall: 0 });
+                let w = *p.waffe();
+                self.geschosse.push(Geschoss { nr: self.geschoss, waffe: w, von: i, ort: von, v: d * w.v0, weit: 0.0, durchschlag: w.durchschlag, prall: 0, ziel });
             }
             self.zustand(sim, i, ich.is_some() || auftrag.is_some(), laute);
         }
@@ -293,8 +301,9 @@ impl Gefecht {
     /// a shell from nowhere, as if a tank had fired it (the tests, the pictures)
     pub fn einwurf(&mut self, von: usize, ort: Vec3, richtung: Vec3, durchschlag: f64) {
         self.geschoss += 1;
-        let v0 = self.panzer[von].bau.w.v0;
-        self.geschosse.push(Geschoss { nr: self.geschoss, von, ort, v: richtung * v0, weit: 0.0, durchschlag, prall: 0 });
+        let waffe = self.panzer[von].bau.w.waffen[0];
+        let v0 = waffe.v0;
+        self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von, ort, v: richtung * v0, weit: 0.0, durchschlag, prall: 0, ziel: None });
     }
 
     /// the shells' way in this tick
@@ -305,20 +314,38 @@ impl Gefecht {
         let ziele = self.ziele(sim);
         let mut alle = core::mem::take(&mut self.geschosse);
         alle.retain_mut(|g| {
-            let schritt = g.v * DT - Vec3::new(0.0, 0.5 * 9.81 * DT * DT, 0.0);
+            let faellt = match g.waffe.flug {
+                Flug::Geschoss => 9.81,
+                Flug::Rakete => 2.5,
+                Flug::Lenk => 0.0,
+            };
+            if let (Flug::Lenk, Some(z)) = (g.waffe.flug, g.ziel.and_then(|z| ziele.get(z)).filter(|z| !z.wrack)) {
+                // (it turns towards where its target will be, as fast as its fins let it; it goes in from a little above)
+                let p = z.wanne_mitte();
+                let w = p - g.ort;
+                let t = w.length() / g.v.length().max(1.0);
+                let hin = (p + z.tempo * t + Vec3::new(0.0, (0.05 * w.length()).min(6.0) * if w.length() > 60.0 { 1.0 } else { 0.0 }, 0.0) - g.ort).normalize_or_zero();
+                let jetzt = g.v.normalize_or_zero();
+                let quer = hin - jetzt;
+                let q = quer.length();
+                let schwenk = 1.5 * DT;
+                let neu = if q > schwenk { (jetzt + quer * (schwenk / q)).normalize_or_zero() } else { hin };
+                g.v = neu * g.v.length();
+            }
+            let schritt = g.v * DT - Vec3::new(0.0, 0.5 * faellt * DT * DT, 0.0);
             let l = schritt.length();
             let d = schritt * (1.0 / l.max(1e-9));
             let welt = sim.world().ray_cast(g.ort, d, l, &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_AUTO));
             let grenze = welt.as_ref().map_or(l, |(_, h)| h.t);
             // (what a shell goes through falls with its way)
-            let w = self.panzer[g.von].bau.w;
+            let w = g.waffe;
             let pen = (g.durchschlag - w.abfall * g.weit * 0.001).max(5.0);
             let mut erster: Option<(f64, usize, Ergebnis)> = None;
             for (i, z) in ziele.iter().enumerate() {
                 if i == g.von && g.prall == 0 {
                     continue;
                 }
-                let a = Anflug { von: g.ort, richtung: d, kaliber: w.kaliber, pfeil: w.pfeil, durchschlag: pen, splitter: w.splitter, wirkung: w.wirkung, nr: g.nr * 4 + g.prall as u32 };
+                let a = Anflug { von: g.ort, richtung: d, kaliber: w.kaliber, pfeil: w.pfeil(), durchschlag: pen, splitter: w.splitter, wirkung: w.wirkung, nr: g.nr * 4 + g.prall as u32 };
                 if let Some(e) = beschuss(z, &a) {
                     let t = (e.ort - g.ort).dot(d);
                     if t <= grenze && erster.as_ref().is_none_or(|x| t < x.0) {
@@ -328,6 +355,10 @@ impl Gefecht {
             }
             if let Some((_, i, e)) = erster {
                 self.treffen(sim, i, &e, g, d, laute);
+                if w.spreng > 0.0 && e.ausgang != Ausgang::Kette {
+                    self.sprengen(sim, e.ort + e.normal * 0.1, &w, g.von, Some(i), g.nr, laute);
+                    return false;
+                }
                 match e.ausgang {
                     Ausgang::Abgeprallt if g.prall < 2 => {
                         // (it goes on along the plate, slower)
@@ -355,17 +386,22 @@ impl Gefecht {
                 }
             }
             if let Some((k, h)) = welt {
-                self.melden(Was::Einschlag, h.point, h.normal, d, None);
-                laute.push(Laut { art: LautArt::Einschlag, ort: h.point });
+                if w.spreng > 0.0 {
+                    self.sprengen(sim, h.point + h.normal * 0.15, &w, g.von, None, g.nr, laute);
+                } else {
+                    self.melden(Was::Einschlag, h.point, h.normal, d, None);
+                    self.gross(w.kaliber / 88.0);
+                    laute.push(Laut { art: LautArt::Einschlag, ort: h.point });
+                }
                 // (a car it meets flies; the kinematic ones, the traffic and the tram, stay)
-                let j = 9_000.0 * if g.prall > 0 { 0.2 } else { 1.0 };
+                let j = 9_000.0 * (w.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 };
                 sim.apply_impulse(k, d * j + Vec3::new(0.0, 0.25 * j, 0.0), h.point);
                 return false;
             }
             g.ort = g.ort + schritt;
-            g.v.y -= 9.81 * DT;
+            g.v.y -= faellt * DT;
             g.weit += l;
-            g.weit < WEIT
+            g.weit < WEIT * if w.flug == Flug::Lenk { 2.0 } else { 1.0 }
         });
         alle.append(&mut self.geschosse);
         self.geschosse = alle;
@@ -382,6 +418,7 @@ impl Gefecht {
         // (one that glances off: the way it goes on)
         let hin = if was == Was::Abpraller { (d - e.normal * (1.75 * d.dot(e.normal))).normalize_or_zero() } else { d };
         self.melden(was, e.ort, e.normal, hin, Some(i));
+        self.gross(g.waffe.kaliber / 88.0);
         if e.ausgang != Ausgang::Kette {
             let g = self.panzer[i].bau.koerper[e.koerper].gruppe;
             if let Some(v) = self.vorfaelle.last_mut() {
@@ -390,7 +427,7 @@ impl Gefecht {
         }
         laute.push(Laut { art: if was == Was::Abpraller { LautArt::Abpraller } else { LautArt::Treffer }, ort: e.ort });
         // the blow
-        let j = 5_500.0 * if g.prall > 0 { 0.2 } else { 1.0 };
+        let j = 5_500.0 * (g.waffe.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 };
         sim.apply_impulse(self.panzer[i].koerper, d * j, e.ort);
         // (the crews of a parked row wake with the first hit)
         if !self.panzer[i].zerstoert() && g.prall == 0 {
@@ -404,7 +441,7 @@ impl Gefecht {
         let (mut knall, mut abblasen, mut brand) = (false, None, false);
         let p = &mut self.panzer[i];
         let mut riss = None;
-        if p.bau.antrieb == crate::bauart::Antrieb::Rad {
+        if p.bau.antrieb == Antrieb::Rad {
             // (a tyre: it drives on, lame)
             if let Some(k) = e.kette {
                 p.schaden.reifen |= 1 << k;
@@ -421,7 +458,7 @@ impl Gefecht {
                 teile.push(m.teil);
             }
             match m.teil {
-                Teil::Munition(ab) if jetzt < ZUENDET && vorher >= ZUENDET && p.granaten > 0 => {
+                Teil::Munition(ab) if jetzt < ZUENDET && vorher >= ZUENDET && p.waffen[0].alle() > 0 => {
                     if ab {
                         abblasen = Some(turm_oder_wanne(p, sim, m.gruppe == Gruppe::Wanne, 0.5 * (m.lo.x + m.hi.x), m.hi.y, 0.5 * (m.lo.z + m.hi.z)));
                     } else {
@@ -442,7 +479,8 @@ impl Gefecht {
         }
         if abblasen.is_some() {
             p.schaden.abgeblasen = true;
-            p.granaten = p.granaten.min(p.bau.w.granaten / 3);
+            let rest = p.bau.w.waffen[0].vorrat / 3;
+            p.waffen[0].vorrat = p.waffen[0].vorrat.min(rest);
             p.schaden.struktur = (p.schaden.struktur - 0.25).max(0.0);
         }
         let ende = if knall {
@@ -481,6 +519,73 @@ impl Gefecht {
     /// a tank comes to its end, whatever it had left (the tests, the pictures)
     pub fn beenden(&mut self, sim: &mut Simulation, i: usize, ende: Ende, knall: bool) {
         self.enden(sim, i, ende, knall, &mut Vec::new());
+    }
+
+    /// how big the last thing was that happened
+    fn gross(&mut self, mass: f64) {
+        if let Some(v) = self.vorfaelle.last_mut() {
+            v.mass = mass;
+        }
+    }
+
+    /// a blast: thin steel near by gives way, tyres burst, a track may tear, a sight cracks; thick armour hardly feels it.  `an`: the one it
+    /// went off at
+    fn sprengen(&mut self, sim: &mut Simulation, ort: Vec3, w: &Waffe, von: usize, an: Option<usize>, nr: u32, laute: &mut Vec<Laut>) {
+        self.melden(Was::Sprengung, ort, Vec3::Y, Vec3::Y, an);
+        self.gross(w.spreng);
+        laute.push(Laut { art: LautArt::Sprengung, ort });
+        for i in 0..self.panzer.len() {
+            let p = &mut self.panzer[i];
+            if p.zerstoert() {
+                continue;
+            }
+            let l = p.lage(sim);
+            let d = abstand(l.inverse_transform_point(ort), p.bau.mitte - p.bau.halb, p.bau.mitte + p.bau.halb);
+            if d >= w.spreng {
+                continue;
+            }
+            let mut wuerfel = Pcg32::derive(0x7370_7265_6E67, nr as u64 * 8 + i as u64);
+            let k = 1.0 - d / w.spreng;
+            let schutz = (1.0 - p.bau.haut / 55.0).clamp(0.03, 1.0);
+            let stark = w.wirkung * k * schutz;
+            let vorher = p.schaden.struktur;
+            p.schaden.struktur = (vorher - 0.62 * stark * (0.8 + 0.4 * wuerfel.f64())).max(0.0);
+            let mut teile: Vec<Teil> = Vec::new();
+            for m in 0..p.bau.module.len() {
+                let teil = p.bau.module[m].teil;
+                // (the sight is outside: no armour before it)
+                let s = if teil == Teil::Optik { 0.45 * w.wirkung * k * wuerfel.f64() } else { 0.75 * stark * wuerfel.f64() };
+                p.schaden.teile[m] = (p.schaden.teile[m] - s).max(0.0);
+                if s > 0.15 && !teile.contains(&teil) {
+                    teile.push(teil);
+                }
+            }
+            let mut riss = false;
+            if p.bau.antrieb == Antrieb::Rad {
+                for r in 0..2 * p.bau.n() {
+                    if wuerfel.f64() < 0.55 * k * w.wirkung {
+                        p.schaden.reifen |= 1 << r;
+                    }
+                }
+            } else if p.bau.antrieb == Antrieb::Kette && w.kaliber >= 90.0 && d < 1.0 && wuerfel.f64() < 0.45 {
+                let s = usize::from(l.inverse_transform_point(ort).x < 0.0);
+                if p.schaden.kette[s] == 0.0 {
+                    (p.schaden.kette[s], riss) = (DT, true);
+                }
+            }
+            let aus = p.schaden.struktur <= 0.0;
+            let (art, brennt) = (p.bau.art, p.schaden.brennt > 0.0 || stark > 0.5);
+            if i != von {
+                self.an = true;
+            }
+            if aus {
+                self.enden(sim, i, if brennt { Ende::Ausgebrannt } else { Ende::Beschaedigt }, false, laute);
+            }
+            if an != Some(i) && (i == self.mein || von == self.mein) && (stark > 0.03 || riss) {
+                let ende = aus.then_some(if brennt { Ende::Ausgebrannt } else { Ende::Beschaedigt });
+                self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein, art, ausgang: Ausgang::Gesprengt, platte: String::new(), wirksam: 0.0, winkel: 0.0, teile, kette: riss, ende });
+            }
+        }
     }
 
     /// the end of a tank begins
@@ -551,7 +656,7 @@ impl Gefecht {
                 self.melden(Was::Geloescht, l.pos, Vec3::Y, Vec3::Y, Some(i));
             } else if p.schaden.brennt > DURCHGEBRANNT {
                 // (what stands behind doors burns away, what lies open goes up)
-                let offen = p.bau.module.iter().any(|m| m.teil == Teil::Munition(false)) && p.granaten > 0;
+                let offen = p.bau.module.iter().any(|m| m.teil == Teil::Munition(false)) && p.waffen[0].alle() > 0;
                 self.enden(sim, i, Ende::Ausgebrannt, offen, laute);
             }
             return;

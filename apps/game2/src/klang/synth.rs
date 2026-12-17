@@ -119,10 +119,13 @@ pub enum Ton {
     Stichflamme,
     Explosion,
     Aufschlag,
+    /// a shot of an automatic cannon; a rocket leaves
+    Maschinenkanone,
+    Raketenstart,
 }
 
 impl Ton {
-    pub const ALLE: [Ton; 71] = [
+    pub const ALLE: [Ton; 73] = [
         Ton::Schritt(Grund::Pflaster),
         Ton::Schritt(Grund::Platten),
         Ton::Schritt(Grund::Kies),
@@ -195,6 +198,8 @@ impl Ton {
         Ton::Stichflamme,
         Ton::Explosion,
         Ton::Aufschlag,
+        Ton::Maschinenkanone,
+        Ton::Raketenstart,
     ];
 
     /// its place in ALLE
@@ -267,6 +272,8 @@ impl Ton {
             Ton::Stichflamme => ("stichflamme", "Pulver brennt ab: ein Fauchen, das anschwillt und abreißt", 2600, 2),
             Ton::Explosion => ("explosion", "ein Panzer fliegt in die Luft: der Schlag, das Grollen, Trümmer fallen", 4600, 2),
             Ton::Aufschlag => ("aufschlag", "ein Turm schlägt auf: elf Tonnen Stahl auf Pflaster", 1700, 2),
+            Ton::Maschinenkanone => ("maschinenkanone", "ein Schuss einer Maschinenkanone: hart und kurz, ein trockener Nachhall", 420, 4),
+            Ton::Raketenstart => ("raketenstart", "eine Rakete verlässt ihr Rohr: ein Fauchen, das sich entfernt", 1900, 3),
             Ton::Kanone => ("kanone", "die Kanone des Tigers: der Knall, der Druck, das Grollen zwischen den Häusern", 3200, 2),
             Ton::Einschlag => ("einschlag", "das Geschoss schlägt ein: der Schlag, Steine fallen", 2300, 2),
             Ton::Mg => ("mg", "ein Schuss des Maschinengewehrs: trocken und hell, ein kurzes Echo", 260, 5),
@@ -858,6 +865,18 @@ fn bau(t: Ton, variante: u32) -> Vec<f32> {
                 b.rausch(Rausch { at: at + 25.0 * v, len: 1700.0, was: Was::Tief, f0: 380.0, f1: 70.0, q: 0.7, an: 45.0, ab: 4.0, g });
             }
             b.moden(980.0 + 40.0 * v, 0.10, 1.0, &[(1180.0, 260.0, 1.0), (2650.0, 170.0, 0.7), (4100.0, 90.0, 0.4)]);
+        }
+        Ton::Maschinenkanone => {
+            b.rausch(Rausch { at: 0.0, len: 45.0, was: Was::Hoch, f0: 2100.0 + 150.0 * v, f1: 1000.0, q: 0.8, an: 0.2, ab: 5.5, g: 1.1 });
+            b.gleit(Gleit { at: 0.0, len: 130.0, f0: 150.0 + 8.0 * v, f1: 52.0, ober: 0.5, an: 0.4, ab: 4.6, g: 1.5 });
+            b.rausch(Rausch { at: 1.0, len: 170.0, was: Was::Tief, f0: 1200.0, f1: 200.0, q: 0.7, an: 0.5, ab: 5.0, g: 1.6 });
+            b.moden(30.0, 0.12, 1.0 + 0.03 * v, &[(980.0, 24.0, 1.0), (2300.0, 12.0, 0.6)]);
+            b.rausch(Rausch { at: 80.0 + 8.0 * v, len: 320.0, was: Was::Tief, f0: 520.0, f1: 130.0, q: 0.7, an: 20.0, ab: 4.2, g: 0.35 });
+        }
+        Ton::Raketenstart => {
+            b.rausch(Rausch { at: 0.0, len: 110.0, was: Was::Hoch, f0: 1800.0, f1: 2600.0, q: 0.7, an: 2.0, ab: 3.5, g: 0.8 });
+            b.rausch(Rausch { at: 0.0, len: 1800.0, was: Was::Band, f0: 900.0 + 80.0 * v, f1: 260.0, q: 0.5, an: 25.0, ab: 3.0, g: 1.9 });
+            b.rausch(Rausch { at: 10.0, len: 1500.0, was: Was::Tief, f0: 380.0, f1: 110.0, q: 0.7, an: 30.0, ab: 3.2, g: 1.4 });
         }
         Ton::Abpraller => {
             b.rausch(Rausch { at: 0.0, len: 60.0, was: Was::Hoch, f0: 3000.0, f1: 1500.0, q: 0.8, an: 0.2, ab: 6.0, g: 1.0 });

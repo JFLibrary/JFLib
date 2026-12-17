@@ -41,6 +41,7 @@ use crate::bauart::{An, Antrieb, Bauart, Bewegung, Nutzen, Stabil, Teil};
 use crate::beschuss::{strahl, Treff, Ziel};
 use crate::spiel::{DT, REICHWEITE};
 use crate::umfeld::{Laut, LautArt};
+use crate::waffen::{Flug, Waffe, WaffenStand};
 use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
 const GRAD: f64 = core::f64::consts::PI / 180.0;
@@ -80,6 +81,8 @@ const MG_WUCHT: f64 = 9.0;
 
 /// the hatch opens or shuts in this time (s)
 const LUKE_ZEIT: f64 = 0.7;
+/// so long a target has to be held before a missile follows it (s)
+pub const FANG: f64 = 1.2;
 /// a torn track lies on the ground after this time
 const KETTE_FAELLT: f64 = 0.7;
 
@@ -116,6 +119,9 @@ pub struct Befehl {
     pub zoom: f64,
     /// another seat
     pub platz: Option<Platz>,
+    /// the trigger held (an automatic cannon), another weapon
+    pub halten: bool,
+    pub waffe: Option<u8>,
 }
 
 /// who the player is
@@ -295,8 +301,9 @@ pub struct Panzer {
     /// the driver's view and the bow machine gun in the hull: to the left, up
     pub kopf: [f64; 2],
     pub bug: [f64; 2],
-    /// the rounds for the gun, the machine guns beside it and in the bow
-    pub granaten: u32,
+    /// its weapons as they stand (Werte::waffen), the one chosen, the machine guns beside the gun and in the bow
+    pub waffen: Vec<WaffenStand>,
+    pub wahl: usize,
     pub mg: [Mg; 2],
     pub kugeln: [Option<Kugel>; KUGELN],
     geschossen: u32,
@@ -311,7 +318,9 @@ pub struct Panzer {
     /// where the gun points in the world (a stabilised one stays there)
     halten: Option<Vec3>,
     /// a shell leaves the gun in this tick: from where, which way
-    pub abschuss: Option<(Vec3, Vec3)>,
+    pub abschuss: Option<(Vec3, Vec3, Option<usize>)>,
+    /// the target a guided missile has before it: which one, how long it has been held (s)
+    pub fang: Option<(usize, f64)>,
     /// what is heard of this tick
     pub laute: Vec<Laut>,
     pub koerper: BodyId,
@@ -384,7 +393,8 @@ impl Panzer {
             zoom: bau.w.zoom[0],
             kopf: [0.0; 2],
             bug: [0.0; 2],
-            granaten: bau.w.granaten,
+            waffen: bau.w.waffen.iter().map(WaffenStand::voll).collect(),
+            wahl: 0,
             mg: [Mg::voll(bau); 2],
             kugeln: [None; KUGELN],
             geschossen: 0,
@@ -392,6 +402,7 @@ impl Panzer {
             kzf: false,
             halten: None,
             abschuss: None,
+            fang: None,
             laute: Vec::new(),
             koerper,
             ding,
@@ -494,12 +505,43 @@ impl Panzer {
 
     /// the share of the next round that is loaded
     pub fn geladen(&self) -> f64 {
-        (self.seit / self.ladezeit()).min(1.0)
+        self.waffen[self.wahl].geladen(self.waffe(), self.laenger())
     }
 
-    /// seconds for a round (longer once the rack beside the loader has gone)
+    /// so much longer takes the loading once the rack beside the loader has gone
+    fn laenger(&self) -> f64 {
+        if self.schaden.abgeblasen { 1.8 } else { 1.0 }
+    }
+
+    /// the weapon chosen
+    pub fn waffe(&self) -> &'static Waffe {
+        &self.bau.w.waffen[self.wahl]
+    }
+
+    /// seconds for a round, a belt, a load of missiles
     pub fn ladezeit(&self) -> f64 {
-        self.bau.w.ladezeit * if self.schaden.abgeblasen { 1.8 } else { 1.0 }
+        self.waffe().nachladen * self.laenger()
+    }
+
+    /// what is left for the weapon chosen
+    pub fn granaten(&self) -> u32 {
+        self.waffen[self.wahl].alle()
+    }
+
+    /// another weapon (the one loaded stays loaded)
+    pub fn waehlen(&mut self, k: usize) {
+        if k < self.waffen.len() {
+            self.wahl = k;
+        }
+    }
+
+    /// what the next shell meets on its way is not its own: where each muzzle is, where it points
+    fn muendung_von(&self, sim: &Simulation, w: &Waffe) -> (Vec3, Vec3) {
+        let l = self.lage(sim);
+        let s = self.rohr_lage(&l);
+        let k = w.muendung + self.waffen[self.wahl].fiel as usize % w.rohre.max(1);
+        let m = self.bau.muendungen.get(k).or(self.bau.muendungen.first()).copied().unwrap_or(Vec3::new(0.0, 0.0, self.bau.muendung));
+        (s.transform_point(m), s.rot.rotate(VORN))
     }
 
     /// the gun's frame in the world
@@ -569,7 +611,7 @@ impl Panzer {
 
     /// somebody climbs in: the racks are full
     pub fn auffuellen(&mut self) {
-        (self.granaten, self.mg) = (self.bau.w.granaten, [Mg::voll(&self.bau); 2]);
+        (self.waffen, self.mg) = (self.bau.w.waffen.iter().map(WaffenStand::voll).collect(), [Mg::voll(&self.bau); 2]);
     }
 
     /// before the physics' step.  `ziele`: the tanks as this tick began
@@ -600,12 +642,23 @@ impl Panzer {
         self.abschuss = None;
         // (the hatch is open while the commander stands in it)
         self.luke = hin(self.luke, if b.is_some() && self.platz == Platz::Kommandant { 1.0 } else { 0.0 }, DT / LUKE_ZEIT);
-        let abzug = match hand {
-            Hand::Niemand => false,
-            Hand::Spieler(b) => b.feuer && self.platz == Platz::Richtschuetze,
-            Hand::Besatzung(a) => a.feuer,
+        if let Some(k) = b.and_then(|b| b.waffe) {
+            self.waehlen(k as usize);
+        }
+        // (the press, the trigger held)
+        let (druck, halten) = match hand {
+            Hand::Niemand => (false, false),
+            Hand::Spieler(b) if self.platz == Platz::Richtschuetze || self.bau.antrieb == Antrieb::Luft => (b.feuer, b.halten),
+            Hand::Spieler(_) => (false, false),
+            Hand::Besatzung(a) => (a.feuer, a.feuer),
         };
-        if abzug && self.seit >= self.ladezeit() && self.granaten > 0 && self.kanone_ganz() {
+        let mal = self.laenger();
+        for (s, w) in self.waffen.iter_mut().zip(self.bau.w.waffen) {
+            s.tick(w, DT, mal);
+        }
+        self.fangen(sim, ziele, hand);
+        let w = self.waffe();
+        if (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen[self.wahl].schuss(w, druck, halten) {
             self.feuern(sim, ziele, b.is_some());
         }
         self.maschinengewehre(sim, ziele, &l, &hand);
@@ -828,14 +881,79 @@ impl Panzer {
         self.halten = richtet.then(|| self.rohr_lage(l).rot.rotate(VORN));
     }
 
+    /// a guided missile needs its target before it leaves: the tank nearest to the middle of the sight, in sight, for a moment
+    fn fangen(&mut self, sim: &Simulation, ziele: &[Ziel], hand: Hand) {
+        if self.waffe().flug != Flug::Lenk || matches!(hand, Hand::Niemand) {
+            self.fang = None;
+            return;
+        }
+        let (o, d) = match (self.ansicht(sim), hand) {
+            (Some(v), Hand::Spieler(_)) => (v.eye, v.forward),
+            _ => {
+                let (m, r) = self.bohrung(sim);
+                (m - r * (self.bau.muendung + 0.5), r)
+            }
+        };
+        let mut best: Option<(f64, usize)> = None;
+        for (i, z) in ziele.iter().enumerate().filter(|(i, z)| *i != self.nr && !z.wrack) {
+            let w = z.wanne_mitte() - o;
+            let weit = w.length();
+            let c = w.dot(d) / weit.max(1.0);
+            // (12 degrees about the middle, 2.5 km, nothing of the town before it)
+            if weit < 2500.0 && c > 0.978 && best.is_none_or(|b| c > b.0) && sim.world().ray_cast(o, w * (1.0 / weit), weit - 2.5, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none() {
+                best = Some((c, i));
+            }
+        }
+        self.fang = best.map(|(_, i)| (i, match self.fang {
+            Some((j, t)) if j == i => (t + DT).min(FANG),
+            _ => 0.0,
+        }));
+    }
+
+    /// a rocket or a missile leaves its pod or its rail
+    fn starten(&mut self, sim: &Simulation, ziele: &[Ziel], spieler: bool) {
+        let w = self.waffe();
+        let l = self.lage(sim);
+        let k = self.waffen[self.wahl].fiel as usize;
+        let voraus = l.rot.rotate(VORN);
+        let (o, r, ziel) = if w.flug == Flug::Lenk {
+            let i = an_iso(&self.bau, &l, self.turm, self.rohr, &self.gelenke, self.bau.raketen_an);
+            let n = self.bau.raketen.len().max(1);
+            let p = self.bau.raketen.get(k.wrapping_sub(1) % n).copied().unwrap_or(Vec3::new(0.0, self.bau.dach + 0.5, 0.0));
+            let ziel = self.fang.filter(|f| f.1 >= FANG).map(|f| f.0);
+            (i.transform_point(p), i.rot.rotate(VORN), ziel)
+        } else {
+            let b = self.bau.luft.as_ref().map(|f| f.behaelter.as_slice()).unwrap_or(&[]);
+            let p = b.get(k % b.len().max(1)).map_or(Vec3::new(0.0, self.bau.dach, 0.0), |b| b.0);
+            (l.transform_point(p), voraus, None)
+        };
+        // (to the point its sight shows)
+        let d = match self.ansicht(sim).filter(|_| spieler) {
+            Some(v) => (self.blickpunkt(sim, ziele, &v, 900.0) - o).normalize_or_zero(),
+            None => r,
+        };
+        let d = if d.dot(r) > 0.80 { d } else { r };
+        let d = streuen(d, self.schuss.map_or(0, |s| s.nr) + 977, w.streut);
+        self.ruhig = 0;
+        self.seit = 1.0e6;
+        self.abschuss = Some((o + d * 1.2, d, ziel));
+        self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: o, richtung: d });
+        self.laute.push(Laut { art: LautArt::Raketenstart, ort: o });
+    }
+
     fn feuern(&mut self, sim: &mut Simulation, ziele: &[Ziel], spieler: bool) {
-        let w = self.bau.w;
-        let (m, r) = self.bohrung(sim);
+        if !self.waffe().rohrwaffe() {
+            self.starten(sim, ziele, spieler);
+            return;
+        }
+        let w = self.waffe();
+        let rechner = self.bau.w.rechner;
+        let (m, r) = self.muendung_von(sim, w);
         // to what the sight's middle shows; a tank that measures the distance lifts the gun for the shell's drop
         let d = match self.ansicht(sim).filter(|_| spieler) {
             Some(v) => {
                 let mut p = self.blickpunkt(sim, ziele, &v, WEIT);
-                if w.rechner {
+                if rechner {
                     let t = (p - m).length() / w.v0;
                     p.y += 0.5 * 9.81 * t * t;
                 }
@@ -845,18 +963,18 @@ impl Panzer {
         };
         // (a gun with a blow in it does not hold its line)
         let g = self.teil(|t| t == Teil::Geschuetz);
+        let d = if w.streut > 0.0 { streuen(d, self.schuss.map_or(0, |s| s.nr) + 977, w.streut) } else { d };
         let d = if g < 0.7 { streuen(d, self.schuss.map_or(0, |s| s.nr) + 31, 0.010 * (1.0 - g)) } else { d };
         // the hull rocks back
         sim.apply_impulse(self.koerper, r * -w.rueckstoss, m - r * self.bau.muendung);
         self.ruhig = 0;
         self.seit = 0.0;
-        self.granaten -= 1;
         // (a tank so near that the barrel reaches into it is hit all the same: the shell begins before it)
         let o = m - r * (self.bau.muendung - 0.8);
         let davor = ziele.iter().enumerate().filter(|(i, _)| *i != self.nr).filter_map(|(_, z)| z.strahl(o, r)).map(|x| x.0).fold(f64::INFINITY, f64::min);
-        self.abschuss = Some(if davor < self.bau.muendung - 0.8 { (o + r * (davor - 0.1), r) } else { (m - r * 1.5, d) });
+        self.abschuss = Some(if davor < self.bau.muendung - 0.8 { (o + r * (davor - 0.1), r, None) } else { (m - r * 1.5, d, None) });
         self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: m, richtung: d });
-        self.laute.push(Laut { art: LautArt::Kanone, ort: m });
+        self.laute.push(Laut { art: if w.kaliber >= 60.0 && w.rohrwaffe() { LautArt::Kanone } else if w.rohrwaffe() { LautArt::Maschinenkanone } else { LautArt::Raketenstart }, ort: m });
     }
 
     /// the two machine guns: beside the gun the gunner's, in the bow the driver's
@@ -942,6 +1060,7 @@ impl Panzer {
         }
         // the joints go to where they are wanted
         let (motor, offen) = (self.drehzahl > 100.0, self.offen);
+        let lenkt = self.waffe().flug == Flug::Lenk && bemannt;
         for (g, w) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()) {
             let soll = match (g.art, g.nutzen) {
                 (Bewegung::Dauer, _) => {
@@ -951,6 +1070,8 @@ impl Panzer {
                     continue;
                 }
                 (_, Nutzen::Auf) => if offen { g.bis } else { g.ruhe },
+                // (the launcher is up while its missiles are chosen)
+                (_, Nutzen::Werfer) => if lenkt { g.bis } else { g.ruhe },
                 _ => continue,
             };
             *w = hin(*w, soll, g.tempo * DT);
@@ -970,7 +1091,7 @@ impl Panzer {
             lage: self.lage(sim),
             turm: self.turm,
             rohr: self.rohr,
-            zurueck: ruecklauf(self.bau.ruecklauf, self.seit),
+            zurueck: if self.waffe().tempo > 0.0 { ruecklauf_schnell(self.bau.ruecklauf, self.seit) } else { ruecklauf(self.bau.ruecklauf, self.seit) },
             luke: self.luke,
             antenne: self.antenne,
             weg: [self.ketten[0].weg, self.ketten[1].weg],
@@ -1043,6 +1164,11 @@ pub fn ruecklauf(weit: f64, t: f64) -> f64 {
     }
     let u = ((t - 0.06) / 1.1).min(1.0);
     weit * (1.0 - u * u * (3.0 - 2.0 * u))
+}
+
+/// the barrel of an automatic cannon is back before the next shot
+pub fn ruecklauf_schnell(weit: f64, t: f64) -> f64 {
+    if t < 0.015 { weit * t / 0.015 } else { weit * (1.0 - (t - 0.015) / 0.05).max(0.0) }
 }
 
 /// the turret's frame in the world, the gun's in the turret's

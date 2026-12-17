@@ -42,10 +42,10 @@ fn ziel(art: Art) -> Result<Ziel, String> {
 
 /// a shell of one kind from 100 m away to a point, from a direction (degrees round the tank, 0 from the front, 90 from its left), so high
 fn anflug(von: Art, z: Vec3, grad: f64, hoch: f64, nr: u32) -> Result<Anflug, String> {
-    let w = Bauart::lesen(von)?.w;
+    let w = Bauart::lesen(von)?.w.waffen[0];
     let (s, c) = physics::math::sincos(grad * GRAD);
     let o = z + Vec3::new(s, physics::math::sin(hoch * GRAD), c) * 100.0;
-    Ok(Anflug { von: o, richtung: (z - o).normalize_or_zero(), kaliber: w.kaliber, pfeil: w.pfeil, durchschlag: w.durchschlag - 0.1 * w.abfall, splitter: w.splitter, wirkung: w.wirkung, nr })
+    Ok(Anflug { von: o, richtung: (z - o).normalize_or_zero(), kaliber: w.kaliber, pfeil: w.pfeil(), durchschlag: w.durchschlag - 0.1 * w.abfall, splitter: w.splitter, wirkung: w.wirkung, nr })
 }
 
 fn platten(c: &mut Ctx) -> Result<(), String> {
@@ -516,7 +516,7 @@ fn bilder_lauf(dir: &str) -> Result<u32, String> {
             let sim = &mut st.s.sim;
             if let Some(g) = st.s.gefecht.as_mut() {
                 // (the modern ones burn out, the others' ammunition goes up)
-                let offen = !g.panzer[i].bau.w.pfeil;
+                let offen = !g.panzer[i].waffe().pfeil();
                 g.panzer[i].schaden.ende = None;
                 g.beenden(sim, i, ende, ende == Ende::Ausgebrannt && offen);
             }

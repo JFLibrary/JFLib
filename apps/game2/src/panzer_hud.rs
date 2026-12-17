@@ -242,7 +242,7 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
                 // ---- the drop of the shell: dashes for the distances (from 2.5 times on, below they would lie on each other)
                 if st.zoom > 0.5 * (stufen[0] + stufen[1]) {
                     for (i, weit) in [400.0, 800.0, 1200.0, 1600.0, 2000.0].into_iter().enumerate() {
-                        let y = cy + k * panzer::fall(b.w.v0, weit);
+                        let y = cy + k * panzer::fall(p.waffe().v0, weit);
                         let lang = if i % 2 == 1 { 5.0 } else { 3.0 };
                         for v in [-1.0, 1.0] {
                             z.strich([cx + v * 16.0 * m, y], [cx + v * (16.0 + lang) * m, y]);
@@ -392,8 +392,11 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let sek = |x: f64| format!("{}", (x + 0.99) as i64);
     if platz == Platz::Richtschuetze {
         let g = p.geladen();
-        let stand = if !p.kanone_ganz() { t("zerstört") } else if p.granaten == 0 { t("leer") } else if g >= 1.0 { t("bereit") } else { fuell(&t("lädt, {} s"), &[sek((1.0 - g) * p.ladezeit())]) };
-        waffen.push((format!("{}  ·  {stand}", t(p.bau.w.kanone)), format!("{}", p.granaten), g));
+        let stand = if !p.kanone_ganz() { t("zerstört") } else if p.granaten() == 0 { t("leer") } else if g >= 1.0 { t("bereit") } else { fuell(&t("lädt, {} s"), &[sek((1.0 - g) * p.ladezeit())]) };
+        // (a belt: what is in it, what is left)
+        let s = p.waffen[p.wahl];
+        let zahl = if p.waffe().magazin > 1 { format!("{} / {}", s.drin, s.vorrat) } else { format!("{}", s.alle()) };
+        waffen.push((format!("{}  ·  {stand}", t(p.waffe().name)), zahl, g));
     }
     if platz == Platz::Richtschuetze || platz == Platz::Fahrer && p.bau.bug_mg.is_some() {
         let (m, name) = if platz == Platz::Fahrer { (&p.mg[1], "Bug-MG") } else { (&p.mg[0], "Turm-MG") };
@@ -584,13 +587,14 @@ fn treffer(ui: &mut Ui, w: i32, g: &game2_core::gefecht::Gefecht, dt: f64) {
         Ausgang::Gestoppt => "Nicht durchschlagen",
         Ausgang::Kette => "Kette getroffen",
         Ausgang::Durchschlagen => "Durchschlag",
+        Ausgang::Gesprengt => "Splitter",
     };
     let mut titel = if m.auf_mich { format!("{}  ·  {}", t("Wir sind getroffen"), t(was)) } else { format!("{}: {}", m.art.name(), t(was)) };
     if let Some(e) = m.ende {
         titel = format!("{titel}  ·  {}", t(if e == Ende::Ausgebrannt { "brennt aus" } else { "außer Gefecht" }));
     }
     let mut teile: Vec<String> = Vec::new();
-    if m.ausgang != Ausgang::Kette {
+    if !matches!(m.ausgang, Ausgang::Kette | Ausgang::Gesprengt) {
         teile.push(format!("{} ({} mm, {}°)", m.platte, (m.wirksam.min(9999.0) + 0.5) as i64, (m.winkel + 0.5) as i64));
     }
     if m.kette {

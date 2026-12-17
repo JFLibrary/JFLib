@@ -233,6 +233,10 @@ pub enum LautArt {
     Stichflamme,
     Explosion,
     Aufschlag,
+    /// a shot of an automatic cannon, a rocket or a missile leaves, a blast of a shell
+    Maschinenkanone,
+    Raketenstart,
+    Sprengung,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

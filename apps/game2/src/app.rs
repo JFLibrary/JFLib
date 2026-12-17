@@ -248,6 +248,9 @@ pub struct App2 {
     /// a fight wanted; all tanks on the market again
     gefecht: bool,
     neu_aufstellen: bool,
+    /// doors, ramp, hatches; another weapon
+    auf: bool,
+    waffe: Option<u8>,
     optik: crate::panzer_hud::Optik,
     antwort: Option<u8>,
     blick: (f64, f64),
@@ -352,6 +355,8 @@ impl App2 {
             platz: None,
             gefecht: false,
             neu_aufstellen: false,
+            auf: false,
+            waffe: None,
             optik: crate::panzer_hud::Optik::default(),
             antwort: None,
             blick: (0.0, 0.0),
@@ -641,7 +646,7 @@ impl App2 {
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, gefecht: self.gefecht, zuruecksetzen: self.neu_aufstellen, bank: Bankeingabe::default() };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, gefecht: self.gefecht, zuruecksetzen: self.neu_aufstellen, halten: self.abzug && self.zustand == Zustand::Spielen, waffe: self.waffe, auf: self.auf, bank: Bankeingabe::default() };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -650,7 +655,7 @@ impl App2 {
         self.hupe = false;
         self.feuer = false;
         self.platz = None;
-        (self.gefecht, self.neu_aufstellen) = (false, false);
+        (self.gefecht, self.neu_aufstellen, self.auf, self.waffe) = (false, false, false, None);
         self.antwort = None;
         e
     }
@@ -1437,7 +1442,11 @@ impl App for App2 {
                             plat::KC_F3 => self.platz = Some(2),
                             plat::KC_G => self.gefecht = true,
                             plat::KC_R => self.neu_aufstellen = true,
-                            c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => self.antwort = Some((c - plat::KC_1) as u8),
+                            plat::KC_T => self.auf = true,
+                            c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => {
+                                self.antwort = Some((c - plat::KC_1) as u8);
+                                self.waffe = self.antwort;
+                            }
                             _ => {}
                         }
                     }

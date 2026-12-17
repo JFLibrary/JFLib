@@ -292,7 +292,7 @@ impl Ki {
 
     /// the place to aim at: one the shell goes through and the town leaves free, the more it breaks there the better
     fn zielpunkt(&mut self, b: &Lagebild, p: &Panzer, z: &Ziel, m: Vec3) {
-        let w = p.bau.w;
+        let w = p.waffe();
         let (wm, wh, tm, th) = (z.bau.mitte, z.bau.halb, z.bau.turm_mitte, z.bau.turm_halb);
         let punkte = [
             (Gruppe::Turm, tm),
@@ -313,7 +313,7 @@ impl Ki {
             if !Ki::frei(b.sim, m, o, 1.5) {
                 continue;
             }
-            let a = Anflug { von: m, richtung: d, kaliber: w.kaliber, pfeil: w.pfeil, durchschlag: w.durchschlag - w.abfall * weit * 0.001, splitter: w.splitter, wirkung: w.wirkung, nr: 1000 + k as u32 };
+            let a = Anflug { von: m, richtung: d, kaliber: w.kaliber, pfeil: w.pfeil(), durchschlag: w.durchschlag - w.abfall * weit * 0.001, splitter: w.splitter, wirkung: w.wirkung, nr: 1000 + k as u32 };
             let Some(e) = beschuss(z, &a) else { continue };
             let durch = e.ausgang == Ausgang::Durchschlagen;
             let wert = if durch { 10.0 + 4.0 * e.struktur + e.teile.iter().map(|t| t.1).sum::<f64>() } else if e.kette.is_some() { 3.0 } else { 1.0 - 0.001 * e.wirksam } - 0.05 * k as f64;
@@ -387,7 +387,7 @@ impl Ki {
 
     /// the gun on the target: ahead of where it is, above it for the drop; the shot when it rests there
     fn schiessen(&mut self, b: &Lagebild, p: &Panzer, z: &Ziel, l: &physics::Iso, nr: usize) -> Auftrag {
-        let w = p.bau.w;
+        let (w, rechner) = (p.waffe(), p.bau.w.rechner);
         let zapfen = turm_iso(&p.bau, l, p.turm).transform_point(Vec3::new(0.0, p.bau.zapfen[0], p.bau.zapfen[1]));
         let punkt = z.iso(self.punkt.0).transform_point(self.punkt.1);
         let weit = (punkt - zapfen).length();
@@ -395,7 +395,7 @@ impl Ki {
         // (the longer it looks the better; a computer helps, a broken sight does not)
         let v = z.tempo.length();
         let ruhe = 1.0 / (1.0 + 0.45 * self.gesehen.max(0.0) + 0.35 * self.schuesse as f64);
-        let um = weit * FEHLER * ruhe * if w.rechner { 0.45 } else { 1.0 } * if p.optik_ganz() { 1.0 } else { 3.0 } + 0.10 * v * ruhe;
+        let um = weit * FEHLER * ruhe * if rechner { 0.45 } else { 1.0 } * if p.optik_ganz() { 1.0 } else { 3.0 } + 0.10 * v * ruhe;
         let quer = Vec3::new(punkt.z - zapfen.z, 0.0, -(punkt.x - zapfen.x)).normalize_or_zero();
         let ziel = punkt + z.tempo * t + Vec3::new(0.0, 0.5 * 9.81 * t * t + self.fehler[1] * um * 0.7, 0.0) + quer * (self.fehler[0] * um);
         let soll = im_rumpf(l, ziel - zapfen);
@@ -403,8 +403,8 @@ impl Ki {
         let dt = game::camera::wrap_angle(soll[0] - p.turm).abs();
         let dr = (soll[1] - p.rohr).abs();
         let genau = (0.35 / weit.max(5.0)).max(0.0015);
-        let ruhig = if w.rechner { 12.0 } else { 1.2 };
-        if dt < genau && dr < genau && self.gesehen > REAKTION && p.geladen() >= 1.0 && p.granaten > 0 && p.kanone_ganz() && p.tempo(b.sim).abs() < ruhig {
+        let ruhig = if rechner { 12.0 } else { 1.2 };
+        if dt < genau && dr < genau && self.gesehen > REAKTION && p.geladen() >= 1.0 && p.granaten() > 0 && p.kanone_ganz() && p.tempo(b.sim).abs() < ruhig {
             // (nothing of the town and nobody of its own in the way)
             let (m, r) = p.bohrung(b.sim);
             let frei = match strahl(b.sim, b.ziele, Some(p.nr), m, r, weit + 30.0) {

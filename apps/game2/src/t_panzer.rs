@@ -453,15 +453,15 @@ fn schuss(c: &mut Ctx) -> Result<(), String> {
     }
     let daneben = einschlag(&s).map_or(f64::MAX, |q| (q - h.point).length());
     c.check(daneben < 0.10, || format!("schuss: traf {:?}, die Optik zeigt {:?}", einschlag(&s), h.point));
-    c.check((flug as f64 * DT - 56.5 / p(&s).bau.w.v0).abs() < 1.5 * DT, || format!("schuss: {flug} Takte unterwegs"));
+    c.check((flug as f64 * DT - 56.5 / p(&s).waffe().v0).abs() < 1.5 * DT, || format!("schuss: {flug} Takte unterwegs"));
     c.note(&format!("beim Schuss nickt die Wanne {nick:.1} Grad, das Rohr läuft {:.0} cm zurück", zurueck * 100.0));
     c.check(nick > 0.4 && nick < 6.0 && zurueck > 0.4, || format!("schuss: {nick:.2} Grad, {zurueck:.2} m"));
     c.check(p(&s).schuss.is_some_and(|y| y.nr == x.nr), || String::from("schuss: ein zweiter, bevor geladen war"));
-    let laden = p(&s).bau.w.ladezeit;
+    let laden = p(&s).ladezeit();
     lauf(&mut s, (laden / DT) as u32, &Eingabe::default());
     s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
     c.check(p(&s).schuss.is_some_and(|y| y.nr == x.nr + 1), || String::from("schuss: kein zweiter nach dem Laden"));
-    c.check(knall == 1 && p(&s).granaten == p(&s).bau.w.granaten - 2, || format!("schuss: {knall} Einschläge, noch {} Granaten", p(&s).granaten));
+    c.check(knall == 1 && p(&s).granaten() == p(&s).waffe().vorrat - 2, || format!("schuss: {knall} Einschläge, noch {} Granaten", p(&s).granaten()));
     // ---- far away: the drop is the mark's
     let mut s = besetzt()?;
     welt::kiste(&mut s.sim, Vec3::new(X - 60.0, 0.0, -806.0), Vec3::new(X + 60.0, 60.0, -804.0));
@@ -479,7 +479,7 @@ fn schuss(c: &mut Ctx) -> Result<(), String> {
     let Some(q) = einschlag(&s) else { return Err(String::from("schuss: die ferne Mauer verfehlt")) };
     let d = q - x.muendung;
     let gefallen = winkel(x.richtung, d) * GRAD;
-    let marke = panzer::fall(p(&s).bau.w.v0, d.length());
+    let marke = panzer::fall(p(&s).waffe().v0, d.length());
     c.note(&format!("auf {:.0} m ist die Granate {:.1} m gefallen, {:.2} s unterwegs", d.length(), gefallen * d.length(), flug));
     c.check((gefallen / marke - 1.0).abs() < 0.03, || format!("schuss: {gefallen:.5} gefallen, die Marke sagt {marke:.5}"));
     Ok(())

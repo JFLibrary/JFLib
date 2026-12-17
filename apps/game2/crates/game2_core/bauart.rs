@@ -17,6 +17,7 @@ use physics::math::sqrt;
 use physics::Vec3;
 
 use crate::daten::{Daten, Wert};
+use crate::waffen::*;
 
 /// the most road wheels a side
 pub const ACHSEN: usize = 8;
@@ -90,20 +91,8 @@ pub struct Werte {
     pub zoom_tempo: [f64; 3],
     /// it measures the distance and lifts the gun by itself
     pub rechner: bool,
-    /// the gun's name, its calibre (mm), whether it fires darts, what it goes through at the muzzle (mm of steel, square on), what it
-    /// loses per kilometre, the speed of its shells, the seconds to load one, the shells aboard, the kick (N s)
-    pub kanone: &'static str,
-    pub kaliber: f64,
-    pub pfeil: bool,
-    pub durchschlag: f64,
-    pub abfall: f64,
-    pub v0: f64,
-    pub ladezeit: f64,
-    pub granaten: u32,
-    pub rueckstoss: f64,
-    /// how far from its way through a tank a shell breaks things (m), how hard
-    pub splitter: f64,
-    pub wirkung: f64,
+    /// what it fires, the main gun first (waffen.rs)
+    pub waffen: &'static [Waffe],
     /// how often its crew can put out a fire
     pub loescher: u8,
     /// the machine guns: shots a second, rounds in a belt, aboard for each
@@ -130,17 +119,7 @@ const WERTE: [Werte; 4] = [
         zoom: [1.5, 2.5, 5.0],
         zoom_tempo: [1.0, 0.62, 0.30],
         rechner: false,
-        kanone: "8,8-cm-Kanone",
-        kaliber: 88.0,
-        pfeil: false,
-        durchschlag: 165.0,
-        abfall: 27.0,
-        v0: 773.0,
-        ladezeit: 4.0,
-        granaten: 92,
-        rueckstoss: 26_000.0,
-        splitter: 0.60,
-        wirkung: 1.0,
+        waffen: &[KWK_88],
         loescher: 1,
         mg_tempo: 14.0,
         gurt: 150,
@@ -163,17 +142,7 @@ const WERTE: [Werte; 4] = [
         zoom: [1.5, 3.0, 5.0],
         zoom_tempo: [0.75, 0.36, 0.17],
         rechner: false,
-        kanone: "76-mm-Kanone",
-        kaliber: 76.0,
-        pfeil: false,
-        durchschlag: 128.0,
-        abfall: 20.0,
-        v0: 792.0,
-        ladezeit: 4.6,
-        granaten: 71,
-        rueckstoss: 13_500.0,
-        splitter: 0.50,
-        wirkung: 0.85,
+        waffen: &[M1_76],
         loescher: 1,
         mg_tempo: 9.0,
         gurt: 250,
@@ -196,17 +165,7 @@ const WERTE: [Werte; 4] = [
         zoom: [2.0, 4.0, 12.0],
         zoom_tempo: [0.50, 0.20, 0.06],
         rechner: true,
-        kanone: "120-mm-Kanone",
-        kaliber: 120.0,
-        pfeil: true,
-        durchschlag: 760.0,
-        abfall: 55.0,
-        v0: 1720.0,
-        ladezeit: 5.6,
-        granaten: 42,
-        rueckstoss: 30_000.0,
-        splitter: 0.38,
-        wirkung: 0.9,
+        waffen: &[L55_120, SPRENG_120],
         loescher: 2,
         mg_tempo: 20.0,
         gurt: 250,
@@ -229,17 +188,7 @@ const WERTE: [Werte; 4] = [
         zoom: [3.0, 6.0, 13.0],
         zoom_tempo: [0.32, 0.14, 0.055],
         rechner: true,
-        kanone: "120-mm-Kanone",
-        kaliber: 120.0,
-        pfeil: true,
-        durchschlag: 700.0,
-        abfall: 60.0,
-        v0: 1670.0,
-        ladezeit: 5.8,
-        granaten: 42,
-        rueckstoss: 29_000.0,
-        splitter: 0.38,
-        wirkung: 0.9,
+        waffen: &[M256_120, SPRENG_120],
         loescher: 2,
         mg_tempo: 12.5,
         gurt: 200,
@@ -518,6 +467,8 @@ pub struct Bauart {
     pub koerper: Vec<Koerper>,
     pub module: Vec<Modul>,
     pub ketten: Vec<Koerper>,
+    /// how thick its plates are in the middle (mm): what a blast beside it has to get through
+    pub haut: f64,
     /// its springs: the strength, the damping, how far the weight presses them in
     pub feder: f64,
     pub daempfer: f64,
@@ -863,6 +814,11 @@ impl Bauart {
             nebel,
             insassen,
             luft,
+            haut: {
+                let mut v: Vec<f64> = koerper.iter().filter(|k| k.gruppe == Gruppe::Wanne).flat_map(|k| k.platten.iter().map(|p| p.1)).collect();
+                v.sort_by(f64::total_cmp);
+                v.get(v.len() / 2).copied().unwrap_or(5.0)
+            },
             koerper,
             module,
             ketten,

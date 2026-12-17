@@ -153,6 +153,8 @@ pub fn angaben(t: Ton) -> Angaben {
         Ton::Stichflamme => (0.8, inv(14.0, 900.0), K::Eigen, G),
         Ton::Explosion => (1.0, inv(32.0, 4000.0), K::Eigen, G),
         Ton::Aufschlag => (0.85, inv(14.0, 900.0), K::Eigen, G),
+        Ton::Maschinenkanone => (0.62, inv(18.0, 2000.0), K::Eigen, G),
+        Ton::Raketenstart => (0.75, inv(18.0, 1500.0), K::Eigen, G),
     };
     Angaben { pegel, weit, klasse, schiene }
 }
@@ -775,6 +777,9 @@ impl Regie {
                 LautArt::Stichflamme => Ton::Stichflamme,
                 LautArt::Explosion => Ton::Explosion,
                 LautArt::Aufschlag => Ton::Aufschlag,
+                LautArt::Maschinenkanone => Ton::Maschinenkanone,
+                LautArt::Raketenstart => Ton::Raketenstart,
+                LautArt::Sprengung => Ton::Einschlag,
             };
             self.spiel(h, post, Wurf::neu(t, l.ort + Vec3::new(0.0, 1.2, 0.0)));
         }

@@ -45,7 +45,7 @@ use crate::Ctx;
 
 /// the samples of every sound, of the lasting sources, of the scenes, as bits: the same on every target
 // (experiment: with the tanks' guns, hits and explosions at the end; without them 0x3ca8_3d96_8fbe_6a9b, the others are the same samples)
-const SUMME_TOENE: u64 = 0x36d5_1c0c_70fc_c334;
+const SUMME_TOENE: u64 = 0x9b74_63b2_695c_466d;
 const SUMME_QUELLEN: u64 = 0x413a_9132_a3dc_b9f7;
 const SUMME_SZENEN: u64 = 0x2ecd_f862_6673_66c6;
 

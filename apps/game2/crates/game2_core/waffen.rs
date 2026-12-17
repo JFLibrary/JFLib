@@ -1,0 +1,192 @@
+// waffen -- (experiment) what the vehicles and helicopters fire: guns that load shell by shell, automatic cannons, rockets, guided missiles
+//
+//   Waffe         what a weapon can do (by hand, after the real ones)
+//   Munition      what its shells are: steel that bursts inside, darts, high explosive, a shaped charge
+//   WaffenStand   how a vehicle's weapon stands: what is in the belt or the tube, what is left, how far the loading is
+//
+// A gun that loads shell by shell has tempo 0: every press a shot, then `nachladen` seconds.  An automatic cannon fires `tempo` shots a second while
+// the trigger is held, until its belt (`magazin`) is empty.  Rockets leave their pods one after the other by turns, guided missiles one a press.
+
+/// what a shell does when it meets something
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Munition {
+    /// steel with a little explosive: it glances off flat armour, bursts inside
+    Voll,
+    /// a dart: straight through
+    Pfeil,
+    /// high explosive: little through steel, a blast around it
+    Spreng,
+    /// a shaped charge: the same through steel from any distance, a blast
+    Hohl,
+}
+
+/// how it flies
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flug {
+    /// out of a barrel: it drops
+    Geschoss,
+    /// its motor carries it on, a little off its line
+    Rakete,
+    /// it steers to its target
+    Lenk,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Waffe {
+    /// the German key of its name
+    pub name: &'static str,
+    pub munition: Munition,
+    pub flug: Flug,
+    /// mm; what it goes through at the muzzle (mm of steel, square on), what it loses per kilometre
+    pub kaliber: f64,
+    pub durchschlag: f64,
+    pub abfall: f64,
+    /// m/s
+    pub v0: f64,
+    /// shots a second while the trigger is held (0: one a press), shots until it has to be loaded, the seconds for that, the shots aboard
+    pub tempo: f64,
+    pub magazin: u32,
+    pub nachladen: f64,
+    pub vorrat: u32,
+    /// its kick (N s), how far its shots scatter (rad)
+    pub rueckstoss: f64,
+    pub streut: f64,
+    /// how far from its way through a tank it breaks things (m), how hard, the radius of its blast (m)
+    pub splitter: f64,
+    pub wirkung: f64,
+    pub spreng: f64,
+    /// the first of its muzzles in Bauart::muendungen and how many it fires by turns (guns only)
+    pub muendung: usize,
+    pub rohre: usize,
+}
+
+impl Waffe {
+    pub fn pfeil(&self) -> bool {
+        matches!(self.munition, Munition::Pfeil | Munition::Hohl)
+    }
+
+    /// it comes out of the turret's gun (its bore must be laid), not out of a pod or a tube
+    pub fn rohrwaffe(&self) -> bool {
+        self.flug == Flug::Geschoss
+    }
+}
+
+/// how a weapon of a vehicle stands
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WaffenStand {
+    /// what is loaded, what is left besides
+    pub drin: u32,
+    pub vorrat: u32,
+    /// seconds until it may fire again: loading, or the next shot of a burst
+    pub laedt: f64,
+    pub naechster: f64,
+    /// how many it has fired (which barrel is next)
+    pub fiel: u32,
+}
+
+impl WaffenStand {
+    pub fn voll(w: &Waffe) -> WaffenStand {
+        let drin = w.magazin.min(w.vorrat);
+        WaffenStand { drin, vorrat: w.vorrat - drin, laedt: 0.0, naechster: 0.0, fiel: 0 }
+    }
+
+    pub fn alle(&self) -> u32 {
+        self.drin + self.vorrat
+    }
+
+    /// how far the loading is (1: ready)
+    pub fn geladen(&self, w: &Waffe, mal: f64) -> f64 {
+        if self.laedt <= 0.0 { 1.0 } else { (1.0 - self.laedt / (w.nachladen * mal)).clamp(0.0, 1.0) }
+    }
+
+    /// a tick: it loads, it counts down to the next shot; `mal`: so much longer takes the loading
+    pub fn tick(&mut self, w: &Waffe, dt: f64, mal: f64) {
+        self.naechster = (self.naechster - dt).max(-dt);
+        if self.laedt > 0.0 {
+            self.laedt = (self.laedt - dt).max(0.0);
+            if self.laedt == 0.0 {
+                let n = w.magazin.min(self.vorrat);
+                (self.drin, self.vorrat) = (n, self.vorrat - n);
+            }
+        } else if self.drin == 0 && self.vorrat > 0 {
+            self.laedt = w.nachladen * mal;
+        }
+    }
+
+    /// a shot, if it can (`druck`: the trigger pressed in this tick, `halten`: held)
+    pub fn schuss(&mut self, w: &Waffe, druck: bool, halten: bool) -> bool {
+        let will = if w.tempo > 0.0 { halten || druck } else { druck };
+        if !will || self.laedt > 0.0 || self.drin == 0 || self.naechster > 0.0 {
+            return false;
+        }
+        self.drin -= 1;
+        self.fiel += 1;
+        self.naechster += if w.tempo > 0.0 { 1.0 / w.tempo } else { 0.25 };
+        true
+    }
+}
+
+const LEER: Waffe = Waffe {
+    name: "",
+    munition: Munition::Voll,
+    flug: Flug::Geschoss,
+    kaliber: 0.0,
+    durchschlag: 0.0,
+    abfall: 0.0,
+    v0: 800.0,
+    tempo: 0.0,
+    magazin: 1,
+    nachladen: 5.0,
+    vorrat: 0,
+    rueckstoss: 0.0,
+    streut: 0.0,
+    splitter: 0.5,
+    wirkung: 1.0,
+    spreng: 0.0,
+    muendung: 0,
+    rohre: 1,
+};
+
+// ---- the tanks' guns
+
+pub const KWK_88: Waffe = Waffe { name: "8,8-cm-Kanone", kaliber: 88.0, durchschlag: 165.0, abfall: 27.0, v0: 773.0, nachladen: 4.0, vorrat: 92, rueckstoss: 26_000.0, splitter: 0.60, wirkung: 1.0, ..LEER };
+pub const M1_76: Waffe = Waffe { name: "76-mm-Kanone", kaliber: 76.0, durchschlag: 128.0, abfall: 20.0, v0: 792.0, nachladen: 4.6, vorrat: 71, rueckstoss: 13_500.0, splitter: 0.50, wirkung: 0.85, ..LEER };
+pub const L55_120: Waffe = Waffe { name: "120-mm-Kanone", munition: Munition::Pfeil, kaliber: 120.0, durchschlag: 760.0, abfall: 55.0, v0: 1720.0, nachladen: 5.6, vorrat: 42, rueckstoss: 30_000.0, splitter: 0.38, wirkung: 0.9, ..LEER };
+pub const M256_120: Waffe = Waffe { name: "120-mm-Kanone", munition: Munition::Pfeil, kaliber: 120.0, durchschlag: 700.0, abfall: 60.0, v0: 1670.0, nachladen: 5.8, vorrat: 42, rueckstoss: 29_000.0, splitter: 0.38, wirkung: 0.9, ..LEER };
+pub const A46_125: Waffe = Waffe { name: "125-mm-Kanone", munition: Munition::Pfeil, kaliber: 125.0, durchschlag: 640.0, abfall: 65.0, v0: 1700.0, nachladen: 7.0, vorrat: 43, rueckstoss: 29_000.0, splitter: 0.38, wirkung: 0.95, ..LEER };
+pub const A46_125_ALT: Waffe = Waffe { name: "125-mm-Kanone", durchschlag: 520.0, abfall: 75.0, nachladen: 7.5, vorrat: 36, ..A46_125 };
+/// what modern tanks carry against houses, men and thin steel
+pub const SPRENG_120: Waffe = Waffe { name: "Sprenggranate", munition: Munition::Spreng, kaliber: 120.0, durchschlag: 45.0, abfall: 0.0, v0: 1000.0, nachladen: 6.0, vorrat: 14, rueckstoss: 22_000.0, splitter: 1.0, wirkung: 1.0, spreng: 7.0, ..LEER };
+pub const PZH_155: Waffe = Waffe { name: "155-mm-Haubitze", munition: Munition::Spreng, kaliber: 155.0, durchschlag: 70.0, abfall: 0.0, v0: 945.0, nachladen: 7.5, vorrat: 60, rueckstoss: 46_000.0, splitter: 1.4, wirkung: 1.3, spreng: 16.0, ..LEER };
+
+// ---- the automatic cannons
+
+pub const MK30: Waffe = Waffe { name: "30-mm-Maschinenkanone", munition: Munition::Pfeil, kaliber: 30.0, durchschlag: 110.0, abfall: 25.0, v0: 1385.0, tempo: 10.0, magazin: 40, nachladen: 3.0, vorrat: 400, rueckstoss: 900.0, streut: 0.0010, splitter: 0.18, wirkung: 0.20, ..LEER };
+pub const M242: Waffe = Waffe { name: "25-mm-Maschinenkanone", kaliber: 25.0, durchschlag: 85.0, abfall: 24.0, v0: 1345.0, tempo: 3.5, magazin: 70, nachladen: 4.0, vorrat: 300, rueckstoss: 700.0, wirkung: 0.18, ..MK30 };
+pub const A72_30: Waffe = Waffe { name: "30-mm-Maschinenkanone", munition: Munition::Voll, durchschlag: 60.0, abfall: 22.0, v0: 1120.0, tempo: 5.5, magazin: 100, nachladen: 5.0, vorrat: 500, rueckstoss: 800.0, wirkung: 0.22, ..MK30 };
+pub const A70_100: Waffe = Waffe { name: "100-mm-Kanone", munition: Munition::Spreng, kaliber: 100.0, durchschlag: 40.0, abfall: 0.0, v0: 355.0, nachladen: 6.0, vorrat: 40, rueckstoss: 8_000.0, splitter: 1.0, wirkung: 0.9, spreng: 7.5, muendung: 1, ..LEER };
+pub const KDA_35: Waffe = Waffe { name: "2 x 35-mm-Flak", munition: Munition::Spreng, kaliber: 35.0, durchschlag: 40.0, abfall: 14.0, v0: 1175.0, tempo: 18.0, magazin: 120, nachladen: 6.0, vorrat: 680, rueckstoss: 700.0, streut: 0.0022, splitter: 0.5, wirkung: 0.22, spreng: 2.4, rohre: 2, ..LEER };
+pub const KDG_35: Waffe = Waffe { name: "35-mm-Flak", tempo: 16.0, magazin: 60, nachladen: 5.0, vorrat: 252, streut: 0.0016, spreng: 2.8, rohre: 1, ..KDA_35 };
+/// the helicopters' cannons
+pub const M230: Waffe = Waffe { name: "30-mm-Bordkanone", munition: Munition::Hohl, kaliber: 30.0, durchschlag: 50.0, abfall: 0.0, v0: 805.0, tempo: 10.4, magazin: 60, nachladen: 3.0, vorrat: 1200, rueckstoss: 200.0, streut: 0.0040, splitter: 0.3, wirkung: 0.16, spreng: 1.8, ..LEER };
+pub const GIAT_30: Waffe = Waffe { name: "30-mm-Bordkanone", v0: 1025.0, tempo: 12.0, vorrat: 450, streut: 0.0030, ..M230 };
+pub const A42_30: Waffe = Waffe { name: "30-mm-Bordkanone", munition: Munition::Voll, durchschlag: 58.0, abfall: 22.0, v0: 980.0, tempo: 7.0, magazin: 60, nachladen: 3.0, vorrat: 460, rueckstoss: 300.0, streut: 0.0025, splitter: 0.25, wirkung: 0.22, spreng: 1.2, ..LEER };
+pub const YAKB_127: Waffe = Waffe { name: "12,7-mm-Bordkanone", munition: Munition::Voll, kaliber: 12.7, durchschlag: 20.0, abfall: 12.0, v0: 810.0, tempo: 30.0, magazin: 200, nachladen: 4.0, vorrat: 1470, streut: 0.0040, splitter: 0.08, wirkung: 0.05, ..LEER };
+
+// ---- heavy machine guns as the only weapon
+
+pub const M2_127: Waffe = Waffe { name: "12,7-mm-MG", munition: Munition::Voll, kaliber: 12.7, durchschlag: 22.0, abfall: 13.0, v0: 890.0, tempo: 9.0, magazin: 100, nachladen: 5.0, vorrat: 800, rueckstoss: 40.0, streut: 0.0016, splitter: 0.08, wirkung: 0.05, ..LEER };
+pub const MG5: Waffe = Waffe { name: "MG5", kaliber: 7.62, durchschlag: 9.0, abfall: 9.0, v0: 840.0, tempo: 12.0, magazin: 120, nachladen: 4.5, vorrat: 1200, rueckstoss: 12.0, wirkung: 0.02, ..M2_127 };
+
+// ---- rockets and guided missiles
+
+pub const RAKETE_70: Waffe = Waffe { name: "Raketen", munition: Munition::Spreng, flug: Flug::Rakete, kaliber: 70.0, durchschlag: 60.0, abfall: 0.0, v0: 640.0, tempo: 5.0, magazin: 19, nachladen: 9.0, vorrat: 76, rueckstoss: 0.0, streut: 0.0075, splitter: 1.0, wirkung: 0.55, spreng: 6.5, ..LEER };
+pub const RAKETE_80: Waffe = Waffe { kaliber: 80.0, vorrat: 80, magazin: 20, wirkung: 0.60, spreng: 7.0, ..RAKETE_70 };
+const LENK: Waffe = Waffe { munition: Munition::Hohl, flug: Flug::Lenk, abfall: 0.0, nachladen: 4.0, splitter: 0.5, wirkung: 1.25, spreng: 4.0, ..LEER };
+pub const SPIKE: Waffe = Waffe { name: "Spike", kaliber: 130.0, durchschlag: 900.0, v0: 180.0, magazin: 2, nachladen: 18.0, vorrat: 6, ..LENK };
+pub const TOW: Waffe = Waffe { name: "TOW", kaliber: 152.0, durchschlag: 860.0, v0: 280.0, magazin: 2, nachladen: 18.0, vorrat: 7, ..LENK };
+pub const HOT: Waffe = Waffe { name: "HOT 3", kaliber: 150.0, durchschlag: 1100.0, v0: 240.0, magazin: 4, nachladen: 12.0, vorrat: 8, ..LENK };
+pub const HELLFIRE: Waffe = Waffe { name: "Hellfire", kaliber: 178.0, durchschlag: 1000.0, v0: 420.0, magazin: 4, nachladen: 10.0, vorrat: 16, ..LENK };
+pub const ATAKA: Waffe = Waffe { name: "Ataka", kaliber: 130.0, durchschlag: 850.0, v0: 400.0, magazin: 4, nachladen: 10.0, vorrat: 16, ..LENK };
+pub const WICHR: Waffe = Waffe { name: "Wichr", kaliber: 130.0, durchschlag: 900.0, v0: 560.0, magazin: 6, nachladen: 12.0, vorrat: 12, ..LENK };
+pub const STURM: Waffe = Waffe { name: "Schturm", kaliber: 130.0, durchschlag: 650.0, v0: 345.0, magazin: 2, nachladen: 10.0, vorrat: 8, ..LENK };

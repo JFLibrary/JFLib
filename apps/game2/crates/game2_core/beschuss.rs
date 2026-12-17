@@ -165,6 +165,8 @@ pub enum Ausgang {
     Abgeprallt,
     Gestoppt,
     Durchschlagen,
+    /// a blast beside it (gefecht.rs)
+    Gesprengt,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -196,7 +198,7 @@ const KETTE_NIMMT: f64 = 30.0;
 const BERSTET: f64 = 2.0;
 
 /// how far a point is from a box (0 inside)
-fn abstand(p: Vec3, lo: Vec3, hi: Vec3) -> f64 {
+pub fn abstand(p: Vec3, lo: Vec3, hi: Vec3) -> f64 {
     let d = |v: f64, a: f64, b: f64| (a - v).max(v - b).max(0.0);
     let (x, y, z) = (d(p.x, lo.x, hi.x), d(p.y, lo.y, hi.y), d(p.z, lo.z, hi.z));
     sqrt(x * x + y * y + z * z)

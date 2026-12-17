@@ -71,6 +71,7 @@ pub mod beschuss;
 pub mod gefecht;
 pub mod panzer;
 pub mod panzer_ki;
+pub mod waffen;
 /// lines on the ground by their length
 pub mod weg;
 /// the people's ways
