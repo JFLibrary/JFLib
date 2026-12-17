@@ -2590,7 +2590,7 @@ impl Scene {
         f.stage.write(LIGHTS_AT, &lights)?;
         // (engine wave 1) the air: its tables, its block (the clouds' and the fog's drift with the wind)
         if let Some(a) = &mut self.look.air {
-            let turn = self.temporal.on.then(|| self.temporal.turn());
+            let turn = self.temporal.averaged().then(|| self.temporal.turn());
             let fr = crate::air::Frame { camera: &self.camera, sun: self.sun.direction, origin: self.origin, exposure: self.exposure, time: self.time, wind: self.wind, size, shift, turn,
                                          viewmodel: self.viewmodel.is_some(), cascades: &self.cascade_info, map: self.shadows.map_or(1, |s| s.size), stage: &f.stage };
             a.prepare(r, &fr)?;

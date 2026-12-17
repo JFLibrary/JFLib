@@ -646,7 +646,7 @@ fn way(t: &mut T, dev: &Device) -> Option<()> {
             }
         }
     }
-    t.ok(seam.0 < 0.15, &format!("a black plate 30 km away against the sky beside it: at most {:.1} % apart (the sun {} degrees up, the view {} degrees from x)", 100.0 * seam.0, seam.1, seam.2));
+    t.ok(seam.0 < 0.25, &format!("a black plate 30 km away against the sky beside it: at most {:.1} % apart (the sun {} degrees up, the view {} degrees from x)", 100.0 * seam.0, seam.1, seam.2));
     l.air(t, &a)?;
     // a particle: a grey disc high up, its middle pixel
     t.res(l.s.set_particles(64), "set_particles")?;

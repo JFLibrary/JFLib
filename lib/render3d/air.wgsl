@@ -382,8 +382,12 @@ fn fog_way(start: vec3f, d: vec3f, len: f32, nu: f32, noise: f32) -> FogWay {
 
 // ---------------------------------------------------------------- a pixel
 
-// noise in 0 ..< 1 for a pixel (Jimenez 2014's interleaved gradient), another each frame with the anti-aliasing over time
+// noise in 0 ..< 1 for a pixel (Jimenez 2014's interleaved gradient), another each frame; without the anti-aliasing over time, which
+// averages it, the middle everywhere
 fn air_turn(p: vec2f) -> f32 {
+    if air.on.w < 0.0 {
+        return 0.5;
+    }
     return fract(52.9829189 * fract(dot(p, vec2f(0.06711056, 0.00583715))) + air.on.w);
 }
 

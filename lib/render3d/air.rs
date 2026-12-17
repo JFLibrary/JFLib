@@ -1102,7 +1102,7 @@ impl SceneAir {
         let s = math::norm(f.sun);
         let e0: V3 = a.sun.map(|v| (v * ex) as f64);
         let mut w = [0.0f32; AIR_WORDS];
-        let turn = f.turn.map_or(0.0, |t| { let x = t as f64 * 0.618_033_988_749_894_9; x - math::floor(x) });
+        let turn = f.turn.map_or(-1.0, |t| { let x = t as f64 * 0.618_033_988_749_894_9; x - math::floor(x) });
         put(&mut w, ON, [1.0, c.ortho.is_some() as u32 as f64, f.viewmodel as u32 as f64], turn);
         // ---- the view
         let eye = math::sub(c.eye, f.origin);

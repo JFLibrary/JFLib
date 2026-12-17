@@ -20,7 +20,8 @@ struct AirCascade {
 
 // lengths in metres, heights over the land (Air::ground) unless said otherwise, light times the exposure
 struct AirBlock {
-    // x 1: there is air; y 1: an orthographic view; z 1: a viewmodel takes the depths above 0.5; w: this frame's turn of the noise
+    // x 1: there is air; y 1: an orthographic view; z 1: a viewmodel takes the depths above 0.5; w: this frame's turn of the noise (below
+    // 0: no noise, the frames are not averaged)
     on: vec4f,
     // the eye relative to the origin; w: its height
     eye: vec4f,

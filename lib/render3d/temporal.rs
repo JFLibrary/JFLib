@@ -242,6 +242,11 @@ impl SceneTemporal {
         !self.cut && self.last.is_some()
     }
 
+    /// many frames are averaged: by the anti-aliasing over time, or by who shifts them by parts of a pixel (set_subpixel)
+    pub(crate) fn averaged(&self) -> bool {
+        self.on || self.subpixel.is_some()
+    }
+
     /// the frame's number since the last cut (the noise of shadows, occlusion and cross-fades takes another turn with it)
     pub(crate) fn turn(&self) -> u32 {
         match self.subpixel {
