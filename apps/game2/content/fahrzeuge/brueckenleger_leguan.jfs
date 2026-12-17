@@ -1,0 +1,81 @@
+// (Experiment) Der Brückenleger Leguan als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_..., auf).  Das Fahrgestell ist das des Leopard 2 (leopard2_fahrwerk.jfs).  Dazu:
+//   bruecke=fort      das Fahrzeug ohne seine Brücke (sie liegt irgendwo)
+//   bruecke=allein    nur die ausgefahrene Brücke, auf dem Boden
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let lm = import("leopard_material.jfs")
+let bm = import("brueckenleger_leguan_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("brueckenleger_leguan_masse.jfs")
+let F = import("leopard2_fahrwerk.jfs")
+let au = import("brueckenleger_leguan_aufbau.jfs")
+let vl = import("brueckenleger_leguan_verlegung.jfs")
+let br = import("brueckenleger_leguan_bruecke.jfs")
+let wa = import("brueckenleger_leguan_waffe.jfs")
+let wr = import("brueckenleger_leguan_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+lm.all()
+bm.all()
+F.pruefe(M)
+
+let nur_mit = params.get("bruecke", "ja")
+
+fn gelenk(n) {
+  if n == "fahrerluke" { return au.gelenk(n) }
+  if n == "haelfte vorn" || n == "haelfte hinten" { return nur_mit == "fort" ? [] : br.gelenk(n) }
+  return vl.gelenk(n)
+}
+
+// was mit Absicht ineinander steckt: die Kupplung der zwei Hälften, die Führungen und Kolben des Stützschilds, der Schuh in Schlitten und Mast
+model.allow("gelenk haelfte vorn *", "gelenk haelfte hinten *", 0.004)
+// (solange die vordere Hälfte draußen und die hintere noch nicht in ihre Linie gesenkt ist, hält die beiden nur die Hydraulik: sie berühren nichts)
+if float(params.get("gelenk_haelfte_vorn", 0)) > 9.3 && float(params.get("gelenk_haelfte_hinten", 0)) < 0.69 { model.exempt("gelenk haelfte *", "floats") }
+model.allow("gelenk stuetzschild *", "wanne stuetz*")
+model.allow("gelenk senken *", ["wanne mast", "wanne zahnstange"], 0.012)
+
+let T = {wanne: au.wanne, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, luke: wa.luke, antenne: F.antenne, laufrad: F.laufrad, treibrad: F.treibrad, leitrad: F.leitrad, stuetzrolle: F.stuetzrolle, glied: F.glied, schwinge: F.schwinge,
+  gelenk: gelenk, wrack: wr.wrack}
+if nur_mit == "allein" {
+  model.name("Leguan: die Brücke")
+  for q in [["haelfte vorn", 13.0], ["haelfte hinten", 13.0]] {
+    for t in br.gelenk(q[0]) { model.add(t.m.move(0, 0, 0), t.mat, t.name) }
+    model.allow("gelenk ${q[0]} *", "gelenk ${q[0]} *")
+    model.exempt("gelenk ${q[0]} *", ["free_end", "hidden", "coincident", "open"])
+  }
+} else {
+  bau.bauen(M, T, "Brückenleger Leguan", {antrieb: "kette"})
+}
+bau.kameras(M, 8.6)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [22.0, 2.1, 0.5], [0.0, 1.9, 0.5], 34)
+kam("flanke_r", [-22.0, 2.1, 0.5], [0.0, 1.9, 0.5], 34)
+kam("schraeg_weit", [9.6, 4.2, 13.2], [0.0, 1.8, 0.8], 40)
+kam("schraeg_hinten", [-8.6, 5.2, -13.0], [0.0, 2.0, -0.6], 40)
+kam("front", [2.4, 1.6, 9.2], [0.0, 1.6, 3.6], 42)
+kam("nase", [-2.8, 2.2, 6.6], [-0.1, 1.3, 3.6], 44)
+kam("kabine", [4.2, 2.35, 4.6], [0.4, 1.7, 1.9], 38)
+kam("unterstapel", [5.2, 2.2, -0.4], [0.0, 1.9, -0.3], 40)
+kam("heckrahmen", [-2.6, 3.4, -10.2], [0.0, 2.4, -5.2], 40)
+kam("waffe", [1.9, 2.6, 4.9], [0.0, 2.1, 2.0], 34)
+kam("fahrer", [-1.120, 1.872, 2.482], [-1.120, 1.780, 8.0], 60)
+kam("visier", [0.0, 2.304, 2.225], [0.0, 2.290, 8.0], 40)
+kam("kommandant", [0.0, 2.500, 1.640], [0.0, 2.200, 8.0], 64)
+kam("weit", [17.0, 7.0, 34.0], [0.0, 1.2, 12.0], 44)
+kam("weit_s", [40.0, 5.0, 14.0], [0.0, 2.0, 14.0], 34)
+kam("mast", [2.9, 2.5, 7.0], [0.0, 1.5, 4.3], 42)
+kam("kupplung", [3.4, 5.4, 14.6], [0.2, 2.4, 18.0], 40)
+kam("zunge", [-3.4, 4.8, 8.6], [0.0, 1.8, 5.0], 42)
+kam("boden", [4.5, 1.7, 19.0], [0.0, 0.3, 14.0], 46)
+kam("rampe", [3.6, 1.8, 15.6], [0.4, 0.2, 10.6], 44)
+kam("deck_frei", [2.6, 5.6, -2.6], [0.0, 1.7, 0.6], 44)
+kam("deck_hinten", [3.0, 5.0, -8.6], [0.0, 1.8, -3.0], 42)
+kam("weit_r", [-14.0, 6.0, 15.0], [0.0, 1.2, 1.5], 40)
+kam("wrack_l", [13.5, 4.6, 5.0], [0.5, 1.2, 0.8], 46)
+kam("wrack_v", [5.5, 3.2, 14.0], [0.0, 1.2, 2.5], 42)
+kam("daneben", [7.2, 1.9, 1.6], [4.2, 0.3, -0.6], 30)
+model.budget(700000)
