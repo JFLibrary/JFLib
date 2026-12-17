@@ -273,7 +273,7 @@ function dispatch(m) {
 self.onmessage = async ({data:m}) => {
   try {
     checkWorkers();
-    if(m.type==="audio-port"||m.type==="audio-state") {
+    if(m.type==="audio-port"||m.type==="audio-state"||m.type==="audio-in") {
       (audio||=import("./audio.js").then(x=>new x.WorkerAudio(()=>wasm,()=>memory))).then(a=>a.message(m)).catch(error=>postMessage({type:"error",message:String(error?.message||error)}));
       return;
     }

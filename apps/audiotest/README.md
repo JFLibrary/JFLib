@@ -15,6 +15,7 @@ python build_rs.py test audiotest                     # tests/*.uis on Windows a
 python build_rs.py test audiotest --target mac        # on a Mac: silent.uis (zeros only)
 python build_rs.py app audiotest --target web         # then:
 node apps/audiotest/tests/audio_web.mjs build --engines=chromium,firefox
+node apps/audiotest/tests/audio_capture_web.mjs build --engines=chromium,firefox
 python build_rs.py app audiotest --target android --android-abi x86_64   # then:
 python apps/audiotest/tests/android_audio.py --serial emulator-5554 --apk build/android/audiotest-x86_64-debug.apk
 ```
@@ -28,6 +29,7 @@ python apps/audiotest/tests/android_audio.py --serial emulator-5554 --apk build/
 | `tests/capture.uis` (`--test capture`) | the microphone's side with fake inputs only (`jfgui_AUDIO_INPUT`): a tone at three rates, the app's WAV file, the ring when nobody reads, pause / start / clear, the meter, the states `Asking` and `Denied`, no microphone; opens no device |
 | `tests/pulse.uis` (`--test pulse`) | Linux: the PulseAudio server (WSLg's, pipewire-pulse) lists the stream, corks it while paused, reports its latency; a system sound from a scratch sound theme |
 | `tests/audio_web.mjs` | Chromium and Firefox: an AnalyserNode hears the 440 Hz tone through the SharedArrayBuffer ring and through posted buffers, the chime; `Blocked` until a click |
+| `tests/audio_capture_web.mjs` | Chromium with its fake device (no real microphone), in a page with and without cross-origin isolation: the question granted, the level of the fake tone, the track closed at the end; the question refused: `Denied` (`--engines=firefox` is written but has not run yet) |
 | `tests/pulse_capture.py` | (Linux) the microphone against a PulseAudio server the script makes up: the stream's properties, its tone, pause, a source that moves, a killed stream, the refusals |
 | `tests/android_audio.py` | an emulator or device: audioserver plays the app's AAudio track; the self-test (`jfgui_SELFTEST=audio`, `src/selftest.rs`) passes |
 
