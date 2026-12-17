@@ -231,11 +231,9 @@ struct FarMap {
 var<private> far_out: vec3f = vec3f(0.0);
 
 // the sun's light at p (relative to the origin) with geometric normal ng, `near` of it after the cascades: beyond the last of them,
-// and along its edge, the far maps' shadow instead of none.  3 x 3 texels under a smooth window, each one's height against the
-// point's on its own plane
+// and along its edge, the far maps' shadow instead of none
 fn far_shadow(p: vec3f, ng: vec3f, near: f32) -> f32 {
-    let size = far.sun.y;
-    if size == 0.0 {
+    if far.sun.y == 0.0 {
         return near;
     }
     // how much of it the cascades leave (the band sun_soft fades out over)
@@ -252,6 +250,16 @@ fn far_shadow(p: vec3f, ng: vec3f, near: f32) -> f32 {
     }
     if w <= 0.0 {
         return near;
+    }
+    return near - min(w * far_dark(p, ng), near);
+}
+
+// how much of the sun the far maps take from p: 3 x 3 texels under a smooth window, each one's height against the point's on its own
+// plane
+fn far_dark(p: vec3f, ng: vec3f) -> f32 {
+    let size = far.sun.y;
+    if size == 0.0 {
+        return 0.0;
     }
     let y = p.y + far_out.y - far.sun.x + far.sun.w + far.more.x * length(view.eye.xyz - p);
     var slope = vec2f(0.0);
@@ -289,7 +297,7 @@ fn far_shadow(p: vec3f, ng: vec3f, near: f32) -> f32 {
         dark += part * (1.0 - lit);
         rest -= part;
     }
-    return near - min(w * dark, near);
+    return dark;
 }
 
 // (GAME2 wave 5) draw.wgsl's faded with the pattern turned from frame to frame (look.ground.w: its threshold's bits flipped, so

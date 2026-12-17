@@ -15,6 +15,10 @@
 //                    triangles instead of a million, moved a little away from the sun (what lies behind its closed windows and
 //                    under its smooth roofs must not stand in its shadow); the near cell casts into the others
 //
+//   far shadows      (engine wave 1) with CellScene::set_far_casters on the far cells the stand-ins throw the sun's shadows beyond the
+//                    cascades (render3d's far_shadow.rs), whether a near cell stands in their place or not: the maps of those shadows
+//                    are not made anew when cells come and go
+//
 // There is no cross-fade and no pattern of dots: the stand-ins are made so that from `at_once` metres on what they change is about
 // a pixel, and the change is one frame's, a cell at a time.
 
@@ -164,12 +168,15 @@ impl Horizon {
             let Some(p) = near.placing(id).filter(|p| self.again || self.out.get(&id) != Some(p)) else { continue };
             let mut views = MeshViews::ALL;
             for &(c, k) in v {
-                far.set_out(c, k, self.proxies.is_none(), s)?;
+                // ((engine wave 1) one that throws the far shadows stays in the scene, also where no view draws it)
+                far.set_out(c, k, self.proxies.is_none() && !far.far_casters(), s)?;
                 if let Some((last, by)) = self.proxies {
                     let mut only = MeshViews { camera: false, cascades: [false; CASCADES_MAX] };
                     only.cascades[last] = true;
                     far.set_role(c, k, by, only, r, s)?;
                     views.cascades[last] = false;
+                } else if far.far_casters() {
+                    far.set_role(c, k, [0.0; 3], MeshViews { camera: false, cascades: [false; CASCADES_MAX] }, r, s)?;
                 }
             }
             near.set_views(id, views, r)?;

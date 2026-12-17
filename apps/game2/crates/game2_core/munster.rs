@@ -435,6 +435,12 @@ impl Gelaende {
         Some((i, k, u - i as f64, v - k as f64))
     }
 
+    /// the lowest and the highest of its heights
+    pub fn tiefste_hoechste(&self) -> [f64; 2] {
+        let (a, b) = self.h.iter().fold((f32::MAX, f32::MIN), |(a, b), &v| (a.min(v), b.max(v)));
+        [a as f64, b as f64]
+    }
+
     /// the surface vehicles stand on (each cell in two faces along the diagonal from (x, z) to (x + 1, z + 1), as the picture's)
     pub fn hoehe(&self, x: f64, z: f64) -> f64 {
         let Some((i, k, a, b)) = Self::index(x, z) else { return fern(x, z) };

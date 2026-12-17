@@ -402,7 +402,8 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     let tint = mix(kind.tint0.xyz, kind.tint1.xyz, clamp(0.5 * plant_low(h3) + drift - 0.25, 0.0, 1.0));
     // (colours above 1 fit too: an eighth of them, their roots in 8 bits)
     out.ground = pack4x8unorm(vec4f(sqrt(clamp(plant_ground_color(ground.weights), vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.1, 1.0, out_there)));
-    out.state = pack2x16unorm(vec2f(trodden, 1.0));
+    // ((far_shadow.rs) how much of the sun the hills and woods beyond the cascades leave it, once for all of it)
+    out.state = pack2x16unorm(vec2f(trodden, 1.0 - clamp(far_dark(pos, normalize(vec3f(-ground.slope.x, 1.0, -ground.slope.y))), 0.0, 1.0)));
     out.reserved = 0u;
     // its level, two of them in a band of 12 percent before one ends (each plant at a distance of its own)
     var level = 0u;
@@ -509,8 +510,8 @@ fn plant_point(i: Plant, kind: PlantKind, v: Vertex) -> PlantPoint {
     return out;
 }
 
-// the sun's light at a corner: the cascade that holds it, one tap (a plant's corners lie close together)
-fn plant_sun(p: vec3f) -> f32 {
+// the sun's light at a corner: the cascade that holds it, one tap (a plant's corners lie close together); beyond them `away`
+fn plant_sun(p: vec3f, away: f32) -> f32 {
     let n = u32(lights.shadow.x);
     let lo = 3.0 / lights.shadow.y;
     for (var k = 0u; k < n; k++) {
@@ -520,10 +521,10 @@ fn plant_sun(p: vec3f) -> f32 {
         if look_inside(s, lo) {
             let e = max(abs(s.x - 0.5), abs(s.y - 0.5)) / (0.5 - lo);
             let v = textureSampleCompareLevel(shadow_map, shadow_cmp, s.xy, k, s.z + c.info.x * c.info.y * 1.5);
-            return select(v, mix(v, 1.0, smoothstep(0.85, 1.0, e)), k + 1u == n);
+            return select(v, mix(v, away, smoothstep(0.85, 1.0, e)), k + 1u == n);
         }
     }
-    return 1.0;
+    return away;
 }
 
 @vertex
@@ -541,7 +542,7 @@ fn vs_plant(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) ->
     out.own = length(out.before.xy / max(out.before.w, 1e-3) - here.xy / max(here.w, 1e-3)) * 0.5 * pf.size.y;
     out.normal = p.normal;
     out.world = p.world;
-    out.uv = vec4f(v.position_u.w, v.normal_v.w, p.high, plant_sun(p.world) * s.y);
+    out.uv = vec4f(v.position_u.w, v.normal_v.w, p.high, plant_sun(p.world, s.y));
     let t = unpack4x8unorm(i.tint & 0xffffffu);
     out.tint = vec4f(t.xyz * t.xyz * 4.0, s.x);
     let g = unpack4x8unorm(i.ground);

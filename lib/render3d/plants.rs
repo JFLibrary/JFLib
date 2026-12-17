@@ -207,7 +207,8 @@ struct Gpu {
     place: Vec<BindGroup>,
     render: Vec<BindGroup>,
     sun: Option<BindGroup>,
-    seen: Option<(u32, u64, u64, u64, u32, usize, u32)>,
+    far: Option<BindGroup>,
+    seen: Option<(u32, u64, u64, u64, u32, usize, u64)>,
 }
 
 /// a scene's plants
@@ -353,6 +354,7 @@ impl Plants {
                 place: Vec::new(),
                 render: Vec::new(),
                 sun: None,
+                far: None,
                 seen: None,
             },
             drift: [0.0; 2],
@@ -659,7 +661,7 @@ fn whole(binding: u32, buffer: &Buffer) -> BindEntry<'_> {
 /// the bind groups, when something they name is another than it was
 fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Result<()> {
     r.plant_pipelines()?;
-    let seen = (r.bindings_gen, f.terrain_gen, p.generation, r.shadow.size as u64, f.cascades.len() as u32, f.cascade_ubos.len(), 0);
+    let seen = (r.bindings_gen, f.terrain_gen, p.generation, r.shadow.size as u64, f.cascades.len() as u32, f.cascade_ubos.len(), r.shadow.far_gen);
     if p.gpu.seen == Some(seen) {
         return Ok(());
     }
@@ -686,6 +688,7 @@ fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Res
         })?);
     }
     g.sun = Some(dev.create_bind_group(&BindGroupDesc { layout: &pl.sun_layout, entries: &[tex(0, r.shadow.array_view()), BindEntry { binding: 1, resource: Resource::Sampler(&g.smp_cmp) }] })?);
+    g.far = Some(dev.create_bind_group(&BindGroupDesc { layout: &pl.far_layout, entries: &[tex(8, &r.shadow.far.array), whole(10, &r.shadow.far.ubo)] })?);
     if g.none_pyramid.is_none() {
         let t = dev.create_texture(&TextureDesc { width: 1, height: 1, depth: 1, layers: 1, mips: 1, format: Format::R32Float, usage: TextureUsage::SAMPLED | TextureUsage::COPY_DST, cube: false })?;
         dev.queue().write_texture(&TextureRegion::mip(&t, 0), &[0u8; 4], DataLayout::default(), Layout::Undefined, Layout::Sampled)?;
@@ -703,6 +706,8 @@ fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Res
 /// of the look, motion, holes and sides, each when it is first drawn
 pub(crate) struct Pipelines {
     place_layout: BindGroupLayout,
+    /// the far shadows' maps and their block (look.wgsl's bindings)
+    far_layout: BindGroupLayout,
     draw_layout: BindGroupLayout,
     sun_layout: BindGroupLayout,
     place: ComputePipeline,
@@ -768,7 +773,8 @@ impl Pipelines {
             b(23, BindingKind::StorageBufferRead, v),
         ])?;
         let sun_layout = dev.create_bind_group_layout(&[b(0, BindingKind::Texture, v), b(1, BindingKind::Sampler, v)])?;
-        let place_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&place_layout, r.hiz_layout()], push_constants: 4 })?;
+        let far_layout = dev.create_bind_group_layout(&[b(8, BindingKind::Texture, cs), b(10, BindingKind::UniformBuffer, cs)])?;
+        let place_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&place_layout, r.hiz_layout(), &far_layout], push_constants: 4 })?;
         let draw_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&draw_layout, &r.textures.layout, &sun_layout], push_constants: 4 })?;
         let shadow_pl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&draw_layout, &r.textures.layout], push_constants: 4 })?;
         let place = dev.create_compute_pipeline(&ComputePipelineDesc { layout: &place_pl, shader: ShaderStage::new(&md.cs[0], "cs_plants") })?;
@@ -785,7 +791,7 @@ impl Pipelines {
             depth: Some(DepthState { format: Format::Depth32Float, write: true, compare: Compare::Greater }),
         });
         let shadow = [shadow(false)?, shadow(true)?];
-        Ok(Pipelines { place_layout, draw_layout, sun_layout, place, end, shadow, main: Default::default(), draw_pl, md })
+        Ok(Pipelines { place_layout, far_layout, draw_layout, sun_layout, place, end, shadow, main: Default::default(), draw_pl, md })
     }
 }
 
@@ -866,7 +872,7 @@ impl Renderer {
         let (Some(p), Some(pl)) = (s.plants.as_deref().filter(|p| p.on), self.plants.as_deref()) else { return };
         let k = shadows as usize;
         let ((first, n), (d0, dn)) = (p.cells[k], p.draws[k]);
-        let (Some(g), Some(none)) = (p.gpu.place.get(k), &p.gpu.none_pyramid) else { return };
+        let (Some(g), Some(none), Some(far)) = (p.gpu.place.get(k), &p.gpu.none_pyramid, &p.gpu.far) else { return };
         if n == 0 || dn == 0 {
             return;
         }
@@ -874,6 +880,7 @@ impl Renderer {
         e.set_compute_pipeline(&pl.place);
         e.set_bind_group(0, g);
         e.set_bind_group(1, pyramid);
+        e.set_bind_group(2, far);
         // (65 535 workgroups at most in a dispatch: far more squares than a view has)
         e.push_constants(0, &[first | levels << 24]);
         e.dispatch(n.min(65_535), 1, 1);
@@ -881,6 +888,7 @@ impl Renderer {
         e.set_compute_pipeline(&pl.end);
         e.set_bind_group(0, g);
         e.set_bind_group(1, pyramid);
+        e.set_bind_group(2, far);
         e.push_constants(0, &[d0]);
         e.dispatch(dn.div_ceil(64), 1, 1);
     }

@@ -384,7 +384,7 @@ fn himmel(r: &mut Renderer, s: &mut Scene) -> gpu::Result<Vec<InstanceId>> {
 }
 
 /// the woods far beyond the edge, where no single tree stands any more: their roof of crowns as one uneven dark green surface
-fn waldmeer(r: &mut Renderer, s: &mut Scene, g: &Gelaende) -> gpu::Result<()> {
+fn waldmeer(r: &mut Renderer, s: &mut Scene, g: &Gelaende) -> gpu::Result<MeshId> {
     const RUND: usize = 360;
     const RINGE: usize = 90;
     let innen = 1690.0;
@@ -428,7 +428,7 @@ fn waldmeer(r: &mut Renderer, s: &mut Scene, g: &Gelaende) -> gpu::Result<()> {
     let stoff = r.add_material(&Material { roughness: 1.0, ..Material::color(0.050, 0.080, 0.045) })?;
     let mesh = r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &vec![[0.0; 2]; p.len()], indices: &ix })?;
     s.add(Instance { mesh, material: stoff, transform: Transform::at([0.0; 3]) })?;
-    Ok(())
+    Ok(mesh)
 }
 
 /// the slabs of concrete: the roads as bands over the ground, the vehicle park as one plate
@@ -542,8 +542,8 @@ impl Teile {
         // ---- the ground
         // (lighter than they are: from afar the ground alone stands for what grows on it)
         let ton = |n: &str| match n {
-            "boden_heide" => [2.0, 1.75, 1.95],
-            "boden_gras" => [1.75, 2.05, 2.5],
+            "boden_heide" => [2.25, 2.05, 2.5],
+            "boden_gras" => [1.95, 2.2, 2.8],
             "boden_sand" => [1.45; 3],
             "boden_erde" => [0.85, 1.05, 0.95],
             _ => [1.0; 3],
@@ -595,12 +595,21 @@ impl Teile {
         let mesh = h.r.add_mesh(&MeshData { positions: &p, normals: &vec![[0.0, 1.0, 0.0]; 49], uvs: &vec![[0.0; 2]; 49], indices: &ix }).map_err(fehler)?;
         s.add(Instance { mesh, material: wasser, transform: Transform::at([FURT[0], munster::wasserspiegel(), FURT[1]]) }).map_err(fehler)?;
         let himmel = himmel(h.r, s).map_err(fehler)?;
-        waldmeer(h.r, s, g).map_err(fehler)?;
+        // (what throws its shadow as far as one sees: the woods, the houses; the ground does by itself.  The land is drawn with fewer
+        // points far away, its shadows' maps then say a little less than the ground does: FarShadows::bias)
+        let [tief, hoch] = g.tiefste_hoechste();
+        s.set_far_shadows(crate::szene::ferne_schatten(tief - 4.0, hoch + 32.0, q).as_ref()).map_err(fehler)?;
+        let wald = waldmeer(h.r, s, g).map_err(fehler)?;
+        h.r.set_far_caster(wald, true).map_err(fehler)?;
         zeit("Boden");
         // ---- the trees
         let mut kinder = Vec::new();
         for (name, _, _) in PFLANZEN {
-            kinder.push(h.baum(name)?);
+            let arten = h.baum(name)?;
+            for &(mesh, _) in arten.iter().flatten() {
+                h.r.set_far_caster(mesh, true).map_err(fehler)?;
+            }
+            kinder.push(arten);
         }
         let mut baeume = Vec::with_capacity(g.baeume.len());
         for (k, b) in g.baeume.iter().chain(&g.ferne).enumerate() {
@@ -625,6 +634,9 @@ impl Teile {
                 Some(k) => k,
                 None => {
                     let n = h.ganz(&name)?;
+                    for &(mesh, _) in &n {
+                        h.r.set_far_caster(mesh, true).map_err(fehler)?;
+                    }
                     haeuser.push((name, n));
                     haeuser.len() - 1
                 }
@@ -784,14 +796,14 @@ fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
         d.double_sided = true;
         h.r.add_material_desc(&d).map_err(fehler)
     };
-    let (gruen, gelb, weiss) = (stoff([1.0; 3])?, stoff([0.90, 0.62, 0.04])?, stoff([0.80, 0.78, 0.70])?);
-    let nah = kraut::halme(h.r, 11, 0.16, 0.34, 0.016, 3, 1).map_err(fehler)?;
-    let weit = kraut::halme(h.r, 6, 0.17, 0.34, 0.034, 1, 2).map_err(fehler)?;
+    let (gruen, gelb, weiss, stiele) = (stoff([1.0; 3])?, stoff([0.90, 0.62, 0.04])?, stoff([0.80, 0.78, 0.70])?, stoff([0.16, 0.19, 0.06])?);
+    let nah = kraut::halme(h.r, 14, 0.15, 0.32, 0.011, 3, 1).map_err(fehler)?;
+    let weit = kraut::halme(h.r, 7, 0.16, 0.32, 0.026, 1, 2).map_err(fehler)?;
     let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, gruen)], 9.0), PlantLevel::new(&[(weit, gruen)], 0.0)], 0.34);
-    (a.spacing, a.density, a.full, a.reach, a.grow) = (0.34, 0.9, 14.0, 110.0, 2.4);
+    (a.spacing, a.density, a.full, a.reach, a.grow) = (0.27, 0.95, 13.0, 110.0, 2.6);
     (a.layers, a.from, a.to) = ([0.10, 1.0, 0.25, 0.30], 0.12, 0.8);
     (a.size, a.sway, a.foot, a.soft) = ([0.6, 1.25], 0.16, 0.55, 0.6);
-    (a.tints, a.through, a.ground, a.seed) = ([[0.135, 0.165, 0.045], [0.30, 0.25, 0.085]], 0.5, 0.9, 51);
+    (a.tints, a.through, a.ground, a.seed) = ([[0.155, 0.185, 0.060], [0.34, 0.29, 0.12]], 0.5, 0.9, 51);
     out.push(a);
     // (young heather: single spikes in the gaps)
     let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, gruen)], 9.0), PlantLevel::new(&[(weit, gruen)], 0.0)], 0.34);
@@ -802,7 +814,7 @@ fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
     out.push(a);
     for (k, farbe) in [(0u32, gelb), (1, weiss)] {
         let (kopf, stiel) = kraut::blueten(h.r, 5, 0.14, 0.36, 0.05, 5, 7 + k as u64).map_err(fehler)?;
-        let mut a = PlantKind::new(vec![PlantLevel::new(&[(kopf, farbe), (stiel, gruen)], 0.0)], 0.36);
+        let mut a = PlantKind::new(vec![PlantLevel::new(&[(kopf, farbe), (stiel, stiele)], 0.0)], 0.36);
         (a.spacing, a.density, a.full, a.reach, a.grow) = (0.8, 0.7, 18.0, 60.0, 1.8);
         (a.layers, a.from, a.to) = ([0.4, 1.0, 0.1, 0.1], 0.15, 0.8);
         (a.size, a.sway, a.foot, a.soft, a.patch, a.patches, a.seed) = ([0.7, 1.15], 0.18, 0.3, 0.7, 7.0, 0.28, 71 + k);

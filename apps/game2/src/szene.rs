@@ -175,6 +175,15 @@ pub fn licht(t: Tageszeit) -> Licht {
     }
 }
 
+/// (engine wave 1) the sun's shadows beyond the cascades over a land between two heights, as the GPU affords them (`--fern-schatten aus`:
+/// none, for comparisons)
+pub fn ferne_schatten(tief: f64, hoch: f64, q: &Quality) -> Option<render3d::FarShadows> {
+    if crate::arg("--fern-schatten").as_deref() == Some("aus") {
+        return None;
+    }
+    render3d::FarShadows::new(tief, hoch).for_quality(q)
+}
+
 /// (Munster) the same over open land: no walls around, the whole sky and the bright ground light what lies in the shade
 pub fn licht_heide(t: Tageszeit) -> Licht {
     let l = licht(t);
@@ -1027,6 +1036,15 @@ impl Szene {
         }
         // (a near piece waits until it may take its stand-in's place)
         nah.set_hold(true);
+        // ((engine wave 1) the stand-ins throw the far shadows, whoever stands in their place near by)
+        if !heide {
+            let hoehen = welt.fern.cells.iter().fold([f64::MAX, f64::MIN], |h, c| [h[0].min(c.bounds.0[1] as f64), h[1].max(c.bounds.1[1] as f64)]);
+            if hoehen[0] < hoehen[1] {
+                let d = ferne_schatten(hoehen[0] - 1.0, hoehen[1] + 1.0, &q);
+                s.set_far_shadows(d.as_ref()).map_err(|x| format!("{x}"))?;
+                fern.set_far_casters(d.is_some());
+            }
+        }
         // (room in the mesh pools first: a doubling copies all of a pool; a device that refuses that much grows them as before)
         let _ = r.reserve_meshes(ECKEN, INDIZES, 0);
         // ((S35) the textures' arrays exactly as large as what they may come to hold: growing, they double, and copy all they have.  In

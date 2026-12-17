@@ -561,7 +561,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     out(&format!("  bereit nach {:.1} s\n", (plat::time_us() - t0) as f64 / 1e6));
     let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
     let will = |n: &str| nur.as_ref().is_none_or(|l| l.iter().any(|x| n.starts_with(x.as_str())));
-    let m = Tageszeit::Morgen;
+    let m = if crate::arg("--zeit").as_deref() == Some("abend") { Tageszeit::Abend } else { Tageszeit::Morgen };
     let (mut fehler, mut sitze) = (0, 0);
     lauf(&mut st.s, 60, &Eingabe::default());
     let g = st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("kein Gelände")?;

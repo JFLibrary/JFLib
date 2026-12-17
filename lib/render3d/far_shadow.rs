@@ -19,7 +19,7 @@ use gpu::*;
 
 use crate::math::{self, V3};
 use crate::scene::ViewLists;
-use crate::{DEPTH_CLEAR, GpuClass, MeshId, Renderer, Scene};
+use crate::{DEPTH_CLEAR, MeshId, Renderer, Scene};
 
 /// the near map and the far one
 const MAPS: usize = 2;
@@ -70,13 +70,9 @@ impl FarShadows {
         FarShadows { spacing, ..self }
     }
 
-    /// what a GPU of this class should have: High as it is, Medium half the texels, Low and Software none
-    pub fn for_class(self, class: GpuClass) -> Option<FarShadows> {
-        match class {
-            GpuClass::High => Some(self),
-            GpuClass::Medium => Some(self.with_size((self.size / 2).max(256))),
-            _ => None,
-        }
+    /// the same land as a GPU of this quality affords it (Quality::far_shadows; None: none)
+    pub fn for_quality(self, q: &crate::Quality) -> Option<FarShadows> {
+        (q.far_shadows > 0).then(|| self.with_size(q.far_shadows))
     }
 
     fn check(&self) -> Result<()> {

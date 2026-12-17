@@ -100,6 +100,9 @@ pub struct Quality {
     pub anisotropy: u16,
     /// (GAME2 engine wave 1) how many plants (Scene::set_plant_share): High 1, Medium 0.6, Low 0.4, Software 0 (none)
     pub plants: f32,
+    /// (GAME2 engine wave 1) texels a side of the maps of the sun's shadows beyond the cascades (FarShadows::with_size): High 1024,
+    /// Medium 512, Low and Software 0 (none)
+    pub far_shadows: u32,
 }
 
 impl Quality {
@@ -131,7 +134,12 @@ impl Quality {
             GpuClass::Low => 0.4,
             GpuClass::Software => 0.0,
         };
-        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom, antialias, anisotropy, plants }
+        let far_shadows = match class {
+            GpuClass::High => 1024,
+            GpuClass::Medium => 512,
+            GpuClass::Low | GpuClass::Software => 0,
+        };
+        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom, antialias, anisotropy, plants, far_shadows }
     }
 
     /// the defaults of an adapter on a device of this level
