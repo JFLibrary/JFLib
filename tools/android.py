@@ -147,8 +147,8 @@ def wants_internet(perms):
 
 def manifest_gaps(perms, manifest):
     """what apps/NAME/PERMISSIONS allows but android/AndroidManifest.xml does not declare (Android
-    would refuse it without a word) -> the message, or None.  The location needs a line, and the
-    network (net.connect, net.listen) INTERNET: motion sensors have no permission, and the other
+    would refuse it without a word) -> the message, or None.  The location and the
+    microphone need a line, and the network (net.connect, net.listen) INTERNET: motion sensors have no permission, and the other
     rules have no Android permission behind them or ask for theirs elsewhere.  An app without
     PERMISSIONS that writes its own manifest may leave INTERNET out (its sockets then say so)"""
     # the UI runs without Vulkan (GalleryActivity, docs/GPU.md "Ausgabe unter Android"): the store must
@@ -162,6 +162,9 @@ def manifest_gaps(perms, manifest):
     if 'location' in keys and 'ACCESS_FINE_LOCATION' not in manifest and 'ACCESS_COARSE_LOCATION' not in manifest:
         return ('PERMISSIONS has `location`: android/AndroidManifest.xml needs <uses-permission> for '
                 'android.permission.ACCESS_FINE_LOCATION and / or ACCESS_COARSE_LOCATION.')
+    if 'audio.input' in keys and 'android.permission.RECORD_AUDIO' not in manifest:
+        return ('PERMISSIONS has `audio.input`: android/AndroidManifest.xml needs '
+                '<uses-permission android:name="android.permission.RECORD_AUDIO" /> (without it Android refuses without a question).')
     if keys & {'net.connect', 'net.listen', 'net.mdns'} and 'android.permission.INTERNET' not in manifest:
         return ('PERMISSIONS has `net.connect`, `net.listen` or `net.mdns`: android/AndroidManifest.xml needs '
                 '<uses-permission android:name="android.permission.INTERNET" /> (without it Android refuses every socket).')

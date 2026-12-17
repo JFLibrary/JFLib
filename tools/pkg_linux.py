@@ -519,8 +519,8 @@ def finish_args(perms, extra=()):
     -> (args, notes).  Always: Wayland with X11 as fallback, IPC (X11 shared memory).  The
     file dialog, open_url, open_folder, printing and autostart go through portals and need
     nothing; fs.* rules become --filesystem (fs.read :ro), secrets the Secret Service on the
-    session bus, net.* the network, audio.output the sound server (--socket=pulseaudio, which
-    also allows recording: only apps that play sound get it), recent the host's list of recent
+    session bus, net.* the network, audio.output and audio.input the sound server (--socket=pulseaudio:
+    one socket for playing and recording, only apps with one of the two get it), recent the host's list of recent
     files (--filesystem=xdg-data/recently-used.xbel: plat::recent_add reaches the desktop's
     list; the file lists every program's recent files), gamepad /dev/input (--device=input: every
     input device, keyboards and mice too; Flatpak 1.15.6 and newer, FLATPAK_INPUT; older ones
@@ -547,11 +547,11 @@ def finish_args(perms, extra=()):
         elif key == "secrets":
             if "--talk-name=org.freedesktop.secrets" not in args:
                 args.append("--talk-name=org.freedesktop.secrets")
-        elif key == "audio.output":
+        elif key in ("audio.output", "audio.input"):
             if "--socket=pulseaudio" not in args:
                 args.append("--socket=pulseaudio")
-                notes.append("audio.output: --socket=pulseaudio (der Socket erlaubt auch Aufnahmen; "
-                             "plat nimmt nichts auf)")
+                notes.append(f"{key}: --socket=pulseaudio (der Socket spielt ab und nimmt auf; "
+                             "plat nimmt nur mit audio.input auf)")
         elif key == "process":
             outside = [w for w in words if not w.startswith("$EXE")]
             if outside:

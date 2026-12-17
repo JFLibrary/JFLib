@@ -207,6 +207,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **plat:** The permission `audio.input` (also after `ask`; `policy::audio_input_allowed()`, `audio_input_granted()`): without the line `audio::Capture::open` gives `AudioError::Denied` ("PERMDENY audio.input"); `audio.output` does not include it
 - **ui:** The permission page names `audio.input`: "Das Mikrofon benutzen" / "Use the microphone", in all the library's languages
 - **jflib_build:** PERMISSIONS: `audio.input` is a known key
+- **cargo_jflib:** `audio.input` in the packages: the Flatpak's `--socket=pulseaudio`, the MSIX device capability `microphone`, `NSMicrophoneUsageDescription` and the entitlement `com.apple.security.device.audio-input` on macOS, `RECORD_AUDIO` in the Android manifest the tool writes (an own manifest without it is refused)
 
 ### Changed
 

@@ -145,7 +145,7 @@ pub(crate) fn bundle(p: &Project, version: &str, exe: &Path, out: &Path) -> Resu
         fs::write(res.join(format!("{name}.icns")), i).map_err(|e| e.to_string())?;
     }
     let perms = pkgmeta::permissions(dir);
-    fs::write(contents.join("Info.plist"), info_plist(&meta, &name, version, icns.is_some(), &languages(dir), local_network(perms.as_deref()))?)
+    fs::write(contents.join("Info.plist"), info_plist(&meta, &name, version, icns.is_some(), &languages(dir), &usage_texts(perms.as_deref()))?)
         .map_err(|e| e.to_string())?;
     fs::write(contents.join("PkgInfo"), "APPL????").map_err(|e| e.to_string())?;
     let ent = entitlements(perms.as_deref());
@@ -352,13 +352,24 @@ fn web_uti(mime: &str) -> Option<(&'static str, bool)> {
 /// the text of macOS 15's local network question (an app whose PERMISSIONS name net.mdns;
 /// tools/apple.py LOCAL_NETWORK_TEXT)
 const LOCAL_NETWORK_TEXT: &str = "Die App findet Geräte und Dienste im lokalen Netz und bietet ihre eigenen dort an.";
+/// (tools/apple.py MICROPHONE_TEXT)
+const MICROPHONE_TEXT: &str = "Die App hört das Mikrofon, solange in ihr gesprochen oder aufgenommen wird.";
 
-/// whether PERMISSIONS name net.mdns (its own or after `ask`)
-fn local_network(perms: Option<&[(String, Vec<String>)]>) -> bool {
-    perms.is_some_and(|p| p.iter().any(|(k, _)| k == "net.mdns"))
+/// the texts of macOS's own questions that PERMISSIONS call for (the rule itself or after `ask`): the local
+/// network for net.mdns, the microphone for audio.input
+fn usage_texts(perms: Option<&[(String, Vec<String>)]>) -> Vec<(&'static str, &'static str)> {
+    let has = |k: &str| perms.is_some_and(|p| p.iter().any(|(x, _)| x == k));
+    let mut t = Vec::new();
+    if has("net.mdns") {
+        t.push(("NSLocalNetworkUsageDescription", LOCAL_NETWORK_TEXT));
+    }
+    if has("audio.input") {
+        t.push(("NSMicrophoneUsageDescription", MICROPHONE_TEXT));
+    }
+    t
 }
 
-fn info_plist(meta: &Meta, name: &str, version: &str, icon: bool, langs: &[String], local_net: bool) -> Result<String, String> {
+fn info_plist(meta: &Meta, name: &str, version: &str, icon: bool, langs: &[String], usage: &[(&str, &str)]) -> Result<String, String> {
     let browser = pkgmeta::browser(meta)?;
     let aid = pkgmeta::app_id(meta, name)?;
     let display = meta.or("display", name);
@@ -383,8 +394,8 @@ fn info_plist(meta: &Meta, name: &str, version: &str, icon: bool, langs: &[Strin
     if icon {
         d.push_str(&string("CFBundleIconFile", name));
     }
-    if local_net {
-        d.push_str(&string("NSLocalNetworkUsageDescription", LOCAL_NETWORK_TEXT));
+    for (k, text) in usage {
+        d.push_str(&string(k, text));
     }
     let types = pkgmeta::filetypes(meta)?;
     if !types.is_empty() {
@@ -440,17 +451,24 @@ fn info_plist(meta: &Meta, name: &str, version: &str, icon: bool, langs: &[Strin
 }
 
 /// the App Sandbox's entitlements of PERMISSIONS -- only with `sandbox` (tools/apple.py
-/// mac_entitlements has the same rules)
+/// mac_entitlements has the same rules); audio.input has its own also without, for the hardened runtime
 fn entitlements(perms: Option<&[(String, Vec<String>)]>) -> Option<String> {
     let perms = perms?;
-    if !perms.iter().any(|(k, _)| k == "sandbox") {
+    let has = |k: &str| perms.iter().any(|(x, _)| x == k);
+    if !has("sandbox") && !has("audio.input") {
         return None;
     }
-    let mut keys: Vec<String> = vec!["com.apple.security.app-sandbox".into()];
+    let mut keys: Vec<String> = Vec::new();
+    if has("audio.input") {
+        keys.push("com.apple.security.device.audio-input".into());
+    }
+    if has("sandbox") {
+        keys.push("com.apple.security.app-sandbox".into());
+    }
     let (mut home_rw, mut home_ro, mut abs_rw, mut abs_ro) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let own = ["$CONFIG", "$APPDATA", "$APPCACHE", "$APPLOG", "$TEMP", "$EXE"];
     let folders = [("$DOWNLOADS", "files.downloads"), ("$PICTURES", "assets.pictures"), ("$MUSIC", "assets.music"), ("$VIDEOS", "assets.movies")];
-    for (key, words) in perms {
+    for (key, words) in perms.iter().filter(|_| has("sandbox")) { // (the other rules are the sandbox's)
         match key.as_str() {
             "net.connect" => keys.push("com.apple.security.network.client".into()),
             "net.listen" => keys.push("com.apple.security.network.server".into()),
@@ -525,12 +543,12 @@ mod tests {
         let m = Meta::read(Path::new("/nonexistent"));
         let langs = languages(Path::new("/nonexistent"));
         assert_eq!(langs, ["de", "en"]);
-        let p = info_plist(&m, "hallo", "1.2.3", true, &langs, false).unwrap();
+        let p = info_plist(&m, "hallo", "1.2.3", true, &langs, &[]).unwrap();
         assert!(p.contains("<key>CFBundleIdentifier</key>\n\t<string>org.example.hallo</string>")
             && p.contains("<key>CFBundleShortVersionString</key>\n\t<string>1.2.3</string>") && p.contains("<key>CFBundleIconFile</key>"));
         assert!(p.contains("<key>CFBundleDevelopmentRegion</key>\n\t<string>en</string>")
             && p.contains("<key>CFBundleLocalizations</key>\n\t<array><string>de</string><string>en</string></array>"));
-        let fr = info_plist(&m, "hallo", "1.2.3", false, &["de".into(), "fr".into()], false).unwrap();
+        let fr = info_plist(&m, "hallo", "1.2.3", false, &["de".into(), "fr".into()], &[]).unwrap();
         assert!(fr.contains("<key>CFBundleDevelopmentRegion</key>\n\t<string>de</string>"));
         // the template's catalogue
         assert_eq!(languages(&Path::new(env!("CARGO_MANIFEST_DIR")).join("template")), ["de", "en"]);
@@ -544,16 +562,24 @@ mod tests {
         let mdns = vec![("sandbox".to_string(), vec![]), ("net.connect".into(), vec!["*".into()]), ("net.mdns".into(), vec!["query".into()])];
         let e = entitlements(Some(&mdns)).unwrap();
         assert!(e.matches("network.client").count() == 1 && e.contains("network.server"));
-        assert!(local_network(Some(&mdns)) && !local_network(Some(&perms)) && !local_network(None));
-        assert!(info_plist(&m, "hallo", "1.2.3", false, &langs, true).unwrap().contains("<key>NSLocalNetworkUsageDescription</key>"));
-        assert!(!p.contains("NSLocalNetworkUsageDescription"));
+        assert!(usage_texts(Some(&perms)).is_empty() && usage_texts(None).is_empty());
+        assert!(info_plist(&m, "hallo", "1.2.3", false, &langs, &usage_texts(Some(&mdns))).unwrap().contains("<key>NSLocalNetworkUsageDescription</key>"));
+        assert!(!p.contains("UsageDescription"));
+        // audio.input: its entitlement without the sandbox's, beside them with it, the text of the question
+        let mic = vec![("audio.input".to_string(), vec![])];
+        let e = entitlements(Some(&mic)).unwrap();
+        assert!(e.contains("device.audio-input") && !e.contains("app-sandbox"));
+        let both = [mic.clone(), vec![("sandbox".to_string(), vec![])]].concat();
+        let e = entitlements(Some(&both)).unwrap();
+        assert!(e.contains("device.audio-input") && e.contains("app-sandbox"));
+        assert!(info_plist(&m, "hallo", "1.2.3", false, &langs, &usage_texts(Some(&mic))).unwrap().contains("<key>NSMicrophoneUsageDescription</key>"));
     }
 
     #[test]
     fn a_browser_plist() {
         let types = "html,htm|text/html|HTML-Dokument; pdf|application/pdf|PDF-Dokument";
         let m = Meta(vec![("schemes".into(), "http https narsil".into()), ("filetypes".into(), types.into()), ("browser".into(), "1".into())]);
-        let p = info_plist(&m, "netz", "1.0.0", false, &[], false).unwrap();
+        let p = info_plist(&m, "netz", "1.0.0", false, &[], &[]).unwrap();
         assert!(p.contains("<dict><key>CFBundleURLName</key><string>Web site URL</string><key>CFBundleTypeRole</key><string>Viewer</string>\
                             <key>CFBundleURLSchemes</key><array><string>http</string><string>https</string></array></dict>"), "{p}");
         assert!(p.contains("<key>CFBundleURLSchemes</key><array><string>narsil</string></array>"), "{p}");
@@ -563,7 +589,7 @@ mod tests {
         assert!(p.contains("<key>LSHandlerRank</key><string>Alternate</string><key>LSItemContentTypes</key><array><string>com.adobe.pdf</string></array>"), "{p}");
         // without browser=1: one URL type, editors, no system types
         let m = Meta(vec![("schemes".into(), "http https".into()), ("filetypes".into(), types.into())]);
-        let p = info_plist(&m, "netz", "1.0.0", false, &[], false).unwrap();
+        let p = info_plist(&m, "netz", "1.0.0", false, &[], &[]).unwrap();
         assert!(!p.contains("Web site URL") && !p.contains("public.html") && p.contains("<string>Editor</string>"), "{p}");
     }
 }

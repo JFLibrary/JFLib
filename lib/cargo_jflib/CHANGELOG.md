@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Added
 
 - The permission key `net.mdns`: Android `INTERNET` (and the check of an own manifest), macOS App Sandbox `network.client` and `network.server` with `NSLocalNetworkUsageDescription` in Info.plist, MSIX `privateNetworkClientServer`, Flatpak `--share=network` (as tools/android.py, tools/apple.py and tools/pkg_msix.py)
+- `audio.input` in the packages: the Flatpak's `--socket=pulseaudio`, the MSIX device capability `microphone`, `NSMicrophoneUsageDescription` and the entitlement `com.apple.security.device.audio-input` on macOS, `RECORD_AUDIO` in the Android manifest the tool writes (an own manifest without it is refused)
 
 ### Fixed
 
