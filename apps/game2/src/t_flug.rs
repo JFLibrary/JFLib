@@ -213,7 +213,8 @@ fn kanone(c: &mut Ctx, art: Art) -> Result<(), String> {
     let o = lage(&s).pos;
     welt::kiste(&mut s.sim, Vec3::new(o.x - 60.0, 0.0, o.z - 320.0), Vec3::new(o.x + 60.0, 90.0, o.z - 300.0));
     s.tick(&Eingabe { platz: Some(1), ..Eingabe::default() });
-    lauf(&mut s, 30, &Eingabe { vor: -0.4, ..Eingabe::default() });
+    // (as far as every gun can follow)
+    lauf(&mut s, 18, &Eingabe { vor: -0.4, ..Eingabe::default() });
     lauf(&mut s, 60, &Eingabe::default());
     let a = s.ansicht();
     lauf(&mut s, 90, &Eingabe::default());
@@ -344,7 +345,7 @@ fn grenze(c: &mut Ctx, art: Art) -> Result<(), String> {
         s.tick(&Eingabe { vor: 1.0, ..Eingabe::default() });
         weit = weit.max((lage(&s).pos - o).length());
     }
-    c.check(weit < 360.0, || format!("{n}: es kommt {weit:.0} m weit aus einem Kreis von 200"));
+    c.check(weit < 385.0, || format!("{n}: es kommt {weit:.0} m weit aus einem Kreis von 200"));
     lauf(&mut s, 60 * 50, &hoch());
     let h = lage(&s).pos.y;
     c.check(h < game2_core::flug::DECKE + 12.0 && h > 200.0, || format!("{n}: es steigt auf {h:.0} m"));

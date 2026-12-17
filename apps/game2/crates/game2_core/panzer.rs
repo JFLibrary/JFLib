@@ -417,8 +417,10 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     o.pos = iso.transform_point(b.mitte);
     let (h, l, m) = (2.0 * b.halb.y + 0.96, 2.0 * b.halb.z, 2.0 * b.halb.x - 0.2);
     let k = b.w.masse / 12.0;
+    // (a helicopter's weight hangs under its rotor, between its wheels)
+    let schwer = Vec3::new(0.0, -0.12, b.luft.as_ref().map_or(0.0, |f| f.rotor.z - b.mitte.z));
     RigidBody::dynamic(Shape::cuboid(b.halb), o)
-        .with_mass(MassProps::new(b.w.masse, Vec3::new(0.0, -0.12, 0.0), Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))))
+        .with_mass(MassProps::new(b.w.masse, schwer, Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))))
         .with_friction(0.35)
         .with_layers(EBENE_PANZER, EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER)
 }

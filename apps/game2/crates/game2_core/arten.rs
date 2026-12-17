@@ -272,6 +272,20 @@ const fn luft(t: &str) -> bool {
     false
 }
 
+/// light and nimble, its sight over the rotor: it looks over a wood without showing itself
+const UH_TIGER: Werte = Werte {
+    masse: 6_000.0,
+    vor: 78.0,
+    zurueck: 24.0,
+    anzug: 6.8,
+    kraft: 11.5,
+    wenden: 1.45,
+    schwenk: 5.0 * GRAD,
+    rohr: [-10.0 * GRAD, 5.0 * GRAD],
+    waffen: &[M2_127, RAKETE_70, HOT],
+    ..KA_52
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -316,6 +330,7 @@ arten! {
     Boxer "gtk_boxer" "Boxer" "In den Boxer steigen" 0 BOXER;
     Ka52 "ka_52" "Ka-52" "In die Ka-52 steigen" 1 KA_52;
     T90M "t_90m" "T-90M" "In den T-90M steigen" 1 T_90M;
+    UhTiger "uh_tiger" "UH Tiger" "In den UH Tiger steigen" 0 UH_TIGER;
 }
 
 impl Art {
