@@ -51,6 +51,8 @@ pub struct Vorrat {
     stoffe: Vec<Stoff>,
     /// a material's textures by its name: base colour, normals, roughness and occlusion
     texturen: Vec<(String, [Option<TextureRef>; 4])>,
+    /// no texture smaller than this (the ground of Munster)
+    pub mindestens: u32,
     /// bytes of the textures put up, triangles of the meshes at full detail (the measurement)
     pub texel: u64,
     pub dreiecke: u64,
@@ -110,6 +112,7 @@ impl Vorrat {
             } else {
                 n
             };
+            let n = n.max(self.mindestens);
             let t = [
                 self.textur(r, doc, ordner, &m.base_color_texture, n, true)?,
                 self.textur(r, doc, ordner, &m.normal_texture, n, false)?,

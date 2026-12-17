@@ -51,6 +51,19 @@ fn d2(a: [f64; 2], b: [f64; 2]) -> f64 {
 }
 
 impl Strassen {
+    /// the ways over open land: junctions and which two are joined (munster.rs)
+    pub fn offen((knoten, paare): (Vec<[f64; 2]>, Vec<(usize, usize)>)) -> Strassen {
+        let kanten = paare
+            .into_iter()
+            .map(|(von, nach)| {
+                let (a, b) = (knoten[von], knoten[nach]);
+                let p = (0..=3).map(|k| { let t = k as f64 / 3.0; [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] }).collect();
+                Kante { von, nach, p, lang: d2(a, b) }
+            })
+            .collect();
+        Strassen { knoten, kanten }
+    }
+
     pub fn aus(n: &Netz) -> Strassen {
         let knoten = n.knoten.iter().map(|k| k.ort).collect();
         let mut kanten: Vec<Kante> = Vec::new();

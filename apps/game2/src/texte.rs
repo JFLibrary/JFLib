@@ -59,6 +59,16 @@ pub fn geld(p: i64) -> String {
 /// the window's own texts and the hints of game2_core
 pub const FENSTER: &[&str] = &[
     // (experiment) the tanks
+    "Treffer auf {} m: +{}",
+    "weitester Treffer: {} m",
+    "{} Treffer  ·  {} Punkte",
+    "Schießbahn 7",
+    "Alle Fahrzeuge stehen wieder auf dem Platz.",
+    "Das Gefecht beginnt: Die anderen kommen von Norden.",
+    "Das Gefecht ist vorbei: Rot hat gewonnen. R stellt alle wieder auf.",
+    "Das Gefecht ist vorbei: Blau hat gewonnen. R stellt alle wieder auf.",
+    "Der Übungsplatz wird geladen …",
+    "Truppenübungsplatz Munster",
     "In den Puma steigen",
     "Puma",
     "{} Reifen platt",

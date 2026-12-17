@@ -40,7 +40,7 @@ use crate::netz::Netz;
 use crate::panzer::{self, Befehl, Panzer, Platz};
 use crate::panzer_ki::Strassen;
 use crate::reparatur::{Laden, Werkbank};
-use crate::umfeld::{Art as Hinderart, Dauerlaut, Hindernis, Laut, Umfeld};
+use crate::umfeld::{Art as Hinderart, Dauerlaut, Hindernis, Laut, LautArt, Umfeld};
 use crate::welt::{Nutzding, EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
 /// ticks per second
@@ -308,6 +308,8 @@ pub struct Spiel {
     /// (experiment) the tanks (None: there are none; panzer_dazu puts one up)
     pub gefecht: Option<Gefecht>,
     sieg_gemeldet: bool,
+    /// (experiment) the training area instead of the town
+    pub karte: Option<crate::munster::Karte>,
 }
 
 /// the leaves' boxes (half size) and their centres closed, in the house's frame
@@ -470,6 +472,7 @@ impl Spiel {
             werkbank: None,
             gefecht: None,
             sieg_gemeldet: false,
+            karte: None,
             orte,
             inhalt,
         };
@@ -487,6 +490,91 @@ impl Spiel {
 
     // ---- (experiment) the tanks
 
+    /// the places of a game on the training area: the figure in the vehicle park, the rest of the town's play far away
+    pub fn munster_orte(o: &Orte) -> Orte {
+        let weg = Vec3::new(30_000.0, -40.0, 0.0);
+        let mut n = o.clone();
+        n.start = crate::orte::Ort { ort: Vec3::new(-8.0, crate::munster::LAGER_Y + 0.01, 742.0), gier: core::f64::consts::PI };
+        n.werkstatt.ursprung = weg;
+        n.auto.ort = weg + Vec3::new(60.0, 0.0, 0.0);
+        n.leute.clear();
+        let h = crate::munster::HALB;
+        n.grenze = [-h, -h, h, h];
+        n
+    }
+
+    /// the same game on the training area in the heath: no town, no story, its ground and what stands on it
+    pub fn munster(orte: &Orte, inhalt: Arc<Inhalt>, gelaende: Arc<crate::munster::Gelaende>) -> Result<Spiel, String> {
+        let mut s = Spiel::neu(Arc::new(Spiel::munster_orte(orte)), inhalt, &[]);
+        // (the uncle's car waits far away on a plate of its own)
+        let a = s.orte.auto.ort;
+        crate::welt::kiste(&mut s.sim, a - Vec3::new(8.0, 1.0, 8.0), a + Vec3::new(8.0, 0.0, 8.0));
+        s.karte = Some(crate::munster::Karte::neu(&mut s.sim, gelaende)?);
+        Ok(s)
+    }
+
+    /// the map's own tick: trees under the vehicles and near a blast, the targets
+    fn karte_tick(&mut self, g: &mut Gefecht, vorher: u32) {
+        let Some(k) = self.karte.as_mut() else { return };
+        k.tick(DT);
+        for p in &g.panzer {
+            let l = p.lage(&self.sim);
+            let Some((v, w)) = self.sim.velocity(p.koerper) else { continue };
+            let nass = k.wasser(l.pos.x, l.pos.z);
+            let fliegt = p.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 3.0);
+            let tempo = sqrt(v.x * v.x + v.z * v.z);
+            if fliegt || tempo < 0.8 {
+                continue;
+            }
+            // (the water holds it back)
+            if nass > 0.25 {
+                let b = 1.0 - 0.016 * nass * tempo.min(6.0) / 6.0;
+                self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
+            }
+            let vorn = l.rot.rotate(panzer::VORN);
+            let m = l.transform_point(Vec3::new(0.0, 0.0, p.bau.mitte.z));
+            let n = k.unter(&mut self.sim, m, [vorn.x, vorn.z], [p.bau.halb.x + 0.15, p.bau.halb.z + 0.25], [v.x, v.z]);
+            if n > 0 {
+                let b = (1.0 - 1400.0 * n as f64 / p.bau.w.masse).max(0.7);
+                self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
+                self.laute.push(Laut { art: LautArt::Aufschlag, ort: m });
+            }
+        }
+        for v in g.vorfaelle.iter().filter(|v| v.nr > vorher) {
+            if matches!(v.was, crate::gefecht::Was::Sprengung | crate::gefecht::Was::Explosion) {
+                k.umwerfen(&mut self.sim, v.ort.x, v.ort.z, 0.35 * v.mass.max(6.0));
+            }
+        }
+        // ---- the range
+        let mein = g.mein;
+        let von = |i: usize| g.panzer.get(i).map_or(Vec3::ZERO, |p| p.lage(&self.sim).pos);
+        let mut blaetter: Vec<(Vec3, f64)> = Vec::new();
+        for x in &g.geschosse {
+            let a = x.ort - x.v * DT;
+            if let Some(p) = k.treffen(a, x.ort, 0.0, von(x.von), x.von == mein, self.takt) {
+                blaetter.push((p, x.waffe.kaliber));
+            }
+        }
+        for v in g.vorfaelle.iter().filter(|v| v.nr > vorher && matches!(v.was, crate::gefecht::Was::Sprengung | crate::gefecht::Was::Einschlag)) {
+            // (a burst in front of it, a shell that met the ground just behind it)
+            let d = v.richtung * 6.0;
+            k.treffen(v.ort - d, v.ort, if v.was == crate::gefecht::Was::Sprengung { v.mass } else { 0.0 }, von(mein), true, self.takt);
+        }
+        for (i, p) in g.panzer.iter().enumerate() {
+            for b in p.kugeln.iter().flatten().filter(|_| !p.kugeln.is_empty()) {
+                if b.nr > p.gesehen {
+                    k.treffen(b.von, b.von + b.richtung * b.weit.min(420.0), 0.0, b.von, i == mein, self.takt);
+                }
+            }
+        }
+        for p in g.panzer.iter_mut() {
+            p.gesehen = p.kugeln.iter().flatten().map(|b| b.nr).max().unwrap_or(0);
+        }
+        for (p, _) in blaetter {
+            self.laute.push(Laut { art: LautArt::Abpraller, ort: p });
+        }
+    }
+
     /// a Tiger on the ground at a place, its front where `gier` says
     pub fn panzer_aufstellen(&mut self, ort: Vec3, gier: f64) {
         if self.gefecht.is_none() {
@@ -498,6 +586,7 @@ impl Spiel {
     pub fn panzer_dazu(&mut self, art: Art, steht: Standplatz, kaempft: Standplatz) {
         if self.gefecht.is_none() {
             let netz = match self.leben.as_ref() {
+                None if self.karte.is_some() => self.karte.as_ref().map(|k| Strassen::offen(crate::munster::wege(&k.gelaende, 40.0))).unwrap_or_default(),
                 Some(l) => Strassen::aus(&l.verkehr.netz),
                 None => Netz::eingebaut().map(|n| Strassen::aus(&n)).unwrap_or_default(),
             };
@@ -549,7 +638,7 @@ impl Spiel {
         }
         if e.gefecht && (!g.an || g.sieger.is_some()) {
             g.beginnen(&mut self.sim, &mut self.dinge, self.modus == Modus::ImPanzer);
-            self.melde(if self.modus == Modus::ImPanzer { "Das Gefecht beginnt: Die anderen Panzer sind irgendwo in der Stadt." } else { "Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu." }, Vec::new());
+            self.melde(if self.modus == Modus::ImPanzer { if self.karte.is_some() { "Das Gefecht beginnt: Die anderen kommen von Norden." } else { "Das Gefecht beginnt: Die anderen Panzer sind irgendwo in der Stadt." } } else { "Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu." }, Vec::new());
         }
         let drin = self.modus == Modus::ImPanzer;
         let kurs = g.mein().filter(|p| drin && p.flug.is_some()).map(|p| p.kurs(&self.sim));
@@ -574,7 +663,9 @@ impl Spiel {
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf) {
             p.offen = !p.offen;
         }
+        let vorfall = g.vorfaelle.last().map_or(0, |v| v.nr);
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
+        self.karte_tick(&mut g, vorfall);
         // (the camera behind a helicopter turns with it)
         if let (Some(a), Some(p)) = (kurs, g.mein().filter(|p| p.flug.is_some())) {
             let dreht = self.sim.velocity(p.koerper).map_or(0.0, |v| v.1.y) * DT;
@@ -593,7 +684,7 @@ impl Spiel {
         }
         if let Some(s) = sieger.filter(|_| !self.sieg_gemeldet) {
             self.sieg_gemeldet = true;
-            self.melde(if s == 0 { "Das Gefecht ist vorbei: Tiger und Leopard haben gewonnen. R stellt alle Panzer wieder auf." } else { "Das Gefecht ist vorbei: Sherman und Abrams haben gewonnen. R stellt alle Panzer wieder auf." }, Vec::new());
+            self.melde(if s == 0 { if self.karte.is_some() { "Das Gefecht ist vorbei: Blau hat gewonnen. R stellt alle wieder auf." } else { "Das Gefecht ist vorbei: Tiger und Leopard haben gewonnen. R stellt alle Panzer wieder auf." } } else { if self.karte.is_some() { "Das Gefecht ist vorbei: Rot hat gewonnen. R stellt alle wieder auf." } else { "Das Gefecht ist vorbei: Sherman und Abrams haben gewonnen. R stellt alle Panzer wieder auf." } }, Vec::new());
         }
         if sieger.is_none() {
             self.sieg_gemeldet = false;
@@ -603,6 +694,9 @@ impl Spiel {
     /// all tanks whole on the market again; the player beside his
     pub fn panzer_zuruecksetzen(&mut self) {
         let drin = self.modus == Modus::ImPanzer;
+        if let Some(k) = self.karte.as_mut() {
+            k.bahn_neu();
+        }
         if let Some(g) = self.gefecht.as_mut() {
             g.zuruecksetzen(&mut self.sim, &mut self.dinge);
         }
@@ -610,7 +704,7 @@ impl Spiel {
             // (still in it, where it stands now)
             self.panzer_einsteigen();
         }
-        self.melde("Alle Panzer stehen wieder auf dem Markt.", Vec::new());
+        self.melde(if self.karte.is_some() { "Alle Fahrzeuge stehen wieder auf dem Platz." } else { "Alle Panzer stehen wieder auf dem Markt." }, Vec::new());
     }
 
     fn panzer_einsteigen(&mut self) {

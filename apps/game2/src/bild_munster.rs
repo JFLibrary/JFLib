@@ -1,0 +1,635 @@
+// bild_munster -- (experiment) the training area in the heath in the scene (game2_core munster.rs says where everything is)
+//
+//   Stand     what a picture needs of it: the trees that fall, the targets
+//   Teile     the ground (render3d's terrain: heather, grass, sand, earth by their weights), the slabs of concrete, the pool, the sky, the trees with
+//             their levels and far pictures, the buildings, the targets; around the camera patches of heather and dry grass
+//
+// The models are baked with the others (content/modelle.txt, munster_...); what is not there yet is drawn as a plain shape.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use game2_core::munster::{self, Fall, Gelaende, FURT, HOF, PAD, PADS, PFLANZEN, RASTER, STRASSE_B};
+use game2_core::spiel::Spiel;
+use physics::math::{clamp, sincos, sqrt};
+use physics::{Iso, Quat, Vec3};
+use render3d::impostor::{bake, ImpostorPart};
+use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, TextureData, TextureRef, Transform};
+
+use crate::fuhrpark::{transform, Gruppierung, Lader, Modell, Vorrat};
+use crate::welt::Welt;
+
+#[derive(Clone, Debug, Default)]
+pub struct Stand {
+    pub gefallen: Vec<Fall>,
+    /// where each target stands, how far it has folded
+    pub scheiben: Vec<(Vec3, f64)>,
+}
+
+impl Stand {
+    pub fn von(s: &Spiel) -> Stand {
+        let Some(k) = &s.karte else { return Stand::default() };
+        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect() }
+    }
+
+    pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
+        let mut out = b.clone();
+        for (x, y) in out.scheiben.iter_mut().zip(&a.scheiben) {
+            *x = (y.0.lerp(x.0, k), y.1 + (x.1 - y.1) * k);
+        }
+        out
+    }
+}
+
+/// the ground as the renderer asks for it
+struct Quelle(Arc<Gelaende>);
+
+impl TerrainSource for Quelle {
+    fn samples(&self, level: u32, x0: i64, z0: i64, w: u32, h: u32, heights: &mut [f32], weights: &mut [[u8; 4]]) {
+        let s = 1i64 << level;
+        for j in 0..h as i64 {
+            for i in 0..w as i64 {
+                let n = (j * w as i64 + i) as usize;
+                (heights[n], weights[n]) = self.0.bild((x0 + i) * s, (z0 + j) * s);
+            }
+        }
+    }
+}
+
+type Netz = Vec<(MeshId, MaterialId)>;
+
+/// heather and grass grow in squares of this size, so many of them to each side of the camera
+const FLECK: f64 = 2.5;
+const WEITE: i64 = 46;
+/// (a patch is drawn down to this share of the view's height; a tree's far picture takes its place below that)
+const FLECK_WEG: f32 = 0.012;
+const BAUM_FERN: f32 = 0.16;
+
+struct Fleck {
+    /// its instances of each kind (heather, grass): only those of one are up
+    inst: Vec<InstanceId>,
+    ort: Option<(i64, i64)>,
+}
+
+struct Baumbild {
+    inst: Vec<InstanceId>,
+    ort: Vec3,
+    gier: f64,
+    gross: f32,
+}
+
+pub struct Teile {
+    quelle: Quelle,
+    baeume: Vec<Baumbild>,
+    /// which of them the last picture had lying, how far
+    gefallen: usize,
+    scheiben: Vec<[Vec<InstanceId>; 3]>,
+    himmel: Vec<InstanceId>,
+    /// the kinds of patches: heather, grass
+    arten: [Vec<Netz>; 2],
+    flecken: Vec<Fleck>,
+    mitte: Option<(i64, i64)>,
+}
+
+const UNTEN: Transform = Transform { pos: [0.0, -900.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
+
+fn fehler(x: gpu::GpuError) -> String {
+    format!("Munster: {x}")
+}
+
+/// a body turned about y: rings of [radius, height]
+fn drehteil(profil: &[[f64; 2]], n: usize, farbe: f32) -> (Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<[f32; 2]>, Vec<u32>) {
+    let (mut p, mut q, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (k, r) in profil.iter().enumerate() {
+        let (a, b) = (profil[k.saturating_sub(1)], profil[(k + 1).min(profil.len() - 1)]);
+        let (dr, dy) = (b[0] - a[0], b[1] - a[1]);
+        let l = sqrt(dr * dr + dy * dy).max(1e-9);
+        for i in 0..=n {
+            let (s, c) = sincos(i as f64 * core::f64::consts::TAU / n as f64);
+            p.push([(r[0] * c) as f32, r[1] as f32, (r[0] * s) as f32]);
+            q.push([(c * dy / l) as f32, (-dr / l) as f32, (s * dy / l) as f32]);
+            uv.push([farbe, 0.5]);
+        }
+    }
+    let e = n as u32 + 1;
+    for k in 0..profil.len() as u32 - 1 {
+        for i in 0..n as u32 {
+            let a = k * e + i;
+            ix.extend([a, a + e, a + 1, a + 1, a + e, a + e + 1]);
+        }
+    }
+    (p, q, uv, ix)
+}
+
+/// a plain shape for a model that is not baked: a trunk with a crown, a box
+fn ersatz(r: &mut Renderer, name: &str) -> gpu::Result<Netz> {
+    let mut stoff = |c: [f32; 3]| r.add_material(&Material { roughness: 0.95, ..Material::color(c[0], c[1], c[2]) });
+    let (gruen, holz, grau, lila, stroh) = (stoff([0.05, 0.09, 0.045])?, stoff([0.16, 0.10, 0.07])?, stoff([0.42, 0.41, 0.38])?, stoff([0.22, 0.07, 0.16])?, stoff([0.36, 0.30, 0.15])?);
+    let mut dreh = |profil: &[[f64; 2]], n: usize| {
+        let (p, q, uv, ix) = drehteil(profil, n, 0.5);
+        r.add_mesh(&MeshData { positions: &p, normals: &q, uvs: &uv, indices: &ix })
+    };
+    Ok(match name {
+        "kiefer" => vec![(dreh(&[[0.22, -0.3], [0.16, 10.0], [0.0, 14.0]], 7)?, holz), (dreh(&[[0.0, 9.5], [2.6, 10.5], [2.9, 12.0], [1.6, 14.5], [0.0, 16.0]], 9)?, gruen)],
+        "birke" => vec![(dreh(&[[0.14, -0.3], [0.08, 9.0], [0.0, 11.0]], 7)?, grau), (dreh(&[[0.0, 3.0], [1.8, 5.0], [1.9, 8.0], [0.0, 12.0]], 9)?, gruen)],
+        "wacholder" => vec![(dreh(&[[0.5, -0.1], [0.6, 1.0], [0.4, 2.2], [0.0, 3.2]], 8)?, gruen)],
+        "heide" => vec![(dreh(&[[0.9, -0.05], [0.8, 0.22], [0.0, 0.38]], 7)?, lila)],
+        "gras" => vec![(dreh(&[[0.5, -0.05], [0.35, 0.25], [0.0, 0.42]], 6)?, stroh)],
+        _ => vec![(dreh(&[[2.0, 0.0], [2.0, 2.0], [0.0, 2.4]], 4)?, grau)],
+    })
+}
+
+/// the models of the map as they are asked for
+struct Holer<'a> {
+    welt: &'a Welt,
+    v: Vorrat,
+    r: &'a mut Renderer,
+}
+
+impl Holer<'_> {
+    fn gruppen(&mut self, name: &str, gruppen: &'static [&'static str]) -> Result<Option<Vec<Netz>>, String> {
+        let voll = format!("munster_{name}");
+        if !self.welt.hat_modell(&voll) {
+            return Ok(None);
+        }
+        let g: Gruppierung = Arc::new(move |n: &str| if gruppen.is_empty() { Some(String::from("alles")) } else { gruppen.iter().find(|g| n.starts_with(**g)).map(|g| String::from(*g)) });
+        let mut l = Lader::neu(vec![(self.welt.modell_ordner(&voll), Some(g))]);
+        let Some(f) = l.naechstes()? else { return Ok(None) };
+        let m = Modell::neu(self.r, &mut self.v, &f)?;
+        let mut out = Vec::new();
+        for g in if gruppen.is_empty() { &["alles"][..] } else { gruppen } {
+            let mut n = Netz::new();
+            for x in m.gruppen.iter().filter(|x| x.name == *g) {
+                for &(mesh, k) in &x.teile {
+                    n.push((mesh, self.v.stoff(self.r, &f.doc.materials[k], [1.0; 3]).map_err(fehler)?));
+                }
+            }
+            out.push(n);
+        }
+        Ok(Some(out))
+    }
+
+    /// a model in one piece, its plain shape where it is not baked
+    fn ganz(&mut self, name: &str) -> Result<Netz, String> {
+        match self.gruppen(name, &[])? {
+            Some(mut v) => Ok(v.remove(0)),
+            None => ersatz(self.r, name).map_err(fehler),
+        }
+    }
+
+    /// name, name1, name2 ...: the variants there are (none: the plain shape)
+    fn varianten(&mut self, name: &str) -> Result<Vec<Netz>, String> {
+        let mut v = Vec::new();
+        for k in 0..6 {
+            let n = if k == 0 { String::from(name) } else { format!("{name}{k}") };
+            if self.welt.hat_modell(&format!("munster_{n}")) {
+                v.push(self.ganz(&n)?);
+            }
+        }
+        if v.is_empty() {
+            v.push(ersatz(self.r, name).map_err(fehler)?);
+        }
+        Ok(v)
+    }
+
+    /// a tree: its parts with their coarser levels (Modell::neu made them), far away the pictures of all of it
+    fn baum(&mut self, name: &str) -> Result<Vec<Netz>, String> {
+        let mut v = Vec::new();
+        for k in 0..6 {
+            let n = if k == 0 { format!("munster_{name}") } else { format!("munster_{name}{k}") };
+            if !self.welt.hat_modell(&n) {
+                continue;
+            }
+            let netz = self.ganz(n.trim_start_matches("munster_"))?;
+            let pfad = format!("{}/model.glb", self.welt.modell_ordner(&n));
+            let doc = plat::read_file(&pfad).and_then(|b| gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).ok());
+            if let Some(imp) = doc.as_ref().and_then(fernbild) {
+                let imp = self.r.add_impostor(&imp).map_err(fehler)?;
+                self.fern(&netz, imp)?;
+            }
+            v.push(netz);
+        }
+        if v.is_empty() {
+            v.push(ersatz(self.r, name).map_err(fehler)?);
+        }
+        Ok(v)
+    }
+
+    /// the far picture takes a tree's place: it belongs to its largest part, the others end there
+    fn fern(&mut self, netz: &Netz, imp: MeshId) -> Result<(), String> {
+        let radius = |r: &Renderer, m: MeshId| r.cull_sphere(m).map_or(0.0, |x| x.1);
+        let Some(krone) = netz.iter().map(|n| n.0).max_by(|a, b| radius(self.r, *a).total_cmp(&radius(self.r, *b))) else { return Ok(()) };
+        let mut gross = 1.0;
+        for (erst, (mesh, _)) in core::iter::once((true, &(krone, netz[0].1))).chain(netz.iter().filter(|n| n.0 != krone).map(|n| (false, n))) {
+            let alt: Vec<Lod> = self.r.lods(*mesh).to_vec();
+            let setzen = |r: &mut Renderer, unter: f32| {
+                let mut neu: Vec<Lod> = alt.iter().filter(|l| l.mesh.is_some() && l.below > unter * 1.05).cloned().collect();
+                neu.push(Lod { mesh: erst.then_some(imp), below: unter });
+                if erst {
+                    neu.push(Lod { mesh: None, below: 0.0035 });
+                }
+                r.set_lods(*mesh, &neu).map_err(fehler)
+            };
+            if erst {
+                setzen(self.r, BAUM_FERN)?;
+                gross = radius(self.r, *mesh).max(1e-6);
+            } else {
+                // (at the same distance, a little later: they overlap rather than leave a gap)
+                let k = radius(self.r, *mesh) / gross;
+                setzen(self.r, (0.92 * BAUM_FERN as f64 * k) as f32)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// the far pictures of a model
+fn fernbild(doc: &gltf::Document) -> Option<render3d::impostor::ImpostorBake> {
+    let mut parts: Vec<ImpostorPart> = Vec::new();
+    for p in doc.meshes.iter().flat_map(|m| &m.primitives) {
+        let mat = p.material.and_then(|k| doc.materials.get(k));
+        let tex = mat.and_then(|x| x.base_color_texture).and_then(|t| doc.textures.get(t.texture)).and_then(|t| t.image).and_then(|i| doc.images.get(i));
+        parts.push(ImpostorPart {
+            positions: &p.positions,
+            normals: &p.normals,
+            uvs: &p.uvs,
+            indices: &p.indices,
+            base_color: mat.map_or([1.0; 4], |x| x.base_color_factor),
+            texture: tex.filter(|i| !i.rgba.is_empty()).map(|i| TextureData { width: i.width, height: i.height, rgba: &i.rgba, srgb: true, nearest: true }),
+            alpha_cutoff: mat.filter(|x| x.alpha_mode == gltf::AlphaMode::Mask).map(|x| x.alpha_cutoff),
+        });
+    }
+    bake(&parts, 8, 96)
+}
+
+/// the sky: a blue that pales to the horizon, loose summer clouds, as a picture on the inside of a dome
+fn himmel(r: &mut Renderer, s: &mut Scene) -> gpu::Result<Vec<InstanceId>> {
+    const W: usize = 1024;
+    const H: usize = 256;
+    let mut px = vec![0u8; W * H * 4];
+    for y in 0..H {
+        // (the height above the horizon: more rows low down)
+        let u = 1.0 - (y as f64 + 0.5) / H as f64;
+        let hoch = u * u * 90.0;
+        for x in 0..W {
+            let (sn, cs) = sincos(x as f64 * core::f64::consts::TAU / W as f64);
+            let t = clamp(hoch / 55.0, 0.0, 1.0);
+            let m = |a: f64, b: f64, k: f64| a + (b - a) * k;
+            let blau = sqrt(t);
+            let mut c = [m(0.74, 0.24, blau), m(0.82, 0.44, blau), m(0.90, 0.78, blau)];
+            // (a layer of clouds at one height: they grow small towards the horizon)
+            let (sh, ch) = sincos(hoch.max(2.0) * core::f64::consts::PI / 180.0);
+            let weit = (ch / sh).min(24.0);
+            let (a, b) = (cs * weit * 900.0, sn * weit * 900.0);
+            let w = 0.52 * munster::rausch(a, b, 760.0, 51) + 0.28 * munster::rausch(a, b, 300.0, 52) + 0.13 * munster::rausch(a, b, 120.0, 53) + 0.07 * munster::rausch(a, b, 50.0, 54);
+            let dicht = munster::stufe(0.53, 0.70, w) * munster::stufe(1.0, 7.0, hoch);
+            let licht = 0.86 + 0.14 * munster::stufe(0.75, 0.55, w);
+            for (k, v) in [1.0, 0.99, 0.97].into_iter().enumerate() {
+                c[k] = m(c[k], v * licht, 0.9 * dicht);
+            }
+            let o = (y * W + x) * 4;
+            for k in 0..3 {
+                px[o + k] = (clamp(c[k], 0.0, 1.0) * 255.0 + 0.5) as u8;
+            }
+            px[o + 3] = 255;
+        }
+    }
+    let tex = r.add_texture(&TextureData { width: W as u32, height: H as u32, rgba: &px, srgb: true, nearest: false })?;
+    let mut m = Material::color(0.0, 0.0, 0.0);
+    (m.emissive, m.roughness) = ([1.15; 3], 1.0);
+    m.emissive_texture = Some(TextureRef { texture: tex, sampling: render3d::Sampling::LINEAR });
+    let mut d = MaterialDesc::new(m);
+    d.double_sided = true;
+    let stoff = r.add_material_desc(&d)?;
+    // a dome of the radius 1, its foot a little under the horizon
+    let (mut p, mut n, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    const RING: usize = 64;
+    const REIHEN: usize = 18;
+    for j in 0..=REIHEN {
+        let u = j as f64 / REIHEN as f64;
+        let hoch = (u * u * 90.0 - if j == 0 { 3.0 } else { 0.0 }) * core::f64::consts::PI / 180.0;
+        let (sh, ch) = sincos(hoch);
+        for i in 0..=RING {
+            let (sn, cs) = sincos(i as f64 * core::f64::consts::TAU / RING as f64);
+            p.push([(ch * cs) as f32, sh as f32, (ch * sn) as f32]);
+            n.push([(-ch * cs) as f32, -sh as f32, (-ch * sn) as f32]);
+            uv.push([(i as f64 / RING as f64) as f32, (1.0 - u).clamp(0.002, 0.998) as f32]);
+        }
+    }
+    let e = RING as u32 + 1;
+    for j in 0..REIHEN as u32 {
+        for i in 0..RING as u32 {
+            let a = j * e + i;
+            ix.extend([a, a + 1, a + e, a + 1, a + e + 1, a + e]);
+        }
+    }
+    let mesh = r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &uv, indices: &ix })?;
+    Ok(vec![s.add(Instance { mesh, material: stoff, transform: UNTEN })?])
+}
+
+/// the slabs of concrete: the roads as bands over the ground, the vehicle park as one plate
+fn beton(r: &mut Renderer, s: &mut Scene, g: &Gelaende, stoff: MaterialId, pads: bool) -> gpu::Result<()> {
+    let mut lege = |p: Vec<[f32; 3]>, uv: Vec<[f32; 2]>, ix: Vec<u32>, ort: Vec3| -> gpu::Result<()> {
+        let mut n = vec![Vec3::ZERO; p.len()];
+        for t in ix.chunks_exact(3) {
+            let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(p[i as usize]));
+            let w = (b - a).cross(c - a);
+            for &i in t {
+                n[i as usize] += w;
+            }
+        }
+        let n: Vec<[f32; 3]> = n.into_iter().map(|v| { let v = v.normalize_or_zero(); [v.x as f32, v.y as f32, v.z as f32] }).collect();
+        let mesh = r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &uv, indices: &ix })?;
+        s.add(Instance { mesh, material: stoff, transform: transform(&Iso::at(ort), [1.0; 3]) })?;
+        Ok(())
+    };
+    for linie in &g.beton {
+        // (points every 2 m along it)
+        let mut q: Vec<[f64; 2]> = vec![linie[0]];
+        for w in linie.windows(2) {
+            let (dx, dz) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
+            let l = sqrt(dx * dx + dz * dz);
+            let n = (l / 2.0) as usize + 1;
+            for i in 1..=n {
+                let t = i as f64 / n as f64;
+                q.push([w[0][0] + dx * t, w[0][1] + dz * t]);
+            }
+        }
+        // pieces of 100 points: each a mesh about its own middle
+        let mut weg = 0.0;
+        for k in (0..q.len() - 1).step_by(100) {
+            let ende = (k + 100).min(q.len() - 1);
+            let m = q[(k + ende) / 2];
+            let ort = Vec3::new(m[0], 0.0, m[1]);
+            let (mut p, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new());
+            for i in k..=ende {
+                let (a, b) = (q[i.saturating_sub(1)], q[(i + 1).min(q.len() - 1)]);
+                let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+                let l = sqrt(dx * dx + dz * dz).max(1e-9);
+                let quer = [-dz / l, dx / l];
+                if i > k {
+                    weg += sqrt((q[i][0] - q[i - 1][0]) * (q[i][0] - q[i - 1][0]) + (q[i][1] - q[i - 1][1]) * (q[i][1] - q[i - 1][1]));
+                }
+                for j in 0..=2 {
+                    let v = (j as f64 - 1.0) * STRASSE_B;
+                    let (x, z) = (q[i][0] + quer[0] * v, q[i][1] + quer[1] * v);
+                    p.push([(x - ort.x) as f32, (g.hoehe(x, z) + 0.004) as f32, (z - ort.z) as f32]);
+                    uv.push([(j as f64 * STRASSE_B / 4.0) as f32, (weg / 4.0) as f32]);
+                }
+                if i > k {
+                    let o = 3 * (i - k) as u32;
+                    for j in 0..2 {
+                        let (a, b, c, d) = (o - 3 + j, o - 2 + j, o + j, o + 1 + j);
+                        ix.extend([a, b, c, b, d, c]);
+                    }
+                }
+            }
+            lege(p, uv, ix, ort)?;
+        }
+    }
+    let mut platte = |x0: f64, z0: f64, x1: f64, z1: f64| {
+        let ort = Vec3::new(0.5 * (x0 + x1), 0.0, 0.5 * (z0 + z1));
+        let y = g.hoehe(ort.x, ort.z) as f32;
+        let (hx, hz) = ((0.5 * (x1 - x0)) as f32, (0.5 * (z1 - z0)) as f32);
+        let p = vec![[-hx, y, -hz], [hx, y, -hz], [hx, y, hz], [-hx, y, hz]];
+        let uv = p.iter().map(|p| [p[0] / 4.0, p[2] / 4.0]).collect();
+        lege(p, uv, vec![0, 2, 1, 0, 3, 2], ort)
+    };
+    platte(HOF[0], HOF[1], HOF[2], HOF[3])?;
+    if pads {
+        for p in PADS {
+            platte(p[0] - PAD, p[1] - PAD, p[0] + PAD, p[1] + PAD)?;
+        }
+    }
+    Ok(())
+}
+
+impl Teile {
+    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt, g: &Arc<Gelaende>, q: &Quality) -> Result<Teile, String> {
+        let mut v = Vorrat::default();
+        v.mindestens = 1024;
+        let mut h = Holer { welt, v, r };
+        // ---- the ground
+        let schichten = h.gruppen("boden", &["boden heide", "boden gras", "boden sand", "boden erde", "boden beton"])?;
+        h.v.mindestens = 512;
+        let stoffe: Vec<MaterialId> = match schichten.filter(|g| g.iter().all(|n| !n.is_empty())) {
+            Some(g) => g.iter().map(|n| n[0].1).collect(),
+            None => {
+                let mut v = Vec::new();
+                for c in [[0.20, 0.11, 0.15], [0.26, 0.25, 0.11], [0.52, 0.44, 0.30], [0.12, 0.09, 0.06], [0.44, 0.43, 0.40]] {
+                    v.push(h.r.add_material(&Material { roughness: 0.95, ..Material::color(c[0], c[1], c[2]) }).map_err(fehler)?);
+                }
+                v
+            }
+        };
+        let mut d = TerrainDesc::new(TerrainLayer::new(stoffe[0], 6.0));
+        d.spacing = RASTER;
+        d.levels = 6;
+        for k in 1..4 {
+            d.layers[k] = Some(TerrainLayer::new(stoffe[k], 4.0));
+        }
+        (d.sharpness, d.normals, d.triplanar) = (0.35, true, false);
+        s.set_terrain(Some(&d.for_class(q.class))).map_err(fehler)?;
+        // ---- the concrete, the pads
+        let pad = h.gruppen("hpad", &[])?;
+        beton(h.r, s, g, stoffe[4], pad.is_none()).map_err(fehler)?;
+        let stelle = |s: &mut Scene, n: &Netz, i: &Iso, gross: f32| -> Result<Vec<InstanceId>, String> {
+            n.iter().map(|&(mesh, material)| s.add(Instance { mesh, material, transform: transform(i, [gross; 3]) }).map_err(fehler)).collect()
+        };
+        if let Some(n) = pad {
+            for p in PADS {
+                stelle(s, &n[0], &Iso::at(g.ort(p[0], p[1]) - Vec3::new(0.0, munster::PLATTE, 0.0)), 1.0)?;
+            }
+        }
+        // ---- the pool
+        let mut m = Material::color(0.030, 0.034, 0.024);
+        (m.base_color[3], m.roughness, m.metallic) = (0.80, 0.07, 0.0);
+        let mut wd = MaterialDesc::new(m);
+        wd.blend = true;
+        let wasser = h.r.add_material_desc(&wd).map_err(fehler)?;
+        let (mut p, mut ix) = (vec![[0.0f32; 3]], Vec::new());
+        for i in 0..48u32 {
+            let (sn, cs) = sincos(i as f64 * core::f64::consts::TAU / 48.0);
+            p.push([(1.12 * FURT[2] * cs) as f32, 0.0, (1.12 * FURT[3] * sn) as f32]);
+            ix.extend([0, 1 + (i + 1) % 48, 1 + i]);
+        }
+        let mesh = h.r.add_mesh(&MeshData { positions: &p, normals: &vec![[0.0, 1.0, 0.0]; 49], uvs: &vec![[0.0; 2]; 49], indices: &ix }).map_err(fehler)?;
+        s.add(Instance { mesh, material: wasser, transform: Transform::at([FURT[0], munster::wasserspiegel(), FURT[1]]) }).map_err(fehler)?;
+        let himmel = himmel(h.r, s).map_err(fehler)?;
+        // ---- the trees
+        let mut kinder = Vec::new();
+        for (name, _, _) in PFLANZEN {
+            kinder.push(h.baum(name)?);
+        }
+        let mut baeume = Vec::with_capacity(g.baeume.len());
+        for (k, b) in g.baeume.iter().chain(&g.ferne).enumerate() {
+            let arten = &kinder[b.art as usize];
+            let n = &arten[(k * 7 + (b.gier * 10.0) as usize) % arten.len()];
+            let inst = stelle(s, n, &Iso::new(b.ort, Quat::from_axis_angle(Vec3::Y, b.gier)), b.gross as f32)?;
+            if k < g.baeume.len() {
+                baeume.push(Baumbild { inst, ort: b.ort, gier: b.gier, gross: b.gross as f32 });
+            }
+        }
+        // ---- what men built (each kind once; the boards of the lanes with their numbers)
+        let mut haeuser: Vec<(String, Netz)> = Vec::new();
+        let mut bahn = 0;
+        for b in &g.bauten {
+            let mut name = String::from(b.art);
+            if b.art == "bahnschild" {
+                bahn += 1;
+                name = format!("bahnschild{bahn}");
+            }
+            let k = match haeuser.iter().position(|x| x.0 == name) {
+                Some(k) => k,
+                None => {
+                    let n = h.ganz(&name)?;
+                    haeuser.push((name, n));
+                    haeuser.len() - 1
+                }
+            };
+            stelle(s, &haeuser[k].1, &Iso::new(b.ort, Quat::from_axis_angle(Vec3::Y, b.gier)), 1.0)?;
+        }
+        // ---- the targets: the foot, the board, under the moving ones the trolley on its rails
+        let mut arten = Vec::new();
+        for n in ["scheibe_panzer", "scheibe_seite", "scheibe_rund", "scheibe_lkw"] {
+            let g = h.gruppen(n, &["fuss", "klapp"])?;
+            arten.push(match g {
+                Some(g) => g,
+                None => vec![Vec::new(), ersatz(h.r, n).map_err(fehler)?],
+            });
+        }
+        let (wagen, schiene) = (h.gruppen("laufwagen", &[])?, h.gruppen("schiene", &[])?);
+        let mut scheiben = Vec::new();
+        // (a game's targets stand where a new game's do: the same list)
+        for (art, ort, fahrt) in munster::scheiben(g) {
+            let mut x = [Vec::new(), Vec::new(), Vec::new()];
+            for k in 0..2 {
+                x[k] = stelle(s, &arten[art as usize][k], &Iso::at(ort), 1.0)?;
+            }
+            if let Some([a, b, _]) = fahrt {
+                if let Some(w) = &wagen {
+                    x[2] = stelle(s, &w[0], &Iso::at(ort), 1.0)?;
+                }
+                if let Some(n) = &schiene {
+                    let mut q = a - 5.0;
+                    while q < b + 5.0 {
+                        stelle(s, &n[0], &Iso::at(g.ort(q + 5.0, ort.z)), 1.0)?;
+                        q += 10.0;
+                    }
+                }
+            }
+            scheiben.push(x);
+        }
+        // ---- the heather and the grass near by
+        let arten = [h.varianten("heide")?, h.varianten("gras")?];
+        for n in arten.iter().flatten().flatten() {
+            let mut l: Vec<Lod> = h.r.lods(n.0).iter().filter(|l| l.mesh.is_some() && l.below > FLECK_WEG * 1.1).cloned().collect();
+            l.push(Lod { mesh: None, below: FLECK_WEG });
+            h.r.set_lods(n.0, &l).map_err(fehler)?;
+        }
+        let zahl = ((2 * WEITE + 1) * (2 * WEITE + 1)) as usize;
+        let flecken = (0..zahl).map(|_| Fleck { inst: Vec::new(), ort: None }).collect();
+        crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6));
+        Ok(Teile { quelle: Quelle(g.clone()), baeume, gefallen: 0, scheiben, himmel, arten, flecken, mitte: None })
+    }
+
+    /// after the camera is set, before the scene is prepared
+    pub fn boden(&mut self, s: &mut Scene) -> gpu::Result<()> {
+        s.update_terrain(&self.quelle).map(|_| ())
+    }
+
+    pub fn setzen(&mut self, s: &mut Scene, st: &Stand, auge: Vec3) -> gpu::Result<()> {
+        for &id in &self.himmel {
+            s.set_transform(id, &Transform { pos: [auge.x, auge.y.min(60.0), auge.z], rot: [0.0, 0.0, 0.0, 1.0], scale: [7000.0; 3] })?;
+        }
+        // ---- the trees that fall: over their foot, faster and faster, a little rebound
+        let alt = self.gefallen.min(st.gefallen.len());
+        for (k, f) in st.gefallen.iter().enumerate() {
+            if k < alt && f.seit > 4.0 {
+                continue;
+            }
+            let b = &self.baeume[f.baum];
+            let t = f.seit;
+            let u = clamp(t / 1.5, 0.0, 1.0);
+            let w = if t < 1.5 { 86.0 * u * u * u } else { 86.0 - 5.0 * physics::math::sin(clamp((t - 1.5) / 0.45, 0.0, 1.0) * core::f64::consts::PI) };
+            let achse = Vec3::Y.cross(Vec3::new(f.hin[0], 0.0, f.hin[1])).normalize_or_zero();
+            let i = Iso::new(b.ort + Vec3::new(0.0, 0.12 * u, 0.0), Quat::from_axis_angle(achse, w * core::f64::consts::PI / 180.0).mul(Quat::from_axis_angle(Vec3::Y, b.gier)));
+            for &id in &b.inst {
+                s.set_transform(id, &transform(&i, [b.gross; 3]))?;
+            }
+        }
+        // (a new game: they stand again)
+        if st.gefallen.is_empty() && self.gefallen > 0 {
+            for b in &self.baeume {
+                for &id in &b.inst {
+                    s.set_transform(id, &transform(&Iso::new(b.ort, Quat::from_axis_angle(Vec3::Y, b.gier)), [b.gross; 3]))?;
+                }
+            }
+        }
+        self.gefallen = st.gefallen.len();
+        // ---- the targets
+        for (x, &(ort, klappt)) in self.scheiben.iter().zip(&st.scheiben) {
+            let auf = if x[2].is_empty() { Vec3::ZERO } else { Vec3::new(0.0, 0.5, 0.0) };
+            let kipp = Quat::from_axis_angle(Vec3::X, -klappt * 86.0 * core::f64::consts::PI / 180.0);
+            for (ids, i) in [(&x[0], Iso::at(ort + auf)), (&x[1], Iso::new(ort + auf, kipp)), (&x[2], Iso::at(ort))] {
+                for &id in ids {
+                    s.set_transform(id, &transform(&i, [1.0; 3]))?;
+                }
+            }
+        }
+        // ---- the patches around the camera: each square of the ground has its place in the ring
+        let ganz = |v: f64| { let i = (v / FLECK) as i64; if (i as f64) * FLECK > v { i - 1 } else { i } };
+        let m = (ganz(auge.x), ganz(auge.z));
+        if self.mitte == Some(m) {
+            return Ok(());
+        }
+        self.mitte = Some(m);
+        let seite = 2 * WEITE + 1;
+        for k in -WEITE..=WEITE {
+            for i in -WEITE..=WEITE {
+                let (x, z) = (m.0 + i, m.1 + k);
+                let n = (z.rem_euclid(seite) * seite + x.rem_euclid(seite)) as usize;
+                if self.flecken[n].ort == Some((x, z)) {
+                    continue;
+                }
+                self.flecken[n].ort = Some((x, z));
+                for id in core::mem::take(&mut self.flecken[n].inst) {
+                    s.remove(id)?;
+                }
+                if i * i + k * k <= WEITE * WEITE {
+                    self.flecken[n].inst = self.pflanzen(s, x, z)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// what grows on a square: heather where it is purple, dry grass elsewhere, nothing on sand, concrete and under the dense wood
+    fn pflanzen(&self, s: &mut Scene, x: i64, z: i64) -> gpu::Result<Vec<InstanceId>> {
+        let g = &self.quelle.0;
+        let w = |n: u64| munster::rausch(x as f64 + 0.5, z as f64 + 0.5, 1.0, 900 + n);
+        let (px, pz) = ((x as f64 + 0.3 + 0.4 * w(1)) * FLECK, (z as f64 + 0.3 + 0.4 * w(2)) * FLECK);
+        let [hd, gr, sa, er] = g.boden(px, pz).map(|v| v as f64 / 255.0);
+        if g.beton_da(px, pz) || sa > 0.55 || munster::wald(px, pz) > 0.8 && w(3) > 0.25 {
+            return Ok(Vec::new());
+        }
+        let (art, dicht) = if hd > 0.34 { (0, 0.35 + 1.1 * hd) } else { (1, 0.62 * gr + 0.25 * er) };
+        // (mown where men look after it)
+        let platz = (px.abs() < 345.0 && (pz - 830.0).abs() < 165.0) || ((px - 520.0).abs() < 140.0 && (pz - 800.0).abs() < 130.0);
+        if w(4) > dicht || platz && art == 1 {
+            return Ok(Vec::new());
+        }
+        let n = &self.arten[art][(w(5) * 97.0) as usize % self.arten[art].len()];
+        let d = 1.2;
+        // (laid on the slope)
+        let (dx, dz) = ((g.hoehe(px + d, pz) - g.hoehe(px - d, pz)) / (2.0 * d), (g.hoehe(px, pz + d) - g.hoehe(px, pz - d)) / (2.0 * d));
+        let up = Vec3::new(-dx, 1.0, -dz).normalize_or_zero();
+        let rot = Quat::from_rotation_arc(Vec3::Y, up).mul(Quat::from_axis_angle(Vec3::Y, (w(6) * 4.0) as i64 as f64 * core::f64::consts::FRAC_PI_2));
+        let gross = (0.85 + 0.35 * w(7)) as f32;
+        let t = transform(&Iso::new(g.ort(px, pz), rot), [gross, gross * (0.8 + 0.4 * w(8)) as f32, gross]);
+        n.iter().map(|&(mesh, material)| s.add(Instance { mesh, material, transform: t })).collect()
+    }
+}

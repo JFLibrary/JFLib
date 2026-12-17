@@ -68,6 +68,7 @@ use crate::welt::Welt;
 const ID_VIEW: u32 = 100;
 const ID_NEU: u32 = 110;
 const ID_LADEN: u32 = 111;
+const ID_MUNSTER: u32 = 109;
 const ID_ENDE: u32 = 112;
 const ID_WEITER: u32 = 113;
 const ID_SPEICHERN: u32 = 114;
@@ -178,6 +179,8 @@ enum Zustand {
 /// what the loading screen begins once it is on the screen
 enum Beginn {
     Neu,
+    /// (experiment) the training area in the heath
+    Munster,
     /// a saved game's bytes
     Stand(Vec<u8>),
 }
@@ -209,6 +212,36 @@ pub fn panzer_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     }
 }
 
+/// everything there is on the training area: what rolls in two rows on the vehicle park, its fronts to the gate, the helicopters on their pads;
+/// in a fight the one side comes from the south and the west, the other from the north and the village
+pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
+    use game2_core::munster::{HOF, LAGER_Y, PADS};
+    if s.gefecht.is_some() {
+        return;
+    }
+    let y = LAGER_Y + 0.02;
+    let (mut am_boden, mut luft, mut blau, mut rot) = (0usize, 0usize, 0usize, 0usize);
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a)) {
+        let fliegt = art.fliegt();
+        let steht = if fliegt {
+            let p = PADS[luft % PADS.len()];
+            luft += 1;
+            (Vec3::new(p[0], y, p[1]), 0.0)
+        } else {
+            let (reihe, k) = (am_boden / 11, am_boden % 11);
+            am_boden += 1;
+            (Vec3::new(HOF[0] + 24.0 + 36.0 * k as f64, y, 766.0 + 50.0 * reihe as f64), 0.0)
+        };
+        // (the fight's places: a line of each side, 55 m apart; the helicopters behind it)
+        let (n, x0, z, gier) = if art.seite() == 0 { (&mut blau, -330.0, 560.0, 0.0) } else { (&mut rot, -420.0, -980.0, core::f64::consts::PI) };
+        let k = *n as f64;
+        *n += 1;
+        let tief = if fliegt { if art.seite() == 0 { 90.0 } else { -90.0 } } else { 0.0 };
+        let kaempft = (Vec3::new(x0 + 62.0 * k, 40.0, z + tief), gier);
+        s.panzer_dazu(art, steht, kaempft);
+    }
+}
+
 /// (S35) a new game's loading screen stays at least this long (microseconds)
 const LADEN_MINDESTENS: u64 = 400_000;
 
@@ -218,6 +251,9 @@ pub struct App2 {
     ver: u32,
     welt: Option<Arc<Welt>>,
     orte: Arc<Orte>,
+    /// (experiment) the training area's ground once it was made; the scene is the one of it
+    gelaende: Option<Arc<game2_core::munster::Gelaende>>,
+    heide: bool,
     inhalt: Arc<Inhalt>,
     spiel: Option<Spiel>,
     zk: Zellkoerper,
@@ -333,6 +369,8 @@ impl App2 {
             ver: 0,
             welt,
             orte,
+            gelaende: None,
+            heide: false,
             inhalt,
             spiel: None,
             zk: Zellkoerper::neu(),
@@ -418,9 +456,42 @@ impl App2 {
         a
     }
 
+    /// the scene of one map or the other (None: the town): made anew when it changes
+    fn karte(&mut self, g: Option<Arc<game2_core::munster::Gelaende>>) {
+        if g.is_some() == self.heide {
+            return;
+        }
+        self.heide = g.is_some();
+        let sz = match (g, &self.welt) {
+            (Some(g), Some(w)) => Szene::munster(w.clone(), Arc::new(Spiel::munster_orte(&self.orte)), g),
+            _ => Szene::neu(self.welt.clone(), self.orte.clone(), None),
+        };
+        let mut sz = sz.unwrap_or_else(|e| panic!("{e}"));
+        sz.bild.zeit = self.zeit;
+        self.szene = Rc::new(RefCell::new(sz));
+        // (the gaits of the people there are)
+        self.leute_gang = alloc::vec![Gangwerk::default(); if self.heide { 0 } else { self.orte.leute.len() }];
+    }
+
+    /// (experiment) a game on the training area
+    fn munster_spiel(&mut self) {
+        let g = self.gelaende.get_or_insert_with(|| Arc::new(game2_core::munster::Gelaende::neu())).clone();
+        self.karte(Some(g.clone()));
+        let mut s = Spiel::munster(&self.orte, self.inhalt.clone(), g).unwrap_or_else(|e| panic!("{e}"));
+        let w = self.welt.clone();
+        munster_hinstellen(&mut s, |a| w.as_ref().is_some_and(|w| w.hat_modell(a.datei())));
+        self.zk = Zellkoerper::neu();
+        self.vorher = Some(Moment::von(&s));
+        self.jetzt = self.vorher;
+        self.leben = [LebenBild::von(&s), LebenBild::von(&s)];
+        self.spiel = Some(s);
+        self.akku = 0.0;
+    }
+
     /// a new game: the content's start, the static world (the workshop's furniture and the bounds; the cells come as they
     /// are streamed in, the replica at once)
     fn neues_spiel(&mut self) {
+        self.karte(None);
         let mut sz = self.szene.borrow_mut();
         let nutz = match sz.innen() {
             Some(i) => {
@@ -503,11 +574,12 @@ impl App2 {
             self.lade_seit = now;
             // ((S35) a new game not before the screen could be read: one that only flashes up looks like a fault; a saved game goes on
             // at once where all of it is there)
-            self.lade_frei = if matches!(was, Beginn::Neu) { now + LADEN_MINDESTENS } else { now };
+            self.lade_frei = if matches!(was, Beginn::Neu | Beginn::Munster) { now + LADEN_MINDESTENS } else { now };
             match was {
                 Beginn::Neu => self.neues_spiel(),
+                Beginn::Munster => self.munster_spiel(),
                 Beginn::Stand(b) => {
-                    let gab = self.spiel.is_some();
+                    let gab = self.spiel.is_some() && !self.heide;
                     if !gab {
                         self.neues_spiel();
                     }
@@ -550,7 +622,8 @@ impl App2 {
         App2::hintergrund(ui, w, h);
         App2::panel(ui, w, h, 440, 170);
         ui.heading(1, TS_TITLE, &t(NAME));
-        ui.text(TS_BODY | TX_WRAP, &t("Gerbersheim wird geladen …"));
+        let heide = self.heide || matches!(self.beginn, Some(Beginn::Munster));
+        ui.text(TS_BODY | TX_WRAP, &t(if heide { "Der Übungsplatz wird geladen …" } else { "Gerbersheim wird geladen …" }));
         ui.spacer(10);
         ui.next_size(-1, 0);
         ui.progress(ID_BALKEN, (p * 100.0) as i32, 100);
@@ -952,12 +1025,15 @@ impl App2 {
     }
 
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        App2::panel(ui, w, h, 440, 440);
+        App2::panel(ui, w, h, 440, 500);
         ui.heading(1, TS_TITLE, &t(NAME));
         ui.text(TS_BODY | TX_WRAP, &t("Eine Kleinstadt im Sommer 1912"));
         ui.spacer(8);
         if self.menueknopf(ui, ID_NEU, &t("Neues Spiel")) {
             self.lade(Beginn::Neu);
+        }
+        if self.welt.as_ref().is_some_and(|w| w.hat_modell(crate::bild_panzer::NAME)) && self.menueknopf(ui, ID_MUNSTER, &t("Truppenübungsplatz Munster")) {
+            self.lade(Beginn::Munster);
         }
         if self.menueknopf(ui, ID_LADEN, &t("Spiel laden")) {
             self.laden();
@@ -983,7 +1059,7 @@ impl App2 {
             self.zustand = Zustand::Spielen;
             ui.focus(ID_VIEW);
         }
-        if self.menueknopf(ui, ID_SPEICHERN, &t("Speichern")) {
+        if !self.heide && self.menueknopf(ui, ID_SPEICHERN, &t("Speichern")) {
             self.speichern();
         }
         if self.menueknopf(ui, ID_LADEN2, &t("Laden")) {
@@ -1036,6 +1112,10 @@ impl App2 {
         if s.am_werk() {
             return;
         }
+        // (experiment) the training area has no money and no quests: the range's count instead
+        if let Some(k) = &s.karte {
+            crate::panzer_hud::bahn(ui, w, s, k);
+        } else {
         // the money and the pockets
         let mut links = alloc::vec![geld(s.geld())];
         for (name, n) in s.inventar() {
@@ -1045,6 +1125,7 @@ impl App2 {
         // the quest
         if let Some((titel, schritt)) = s.auftrag() {
             App2::block(ui, w - m, m, 2, &[t(&titel), t(&schritt)], true);
+        }
         }
         // the car's speed and gear
         let unten = h - m - ui.dp(44);

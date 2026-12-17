@@ -640,6 +640,32 @@ fn zustand(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand) {
     treffer(ui, w, g, DT);
 }
 
+/// the count of the firing range: while one is on it, and the last hit for a while
+pub fn bahn(ui: &mut Ui, w: i32, s: &Spiel, k: &game2_core::munster::Karte) {
+    let o = s.fokus();
+    let nah = (o.x - game2_core::munster::BAHN_X).abs() < 190.0 && o.z < game2_core::munster::BAHN_Z + 120.0;
+    if !nah && k.treffer == 0 {
+        return;
+    }
+    let zahl = |v: f64| format!("{}", (v + 0.5) as i64);
+    let mut zeilen = alloc::vec![t("Schießbahn 7"), fuell(&t("{} Treffer  ·  {} Punkte"), &[format!("{}", k.treffer), format!("{}", k.punkte)])];
+    if k.treffer > 0 {
+        zeilen.push(fuell(&t("weitester Treffer: {} m"), &[zahl(k.weitester)]));
+    }
+    if let Some(l) = k.letzter.filter(|l| s.takt.saturating_sub(l.takt) < 180) {
+        zeilen.push(fuell(&t("Treffer auf {} m: +{}"), &[zahl(l.weit), format!("{}", l.punkte)]));
+    }
+    let (m, lh, pad) = (ui.dp(16), ui.dp(22), ui.dp(10));
+    let b = zeilen.iter().map(|z| text_w(z, ui.dp(15))).max().unwrap_or(0) + 2 * pad;
+    let h = zeilen.len() as i32 * lh + 2 * pad - ui.dp(4);
+    ui.draw_color(0xB01A_1E28);
+    ui.draw_rrect(w - m - b, m, b, h, ui.dp(8));
+    for (i, z) in zeilen.iter().enumerate() {
+        ui.next_rect_px(w - m - b + pad, m + pad + i as i32 * lh, b - 2 * pad, lh);
+        ui.text(if i == 0 || i == 3 { TS_BODY_STRONG } else { TS_BODY }, z);
+    }
+}
+
 /// what the last hit did, for five seconds
 fn treffer(ui: &mut Ui, w: i32, g: &game2_core::gefecht::Gefecht, dt: f64) {
     let Some(m) = &g.meldung else { return };

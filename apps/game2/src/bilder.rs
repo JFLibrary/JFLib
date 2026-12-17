@@ -143,6 +143,22 @@ impl Studio {
         Ok(Studio { dev, s, sz, off, vorher, gang: Gangwerk::default(), leute, werte: None })
     }
 
+    /// (experiment) the same on the training area
+    pub fn munster(w: u32, h: u32) -> Result<Studio, String> {
+        let dir = crate::welt::ordner().ok_or("keine gebackene Welt (python apps/game2/tools/welt.py)")?;
+        let welt = Arc::new(Welt::laden(&dir)?);
+        let g = Arc::new(game2_core::munster::Gelaende::neu());
+        let orte = game2_core::orte::Orte::eingebaut()?;
+        let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+        crate::app::munster_hinstellen(&mut s, |a| welt.hat_modell(a.datei()));
+        let mut sz = Szene::munster(welt, s.orte.clone(), g)?;
+        let dev = device()?;
+        sz.attach_to(&dev).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
+        let off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
+        let vorher = Moment::von(&s);
+        Ok(Studio { dev, s, sz, off, vorher, gang: Gangwerk::default(), leute: Vec::new(), werte: None })
+    }
+
     /// the picture now from the game's state (the gaits stepped by a tick)
     pub fn bild(&mut self, zeit: Tageszeit) {
         let jetzt = Moment::von(&self.s);

@@ -318,6 +318,8 @@ pub struct Panzer {
     pub wahl: usize,
     pub mg: [Mg; 2],
     pub kugeln: [Option<Kugel>; KUGELN],
+    /// the last of them the map has looked at
+    pub gesehen: u32,
     geschossen: u32,
     pub bau: Arc<Bauart>,
     /// its number among the tanks, on whose side it fights
@@ -416,6 +418,7 @@ impl Panzer {
             wahl: 0,
             mg: [Mg::voll(bau); 2],
             kugeln: [None; KUGELN],
+            gesehen: 0,
             geschossen: 0,
             schaden: Schaden::heil(bau),
             kzf: false,

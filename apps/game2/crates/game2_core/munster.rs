@@ -12,6 +12,7 @@
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use base::rng::Pcg32;
@@ -483,7 +484,7 @@ impl Gelaende {
 
     fn pflanzen(&mut self, strasse: &[f32], weg: &[f32]) {
         const JE: f64 = 8.5;
-        const WEIT: f64 = 1900.0;
+        const WEIT: f64 = 1780.0;
         let mut w = Pcg32::derive(0x6D75_6E73, 1);
         // one place after the other on a grid, each moved about in its square
         let n = (2.0 * WEIT / JE) as i64;
@@ -493,7 +494,7 @@ impl Gelaende {
                 let (q, a, gr, gier) = (w.f64(), w.f64(), w.f64(), w.f64() * core::f64::consts::TAU);
                 let Some((i, l, _, _)) = Self::index(x, z) else {
                     // (the wood goes on beyond the edge, thinner: one sees only its top)
-                    if q < 0.42 {
+                    if q < 0.24 {
                         self.ferne.push(Baum { art: u8::from(a > 0.82), ort: self.ort(x, z), gier, gross: 0.80 + 0.40 * gr });
                     }
                     continue;
@@ -652,9 +653,39 @@ pub struct Bahntreffer {
     pub punkte: u32,
 }
 
+/// where the targets stand: the kind, the place, on rails from where to where and how fast; round ones near by, vehicles farther off, two that move
+pub fn scheiben(g: &Gelaende) -> Vec<(u8, Vec3, Option<[f64; 3]>)> {
+    let mut out = Vec::new();
+    let mut dazu = |art: u8, x: f64, weit: f64, fahrt: Option<[f64; 3]>| out.push((art, g.ort(BAHN_X + x, BAHN_Z - weit), fahrt));
+    for (k, weit) in [150.0, 200.0, 250.0, 300.0].into_iter().enumerate() {
+        dazu(2, -75.0 + 50.0 * k as f64, weit, None);
+    }
+    for (art, x, weit) in [
+        (0, -100.0, 420.0),
+        (1, -20.0, 480.0),
+        (0, 62.0, 540.0),
+        (3, 112.0, 610.0),
+        (0, -62.0, 700.0),
+        (1, 30.0, 780.0),
+        (3, -112.0, 860.0),
+        (0, 95.0, 930.0),
+        (1, -44.0, 1030.0),
+        (0, 12.0, 1130.0),
+        (3, 80.0, 1210.0),
+        (0, -90.0, 1290.0),
+        (1, 40.0, 1360.0),
+    ] {
+        dazu(art, x, weit, None);
+    }
+    for (weit, tempo) in [(650.0, 4.0), (1080.0, 6.5)] {
+        dazu(1, -105.0, weit, Some([BAHN_X - 105.0, BAHN_X + 105.0, tempo]));
+    }
+    out
+}
+
 /// the map in a game
 pub struct Karte {
-    pub gelaende: Gelaende,
+    pub gelaende: Arc<Gelaende>,
     /// each tree's trunk (None: a bush, or it lies)
     stamm: Vec<Option<BodyId>>,
     liegt: Vec<bool>,
@@ -678,8 +709,7 @@ fn feld(x: f64, z: f64) -> usize {
 }
 
 impl Karte {
-    pub fn neu(sim: &mut Simulation) -> Result<Karte, String> {
-        let gelaende = Gelaende::neu();
+    pub fn neu(sim: &mut Simulation, gelaende: Arc<Gelaende>) -> Result<Karte, String> {
         gelaende.koerper(sim, &Kollision::eingebaut()?);
         let mut stamm = Vec::with_capacity(gelaende.baeume.len());
         let mut gitter = alloc::vec![Vec::new(); FELDER * FELDER];
@@ -688,35 +718,7 @@ impl Karte {
             let r = PFLANZEN[b.art as usize].1 * b.gross;
             stamm.push(if r > 0.0 { sim.add(RigidBody::fixed(Shape::capsule(1.9, r), Iso::at(b.ort + Vec3::new(0.0, 1.7, 0.0))).with_layers(EBENE_WELT, u32::MAX)).ok() } else { None });
         }
-        // ---- the targets: round ones near by, vehicles farther off, two on rails across
-        let mut scheiben = Vec::new();
-        let mut dazu = |art: u8, x: f64, weit: f64, fahrt: Option<[f64; 3]>| {
-            let ort = gelaende.ort(BAHN_X + x, BAHN_Z - weit);
-            scheiben.push(Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 });
-        };
-        for (k, weit) in [150.0, 200.0, 250.0, 300.0].into_iter().enumerate() {
-            dazu(2, -75.0 + 50.0 * k as f64, weit, None);
-        }
-        for (art, x, weit) in [
-            (0, -100.0, 420.0),
-            (1, -20.0, 480.0),
-            (0, 62.0, 540.0),
-            (3, 112.0, 610.0),
-            (0, -62.0, 700.0),
-            (1, 30.0, 780.0),
-            (3, -112.0, 860.0),
-            (0, 95.0, 930.0),
-            (1, -44.0, 1030.0),
-            (0, 12.0, 1130.0),
-            (3, 80.0, 1210.0),
-            (0, -90.0, 1290.0),
-            (1, 40.0, 1360.0),
-        ] {
-            dazu(art, x, weit, None);
-        }
-        for (weit, tempo) in [(650.0, 4.0), (1080.0, 6.5)] {
-            dazu(1, -105.0, weit, Some([BAHN_X - 105.0, BAHN_X + 105.0, tempo]));
-        }
+        let scheiben = scheiben(&gelaende).into_iter().map(|(art, ort, fahrt)| Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 }).collect();
         let liegt = alloc::vec![false; stamm.len()];
         Ok(Karte { gelaende, stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7) })
     }

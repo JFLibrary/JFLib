@@ -67,7 +67,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
 /// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
 /// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
 pub fn laden() -> Loading {
-    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--panzer-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--panzer-bilder") || crate::flag("--munster-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
         Loading::Frames { budget_us: 40_000 }
     } else {
         Loading::default_for_target()
@@ -322,11 +322,12 @@ pub struct LebenBild {
     pub bank: crate::bild_bank::Stand,
     /// (experiment) the tanks
     pub gefecht: crate::bild_panzer::Gefechtsbild,
+    pub munster: crate::bild_munster::Stand,
 }
 
 impl LebenBild {
     pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
-        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s) }
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -337,6 +338,7 @@ impl LebenBild {
             leute: crate::bild_leute::Stand::zwischen(&a.leute, &b.leute, k),
             bank: crate::bild_bank::Stand::zwischen(&a.bank, &b.bank, k),
             gefecht: crate::bild_panzer::Gefechtsbild::zwischen(&a.gefecht, &b.gefecht, k),
+            munster: crate::bild_munster::Stand::zwischen(&a.munster, &b.munster, k),
         }
     }
 }
@@ -490,6 +492,8 @@ struct Figuren {
 }
 
 struct Gpu {
+    /// (experiment) the training area
+    munster: Option<crate::bild_munster::Teile>,
     r: Renderer,
     s: Scene,
     q: Quality,
@@ -609,6 +613,8 @@ pub struct Szene {
     pub budget: bool,
     /// (wave 5) the tram and the vehicles loaded in any baked world, not only where the town's life is (their pictures and their test)
     pub fuhrpark: bool,
+    /// (experiment) the training area's ground instead of the town
+    gelaende: Option<Arc<game2_core::munster::Gelaende>>,
     gpu: Option<Gpu>,
     /// the last error of the GPU's side (the window shows it)
     pub fehler: Option<String>,
@@ -745,7 +751,15 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None })
+        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None })
+    }
+
+    /// (experiment) the training area: the town's models, none of its cells
+    pub fn munster(welt: Arc<Welt>, orte: Arc<Orte>, gelaende: Arc<game2_core::munster::Gelaende>) -> Result<Szene, String> {
+        let mut s = Szene::mit_laden(Some(welt), orte, None, laden())?;
+        s.strom = None;
+        s.gelaende = Some(gelaende);
+        Ok(s)
     }
 
     /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
@@ -952,7 +966,10 @@ impl Szene {
         let boden = [[-hx, -0.3, -hz], [hx, -0.3, -hz], [hx, -0.3, hz], [-hx, -0.3, hz]];
         let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
         let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
-        s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
+        let heide = self.gelaende.is_some();
+        if !heide {
+            s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
+        }
         let Some(welt) = self.welt.clone() else {
             // the replica: its boxes, the figure, the people and the car as boxes
             let wuerfel = geom_wuerfel();
@@ -971,7 +988,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
+            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -992,7 +1009,7 @@ impl Szene {
         let _ = r.reserve_meshes(ECKEN, INDIZES, 0);
         // ((S35) the textures' arrays exactly as large as what they may come to hold: growing, they double, and copy all they have.  In
         // the old town a place needs nearly every texture of the near world; a few more for tinted vests and what others bring)
-        for (groesse, farbe, zahl) in welt.texturen() {
+        for (groesse, farbe, zahl) in welt.texturen().into_iter().filter(|_| !heide) {
             let _ = r.reserve_textures(groesse, farbe, zahl + if groesse == 1024 { 6 } else { 0 });
         }
         if let Some(st) = &self.strom {
@@ -1005,7 +1022,7 @@ impl Szene {
                 }
             }
         }
-        let stadt = Some(Bildstadt { nah, fern, horizont: Horizon::new(NAH_TAUSCH * nah_faktor()) });
+        let stadt = (!heide).then(|| Bildstadt { nah, fern, horizont: Horizon::new(NAH_TAUSCH * nah_faktor()) });
         // the workshop's furniture where orte.jfs puts the house
         let imp = render3d::gltf::upload_with(&mut r, &welt.werkstatt, None, &mut |k, farbe| welt.bild("werkstatt", k, farbe)).map_err(|x| e("Werkstatt", x))?;
         let wi = w.iso();
@@ -1083,7 +1100,7 @@ impl Szene {
         // the lamps of the workshop.  ((2026-12-15, the user: the light goes through their shades) down out of the shade, a cone
         // from the bulb to its rim (20 cm wide, 9 cm under the bulb: 65 degrees), the part the enamel throws back added;
         // render3d's lights know no shadow)
-        if let Some(innen) = &self.innen {
+        if let Some(innen) = self.innen.as_ref().filter(|_| !heide) {
             let unten = [0.0, -1.0, 0.0];
             let lights: Vec<Light> = innen
                 .lampen
@@ -1099,12 +1116,16 @@ impl Szene {
         }
         // (wave 5) the town's life
         // (only where the town's life is: the quarter of the tests starts without loading them)
-        let verkehr = if welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
-        let stadtleute = if welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
+        let verkehr = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
+        let stadtleute = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
         let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt)?;
+        let munster = match &self.gelaende {
+            Some(g) => Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?),
+            None => None,
+        };
         let origin = Origin::default();
-        let mut g = Gpu { r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
+        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1305,6 +1326,9 @@ impl Szene {
         if let Some(p) = g.panzer.as_mut() {
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer)?;
         }
+        if let Some(m) = g.munster.as_mut() {
+            m.setzen(&mut g.s, &leben.munster, self.bild.ansicht.eye)?;
+        }
         if let Some(b) = g.bank.as_mut() {
             b.setzen(&mut g.r, &mut g.s, &leben.bank)?;
         }
@@ -1321,6 +1345,9 @@ impl Szene {
         game_render3d::cells::follow(&g.origin, &mut g.s);
         g.r.set_size(w, h)?;
         g.s.set_camera(&cam);
+        if let Some(m) = g.munster.as_mut() {
+            m.boden(&mut g.s)?;
+        }
         g.s.prepare(&mut g.r)?;
         self.stats.frames += 1;
         Ok(())

@@ -1,0 +1,335 @@
+// t_munster -- (experiment) game2 --test munster: the training area without a picture; game2 --munster-bilder DIR [--nur NAME,..]: its pictures
+// offscreen (needs a baked world for the models), what a frame of it costs; game2 --munster-schlacht [--sekunden S]: a fight there without a picture
+//
+//   boden       level places are level, the concrete lies on them, the pool holds water, the ditch is one; the collision is the surface the numbers
+//               say; no tree stands on a road, in a building or on the range
+//   aufstellung every vehicle has its place, stands on it and touches no other
+//   wege        a crew finds its way from the south to the village and to the north, along ways a vehicle can take
+//   baum        a tank knocks a pine down and drives on
+//   bahn        a shell through a target folds it and counts, beside it does not; it comes up again; the moving ones move
+
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+
+use game2_core::bauart::{Antrieb, Art};
+use game2_core::munster::{self, Gelaende, BAHN_X, BAHN_Z, DORF, FURT, GRABEN, HELI, HOF, LAGER, LAGER_Y, PADS};
+use game2_core::panzer_ki::Strassen;
+use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
+use physics::{Filter, Iso, Quat, Vec3};
+
+use crate::t_panzer::{lauf, GRAD};
+use crate::{out, Ctx};
+
+pub fn run(c: &mut Ctx) {
+    let mut alle = || -> Result<(), String> {
+        let t0 = plat::time_us();
+        let g = Arc::new(Gelaende::neu());
+        let t1 = plat::time_us();
+        let mut s = spiel(&g)?;
+        let t2 = plat::time_us();
+        c.note(&format!("das Gelände in {:.2} s, das Spiel darin in {:.2} s; {} Bäume, {} dahinter, {} Bauten", (t1 - t0) as f64 / 1e6, (t2 - t1) as f64 / 1e6, g.baeume.len(), g.ferne.len(), g.bauten.len()));
+        boden(c, &g, &s)?;
+        aufstellung(c, &mut s)?;
+        wege(c, &g)?;
+        baum(c, &g)?;
+        bahn(c, &g)
+    };
+    if let Err(e) = alle() {
+        c.check(false, || e);
+    }
+}
+
+/// a game on the training area with everything that can stand there
+pub fn spiel(g: &Arc<Gelaende>) -> Result<Spiel, String> {
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let inhalt = Arc::new(game2_core::inhalt::Inhalt::eingebaut()?);
+    let mut s = Spiel::munster(&orte, inhalt, g.clone())?;
+    crate::app::munster_hinstellen(&mut s, |_| true);
+    Ok(s)
+}
+
+fn boden(c: &mut Ctx, g: &Gelaende, s: &Spiel) -> Result<(), String> {
+    for (n, q, y) in [("das Lager", LAGER, LAGER_Y), ("der Heliport", HELI, LAGER_Y), ("das Dorf", DORF, munster::DORF_Y)] {
+        let mut ab = 0.0f64;
+        for i in -10..=10 {
+            for k in -10..=10 {
+                ab = ab.max((g.hoehe(q[0] + q[2] * i as f64 / 10.0, q[1] + q[3] * k as f64 / 10.0) - y).abs());
+            }
+        }
+        c.check(ab < 0.02, || format!("{n} ist bis {ab:.2} m uneben"));
+    }
+    c.check(g.beton_da(0.0, 800.0) && g.beton_da(PADS[2][0], PADS[2][1]) && !g.beton_da(HOF[0] - 8.0, 800.0), || String::from("der Beton liegt falsch"));
+    // a ray down meets the surface the numbers say
+    let f = Filter::mask(game2_core::welt::EBENE_WELT);
+    let mut ab = 0.0f64;
+    for k in 0..4000u32 {
+        let (x, z) = (1200.0 * (munster::rausch(k as f64, 0.5, 1.0, 5) * 2.0 - 1.0), 1200.0 * (munster::rausch(k as f64, 9.5, 1.0, 6) * 2.0 - 1.0));
+        if g.bauten.iter().any(|b| (b.ort.x - x).abs() < 26.0 && (b.ort.z - z).abs() < 26.0) || g.baeume.iter().any(|b| (b.ort.x - x).abs() < 1.0 && (b.ort.z - z).abs() < 1.0) {
+            continue;
+        }
+        let von = Vec3::new(x, 90.0, z);
+        match s.sim.world().ray_cast(von, -Vec3::Y, 200.0, &f) {
+            Some((_, h)) => ab = ab.max((h.point.y - g.hoehe(x, z)).abs()),
+            None => ab = 99.0,
+        }
+    }
+    c.check(ab < 0.01, || format!("der Strahl hinab trifft {ab:.3} m neben der Fläche"));
+    let tief = munster::wasserspiegel() - g.hoehe(FURT[0], FURT[1]);
+    let rand = g.hoehe(FURT[0] + 1.15 * FURT[2], FURT[1]) - munster::wasserspiegel();
+    c.check((tief - munster::WASSER).abs() < 0.1 && rand > 0.3, || format!("das Becken: {tief:.2} m Wasser, der Rand {rand:.2} m darüber"));
+    let [gx0, gx1, gz, _, gt] = GRABEN;
+    let m = 0.5 * (gx0 + gx1);
+    let t = g.hoehe(m, gz - 10.0) - g.hoehe(m, gz);
+    c.check((t - gt).abs() < 0.2 && g.steil(m, gz - 3.0) > 0.8, || format!("der Graben ist {t:.2} m tief"));
+    let mut falsch = 0;
+    for b in &g.baeume {
+        let bahn = (b.ort.x - BAHN_X).abs() < 140.0 && b.ort.z < BAHN_Z + 40.0 && b.ort.z > munster::BAHN_ENDE;
+        falsch += usize::from(g.beton_da(b.ort.x, b.ort.z) || bahn || (b.ort.y - g.hoehe(b.ort.x, b.ort.z)).abs() > 0.01);
+    }
+    c.check(falsch == 0 && g.baeume.len() > 2000, || format!("{falsch} von {} Bäumen stehen falsch", g.baeume.len()));
+    // (the heather is there, the sand too)
+    let mut art = [0usize; 4];
+    for i in -60..60 {
+        for k in -60..60 {
+            let b = g.boden(i as f64 * 20.0, k as f64 * 20.0);
+            art[(0..4).max_by_key(|&j| b[j]).unwrap_or(0)] += 1;
+        }
+    }
+    c.note(&format!("am Boden: Heide {:.0} %, Gras {:.0} %, Sand {:.0} %, Waldboden {:.0} %", art[0] as f64 / 144.0, art[1] as f64 / 144.0, art[2] as f64 / 144.0, art[3] as f64 / 144.0));
+    c.check(art[0] > 1800 && art[2] > 300, || format!("zu wenig Heide oder Sand: {art:?}"));
+    Ok(())
+}
+
+fn aufstellung(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
+    lauf(s, 90, &Eingabe::default());
+    let g = s.gefecht.as_ref().ok_or("aufstellung")?;
+    c.check(g.panzer.len() == Art::ALLE.len(), || format!("es stehen {} von {} da", g.panzer.len(), Art::ALLE.len()));
+    for (i, p) in g.panzer.iter().enumerate() {
+        let l = p.lage(&s.sim);
+        let n = p.bau.art.name();
+        let soll = g.aufstellung[i].1 .0;
+        let ab = (l.pos - Vec3::new(soll.x, LAGER_Y, soll.z)).length();
+        c.check(ab < 0.25, || format!("{n} steht {ab:.2} m neben seinem Platz"));
+        for q in &g.panzer[..i] {
+            let d = (q.lage(&s.sim).pos - l.pos).length();
+            c.check(d > 6.0, || format!("{n} und {} stehen {d:.1} m auseinander", q.bau.art.name()));
+        }
+    }
+    c.check(s.modus == Modus::ZuFuss && (s.figur.position.y - LAGER_Y).abs() < 0.1, || format!("die Figur steht auf {:.2} m", s.figur.position.y));
+    Ok(())
+}
+
+fn wege(c: &mut Ctx, g: &Gelaende) -> Result<(), String> {
+    let t0 = plat::time_us();
+    let (k, n) = munster::wege(g, 40.0);
+    let st = Strassen::offen((k.clone(), n.clone()));
+    let t1 = plat::time_us();
+    c.note(&format!("{} Stellen, {} Wege dazwischen in {:.2} s", k.len(), n.len(), (t1 - t0) as f64 / 1e6));
+    for (wo, von, nach) in [("zum Dorf", [0.0, 700.0], [680.0, -560.0]), ("nach Norden", [0.0, 700.0], [-60.0, -950.0]), ("über den Platz", [430.0, 400.0], [-400.0, 300.0])] {
+        let w = st.weg(von, nach, &[]);
+        let d = |a: [f64; 2], b: [f64; 2]| physics::math::sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
+        let lang: f64 = w.windows(2).map(|w| d(w[0], w[1])).sum();
+        let steil = w.iter().map(|p| g.steil(p[0], p[1])).fold(0.0, f64::max);
+        c.check(lang < 1.7 * d(von, nach) + 60.0 && steil < 0.55, || format!("der Weg {wo}: {lang:.0} m statt {:.0}, bis {steil:.2} steil", d(von, nach)));
+    }
+    Ok(())
+}
+
+fn baum(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+    // a pine on ground that is nearly level, some metres of run-up before it
+    let ziel = g.baeume.iter().find(|b| b.art == 0 && b.ort.x.abs().max(b.ort.z.abs()) < 1000.0 && (0..12).all(|k| g.steil(b.ort.x, b.ort.z + 2.0 * k as f64) < 0.16) && !g.baeume.iter().any(|x| (x.ort.x - b.ort.x).abs() < 4.0 && x.ort.z > b.ort.z + 0.1 && x.ort.z < b.ort.z + 26.0)).ok_or("kein Baum zum Umfahren")?;
+    let o = (g.ort(ziel.ort.x, ziel.ort.z + 20.0), 0.0);
+    s.panzer_dazu(Art::Leopard, o, o);
+    lauf(&mut s, 60, &Eingabe::default());
+    s.benutzen("panzer:0");
+    lauf(&mut s, 60 * 6, &Eingabe { vor: 1.0, ..Eingabe::default() });
+    let l = s.panzer().map_or(Iso::IDENTITY, |p| p.lage(&s.sim));
+    let k = s.karte.as_ref().ok_or("baum")?;
+    c.check(!k.gefallen.is_empty() && l.pos.z < ziel.ort.z - 2.0, || format!("der Leopard kommt nicht durch den Baum: {} gefallen, {:.1} m davor", k.gefallen.len(), l.pos.z - ziel.ort.z));
+    Ok(())
+}
+
+fn bahn(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+    let o = (g.ort(BAHN_X - 100.0, BAHN_Z), 0.0);
+    s.panzer_dazu(Art::Leopard, o, o);
+    lauf(&mut s, 60, &Eingabe::default());
+    let (i, z) = {
+        let k = s.karte.as_ref().ok_or("bahn")?;
+        k.scheiben.iter().enumerate().find(|(_, s)| s.art == 0 && (s.ort.x - BAHN_X + 100.0).abs() < 1.0).map(|(i, s)| (i, s.ort)).ok_or("keine Scheibe")?
+    };
+    let von = Vec3::new(BAHN_X - 100.0, o.0.y + 2.2, BAHN_Z - 10.0);
+    let schuss = |s: &mut Spiel, ziel: Vec3| {
+        let d = ziel - von;
+        let t = d.length() / 1720.0;
+        if let Some(g) = s.gefecht.as_mut() {
+            g.mein = 0;
+            g.einwurf(0, von, (d + Vec3::new(0.0, 0.5 * 9.81 * t * t, 0.0)).normalize_or_zero(), 700.0);
+        }
+        // (past this target, not yet at the ones behind)
+        lauf(s, 19, &Eingabe::default());
+    };
+    schuss(&mut s, z + Vec3::new(3.2, 1.2, 0.0));
+    c.check(s.karte.as_ref().is_some_and(|k| k.treffer == 0 && k.scheiben[i].steht), || String::from("ein Schuss daneben zählt"));
+    schuss(&mut s, z + Vec3::new(0.4, 1.2, 0.0));
+    let punkte = s.karte.as_ref().map_or((0, 0.0), |k| (k.punkte, k.weitester));
+    lauf(&mut s, 30, &Eingabe::default());
+    let k = s.karte.as_ref().ok_or("bahn")?;
+    c.check(k.treffer >= 1 && !k.scheiben[i].steht && k.scheiben[i].klappt > 0.5, || format!("der Treffer zählt nicht: {} Treffer, steht {}, {:.2} geklappt", k.treffer, k.scheiben[i].steht, k.scheiben[i].klappt));
+    c.check(punkte.0 == 4 && (punkte.1 - 420.0).abs() < 12.0, || format!("{} Punkte auf {:.0} m", punkte.0, punkte.1));
+    let x0: Vec<f64> = k.scheiben.iter().filter(|s| s.fahrt.is_some()).map(|s| s.ort.x).collect();
+    lauf(&mut s, 60 * 17, &Eingabe::default());
+    let k = s.karte.as_ref().ok_or("bahn")?;
+    c.check(k.scheiben[i].steht && k.scheiben[i].klappt < 0.05, || String::from("die Scheibe kommt nicht wieder hoch"));
+    c.check(x0.len() == 2 && k.scheiben.iter().filter(|s| s.fahrt.is_some()).zip(&x0).all(|(s, x)| (s.ort.x - x).abs() > 3.0), || String::from("die Fahrscheiben stehen still"));
+    Ok(())
+}
+
+// ---- the pictures
+
+pub fn bilder(dir: &str) -> i32 {
+    match lauf_bilder(dir.trim_end_matches(['/', '\\'])) {
+        Ok(n) => i32::from(n > 0),
+        Err(e) => {
+            out(&format!("game2 --munster-bilder: {e}\n"));
+            1
+        }
+    }
+}
+
+fn lauf_bilder(dir: &str) -> Result<u32, String> {
+    use crate::bilder::{ansicht, aufloesung, speichern, Studio};
+    use crate::szene::Tageszeit;
+    let (w, h) = aufloesung();
+    let t0 = plat::time_us();
+    let mut st = Studio::munster(w, h)?;
+    out(&format!("  bereit nach {:.1} s\n", (plat::time_us() - t0) as f64 / 1e6));
+    let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
+    let will = |n: &str| nur.as_ref().is_none_or(|l| l.iter().any(|x| n.starts_with(x.as_str())));
+    let m = Tageszeit::Morgen;
+    let mut fehler = 0;
+    lauf(&mut st.s, 60, &Eingabe::default());
+    let g = st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("kein Gelände")?;
+    let mut foto = |st: &mut Studio, name: &str, auge: Vec3, ziel: Vec3, fov: f64| -> Result<(), String> {
+        if !will(name) {
+            return Ok(());
+        }
+        st.bild(m);
+        let alt = st.sz.bild.fov;
+        st.sz.bild.im_panzer = false;
+        st.sz.bild.ansicht = ansicht(auge, ziel);
+        st.sz.bild.fov = fov * GRAD;
+        let img = st.bild_lesen(14)?;
+        fehler += u32::from(!speichern(dir, name, &img, w, h));
+        st.sz.bild.fov = alt;
+        Ok(())
+    };
+    // where the purple is thickest
+    let mut herz = (0u32, [0.0, 0.0]);
+    for i in -30..30 {
+        for k in -30..30 {
+            let (x, z) = (i as f64 * 20.0, -330.0 + k as f64 * 20.0);
+            let mut n = 0;
+            for a in -2..=2 {
+                for b in -2..=2 {
+                    n += g.boden(x + 12.0 * a as f64, z + 12.0 * b as f64)[0] as u32;
+                }
+            }
+            if n > herz.0 && munster::wald(x, z) < 0.1 {
+                herz = (n, [x, z]);
+            }
+        }
+    }
+    let [hx, hz] = herz.1;
+    let auf = |x: f64, z: f64, h: f64| g.ort(x, z) + Vec3::new(0.0, h, 0.0);
+    foto(&mut st, "01_heide", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8), 55.0)?;
+    foto(&mut st, "02_heide_weit", auf(hx - 40.0, hz + 90.0, 14.0), auf(hx + 60.0, hz - 120.0, 0.0), 55.0)?;
+    foto(&mut st, "03_hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0), 60.0)?;
+    foto(&mut st, "04_hof_unten", auf(-60.0, 735.0, 1.7), auf(40.0, 800.0, 1.5), 60.0)?;
+    foto(&mut st, "05_heliport", auf(430.0, 690.0, 9.0), auf(560.0, 800.0, 0.0), 60.0)?;
+    foto(&mut st, "06_bahn", auf(BAHN_X, BAHN_Z + 50.0, 5.0), auf(BAHN_X, BAHN_Z - 600.0, 2.0), 50.0)?;
+    foto(&mut st, "07_bahn_fern", auf(BAHN_X, BAHN_Z - 8.0, 2.4), auf(BAHN_X - 20.0, BAHN_Z - 480.0, 1.5), 9.0)?;
+    foto(&mut st, "08_uebung", auf(430.0, 330.0, 26.0), auf(500.0, 60.0, 0.0), 60.0)?;
+    foto(&mut st, "09_furt", auf(390.0, 85.0, 5.0), auf(325.0, 38.0, 0.0), 55.0)?;
+    foto(&mut st, "10_graben", auf(600.0, 92.0, 4.0), auf(640.0, 55.0, -2.0), 55.0)?;
+    foto(&mut st, "11_dorf", auf(600.0, -520.0, 8.0), auf(720.0, -605.0, 2.0), 60.0)?;
+    foto(&mut st, "12_wald", auf(-330.0, 620.0, 1.8), auf(-400.0, 560.0, 2.5), 60.0)?;
+    foto(&mut st, "13_luftbild", Vec3::new(-300.0, 330.0, 1180.0), Vec3::new(80.0, 0.0, 100.0), 60.0)?;
+    foto(&mut st, "14_luft_nord", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0), 60.0)?;
+    foto(&mut st, "15_strasse", auf(-150.0, 540.0, 2.4), auf(-330.0, 460.0, 0.5), 55.0)?;
+    if will("kosten") {
+        // what a frame costs: the heath from the ground, the park, from the air
+        for (n, a, z) in [("Heide", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)), ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)), ("Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0))] {
+            let mut zeiten: Vec<(u64, u64)> = Vec::new();
+            for k in 0..120 {
+                st.s.tick(&Eingabe::default());
+                st.bild(m);
+                let weg = Vec3::new(0.10 * k as f64, 0.0, 0.0);
+                st.sz.bild.im_panzer = false;
+                st.sz.bild.ansicht = ansicht(a + weg, z + weg);
+                let (_, a, b) = st.off.frame_zeiten(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
+                if k >= 30 {
+                    zeiten.push((a, b));
+                }
+            }
+            let mitte = |f: fn(&(u64, u64)) -> u64| {
+                let mut x: Vec<u64> = zeiten.iter().map(f).collect();
+                x.sort_unstable();
+                x[x.len() / 2] as f64 / 1000.0
+            };
+            out(&format!("  {n}: Vorbereiten {:.2} ms, Bild {:.2} ms (Median)\n", mitte(|t| t.0), mitte(|t| t.1)));
+        }
+    }
+    Ok(fehler)
+}
+
+/// game2 --munster-schlacht: who does what to whom in a fight on the training area
+pub fn schlacht() -> i32 {
+    let lauf = || -> Result<(), String> {
+        let g = Arc::new(Gelaende::neu());
+        let mut s = spiel(&g)?;
+        let dauer = crate::arg("--sekunden").and_then(|v| v.parse::<f64>().ok()).unwrap_or(240.0);
+        lauf(&mut s, 60, &Eingabe::default());
+        s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
+        let t0 = plat::time_us();
+        let mut t = 0.0;
+        let mut tot = alloc::vec![false; Art::ALLE.len()];
+        while t < dauer && s.gefecht.as_ref().is_some_and(|g| g.sieger.is_none()) {
+            s.tick(&Eingabe::default());
+            t += DT;
+            let g = s.gefecht.as_ref().ok_or("gefecht")?;
+            for (i, p) in g.panzer.iter().enumerate() {
+                if p.zerstoert() && !tot[i] {
+                    tot[i] = true;
+                    let l = p.lage(&s.sim).pos;
+                    out(&format!("  {t:6.1} s  {} zerstört bei {:.0}, {:.0}\n", p.bau.art.name(), l.x, l.z));
+                }
+            }
+            if (t / DT) as u64 % 1800 == 0 {
+                let z: Vec<String> = g.panzer.iter().zip(&g.ki).filter(|(p, _)| !p.zerstoert()).map(|(p, k)| format!("{} {:?} {:.0},{:.0}", p.bau.art.name(), k.tun, p.lage(&s.sim).pos.x, p.lage(&s.sim).pos.z)).collect();
+                out(&format!("  {t:6.1} s  {}\n", z.join("; ")));
+            }
+        }
+        let g = s.gefecht.as_ref().ok_or("gefecht")?;
+        out(&format!("  Ende nach {t:.0} s ({:.2} ms je Takt): Sieger {:?}\n", (plat::time_us() - t0) as f64 / 1000.0 / (t / DT), g.sieger));
+        for p in &g.panzer {
+            out(&format!("    {} {}: {:.0} %, {} Schüsse\n", if p.seite == 0 { "Blau" } else { "Rot " }, p.bau.art.name(), 100.0 * p.schaden.struktur, p.schuss.map_or(0, |s| s.nr)));
+        }
+        let fest = g.panzer.iter().filter(|p| p.bau.antrieb != Antrieb::Luft).count();
+        out(&format!("    {} am Boden, {} in der Luft, {} Bäume umgefahren\n", fest, g.panzer.len() - fest, s.karte.as_ref().map_or(0, |k| k.gefallen.len())));
+        let _ = Quat::IDENTITY;
+        Ok(())
+    };
+    match lauf() {
+        Ok(()) => 0,
+        Err(e) => {
+            out(&format!("game2 --munster-schlacht: {e}\n"));
+            1
+        }
+    }
+}

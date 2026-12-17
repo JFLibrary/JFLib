@@ -201,6 +201,23 @@ pub const KA_52: Werte = Werte {
     mg_vorrat: 0,
 };
 
+/// whether a masse file is a helicopter's (a const look for its key)
+const fn luft(t: &str) -> bool {
+    let (t, k) = (t.as_bytes(), b"let ANTRIEB = \"luft\"");
+    let mut i = 0;
+    while i + k.len() <= t.len() {
+        let mut j = 0;
+        while j < k.len() && t[i + j] == k[j] {
+            j += 1;
+        }
+        if j == k.len() {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -208,6 +225,7 @@ struct Eintrag {
     seite: u8,
     werte: Werte,
     texte: [&'static str; 2],
+    fliegt: bool,
 }
 
 macro_rules! arten {
@@ -228,6 +246,7 @@ macro_rules! arten {
                 seite: $seite,
                 werte: $werte,
                 texte: [include_str!(concat!("../../content/fahrzeuge/", $datei, "_masse.jfs")), include_str!(concat!("../../content/fahrzeuge/", $datei, "_panzerung.jfs"))],
+                fliegt: luft(include_str!(concat!("../../content/fahrzeuge/", $datei, "_masse.jfs"))),
             },
         )*];
     };
@@ -262,6 +281,11 @@ impl Art {
     /// on whose side its crew fights where nobody says otherwise
     pub fn seite(self) -> u8 {
         TAFEL[self.nr()].seite
+    }
+
+    /// a helicopter
+    pub fn fliegt(self) -> bool {
+        TAFEL[self.nr()].fliegt
     }
 
     pub fn werte(self) -> Werte {
