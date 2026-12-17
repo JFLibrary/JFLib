@@ -419,6 +419,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **Tests:** coretest: the test's SFTP server reads what the client still sends before it closes; on Windows the client lost the last answer to a reset (`a failed WRITE as the pipeline drains`)
 - **game2:** the western half of the market had no floor in the whole town (the window kept one build of a cell whose door opens, and two cells reach the shop's door)
 - **game2:** people, traffic and the tram no longer block each other at busy crossings: vehicles show where they are about to go, people keep that strip free, crossings and rails stay clear
+- **packaging:** macOS: `NAME.app` has the licences of the fonts and crates it is built from (`Contents/Resources/licenses`), as every other package does: `cargo jflib package --formats dmg`, `cargo jflib mac` and tools/package.py left them out, so a .dmg went out without the licence texts that the OFL and the MIT licence ask for
 
 ### Security
 

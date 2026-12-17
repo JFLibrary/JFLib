@@ -54,7 +54,7 @@ program this machine runs (`--shot`).
 | `msix` | MakeAppx of the Windows SDK (`jfgui_MAKEAPPX` names another) | Windows; without it only the package's folder; signed like the setup |
 | `rpm` | the `.spec` and its tarball; `rpmbuild` makes the `.rpm` | Linux, on Windows a WSL distribution with `rpmbuild` |
 | `flatpak` | the manifest and its files; `flatpak-builder` makes `ID.flatpak` | Linux or WSL with `flatpak-builder` and the runtime `org.freedesktop.Platform//26.08` |
-| `dmg` | `cargo jflib` with Apple's tools: `NAME.app` (as `cargo jflib mac` makes it) on a compressed disk image beside a link to `/Applications`, `NAME-VERSION-universal.dmg` for Apple Silicon and Intel Macs (with several styles one per style) | a Mac (`hdiutil`, `codesign`); `all` leaves it out |
+| `dmg` | `cargo jflib` with Apple's tools: `NAME.app` (as `cargo jflib mac` makes it, the licences in `Contents/Resources/licenses`) on a compressed disk image beside a link to `/Applications`, `NAME-VERSION-universal.dmg` for Apple Silicon and Intel Macs (with several styles one per style) | a Mac (`hdiutil`, `codesign`); `all` leaves it out |
 
 On Windows the Linux tools run in the WSL distribution `JFLIB_WSL_DISTRO`, else in the first
 one that has the tool. What it reads from `PACKAGE` next to Cargo.toml:

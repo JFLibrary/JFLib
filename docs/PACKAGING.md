@@ -388,7 +388,8 @@ Linux and macOS only the app offers it.
 `--formats dmg` (on a Mac only, alone: `tools/package.py APP --formats dmg`, `cargo jflib package
 --formats dmg`) builds the program per style for `aarch64-apple-darwin` and `x86_64-apple-darwin` and joins
 both into one program for every Mac (a universal program, `lipo`; [INTEL_MAC.md](INTEL_MAC.md)), then puts
-`NAME.app` (Info.plist from PACKAGE, the icon, the entitlements of PERMISSIONS: [APPLE.md](APPLE.md) AP7c; `gamepad`
+`NAME.app` (Info.plist from PACKAGE, the icon, the third-party licences in `Contents/Resources`, the
+entitlements of PERMISSIONS: [APPLE.md](APPLE.md) AP7c; `gamepad`
 adds none, Apple documents no App Sandbox entitlement for GameController) on a
 compressed disk image beside a link to `/Applications`: `<App>-<ver>-<style>-universal.dmg` (one style:
 `<App>-<ver>-universal.dmg`).  The Intel part needs Rust's target (`rustup target add x86_64-apple-darwin`);
