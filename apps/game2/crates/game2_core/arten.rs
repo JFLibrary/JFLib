@@ -459,6 +459,15 @@ impl Art {
         matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "bergepanzer_bueffel" | "brueckenleger_leguan")
     }
 
+    /// who stops beside it gets ammunition; is mended
+    pub fn bringt_munition(self) -> bool {
+        self.datei() == "lkw_man_hx"
+    }
+
+    pub fn repariert(self) -> bool {
+        self.datei() == "bergepanzer_bueffel"
+    }
+
     /// a helicopter
     pub fn fliegt(self) -> bool {
         TAFEL[self.nr()].fliegt

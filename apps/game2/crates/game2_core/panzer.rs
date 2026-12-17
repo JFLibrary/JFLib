@@ -1378,6 +1378,63 @@ impl Panzer {
         }
     }
 
+    /// a second beside a lorry with ammunition -> whether something was missing
+    pub fn munition_nehmen(&mut self) -> bool {
+        let mut fehlt = false;
+        for (w, s) in self.bau.w.waffen.iter().zip(self.waffen.iter_mut()) {
+            let leer = w.vorrat.saturating_sub(s.alle());
+            if leer > 0 {
+                s.vorrat += leer.min(w.vorrat.div_ceil(25));
+                fehlt = true;
+            }
+        }
+        let (gurt, voll) = (self.bau.w.gurt, self.bau.w.mg_vorrat);
+        for m in self.mg.iter_mut().filter(|_| gurt > 0) {
+            let leer = voll.saturating_sub(m.vorrat);
+            if leer > 0 {
+                m.vorrat += leer.min(gurt);
+                fehlt = true;
+            }
+        }
+        if self.nebel < NEBEL_LADUNGEN && !self.bau.nebel.is_empty() {
+            self.nebel += 1;
+            fehlt = true;
+        }
+        fehlt
+    }
+
+    /// a second beside a recovery vehicle: the fire out, then tracks, tyres and parts whole again -> whether something was broken
+    pub fn reparieren(&mut self) -> bool {
+        let s = &mut self.schaden;
+        let mut fehlt = false;
+        if s.brennt > 0.0 {
+            s.brennt = 0.0;
+            return true;
+        }
+        for k in s.kette.iter_mut().filter(|k| **k > 0.0) {
+            *k = 0.0;
+            fehlt = true;
+        }
+        if s.reifen != 0 {
+            // (a wheel a second)
+            s.reifen &= s.reifen - 1;
+            fehlt = true;
+        }
+        for t in s.teile.iter_mut().filter(|t| **t < 1.0) {
+            *t = (*t + 0.10).min(1.0);
+            fehlt = true;
+        }
+        if s.struktur < 1.0 {
+            s.struktur = (s.struktur + 0.03).min(1.0);
+            fehlt = true;
+        }
+        if s.loescher < self.bau.w.loescher {
+            s.loescher = self.bau.w.loescher;
+            fehlt = true;
+        }
+        fehlt
+    }
+
     /// the bridge's joints: out one after the other, back in the other order; what carried it goes home alone once it lies
     fn legen_tick(&mut self) {
         let b = self.bau.clone();

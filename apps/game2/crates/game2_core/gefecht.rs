@@ -146,6 +146,8 @@ pub struct Gefecht {
     pub seil: Option<(usize, usize)>,
     pub bruecken: Vec<Bruecke>,
     pub ansage: Option<&'static str>,
+    /// what the player's vehicle is getting beside another: 1 ammunition, 2 repairs, 3 both
+    hilfe: u8,
     /// the clouds of the smoke launchers: where, since when (s)
     pub nebel: Vec<(Vec3, f64)>,
     /// the crews are awake
@@ -211,6 +213,7 @@ impl Gefecht {
             seil: None,
             bruecken: Vec::new(),
             ansage: None,
+            hilfe: 0,
             nebel: Vec::new(),
             an: false,
             sieger: None,
@@ -367,6 +370,9 @@ impl Gefecht {
         }
         self.kuppeln(sim);
         self.legen(sim);
+        if self.uhr.is_multiple_of(60) {
+            self.versorgen(sim);
+        }
         self.ziehen(sim);
         self.fliegen(sim, laute);
         // ---- who is left
@@ -425,6 +431,38 @@ impl Gefecht {
         } else {
             self.ansage = None;
         }
+    }
+
+    /// once a second: who stands beside a lorry or a recovery vehicle of his side
+    fn versorgen(&mut self, sim: &Simulation) {
+        let mut mein = 0;
+        for i in 0..self.panzer.len() {
+            let p = &self.panzer[i];
+            let (munition, werkstatt) = (p.bau.art.bringt_munition(), p.bau.art.repariert());
+            if !(munition || werkstatt) || p.zerstoert() || p.fahrt.abs() > 0.6 {
+                continue;
+            }
+            let (hier, seite, lang) = (p.lage(sim).pos, p.seite, p.bau.halb.z);
+            for k in (0..self.panzer.len()).filter(|&k| k != i) {
+                let q = &self.panzer[k];
+                let d = q.lage(sim).pos - hier;
+                if q.seite != seite || q.zerstoert() || q.fahrt.abs() > 0.6 || q.flug.as_ref().is_some_and(|f| f.luft) || d.length() > lang + q.bau.halb.z + 6.0 {
+                    continue;
+                }
+                let q = &mut self.panzer[k];
+                let neu = u8::from(munition && q.munition_nehmen()) | u8::from(werkstatt && q.reparieren()) << 1;
+                if k == self.mein {
+                    mein |= neu;
+                }
+            }
+        }
+        match (self.hilfe, mein) {
+            (a, b) if a == b => {}
+            (_, 0) => self.ansage = Some("Fertig: weiter geht es."),
+            (_, 1) => self.ansage = Some("Munition wird aufgefüllt …"),
+            _ => self.ansage = Some("Die Besatzung des Bergepanzers repariert …"),
+        }
+        self.hilfe = mein;
     }
 
     /// the frame of a bridge layer's bridge when it is all the way out

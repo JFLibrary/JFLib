@@ -41,7 +41,8 @@ pub fn run(c: &mut Ctx) {
         erde(c, &g)?;
         seil(c, &g)?;
         bruecke(c, &g)?;
-        bruecke_zwei(c, &g)
+        bruecke_zwei(c, &g)?;
+        versorgen(c, &g)
     };
     if let Err(e) = alle() {
         c.check(false, || e);
@@ -249,6 +250,35 @@ fn zwei(g: &Arc<Gelaende>, a: (f64, f64, f64), b: (f64, f64, f64)) -> Result<Spi
     }
     lauf(&mut s, 60, &Eingabe::default());
     Ok(s)
+}
+
+/// beside a lorry the ammunition comes back, beside a recovery vehicle what is broken; from afar nothing
+fn versorgen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    for (helfer, weit) in Art::ALLE.into_iter().filter(|a| a.bringt_munition() || a.repariert()).flat_map(|a| [(a, 4.5), (a, 40.0)]) {
+        let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+        for (art, x) in [(Art::Leopard, 0.0), (helfer, weit)] {
+            let o = (g.ort(20.0 + x, 770.0) + Vec3::new(0.0, 0.05, 0.0), 0.0);
+            s.panzer_dazu(art, o, o);
+        }
+        lauf(&mut s, 60, &Eingabe::default());
+        if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(0)) {
+            (p.waffen[0].vorrat, p.schaden.struktur, p.schaden.kette[0]) = (3, 0.5, 2.0);
+            p.schaden.teile.fill(0.4);
+        }
+        // (before a fight the racks are full for everybody who climbs in: as in one)
+        if let Some(g) = s.gefecht.as_mut() {
+            g.an = true;
+        }
+        s.benutzen("panzer:0");
+        lauf(&mut s, 60 * 40, &Eingabe::default());
+        let p = s.gefecht.as_ref().and_then(|g| g.panzer.first()).ok_or("gefecht")?;
+        let voll = p.waffen[0].alle() == p.bau.w.waffen[0].vorrat;
+        let heil = p.schaden.struktur == 1.0 && p.schaden.kette[0] == 0.0 && p.schaden.teile.iter().all(|t| *t == 1.0);
+        let nah = weit < 10.0;
+        c.check(voll == (nah && helfer.bringt_munition()) && (heil || !(nah && helfer.repariert())), || format!("neben {} ({weit} m): {:?}, {:.0} %, Kette {:.0}, {:.1} m", helfer.name(), p.waffen, 100.0 * p.schaden.struktur, p.schaden.kette[0], (ort(&s, 0) - ort(&s, 1)).length()));
+    }
+    Ok(())
 }
 
 fn umbauen(s: &mut Spiel, i: usize, f: impl Fn(&mut game2_core::bauart::Bauart)) {
