@@ -195,7 +195,7 @@ fn lenken(c: &mut Ctx, art: Art) -> Result<(), String> {
     // the circle it needs
     let (mut lo, mut hi) = (Vec3::new(1e9, 0.0, 1e9), Vec3::new(-1e9, 0.0, -1e9));
     for _ in 0..60 * 24 {
-        s.tick(&Eingabe { vor: 0.22, seite: 1.0, ..Eingabe::default() });
+        s.tick(&Eingabe { vor: 2.5 / p(&s).bau.w.vor, seite: 1.0, ..Eingabe::default() });
         let q = lage(&s).pos;
         (lo, hi) = (Vec3::new(lo.x.min(q.x), 0.0, lo.z.min(q.z)), Vec3::new(hi.x.max(q.x), 0.0, hi.z.max(q.z)));
     }
@@ -296,7 +296,8 @@ fn fahren(c: &mut Ctx, art: Art) -> Result<(), String> {
     let (l, v) = (lage(&s), p(&s).tempo(&s.sim));
     let k = p(&s).ketten[0].tempo;
     c.note(&format!("{n}: nach 18 s {:.1} km/h, {:.0} m weit, die Wanne nickt höchstens {steil:.1} Grad", v * 3.6, (l.pos - von).length()));
-    c.check(v > 0.85 * w.vor, || format!("{n} fahren: nur {:.1} m/s", v));
+    // (what drives 100 km/h needs its time)
+    c.check(v > 0.85 * w.vor.min(26.0), || format!("{n} fahren: nur {:.1} m/s", v));
     c.check((l.pos.x - von.x).abs() < 0.3 && l.pos.z < von.z - 40.0, || format!("{n} fahren: nicht geradeaus: {:?}", l.pos - von));
     c.check((k - v).abs() < 0.06 * v, || format!("{n} fahren: die Kette läuft {k:.2}, die Wanne {v:.2} m/s"));
     c.check(steil < 5.0, || format!("{n} fahren: {steil:.1} Grad genickt"));
@@ -307,7 +308,7 @@ fn fahren(c: &mut Ctx, art: Art) -> Result<(), String> {
         takte += 1;
     }
     let weg = (lage(&s).pos.z - z).abs();
-    c.check(takte < 420 && weg < 45.0, || format!("{n} fahren: der Bremsweg ist {weg:.1} m, {takte} Takte"));
+    c.check(takte < 420 && weg < (v * v / 8.0 + 6.0).max(45.0), || format!("{n} fahren: der Bremsweg ist {weg:.1} m, {takte} Takte"));
     // back
     let z = lage(&s).pos.z;
     lauf(&mut s, 360, &Eingabe { vor: -1.0, ..Eingabe::default() });

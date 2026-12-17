@@ -237,7 +237,8 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
         let k = *n as f64;
         *n += 1;
         let tief = if fliegt { if art.seite() == 0 { 90.0 } else { -90.0 } } else { 0.0 };
-        let kaempft = (Vec3::new(x0 + 62.0 * k, 40.0, z + tief), gier);
+        let [fx, fz] = s.karte.as_ref().map_or([x0 + 62.0 * k, z + tief], |m| m.gelaende.freier_platz(x0 + 62.0 * k, z + tief));
+        let kaempft = (Vec3::new(fx, 40.0, fz), gier);
         s.panzer_dazu(art, steht, kaempft);
     }
 }

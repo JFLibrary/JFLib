@@ -1123,7 +1123,8 @@ impl Eins {
         // (the lid swings up over its hinge)
         let u = st.luke * st.luke * (3.0 - 2.0 * st.luke);
         let (angel, gier, auf) = b.luke;
-        leg(s, &self.luke, &turm.mul(&Iso::new(angel, Quat::from_axis_angle(Vec3::Y, gier))).mul(&um_x(-u * auf)))?;
+        let deckel = if b.luke_fest { turm_iso(b, &l, 0.0) } else { turm };
+        leg(s, &self.luke, &deckel.mul(&Iso::new(angel, Quat::from_axis_angle(Vec3::Y, gier))).mul(&um_x(-u * auf)))?;
         let biegt = Quat::from_axis_angle(Vec3::X, st.antenne[1]).mul(Quat::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), -st.antenne[0]));
         for (t, p) in self.antennen.iter().zip(&b.antennen) {
             leg(s, t, &if b.antennen_am_turm { turm } else { l }.mul(&Iso::new(*p, biegt)))?;
@@ -1413,7 +1414,7 @@ fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
     if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() {
         return None;
     }
-    let t = turm_iso(b, &st.lage, st.turm);
+    let t = turm_iso(b, &st.lage, if b.luke_fest { 0.0 } else { st.turm });
     // (it comes up once the lid is out of the way; the rim at its waist)
     let u = (st.luke - 0.35) / 0.65;
     let p = t.transform_point(Vec3::new(b.kuppel[0], b.kuppel_y - 1.14 - 0.75 * (1.0 - u), b.kuppel[1] + 0.02));

@@ -809,7 +809,7 @@ impl Panzer {
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
         let gegen = soll * self.fahrt < -1e-9 || b.bremse;
         let rate = if gegen {
-            BREMSE
+            if self.bau.antrieb == Antrieb::Rad { 1.5 * BREMSE } else { BREMSE }
         } else if soll.abs() > self.fahrt.abs() {
             w.anzug.min(w.kraft / self.fahrt.abs().max(1.0)) * matt
         } else {
@@ -820,7 +820,7 @@ impl Panzer {
         self.fahrt = clamp(self.fahrt, v - 1.4, v + 1.4);
         if self.bau.antrieb == Antrieb::Rad {
             // the wheels follow the hand, no farther than the speed allows; the hull turns as they roll
-            let ganz = self.bau.einschlag / (1.0 + 0.012 * v * v);
+            let ganz = self.bau.einschlag / (1.0 + 0.008 * v * v);
             self.lenk = hin(self.lenk, -clamp(b.seite, -1.0, 1.0) * ganz, 1.1 * DT);
             self.wende = 0.0;
         }

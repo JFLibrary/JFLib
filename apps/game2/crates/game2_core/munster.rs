@@ -434,6 +434,25 @@ impl Gelaende {
         sqrt(a * a + b * b)
     }
 
+    /// the open place nearest to a point: no tree within reach of a vehicle, nothing steep, no building
+    pub fn freier_platz(&self, x: f64, z: f64) -> [f64; 2] {
+        let frei = |x: f64, z: f64| {
+            self.steil(x, z) < 0.22
+                && !self.baeume.iter().any(|b| (b.ort.x - x).abs() < 9.0 && (b.ort.z - z).abs() < 12.0)
+                && !self.bauten.iter().any(|b| (b.ort.x - x).abs() < 30.0 && (b.ort.z - z).abs() < 22.0)
+                && furt_d(x, z) > 1.4
+        };
+        for k in 0..400 {
+            // (a spiral outwards)
+            let (s, c) = sincos(k as f64 * 2.4);
+            let r = 3.2 * sqrt(k as f64);
+            if frei(x + r * c, z + r * s) {
+                return [x + r * c, z + r * s];
+            }
+        }
+        [x, z]
+    }
+
     // ---- what stands there
 
     fn hin(&mut self, art: &'static str, x: f64, z: f64, grad: f64) {

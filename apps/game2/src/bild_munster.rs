@@ -267,8 +267,8 @@ fn fernbild(doc: &gltf::Document) -> Option<render3d::impostor::ImpostorBake> {
 
 /// the sky: a blue that pales to the horizon, loose summer clouds, as a picture on the inside of a dome
 fn himmel(r: &mut Renderer, s: &mut Scene) -> gpu::Result<Vec<InstanceId>> {
-    const W: usize = 1024;
-    const H: usize = 256;
+    const W: usize = 2048;
+    const H: usize = 512;
     let mut px = vec![0u8; W * H * 4];
     for y in 0..H {
         // (the height above the horizon: more rows low down)
@@ -299,10 +299,12 @@ fn himmel(r: &mut Renderer, s: &mut Scene) -> gpu::Result<Vec<InstanceId>> {
     }
     let tex = r.add_texture(&TextureData { width: W as u32, height: H as u32, rgba: &px, srgb: true, nearest: false })?;
     let mut m = Material::color(0.0, 0.0, 0.0);
-    (m.emissive, m.roughness) = ([1.15; 3], 1.0);
+    (m.emissive, m.roughness) = ([0.95; 3], 1.0);
     m.emissive_texture = Some(TextureRef { texture: tex, sampling: render3d::Sampling::LINEAR });
     let mut d = MaterialDesc::new(m);
     d.double_sided = true;
+    // (blended, though nothing shines through: so it casts no shadow)
+    d.blend = true;
     let stoff = r.add_material_desc(&d)?;
     // a dome of the radius 1, its foot a little under the horizon
     let (mut p, mut n, mut uv, mut ix) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -328,6 +330,54 @@ fn himmel(r: &mut Renderer, s: &mut Scene) -> gpu::Result<Vec<InstanceId>> {
     }
     let mesh = r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &uv, indices: &ix })?;
     Ok(vec![s.add(Instance { mesh, material: stoff, transform: UNTEN })?])
+}
+
+/// the woods far beyond the edge, where no single tree stands any more: their roof of crowns as one uneven dark green surface
+fn waldmeer(r: &mut Renderer, s: &mut Scene, g: &Gelaende) -> gpu::Result<()> {
+    const RUND: usize = 360;
+    const RINGE: usize = 90;
+    let innen = 1690.0;
+    let (mut p, mut ix) = (Vec::with_capacity((RUND + 1) * (RINGE + 1)), Vec::new());
+    for j in 0..=RINGE {
+        let u = j as f64 / RINGE as f64;
+        // (square inside as the edge is, a circle far out)
+        let weit = innen + 5200.0 * u * u;
+        for i in 0..=RUND {
+            let (sn, cs) = sincos((i % RUND) as f64 * core::f64::consts::TAU / RUND as f64);
+            let eck = 1.0 / cs.abs().max(sn.abs());
+            let l = weit * (eck + (1.0 - eck) * munster::stufe(0.0, 0.6, u));
+            let (x, z) = (l * cs, l * sn);
+            let kronen = 12.5 + 6.0 * (munster::rausch(x, z, 26.0, 61) - 0.5) + 3.0 * (munster::rausch(x, z, 90.0, 62) - 0.5);
+            let y = g.hoehe(x, z) + if j == 0 { -2.0 } else { kronen };
+            p.push([x as f32, y as f32, z as f32]);
+        }
+    }
+    let e = RUND as u32 + 1;
+    for j in 0..RINGE as u32 {
+        for i in 0..RUND as u32 {
+            let a = j * e + i;
+            ix.extend([a, a + 1, a + e, a + 1, a + e + 1, a + e]);
+        }
+    }
+    let mut n = vec![Vec3::ZERO; p.len()];
+    for t in ix.chunks_exact(3) {
+        let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(p[i as usize]));
+        let w = (b - a).cross(c - a);
+        for &i in t {
+            n[i as usize] += w;
+        }
+    }
+    let oben = n.iter().filter(|v| v.y > 0.0).count() * 2 > n.len();
+    if !oben {
+        for t in ix.chunks_exact_mut(3) {
+            t.swap(1, 2);
+        }
+    }
+    let n: Vec<[f32; 3]> = n.into_iter().map(|v| { let v = v.normalize_or_zero() * if oben { 1.0 } else { -1.0 }; [v.x as f32, v.y as f32, v.z as f32] }).collect();
+    let stoff = r.add_material(&Material { roughness: 1.0, ..Material::color(0.050, 0.080, 0.045) })?;
+    let mesh = r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &vec![[0.0; 2]; p.len()], indices: &ix })?;
+    s.add(Instance { mesh, material: stoff, transform: Transform::at([0.0; 3]) })?;
+    Ok(())
 }
 
 /// the slabs of concrete: the roads as bands over the ground, the vehicle park as one plate
@@ -373,16 +423,16 @@ fn beton(r: &mut Renderer, s: &mut Scene, g: &Gelaende, stoff: MaterialId, pads:
                 if i > k {
                     weg += sqrt((q[i][0] - q[i - 1][0]) * (q[i][0] - q[i - 1][0]) + (q[i][1] - q[i - 1][1]) * (q[i][1] - q[i - 1][1]));
                 }
-                for j in 0..=2 {
-                    let v = (j as f64 - 1.0) * STRASSE_B;
+                // (its two edges go down into the ground)
+                for (v, tief) in [(-STRASSE_B - 0.06, 0.16), (-STRASSE_B, 0.0), (0.0, 0.0), (STRASSE_B, 0.0), (STRASSE_B + 0.06, 0.16)] {
                     let (x, z) = (q[i][0] + quer[0] * v, q[i][1] + quer[1] * v);
-                    p.push([(x - ort.x) as f32, (g.hoehe(x, z) + 0.004) as f32, (z - ort.z) as f32]);
-                    uv.push([(j as f64 * STRASSE_B / 4.0) as f32, (weg / 4.0) as f32]);
+                    p.push([(x - ort.x) as f32, (g.hoehe(x, z) + 0.004 - tief) as f32, (z - ort.z) as f32]);
+                    uv.push([((v + STRASSE_B) / 4.0) as f32, (weg / 4.0) as f32]);
                 }
                 if i > k {
-                    let o = 3 * (i - k) as u32;
-                    for j in 0..2 {
-                        let (a, b, c, d) = (o - 3 + j, o - 2 + j, o + j, o + 1 + j);
+                    let o = 5 * (i - k) as u32;
+                    for j in 0..4 {
+                        let (a, b, c, d) = (o - 5 + j, o - 4 + j, o + j, o + 1 + j);
                         ix.extend([a, b, c, b, d, c]);
                     }
                 }
@@ -459,6 +509,7 @@ impl Teile {
         let mesh = h.r.add_mesh(&MeshData { positions: &p, normals: &vec![[0.0, 1.0, 0.0]; 49], uvs: &vec![[0.0; 2]; 49], indices: &ix }).map_err(fehler)?;
         s.add(Instance { mesh, material: wasser, transform: Transform::at([FURT[0], munster::wasserspiegel(), FURT[1]]) }).map_err(fehler)?;
         let himmel = himmel(h.r, s).map_err(fehler)?;
+        waldmeer(h.r, s, g).map_err(fehler)?;
         // ---- the trees
         let mut kinder = Vec::new();
         for (name, _, _) in PFLANZEN {

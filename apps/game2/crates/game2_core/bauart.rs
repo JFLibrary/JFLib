@@ -263,6 +263,8 @@ pub struct Bauart {
     pub ruecklauf: f64,
     pub kuppel: [f64; 2],
     pub kuppel_y: f64,
+    /// the commander's hatch is in the hull's roof beside a weapon station and does not turn with it
+    pub luke_fest: bool,
     /// the lid: its hinge in the turret, where it points shut (radians about y), how far it opens
     pub luke: (Vec3, f64, f64),
     pub antennen: Vec<Vec3>,
@@ -627,6 +629,7 @@ impl Bauart {
             ruecklauf: z("RUECKLAUF")?,
             kuppel: if antrieb == Antrieb::Luft { [0.0; 2] } else { z2("KUPPEL")? },
             kuppel_y: sonst("KUPPEL_Y", 0.0),
+            luke_fest: d.get("LUKE_AN").and_then(|v| v.text()) == Some("wanne"),
             luke: (Vec3::new(luke[0], luke[1], luke[2]), luke[3] * GRAD, luke[4] * GRAD),
             antennen,
             antennen_am_turm: ja("ANTENNEN_AM_TURM").unwrap_or(false),

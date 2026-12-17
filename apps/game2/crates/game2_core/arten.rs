@@ -173,6 +173,29 @@ const PUMA: Werte = Werte {
     ..LEOPARD
 };
 
+// ---- on wheels (wenden has no meaning: they steer)
+
+const BOXER: Werte = Werte {
+    masse: 36_500.0,
+    vor: 28.6,
+    zurueck: 7.0,
+    anzug: 3.2,
+    kraft: 22.0,
+    wenden: 0.5,
+    drehzahl: [650.0, 2300.0],
+    turm_tempo: 70.0 * GRAD,
+    turm_auf: 4.0,
+    rohr_tempo: 45.0 * GRAD,
+    rohr_auf: 3.0,
+    rohr: [-12.0 * GRAD, 70.0 * GRAD],
+    zoom: [1.5, 4.0, 10.0],
+    zoom_tempo: [0.55, 0.22, 0.08],
+    waffen: &[M2_127],
+    gurt: 0,
+    mg_vorrat: 0,
+    ..LEOPARD
+};
+
 // ---- the helicopters (wenden: how fast they turn about themselves in the hover)
 
 /// a heavy one with two rotors, its cannon at the right side: it aims with the whole helicopter
@@ -259,6 +282,7 @@ arten! {
     Leopard "leopard" "Leopard 2" "In den Leopard 2 steigen" 0 LEOPARD;
     Abrams "abrams" "Abrams" "In den Abrams steigen" 1 ABRAMS;
     Puma "puma" "Puma" "In den Puma steigen" 0 PUMA;
+    Boxer "gtk_boxer" "Boxer" "In den Boxer steigen" 0 BOXER;
 }
 
 impl Art {

@@ -32,6 +32,9 @@ abrams_wrack2 fahrzeuge/abrams.jfs teile=1 zustand=ausgebrannt
 puma fahrzeuge/puma.jfs teile=1
 puma_wrack1 fahrzeuge/puma.jfs teile=1 zustand=beschaedigt
 puma_wrack2 fahrzeuge/puma.jfs teile=1 zustand=ausgebrannt
+gtk_boxer fahrzeuge/gtk_boxer.jfs teile=1
+gtk_boxer_wrack1 fahrzeuge/gtk_boxer.jfs teile=1 zustand=beschaedigt
+gtk_boxer_wrack2 fahrzeuge/gtk_boxer.jfs teile=1 zustand=ausgebrannt
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger
