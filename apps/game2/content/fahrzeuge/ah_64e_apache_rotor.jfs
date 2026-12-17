@@ -1,0 +1,131 @@
+// (Experiment) Die Rotoren des AH-64E: der Hauptrotor (rotor 1) mit vier Blättern (die Spitzen gepfeilt) an einem Kopf aus zwei Stahlplatten, dazwischen je
+// Blatt das lange Verstellgehäuse, daran die Schwenklasche und links und rechts von ihr je ein Dämpfer; durch den hohlen Mast geht das feste Rohr des
+// Radars.  Der Heckrotor: zwei Paare von Blättern hintereinander, die sich unter 55 Grad kreuzen.  Der Bezug: die Mitte der Nabe, die Drehachse y
+// (beim Heckrotor x), ein Blatt nach +z (beim Heckrotor nach +y).
+
+let M = import("ah_64e_apache_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let KOPF = "ah_64e_apache_kopf"
+let PLATTE = "ah_64e_apache_teile_lack"
+let BLANK = "ah_64e_apache_blank"
+let GUMMI = "ah_64e_apache_gummi"
+let BLATT = "ah_64e_apache_blatt"
+let NASE = "ah_64e_apache_nase"
+
+/// die Werte eines Blatts (luft_werkzeug.blatt)
+fn werte() { return {R: M.ROTOR_R, wurzel: 1.900, tiefe: 0.533, dicke: 0.105, sinn: M.ROTOR_SINN, anstell: 8, schraenkung: 9, durchhang: 0.170, pfeil_ab: 6.780, pfeil: 0.235} }
+let GRIFF = 1.400      // so weit außen ist das Blatt mit der Schwenklasche verschraubt
+
+/// ein Blatt mit seinem Hals (nach +z) -> Teile
+fn blatt() {
+  let o = werte()
+  let t = lw.blatt(o, BLATT, NASE, PLATTE)
+  t.push(lw.blattwurzel(o, GRIFF + 0.020, 0.082, 0.042, BLATT))
+  return t + hals()
+}
+/// der Hals: das Verstellgehäuse zwischen den Platten des Kopfs, die Schwenklasche mit ihren Bolzen, die zwei Dämpfer
+fn hals() {
+  let t = []
+  let g = GRIFF
+  t.push(teil(geom.prism([[-0.088, 0.310], [0.088, 0.310], [0.118, 0.420], [0.112, 0.780], [0.080, 1.010], [-0.080, 1.010], [-0.112, 0.780], [-0.118, 0.420]], 0.128).bevel(0.020, 1).move(0, -0.064, 0), PLATTE, "verstellgehaeuse"))
+  // (die Lamellen der Zugbänder, die das Blatt halten)
+  t.push(teil(geom.merge([kiste(-0.060, -0.052 + 0.031 * k, 0.180, 0.060, -0.038 + 0.031 * k, 0.330) for k in 0..4]), GUMMI, "zugbaender"))
+  t.push(teil(geom.merge(kiste(-0.072, -0.090, 0.900, 0.072, -0.064, g + 0.150).bevel(0.008, 1, "y"), kiste(-0.072, 0.064, 0.900, 0.072, 0.090, g + 0.150).bevel(0.008, 1, "y"), kiste(-0.062, -0.066, 1.030, 0.062, 0.066, 1.300)), KOPF, "schwenklasche"))
+  let b = [geom.lathe([[0, -0.104], [0.032, -0.104], [0.032, 0.090], [0.040, 0.091], [0.040, 0.108], [0, 0.114]], 8, 35).move(0, 0, 0.955)]
+  for z in [g + 0.005, g + 0.100] { b.push(geom.lathe([[0, -0.106], [0.020, -0.106], [0.020, 0.090], [0.028, 0.091], [0.028, 0.106], [0, 0.113]], 6, 35).move(0, 0, z)) }
+  t.push(teil(geom.merge(b), BLANK, "blattbolzen"))
+  // die Dämpfer: innen am Gehäuse, außen an der Lasche
+  let d = []
+  let k = []
+  let l = []
+  for s in [1, -1] {
+    d.push(wz.rohr_durch(0.033, [[s * 0.158, 0, 0.640], [s * 0.146, 0, 0.980]], 8))
+    k.push(wz.rohr_durch(0.014, [[s * 0.146, 0, 0.970], [s * 0.132, 0, 1.250]], 6))
+    l.push(kiste(math.min(s * 0.098, s * 0.172), -0.022, 0.600, math.max(s * 0.098, s * 0.172), 0.022, 0.650))
+    l.push(kiste(math.min(s * 0.056, s * 0.150), -0.022, 1.225, math.max(s * 0.056, s * 0.150), 0.022, 1.270))
+  }
+  t.push(teil(geom.merge(d), GUMMI, "daempfer"))
+  t.push(teil(geom.merge(k), BLANK, "daempfer stangen"))
+  t.push(teil(geom.merge(l), KOPF, "daempfer augen"))
+  return t
+}
+/// die Platte des Kopfs von oben: vier kurze Arme um das Loch für den Mast
+fn _platte() {
+  let u = []
+  for k in 0..4 { for p in [[0.185, 0.185], [0.132, 0.300], [0.126, 0.420], [0.090, 0.452], [-0.090, 0.452], [-0.126, 0.420], [-0.132, 0.300]] {
+    let c = math.cos_deg(90.0 * k)
+    let s = math.sin_deg(90.0 * k)
+    u.push([p[0] * c - p[1] * s, p[0] * s + p[1] * c])
+  } }
+  return u
+}
+/// der Kopf ohne Blätter; in der Mitte geht das feste Rohr des Radars hindurch
+fn kopf() {
+  let t = []
+  let rund = fn(m) { return m.radial(4) }
+  let s = M.ROTOR_SINN
+  let loch = wz.kreis(0, 0, 0.088, 16)
+  t.push(teil(geom.lathe([[0.084, -0.760], [0.110, -0.760], [0.110, -0.215], [0.150, -0.175], [0.170, -0.118], [0.084, -0.118]], 20, 35), BLANK, "mast"))
+  t.push(teil(geom.lathe([[0.084, -0.078], [0.215, -0.078], [0.200, -0.050], [0.200, 0.050], [0.215, 0.078], [0.084, 0.078]], 20, 35), KOPF, "nabe"))
+  t.push(teil(geom.merge(wz.platte([_platte(), loch], 0.076, 0.044, 0.010), wz.platte([_platte(), loch], 0.076, 0.044, 0.010).mirror("y")), KOPF, "platten"))
+  t.push(teil(geom.lathe([[0.084, 0.118], [0.185, 0.118], [0.185, 0.136], [0.160, 0.150], [0.116, 0.158], [0.108, 0.175], [0.084, 0.175]], 20, 35), PLATTE, "deckring"))
+  t.push(teil(geom.merge(wz.kranz_y(8, 0.168, 0.135, 0.012, 0.012), rund(geom.merge([wz.schraube(0.017, 0.016).move(x, 0.118, z) for x in [-0.070, 0.070] for z in [0.330, 0.408]]))), BLANK, "schrauben"))
+  // die Blatthebel vorn an den Gehäusen, ihre Stangen hinab zur Taumelscheibe
+  let hz = 0.520
+  let hx = s * 0.232
+  let hi = 0.350
+  let fuss = [s * 0.170, -0.385, 0.215]
+  t.push(teil(rund(geom.merge(kiste(math.min(s * 0.090, hx + s * 0.020), -0.028, hz - 0.034, math.max(s * 0.090, hx + s * 0.020), 0.028, hz + 0.034), kiste(hx - 0.016, -0.022, hi - 0.024, hx + 0.016, 0.022, hz + 0.010))), KOPF, "blatthebel"))
+  t.push(teil(rund(geom.merge(wz.rohr_durch(0.014, [[hx, -0.010, hi], fuss], 6), geom.sphere(0.023, 8, 5).move(hx, -0.048, hi), geom.sphere(0.025, 8, 5).move(fuss[0], fuss[1] - 0.025, fuss[2]))), BLANK, "steuerstangen"))
+  t += lw.taumelscheibe(-0.400, 0.114, 0.290, 2, KOPF, BLANK)
+  // der Mitnehmer der Taumelscheibe
+  t.push(teil(geom.merge(wz.rohr_durch(0.013, [[-0.102, -0.250, -0.050], [-0.212, -0.305, -0.095], [-0.225, -0.380, -0.098]], 8), kiste(-0.145, -0.280, -0.075, -0.094, -0.222, -0.025).bevel(0.008, 1)), KOPF, "mitnehmer"))
+  return t
+}
+fn blaetter() { return [teil(t.m.radial(4), t.mat, t.name) for t in blatt()] }
+fn rotor1() { return lw.teile(blaetter() + kopf(), "rotor 1") }
+
+// ---- der Heckrotor: die Achse x, die Finne liegt bei -x
+let PAARE = [[0, 0.052], [55, -0.052]]     // [Winkel, x] der zwei Paare
+/// ein Blatt nach +y -> [Blatt, Nase]
+fn heckblatt(r1 = 0.0) {
+  let R = r1 > 0 ? r1 : M.HECKROTOR_R
+  let s = fn(r, c, d, w) {
+    let a = [math.sin_deg(w), 0, math.cos_deg(w)]
+    let p = vec(0, r, 0)
+    return [p + vec(a) * (c * 0.30), p - vec(a) * (c * 0.70), d, [math.cos_deg(w), 0, -math.sin_deg(w)]]
+  }
+  let l = [s(0.300, 0.110, 0.036, 8), s(0.390, 0.200, 0.030, 8), s(0.470, 0.254, 0.028, 8), s(0.950, 0.254, 0.024, 5)]
+  if r1 == 0 { l += [s(R - 0.050, 0.254, 0.020, 3), s(R - 0.010, 0.215, 0.014, 2), s(R, 0.170, 0.008, 2)] } else { l.push(s(R, 0.252, 0.021, 4)) }
+  return [teil(lw.fluegel(l, 6), BLATT, "blatt"), teil(lw.nasenleiste([l[2], l[3], s(R - 0.07, 0.254, 0.020, 3)], 0.10, 0.0025, 4), NASE, "blattnase")]
+}
+fn heckkopf() {
+  let t = []
+  t.push(teil(um_x([[0, -0.200], [0.042, -0.200], [0.042, -0.110], [0.070, -0.104], [0.070, -0.004], [0.046, 0.000], [0.070, 0.004], [0.070, 0.102], [0.050, 0.112], [0.034, 0.140], [0, 0.146]], 18, 35), KOPF, "nabe"))
+  // je Paar eine Wippe mit den Verstellgehäusen der zwei Blätter, der Hebel und seine Stange zur Steuerspinne dazwischen
+  let a = []
+  let b = []
+  for p in PAARE {
+    for s in [0, 180] {
+      let hin = fn(m) { return m.move(p[1], 0, 0).rotate_x(p[0] + s) }
+      a.push(hin(geom.merge(kiste(-0.026, 0.030, -0.052, 0.026, 0.170, 0.052).bevel(0.008, 1), kiste(-0.032, 0.150, -0.040, 0.032, 0.340, 0.040).bevel(0.010, 1))))
+      b.push(hin(geom.merge([um_x([[0, -0.042], [0.011, -0.042], [0.011, 0.042], [0, 0.042]], 7).move(0, y, 0) for y in [0.205, 0.300]])))
+      let x = p[1] > 0 ? 0.034 : -0.034
+      b.push(hin(wz.rohr_durch(0.009, [[0.0, 0.190, 0.030], [0.0, 0.190, 0.085], [x * 1.6, 0.085, 0.072]], 6)))
+    }
+  }
+  t.push(teil(geom.merge(a), PLATTE, "wippen"))
+  t.push(teil(geom.merge(b), BLANK, "bolzen"))
+  t.push(teil(geom.merge(um_x([[0, 0.100], [0.092, 0.100], [0.098, 0.108], [0.092, 0.118], [0, 0.118]], 16, 35), um_x([[0, -0.118], [0.092, -0.118], [0.098, -0.108], [0.092, -0.100], [0, -0.100]], 16, 35)), KOPF, "spinne"))
+  return t
+}
+fn heckrotor() {
+  let l = heckkopf()
+  for t in heckblatt() { l.push(teil(geom.merge([t.m.move(p[1], 0, 0).rotate_x(p[0] + s) for p in PAARE for s in [0, 180]]), t.mat, t.name)) }
+  return lw.teile(l, "heckrotor")
+}
