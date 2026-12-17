@@ -1,0 +1,99 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Gartenweg (ergänzt; Visio hat keinen): Streifen der Wege (KIND_WAY), 1,20 m breit, runde Enden, getönt ohne Umriss
+# (ockerfarben wie Kies): Wege, die Ende an Ende oder schräg aufeinander treffen, laufen ineinander.
+master: Garden path
+name.de: Gartenweg
+name.en: Garden path
+name.es: Sendero de jardín
+name.it: Vialetto
+name.fr: Allée de jardin
+prompt.de: Gartenweg auf seiner Achse mit runden Enden: ziehen Sie die Enden, die Breite steht in den Shape-Daten; Wege laufen ineinander.
+prompt.en: Garden path on its axis with round ends: drag its ends, the width is in the shape data; paths run into each other.
+prompt.es: Sendero de jardín sobre su eje con extremos redondos: arrastre los extremos, la anchura está en los datos de forma.
+prompt.it: Vialetto sul suo asse con estremità arrotondate: trascinarne le estremità, la larghezza è nei dati della forma.
+prompt.fr: Allée de jardin sur son axe aux extrémités arrondies : faites glisser ses extrémités, la largeur est dans les données de forme.
+keywords.de: Weg, Gartenweg, Fußweg, Kiesweg, Pfad, Garten, Gartenplan, Außenanlage, Lageplan
+keywords.en: path, garden path, footpath, gravel path, walkway, garden, garden plan, landscaping, site plan
+keywords.es: sendero, camino, paseo, jardín, plano de jardín, exteriores, plano de situación
+keywords.it: vialetto, sentiero, camminamento, giardino, progetto del giardino, esterni, planimetria
+keywords.fr: allée, chemin, sentier, jardin, plan de jardin, aménagement extérieur, plan de masse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 900 mm
+BeginX.us = 35.43307 in
+BeginY = 1500 mm
+BeginY.us = 59.05512 in
+EndX = 8900 mm
+EndX.us = 350.3937 in
+EndY = 1500 mm
+EndY.us = 59.05512 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 102
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 102
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),75))
+FillBkgnd = FillForegnd
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# Art (2 Zäune und Mauern, 3 Wege und Straßen, 4 Hecken): gleiche Arten verbinden sich
+JFD_DockKind: Value = 3
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Wegs"
+       Prompt.en = "Width of the way"
+       Prompt.es = "Anchura del camino"
+       Prompt.it = "Larghezza del percorso"
+       Prompt.fr = "Largeur du chemin"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 1.2 m
+       Value.us = 3.9 ft
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# der Weg mit runden Enden (Wege laufen ineinander)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+ArcTo  X = Width; Y = Height; A = Height*0.5
+LineTo  X = 0; Y = Height
+ArcTo  X = 0; Y = 0; A = Height*0.5

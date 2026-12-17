@@ -1,0 +1,256 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Wärmeübertrager (ISO 1219-1, liegend): Raute 20 x 20 mm, die Leitung durch, der Wärmefluss als senkrechter Pfeil:
+# Kühler Spitzen nach außen, Erhitzer nach innen, Temperiergerät unten hinein und oben hinaus (Deutung); auf Wunsch
+# Kühlmittelleitungen unten (Kontextmenü).  Visio: Wärmetaus…
+master: Heat exchanger
+name.de: Wärmeübertrager
+name.en: Heat exchanger
+name.es: Intercambiador de calor
+name.it: Scambiatore di calore
+name.fr: Échangeur de chaleur
+prompt.de: Wärmeübertrager nach ISO 1219-1: Kühler oder Erhitzer für das Druckmittel, die Pfeile zeigen den Wärmefluss; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Heat exchanger to ISO 1219-1: a cooler or heater for the fluid, the arrows show the heat flow; sits in the line. Variants in the context menu.
+prompt.es: Intercambiador de calor según ISO 1219-1: enfriador o calentador del fluido, las flechas indican el flujo de calor; se inserta en la línea. Variantes en el menú contextual.
+prompt.it: Scambiatore di calore secondo ISO 1219-1: raffreddatore o riscaldatore del fluido, le frecce indicano il flusso di calore; si inserisce nella linea. Varianti nel menu contestuale.
+prompt.fr: Échangeur de chaleur selon l'ISO 1219-1 : refroidisseur ou réchauffeur du fluide, les flèches montrent le flux de chaleur ; s'insère dans la ligne. Variantes dans le menu contextuel.
+keywords.de: Wärmeübertrager, Wärmetauscher, Kühler, Ölkühler, Erhitzer, Temperiergerät, ISO 1219
+keywords.en: heat exchanger, cooler, oil cooler, heater, temperature controller, ISO 1219
+keywords.es: intercambiador de calor, enfriador, enfriador de aceite, calentador, ISO 1219
+keywords.it: scambiatore di calore, raffreddatore, radiatore dell'olio, riscaldatore, ISO 1219
+keywords.fr: échangeur de chaleur, refroidisseur, refroidisseur d'huile, réchauffeur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Conditioning"
+JFD_InLine:  Value = TRUE
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+Coolant:  Value = IF(Prop.Coolant,1,0)
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Kühler (Wärme heraus), Erhitzer (Wärme hinein) oder Temperiergerät (beides), ISO 1219-1"
+        Prompt.en = "Cooler (heat out), heater (heat in) or temperature controller (both), ISO 1219-1"
+        Prompt.es = "Enfriador (calor fuera), calentador (calor dentro) o termorregulador (ambos), ISO 1219-1"
+        Prompt.it = "Raffreddatore (calore fuori), riscaldatore (calore dentro) o termoregolatore (entrambi), ISO 1219-1"
+        Prompt.fr = "Refroidisseur (chaleur sortante), réchauffeur (chaleur entrante) ou thermorégulateur (les deux), ISO 1219-1"
+        Format.de = "Kühler;Erhitzer;Temperiergerät"
+        Format.en = "Cooler;Heater;Temperature controller"
+        Format.es = "Enfriador;Calentador;Termorregulador"
+        Format.it = "Raffreddatore;Riscaldatore;Termoregolatore"
+        Format.fr = "Refroidisseur;Réchauffeur;Thermorégulateur"
+        Value = INDEX(0,Prop.Kind.Format)
+Coolant:  Type = 3
+        Label.de = "Mit Kühlmittelleitungen"
+        Label.en = "With coolant lines"
+        Label.es = "Con líneas de refrigerante"
+        Label.it = "Con linee del refrigerante"
+        Label.fr = "Avec conduites de fluide caloporteur"
+        Prompt.de = "Ja: unten Zu- und Ablauf des Kühl- oder Heizmittels"
+        Prompt.en = "Yes: inflow and outflow of the coolant or heating medium at the bottom"
+        Prompt.es = "Sí: entrada y salida del refrigerante o fluido calefactor abajo"
+        Prompt.it = "Sì: ingresso e uscita del refrigerante o fluido riscaldante in basso"
+        Prompt.fr = "Oui : arrivée et sortie du fluide caloporteur en bas"
+        Value = FALSE
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Kühler"
+        Menu.en = "Cooler"
+        Menu.es = "Enfriador"
+        Menu.it = "Raffreddatore"
+        Menu.fr = "Refroidisseur"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Erhitzer"
+        Menu.en = "Heater"
+        Menu.es = "Calentador"
+        Menu.it = "Riscaldatore"
+        Menu.fr = "Réchauffeur"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Temperiergerät"
+        Menu.en = "Temperature controller"
+        Menu.es = "Termorregulador"
+        Menu.it = "Termoregolatore"
+        Menu.fr = "Thermorégulateur"
+Coolant:  Action = SETF(GETREF(Prop.Coolant),NOT(Prop.Coolant))
+        Checked = User.Coolant=1
+        Menu.de = "Mit Kühlmittelleitungen"
+        Menu.en = "With coolant lines"
+        Menu.es = "Con líneas de refrigerante"
+        Menu.it = "Con linee del refrigerante"
+        Menu.fr = "Avec conduites de fluide caloporteur"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = 0; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.2533
+LineTo  X = Width*0.5; Y = Height*0.7467
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.5; Y = Height*0.42
+MoveTo  X = Width*0.5; Y = Height*0.58
+LineTo  X = Width*0.5; Y = Height*(5/6)
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.5; Y = Height*0.42
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.7467
+
+[Geometry]
+NoShow = NOT(User.Coolant=1)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*(1/3)
+LineTo  X = Width*0.25; Y = Height*0.0867
+MoveTo  X = Width*0.75; Y = Height*(1/3)
+LineTo  X = Width*0.75; Y = 0
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width*0.45; Y = Height*0.7467
+LineTo  X = Width*0.55; Y = Height*0.7467
+LineTo  X = Width*0.5; Y = Height*(5/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.55; Y = Height*0.2533
+LineTo  X = Width*0.45; Y = Height*0.2533
+LineTo  X = Width*0.5; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+MoveTo  X = Width*0.5; Y = Height*0.5067
+LineTo  X = Width*0.55; Y = Height*0.5933
+LineTo  X = Width*0.45; Y = Height*0.5933
+LineTo  X = Width*0.5; Y = Height*0.5067
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+MoveTo  X = Width*0.5; Y = Height*0.4933
+LineTo  X = Width*0.45; Y = Height*0.4067
+LineTo  X = Width*0.55; Y = Height*0.4067
+LineTo  X = Width*0.5; Y = Height*0.4933
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+MoveTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width*0.45; Y = Height*0.7467
+LineTo  X = Width*0.55; Y = Height*0.7467
+LineTo  X = Width*0.5; Y = Height*(5/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+MoveTo  X = Width*0.5; Y = Height*0.4933
+LineTo  X = Width*0.45; Y = Height*0.4067
+LineTo  X = Width*0.55; Y = Height*0.4067
+LineTo  X = Width*0.5; Y = Height*0.4933
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Coolant=1)
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.3; Y = Height*0.0867
+LineTo  X = Width*0.2; Y = Height*0.0867
+LineTo  X = Width*0.25; Y = 0
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Coolant=1)
+MoveTo  X = Width*0.75; Y = Height*0.1067
+LineTo  X = Width*0.7; Y = Height*0.02
+LineTo  X = Width*0.8; Y = Height*0.02
+LineTo  X = Width*0.75; Y = Height*0.1067

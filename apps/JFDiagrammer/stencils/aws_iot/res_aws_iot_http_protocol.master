@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT HTTP Protocol
+name.de: AWS IoT HTTP Protocol
+name.en: AWS IoT HTTP Protocol
+name.es: AWS IoT HTTP Protocol
+name.it: AWS IoT HTTP Protocol
+name.fr: AWS IoT HTTP Protocol
+prompt.de: AWS IoT HTTP Protocol: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT HTTP Protocol: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT HTTP Protocol: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT HTTP Protocol: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT HTTP Protocol : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT HTTP Protocol, AWS, Internet der Dinge, IoT, HTTP, Protocol
+keywords.en: AWS IoT HTTP Protocol, AWS, Internet of Things, IoT, HTTP, Protocol
+keywords.es: AWS IoT HTTP Protocol, AWS, Internet de las cosas, IoT, HTTP, Protocol
+keywords.it: AWS IoT HTTP Protocol, AWS, Internet delle cose, IoT, HTTP, Protocol
+keywords.fr: AWS IoT HTTP Protocol, AWS, Internet des objets, IoT, HTTP, Protocol
+text.de: AWS IoT HTTP Protocol
+text.en: AWS IoT HTTP Protocol
+text.es: AWS IoT HTTP Protocol
+text.it: AWS IoT HTTP Protocol
+text.fr: AWS IoT HTTP Protocol
+line_style: Connector
+svg: Res_AWS-IoT_HTTP_Protocol_48.svg
+include: ../aws_common/icon.inc

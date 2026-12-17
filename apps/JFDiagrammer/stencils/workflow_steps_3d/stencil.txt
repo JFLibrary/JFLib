@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Arbeitsfluss-Schritte 3D (SH-026, JD37): 3D-Symbole in Tönen der Füllung, Tabelle symbols3d.txt.
+stencil: Workflow Steps 3-D
+file: workflow_steps_3d
+name.de: Arbeitsfluss-Schritte 3D
+name.en: Workflow steps 3-D
+name.es: Pasos de flujo de trabajo 3D
+name.it: Passi del flusso di lavoro 3D
+name.fr: Étapes de flux de travail 3D
+category: flowchart
+masters: task, request, approve, reject, agreement, analyze, write, interview, meeting, phone_call, research, topic, hand_over, presentation, dynamic_connector
+quick: 4

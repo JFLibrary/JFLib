@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# ClusterRole (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: ClusterRole
+name.de: ClusterRole
+name.en: ClusterRole
+name.es: ClusterRole
+name.it: ClusterRole
+name.fr: ClusterRole
+prompt.de: ClusterRole: Kubernetes-Ressource. Rechte im ganzen Cluster. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: ClusterRole: Kubernetes resource. Permissions in the whole cluster. Official Kubernetes icon (Apache-2.0).
+prompt.es: ClusterRole: Recurso de Kubernetes. Permisos en todo el clúster. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: ClusterRole: Risorsa Kubernetes. Permessi nell'intero cluster. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: ClusterRole: Ressource Kubernetes. Droits dans tout le cluster. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: ClusterRole, Kubernetes, k8s, Clusterrolle, Rechte, RBAC
+keywords.en: ClusterRole, Kubernetes, k8s, cluster role, permissions, RBAC
+keywords.es: ClusterRole, Kubernetes, k8s, rol del clúster, permisos, RBAC
+keywords.it: ClusterRole, Kubernetes, k8s, ruolo del cluster, permessi, RBAC
+keywords.fr: ClusterRole, Kubernetes, k8s, rôle de cluster, droits, RBAC
+text.de: ClusterRole
+text.en: ClusterRole
+text.es: ClusterRole
+text.it: ClusterRole
+text.fr: ClusterRole
+line_style: Connector
+svg: c-role.svg
+include: ../k8s_common/icon.inc

@@ -1,0 +1,14 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Plant, New Plants
+shape_categories: Site
+
+[cactus]
+layer: Furniture, Movable Furnishings
+shape_categories: Furniture
+
+[deciduous_tree_*, conifer_a, conifer_b, conifer_c, evergreen_tree, palm_tree]
+layer: Plant, New Trees
+
+[plant_label]
+layer: Plant, Notations

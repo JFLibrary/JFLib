@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cost and Usage Report
+name.de: AWS Cost and Usage Report
+name.en: AWS Cost and Usage Report
+name.es: AWS Cost and Usage Report
+name.it: AWS Cost and Usage Report
+name.fr: AWS Cost and Usage Report
+prompt.de: AWS Cost and Usage Report: AWS-Dienst (Kostenmanagement). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Cost and Usage Report: AWS service (Cloud Financial Management). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Cost and Usage Report: Servicio de AWS (Gestión de costes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Cost and Usage Report: Servizio AWS (Gestione dei costi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Cost and Usage Report : Service AWS (Gestion des coûts). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Cost and Usage Report, AWS, Kostenmanagement, Cost, and, Usage, Report
+keywords.en: AWS Cost and Usage Report, AWS, Cloud Financial Management, Cost, and, Usage, Report
+keywords.es: AWS Cost and Usage Report, AWS, Gestión de costes, Cost, and, Usage, Report
+keywords.it: AWS Cost and Usage Report, AWS, Gestione dei costi, Cost, and, Usage, Report
+keywords.fr: AWS Cost and Usage Report, AWS, Gestion des coûts, Cost, and, Usage, Report
+text.de: AWS Cost and Usage Report
+text.en: AWS Cost and Usage Report
+text.es: AWS Cost and Usage Report
+text.it: AWS Cost and Usage Report
+text.fr: AWS Cost and Usage Report
+line_style: Connector
+svg: Arch_AWS-Cost-and-Usage-Report_48.svg
+include: ../aws_common/icon.inc

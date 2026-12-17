@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Tischbohrmaschine (SH-199; Visio: „Bohrmaschine“): 0,45 x 0,70 m; vorn der Fuß, der Tisch mit dem Mittelloch, hinten der
+# Bohrkopf mit der Säule (Scheibe in einer Aussparung) und der Motor, je mit Fuge; rechts das Hebelkreuz als Linien.
+master: Bench drill
+name.de: Tischbohrmaschine
+name.en: Bench drill
+name.es: Taladro de banco
+name.it: Trapano da banco
+name.fr: Perceuse d'établi
+prompt.de: Tischbohrmaschine von oben: Fuß vorn, Tisch mit Mittelloch, Bohrkopf mit Säule und Motor hinten, Hebelkreuz rechts, in echter Größe.
+prompt.en: Bench drill from above: base at the front, table with centre hole, head with column and motor at the back, feed handles on the right, in real size.
+prompt.es: Taladro de banco visto desde arriba: base, mesa con agujero, cabezal con columna y motor, palancas, a tamaño real.
+prompt.it: Trapano da banco visto dall'alto: base, tavola con foro, testa con colonna e motore, leve, in scala reale.
+prompt.fr: Perceuse d'établi vue de dessus : socle, table avec trou central, tête avec colonne et moteur, leviers, en taille réelle.
+keywords.de: Tischbohrmaschine, Bohrmaschine, Bohren, Maschine, Werkstatt, Fabrik, Fertigung, Fabrikplan
+keywords.en: bench drill, drill press, drilling, machine, workshop, plant, factory, production, plant layout
+keywords.es: taladro de banco, taladradora, máquina, taller, fábrica, producción
+keywords.it: trapano da banco, foratura, macchina, officina, fabbrica, produzione
+keywords.fr: perceuse d'établi, perçage, machine, atelier, usine, production
+scale: 1:50
+
+[Shape]
+Width = 450 mm
+Width.us = 17.71654 in
+Height = 700 mm
+Height.us = 27.55906 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Fuß (vorn sichtbar)
+[Geometry]
+MoveTo  X = Width*0.06667; Y = 0
+LineTo  X = Width*0.93333; Y = 0
+LineTo  X = Width*0.93333; Y = Height*0.18571
+LineTo  X = Width*0.06667; Y = Height*0.18571
+LineTo  X = Width*0.06667; Y = 0
+
+# Tisch mit Mittelloch
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.22857
+LineTo  X = Width*0.8; Y = Height*0.22857
+LineTo  X = Width*0.8; Y = Height*0.57143
+LineTo  X = Width*0.2; Y = Height*0.57143
+LineTo  X = Width*0.2; Y = Height*0.22857
+MoveTo  X = Width*0.57778; Y = Height*0.4
+EllipticalArcTo  X = Width*0.42222; Y = Height*0.4; A = Width*0.5; B = Height*0.45; C = 0 deg; D = Width/Height*1.55556
+EllipticalArcTo  X = Width*0.57778; Y = Height*0.4; A = Width*0.5; B = Height*0.35; C = 0 deg; D = Width/Height*1.55556
+
+# Bohrkopf
+[Geometry]
+MoveTo  X = Width*0.22222; Y = Height*0.61429
+LineTo  X = Width*0.77778; Y = Height*0.61429
+LineTo  X = Width*0.77778; Y = Height*0.85714
+LineTo  X = Width*0.22222; Y = Height*0.85714
+LineTo  X = Width*0.22222; Y = Height*0.61429
+MoveTo  X = Width*0.4; Y = Height*0.67143
+LineTo  X = Width*0.6; Y = Height*0.67143
+LineTo  X = Width*0.6; Y = Height*0.8
+LineTo  X = Width*0.4; Y = Height*0.8
+LineTo  X = Width*0.4; Y = Height*0.67143
+
+# Säule im Bohrkopf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.73571; A = Width*0.5+Width*0.06222; B = Height*0.73571; C = Width*0.5; D = Height*0.73571+Width*0.06222
+
+# Motor
+[Geometry]
+MoveTo  X = Width*0.33333; Y = Height*0.89286
+LineTo  X = Width*0.66667; Y = Height*0.89286
+LineTo  X = Width*0.66667; Y = Height
+LineTo  X = Width*0.33333; Y = Height
+LineTo  X = Width*0.33333; Y = Height*0.89286
+
+# Hebelkreuz
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.77778; Y = Height*0.73571
+LineTo  X = Width*0.97778; Y = Height*0.85714
+MoveTo  X = Width*0.77778; Y = Height*0.73571
+LineTo  X = Width*0.97778; Y = Height*0.73571
+MoveTo  X = Width*0.77778; Y = Height*0.73571
+LineTo  X = Width*0.97778; Y = Height*0.61429

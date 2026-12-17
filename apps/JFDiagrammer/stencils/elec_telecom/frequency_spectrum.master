@@ -1,0 +1,161 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Element eines Frequenzplans (IEC 60617-10, Frequenzbanddarstellung): ein Stück Frequenzachse unten (die
+# Elemente stehen nebeneinander auf einer Achse), darauf das Band als rechtwinkliges Dreieck 12 x 8 mm, in
+# Regellage zu hohen Frequenzen (rechts) ansteigend, in Kehrlage fallend; oder der Träger als senkrechter
+# Strich, unterdrückt gestrichelt (Kontextmenü).  Ohne Anschlüsse.  Visios „Frequenzband“ und
+# „Freq.-spek.-element“.  Unsicher: die Striche des Trägers.
+master: Frequency spectrum element
+name.de: Frequenzband, Träger
+name.en: Frequency band, carrier
+name.es: Banda de frecuencias, portadora
+name.it: Banda di frequenza, portante
+name.fr: Bande de fréquences, porteuse
+prompt.de: Element eines Frequenzplans nach IEC 60617-10: Frequenzband in Regel- oder Kehrlage (Dreieck) oder Träger (senkrechter Strich), auf einem Stück Frequenzachse. Varianten im Kontextmenü.
+prompt.en: Element of a frequency spectrum diagram to IEC 60617-10: frequency band erect or inverted (triangle) or carrier (vertical stroke), on a piece of frequency axis. Variants in the context menu.
+prompt.es: Elemento de un plan de frecuencias según IEC 60617-10: banda de frecuencias en posición normal o invertida (triángulo) o portadora (trazo vertical), sobre un tramo del eje de frecuencias. Variantes en el menú contextual.
+prompt.it: Elemento di un piano di frequenze secondo IEC 60617-10: banda di frequenza in posizione diritta o invertita (triangolo) o portante (tratto verticale), su un tratto dell'asse delle frequenze. Varianti nel menu contestuale.
+prompt.fr: Élément d'un plan de fréquences selon la CEI 60617-10 : bande de fréquences en position droite ou inversée (triangle) ou porteuse (trait vertical), sur un segment de l'axe des fréquences. Variantes dans le menu contextuel.
+keywords.de: Frequenzband, Frequenzplan, Regellage, Kehrlage, Träger, Spektrum, Trägerfrequenztechnik, IEC 60617-10
+keywords.en: frequency band, frequency plan, erect position, inverted position, carrier, spectrum, carrier frequency, IEC 60617-10
+keywords.es: banda de frecuencias, plan de frecuencias, posición normal, posición invertida, portadora, espectro, IEC 60617-10
+keywords.it: banda di frequenza, piano di frequenze, posizione diritta, posizione invertita, portante, spettro, IEC 60617-10
+keywords.fr: bande de fréquences, plan de fréquences, position droite, position inversée, porteuse, spectre, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Frequenzband in Regellage oder Kehrlage, Träger oder unterdrückter Träger"
+        Prompt.en = "Frequency band erect or inverted, carrier or suppressed carrier"
+        Prompt.es = "Banda en posición normal o invertida, portadora o portadora suprimida"
+        Prompt.it = "Banda in posizione diritta o invertita, portante o portante soppressa"
+        Prompt.fr = "Bande en position droite ou inversée, porteuse ou porteuse supprimée"
+        Format.de = "Band, Regellage;Band, Kehrlage;Träger;Träger, unterdrückt"
+        Format.en = "Band, erect;Band, inverted;Carrier;Carrier, suppressed"
+        Format.es = "Banda, posición normal;Banda, invertida;Portadora;Portadora suprimida"
+        Format.it = "Banda, diritta;Banda, invertita;Portante;Portante soppressa"
+        Format.fr = "Bande, droite;Bande, inversée;Porteuse;Porteuse supprimée"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Band, Regellage"
+        Menu.en = "Band, erect"
+        Menu.es = "Banda, posición normal"
+        Menu.it = "Banda, diritta"
+        Menu.fr = "Bande, droite"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Band, Kehrlage"
+        Menu.en = "Band, inverted"
+        Menu.es = "Banda, invertida"
+        Menu.it = "Banda, invertita"
+        Menu.fr = "Bande, inversée"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "Träger"
+        Menu.en = "Carrier"
+        Menu.es = "Portadora"
+        Menu.it = "Portante"
+        Menu.fr = "Porteuse"
+Type3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.Type=3; FlyoutChild = TRUE
+        Menu.de = "Träger, unterdrückt"
+        Menu.en = "Carrier, suppressed"
+        Menu.es = "Portadora suprimida"
+        Menu.it = "Portante soppressa"
+        Menu.fr = "Porteuse supprimée"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Type=0)
+MoveTo  X = Width*0.2; Y = Height*0.1
+LineTo  X = Width*0.8; Y = Height*0.1
+LineTo  X = Width*0.8; Y = Height*0.9
+LineTo  X = Width*0.2; Y = Height*0.1
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+MoveTo  X = Width*0.2; Y = Height*0.1
+LineTo  X = Width*0.8; Y = Height*0.1
+LineTo  X = Width*0.2; Y = Height*0.9
+LineTo  X = Width*0.2; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.1
+LineTo  X = Width; Y = Height*0.1
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.1
+LineTo  X = Width*0.5; Y = Height*0.9
+
+[Geometry]
+NoShow = NOT(User.Type=3)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.1
+LineTo  X = Width*0.5; Y = Height*0.2
+MoveTo  X = Width*0.5; Y = Height*0.27
+LineTo  X = Width*0.5; Y = Height*0.37
+MoveTo  X = Width*0.5; Y = Height*0.44
+LineTo  X = Width*0.5; Y = Height*0.54
+MoveTo  X = Width*0.5; Y = Height*0.61
+LineTo  X = Width*0.5; Y = Height*0.71
+MoveTo  X = Width*0.5; Y = Height*0.78
+LineTo  X = Width*0.5; Y = Height*0.88

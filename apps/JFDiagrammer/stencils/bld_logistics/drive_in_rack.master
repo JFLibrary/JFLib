@@ -1,0 +1,277 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Einfahrregal (SH-198): 4,40 x 6,40 m, drei Gassen (1,47 m) je fünf Paletten tief; die Stützen (10 x 10 cm) und die
+# Auflageschienen (8 cm, neben den Stützen) als Flächen, hinten der Abschluss als Linie, vorn je Gasse ein Pfeil (Einfahrt,
+# Spitze in Papiergröße).
+master: Drive-in rack
+name.de: Einfahrregal
+name.en: Drive-in rack
+name.es: Estantería compacta drive-in
+name.it: Scaffalatura drive-in
+name.fr: Rayonnage par accumulation
+prompt.de: Einfahrregal von oben: drei Gassen mit Auflageschienen, der Stapler fährt von vorn ein (Pfeile), in echter Größe.
+prompt.en: Drive-in rack from above: three lanes with rails, the forklift drives in from the front (arrows), in real size.
+prompt.es: Estantería drive-in vista desde arriba: tres calles con carriles, la carretilla entra por delante, a tamaño real.
+prompt.it: Scaffalatura drive-in vista dall'alto: tre corsie con guide, il carrello entra davanti, in scala reale.
+prompt.fr: Rayonnage par accumulation vu de dessus : trois couloirs avec rails, le chariot entre par l'avant, en taille réelle.
+keywords.de: Einfahrregal, Drive-in, Kompaktlager, Blocklager, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: drive-in rack, drive-in racking, compact storage, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: drive-in, almacenaje compacto, almacén, logística interna, fábrica, nave
+keywords.it: drive-in, stoccaggio compatto, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: accumulation, drive-in, stockage compact, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 4400 mm
+Width.us = 173.22835 in
+Height = 6400 mm
+Height.us = 251.9685 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Stützen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.02273; Y = 0
+LineTo  X = Width*0.02273; Y = Height*0.01562
+LineTo  X = 0; Y = Height*0.01562
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.19219
+LineTo  X = Width*0.02273; Y = Height*0.19219
+LineTo  X = Width*0.02273; Y = Height*0.20781
+LineTo  X = 0; Y = Height*0.20781
+LineTo  X = 0; Y = Height*0.19219
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.39219
+LineTo  X = Width*0.02273; Y = Height*0.39219
+LineTo  X = Width*0.02273; Y = Height*0.40781
+LineTo  X = 0; Y = Height*0.40781
+LineTo  X = 0; Y = Height*0.39219
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.59219
+LineTo  X = Width*0.02273; Y = Height*0.59219
+LineTo  X = Width*0.02273; Y = Height*0.60781
+LineTo  X = 0; Y = Height*0.60781
+LineTo  X = 0; Y = Height*0.59219
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.79219
+LineTo  X = Width*0.02273; Y = Height*0.79219
+LineTo  X = Width*0.02273; Y = Height*0.80781
+LineTo  X = 0; Y = Height*0.80781
+LineTo  X = 0; Y = Height*0.79219
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.98438
+LineTo  X = Width*0.02273; Y = Height*0.98438
+LineTo  X = Width*0.02273; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.98438
+
+[Geometry]
+MoveTo  X = Width*0.32197; Y = 0
+LineTo  X = Width*0.3447; Y = 0
+LineTo  X = Width*0.3447; Y = Height*0.01562
+LineTo  X = Width*0.32197; Y = Height*0.01562
+LineTo  X = Width*0.32197; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.32197; Y = Height*0.19219
+LineTo  X = Width*0.3447; Y = Height*0.19219
+LineTo  X = Width*0.3447; Y = Height*0.20781
+LineTo  X = Width*0.32197; Y = Height*0.20781
+LineTo  X = Width*0.32197; Y = Height*0.19219
+
+[Geometry]
+MoveTo  X = Width*0.32197; Y = Height*0.39219
+LineTo  X = Width*0.3447; Y = Height*0.39219
+LineTo  X = Width*0.3447; Y = Height*0.40781
+LineTo  X = Width*0.32197; Y = Height*0.40781
+LineTo  X = Width*0.32197; Y = Height*0.39219
+
+[Geometry]
+MoveTo  X = Width*0.32197; Y = Height*0.59219
+LineTo  X = Width*0.3447; Y = Height*0.59219
+LineTo  X = Width*0.3447; Y = Height*0.60781
+LineTo  X = Width*0.32197; Y = Height*0.60781
+LineTo  X = Width*0.32197; Y = Height*0.59219
+
+[Geometry]
+MoveTo  X = Width*0.32197; Y = Height*0.79219
+LineTo  X = Width*0.3447; Y = Height*0.79219
+LineTo  X = Width*0.3447; Y = Height*0.80781
+LineTo  X = Width*0.32197; Y = Height*0.80781
+LineTo  X = Width*0.32197; Y = Height*0.79219
+
+[Geometry]
+MoveTo  X = Width*0.32197; Y = Height*0.98438
+LineTo  X = Width*0.3447; Y = Height*0.98438
+LineTo  X = Width*0.3447; Y = Height
+LineTo  X = Width*0.32197; Y = Height
+LineTo  X = Width*0.32197; Y = Height*0.98438
+
+[Geometry]
+MoveTo  X = Width*0.6553; Y = 0
+LineTo  X = Width*0.67803; Y = 0
+LineTo  X = Width*0.67803; Y = Height*0.01562
+LineTo  X = Width*0.6553; Y = Height*0.01562
+LineTo  X = Width*0.6553; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.6553; Y = Height*0.19219
+LineTo  X = Width*0.67803; Y = Height*0.19219
+LineTo  X = Width*0.67803; Y = Height*0.20781
+LineTo  X = Width*0.6553; Y = Height*0.20781
+LineTo  X = Width*0.6553; Y = Height*0.19219
+
+[Geometry]
+MoveTo  X = Width*0.6553; Y = Height*0.39219
+LineTo  X = Width*0.67803; Y = Height*0.39219
+LineTo  X = Width*0.67803; Y = Height*0.40781
+LineTo  X = Width*0.6553; Y = Height*0.40781
+LineTo  X = Width*0.6553; Y = Height*0.39219
+
+[Geometry]
+MoveTo  X = Width*0.6553; Y = Height*0.59219
+LineTo  X = Width*0.67803; Y = Height*0.59219
+LineTo  X = Width*0.67803; Y = Height*0.60781
+LineTo  X = Width*0.6553; Y = Height*0.60781
+LineTo  X = Width*0.6553; Y = Height*0.59219
+
+[Geometry]
+MoveTo  X = Width*0.6553; Y = Height*0.79219
+LineTo  X = Width*0.67803; Y = Height*0.79219
+LineTo  X = Width*0.67803; Y = Height*0.80781
+LineTo  X = Width*0.6553; Y = Height*0.80781
+LineTo  X = Width*0.6553; Y = Height*0.79219
+
+[Geometry]
+MoveTo  X = Width*0.6553; Y = Height*0.98438
+LineTo  X = Width*0.67803; Y = Height*0.98438
+LineTo  X = Width*0.67803; Y = Height
+LineTo  X = Width*0.6553; Y = Height
+LineTo  X = Width*0.6553; Y = Height*0.98438
+
+[Geometry]
+MoveTo  X = Width*0.97727; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.01562
+LineTo  X = Width*0.97727; Y = Height*0.01562
+LineTo  X = Width*0.97727; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.97727; Y = Height*0.19219
+LineTo  X = Width; Y = Height*0.19219
+LineTo  X = Width; Y = Height*0.20781
+LineTo  X = Width*0.97727; Y = Height*0.20781
+LineTo  X = Width*0.97727; Y = Height*0.19219
+
+[Geometry]
+MoveTo  X = Width*0.97727; Y = Height*0.39219
+LineTo  X = Width; Y = Height*0.39219
+LineTo  X = Width; Y = Height*0.40781
+LineTo  X = Width*0.97727; Y = Height*0.40781
+LineTo  X = Width*0.97727; Y = Height*0.39219
+
+[Geometry]
+MoveTo  X = Width*0.97727; Y = Height*0.59219
+LineTo  X = Width; Y = Height*0.59219
+LineTo  X = Width; Y = Height*0.60781
+LineTo  X = Width*0.97727; Y = Height*0.60781
+LineTo  X = Width*0.97727; Y = Height*0.59219
+
+[Geometry]
+MoveTo  X = Width*0.97727; Y = Height*0.79219
+LineTo  X = Width; Y = Height*0.79219
+LineTo  X = Width; Y = Height*0.80781
+LineTo  X = Width*0.97727; Y = Height*0.80781
+LineTo  X = Width*0.97727; Y = Height*0.79219
+
+[Geometry]
+MoveTo  X = Width*0.97727; Y = Height*0.98438
+LineTo  X = Width; Y = Height*0.98438
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.97727; Y = Height
+LineTo  X = Width*0.97727; Y = Height*0.98438
+
+# Auflageschienen
+[Geometry]
+MoveTo  X = Width*0.031; Y = 0
+LineTo  X = Width*0.049; Y = 0
+LineTo  X = Width*0.049; Y = Height
+LineTo  X = Width*0.031; Y = Height
+LineTo  X = Width*0.031; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.28433; Y = 0
+LineTo  X = Width*0.30233; Y = 0
+LineTo  X = Width*0.30233; Y = Height
+LineTo  X = Width*0.28433; Y = Height
+LineTo  X = Width*0.28433; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.36433; Y = 0
+LineTo  X = Width*0.38233; Y = 0
+LineTo  X = Width*0.38233; Y = Height
+LineTo  X = Width*0.36433; Y = Height
+LineTo  X = Width*0.36433; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.61767; Y = 0
+LineTo  X = Width*0.63567; Y = 0
+LineTo  X = Width*0.63567; Y = Height
+LineTo  X = Width*0.61767; Y = Height
+LineTo  X = Width*0.61767; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.69767; Y = 0
+LineTo  X = Width*0.71567; Y = 0
+LineTo  X = Width*0.71567; Y = Height
+LineTo  X = Width*0.69767; Y = Height
+LineTo  X = Width*0.69767; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.951; Y = 0
+LineTo  X = Width*0.969; Y = 0
+LineTo  X = Width*0.969; Y = Height
+LineTo  X = Width*0.951; Y = Height
+LineTo  X = Width*0.951; Y = 0
+
+# Abschluss hinten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+
+# Einfahrt
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.16667; Y = Height*0.03
+LineTo  X = Width*0.16667; Y = Height*0.14
+MoveTo  X = Width*0.16667+2 mm*User.S*0.45; Y = Height*0.14-2 mm*User.S
+LineTo  X = Width*0.16667; Y = Height*0.14
+LineTo  X = Width*0.16667-2 mm*User.S*0.45; Y = Height*0.14-2 mm*User.S
+MoveTo  X = Width*0.5; Y = Height*0.03
+LineTo  X = Width*0.5; Y = Height*0.14
+MoveTo  X = Width*0.5+2 mm*User.S*0.45; Y = Height*0.14-2 mm*User.S
+LineTo  X = Width*0.5; Y = Height*0.14
+LineTo  X = Width*0.5-2 mm*User.S*0.45; Y = Height*0.14-2 mm*User.S
+MoveTo  X = Width*0.83333; Y = Height*0.03
+LineTo  X = Width*0.83333; Y = Height*0.14
+MoveTo  X = Width*0.83333+2 mm*User.S*0.45; Y = Height*0.14-2 mm*User.S
+LineTo  X = Width*0.83333; Y = Height*0.14
+LineTo  X = Width*0.83333-2 mm*User.S*0.45; Y = Height*0.14-2 mm*User.S

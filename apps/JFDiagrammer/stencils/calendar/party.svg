@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Party: two raised glasses clinking, with confetti</title>
+  <path class="screen" d="M9 8H19L18.2 19C17.6 22.6 16 24.5 14 24.5C12 24.5 10.4 22.6 9.8 19Z" fill="#CAD4DF" stroke="none" transform="rotate(13 14 37.5)"/>
+  <path class="tint" d="M9.27 12H18.73L18.2 19C17.6 22.6 16 24.5 14 24.5C12 24.5 10.4 22.6 9.8 19Z" fill="#C9792B" stroke="none" transform="rotate(13 14 37.5)"/>
+  <path class="ink" d="M9 8H19L18.2 19C17.6 22.6 16 24.5 14 24.5C12 24.5 10.4 22.6 9.8 19Z" transform="rotate(13 14 37.5)"/>
+  <path class="ink" d="M14 24.5V37.5M9.5 37.5H18.5" stroke-width="2" transform="rotate(13 14 37.5)"/>
+  <path class="screen" d="M29 8H39L38.2 19C37.6 22.6 36 24.5 34 24.5C32 24.5 30.4 22.6 29.8 19Z" fill="#CAD4DF" stroke="none" transform="rotate(-13 34 37.5)"/>
+  <path class="tint" d="M29.27 12H38.73L38.2 19C37.6 22.6 36 24.5 34 24.5C32 24.5 30.4 22.6 29.8 19Z" fill="#C9792B" stroke="none" transform="rotate(-13 34 37.5)"/>
+  <path class="ink" d="M29 8H39L38.2 19C37.6 22.6 36 24.5 34 24.5C32 24.5 30.4 22.6 29.8 19Z" transform="rotate(-13 34 37.5)"/>
+  <path class="ink" d="M34 24.5V37.5M29.5 37.5H38.5" stroke-width="2" transform="rotate(-13 34 37.5)"/>
+  <path class="ink" d="M24 3.5V6M19.5 4.5L20.8 6.3M28.5 4.5L27.2 6.3"/>
+  <path class="tint" d="M5.5 14L8.5 11.5" stroke="#A65A4A" stroke-width="2.5"/>
+  <path class="tint" d="M42.5 14L39.5 11.5" stroke="#3E8A86" stroke-width="2.5"/>
+  <circle class="tint" cx="7" cy="21.5" r="1.6" fill="#4F7396" stroke="none"/>
+  <circle class="tint" cx="41" cy="21.5" r="1.6" fill="#6A6390" stroke="none"/>
+</svg>

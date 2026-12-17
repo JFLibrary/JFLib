@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Smart lock: the escutcheon of a door with its lever handle, a keyhole and a status light</title>
+  <rect class="body" x="13" y="4" width="15" height="40" rx="4" fill="#F7F8FA"/>
+  <path class="shade" d="M20.5 11.5H52A2.75 2.75 0 0 1 52 17H20.5Z" fill="#DCDFE3"/>
+  <circle class="shade" cx="20.5" cy="14.25" r="4.75" fill="#DCDFE3"/>
+  <path class="tint" d="M19.1 30.45A3 3 0 1 1 21.9 30.45L22.6 36H18.4Z" fill="#A0703C" stroke="none"/>
+  <circle class="ok" cx="20.5" cy="40" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

@@ -1,0 +1,299 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Schalter, zweipolig (IEC 60617-7): zwei gleiche Kontakte bei x 10 und 25 auf einer gestrichelten
+# Wirkverbindung, die Betätigung links.  Kontakt (Schließer, Öffner, Wechsler; beim Wechsler liegen die
+# Punkte 1, 3, 4, 6 auf x 5, 15, 20, 30) und Betätigung im Kontextmenü.  Visios „DPST“ und „DPDT“.
+master: Two-pole switch
+name.de: Schalter, zweipolig
+name.en: Switch, two-pole
+name.es: Interruptor bipolar
+name.it: Interruttore bipolare
+name.fr: Interrupteur bipolaire
+prompt.de: Zweipoliger handbetätigter Schalter nach IEC 60617-7: zwei Kontakte auf einer Wirkverbindung; Ein-Aus- oder Umschalter. Varianten im Kontextmenü.
+prompt.en: Two-pole manually operated switch to IEC 60617-7: two contacts on one mechanical link; on-off or change-over. Variants in the context menu.
+prompt.es: Interruptor bipolar de accionamiento manual según IEC 60617-7: dos contactos en un enlace mecánico; interruptor o conmutador. Variantes en el menú contextual.
+prompt.it: Interruttore bipolare ad azionamento manuale secondo IEC 60617-7: due contatti su un collegamento meccanico; interruttore o deviatore. Varianti nel menu contestuale.
+prompt.fr: Interrupteur bipolaire à commande manuelle selon la CEI 60617-7 : deux contacts sur une liaison mécanique ; interrupteur ou inverseur. Variantes dans le menu contextuel.
+keywords.de: Schalter, zweipolig, Doppelschalter, Umschalter, DPST, DPDT, Wirkverbindung, IEC 60617-7
+keywords.en: switch, two-pole, double-pole, change-over switch, DPST, DPDT, mechanical link, IEC 60617-7
+keywords.es: interruptor, bipolar, doble polo, conmutador, DPST, DPDT, IEC 60617-7
+keywords.it: interruttore, bipolare, doppio polo, deviatore, DPST, DPDT, IEC 60617-7
+keywords.fr: interrupteur, bipolaire, double pôle, inverseur, DPST, DPDT, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Contact:  Value = MAX(0,LOOKUP(Prop.Contact,Prop.Contact.Format))
+Actuator:  Value = MAX(0,LOOKUP(Prop.Actuator,Prop.Actuator.Format))
+
+[Property]
+Contact:  Type = 1
+        Label.de = "Kontakt"
+        Label.en = "Contact"
+        Label.es = "Contacto"
+        Label.it = "Contatto"
+        Label.fr = "Contact"
+        Prompt.de = "Schließer, Öffner oder Wechsler"
+        Prompt.en = "Make, break or change-over contact"
+        Prompt.es = "Contacto de cierre, de apertura o conmutado"
+        Prompt.it = "Contatto di chiusura, di apertura o di scambio"
+        Prompt.fr = "Contact à fermeture, à ouverture ou inverseur"
+        Format.de = "Schließer;Öffner;Wechsler"
+        Format.en = "Make contact;Break contact;Change-over contact"
+        Format.es = "Cierre (NA);Apertura (NC);Conmutado"
+        Format.it = "Chiusura (NA);Apertura (NC);Scambio"
+        Format.fr = "Fermeture (NO);Ouverture (NF);Inverseur"
+        Value = INDEX(0,Prop.Contact.Format)
+Actuator:  Type = 1
+        Label.de = "Betätigung"
+        Label.en = "Actuator"
+        Label.es = "Accionamiento"
+        Label.it = "Azionamento"
+        Label.fr = "Commande"
+        Prompt.de = "Handbetätigung allgemein, durch Drücken, Ziehen oder Drehen (IEC 60617-2)"
+        Prompt.en = "Manual operation, general, by pushing, pulling or turning (IEC 60617-2)"
+        Prompt.es = "Accionamiento manual general, por presión, tracción o giro (IEC 60617-2)"
+        Prompt.it = "Azionamento manuale generale, a pressione, a trazione o a rotazione (IEC 60617-2)"
+        Prompt.fr = "Commande manuelle générale, par poussée, traction ou rotation (CEI 60617-2)"
+        Format.de = "Hand, allgemein;Drücken;Ziehen;Drehen"
+        Format.en = "Manual, general;Pushing;Pulling;Turning"
+        Format.es = "Manual, general;Presión;Tracción;Giro"
+        Format.it = "Manuale, generale;Pressione;Trazione;Rotazione"
+        Format.fr = "Manuelle, générale;Poussée;Traction;Rotation"
+        Value = INDEX(0,Prop.Actuator.Format)
+
+[Actions]
+Contact:  Action = 0
+        Menu.de = "Kontakt"
+        Menu.en = "Contact"
+        Menu.es = "Contacto"
+        Menu.it = "Contatto"
+        Menu.fr = "Contact"
+Contact0:  Action = SETF(GETREF(Prop.Contact),"INDEX(0,Prop.Contact.Format)")
+        Checked = User.Contact=0; FlyoutChild = TRUE
+        Menu.de = "Schließer"
+        Menu.en = "Make contact"
+        Menu.es = "Cierre (NA)"
+        Menu.it = "Chiusura (NA)"
+        Menu.fr = "Fermeture (NO)"
+Contact1:  Action = SETF(GETREF(Prop.Contact),"INDEX(1,Prop.Contact.Format)")
+        Checked = User.Contact=1; FlyoutChild = TRUE
+        Menu.de = "Öffner"
+        Menu.en = "Break contact"
+        Menu.es = "Apertura (NC)"
+        Menu.it = "Apertura (NC)"
+        Menu.fr = "Ouverture (NF)"
+Contact2:  Action = SETF(GETREF(Prop.Contact),"INDEX(2,Prop.Contact.Format)")
+        Checked = User.Contact=2; FlyoutChild = TRUE
+        Menu.de = "Wechsler"
+        Menu.en = "Change-over contact"
+        Menu.es = "Conmutado"
+        Menu.it = "Scambio"
+        Menu.fr = "Inverseur"
+Actuator:  Action = 0
+        Menu.de = "Betätigung"
+        Menu.en = "Actuator"
+        Menu.es = "Accionamiento"
+        Menu.it = "Azionamento"
+        Menu.fr = "Commande"
+Actuator0:  Action = SETF(GETREF(Prop.Actuator),"INDEX(0,Prop.Actuator.Format)")
+        Checked = User.Actuator=0; FlyoutChild = TRUE
+        Menu.de = "Hand, allgemein"
+        Menu.en = "Manual, general"
+        Menu.es = "Manual, general"
+        Menu.it = "Manuale, generale"
+        Menu.fr = "Manuelle, générale"
+Actuator1:  Action = SETF(GETREF(Prop.Actuator),"INDEX(1,Prop.Actuator.Format)")
+        Checked = User.Actuator=1; FlyoutChild = TRUE
+        Menu.de = "Drücken"
+        Menu.en = "Pushing"
+        Menu.es = "Presión"
+        Menu.it = "Pressione"
+        Menu.fr = "Poussée"
+Actuator2:  Action = SETF(GETREF(Prop.Actuator),"INDEX(2,Prop.Actuator.Format)")
+        Checked = User.Actuator=2; FlyoutChild = TRUE
+        Menu.de = "Ziehen"
+        Menu.en = "Pulling"
+        Menu.es = "Tracción"
+        Menu.it = "Trazione"
+        Menu.fr = "Traction"
+Actuator3:  Action = SETF(GETREF(Prop.Actuator),"INDEX(3,Prop.Actuator.Format)")
+        Checked = User.Actuator=3; FlyoutChild = TRUE
+        Menu.de = "Drehen"
+        Menu.en = "Turning"
+        Menu.es = "Giro"
+        Menu.it = "Rotazione"
+        Menu.fr = "Rotation"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = IF(User.Contact=2,Width*(5/30),Width*(10/30)); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*(10/30); Y = 0; DirX = 0; DirY = 1
+Row  X = IF(User.Contact=2,Width*0.5,Width*(10/30)); Y = Height; DirX = 0; DirY = -1
+Row  X = IF(User.Contact=2,Width*(20/30),Width*(25/30)); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*(25/30); Y = 0; DirX = 0; DirY = 1
+Row  X = IF(User.Contact=2,Width,Width*(25/30)); Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoShow = NOT(User.Contact=0)
+NoFill = TRUE
+MoveTo  X = Width*(10/30); Y = 0
+LineTo  X = Width*(10/30); Y = Height*0.3
+MoveTo  X = Width*(10/30); Y = Height
+LineTo  X = Width*(10/30); Y = Height*0.65
+MoveTo  X = Width*(10/30); Y = Height*0.3
+LineTo  X = Width*(6.4/30); Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=1)
+NoFill = TRUE
+MoveTo  X = Width*(10/30); Y = 0
+LineTo  X = Width*(10/30); Y = Height*0.3
+MoveTo  X = Width*(10/30); Y = Height
+LineTo  X = Width*(10/30); Y = Height*0.65
+LineTo  X = Width*(5.8/30); Y = Height*0.65
+MoveTo  X = Width*(10/30); Y = Height*0.3
+LineTo  X = Width*(6.4/30); Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=2)
+NoFill = TRUE
+MoveTo  X = Width*(10/30); Y = 0
+LineTo  X = Width*(10/30); Y = Height*0.3
+MoveTo  X = Width*(10/30); Y = Height*0.3
+LineTo  X = Width*(6.4/30); Y = Height*0.71
+MoveTo  X = Width*(5/30); Y = Height
+LineTo  X = Width*(5/30); Y = Height*0.65
+LineTo  X = Width*(7.6/30); Y = Height*0.65
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Contact=0)
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = 0
+LineTo  X = Width*(25/30); Y = Height*0.3
+MoveTo  X = Width*(25/30); Y = Height
+LineTo  X = Width*(25/30); Y = Height*0.65
+MoveTo  X = Width*(25/30); Y = Height*0.3
+LineTo  X = Width*(21.4/30); Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=1)
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = 0
+LineTo  X = Width*(25/30); Y = Height*0.3
+MoveTo  X = Width*(25/30); Y = Height
+LineTo  X = Width*(25/30); Y = Height*0.65
+LineTo  X = Width*(20.8/30); Y = Height*0.65
+MoveTo  X = Width*(25/30); Y = Height*0.3
+LineTo  X = Width*(21.4/30); Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Contact=2)
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = 0
+LineTo  X = Width*(25/30); Y = Height*0.3
+MoveTo  X = Width*(25/30); Y = Height*0.3
+LineTo  X = Width*(21.4/30); Y = Height*0.71
+MoveTo  X = Width*(20/30); Y = Height
+LineTo  X = Width*(20/30); Y = Height*0.65
+LineTo  X = Width*(22.6/30); Y = Height*0.65
+MoveTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.65
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(23.2/30); Y = Height*0.505
+LineTo  X = Width*0.74; Y = Height*0.505
+MoveTo  X = Width*(21.5/30); Y = Height*0.505
+LineTo  X = Width*(20.5/30); Y = Height*0.505
+MoveTo  X = Width*0.66; Y = Height*0.505
+LineTo  X = Width*(18.8/30); Y = Height*0.505
+MoveTo  X = Width*(18.1/30); Y = Height*0.505
+LineTo  X = Width*0.57; Y = Height*0.505
+MoveTo  X = Width*(16.4/30); Y = Height*0.505
+LineTo  X = Width*(15.4/30); Y = Height*0.505
+MoveTo  X = Width*0.49; Y = Height*0.505
+LineTo  X = Width*(13.7/30); Y = Height*0.505
+MoveTo  X = Width*(13/30); Y = Height*0.505
+LineTo  X = Width*0.4; Y = Height*0.505
+MoveTo  X = Width*(11.3/30); Y = Height*0.505
+LineTo  X = Width*(10.3/30); Y = Height*0.505
+MoveTo  X = Width*0.32; Y = Height*0.505
+LineTo  X = Width*(8.6/30); Y = Height*0.505
+MoveTo  X = Width*(7.9/30); Y = Height*0.505
+LineTo  X = Width*0.23; Y = Height*0.505
+MoveTo  X = Width*(6.2/30); Y = Height*0.505
+LineTo  X = Width*(5.2/30); Y = Height*0.505
+MoveTo  X = Width*0.15; Y = Height*0.505
+LineTo  X = Width*(3.5/30); Y = Height*0.505
+
+[Geometry]
+NoShow = NOT(User.Actuator=0)
+NoFill = TRUE
+MoveTo  X = Width*(3.4/30); Y = Height*0.605
+LineTo  X = Width*(3.4/30); Y = Height*0.405
+
+[Geometry]
+NoShow = NOT(User.Actuator=1)
+NoFill = TRUE
+MoveTo  X = Width*(3.4/30); Y = Height*0.605
+LineTo  X = Width*(2/30); Y = Height*0.605
+LineTo  X = Width*(2/30); Y = Height*0.405
+LineTo  X = Width*(3.4/30); Y = Height*0.405
+
+[Geometry]
+NoShow = NOT(User.Actuator=2)
+NoFill = TRUE
+MoveTo  X = Width*(2/30); Y = Height*0.605
+LineTo  X = Width*(3.4/30); Y = Height*0.605
+LineTo  X = Width*(3.4/30); Y = Height*0.405
+LineTo  X = Width*(2/30); Y = Height*0.405
+
+[Geometry]
+NoShow = NOT(User.Actuator=3)
+NoFill = TRUE
+MoveTo  X = Width*(2/30); Y = Height*0.605
+LineTo  X = Width*(3.4/30); Y = Height*0.605
+LineTo  X = Width*(3.4/30); Y = Height*0.405
+LineTo  X = Width*0.16; Y = Height*0.405

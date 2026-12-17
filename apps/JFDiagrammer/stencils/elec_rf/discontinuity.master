@@ -1,0 +1,298 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Stoßstelle (IEC 60617-10, Stoßstellen in Wellenleitern): ein Rechteck 12 x 8 mm auf dem Übertragungsweg,
+# waagrecht 20 x 10 mm.  Art im Kontextmenü: allgemein (leer); Impedanz Z; die Reihenelemente im Weg
+# (Kondensator, Wicklung, Widerstand, Serienschwingkreis aus Wicklung und Kondensator); Admittanz Y; die
+# Querelemente vom durchgehenden Weg zur Unterkante (Rückleitung): Kondensator, Wicklung, Widerstand.
+# Visios zehn Shapes „Diskontinui…“, „Scheinwide…“, „Kapazitiver BW“, „Induktiv. BW“, „Widerstand“,
+# „Serienschwi…“, „Scheinleitw…“, „Kapazitiver BLW“, „Induktiv. BLW“ und „Wirkleitwert“ in einem Master.
+# Unsicher: die Darstellung der Querelemente (eigene Annahme).
+master: Discontinuity
+name.de: Stoßstelle
+name.en: Discontinuity
+name.es: Discontinuidad
+name.it: Discontinuità
+name.fr: Discontinuité
+prompt.de: Stoßstelle in einem Wellenleiter nach IEC 60617-10: ein Rechteck auf dem Übertragungsweg mit dem Kennzeichen der Ersatzschaltung (Reihenelement im Weg, Querelement zur Rückleitung). Varianten im Kontextmenü.
+prompt.en: Discontinuity in a waveguide to IEC 60617-10: a rectangle on the transmission path with the qualifier of its equivalent circuit (series element in the path, shunt element to the return). Variants in the context menu.
+prompt.es: Discontinuidad en una guía de onda según IEC 60617-10: un rectángulo sobre la vía de transmisión con el símbolo de su circuito equivalente (elemento serie en la vía, elemento en derivación hacia el retorno). Variantes en el menú contextual.
+prompt.it: Discontinuità in una guida d'onda secondo IEC 60617-10: un rettangolo sulla via di trasmissione con il simbolo del circuito equivalente (elemento in serie nella via, elemento in derivazione verso il ritorno). Varianti nel menu contestuale.
+prompt.fr: Discontinuité dans un guide d'ondes selon la CEI 60617-10 : un rectangle sur la voie de transmission avec le symbole de son circuit équivalent (élément série dans la voie, élément en dérivation vers le retour). Variantes dans le menu contextuel.
+keywords.de: Stoßstelle, Diskontinuität, Impedanz, Blindwiderstand, Admittanz, Blindleitwert, Wellenleiter, IEC 60617-10
+keywords.en: discontinuity, impedance, reactance, admittance, susceptance, conductance, waveguide, IEC 60617-10
+keywords.es: discontinuidad, impedancia, reactancia, admitancia, susceptancia, conductancia, guía de onda, IEC 60617-10
+keywords.it: discontinuità, impedenza, reattanza, ammettenza, suscettanza, conduttanza, guida d'onda, IEC 60617-10
+keywords.fr: discontinuité, impédance, réactance, admittance, susceptance, conductance, guide d'ondes, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+
+[Property]
+Type:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Allgemein; Reihenelemente: Impedanz, kapazitiver und induktiver Blindwiderstand, Wirkwiderstand, Serienschwingkreis; Querelemente: Admittanz, kapazitiver und induktiver Blindleitwert, Wirkleitwert"
+        Prompt.en = "General; series elements: impedance, capacitive and inductive reactance, resistance, series resonant circuit; shunt elements: admittance, capacitive and inductive susceptance, conductance"
+        Prompt.es = "General; elementos serie: impedancia, reactancia capacitiva e inductiva, resistencia, circuito resonante serie; elementos en derivación: admitancia, susceptancia capacitiva e inductiva, conductancia"
+        Prompt.it = "Generale; elementi in serie: impedenza, reattanza capacitiva e induttiva, resistenza, circuito risonante serie; elementi in derivazione: ammettenza, suscettanza capacitiva e induttiva, conduttanza"
+        Prompt.fr = "Général ; éléments série : impédance, réactance capacitive et inductive, résistance, circuit résonant série ; éléments en dérivation : admittance, susceptance capacitive et inductive, conductance"
+        Format.de = "Allgemein;Impedanz (Scheinwiderstand);Kapazitiver Blindwiderstand;Induktiver Blindwiderstand;Wirkwiderstand;Serienschwingkreis;Admittanz (Scheinleitwert);Kapazitiver Blindleitwert;Induktiver Blindleitwert;Wirkleitwert"
+        Format.en = "General;Impedance;Capacitive reactance;Inductive reactance;Resistance;Series resonant circuit;Admittance;Capacitive susceptance;Inductive susceptance;Conductance"
+        Format.es = "General;Impedancia;Reactancia capacitiva;Reactancia inductiva;Resistencia;Circuito resonante serie;Admitancia;Susceptancia capacitiva;Susceptancia inductiva;Conductancia"
+        Format.it = "Generale;Impedenza;Reattanza capacitiva;Reattanza induttiva;Resistenza;Circuito risonante serie;Ammettenza;Suscettanza capacitiva;Suscettanza induttiva;Conduttanza"
+        Format.fr = "Général;Impédance;Réactance capacitive;Réactance inductive;Résistance;Circuit résonant série;Admittance;Susceptance capacitive;Susceptance inductive;Conductance"
+        Value = INDEX(0,Prop.Type.Format)
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "Allgemein"
+        Menu.en = "General"
+        Menu.es = "General"
+        Menu.it = "Generale"
+        Menu.fr = "Général"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "Impedanz (Scheinwiderstand)"
+        Menu.en = "Impedance"
+        Menu.es = "Impedancia"
+        Menu.it = "Impedenza"
+        Menu.fr = "Impédance"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "Kapazitiver Blindwiderstand"
+        Menu.en = "Capacitive reactance"
+        Menu.es = "Reactancia capacitiva"
+        Menu.it = "Reattanza capacitiva"
+        Menu.fr = "Réactance capacitive"
+Type3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.Type=3; FlyoutChild = TRUE
+        Menu.de = "Induktiver Blindwiderstand"
+        Menu.en = "Inductive reactance"
+        Menu.es = "Reactancia inductiva"
+        Menu.it = "Reattanza induttiva"
+        Menu.fr = "Réactance inductive"
+Type4:  Action = SETF(GETREF(Prop.Type),"INDEX(4,Prop.Type.Format)")
+        Checked = User.Type=4; FlyoutChild = TRUE
+        Menu.de = "Wirkwiderstand"
+        Menu.en = "Resistance"
+        Menu.es = "Resistencia"
+        Menu.it = "Resistenza"
+        Menu.fr = "Résistance"
+Type5:  Action = SETF(GETREF(Prop.Type),"INDEX(5,Prop.Type.Format)")
+        Checked = User.Type=5; FlyoutChild = TRUE
+        Menu.de = "Serienschwingkreis"
+        Menu.en = "Series resonant circuit"
+        Menu.es = "Circuito resonante serie"
+        Menu.it = "Circuito risonante serie"
+        Menu.fr = "Circuit résonant série"
+Type6:  Action = SETF(GETREF(Prop.Type),"INDEX(6,Prop.Type.Format)")
+        Checked = User.Type=6; FlyoutChild = TRUE
+        Menu.de = "Admittanz (Scheinleitwert)"
+        Menu.en = "Admittance"
+        Menu.es = "Admitancia"
+        Menu.it = "Ammettenza"
+        Menu.fr = "Admittance"
+Type7:  Action = SETF(GETREF(Prop.Type),"INDEX(7,Prop.Type.Format)")
+        Checked = User.Type=7; FlyoutChild = TRUE
+        Menu.de = "Kapazitiver Blindleitwert"
+        Menu.en = "Capacitive susceptance"
+        Menu.es = "Susceptancia capacitiva"
+        Menu.it = "Suscettanza capacitiva"
+        Menu.fr = "Susceptance capacitive"
+Type8:  Action = SETF(GETREF(Prop.Type),"INDEX(8,Prop.Type.Format)")
+        Checked = User.Type=8; FlyoutChild = TRUE
+        Menu.de = "Induktiver Blindleitwert"
+        Menu.en = "Inductive susceptance"
+        Menu.es = "Susceptancia inductiva"
+        Menu.it = "Suscettanza induttiva"
+        Menu.fr = "Susceptance inductive"
+Type9:  Action = SETF(GETREF(Prop.Type),"INDEX(9,Prop.Type.Format)")
+        Checked = User.Type=9; FlyoutChild = TRUE
+        Menu.de = "Wirkleitwert"
+        Menu.en = "Conductance"
+        Menu.es = "Conductancia"
+        Menu.it = "Conduttanza"
+        Menu.fr = "Conductance"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.1
+LineTo  X = Width*0.8; Y = Height*0.1
+LineTo  X = Width*0.8; Y = Height*0.9
+LineTo  X = Width*0.2; Y = Height*0.9
+LineTo  X = Width*0.2; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = Width*0.444; Y = Height*0.7
+LineTo  X = Width*0.556; Y = Height*0.7
+LineTo  X = Width*0.444; Y = Height*0.3
+LineTo  X = Width*0.556; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Type=6)
+NoFill = TRUE
+MoveTo  X = Width*0.44; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.56; Y = Height*0.7
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.47; Y = Height*0.5
+MoveTo  X = Width*0.47; Y = Height*0.26
+LineTo  X = Width*0.47; Y = Height*0.74
+MoveTo  X = Width*0.53; Y = Height*0.26
+LineTo  X = Width*0.53; Y = Height*0.74
+MoveTo  X = Width*0.53; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Type=3)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+MoveTo  X = Width*0.35; Y = Height*0.5
+EllipticalArcTo  X = Width*0.45; Y = Height*0.5; A = Width*0.4; B = Height*0.6; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.55; Y = Height*0.5; A = Width*0.5; B = Height*0.6; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.65; Y = Height*0.5; A = Width*0.6; B = Height*0.6; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Type=4)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.375; Y = Height*0.5
+MoveTo  X = Width*0.375; Y = Height*0.4
+LineTo  X = Width*0.625; Y = Height*0.4
+LineTo  X = Width*0.625; Y = Height*0.6
+LineTo  X = Width*0.375; Y = Height*0.6
+LineTo  X = Width*0.375; Y = Height*0.4
+MoveTo  X = Width*0.625; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Type=5)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.27; Y = Height*0.5
+MoveTo  X = Width*0.27; Y = Height*0.5
+EllipticalArcTo  X = Width*0.38; Y = Height*0.5; A = Width*0.325; B = Height*0.61; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.49; Y = Height*0.5; A = Width*0.435; B = Height*0.61; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.49; Y = Height*0.5
+LineTo  X = Width*0.56; Y = Height*0.5
+MoveTo  X = Width*0.56; Y = Height*0.3
+LineTo  X = Width*0.56; Y = Height*0.7
+MoveTo  X = Width*0.62; Y = Height*0.3
+LineTo  X = Width*0.62; Y = Height*0.7
+MoveTo  X = Width*0.62; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(OR(User.Type=7,User.Type=8,User.Type=9))
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Type=7)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.36
+MoveTo  X = Width*0.41; Y = Height*0.36
+LineTo  X = Width*0.59; Y = Height*0.36
+MoveTo  X = Width*0.41; Y = Height*0.26
+LineTo  X = Width*0.59; Y = Height*0.26
+MoveTo  X = Width*0.5; Y = Height*0.26
+LineTo  X = Width*0.5; Y = Height*0.1
+
+[Geometry]
+NoShow = NOT(User.Type=8)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.44
+MoveTo  X = Width*0.5; Y = Height*0.44
+EllipticalArcTo  X = Width*0.5; Y = Height*0.3; A = Width*0.535; B = Height*0.37; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.16; A = Width*0.535; B = Height*0.23; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.16
+LineTo  X = Width*0.5; Y = Height*0.1
+
+[Geometry]
+NoShow = NOT(User.Type=9)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.42
+MoveTo  X = Width*0.465; Y = Height*0.18
+LineTo  X = Width*0.535; Y = Height*0.18
+LineTo  X = Width*0.535; Y = Height*0.42
+LineTo  X = Width*0.465; Y = Height*0.42
+LineTo  X = Width*0.465; Y = Height*0.18
+MoveTo  X = Width*0.5; Y = Height*0.18
+LineTo  X = Width*0.5; Y = Height*0.1

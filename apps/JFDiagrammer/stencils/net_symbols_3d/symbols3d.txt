@@ -1,0 +1,124 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py
+# Netzwerksymbole 3D (SH-157): die 3D-Fassung von net_symbols, Reihenfolge der Schablone.
+
+[communications_server] Communications server 3-D
+from: net_symbols/communications_server
+svg: server_comm
+color: 104
+
+[terminal_server] Terminal server 3-D
+from: net_symbols/terminal_server
+svg: server_terminal
+color: 104
+
+[host] Host 3-D
+from: net_symbols/host
+svg: host
+color: 104
+
+[key] Key 3-D
+from: net_symbols/key
+svg: key
+color: 103
+
+[lock_key] Lock and key 3-D
+from: net_symbols/lock_key
+svg: lock_key
+color: 103
+
+[workgroup_switch] Workgroup switch 3-D
+from: net_symbols/workgroup_switch
+svg: workgroup_switch
+color: 100
+
+[atm_switch] ATM switch 3-D
+from: net_symbols/atm_switch
+svg: atm_switch
+color: 100
+
+[atm_fast_switch] ATM/FastGB Etherswitch 3-D
+from: net_symbols/atm_fast_switch
+svg: atm_fast_switch
+color: 100
+
+[isdn_switch] ISDN switch 3-D
+from: net_symbols/isdn_switch
+svg: isdn_switch
+color: 100
+
+[atm_router] ATM router 3-D
+from: net_symbols/atm_router
+svg: atm_router
+color: 100
+
+[router] Router 3-D
+from: net_symbols/router
+svg: router
+color: 100
+
+[probe] Probe 3-D
+from: net_symbols/probe
+svg: probe
+color: 100
+
+[fddi_concentrator] CDDI/FDDI concentrator 3-D
+from: net_symbols/fddi_concentrator
+svg: fddi_concentrator
+color: 100
+
+[hub_100baset] 100BaseT hub 3-D
+from: net_symbols/hub_100baset
+svg: hub_100baset
+color: 100
+
+[small_hub] Small hub 3-D
+from: net_symbols/small_hub
+svg: hub_small
+color: 100
+
+[gateway] Gateway 3-D
+from: net_symbols/gateway
+svg: gateway
+color: 100
+
+[wan] WAN 3-D
+from: net_symbols/wan
+svg: wan
+color: 101
+
+[dsu_csu] DSU/CSU 3-D
+from: net_symbols/dsu_csu
+svg: dsu_csu
+color: 101
+
+[bridge] Bridge 3-D
+from: net_symbols/bridge
+svg: bridge
+color: 100
+
+[relational_database] Database 3-D
+from: net_symbols/database
+svg: database
+color: 105
+
+[lock] Lock 3-D
+from: net_symbols/lock
+svg: lock
+color: 103
+
+# eigener Master: Server mit öffentlichem und privatem Schlüssel (kein 2D-Gegenstück)
+[key_server] Public/private key server 3-D
+svg: key_server
+color: 103
+name: Schlüsselserver (öffentlich/privat) | Public/private key server | Servidor de claves públicas y privadas | Server di chiavi pubbliche e private | Serveur de clés publiques et privées
+prompt: Schlüsselserver (öffentlich/privat): verwaltet öffentliche und private Schlüssel und gibt die öffentlichen heraus. | Public/private key server: manages public and private keys and hands out the public ones. | Servidor de claves públicas y privadas: gestiona claves públicas y privadas y entrega las públicas. | Server di chiavi pubbliche e private: gestisce chiavi pubbliche e private e distribuisce quelle pubbliche. | Serveur de clés publiques et privées : gère des clés publiques et privées et distribue les clés publiques.
+keywords: Schlüsselserver, Schlüssel, öffentlicher Schlüssel, privater Schlüssel, Verschlüsselung, PKI, Server, Sicherheit | Key server, key, public key, private key, encryption, PKI, server, security | Servidor de claves, clave, clave pública, clave privada, cifrado, PKI, servidor, seguridad | Server di chiavi, chiave, chiave pubblica, chiave privata, crittografia, PKI, server, sicurezza | Serveur de clés, clé, clé publique, clé privée, chiffrement, PKI, serveur, sécurité
+include: ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc
+
+[certificate_server] Certificate server 3-D
+from: net_servers/server_certificate
+svg: server_certificate
+color: 104
+
+[dynamic_connector] Dynamic connector
+copy: blocks/dynamic_connector

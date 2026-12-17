@@ -203,6 +203,19 @@ fn coverage(ras: &mut Raster, ink: &mut Ink, s: &SoftItem, m: &Xform, w: usize, 
     if !px.iter().any(|&v| v != 0) {
         return None;
     }
+    if let Some(d) = s.inner {
+        // an inner shadow: less what the parts, moved against the offset, cover (blurred)
+        let moved = Xform::translate(-d[0], -d[1]).then(m);
+        let mut hole = alloc::vec![0u8; w * h];
+        for p in &s.parts {
+            part(ras, ink, p, &moved, &mut hole, w, h);
+        }
+        blur(&mut hole, w, h, s.sigma() * m.scale_factor());
+        for (v, h) in px.iter_mut().zip(hole) {
+            *v = ((*v as u32 * (255 - h as u32) + 127) / 255) as u8;
+        }
+        return px.iter().any(|&v| v != 0).then_some(px);
+    }
     blur(&mut px, w, h, s.sigma() * m.scale_factor());
     Some(px)
 }

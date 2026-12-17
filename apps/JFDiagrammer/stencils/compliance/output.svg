@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Output: a page with an arrow coming out of it</title>
+  <path class="body" d="M8 3H31L40 12V45H8Z" fill="#F7F8FA"/>
+  <path class="shade" d="M31 3V12H40Z" fill="#DCDFE3"/>
+  <path class="port" d="M13 18H25M13 24H25M13 30H25M13 36H21" stroke="#4F555D" stroke-width="1.25"/>
+  <path class="tint" d="M29 20H45V14L60 25L45 36V30H29Z" fill="#A65A4A"/>
+</svg>

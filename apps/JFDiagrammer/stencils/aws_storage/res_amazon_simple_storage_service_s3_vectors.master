@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Storage Service S3 Vectors
+name.de: Amazon Simple Storage Service S3 Vectors
+name.en: Amazon Simple Storage Service S3 Vectors
+name.es: Amazon Simple Storage Service S3 Vectors
+name.it: Amazon Simple Storage Service S3 Vectors
+name.fr: Amazon Simple Storage Service S3 Vectors
+prompt.de: Amazon Simple Storage Service S3 Vectors: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Storage Service S3 Vectors: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Storage Service S3 Vectors: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Storage Service S3 Vectors: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service S3 Vectors : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Storage Service S3 Vectors, AWS, Speicher, Simple, Storage, Service, Vectors
+keywords.en: Amazon Simple Storage Service S3 Vectors, AWS, Storage, Simple, Service, Vectors
+keywords.es: Amazon Simple Storage Service S3 Vectors, AWS, Almacenamiento, Simple, Storage, Service, Vectors
+keywords.it: Amazon Simple Storage Service S3 Vectors, AWS, Archiviazione, Simple, Storage, Service, Vectors
+keywords.fr: Amazon Simple Storage Service S3 Vectors, AWS, Stockage, Simple, Storage, Service, Vectors
+text.de: Amazon Simple Storage Service S3 Vectors
+text.en: Amazon Simple Storage Service S3 Vectors
+text.es: Amazon Simple Storage Service S3 Vectors
+text.it: Amazon Simple Storage Service S3 Vectors
+text.fr: Amazon Simple Storage Service S3 Vectors
+line_style: Connector
+svg: Res_Amazon-Simple-Storage-Service_S3-Vectors_48.svg
+include: ../aws_common/icon.inc

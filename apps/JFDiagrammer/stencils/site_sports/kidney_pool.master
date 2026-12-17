@@ -1,0 +1,124 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Pool Nierenform (SH-209): 9,00 x 5,00 m außen; zwei Rundungen (Kreise r 1,90 m links und 2,50 m rechts, sie
+# berühren den Kasten), unten gerade verbunden, oben eine Einbuchtung (Kreis r 1,50 m, der beide berührt); Bögen als
+# Ellipsenbögen durch ihre Mitte (stimmen beim Dehnen).  Beckenrand 30 cm wie Pool rechteckig (User.E) als Ring mit
+# Loch, darin das Wasser mit Fuge, die Leiter als zwei Löcher am rechten Ende.
+master: Kidney pool
+name.de: Pool Nierenform
+name.en: Kidney pool
+name.es: Piscina en forma de riñón
+name.it: Piscina a fagiolo
+name.fr: Piscine haricot
+prompt.de: Schwimmbecken in Nierenform mit Beckenrand und Einstiegsleiter; Länge und Breite in den Shape-Daten.
+prompt.en: Kidney-shaped swimming pool with coping and ladder; length and width in the shape data.
+prompt.es: Piscina en forma de riñón con borde y escalera; longitud y anchura en los datos de forma.
+prompt.it: Piscina a fagiolo con bordo e scaletta; lunghezza e larghezza nei dati della forma.
+prompt.fr: Piscine en forme de haricot avec margelle et échelle ; longueur et largeur dans les données de forme.
+keywords.de: Nierenpool, Nierenbecken, Freiform, Garten, Schwimmbecken, Schwimmbad, Wasser, Lageplan
+keywords.en: kidney pool, freeform pool, garden pool, swimming pool, pool, water, site plan
+keywords.es: piscina riñón, forma libre, piscina, agua, plano de situación
+keywords.it: piscina a fagiolo, forma libera, piscina, acqua, planimetria
+keywords.fr: piscine haricot, forme libre, piscine, bassin, eau, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# feste Maße (Rand, Leiter, Markierungen) unverkleinert ab 3 m kleinerer Seite
+K: Value = MIN(1,MIN(Width,Height)/(3000 mm))
+   Value.us = MIN(1,MIN(Width,Height)/(118.11024 in))
+# Beckenrand
+E: Value = 300 mm*User.K
+   Value.us = 11.81102 in*User.K
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 9 m
+        Value.us = 29.5 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 5 m
+       Value.us = 16.4 ft
+
+# Beckenrand außen
+[Geometry]
+MoveTo  X = Width*0.21111; Y = 0
+LineTo  X = Width*0.72222; Y = 0
+EllipticalArcTo  X = Width*0.99318; Y = Height*0.38985; A = Width*0.89566; B = Height*0.10944; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.84161; Y = Height*0.95147; A = Width*0.97208; B = Height*0.71848; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.50387; Y = Height*0.80907; A = Width*0.65887; B = Height*0.98682; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.3015; Y = Height*0.72341; A = Width*0.41102; B = Height*0.70248; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.06687; Y = Height*0.65746; A = Width*0.17854; B = Height*0.75545; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.01476; Y = Height*0.24042; A = Width*0.00515; B = Height*0.46338; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.21111; Y = 0; A = Width*0.09237; B = Height*0.0658; C = 0 deg; D = Width/Height*0.55556
+
+# Beckenrand innen (Loch)
+[Geometry]
+MoveTo  X = Width*0.21111; Y = User.E
+LineTo  X = Width*0.72222; Y = User.E
+EllipticalArcTo  X = Width*0.99318-User.E*0.97543; Y = Height*0.38985+User.E*0.22031; A = Width*0.89566-User.E*0.62438; B = Height*0.10944+User.E*0.78112; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.84161-User.E*0.42979; Y = Height*0.95147-User.E*0.90293; A = Width*0.97208-User.E*0.89949; B = Height*0.71848-User.E*0.43695; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.50387+User.E*0.78606; Y = Height*0.80907-User.E*0.61815; A = Width*0.65887+User.E*0.22805; B = Height*0.98682-User.E*0.97365; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.3015-User.E*0.42816; Y = Height*0.72341-User.E*0.9037; A = Width*0.41102+User.E*0.22893; B = Height*0.70248-User.E*0.97344; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.06687+User.E*0.68327; Y = Height*0.65746-User.E*0.73017; A = Width*0.17854+User.E*0.15427; B = Height*0.75545-User.E*0.98803; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.01476+User.E*0.9301; Y = Height*0.24042+User.E*0.36731; A = Width*0.00515+User.E*0.97563; B = Height*0.46338-User.E*0.21943; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.21111; Y = User.E; A = Width*0.09237+User.E*0.56245; B = Height*0.0658+User.E*0.82683; C = 0 deg; D = Width/Height*0.55556
+
+# Wasser
+[Geometry]
+MoveTo  X = Width*0.21111; Y = User.E+User.J
+LineTo  X = Width*0.72222; Y = User.E+User.J
+EllipticalArcTo  X = Width*0.99318-User.E*0.97543-User.J*0.97543; Y = Height*0.38985+User.E*0.22031+User.J*0.22031; A = Width*0.89566-User.E*0.62438-User.J*0.62438; B = Height*0.10944+User.E*0.78112+User.J*0.78112; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.84161-User.E*0.42979-User.J*0.42979; Y = Height*0.95147-User.E*0.90293-User.J*0.90293; A = Width*0.97208-User.E*0.89949-User.J*0.89949; B = Height*0.71848-User.E*0.43695-User.J*0.43695; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.50387+User.E*0.78606+User.J*0.78606; Y = Height*0.80907-User.E*0.61815-User.J*0.61815; A = Width*0.65887+User.E*0.22805+User.J*0.22805; B = Height*0.98682-User.E*0.97365-User.J*0.97365; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.3015-User.E*0.42816-User.J*0.42816; Y = Height*0.72341-User.E*0.9037-User.J*0.9037; A = Width*0.41102+User.E*0.22893+User.J*0.22893; B = Height*0.70248-User.E*0.97344-User.J*0.97344; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.06687+User.E*0.68327+User.J*0.68327; Y = Height*0.65746-User.E*0.73017-User.J*0.73017; A = Width*0.17854+User.E*0.15427+User.J*0.15427; B = Height*0.75545-User.E*0.98803-User.J*0.98803; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.01476+User.E*0.9301+User.J*0.9301; Y = Height*0.24042+User.E*0.36731+User.J*0.36731; A = Width*0.00515+User.E*0.97563+User.J*0.97563; B = Height*0.46338-User.E*0.21943-User.J*0.21943; C = 0 deg; D = Width/Height*0.55556
+EllipticalArcTo  X = Width*0.21111; Y = User.E+User.J; A = Width*0.09237+User.E*0.56245+User.J*0.56245; B = Height*0.0658+User.E*0.82683+User.J*0.82683; C = 0 deg; D = Width/Height*0.55556
+
+# Leiter (Holme als Löcher)
+[Geometry]
+MoveTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.42
+LineTo  X = Width-User.E-User.J-150 mm*User.K; Y = Height*0.42
+LineTo  X = Width-User.E-User.J-150 mm*User.K; Y = Height*0.42+60 mm*User.K
+LineTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.42+60 mm*User.K
+LineTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.42
+
+[Geometry]
+MoveTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.55
+LineTo  X = Width-User.E-User.J-150 mm*User.K; Y = Height*0.55
+LineTo  X = Width-User.E-User.J-150 mm*User.K; Y = Height*0.55+60 mm*User.K
+LineTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.55+60 mm*User.K
+LineTo  X = Width-User.E-User.J-400 mm*User.K; Y = Height*0.55

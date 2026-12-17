@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Servicedesk (SH-038, JD36): eigene Grafik im Stil des Symbolsatzes (service_desk.svg)
+master: Service desk
+name.de: Servicedesk
+name.en: Service desk
+name.es: Centro de servicio
+name.it: Service desk
+name.fr: Centre de services
+prompt.de: Die zentrale Anlaufstelle für Anwender: nimmt Vorfälle und Anfragen an.
+prompt.en: The single point of contact for users: takes incidents and requests.
+prompt.es: El punto único de contacto: recibe incidentes y solicitudes.
+prompt.it: Il punto di contatto unico: riceve incidenti e richieste.
+prompt.fr: Le point de contact unique : reçoit incidents et demandes.
+keywords.de: Servicedesk, Helpdesk, Kundendienst, Anlaufstelle, ITIL
+keywords.en: service desk, help desk, support, contact, ITIL
+keywords.es: centro de servicio, soporte, ayuda, ITIL
+keywords.it: service desk, help desk, assistenza, ITIL
+keywords.fr: centre de services, support, assistance, ITIL
+text.de: Servicedesk
+text.en: Service desk
+text.es: Centro de servicio
+text.it: Service desk
+text.fr: Centre de services
+line_style: Connector
+svg: service_desk.svg
+include: ../workflow_common/icon.inc

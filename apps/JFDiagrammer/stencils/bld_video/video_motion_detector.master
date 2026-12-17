@@ -1,0 +1,125 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Videobewegungsmelder (SH-211): unten an der Wand eine Kamera (Gehäuse und Objektiv in den Raum, nebeneinander mit
+# Fuge), darüber drei Erfassungsbögen wie beim Bewegungsmelder.
+master: Video motion detector
+name.de: Videobewegungsmelder
+name.en: Video motion detector
+name.es: Detector de movimiento por vídeo
+name.it: Rivelatore di movimento video
+name.fr: Détecteur de mouvement vidéo
+prompt.de: Videobewegungsmelder: Kamera, deren Bildauswertung Bewegung meldet; die Wand unten.
+prompt.en: Video motion detector: camera whose image analysis reports motion; the wall at the bottom.
+prompt.es: Detector de movimiento por vídeo: cámara cuyo análisis de imagen detecta movimiento.
+prompt.it: Rivelatore di movimento video: telecamera la cui analisi d'immagine rileva il movimento.
+prompt.fr: Détecteur de mouvement vidéo: caméra dont l'analyse d'image détecte le mouvement.
+keywords.de: Videobewegungsmelder, VMD, Videoanalyse, Bewegung, Videoüberwachung, Video, Sicherheit, Sicherheitsplan
+keywords.en: video motion detector, VMD, video analytics, motion, video surveillance, CCTV, video, security, security plan
+keywords.es: detector de movimiento por vídeo, VMD, análisis de vídeo, videovigilancia, CCTV, vídeo, seguridad
+keywords.it: rivelatore di movimento video, VMD, analisi video, videosorveglianza, TVCC, video, sicurezza
+keywords.fr: détection de mouvement vidéo, VMD, analyse vidéo, vidéosurveillance, vidéo, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung im Plan (der Text am Symbol)"
+      Prompt.en = "Label in the plan (the text at the symbol)"
+      Prompt.es = "Nombre en el plano"
+      Prompt.it = "Nome nel piano"
+      Prompt.fr = "Nom sur le plan"
+      Value = "VMD1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Kamera an der Wand: Gehäuse
+[Geometry]
+MoveTo  X = Width*0.38; Y = 0
+LineTo  X = Width*0.62; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.28
+LineTo  X = Width*0.38; Y = Height*0.28
+LineTo  X = Width*0.38; Y = 0
+
+# Objektiv in den Raum
+[Geometry]
+MoveTo  X = Width*0.41; Y = Height*0.32
+LineTo  X = Width*0.59; Y = Height*0.32
+LineTo  X = Width*0.7; Y = Height*0.48
+LineTo  X = Width*0.3; Y = Height*0.48
+LineTo  X = Width*0.41; Y = Height*0.32
+
+# drei Erfassungsbögen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.6576; Y = Height*0.58313
+LineTo  X = Width*0.62586; Y = Height*0.61543
+LineTo  X = Width*0.58767; Y = Height*0.63976
+LineTo  X = Width*0.54499; Y = Height*0.65487
+LineTo  X = Width*0.5; Y = Height*0.66
+LineTo  X = Width*0.45501; Y = Height*0.65487
+LineTo  X = Width*0.41233; Y = Height*0.63976
+LineTo  X = Width*0.37414; Y = Height*0.61543
+LineTo  X = Width*0.3424; Y = Height*0.58313
+MoveTo  X = Width*0.76004; Y = Height*0.66317
+LineTo  X = Width*0.70768; Y = Height*0.71646
+LineTo  X = Width*0.64466; Y = Height*0.7566
+LineTo  X = Width*0.57423; Y = Height*0.78154
+LineTo  X = Width*0.5; Y = Height*0.79
+LineTo  X = Width*0.42577; Y = Height*0.78154
+LineTo  X = Width*0.35534; Y = Height*0.7566
+LineTo  X = Width*0.29232; Y = Height*0.71646
+LineTo  X = Width*0.23996; Y = Height*0.66317
+MoveTo  X = Width*0.86248; Y = Height*0.7432
+LineTo  X = Width*0.78949; Y = Height*0.81749
+LineTo  X = Width*0.70165; Y = Height*0.87345
+LineTo  X = Width*0.60348; Y = Height*0.90821
+LineTo  X = Width*0.5; Y = Height*0.92
+LineTo  X = Width*0.39652; Y = Height*0.90821
+LineTo  X = Width*0.29835; Y = Height*0.87345
+LineTo  X = Width*0.21051; Y = Height*0.81749
+LineTo  X = Width*0.13752; Y = Height*0.7432

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# kube-controller-manager (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: kube-controller-manager
+name.de: kube-controller-manager
+name.en: kube-controller-manager
+name.es: kube-controller-manager
+name.it: kube-controller-manager
+name.fr: kube-controller-manager
+prompt.de: kube-controller-manager: Komponente der Steuerungsebene. Führt die Controller aus, die den gewünschten Zustand herstellen. Offizielles Kubernetes-Symbol ohne seine Kurzbeschriftung (Apache-2.0).
+prompt.en: kube-controller-manager: Control plane component. Runs the controllers that bring about the desired state. Official Kubernetes icon without its short label (Apache-2.0).
+prompt.es: kube-controller-manager: Componente del plano de control. Ejecuta los controladores que establecen el estado deseado. Icono oficial de Kubernetes sin su etiqueta corta (Apache-2.0).
+prompt.it: kube-controller-manager: Componente del piano di controllo. Esegue i controller che producono lo stato desiderato. Icona ufficiale di Kubernetes senza la sua etichetta breve (Apache-2.0).
+prompt.fr: kube-controller-manager: Composant du plan de contrôle. Exécute les contrôleurs qui établissent l'état souhaité. Icône officielle de Kubernetes sans son étiquette courte (Apache-2.0).
+keywords.de: kube-controller-manager, Kubernetes, k8s, Controller, c-m, Steuerungsebene
+keywords.en: kube-controller-manager, Kubernetes, k8s, controller, c-m, control plane
+keywords.es: kube-controller-manager, Kubernetes, k8s, controlador, c-m, plano de control
+keywords.it: kube-controller-manager, Kubernetes, k8s, controller, c-m, piano di controllo
+keywords.fr: kube-controller-manager, Kubernetes, k8s, contrôleur, c-m, plan de contrôle
+text.de: kube-controller-manager
+text.en: kube-controller-manager
+text.es: kube-controller-manager
+text.it: kube-controller-manager
+text.fr: kube-controller-manager
+line_style: Connector
+svg: c-m-nolabel.svg
+include: ../k8s_common/icon.inc

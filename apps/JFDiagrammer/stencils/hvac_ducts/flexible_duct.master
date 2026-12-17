@@ -1,0 +1,591 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Flexschlauch (SH-185, Visio: Flexible Rohrleitung): 1D wie der Luftkanal (dockt Teile an), rund Ø200 mm, 1,5 m lang;
+# die Seiten als Zickzack, eine halbe Welle 1,5 mm auf dem Papier (User.S), höchstens 0,6 mm tief; die Punkte
+# hinter dem Ende fallen auf die Endlinie, so dass der Schlauch beliebig lang sein darf (bis 160 halbe Wellen).
+master: Flexible duct
+name.de: Flexschlauch
+name.en: Flexible duct
+name.es: Conducto flexible
+name.it: Condotto flessibile
+name.fr: Gaine flexible
+prompt.de: Flexibler Luftkanal (Flexschlauch) in echter Größe: die Seiten als Zickzack in festem Abstand, rund mit Durchmesser und Luftart in den Shape-Daten; ziehen Sie die Enden.
+prompt.en: Flexible duct in real size: the sides as a zigzag at a fixed pitch, round, with its diameter and kind of air in the shape data; drag its ends.
+prompt.es: Conducto flexible a tamaño real: los lados en zigzag a paso fijo, circular, con diámetro y tipo de aire en los datos de forma; arrastre sus extremos.
+prompt.it: Condotto flessibile in grandezza reale: i lati a zigzag a passo fisso, circolare, con diametro e tipo di aria nei dati della forma; trascina le estremità.
+prompt.fr: Gaine flexible en taille réelle : les côtés en zigzag à pas fixe, circulaire, avec diamètre et type d'air dans les données de forme ; faites glisser ses extrémités.
+keywords.de: Flexschlauch, flexibler Kanal, Flexrohr, Wickelfalzschlauch, Luftschlauch, flexible Rohrleitung, Lüftung, HLK
+keywords.en: flexible duct, flex duct, flexible hose, ventilation, HVAC
+keywords.es: conducto flexible, tubo flexible, ventilación, climatización
+keywords.it: condotto flessibile, tubo flessibile, ventilazione, HVAC
+keywords.fr: gaine flexible, flexible, ventilation, CVC
+text.de: {fld 0}{fld 1}{fld 2}{fld 3}
+text.en: {fld 0}{fld 1}{fld 2}{fld 3}
+text.es: {fld 0}{fld 1}{fld 2}{fld 3}
+text.it: {fld 0}{fld 1}{fld 2}{fld 3}
+text.fr: {fld 0}{fld 1}{fld 2}{fld 3}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 150 mm
+BeginY.us = 6 in
+EndX = 1500 mm
+EndX.us = 60 in
+EndY = 150 mm
+EndY.us = 6 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(IF(User.Air=1,RGB(214,236,206),IF(User.Air=2,RGB(207,225,246),IF(User.Air=3,RGB(250,237,178),IF(User.Air=4,RGB(228,212,195),IF(User.Air=5,RGB(252,221,190),MSOTINT(THEMEVAL(QuickStyleFillColor),85)))))))
+FillBkgnd = FillForegnd
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+HideText = User.ShowSize=0
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry2 ist die Achse; Art 1 = Luftkanal (Klappen docken hier an, keine Türen)
+JFD_WallAxis: Value = 2
+JFD_DockKind: Value = 1
+Air: Value = MAX(0,LOOKUP(Prop.Air,Prop.Air.Format))
+Section: Value = MAX(0,LOOKUP(Prop.Section,Prop.Section.Format))
+ShowSize: Value = IF(Prop.ShowSize,1,0)
+Codes: Value.de = ";AUL;ZUL;ABL;FOL;UML"
+        Value.en = ";ODA;SUP;ETA;EHA;RCA"
+        Value.es = ";ODA;SUP;ETA;EHA;RCA"
+        Value.it = ";ODA;SUP;ETA;EHA;RCA"
+        Value.fr = ";ODA;SUP;ETA;EHA;RCA"
+# Papiermaß je Zeichnungseinheit der Seite; Welle der Seiten (Papiermaß)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+P: Value = 1.5 mm*User.S
+   Value.us = 0.06 in*User.S
+A: Value = MIN(Height*0.12,0.6 mm*User.S)
+   Value.us = MIN(Height*0.12,0.024 in*User.S)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Ancho"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Kanals (beim runden Kanal der Durchmesser)"
+       Prompt.en = "Width of the duct (the diameter of a round duct)"
+       Prompt.es = "Ancho del conducto (el diámetro de un conducto circular)"
+       Prompt.it = "Larghezza del canale (il diametro di un canale circolare)"
+       Prompt.fr = "Largeur de la gaine (le diamètre d'une gaine circulaire)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 200 mm
+       Value.us = 8 in
+Depth: Type = 2
+       Label.de = "Höhe"
+       Label.en = "Height"
+       Label.es = "Alto"
+       Label.it = "Altezza"
+       Label.fr = "Hauteur"
+       Prompt.de = "Höhe des rechteckigen Kanals (steht in der Beschriftung)"
+       Prompt.en = "Height of the rectangular duct (shown in the label)"
+       Prompt.es = "Alto del conducto rectangular (aparece en la etiqueta)"
+       Prompt.it = "Altezza del canale rettangolare (compare nell'etichetta)"
+       Prompt.fr = "Hauteur de la gaine rectangulaire (figure dans l'étiquette)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 200 mm
+       Value.us = 8 in
+Section: Type = 1
+         Label.de = "Querschnitt"
+         Label.en = "Cross-section"
+         Label.es = "Sección"
+         Label.it = "Sezione"
+         Label.fr = "Section"
+         Prompt.de = "Rechteckiger oder runder Kanal"
+         Prompt.en = "Rectangular or round duct"
+         Prompt.es = "Conducto rectangular o circular"
+         Prompt.it = "Canale rettangolare o circolare"
+         Prompt.fr = "Gaine rectangulaire ou circulaire"
+         Format.de = "Rechteckig;Rund"
+         Format.en = "Rectangular;Round"
+         Format.es = "Rectangular;Circular"
+         Format.it = "Rettangolare;Circolare"
+         Format.fr = "Rectangulaire;Circulaire"
+         Value = INDEX(1,Prop.Section.Format)
+Air: Type = 1
+     Label.de = "Luftart"
+     Label.en = "Kind of air"
+     Label.es = "Tipo de aire"
+     Label.it = "Tipo di aria"
+     Label.fr = "Type d'air"
+     Prompt.de = "Luftart nach DIN EN 16798-3: färbt das Shape (Außenluft grün, Zuluft blau, Abluft gelb, Fortluft braun, Umluft orange) und stellt das Kürzel vor die Größe"
+     Prompt.en = "Kind of air to EN 16798-3: tints the shape (outdoor air green, supply blue, extract yellow, exhaust brown, recirculation orange) and puts its code before the size"
+     Prompt.es = "Tipo de aire según EN 16798-3: colorea la forma (exterior verde, impulsión azul, extracción amarillo, expulsión marrón, recirculado naranja) y antepone su código al tamaño"
+     Prompt.it = "Tipo di aria secondo EN 16798-3: colora la forma (esterna verde, mandata blu, ripresa giallo, espulsa marrone, ricircolo arancione) e premette il codice alla dimensione"
+     Prompt.fr = "Type d'air selon l'EN 16798-3 : colore la forme (air neuf vert, soufflé bleu, repris jaune, rejeté brun, recyclé orange) et place son code devant la taille"
+     Format.de = "Keine;Außenluft;Zuluft;Abluft;Fortluft;Umluft"
+     Format.en = "None;Outdoor air;Supply air;Extract air;Exhaust air;Recirculation air"
+     Format.es = "Ninguno;Aire exterior;Aire de impulsión;Aire de extracción;Aire de expulsión;Aire recirculado"
+     Format.it = "Nessuno;Aria esterna;Aria di mandata;Aria di ripresa;Aria espulsa;Aria di ricircolo"
+     Format.fr = "Aucun;Air neuf;Air soufflé;Air repris;Air rejeté;Air recyclé"
+     Value = INDEX(0,Prop.Air.Format)
+ShowSize: Type = 3
+          Label.de = "Größe anzeigen"
+          Label.en = "Show size"
+          Label.es = "Mostrar tamaño"
+          Label.it = "Mostra dimensione"
+          Label.fr = "Afficher la taille"
+          Prompt.de = "Luftart und Querschnitt als Text im Kanal"
+          Prompt.en = "Kind of air and cross-section as text in the duct"
+          Prompt.es = "Tipo de aire y sección como texto en el conducto"
+          Prompt.it = "Tipo di aria e sezione come testo nel canale"
+          Prompt.fr = "Type d'air et section en texte dans la gaine"
+          Value = TRUE
+
+[Actions]
+Air: Action = 0
+     Menu.de = "Luftart"
+     Menu.en = "Kind of air"
+     Menu.es = "Tipo de aire"
+     Menu.it = "Tipo di aria"
+     Menu.fr = "Type d'air"
+Air0: Action = SETF(GETREF(Prop.Air),"INDEX(0,Prop.Air.Format)")
+      Checked = User.Air=0; FlyoutChild = TRUE
+      Menu.de = "Keine"
+      Menu.en = "None"
+      Menu.es = "Ninguno"
+      Menu.it = "Nessuno"
+      Menu.fr = "Aucun"
+Air1: Action = SETF(GETREF(Prop.Air),"INDEX(1,Prop.Air.Format)")
+      Checked = User.Air=1; FlyoutChild = TRUE
+      Menu.de = "Außenluft"
+      Menu.en = "Outdoor air"
+      Menu.es = "Aire exterior"
+      Menu.it = "Aria esterna"
+      Menu.fr = "Air neuf"
+Air2: Action = SETF(GETREF(Prop.Air),"INDEX(2,Prop.Air.Format)")
+      Checked = User.Air=2; FlyoutChild = TRUE
+      Menu.de = "Zuluft"
+      Menu.en = "Supply air"
+      Menu.es = "Aire de impulsión"
+      Menu.it = "Aria di mandata"
+      Menu.fr = "Air soufflé"
+Air3: Action = SETF(GETREF(Prop.Air),"INDEX(3,Prop.Air.Format)")
+      Checked = User.Air=3; FlyoutChild = TRUE
+      Menu.de = "Abluft"
+      Menu.en = "Extract air"
+      Menu.es = "Aire de extracción"
+      Menu.it = "Aria di ripresa"
+      Menu.fr = "Air repris"
+Air4: Action = SETF(GETREF(Prop.Air),"INDEX(4,Prop.Air.Format)")
+      Checked = User.Air=4; FlyoutChild = TRUE
+      Menu.de = "Fortluft"
+      Menu.en = "Exhaust air"
+      Menu.es = "Aire de expulsión"
+      Menu.it = "Aria espulsa"
+      Menu.fr = "Air rejeté"
+Air5: Action = SETF(GETREF(Prop.Air),"INDEX(5,Prop.Air.Format)")
+      Checked = User.Air=5; FlyoutChild = TRUE
+      Menu.de = "Umluft"
+      Menu.en = "Recirculation air"
+      Menu.es = "Aire recirculado"
+      Menu.it = "Aria di ricircolo"
+      Menu.fr = "Air recyclé"
+Section: Action = 0
+         Menu.de = "Querschnitt"
+         Menu.en = "Cross-section"
+         Menu.es = "Sección"
+         Menu.it = "Sezione"
+         Menu.fr = "Section"
+Section0: Action = SETF(GETREF(Prop.Section),"INDEX(0,Prop.Section.Format)")
+          Checked = User.Section=0; FlyoutChild = TRUE
+          Menu.de = "Rechteckig"
+          Menu.en = "Rectangular"
+          Menu.es = "Rectangular"
+          Menu.it = "Rettangolare"
+          Menu.fr = "Rectangulaire"
+Section1: Action = SETF(GETREF(Prop.Section),"INDEX(1,Prop.Section.Format)")
+          Checked = User.Section=1; FlyoutChild = TRUE
+          Menu.de = "Rund"
+          Menu.en = "Round"
+          Menu.es = "Circular"
+          Menu.it = "Circolare"
+          Menu.fr = "Circulaire"
+ShowSize: Action = SETF(GETREF(Prop.ShowSize),NOT(Prop.ShowSize))
+          Checked = User.ShowSize=1
+          Menu.de = "Größe anzeigen"
+          Menu.en = "Show size"
+          Menu.es = "Mostrar tamaño"
+          Menu.it = "Mostra dimensione"
+          Menu.fr = "Afficher la taille"
+
+[Field]
+Row  Value = IF(User.Air=0,"",INDEX(User.Air,User.Codes)&" ")&IF(User.Section=1,"Ø",""); Type = 0; Format = "@"
+Row  Value = Prop.Width; Unit = mm; Format = "0"; Type = 2
+     Unit.us = in
+     Format.us = "0.#"
+Row  Value = IF(User.Section=1,"","×"); Type = 0; Format = "@"
+Row  Value = IF(User.Section=1,0 mm,Prop.Depth); Unit = mm; Format = "#"; Type = 2
+     Unit.us = in
+     Format.us = "#.#"
+
+[Character]
+Row  Size = 7 pt
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# der Schlauch: Seiten als Zickzack
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = MIN(Width,User.P*1); Y = User.A
+LineTo  X = MIN(Width,User.P*2); Y = 0
+LineTo  X = MIN(Width,User.P*3); Y = User.A
+LineTo  X = MIN(Width,User.P*4); Y = 0
+LineTo  X = MIN(Width,User.P*5); Y = User.A
+LineTo  X = MIN(Width,User.P*6); Y = 0
+LineTo  X = MIN(Width,User.P*7); Y = User.A
+LineTo  X = MIN(Width,User.P*8); Y = 0
+LineTo  X = MIN(Width,User.P*9); Y = User.A
+LineTo  X = MIN(Width,User.P*10); Y = 0
+LineTo  X = MIN(Width,User.P*11); Y = User.A
+LineTo  X = MIN(Width,User.P*12); Y = 0
+LineTo  X = MIN(Width,User.P*13); Y = User.A
+LineTo  X = MIN(Width,User.P*14); Y = 0
+LineTo  X = MIN(Width,User.P*15); Y = User.A
+LineTo  X = MIN(Width,User.P*16); Y = 0
+LineTo  X = MIN(Width,User.P*17); Y = User.A
+LineTo  X = MIN(Width,User.P*18); Y = 0
+LineTo  X = MIN(Width,User.P*19); Y = User.A
+LineTo  X = MIN(Width,User.P*20); Y = 0
+LineTo  X = MIN(Width,User.P*21); Y = User.A
+LineTo  X = MIN(Width,User.P*22); Y = 0
+LineTo  X = MIN(Width,User.P*23); Y = User.A
+LineTo  X = MIN(Width,User.P*24); Y = 0
+LineTo  X = MIN(Width,User.P*25); Y = User.A
+LineTo  X = MIN(Width,User.P*26); Y = 0
+LineTo  X = MIN(Width,User.P*27); Y = User.A
+LineTo  X = MIN(Width,User.P*28); Y = 0
+LineTo  X = MIN(Width,User.P*29); Y = User.A
+LineTo  X = MIN(Width,User.P*30); Y = 0
+LineTo  X = MIN(Width,User.P*31); Y = User.A
+LineTo  X = MIN(Width,User.P*32); Y = 0
+LineTo  X = MIN(Width,User.P*33); Y = User.A
+LineTo  X = MIN(Width,User.P*34); Y = 0
+LineTo  X = MIN(Width,User.P*35); Y = User.A
+LineTo  X = MIN(Width,User.P*36); Y = 0
+LineTo  X = MIN(Width,User.P*37); Y = User.A
+LineTo  X = MIN(Width,User.P*38); Y = 0
+LineTo  X = MIN(Width,User.P*39); Y = User.A
+LineTo  X = MIN(Width,User.P*40); Y = 0
+LineTo  X = MIN(Width,User.P*41); Y = User.A
+LineTo  X = MIN(Width,User.P*42); Y = 0
+LineTo  X = MIN(Width,User.P*43); Y = User.A
+LineTo  X = MIN(Width,User.P*44); Y = 0
+LineTo  X = MIN(Width,User.P*45); Y = User.A
+LineTo  X = MIN(Width,User.P*46); Y = 0
+LineTo  X = MIN(Width,User.P*47); Y = User.A
+LineTo  X = MIN(Width,User.P*48); Y = 0
+LineTo  X = MIN(Width,User.P*49); Y = User.A
+LineTo  X = MIN(Width,User.P*50); Y = 0
+LineTo  X = MIN(Width,User.P*51); Y = User.A
+LineTo  X = MIN(Width,User.P*52); Y = 0
+LineTo  X = MIN(Width,User.P*53); Y = User.A
+LineTo  X = MIN(Width,User.P*54); Y = 0
+LineTo  X = MIN(Width,User.P*55); Y = User.A
+LineTo  X = MIN(Width,User.P*56); Y = 0
+LineTo  X = MIN(Width,User.P*57); Y = User.A
+LineTo  X = MIN(Width,User.P*58); Y = 0
+LineTo  X = MIN(Width,User.P*59); Y = User.A
+LineTo  X = MIN(Width,User.P*60); Y = 0
+LineTo  X = MIN(Width,User.P*61); Y = User.A
+LineTo  X = MIN(Width,User.P*62); Y = 0
+LineTo  X = MIN(Width,User.P*63); Y = User.A
+LineTo  X = MIN(Width,User.P*64); Y = 0
+LineTo  X = MIN(Width,User.P*65); Y = User.A
+LineTo  X = MIN(Width,User.P*66); Y = 0
+LineTo  X = MIN(Width,User.P*67); Y = User.A
+LineTo  X = MIN(Width,User.P*68); Y = 0
+LineTo  X = MIN(Width,User.P*69); Y = User.A
+LineTo  X = MIN(Width,User.P*70); Y = 0
+LineTo  X = MIN(Width,User.P*71); Y = User.A
+LineTo  X = MIN(Width,User.P*72); Y = 0
+LineTo  X = MIN(Width,User.P*73); Y = User.A
+LineTo  X = MIN(Width,User.P*74); Y = 0
+LineTo  X = MIN(Width,User.P*75); Y = User.A
+LineTo  X = MIN(Width,User.P*76); Y = 0
+LineTo  X = MIN(Width,User.P*77); Y = User.A
+LineTo  X = MIN(Width,User.P*78); Y = 0
+LineTo  X = MIN(Width,User.P*79); Y = User.A
+LineTo  X = MIN(Width,User.P*80); Y = 0
+LineTo  X = MIN(Width,User.P*81); Y = User.A
+LineTo  X = MIN(Width,User.P*82); Y = 0
+LineTo  X = MIN(Width,User.P*83); Y = User.A
+LineTo  X = MIN(Width,User.P*84); Y = 0
+LineTo  X = MIN(Width,User.P*85); Y = User.A
+LineTo  X = MIN(Width,User.P*86); Y = 0
+LineTo  X = MIN(Width,User.P*87); Y = User.A
+LineTo  X = MIN(Width,User.P*88); Y = 0
+LineTo  X = MIN(Width,User.P*89); Y = User.A
+LineTo  X = MIN(Width,User.P*90); Y = 0
+LineTo  X = MIN(Width,User.P*91); Y = User.A
+LineTo  X = MIN(Width,User.P*92); Y = 0
+LineTo  X = MIN(Width,User.P*93); Y = User.A
+LineTo  X = MIN(Width,User.P*94); Y = 0
+LineTo  X = MIN(Width,User.P*95); Y = User.A
+LineTo  X = MIN(Width,User.P*96); Y = 0
+LineTo  X = MIN(Width,User.P*97); Y = User.A
+LineTo  X = MIN(Width,User.P*98); Y = 0
+LineTo  X = MIN(Width,User.P*99); Y = User.A
+LineTo  X = MIN(Width,User.P*100); Y = 0
+LineTo  X = MIN(Width,User.P*101); Y = User.A
+LineTo  X = MIN(Width,User.P*102); Y = 0
+LineTo  X = MIN(Width,User.P*103); Y = User.A
+LineTo  X = MIN(Width,User.P*104); Y = 0
+LineTo  X = MIN(Width,User.P*105); Y = User.A
+LineTo  X = MIN(Width,User.P*106); Y = 0
+LineTo  X = MIN(Width,User.P*107); Y = User.A
+LineTo  X = MIN(Width,User.P*108); Y = 0
+LineTo  X = MIN(Width,User.P*109); Y = User.A
+LineTo  X = MIN(Width,User.P*110); Y = 0
+LineTo  X = MIN(Width,User.P*111); Y = User.A
+LineTo  X = MIN(Width,User.P*112); Y = 0
+LineTo  X = MIN(Width,User.P*113); Y = User.A
+LineTo  X = MIN(Width,User.P*114); Y = 0
+LineTo  X = MIN(Width,User.P*115); Y = User.A
+LineTo  X = MIN(Width,User.P*116); Y = 0
+LineTo  X = MIN(Width,User.P*117); Y = User.A
+LineTo  X = MIN(Width,User.P*118); Y = 0
+LineTo  X = MIN(Width,User.P*119); Y = User.A
+LineTo  X = MIN(Width,User.P*120); Y = 0
+LineTo  X = MIN(Width,User.P*121); Y = User.A
+LineTo  X = MIN(Width,User.P*122); Y = 0
+LineTo  X = MIN(Width,User.P*123); Y = User.A
+LineTo  X = MIN(Width,User.P*124); Y = 0
+LineTo  X = MIN(Width,User.P*125); Y = User.A
+LineTo  X = MIN(Width,User.P*126); Y = 0
+LineTo  X = MIN(Width,User.P*127); Y = User.A
+LineTo  X = MIN(Width,User.P*128); Y = 0
+LineTo  X = MIN(Width,User.P*129); Y = User.A
+LineTo  X = MIN(Width,User.P*130); Y = 0
+LineTo  X = MIN(Width,User.P*131); Y = User.A
+LineTo  X = MIN(Width,User.P*132); Y = 0
+LineTo  X = MIN(Width,User.P*133); Y = User.A
+LineTo  X = MIN(Width,User.P*134); Y = 0
+LineTo  X = MIN(Width,User.P*135); Y = User.A
+LineTo  X = MIN(Width,User.P*136); Y = 0
+LineTo  X = MIN(Width,User.P*137); Y = User.A
+LineTo  X = MIN(Width,User.P*138); Y = 0
+LineTo  X = MIN(Width,User.P*139); Y = User.A
+LineTo  X = MIN(Width,User.P*140); Y = 0
+LineTo  X = MIN(Width,User.P*141); Y = User.A
+LineTo  X = MIN(Width,User.P*142); Y = 0
+LineTo  X = MIN(Width,User.P*143); Y = User.A
+LineTo  X = MIN(Width,User.P*144); Y = 0
+LineTo  X = MIN(Width,User.P*145); Y = User.A
+LineTo  X = MIN(Width,User.P*146); Y = 0
+LineTo  X = MIN(Width,User.P*147); Y = User.A
+LineTo  X = MIN(Width,User.P*148); Y = 0
+LineTo  X = MIN(Width,User.P*149); Y = User.A
+LineTo  X = MIN(Width,User.P*150); Y = 0
+LineTo  X = MIN(Width,User.P*151); Y = User.A
+LineTo  X = MIN(Width,User.P*152); Y = 0
+LineTo  X = MIN(Width,User.P*153); Y = User.A
+LineTo  X = MIN(Width,User.P*154); Y = 0
+LineTo  X = MIN(Width,User.P*155); Y = User.A
+LineTo  X = MIN(Width,User.P*156); Y = 0
+LineTo  X = MIN(Width,User.P*157); Y = User.A
+LineTo  X = MIN(Width,User.P*158); Y = 0
+LineTo  X = MIN(Width,User.P*159); Y = User.A
+LineTo  X = MIN(Width,User.P*160); Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Width,User.P*160); Y = Height
+LineTo  X = MIN(Width,User.P*159); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*158); Y = Height
+LineTo  X = MIN(Width,User.P*157); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*156); Y = Height
+LineTo  X = MIN(Width,User.P*155); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*154); Y = Height
+LineTo  X = MIN(Width,User.P*153); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*152); Y = Height
+LineTo  X = MIN(Width,User.P*151); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*150); Y = Height
+LineTo  X = MIN(Width,User.P*149); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*148); Y = Height
+LineTo  X = MIN(Width,User.P*147); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*146); Y = Height
+LineTo  X = MIN(Width,User.P*145); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*144); Y = Height
+LineTo  X = MIN(Width,User.P*143); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*142); Y = Height
+LineTo  X = MIN(Width,User.P*141); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*140); Y = Height
+LineTo  X = MIN(Width,User.P*139); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*138); Y = Height
+LineTo  X = MIN(Width,User.P*137); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*136); Y = Height
+LineTo  X = MIN(Width,User.P*135); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*134); Y = Height
+LineTo  X = MIN(Width,User.P*133); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*132); Y = Height
+LineTo  X = MIN(Width,User.P*131); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*130); Y = Height
+LineTo  X = MIN(Width,User.P*129); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*128); Y = Height
+LineTo  X = MIN(Width,User.P*127); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*126); Y = Height
+LineTo  X = MIN(Width,User.P*125); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*124); Y = Height
+LineTo  X = MIN(Width,User.P*123); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*122); Y = Height
+LineTo  X = MIN(Width,User.P*121); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*120); Y = Height
+LineTo  X = MIN(Width,User.P*119); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*118); Y = Height
+LineTo  X = MIN(Width,User.P*117); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*116); Y = Height
+LineTo  X = MIN(Width,User.P*115); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*114); Y = Height
+LineTo  X = MIN(Width,User.P*113); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*112); Y = Height
+LineTo  X = MIN(Width,User.P*111); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*110); Y = Height
+LineTo  X = MIN(Width,User.P*109); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*108); Y = Height
+LineTo  X = MIN(Width,User.P*107); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*106); Y = Height
+LineTo  X = MIN(Width,User.P*105); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*104); Y = Height
+LineTo  X = MIN(Width,User.P*103); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*102); Y = Height
+LineTo  X = MIN(Width,User.P*101); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*100); Y = Height
+LineTo  X = MIN(Width,User.P*99); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*98); Y = Height
+LineTo  X = MIN(Width,User.P*97); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*96); Y = Height
+LineTo  X = MIN(Width,User.P*95); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*94); Y = Height
+LineTo  X = MIN(Width,User.P*93); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*92); Y = Height
+LineTo  X = MIN(Width,User.P*91); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*90); Y = Height
+LineTo  X = MIN(Width,User.P*89); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*88); Y = Height
+LineTo  X = MIN(Width,User.P*87); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*86); Y = Height
+LineTo  X = MIN(Width,User.P*85); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*84); Y = Height
+LineTo  X = MIN(Width,User.P*83); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*82); Y = Height
+LineTo  X = MIN(Width,User.P*81); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*80); Y = Height
+LineTo  X = MIN(Width,User.P*79); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*78); Y = Height
+LineTo  X = MIN(Width,User.P*77); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*76); Y = Height
+LineTo  X = MIN(Width,User.P*75); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*74); Y = Height
+LineTo  X = MIN(Width,User.P*73); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*72); Y = Height
+LineTo  X = MIN(Width,User.P*71); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*70); Y = Height
+LineTo  X = MIN(Width,User.P*69); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*68); Y = Height
+LineTo  X = MIN(Width,User.P*67); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*66); Y = Height
+LineTo  X = MIN(Width,User.P*65); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*64); Y = Height
+LineTo  X = MIN(Width,User.P*63); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*62); Y = Height
+LineTo  X = MIN(Width,User.P*61); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*60); Y = Height
+LineTo  X = MIN(Width,User.P*59); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*58); Y = Height
+LineTo  X = MIN(Width,User.P*57); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*56); Y = Height
+LineTo  X = MIN(Width,User.P*55); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*54); Y = Height
+LineTo  X = MIN(Width,User.P*53); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*52); Y = Height
+LineTo  X = MIN(Width,User.P*51); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*50); Y = Height
+LineTo  X = MIN(Width,User.P*49); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*48); Y = Height
+LineTo  X = MIN(Width,User.P*47); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*46); Y = Height
+LineTo  X = MIN(Width,User.P*45); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*44); Y = Height
+LineTo  X = MIN(Width,User.P*43); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*42); Y = Height
+LineTo  X = MIN(Width,User.P*41); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*40); Y = Height
+LineTo  X = MIN(Width,User.P*39); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*38); Y = Height
+LineTo  X = MIN(Width,User.P*37); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*36); Y = Height
+LineTo  X = MIN(Width,User.P*35); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*34); Y = Height
+LineTo  X = MIN(Width,User.P*33); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*32); Y = Height
+LineTo  X = MIN(Width,User.P*31); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*30); Y = Height
+LineTo  X = MIN(Width,User.P*29); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*28); Y = Height
+LineTo  X = MIN(Width,User.P*27); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*26); Y = Height
+LineTo  X = MIN(Width,User.P*25); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*24); Y = Height
+LineTo  X = MIN(Width,User.P*23); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*22); Y = Height
+LineTo  X = MIN(Width,User.P*21); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*20); Y = Height
+LineTo  X = MIN(Width,User.P*19); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*18); Y = Height
+LineTo  X = MIN(Width,User.P*17); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*16); Y = Height
+LineTo  X = MIN(Width,User.P*15); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*14); Y = Height
+LineTo  X = MIN(Width,User.P*13); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*12); Y = Height
+LineTo  X = MIN(Width,User.P*11); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*10); Y = Height
+LineTo  X = MIN(Width,User.P*9); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*8); Y = Height
+LineTo  X = MIN(Width,User.P*7); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*6); Y = Height
+LineTo  X = MIN(Width,User.P*5); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*4); Y = Height
+LineTo  X = MIN(Width,User.P*3); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*2); Y = Height
+LineTo  X = MIN(Width,User.P*1); Y = Height-User.A
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

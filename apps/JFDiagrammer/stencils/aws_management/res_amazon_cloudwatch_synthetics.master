@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudWatch Synthetics
+name.de: Amazon CloudWatch Synthetics
+name.en: Amazon CloudWatch Synthetics
+name.es: Amazon CloudWatch Synthetics
+name.it: Amazon CloudWatch Synthetics
+name.fr: Amazon CloudWatch Synthetics
+prompt.de: Amazon CloudWatch Synthetics: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudWatch Synthetics: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudWatch Synthetics: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudWatch Synthetics: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch Synthetics : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudWatch Synthetics, AWS, Verwaltung und Steuerung, CloudWatch, Synthetics
+keywords.en: Amazon CloudWatch Synthetics, AWS, Management & Governance, CloudWatch, Synthetics
+keywords.es: Amazon CloudWatch Synthetics, AWS, Administración y gobernanza, CloudWatch, Synthetics
+keywords.it: Amazon CloudWatch Synthetics, AWS, Gestione e governance, CloudWatch, Synthetics
+keywords.fr: Amazon CloudWatch Synthetics, AWS, Gestion et gouvernance, CloudWatch, Synthetics
+text.de: Amazon CloudWatch Synthetics
+text.en: Amazon CloudWatch Synthetics
+text.es: Amazon CloudWatch Synthetics
+text.it: Amazon CloudWatch Synthetics
+text.fr: Amazon CloudWatch Synthetics
+line_style: Connector
+svg: Res_Amazon-CloudWatch_Synthetics_48.svg
+include: ../aws_common/icon.inc

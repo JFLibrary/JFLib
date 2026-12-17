@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Großrechner (mehrere): drei Kopien des Netzwerksymbols symbols/network/mainframe.svg, hintereinander (geschrieben von sw_parts.composite); Größe und Text wie die Netzwerksymbole (net_common/symbol.inc).
+# Visio: „Mainframes“.
+master: Mainframe computers
+name.de: Großrechner (mehrere)
+name.en: Mainframes
+name.es: Ordenadores centrales
+name.it: Mainframe (più)
+name.fr: Ordinateurs centraux
+prompt.de: „Großrechner (mehrere)“ in einem Architekturbild einer Anwendung; der Name steht darunter.
+prompt.en: “Mainframes” in an architecture picture of an application; the name is below.
+prompt.es: «Ordenadores centrales» en un esquema de arquitectura de una aplicación; el nombre está debajo.
+prompt.it: «Mainframe (più)» in uno schema dell'architettura di un'applicazione; il nome è sotto.
+prompt.fr: « Ordinateurs centraux » dans un schéma d'architecture d'une application ; le nom est dessous.
+keywords.de: Großrechner, mehrere, Mainframes, Host
+keywords.en: mainframes, several, hosts
+keywords.es: ordenadores centrales, varios
+keywords.it: mainframe, più, host
+keywords.fr: ordinateurs centraux, plusieurs
+text.de: Großrechner (mehrere)
+text.en: Mainframes
+text.es: Ordenadores centrales
+text.it: Mainframe (più)
+text.fr: Ordinateurs centraux
+include: ../net_common/symbol.inc
+svg: mainframes.svg
+
+[Shape]
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[User]
+msvShapeCategories: Value = "Enterprise;Computer"

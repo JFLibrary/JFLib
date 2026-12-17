@@ -181,7 +181,15 @@ fn clicked_caret(
                 }
             }
             if on_line {
-                caret = caret.or(Some(offset));
+                // behind the text: the nearest of the spaces at the line's end; the caret behind
+                // a wrapped line's last one stands on the next line
+                caret = caret.or_else(|| {
+                    let text_end = line.fragments.last().map_or(line.x, |f| f.x + f.width);
+                    core::iter::once((offset.max(line.start), text_end))
+                        .chain(line.trailing.iter().copied().filter(|(at, _)| !line.wrapped || *at < line.end))
+                        .min_by_key(|(_, at)| (at - x).abs())
+                        .map(|(at, _)| at)
+                });
             }
         }
     }

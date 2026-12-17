@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Block 6 (SH-221, JD48; Visio: Block 6): flaches Bürohaus über zwei Zellen längs u, zwei Geschosse mit
+# Fensterbändern, Eingang, Technikaufbau auf dem Dach (eigene Zeichnung).
+master: 3-D block 6
+name.de: Block 6
+name.en: Block 6
+name.es: Bloque 6
+name.it: Blocco 6
+name.fr: Bloc 6
+prompt.de: Block 6: flaches Bürohaus mit Fensterbändern über zwei Zellen (isometrisch).
+prompt.en: Block 6: a low office building with ribbon windows over two cells (isometric).
+prompt.es: Bloque 6: edificio de oficinas bajo con ventanas corridas sobre dos celdas (isométrico).
+prompt.it: Blocco 6: edificio per uffici basso con finestre a nastro su due celle (isometrico).
+prompt.fr: Bloc 6 : immeuble de bureaux bas à fenêtres en bandeau sur deux cellules (isométrique).
+keywords.de: Bürohaus, Bürogebäude, Firma, Gebäude, Haus, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: office building, offices, company, building, house, 3-D, isometric, directions, map
+keywords.es: oficinas, empresa, edificio, casa, 3D, isométrico, indicaciones
+keywords.it: uffici, azienda, edificio, casa, 3D, isometrico, indicazioni
+keywords.fr: bureaux, entreprise, bâtiment, maison, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_block_6.svg
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 23.5 mm
+Height.us = 0.94 in
+QuickStyleFillColor = 100
+LocPinX = Width*0.5
+LocPinY = Height*0.31915
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

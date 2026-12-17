@@ -1,0 +1,247 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Legende (SH-263, JD40): vier Muster mit Text, eine Gruppe.
+master: Gantt legend
+name.de: Gantt-Legende
+name.en: Gantt legend
+name.es: Leyenda de Gantt
+name.it: Legenda Gantt
+name.fr: Légende Gantt
+prompt.de: Erklärt die Balken: Vorgang, Fortschritt, Sammelvorgang, Meilenstein.
+prompt.en: Explains the bars: task, progress, summary task, milestone.
+prompt.es: Explica las barras: tarea, progreso, tarea de resumen, hito.
+prompt.it: Spiega le barre: attività, avanzamento, riepilogo, milestone.
+prompt.fr: Explique les barres : tâche, avancement, tâche récapitulative, jalon.
+keywords.de: Legende, Erklärung, Balken, Gantt
+keywords.en: legend, key, bars, Gantt
+keywords.es: leyenda, explicación, barras, Gantt
+keywords.it: legenda, spiegazione, barre, Gantt
+keywords.fr: légende, explication, barres, Gantt
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 26 mm
+Height.us = 1.04 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+HideText = TRUE
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Task]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*10)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*4)
+Width = GUARD(Sheet.1!User.U*14)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+QuickStyleFillColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part TaskText]
+text.de: Vorgang
+text.en: Task
+text.es: Tarea
+text.it: Attività
+text.fr: Tâche
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*34)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*4)
+Width = GUARD(Sheet.1!User.U*28)
+Height = GUARD(Sheet.1!User.U*5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Progress]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*10)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*10)
+Width = GUARD(Sheet.1!User.U*14)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+QuickStyleFillColor = 100
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL(QuickStyleFillColor),45))
+FillBkgnd = FillForegnd
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.6; Y = Height*0.25
+LineTo  X = Width*0.6; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Part ProgressText]
+text.de: Fortschritt
+text.en: Progress
+text.es: Progreso
+text.it: Avanzamento
+text.fr: Avancement
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*34)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*10)
+Width = GUARD(Sheet.1!User.U*28)
+Height = GUARD(Sheet.1!User.U*5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Summary]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*10)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*16)
+Width = GUARD(Sheet.1!User.U*14)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+QuickStyleFillColor = 106
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.15
+LineTo  X = 0; Y = Height*0.85
+LineTo  X = Width; Y = Height*0.85
+LineTo  X = Width; Y = Height*0.15
+LineTo  X = Width-Height*0.4; Y = Height*0.5
+LineTo  X = Height*0.4; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.15
+
+[Part SummaryText]
+text.de: Sammelvorgang
+text.en: Summary task
+text.es: Tarea de resumen
+text.it: Riepilogo
+text.fr: Tâche récapitulative
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*34)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*16)
+Width = GUARD(Sheet.1!User.U*28)
+Height = GUARD(Sheet.1!User.U*5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Milestone]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*10)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*22)
+Width = GUARD(Sheet.1!User.U*14)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+QuickStyleFillColor = 102
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5+Height*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5-Height*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+
+[Part MilestoneText]
+text.de: Meilenstein
+text.en: Milestone
+text.es: Hito
+text.it: Milestone
+text.fr: Jalon
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*34)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*22)
+Width = GUARD(Sheet.1!User.U*28)
+Height = GUARD(Sheet.1!User.U*5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+

@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Bank (SH-214): 1,80 x 0,65 m; Armlehnen an den Enden über die ganze Tiefe, dazwischen drei Sitzlatten (vorn) und die
+# Rückenlehne (hinten), alle mit Fuge.
+master: Park bench
+name.de: Bank
+name.en: Park bench
+name.es: Banco
+name.it: Panchina
+name.fr: Banc
+prompt.de: Parkbank von oben: drei Sitzlatten, Rückenlehne hinten, Armlehnen an den Enden.
+prompt.en: Park bench from above: three seat slats, the backrest behind, armrests at the ends.
+prompt.es: Banco de parque visto desde arriba: tres listones, respaldo detrás y reposabrazos.
+prompt.it: Panchina vista dall'alto: tre doghe, schienale dietro e braccioli alle estremità.
+prompt.fr: Banc public vu de dessus : trois lattes, dossier derrière, accoudoirs aux extrémités.
+keywords.de: Bank, Parkbank, Sitzbank, Sitzgelegenheit, Holzbank, Stadtmobiliar, Außenanlage, Platz, Park, Lageplan
+keywords.en: bench, park bench, seat, seating, wooden bench, street furniture, outdoor, square, park, site plan
+keywords.es: banco, asiento, mobiliario urbano, exterior, plaza, parque
+keywords.it: panchina, seduta, arredo urbano, esterno, piazza, parco
+keywords.fr: banc, assise, mobilier urbain, extérieur, place, parc
+scale: 1:100
+
+[Shape]
+Width = 1800 mm
+Width.us = 70.86614 in
+Height = 650 mm
+Height.us = 25.59055 in
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 5 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+
+# Armlehnen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.03889-User.J*0.5; Y = 0
+LineTo  X = Width*0.03889-User.J*0.5; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.96111+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.96111+User.J*0.5; Y = Height
+LineTo  X = Width*0.96111+User.J*0.5; Y = 0
+
+# Sitzlatten
+[Geometry]
+MoveTo  X = Width*0.03889+User.J*0.5; Y = 0
+LineTo  X = Width*0.96111-User.J*0.5; Y = 0
+LineTo  X = Width*0.96111-User.J*0.5; Y = Height*0.23077-User.J*0.5
+LineTo  X = Width*0.03889+User.J*0.5; Y = Height*0.23077-User.J*0.5
+LineTo  X = Width*0.03889+User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.03889+User.J*0.5; Y = Height*0.23077+User.J*0.5
+LineTo  X = Width*0.96111-User.J*0.5; Y = Height*0.23077+User.J*0.5
+LineTo  X = Width*0.96111-User.J*0.5; Y = Height*0.46154-User.J*0.5
+LineTo  X = Width*0.03889+User.J*0.5; Y = Height*0.46154-User.J*0.5
+LineTo  X = Width*0.03889+User.J*0.5; Y = Height*0.23077+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.03889+User.J*0.5; Y = Height*0.46154+User.J*0.5
+LineTo  X = Width*0.96111-User.J*0.5; Y = Height*0.46154+User.J*0.5
+LineTo  X = Width*0.96111-User.J*0.5; Y = Height*0.69231-User.J*0.5
+LineTo  X = Width*0.03889+User.J*0.5; Y = Height*0.69231-User.J*0.5
+LineTo  X = Width*0.03889+User.J*0.5; Y = Height*0.46154+User.J*0.5
+
+# Rückenlehne
+[Geometry]
+MoveTo  X = Width*0.03889+User.J*0.5; Y = Height*0.76923
+LineTo  X = Width*0.96111-User.J*0.5; Y = Height*0.76923
+LineTo  X = Width*0.96111-User.J*0.5; Y = Height
+LineTo  X = Width*0.03889+User.J*0.5; Y = Height
+LineTo  X = Width*0.03889+User.J*0.5; Y = Height*0.76923

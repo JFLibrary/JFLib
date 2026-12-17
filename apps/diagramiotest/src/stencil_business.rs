@@ -445,7 +445,52 @@ pub fn run(h: &mut H) {
     parts(h, &metric);
     counts(h, &metric);
     values(h, &metric);
+    fields(h, &metric);
     fishbone(h, &metric);
+}
+
+// (JD52) the text a subshape shows with its fields' values (its own text, else its master
+// subshape's; a mark shows its Field row)
+fn shown_with_fields(doc: &Document, s: ShapeRef) -> String {
+    let own = doc.shape(s).and_then(|x| x.text()).filter(|t| !t.items.is_empty());
+    let t = own.or_else(|| doc.master_shape_of(s).and_then(|m| doc.shape(m)).and_then(|x| x.text()));
+    let mut out = String::new();
+    for it in t.map_or(&[][..], |t| &t.items) {
+        match it {
+            diagram_core::TextItem::Chars(c) => out.push_str(c),
+            diagram_core::TextItem::Field(ix) => out.push_str(&diagram_core::field::shown(doc, SheetRef::Shape(s), *ix)),
+            _ => {}
+        }
+    }
+    out.replace(',', ".")
+}
+
+// (JD52, SH-030) the values of the shape data as text fields: the market share's percentage, a
+// market analysis bar's value, a divided 3-D bar's share; the hidden bars hide their text
+fn fields(h: &mut H, docs: &[Document]) {
+    let hide = |doc: &Document, s: ShapeRef| num(doc, SheetRef::Shape(s), "HideText") != 0.0;
+    if let Some((mut doc, page, s)) = one(docs, "marketing", "Market share", 0) {
+        let ok = user_set(&mut doc, SheetRef::Shape(s), |tx| CellAddr::row(SecKey::one(tx.intern("Property")), RowKey::Named(tx.intern("Share")), tx.intern("Value")), 40.0, None);
+        recalc_all(&mut doc, page);
+        let got: Vec<String> = children(&doc, s).iter().map(|&c| shown_with_fields(&doc, c)).collect();
+        h.check("stencils/business/fields/market-share", ok && got.get(1).is_some_and(|t| t == "Anteil\n40.0 %"), format!("Prop.Share 40: {got:?}"));
+    }
+    if let Some((mut doc, page, s)) = one(docs, "marketing", "Market analysis", 0) {
+        let ok = user_set(&mut doc, SheetRef::Shape(s), |tx| CellAddr::row(SecKey::one(tx.intern("Property")), RowKey::Named(tx.intern("Value2")), tx.intern("Value")), 72.5, None);
+        recalc_all(&mut doc, page);
+        // the parts from the back: bars 6 .. 1, their names, their values 6 .. 1, the base line
+        let kids = children(&doc, s);
+        let bars: Vec<(String, bool)> = kids.iter().skip(12).take(6).map(|&c| (shown_with_fields(&doc, c), hide(&doc, c))).collect();
+        let want = [("55.0", true), ("30.0", true), ("70.0", false), ("45.0", false), ("72.5", false), ("60.0", false)];
+        let same = bars.len() == 6 && bars.iter().zip(want).all(|(g, w)| (w.1 || g.0 == w.0) && g.1 == w.1);
+        h.check("stencils/business/fields/market-analysis", ok && same, format!("4 bars, Prop.Value2 72.5: bars 6..1 {bars:?}"));
+    }
+    if let Some((mut doc, page, s)) = one(docs, "marketing", "Divided 3-D bar", 0) {
+        let ok = user_set(&mut doc, SheetRef::Shape(s), |tx| CellAddr::row(SecKey::one(tx.intern("Property")), RowKey::Named(tx.intern("Share3")), tx.intern("Value")), 12.0, None);
+        recalc_all(&mut doc, page);
+        let fronts: Vec<String> = children(&doc, s).iter().map(|&c| shown_with_fields(&doc, c)).filter(|t| !t.is_empty()).collect();
+        h.check("stencils/business/fields/divided-bar", ok && fronts.iter().any(|t| t == "Teil 3: 12.0") && fronts.iter().any(|t| t == "Teil 1: 40.0"), format!("Prop.Share3 12: {fronts:?}"));
+    }
 }
 
 // every master dropped in French and recalculated: no error values, nothing kept

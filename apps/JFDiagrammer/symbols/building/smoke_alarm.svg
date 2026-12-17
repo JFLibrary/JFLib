@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Smoke alarm: a ceiling unit with vents round its smoke chamber, smoke rising to it</title>
+  <path class="tint" d="M21 45C18 42 24 40 21 36.5S23 32 22 30.5M32 45C29 42 35 40 32 36.5S34 32 33 30.5M43 45C40 42 46 40 43 36.5S45 32 44 30.5" stroke="#3E8A86" stroke-width="1.5"/>
+  <rect class="shade" x="9" y="6" width="46" height="5" rx="1.5" fill="#DCDFE3"/>
+  <path class="body" d="M12 11H52V16A20 9 0 0 1 12 16Z" fill="#F7F8FA"/>
+  <g class="port" fill="#4F555D" stroke="none">
+    <rect x="16" y="13" width="2.5" height="3.5" rx="0.5"/><rect x="21" y="13" width="2.5" height="3.5" rx="0.5"/><rect x="40.5" y="13" width="2.5" height="3.5" rx="0.5"/><rect x="45.5" y="13" width="2.5" height="3.5" rx="0.5"/>
+  </g>
+  <circle class="shade" cx="32" cy="17.5" r="4" fill="#DCDFE3" stroke-width="1"/>
+  <circle class="ok" cx="32" cy="17.5" r="1.1" fill="#3C9A5F" stroke="none"/>
+</svg>

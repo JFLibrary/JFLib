@@ -55,7 +55,7 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 | `active` | nein | die Schablone, die aufgeklappt ist (Standard: die erste) |
 | `design` | nein | Design aller Seiten: `NetLab` (Standard), `Contour`, `Contrast` (`diagram_core::design::catalog`) |
 | `variant` | nein | Variante des Designs, 1–4 (Standard 1) |
-| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“), (JD28) `orgchart` (Register „Organigramm“) |
+| `registers` | nein | Kontextregister, die die Vorlage mitbringt (VL-04), durch Komma getrennt. Bekannt: `cff` (Register „Funktionsübergreifendes Flussdiagramm“), (JD28) `orgchart` (Register „Organigramm“), (JD33) `timeline` (Register „Zeitachse“), (JD40) `gantt` (Register „Gantt-Diagramm“), `calendar` (Register „Kalender“), (JD51) `plan` (Register „Plan“ der Baupläne), `space_plan` (dasselbe Register in der Form für den Raumplan), `process` (Register „Verfahrenstechnik“). Das Register kommt mit `User.JFD_Registers` in jede Zeichnung aus der Vorlage und bleibt beim Speichern; Zeichnungen, die Visio aus seinen Vorlagen anlegt, erkennt die App an Visios Add-on-Ereignissen (`template::visio_registers`) |
 | `rules` | nein | Datei mit einem Regelsatz (siehe unten) |
 | `starters` | nein | die Startdiagramme, durch Komma getrennt, ohne Endung `.starter`, in Katalog-Reihenfolge |
 | `default` | nein | was der Katalog vorwählt: `blank` (Standard) oder ein Startdiagramm (sein Eintrag in `starters` oder sein universeller Name) |
@@ -73,7 +73,7 @@ bekommt eine `.us`-Zeile. In Vorlagen stehen keine Formeln außer in den Regeln.
 
 Maßstab: `PageScale` ist die Länge auf dem Papier, `DrawingScale` die Länge in der Wirklichkeit.
 (JD31) Pläne (Kategorie `maps`) liegen auf A3 bzw. Tabloid (Grundriss 1:50 und Schriftfeld), die übrigen
-Vorlagen auf A4 bzw. Letter; diagramiotest `templates/page` prüft das.
+Vorlagen auf A4 bzw. Letter, (JD48) auch die Wegbeschreibungen (Skizzen 1:1); diagramiotest `templates/page` prüft das.
 1:20 metrisch also `PageScale = 1 mm; DrawingScale = 20 mm; DrawingScaleType = 3`, in US etwa
 `PageScale.us = 1 in; DrawingScale.us = 20 in`. Einheit der Anzeige ist die Einheit, in der
 `PageWidth` geschrieben ist (`U="MM"`, `U="IN"`).
@@ -108,7 +108,8 @@ Nutzer abwandelt, und ein Tipp-Shape, das er löscht.
 | `starter` | ja, erste Kopfzeile | universeller Name; der Dateistamm der Ausgabe ist `<file>-<starter>` |
 | `name.<sprache>` | ja, alle fünf | Name im Katalog, z. B. „Waagerecht“, „Beispiel: Bestellung“ |
 | `description.<sprache>` | nein | eigene Beschreibung (sonst die der Vorlage) |
-| `layout` | nein | (JD28) `orgchart`: nach den Shapes wird jedes Organigramm der Seite unter seiner Wurzel angeordnet wie Organigramm › Neu layouten (`diagram_core::orgchart::relayout`): die Wurzeln (Karten ohne Vorgesetzte) bleiben, wo die Datei sie hinstellt, die übrigen Karten bekommen ihren Platz, die Berichtslinien werden geklebt und verlegt, wie die Anordnung es will. Die Reihenfolge der Untergebenen ist die ihrer Plätze in der Datei. Beispiel: `orgchart/sample.starter` |
+| `stencils` | nein | (JD49) die Schablonen, die diese Fassung statt der der Vorlage öffnet (durch Komma getrennt, die erste aufgeklappt), etwa die Schablone eines Organigramm-Stils: `orgchart/coin.starter` öffnet `org_coin` und `callouts`. Eine Schablone, die es nicht gibt, ist ein Baufehler |
+| `layout` | nein | (JD28) `orgchart`: nach den Shapes wird jedes Organigramm der Seite unter seiner Wurzel angeordnet wie Organigramm › Neu layouten (`diagram_core::orgchart::relayout`): die Wurzeln (Karten ohne Vorgesetzte) bleiben, wo die Datei sie hinstellt, die übrigen Karten bekommen ihren Platz, die Berichtslinien werden geklebt und verlegt, wie die Anordnung es will. Die Reihenfolge der Untergebenen ist die ihrer Plätze in der Datei. Beispiel: `orgchart/sample.starter`. (JD40) `schedule`: Zeitachsen bekommen ihre Skala und die Marker darauf ihre Formeln (`timeline::attach`), ein Jahreskalender seine zwölf Monate (`calendar::layout_year`), lose Gantt-Zeilen werden Zeilen des Rahmens darüber und die Skala passt sich an (`gantt::adopt`; `User.JFD_GPreds = "1;2"` nennt die Vorgänger nach Nummer), PERT-Knoten bekommen die Formeln ihres Netzes (`pert::relink`). Beispiele: `timeline/sample.starter`, `calendar/year.starter`, `gantt/sample.starter`, `gantt/pert.starter` |
 
 ### `[Shapes]`
 
@@ -121,7 +122,7 @@ werden der Reihe nach angelegt, spätere liegen oben.
 | `PinX`, `PinY` | Position (Mitte des Shapes, Länge) |
 | `Width`, `Height` | Größe (Länge), sonst die des Masters |
 | `Angle` | Drehung (`90 deg`) |
-| `Text.<sprache>` | Text in allen fünf Sprachen; ohne ihn der Text des Masters; (JD29) `\n` ist ein Zeilenumbruch |
+| `Text.<sprache>` | Text in allen fünf Sprachen; ohne ihn der Text des Masters; (JD29) `\n` ist ein Zeilenumbruch; (JD34) die Marken der Mastertexte gelten auch hier: `{cp N}` beginnt den Lauf der Zeile N von `[Character]` des Masters (eine Marke ohne Zeile ist ein Baufehler), `{fld N}` ein Feld (`templates/c4`: fetter Name über Art und Beschreibung) |
 | `Tip` | `TRUE`: das Tipp-Shape. Es bekommt `User.JFD_Tip`; die App wählt es nach dem Anlegen nicht aus und Tests finden es daran |
 | `List` | (JD29) statt `PinX`/`PinY`: das Shape wird eine Zeile der Liste in der Zeile davor (Klasse, Entität), hinten angefügt; die Liste legt ihre Zeilen untereinander und wächst (`structure::add_members`, `layout_list`). Beispiele: `uml/class.starter`, `database/crows_foot.starter` |
 | `In` | (JD29) das Shape wird Mitglied des Containers in der Zeile davor, der Container wächst um es (Anwendungsfälle in der Systemgrenze: `uml/use_case.starter`) |
@@ -134,6 +135,69 @@ werden der Reihe nach angelegt, spätere liegen oben.
 | `Prop.<Zeile>` | (JD28) der Wert der Shape-Daten `<Zeile>` eines Master-Shapes (`Prop.Name = "Dr. Anna Berger"`): ein Text oder eine Zahl; mit Sprachendungen in allen fünf Sprachen (`Prop.Title.de = "Leitung"` …), dann steht der Text der Bausprache im Shape und alle fünf in seinem `User.JFD_TrN` (`Property.Title.Value\|de\|en\|es\|it\|fr`), aus dem `to_drawing` die Sprache nimmt. Eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiel: `orgchart/sample.starter` (die Karten zeigen Name und Titel über Textfelder) |
 | `User.<Zeile>` | (JD28) eine User-Zelle des Shapes als Konstante (Zahl, `TRUE`/`FALSE`, Text), angelegt, wenn der Master sie nicht hat (`User.JFD_OrgLayout = 4`: die Untergebenen dieser Karte untereinander) |
 | `Controls.<Zeile>.X`, `.Y` | (JD31) die Lage eines Steuerpunkts, den der Master hat, als Länge (`Controls.Line.Y = -700 mm`: der Abstand einer Maßlinie) |
+| `Controls.<Zeile>.On`, `.Point` | (JD37) der Steuerpunkt klebt an Verbindungspunkt `.Point` (ab 1, ohne ihn 1) des Shapes der Zeile `.On` davor, wie das Kleben eines gezogenen Steuerpunkts in der App (`pointglue::glue_control`, `LOC(PNT(…))`): der Fluchtpunkt eines perspektivischen Blocks am Fluchtpunkt-Shape (`block_perspective/sample.starter`). Ein Steuerpunkt, den der Master nicht hat, ist ein Baufehler |
+| `Sub.<n>.Prop.<Zeile>`, `Sub.<n>.User.<Zeile>` | (JD34) wie `Prop.<Zeile>` und `User.<Zeile>`, aber am n-ten Untershape (ab 1, die Teile des Masters in der Reihenfolge seiner Datei): die Belegung eines Ports im Patchfeld (`Sub.2.Prop.Target = "1.01"`). Ohne Sprachendungen; ein Teil oder eine Zeile, die der Master nicht hat, ist ein Baufehler. Beispiel: `net_docs/sample.starter` |
+
+(JD35) `make_electrical_templates.py` schreibt die Fassungen von VL-40 außer den Grundlagen: `electrical_circuits`
+(Schaltkreise und Logik), `electrical_control` (Industriesteuerungen), `electrical_systems` (Elektrische Systeme), je mit
+einem Startschaltplan, dessen Leitungen an den Anschlüssen kleben (die Lage der Anschlüsse rechnet das Skript aus).
+
+(JD37) `make_3d_templates.py` schreibt die 3D-Vorlagen `block_perspective` (Blockdiagramm mit Perspektive), `block_3d`
+(3D-Blockdiagramm), `workflow_3d` (Arbeitsflussdiagramm 3D) und `network_detailed_3d` (Detailliertes Netzwerk 3D) mit ihren
+Startdiagrammen.
+
+(JD34) `make_building_templates.py` schreibt die Vorlagen `escape_plan` (Flucht- und Rettungsplan, A3 1:100), `smart_home`
+(Gebäudeautomation) und `net_docs` (Netzwerk-Dokumentation) mit ihren Startdiagrammen.
+
+(JD39) `make_web_templates.py` schreibt die Vorlagen `wireframe_web` (Web-Drahtmodell) und `wireframe_mobile`
+(App-Drahtmodell, VL-73) sowie `website_map` (Websiteübersicht, Verbinder wie im Organigramm) und `website_concept`
+(Konzeptionelle Website, VL-74) mit ihren Startdiagrammen. Die Drahtmodell-Shapes messen in Pixeln (1 px = 0,2 mm, US
+0,008 in): Der Generator schreibt einen Platz im Rahmen einmal in Pixeln und rechnet beide Fassungen daraus; Shapes auf
+einem Bildschirm oder Browser werden mit `In` seine Mitglieder.
+(JD36) `make_bp_templates.py` schreibt die Vorlagen der Geschäftsprozess-Schablonen: `audit` (Auditdiagramm, mit dem
+Regelsatz des Standardflussdiagramms), `fault_tree` (Fehlerbaumanalyse, `RouteStyle 3`: Verbindungen als Baum), `itil`,
+`six_sigma` (Startdiagramme House of Quality, vorgewählt, und DMAIC), `tqm` und `value_stream` (Wertstromdiagramm, A3 bzw.
+Tabloid) mit ihren Startdiagrammen.
+(JD38) `make_pid_templates.py` schreibt die Vorlagen `pid` (R&I-Fließbild, VL-42) und `process_flow`
+(Verfahrensfließbild) mit je einem Startdiagramm; die Leitungen kleben an den Stutzen (`BeginOn`/`EndOn`), Armaturen sitzen
+zwischen zwei Leitungen, wie sie die App nach dem Ablegen auf eine Leitung hinterlässt.
+(JD42) `make_dfd_templates.py` schreibt die Vorlage `dfd` (Datenflussdiagramm, VL-72) mit dem Regelsatz für
+Datenflussdiagramme und den Startdiagrammen „Beispiel: Yourdon“ und „Beispiel: Gane-Sarson“: dieselbe Bestellabwicklung in
+beiden Notationen, Nummer und Name der Prozesse und Speicher als `Prop.<Zeile>` in fünf Sprachen, die Flüsse als
+Verbinder-Master mit `From`/`To`.
+
+(JD41) `make_mech_templates.py` schreibt die Vorlagen `mech_parts` (Teile und Baugruppen, VL-41: Normteile, Toleranzen,
+Schweißsymbole, Bemaßung und Titelblöcke; Startdiagramm in echten Maßen, die US-Fassung mit 25,4 mm je Zoll) und `fluid_power`
+(Fluidtechnik, VL-41; die Leitungen kleben an den Anschlüssen, Wartungseinheit und Drosselrückschlagventile sitzen zwischen zwei
+Leitungen, die Drosselrückschlagventile um 90° gedreht).
+
+(JD43) `make_notation_templates.py` schreibt die Vorlagen `idef0` (IDEF0-Diagramm, VL-24: Formblatt, drei Aktivitäten, die
+Pfeile mit `BeginOn`/`EndOn` an den ICOM-Punkten; `glue::glue` verlegt an Punkte geklebte Verbinder selbst) und `sdl`
+(SDL-Diagramm, VL-25, A4/Letter hoch: Rahmen, Deklaration, zwei Übergänge mit Flusslinien als Verbinder-Master).
+
+(JD44) `make_svc_templates.py` schreibt die Vorlagen der Haustechnik (VL-62): `hvac_plan` (HLK-Plan) und `plumbing_plan`
+(Sanitär- und Rohrleitungsplan) auf der Wohnung des Grundrisses (A3 1:50, US Tabloid 1/4" = 1'-0"; Wände, Türen und Fenster aus
+`make_plan_templates.py`), `hvac_control` (HLK-Steuerungslogik, A3 1:1). Die Kanäle kleben mit `BeginOn`/`EndOn` an den Punkten
+der Formstücke (deren Lage rechnet das Skript aus Größe und Drehung), Klappen, Volumenstromregler und die Bauteile der
+Lüftungsanlage liegen auf der Achse eines Kanals und docken beim Bauen hinein wie Türen in eine Wand (`diagram_core::plan`,
+`User.JFD_DockKind`); die Rohrleitungen kleben an den Anschlüssen der Sanitärobjekte und Ventile, Fühler mit `From`/`To` am
+Kanal.
+
+(JD45) `make_bld_templates.py` schreibt die Vorlagen von VL-63 (Kategorie `maps`, A3/Tabloid quer, je mit Startdiagramm):
+`ceiling_plan` (Deckenspiegel 1:50, US 1/4" = 1'), `site_plan` (Lageplan 1:200, US 1/16" = 1'), `space_plan` (Raumplan 1:100),
+`plant_layout` (Fabrikplan 1:100) und `security_plan` (Sicherheits- und Zutrittsplan 1:100, US 1/8" = 1'). Der Flucht- und
+Rettungsplan von VL-63 ist JD34s `escape_plan`. Wände und Türen der Startdiagramme rasten wie in JD31 ein; Kameras bekommen
+Reichweite und Blickwinkel über `Prop.Range`/`Prop.ViewAngle`. (JD47) Der Lageplan öffnet vorn die Außenanlagen
+(Gartenzubehör aktiv) und sein Startdiagramm zeigt Straße, Zufahrt mit Schranke, Parkstreifen (`Prop.Count`) mit Pkw, Fußweg,
+Hecke, Maschendrahtzaun, Rasen und Bäume; Wege, Zäune und Hecken sind Streifen mit `Prop.Width` und kleben wie Wände Ende an
+Ende. Der Deckenspiegel hat die Rasterdecke (`Suspended ceiling grid` aus `bld_structure`, `Prop.GridX`/`Prop.GridY`) und die
+Luftdurchlässe von JD44 (`hvac_diffusers`); Leuchten, Durchlässe und Melder sitzen mittig auf Platten.
+
+(JD48) `make_map_templates.py` schreibt die Vorlagen von VL-64 (Kategorie `maps`, A4/Letter quer 1:1, eine Wegbeschreibung ist
+eine Skizze): `directional_map` (Wegbeschreibung: Straßen, Verkehr, markante Gebäude, Stadtbahn, Freizeitanlagen; Startdiagramm
+„Beispiel: Anfahrt“) und `directional_map_3d` (Wegbeschreibung 3D: die isometrischen Kacheln und die markanten Gebäude; Startdiagramm
+„Beispiel: Anfahrt 3D“, Kacheln von hinten nach vorn auf dem Raster). Das Werkzeug fügt die Straßen der Startdiagramme aneinander und
+an Kreuzung und Kurve und lässt die Stationen in die Linie einrasten (`diagram_core::plan`), wie die App beim Ablegen.
 
 (JD31) Nach den Shapes kleben Wände, deren freies Ende auf einer anderen Wand liegt, dort an, und Türen und
 Fenster, die auf einer Wand liegen, rasten in sie ein, wie beim Ablegen in der App (`diagram_core::plan`;

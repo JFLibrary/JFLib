@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Aktenvernichter (SH-169): Schneidwerk mit dem Einführschlitz als Loch, vorn der Behälter mit der Griffmulde als
+# Loch, eine Fuge.
+master: Shredder
+name.de: Aktenvernichter
+name.en: Shredder
+name.es: Destructora de papel
+name.it: Distruggidocumenti
+name.fr: Destructeur de documents
+prompt.de: Aktenvernichter in Draufsicht, maßstäblich: das Schneidwerk mit dem Einführschlitz, vorn der herausziehbare Behälter mit Griff; die Größe steht in den Shape-Daten.
+prompt.en: Paper shredder in top view, to scale: the cutting head with its feed slot, in front the pull-out bin with its handle; the size is in the shape data.
+prompt.es: Destructora de papel en planta, a escala: el cabezal de corte con la ranura de entrada, delante la papelera extraíble con su asa; el tamaño está en los datos de la forma.
+prompt.it: Distruggidocumenti in pianta, in scala: la testa di taglio con la fessura di inserimento, davanti il cestino estraibile con la maniglia; le dimensioni sono nei dati della forma.
+prompt.fr: Destructeur de documents vu de dessus, à l'échelle : la tête de coupe avec sa fente d'introduction, devant la corbeille extractible avec sa poignée ; la taille est dans les données de la forme.
+keywords.de: Aktenvernichter, Papiervernichter, Schredder, Datenschutz, Büro, Gerät
+keywords.en: shredder, paper shredder, document shredder, data protection, office, device
+keywords.es: destructora de papel, trituradora de papel, destructora, oficina, dispositivo
+keywords.it: distruggidocumenti, trituratore, distruggi carta, ufficio, dispositivo
+keywords.fr: destructeur de documents, broyeur, déchiqueteuse, bureau, appareil
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 400 mm
+       Value.us = 15.74803 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 300 mm
+       Value.us = 11.81102 in
+
+# Schneidwerk mit Einführschlitz
+[Geometry]
+MoveTo  X = 0; Y = Height*0.3+User.J*0.5
+LineTo  X = Width; Y = Height*0.3+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.3+User.J*0.5
+MoveTo  X = Width*0.125; Y = Height*0.58333
+LineTo  X = Width*0.875; Y = Height*0.58333
+LineTo  X = Width*0.875; Y = Height*0.68333
+LineTo  X = Width*0.125; Y = Height*0.68333
+LineTo  X = Width*0.125; Y = Height*0.58333
+
+# Behälter mit Griffmulde
+[Geometry]
+MoveTo  X = Width*0.0625; Y = 0
+LineTo  X = Width*0.9375; Y = 0
+LineTo  X = Width*0.9375; Y = Height*0.3-User.J*0.5
+LineTo  X = Width*0.0625; Y = Height*0.3-User.J*0.5
+LineTo  X = Width*0.0625; Y = 0
+MoveTo  X = Width*0.35; Y = Height*0.08333
+LineTo  X = Width*0.65; Y = Height*0.08333
+LineTo  X = Width*0.65; Y = Height*0.18333
+LineTo  X = Width*0.35; Y = Height*0.18333
+LineTo  X = Width*0.35; Y = Height*0.08333

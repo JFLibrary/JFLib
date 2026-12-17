@@ -1,0 +1,67 @@
+# Erzeugt von templates/make_dfd_templates.py (JD42) -- nicht von Hand ändern.
+# Regelsatz „Datenflussdiagramm“ (VL-72, DA-10): eigene Regeln mit Visios Prüffunktionen.  Die Shapes der Schablonen
+# sw_dfd und sw_gane_sarson tragen die Kategorien DFD und Process, External, Store, Flow, Control
+# (User.msvShapeCategories).  Ein Prozess ohne Eingang ist ein „Wunder“, einer ohne Ausgang ein „schwarzes Loch“.
+ruleset: Data Flow Diagram
+name.de: Datenflussdiagramm
+name.en: Data flow diagram
+name.es: Diagrama de flujo de datos
+name.it: Diagramma di flusso dei dati
+name.fr: Diagramme de flux de données
+description.de: Prüft, ob Prozesse, Speicher und externe Einheiten des Datenflussdiagramms verbunden sind.
+description.en: Checks that the processes, stores and external entities of the data flow diagram are connected.
+description.es: Comprueba que los procesos, almacenes y entidades externas del diagrama estén conectados.
+description.it: Verifica che processi, archivi ed entità esterne del diagramma siano collegati.
+description.fr: Vérifie que les processus, stockages et entités externes du diagramme sont connectés.
+
+[Rules]
+UngluedFlow: Target = 0
+    Filter = "AND(HASCATEGORY(""DFD""),OR(HASCATEGORY(""Flow""),HASCATEGORY(""Control"")))"
+    Test = "AND(AGGCOUNT(GLUEDSHAPES(4))=1,AGGCOUNT(GLUEDSHAPES(5))=1)"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Der Fluss ist nicht an beiden Enden mit einem Shape verbunden."
+    Description.en = "The flow is not glued to a shape at both ends."
+    Description.es = "El flujo no está pegado a una forma en ambos extremos."
+    Description.it = "Il flusso non è incollato a una forma a entrambe le estremità."
+    Description.fr = "Le flux n'est pas collé à une forme à ses deux extrémités."
+ProcessWithoutInput: Target = 0
+    Filter = "AND(HASCATEGORY(""DFD""),HASCATEGORY(""Process""))"
+    Test = "AGGCOUNT(GLUEDSHAPES(1))>0"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "In den Prozess führt kein Fluss (ein Wunder)."
+    Description.en = "No flow leads into the process (a miracle)."
+    Description.es = "Ningún flujo entra en el proceso (un milagro)."
+    Description.it = "Nessun flusso entra nel processo (un miracolo)."
+    Description.fr = "Aucun flux n'entre dans le processus (un miracle)."
+ProcessWithoutOutput: Target = 0
+    Filter = "AND(HASCATEGORY(""DFD""),HASCATEGORY(""Process""))"
+    Test = "AGGCOUNT(GLUEDSHAPES(2))>0"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Aus dem Prozess führt kein Fluss (ein schwarzes Loch)."
+    Description.en = "No flow leaves the process (a black hole)."
+    Description.es = "Ningún flujo sale del proceso (un agujero negro)."
+    Description.it = "Nessun flusso esce dal processo (un buco nero)."
+    Description.fr = "Aucun flux ne sort du processus (un trou noir)."
+StoreUnused: Target = 0
+    Filter = "AND(HASCATEGORY(""DFD""),HASCATEGORY(""Store""))"
+    Test = "AGGCOUNT(GLUEDSHAPES(0))>0"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Der Speicher ist mit keinem Fluss verbunden."
+    Description.en = "The store is not connected to any flow."
+    Description.es = "El almacén no está conectado a ningún flujo."
+    Description.it = "L'archivio non è collegato ad alcun flusso."
+    Description.fr = "Le stockage n'est relié à aucun flux."
+ExternalUnused: Target = 0
+    Filter = "AND(HASCATEGORY(""DFD""),HASCATEGORY(""External""))"
+    Test = "AGGCOUNT(GLUEDSHAPES(0))>0"
+    Category.de = "Verbindungen"; Category.en = "Connectivity"; Category.es = "Conectividad"
+    Category.it = "Connettività"; Category.fr = "Connectivité"
+    Description.de = "Die externe Einheit ist mit keinem Fluss verbunden."
+    Description.en = "The external entity is not connected to any flow."
+    Description.es = "La entidad externa no está conectada a ningún flujo."
+    Description.it = "L'entità esterna non è collegata ad alcun flusso."
+    Description.fr = "L'entité externe n'est reliée à aucun flux."

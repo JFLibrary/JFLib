@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: PyTorch on AWS
+name.de: PyTorch on AWS
+name.en: PyTorch on AWS
+name.es: PyTorch on AWS
+name.it: PyTorch on AWS
+name.fr: PyTorch on AWS
+prompt.de: PyTorch on AWS: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: PyTorch on AWS: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: PyTorch on AWS: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: PyTorch on AWS: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: PyTorch on AWS : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: PyTorch on AWS, AWS, Künstliche Intelligenz, PyTorch
+keywords.en: PyTorch on AWS, AWS, Artificial Intelligence, PyTorch
+keywords.es: PyTorch on AWS, AWS, Inteligencia artificial, PyTorch
+keywords.it: PyTorch on AWS, AWS, Intelligenza artificiale, PyTorch
+keywords.fr: PyTorch on AWS, AWS, Intelligence artificielle, PyTorch
+text.de: PyTorch on AWS
+text.en: PyTorch on AWS
+text.es: PyTorch on AWS
+text.it: PyTorch on AWS
+text.fr: PyTorch on AWS
+line_style: Connector
+svg: Arch_PyTorch-on-AWS_48.svg
+include: ../aws_common/icon.inc

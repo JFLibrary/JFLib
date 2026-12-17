@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Prozeduraufruf (SH-020, Z.100): der Kasten mit doppelten senkrechten Seiten (Innenlinien bei einem Zehntel, Ink).
+master: Procedure call
+name.de: Prozeduraufruf
+name.en: Procedure call
+name.es: Llamada a procedimiento
+name.it: Chiamata di procedura
+name.fr: Appel de procédure
+prompt.de: Der Aufruf einer Prozedur mit ihren Parametern.
+prompt.en: The call of a procedure with its parameters.
+prompt.es: La llamada a un procedimiento con sus parámetros.
+prompt.it: La chiamata di una procedura con i suoi parametri.
+prompt.fr: L'appel d'une procédure avec ses paramètres.
+keywords.de: Prozedur, Aufruf, Unterprogramm, SDL, Z.100
+keywords.en: procedure, call, subroutine, SDL, Z.100
+keywords.es: procedimiento, llamada, subrutina, SDL, Z.100
+keywords.it: procedura, chiamata, sottoprogramma, SDL, Z.100
+keywords.fr: procédure, appel, sous-programme, SDL, Z.100
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width*0.8
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+SelectMode = 0
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "SDL;Flowchart;Procedure"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = 0
+LineTo  X = Width*0.1; Y = Height
+MoveTo  X = Width*0.9; Y = 0
+LineTo  X = Width*0.9; Y = Height

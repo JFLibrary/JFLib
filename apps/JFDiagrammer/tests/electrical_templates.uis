@@ -13,7 +13,7 @@ click button:"Beispiel: Transistorschalter"
 click button:"Erstellen"
 expect tab:"Start" selected
 expect tab:"Grundlegende Elemente (Elektro)" selected
-expect tab:"Halbleiter" exists
+expect tab:"Halbleiter und Röhren" exists
 expect listitem:"Q1" exists
 shot build/JFDiagrammer-electrical-sample.png
 # the transistor's type and envelope in its context menu

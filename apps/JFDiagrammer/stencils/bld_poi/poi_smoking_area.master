@@ -1,0 +1,126 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Raucherbereich (SH-189; Visio: „Raucher“): liegende Zigarette (Filter mit Fuge), zwei Rauchfahnen über dem Ende.
+master: Smoking area pin
+name.de: Raucherbereich
+name.en: Smoking area
+name.es: Zona de fumadores
+name.it: Area fumatori
+name.fr: Espace fumeurs
+prompt.de: Raucherbereich: ein Bereich, in dem Rauchen erlaubt ist; die Spitze zeigt den Ort.
+prompt.en: Smoking area: an area where smoking is allowed; the tip marks the place.
+prompt.es: Zona de fumadores: una zona donde se permite fumar; la punta marca el lugar.
+prompt.it: Area fumatori: un'area dove è consentito fumare; la punta indica il luogo.
+prompt.fr: Espace fumeurs : un espace où il est permis de fumer ; la pointe marque le lieu.
+keywords.de: Raucherbereich, Raucher, Raucherzone, Rauchen, Zigarette, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: smoking area, smokers, smoking zone, smoking, cigarette, point of interest, POI, pin, map marker, site plan
+keywords.es: zona de fumadores, fumadores, fumar, cigarrillo, punto de interés, pin, marcador, plano
+keywords.it: area fumatori, fumatori, fumare, sigaretta, punto di interesse, pin, segnaposto, mappa
+keywords.fr: espace fumeurs, fumeurs, fumer, cigarette, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Filter
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.36
+LineTo  X = Width*0.29; Y = Height*0.36
+LineTo  X = Width*0.29; Y = Height*0.47
+LineTo  X = Width*0.15; Y = Height*0.47
+LineTo  X = Width*0.15; Y = Height*0.36
+
+# Zigarette
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.315; Y = Height*0.36
+LineTo  X = Width*0.85; Y = Height*0.36
+LineTo  X = Width*0.85; Y = Height*0.47
+LineTo  X = Width*0.315; Y = Height*0.47
+LineTo  X = Width*0.315; Y = Height*0.36
+
+# Rauch
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.62; Y = Height*0.53
+LineTo  X = Width*0.65; Y = Height*0.6075
+LineTo  X = Width*0.62; Y = Height*0.685
+LineTo  X = Width*0.65; Y = Height*0.7625
+LineTo  X = Width*0.62; Y = Height*0.84
+LineTo  X = Width*0.655; Y = Height*0.84
+LineTo  X = Width*0.685; Y = Height*0.7625
+LineTo  X = Width*0.655; Y = Height*0.685
+LineTo  X = Width*0.685; Y = Height*0.6075
+LineTo  X = Width*0.655; Y = Height*0.53
+LineTo  X = Width*0.62; Y = Height*0.53
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.72; Y = Height*0.53
+LineTo  X = Width*0.75; Y = Height*0.5875
+LineTo  X = Width*0.72; Y = Height*0.645
+LineTo  X = Width*0.75; Y = Height*0.7025
+LineTo  X = Width*0.72; Y = Height*0.76
+LineTo  X = Width*0.755; Y = Height*0.76
+LineTo  X = Width*0.785; Y = Height*0.7025
+LineTo  X = Width*0.755; Y = Height*0.645
+LineTo  X = Width*0.785; Y = Height*0.5875
+LineTo  X = Width*0.755; Y = Height*0.53
+LineTo  X = Width*0.72; Y = Height*0.53

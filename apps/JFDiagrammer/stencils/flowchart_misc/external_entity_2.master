@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Kopie von stencils/sw_dfd/external_entity.master (gleicher NameU): Visio: Externe Entität 2; Yourdon/DeMarco.
+# Externe Einheit nach Yourdon/DeMarco: Rechteck 30 x 20 mm (US 1,25 x 0,75 in).  Visio: „Externe Einheit“.
+master: DFD external entity
+name.de: Externe Einheit
+name.en: External entity
+name.es: Entidad externa
+name.it: Entità esterna
+name.fr: Entité externe
+prompt.de: Externe Einheit (Quelle oder Senke): ein Rechteck für Personen, Stellen und Systeme außerhalb des Systems.
+prompt.en: External entity (source or sink): a rectangle for people, units and systems outside the system.
+prompt.es: Entidad externa (origen o destino): un rectángulo para personas, unidades y sistemas fuera del sistema.
+prompt.it: Entità esterna (sorgente o destinazione): un rettangolo per persone, unità e sistemi esterni al sistema.
+prompt.fr: Entité externe (source ou destination) : un rectangle pour les personnes, services et systèmes hors du système.
+keywords.de: externe Einheit, Terminator, Quelle, Senke, Akteur, DFD
+keywords.en: external entity, terminator, source, sink, actor, DFD
+keywords.es: entidad externa, terminador, origen, destino, DFD
+keywords.it: entità esterna, terminatore, sorgente, destinazione, DFD
+keywords.fr: entité externe, terminateur, source, destination, DFD
+text.de: Kunde
+text.en: Customer
+text.es: Cliente
+text.it: Cliente
+text.fr: Client
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 20 mm
+Height.us = 0.75 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "DFD;External"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

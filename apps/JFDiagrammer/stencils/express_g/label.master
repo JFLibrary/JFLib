@@ -1,0 +1,65 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Beschriftung (SH-279, EXPRESS-G): ein Text ohne Rahmen in der Schrift der Verbinder, etwa der Attributname an
+# einer Beziehungslinie.
+master: EXPRESS-G label
+name.de: Beschriftung
+name.en: Label
+name.es: Etiqueta
+name.it: Etichetta
+name.fr: Étiquette
+prompt.de: Ein Text an einer Linie, etwa der Name eines Attributs.
+prompt.en: A text on a line, e.g. the name of an attribute.
+prompt.es: Un texto junto a una línea, p. ej. el nombre de un atributo.
+prompt.it: Un testo su una linea, ad es. il nome di un attributo.
+prompt.fr: Un texte sur une ligne, p. ex. le nom d'un attribut.
+keywords.de: Beschriftung, Text, Attributname, Etikett, EXPRESS-G
+keywords.en: label, text, attribute name, EXPRESS-G
+keywords.es: etiqueta, texto, nombre de atributo
+keywords.it: etichetta, testo, nome di attributo
+keywords.fr: étiquette, texte, nom d'attribut
+text.de: attribut
+text.en: attribute
+text.es: atributo
+text.it: attributo
+text.fr: attribut
+line_style: Connector
+
+[Shape]
+Width = 25 mm
+Width.us = 1 in
+Height = 6 mm
+Height.us = 0.25 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+ObjType = 4
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+LeftMargin.us = 0.02 in
+RightMargin = 0.5 mm
+RightMargin.us = 0.02 in
+TopMargin = 0 mm
+TopMargin.us = 0 in
+BottomMargin = 0 mm
+BottomMargin.us = 0 in
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "EXPRESS-G;Label"
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

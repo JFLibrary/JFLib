@@ -1,0 +1,135 @@
+# Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Büroetage“ (VL-63, JD45): eine Etage 24 x 12 m mit Flur und sechs Räumen; je Raum ein
+# Raum-Shape aus Ressourcen mit Daten (zuerst, unter Wänden und Türen), Personen und Posten darin, rechts der
+# Raumbericht mit den Zeilen, die die App schreibt.
+starter: sample
+name.de: Beispiel: Büroetage
+name.en: Sample: Office floor
+name.es: Ejemplo: planta de oficinas
+name.it: Esempio: piano uffici
+name.fr: Exemple : étage de bureaux
+description.de: Ein Raumplan im Maßstab 1:100: Räume mit Name, Nummer, Abteilung und Fläche, Personen, Inventar und der Raumbericht.
+description.en: A space plan at 1:100: rooms with name, number, department and area, people, assets and the room report.
+description.es: Un plano de espacios a escala 1:100: salas con datos, personas, inventario e informe.
+description.it: Una pianta degli spazi in scala 1:100: locali con dati, persone, inventario e rapporto.
+description.fr: Un plan des espaces à l'échelle 1:100 : pièces avec données, personnes, inventaire et rapport.
+
+[Shapes]
+space1: Stencil = "bld_resources"; Master = "Space"
+        PinX = 7000 mm; PinX.us = 248.031 in; PinY = 16000 mm; PinY.us = 566.929 in
+        Width = 5600 mm; Width.us = 198.425 in; Height = 5600 mm; Height.us = 198.425 in
+        Prop.Number = "1.01"
+space2: Stencil = "bld_resources"; Master = "Space"
+        PinX = 13000 mm; PinX.us = 460.63 in; PinY = 16000 mm; PinY.us = 566.929 in
+        Width = 5600 mm; Width.us = 198.425 in; Height = 5600 mm; Height.us = 198.425 in
+        Prop.Number = "1.02"
+space3: Stencil = "bld_resources"; Master = "Space"
+        PinX = 19000 mm; PinX.us = 673.228 in; PinY = 16000 mm; PinY.us = 566.929 in
+        Width = 5600 mm; Width.us = 198.425 in; Height = 5600 mm; Height.us = 198.425 in
+        Prop.Number = "1.03"
+space4: Stencil = "bld_resources"; Master = "Space"
+        PinX = 25000 mm; PinX.us = 885.827 in; PinY = 16000 mm; PinY.us = 566.929 in
+        Width = 5600 mm; Width.us = 198.425 in; Height = 5600 mm; Height.us = 198.425 in
+        Prop.Number = "1.04"
+space5: Stencil = "bld_resources"; Master = "Space"
+        PinX = 10000 mm; PinX.us = 354.331 in; PinY = 9000 mm; PinY.us = 318.898 in
+        Width = 11600 mm; Width.us = 411.024 in; Height = 3600 mm; Height.us = 127.559 in
+        Prop.Number = "1.05"
+space6: Stencil = "bld_resources"; Master = "Space"
+        PinX = 22000 mm; PinX.us = 779.528 in; PinY = 9000 mm; PinY.us = 318.898 in
+        Width = 11600 mm; Width.us = 411.024 in; Height = 3600 mm; Height.us = 127.559 in
+        Prop.Number = "1.06"
+wall1: Stencil = "walls"; Master = "Wall"
+       BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 7000 mm; BeginY.us = 248.031 in
+       EndX = 28000 mm; EndX.us = 992.126 in; EndY = 7000 mm; EndY.us = 248.031 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall2: Stencil = "walls"; Master = "Wall"
+       BeginX = 28000 mm; BeginX.us = 992.126 in; BeginY = 7000 mm; BeginY.us = 248.031 in
+       EndX = 28000 mm; EndX.us = 992.126 in; EndY = 19000 mm; EndY.us = 673.228 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall3: Stencil = "walls"; Master = "Wall"
+       BeginX = 28000 mm; BeginX.us = 992.126 in; BeginY = 19000 mm; BeginY.us = 673.228 in
+       EndX = 4000 mm; EndX.us = 141.732 in; EndY = 19000 mm; EndY.us = 673.228 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+wall4: Stencil = "walls"; Master = "Wall"
+       BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 19000 mm; BeginY.us = 673.228 in
+       EndX = 4000 mm; EndX.us = 141.732 in; EndY = 7000 mm; EndY.us = 248.031 in
+       Prop.Thickness = 365 mm; Prop.Thickness.us = 14 in
+c1: Stencil = "walls"; Master = "Wall"
+    BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 11000 mm; BeginY.us = 389.764 in
+    EndX = 28000 mm; EndX.us = 992.126 in; EndY = 11000 mm; EndY.us = 389.764 in
+    Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+c2: Stencil = "walls"; Master = "Wall"
+    BeginX = 4000 mm; BeginX.us = 141.732 in; BeginY = 13000 mm; BeginY.us = 460.63 in
+    EndX = 28000 mm; EndX.us = 992.126 in; EndY = 13000 mm; EndY.us = 460.63 in
+    Prop.Thickness = 240 mm; Prop.Thickness.us = 9.5 in
+r1: Stencil = "walls"; Master = "Wall"
+    BeginX = 10000 mm; BeginX.us = 354.331 in; BeginY = 13000 mm; BeginY.us = 460.63 in
+    EndX = 10000 mm; EndX.us = 354.331 in; EndY = 19000 mm; EndY.us = 673.228 in
+    Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+r2: Stencil = "walls"; Master = "Wall"
+    BeginX = 16000 mm; BeginX.us = 566.929 in; BeginY = 13000 mm; BeginY.us = 460.63 in
+    EndX = 16000 mm; EndX.us = 566.929 in; EndY = 19000 mm; EndY.us = 673.228 in
+    Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+r3: Stencil = "walls"; Master = "Wall"
+    BeginX = 22000 mm; BeginX.us = 779.528 in; BeginY = 13000 mm; BeginY.us = 460.63 in
+    EndX = 22000 mm; EndX.us = 779.528 in; EndY = 19000 mm; EndY.us = 673.228 in
+    Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+r4: Stencil = "walls"; Master = "Wall"
+    BeginX = 16000 mm; BeginX.us = 566.929 in; BeginY = 7000 mm; BeginY.us = 248.031 in
+    EndX = 16000 mm; EndX.us = 566.929 in; EndY = 11000 mm; EndY.us = 389.764 in
+    Prop.Thickness = 115 mm; Prop.Thickness.us = 4.5 in
+door1: Stencil = "walls"; Master = "Door"
+       BeginX = 5000 mm; BeginX.us = 177.165 in; BeginY = 13000 mm; BeginY.us = 460.63 in
+       EndX = 6010 mm; EndX.us = 212.953 in; EndY = 13000 mm; EndY.us = 460.63 in
+door2: Stencil = "walls"; Master = "Door"
+       BeginX = 11000 mm; BeginX.us = 389.764 in; BeginY = 13000 mm; BeginY.us = 460.63 in
+       EndX = 12010 mm; EndX.us = 425.551 in; EndY = 13000 mm; EndY.us = 460.63 in
+door3: Stencil = "walls"; Master = "Door"
+       BeginX = 17000 mm; BeginX.us = 602.362 in; BeginY = 13000 mm; BeginY.us = 460.63 in
+       EndX = 18010 mm; EndX.us = 638.15 in; EndY = 13000 mm; EndY.us = 460.63 in
+door4: Stencil = "walls"; Master = "Door"
+       BeginX = 23000 mm; BeginX.us = 814.961 in; BeginY = 13000 mm; BeginY.us = 460.63 in
+       EndX = 24010 mm; EndX.us = 850.748 in; EndY = 13000 mm; EndY.us = 460.63 in
+doorb1: Stencil = "walls"; Master = "Door"
+        BeginX = 7010 mm; BeginX.us = 248.386 in; BeginY = 11000 mm; BeginY.us = 389.764 in
+        EndX = 6000 mm; EndX.us = 212.598 in; EndY = 11000 mm; EndY.us = 389.764 in
+doorb2: Stencil = "walls"; Master = "Door"
+        BeginX = 19010 mm; BeginX.us = 673.583 in; BeginY = 11000 mm; BeginY.us = 389.764 in
+        EndX = 18000 mm; EndX.us = 637.795 in; EndY = 11000 mm; EndY.us = 389.764 in
+person1: Stencil = "bld_resources"; Master = "Occupant"
+         PinX = 6000 mm; PinX.us = 212.598 in; PinY = 18300 mm; PinY.us = 648.425 in
+         Prop.Name = "A. Berg"
+person2: Stencil = "bld_resources"; Master = "Occupant"
+         PinX = 8000 mm; PinX.us = 283.465 in; PinY = 18300 mm; PinY.us = 648.425 in
+         Prop.Name = "C. Dorn"
+person3: Stencil = "bld_resources"; Master = "Occupant"
+         PinX = 13000 mm; PinX.us = 460.63 in; PinY = 18300 mm; PinY.us = 648.425 in
+         Prop.Name = "E. Falk"
+person4: Stencil = "bld_resources"; Master = "Occupant"
+         PinX = 25000 mm; PinX.us = 885.827 in; PinY = 18300 mm; PinY.us = 648.425 in
+         Prop.Name = "G. Hahn"
+asset1: Stencil = "bld_resources"; Master = "Asset"
+        PinX = 8600 mm; PinX.us = 304.724 in; PinY = 14000 mm; PinY.us = 496.063 in
+        Prop.AssetNo = "INV-0101"
+asset2: Stencil = "bld_resources"; Master = "Asset"
+        PinX = 14600 mm; PinX.us = 517.323 in; PinY = 14000 mm; PinY.us = 496.063 in
+        Prop.AssetNo = "INV-0102"
+report: Stencil = "bld_resources"; Master = "Room report"
+        PinX = 35000 mm; PinX.us = 1240.157 in; PinY = 16000 mm; PinY.us = 566.929 in
+        Width = 10000 mm; Width.us = 354.331 in; Height = 4600 mm; Height.us = 162.992 in
+        Text.de = "Raumbericht\nBüro 1.01 31,36 m² – Raum\nBüro 1.02 31,36 m² – Raum\nBüro 1.03 31,36 m² – Raum\nBüro 1.04 31,36 m² – Raum\nBüro 1.05 41,76 m² – Raum\nBüro 1.06 41,76 m² – Raum"
+        Text.en = "Room report\nOffice 1.01 31.36 m² – Space\nOffice 1.02 31.36 m² – Space\nOffice 1.03 31.36 m² – Space\nOffice 1.04 31.36 m² – Space\nOffice 1.05 41.76 m² – Space\nOffice 1.06 41.76 m² – Space"
+        Text.es = "Informe de espacios\nOficina 1.01 31,36 m² – Espacio\nOficina 1.02 31,36 m² – Espacio\nOficina 1.03 31,36 m² – Espacio\nOficina 1.04 31,36 m² – Espacio\nOficina 1.05 41,76 m² – Espacio\nOficina 1.06 41,76 m² – Espacio"
+        Text.it = "Rapporto locali\nUfficio 1.01 31,36 m² – Spazio\nUfficio 1.02 31,36 m² – Spazio\nUfficio 1.03 31,36 m² – Spazio\nUfficio 1.04 31,36 m² – Spazio\nUfficio 1.05 41,76 m² – Spazio\nUfficio 1.06 41,76 m² – Spazio"
+        Text.fr = "Rapport des pièces\nBureau 1.01 31,36 m² – Espace\nBureau 1.02 31,36 m² – Espace\nBureau 1.03 31,36 m² – Espace\nBureau 1.04 31,36 m² – Espace\nBureau 1.05 41,76 m² – Espace\nBureau 1.06 41,76 m² – Espace"
+north: Stencil = "annotations"; Master = "North arrow 1"
+       PinX = 36500 mm; PinX.us = 1293.307 in; PinY = 24000 mm; PinY.us = 850.394 in
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 16000 mm; PinX.us = 566.929 in; PinY = 3500 mm; PinY.us = 124.016 in
+     Width = 20000 mm; Width.us = 708.661 in; Height = 3000 mm; Height.us = 106.299 in
+     Text.de = "Tipp: Die Daten eines Raums stehen unter Daten › Shape-Daten; der Raumbericht schreibt sich beim Ablegen und Ändern neu. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: a room's data are under Data › Shape Data; the room report rewrites itself when shapes are dropped or changed. You can delete this note."
+     Text.es = "Consejo: los datos de una sala están en Datos › Datos de forma. Puede eliminar esta nota."
+     Text.it = "Suggerimento: i dati di un locale sono in Dati › Dati forma. È possibile eliminare questa nota."
+     Text.fr = "Astuce : les données d'une pièce sont dans Données › Données de forme. Vous pouvez supprimer cette note."

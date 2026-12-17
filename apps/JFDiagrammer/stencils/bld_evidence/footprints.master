@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Schuhspuren Mann (SH-167): 30 x 37 cm, zwei Sohlen aus Ballen und Absatz, die rechte einen halben Schritt voraus.
+master: Footprints
+name.de: Schuhspuren Mann
+name.en: Male footprints
+name.es: Huellas de hombre
+name.it: Impronte da uomo
+name.fr: Empreintes d'homme
+prompt.de: Schuhspuren eines Mannes, ein Paar (Spitze oben), in echter Größe.
+prompt.en: Footprints of a man's shoes, a pair (toe up), in real size.
+prompt.es: Huellas de zapatos de hombre, un par, a tamaño real.
+prompt.it: Impronte di scarpe da uomo, un paio, in scala reale.
+prompt.fr: Empreintes de chaussures d'homme, une paire, en taille réelle.
+keywords.de: Schuhspur, Fußspur, Abdruck, Herrenschuh, Tatort, Tatortskizze, Spurensicherung, Beweis, Beweismittel
+keywords.en: footprint, shoe print, track, men's shoe, crime scene, crime scene sketch, forensics, evidence
+keywords.es: huella, pisada, rastro, hombre, escena del crimen, croquis, pruebas, policía científica
+keywords.it: impronta, orma, traccia, uomo, scena del crimine, schizzo, prove, rilievi
+keywords.fr: empreinte, trace de pas, homme, scène de crime, croquis, preuves, police scientifique
+scale: 1:50
+
+[Shape]
+Width = 300 mm
+Width.us = 11.81102 in
+Height = 370 mm
+Height.us = 14.56693 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# linker Schuh: Ballen und Absatz
+[Geometry]
+MoveTo  X = Width*0.036; Y = Height*0.3276
+LineTo  X = Width*0.324; Y = Height*0.3276
+LineTo  X = Width*0.36; Y = Height*0.546
+LineTo  X = Width*0.306; Y = Height*0.7488
+LineTo  X = Width*0.144; Y = Height*0.78
+LineTo  X = Width*0.0288; Y = Height*0.6396
+LineTo  X = 0; Y = Height*0.468
+LineTo  X = Width*0.036; Y = Height*0.3276
+
+[Geometry]
+MoveTo  X = Width*0.072; Y = 0
+LineTo  X = Width*0.288; Y = 0
+LineTo  X = Width*0.324; Y = Height*0.0936
+LineTo  X = Width*0.3168; Y = Height*0.2652
+LineTo  X = Width*0.0576; Y = Height*0.2652
+LineTo  X = Width*0.036; Y = Height*0.0936
+LineTo  X = Width*0.072; Y = 0
+
+# rechter Schuh, einen halben Schritt voraus
+[Geometry]
+MoveTo  X = Width*0.964; Y = Height*0.5476
+LineTo  X = Width*0.676; Y = Height*0.5476
+LineTo  X = Width*0.64; Y = Height*0.766
+LineTo  X = Width*0.694; Y = Height*0.9688
+LineTo  X = Width*0.856; Y = Height
+LineTo  X = Width*0.9712; Y = Height*0.8596
+LineTo  X = Width; Y = Height*0.688
+LineTo  X = Width*0.964; Y = Height*0.5476
+
+[Geometry]
+MoveTo  X = Width*0.928; Y = Height*0.22
+LineTo  X = Width*0.712; Y = Height*0.22
+LineTo  X = Width*0.676; Y = Height*0.3136
+LineTo  X = Width*0.6832; Y = Height*0.4852
+LineTo  X = Width*0.9424; Y = Height*0.4852
+LineTo  X = Width*0.964; Y = Height*0.3136
+LineTo  X = Width*0.928; Y = Height*0.22

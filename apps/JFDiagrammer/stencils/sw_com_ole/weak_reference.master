@@ -1,0 +1,29 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Schwache Referenz: wie Referenz, gestrichelt (LinePattern 2).  Visio: „Schwache Referenz“.
+master: COM weak reference
+name.de: Schwache Referenz
+name.en: Weak reference
+name.es: Referencia débil
+name.it: Riferimento debole
+name.fr: Référence faible
+prompt.de: Schwache Referenz: ein gestrichelter Pfeil für einen Verweis ohne Besitz.
+prompt.en: Weak reference: a dashed arrow for a reference without ownership.
+prompt.es: Referencia débil: una flecha discontinua para una referencia sin propiedad.
+prompt.it: Riferimento debole: una freccia tratteggiata per un riferimento senza possesso.
+prompt.fr: Référence faible : une flèche en tirets pour une référence sans possession.
+keywords.de: Referenz, Verweis, Zeiger, Pfeil, COM
+keywords.en: reference, pointer, arrow, COM
+keywords.es: referencia, puntero, flecha, COM
+keywords.it: riferimento, puntatore, freccia, COM
+keywords.fr: référence, pointeur, flèche, COM
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 13
+LinePattern = 2
+ShapeRouteStyle = 2
+
+[User]
+msvShapeCategories: Value = "COM;Reference"

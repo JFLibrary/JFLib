@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Taxi, 3-D landmark</title>
+  <polygon class="top" points="4,29 50,29 60,19 14,19" fill="#D8E1EA"/>
+  <polygon class="side" points="50,29 60,19 60,26 50,36" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="29" width="46" height="7" fill="#ACBFD3"/>
+  <polygon class="top" points="16,21 32,21 40,13 24,13" fill="#D8E1EA"/>
+  <polygon class="screen" points="32,21 38,28 46,20 40,13" fill="#ECF0F5"/>
+  <polygon class="front" points="16,21 32,21 38,28 11,28" fill="#ACBFD3"/>
+  <polygon class="screen" points="13.5,26.3 16.5,22.3 24.2,22.3 24.2,26.3" fill="#ECF0F5" stroke-width="0.6"/>
+  <polygon class="screen" points="26,22.3 31.6,22.3 34.6,26.3 26,26.3" fill="#ECF0F5" stroke-width="0.6"/>
+  <polygon class="top" points="24,16.2 31,16.2 34,13.2 27,13.2" fill="#D8E1EA"/>
+  <polygon class="side" points="31,16.2 34,13.2 34,16 31,19" fill="#6C8EB1"/>
+  <rect class="front" x="24" y="16.2" width="7" height="2.8" fill="#ACBFD3"/>
+  <rect class="deep" x="5" y="30.4" width="44" height="3.6" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="5" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="7" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="9" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="11" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="13" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="15" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="17" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="19" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="21" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="23" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="25" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="27" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="29" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="31" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="33" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="35" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="37" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="39" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="41" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="43" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="45" y="30.4" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="47" y="32.2" width="2" height="1.8" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="51.5,28.5 54.5,25.5 54.5,27.5 51.5,30.5" fill="#ECF0F5" stroke-width="0.5"/>
+  <circle class="deep" cx="14" cy="36" r="4" fill="#415D7A"/>
+  <circle class="screen" cx="14" cy="36" r="1.8" fill="#ECF0F5" stroke-width="0.6"/>
+  <circle class="deep" cx="40" cy="36" r="4" fill="#415D7A"/>
+  <circle class="screen" cx="40" cy="36" r="1.8" fill="#ECF0F5" stroke-width="0.6"/>
+</svg>

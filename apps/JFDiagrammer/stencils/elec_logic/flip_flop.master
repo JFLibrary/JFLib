@@ -1,0 +1,265 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Bistabiles Kippglied (IEC 60617-12): Rechteck 20 x 25 mm, Eingänge links bei 25, 15, 5 mm, Ausgänge
+# rechts bei 25 und 5 mm (unten negiert).  Typ im Kontextmenü: RS (S, R), D (1D, C1), JK (1J, C1, 1K),
+# T (1T, C1); flankengesteuert mit dem Dreieck des dynamischen Eingangs am Takt.  Nicht gebrauchte
+# Eingänge ohne Linie, ihr Verbindungspunkt bleibt.
+master: Flip-flop
+name.de: Kippglied (Flipflop)
+name.en: Flip-flop
+name.es: Biestable (flip-flop)
+name.it: Flip-flop
+name.fr: Bascule
+prompt.de: Bistabiles Kippglied nach IEC 60617-12: RS, D, JK oder T, taktflanken- oder zustandsgesteuert; der untere Ausgang negiert. Varianten im Kontextmenü.
+prompt.en: Bistable element (flip-flop) to IEC 60617-12: RS, D, JK or T, edge- or level-triggered; the lower output negated. Variants in the context menu.
+prompt.es: Elemento biestable (flip-flop) según IEC 60617-12: RS, D, JK o T, por flanco o por nivel; la salida inferior negada. Variantes en el menú contextual.
+prompt.it: Elemento bistabile (flip-flop) secondo IEC 60617-12: RS, D, JK o T, sul fronte o sul livello; l'uscita inferiore negata. Varianti nel menu contestuale.
+prompt.fr: Bascule bistable selon la CEI 60617-12 : RS, D, JK ou T, sur front ou sur niveau ; la sortie inférieure inversée. Variantes dans le menu contextuel.
+keywords.de: Flipflop, Kippglied, bistabil, RS, D, JK, T, Speicherglied, Latch, Takt, IEC 60617-12
+keywords.en: flip-flop, bistable, RS, D, JK, T, latch, memory element, clock, IEC 60617-12
+keywords.es: flip-flop, biestable, RS, D, JK, T, cerrojo, memoria, reloj, IEC 60617-12
+keywords.it: flip-flop, bistabile, RS, D, JK, T, latch, memoria, clock, IEC 60617-12
+keywords.fr: bascule, bistable, RS, D, JK, T, verrou, mémoire, horloge, CEI 60617-12
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic"
+Type:  Value = MAX(0,LOOKUP(Prop.Type,Prop.Type.Format))
+Edge:  Value = IF(Prop.Edge,1,0)
+
+[Property]
+Type:  Type = 1
+        Label.de = "Typ"
+        Label.en = "Type"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "RS-, D-, JK- oder T-Kippglied"
+        Prompt.en = "RS, D, JK or T flip-flop"
+        Prompt.es = "Biestable RS, D, JK o T"
+        Prompt.it = "Flip-flop RS, D, JK o T"
+        Prompt.fr = "Bascule RS, D, JK ou T"
+        Format.de = "RS;D;JK;T"
+        Format.en = "RS;D;JK;T"
+        Format.es = "RS;D;JK;T"
+        Format.it = "RS;D;JK;T"
+        Format.fr = "RS;D;JK;T"
+        Value = INDEX(1,Prop.Type.Format)
+Edge:  Type = 3
+        Label.de = "Flankengesteuert"
+        Label.en = "Edge-triggered"
+        Label.es = "Por flanco"
+        Label.it = "Sul fronte"
+        Label.fr = "Sur front"
+        Prompt.de = "Der Takteingang reagiert auf die Flanke (Dreieck am Eingang)"
+        Prompt.en = "The clock input responds to the edge (triangle at the input)"
+        Prompt.es = "La entrada de reloj reacciona al flanco (triángulo en la entrada)"
+        Prompt.it = "L'ingresso di clock reagisce al fronte (triangolo all'ingresso)"
+        Prompt.fr = "L'entrée d'horloge réagit au front (triangle à l'entrée)"
+        Value = TRUE
+
+[Actions]
+Type:  Action = 0
+        Menu.de = "Typ"
+        Menu.en = "Type"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Type0:  Action = SETF(GETREF(Prop.Type),"INDEX(0,Prop.Type.Format)")
+        Checked = User.Type=0; FlyoutChild = TRUE
+        Menu.de = "RS"
+        Menu.en = "RS"
+        Menu.es = "RS"
+        Menu.it = "RS"
+        Menu.fr = "RS"
+Type1:  Action = SETF(GETREF(Prop.Type),"INDEX(1,Prop.Type.Format)")
+        Checked = User.Type=1; FlyoutChild = TRUE
+        Menu.de = "D"
+        Menu.en = "D"
+        Menu.es = "D"
+        Menu.it = "D"
+        Menu.fr = "D"
+Type2:  Action = SETF(GETREF(Prop.Type),"INDEX(2,Prop.Type.Format)")
+        Checked = User.Type=2; FlyoutChild = TRUE
+        Menu.de = "JK"
+        Menu.en = "JK"
+        Menu.es = "JK"
+        Menu.it = "JK"
+        Menu.fr = "JK"
+Type3:  Action = SETF(GETREF(Prop.Type),"INDEX(3,Prop.Type.Format)")
+        Checked = User.Type=3; FlyoutChild = TRUE
+        Menu.de = "T"
+        Menu.en = "T"
+        Menu.es = "T"
+        Menu.it = "T"
+        Menu.fr = "T"
+Edge:  Action = SETF(GETREF(Prop.Edge),NOT(Prop.Edge))
+        Checked = User.Edge=1
+        Menu.de = "Flankengesteuert"
+        Menu.en = "Edge-triggered"
+        Menu.es = "Por flanco"
+        Menu.it = "Sul fronte"
+        Menu.fr = "Sur front"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*(25/30); DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = 0; Y = Height*(5/30); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*(25/30); DirX = -1; DirY = 0
+Row  X = Width; Y = Height*(5/30); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*(2.5/30)
+LineTo  X = Width*(25/30); Y = Height*(2.5/30)
+LineTo  X = Width*(25/30); Y = Height*(27.5/30)
+LineTo  X = Width*(5/30); Y = Height*(27.5/30)
+LineTo  X = Width*(5/30); Y = Height*(2.5/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(25/30)
+LineTo  X = Width*(5/30); Y = Height*(25/30)
+
+[Geometry]
+NoShow = NOT(User.Type<>0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(OR(User.Type=0,User.Type=2))
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(5/30)
+LineTo  X = Width*(5/30); Y = Height*(5/30)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = Height*(25/30)
+LineTo  X = Width; Y = Height*(25/30)
+Ellipse  X = Width*0.86; Y = Height*(5/30); A = Width*(26.6/30); B = Height*(5/30); C = Width*0.86; D = Height*(5.8/30)
+MoveTo  X = Width*(26.6/30); Y = Height*(5/30)
+LineTo  X = Width; Y = Height*(5/30)
+
+[Geometry]
+NoShow = NOT(AND(User.Type<>0,User.Edge=1))
+NoFill = TRUE
+MoveTo  X = Width*(5/30); Y = Height*0.54
+LineTo  X = Width*(6.56/30); Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.46
+
+[Geometry]
+NoShow = NOT(User.Type=0)
+NoFill = TRUE
+MoveTo  X = Width*(8.212/30); Y = Height*(25.805/30)
+EllipticalArcTo  X = Width*(7.51/30); Y = Height*0.8728; A = Width*(7.933/30); B = Height*(26.128/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(7.052/30); Y = Height*0.851; A = Width*(7.157/30); B = Height*0.8648; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(7.648/30); Y = Height*(25/30); A = Width*(7.249/30); B = Height*0.8384; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.2748; Y = Height*(24.47/30); A = Width*(8.047/30); B = Height*(24.848/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(7.786/30); Y = Height*(23.816/30); A = Width*0.2713; B = Height*(24.056/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(7.084/30); Y = Height*0.8065; A = Width*(7.363/30); B = Height*(23.872/30); C = 0 deg; D = Width/Height
+MoveTo  X = Width*(7/30); Y = Height*(3.8/30)
+LineTo  X = Width*(7/30); Y = Height*(6.2/30)
+LineTo  X = Width*(7.768/30); Y = Height*(6.2/30)
+EllipticalArcTo  X = Width*(8.392/30); Y = Height*(5.576/30); A = Width*(8.209/30); B = Height*(6.017/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(7.768/30); Y = Height*(4.952/30); A = Width*(8.209/30); B = Height*(5.135/30); C = 0 deg; D = Width/Height
+LineTo  X = Width*(7/30); Y = Height*(4.952/30)
+MoveTo  X = Width*(7.72/30); Y = Height*(4.952/30)
+LineTo  X = Width*(8.392/30); Y = Height*(3.8/30)
+
+[Geometry]
+NoShow = NOT(User.Type=1)
+NoFill = TRUE
+MoveTo  X = Width*(7.048/30); Y = Height*(25.624/30)
+LineTo  X = Width*(7.624/30); Y = Height*(26.2/30)
+LineTo  X = Width*(7.624/30); Y = Height*(23.8/30)
+MoveTo  X = Width*(8.2/30); Y = Height*(23.8/30)
+LineTo  X = Width*(8.2/30); Y = Height*(26.2/30)
+LineTo  X = Width*(8.92/30); Y = Height*(26.2/30)
+EllipticalArcTo  X = Width*(9.64/30); Y = Height*(25.48/30); A = Width*0.3143; B = Height*0.8663; C = 0 deg; D = Width/Height
+LineTo  X = Width*(9.64/30); Y = Height*(24.52/30)
+EllipticalArcTo  X = Width*(8.92/30); Y = Height*(23.8/30); A = Width*0.3143; B = Height*(24.011/30); C = 0 deg; D = Width/Height
+LineTo  X = Width*(8.2/30); Y = Height*(23.8/30)
+
+[Geometry]
+NoShow = NOT(User.Type=2)
+NoFill = TRUE
+MoveTo  X = Width*(7.048/30); Y = Height*(25.624/30)
+LineTo  X = Width*(7.624/30); Y = Height*(26.2/30)
+LineTo  X = Width*(7.624/30); Y = Height*(23.8/30)
+MoveTo  X = Width*(9.4/30); Y = Height*(26.2/30)
+LineTo  X = Width*(9.4/30); Y = Height*(24.4/30)
+EllipticalArcTo  X = Width*(8.8/30); Y = Height*(23.8/30); A = Width*(9.224/30); B = Height*0.7992; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(8.2/30); Y = Height*(24.4/30); A = Width*0.2792; B = Height*0.7992; C = 0 deg; D = Width/Height
+MoveTo  X = Width*(7.048/30); Y = Height*(5.624/30)
+LineTo  X = Width*(7.624/30); Y = Height*(6.2/30)
+LineTo  X = Width*(7.624/30); Y = Height*(3.8/30)
+MoveTo  X = Width*(8.2/30); Y = Height*(3.8/30)
+LineTo  X = Width*(8.2/30); Y = Height*(6.2/30)
+MoveTo  X = Width*(9.592/30); Y = Height*(6.2/30)
+LineTo  X = Width*(8.2/30); Y = Height*(4.76/30)
+MoveTo  X = Width*(8.68/30); Y = Height*(5.24/30)
+LineTo  X = Width*(9.592/30); Y = Height*(3.8/30)
+
+[Geometry]
+NoShow = NOT(User.Type=3)
+NoFill = TRUE
+MoveTo  X = Width*(7.048/30); Y = Height*(25.624/30)
+LineTo  X = Width*(7.624/30); Y = Height*(26.2/30)
+LineTo  X = Width*(7.624/30); Y = Height*(23.8/30)
+MoveTo  X = Width*(8.2/30); Y = Height*(26.2/30)
+LineTo  X = Width*(9.64/30); Y = Height*(26.2/30)
+MoveTo  X = Width*(8.92/30); Y = Height*(26.2/30)
+LineTo  X = Width*(8.92/30); Y = Height*(23.8/30)
+
+[Geometry]
+NoShow = NOT(User.Type<>0)
+NoFill = TRUE
+MoveTo  X = Width*(8.944/30); Y = Height*0.528
+EllipticalArcTo  X = Width*(8.134/30); Y = Height*(16.175/30); A = Width*(8.596/30); B = Height*(16.145/30); C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(7.6/30); Y = Height*0.516; A = Width*0.2583; B = Height*0.5306; C = 0 deg; D = Width/Height
+LineTo  X = Width*(7.6/30); Y = Height*0.484
+EllipticalArcTo  X = Width*(8.134/30); Y = Height*(13.825/30); A = Width*0.2583; B = Height*0.4694; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*(8.944/30); Y = Height*0.472; A = Width*(8.596/30); B = Height*(13.855/30); C = 0 deg; D = Width/Height
+MoveTo  X = Width*(9.424/30); Y = Height*0.5208
+LineTo  X = Width*(10/30); Y = Height*0.54
+LineTo  X = Width*(10/30); Y = Height*0.46

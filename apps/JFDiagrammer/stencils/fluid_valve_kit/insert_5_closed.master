@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Feldeinsatz 5 Anschlüsse gesperrt (ISO 1219-1): fünf Sperrzeichen (gesperrte Mitte des 5/3-Wegeventils).
+# Visio: 5 Anschl. geschl.
+master: Insert 5 ports closed
+name.de: Feldeinsatz 5 Anschl. gesperrt
+name.en: Insert 5 ports closed
+name.es: Inserto 5 conex. cerradas
+name.it: Inserto 5 conn. chiuse
+name.fr: Insert 5 orifices fermés
+prompt.de: Feldeinsatz für 5 Anschlüsse nach ISO 1219-1: alle fünf Anschlüsse gesperrt; legen Sie ihn auf ein Schaltfeld.
+prompt.en: Position insert for 5 ports to ISO 1219-1: all five ports blocked; put it on a switching position.
+prompt.es: Inserto para 5 conexiones según ISO 1219-1: las cinco conexiones cerradas; colóquelo en una casilla.
+prompt.it: Inserto per 5 connessioni secondo ISO 1219-1: tutte e cinque le connessioni chiuse; mettilo su una casella.
+prompt.fr: Insert pour 5 orifices selon l'ISO 1219-1 : les cinq orifices fermés ; posez-le sur une case.
+keywords.de: Feldeinsatz, Strömungsweg, Schaltstellung, Baukasten, Wegeventil, ISO 1219
+keywords.en: position insert, flow path, switching position, kit, directional valve, ISO 1219
+keywords.es: inserto, vía de flujo, posición, kit, válvula distribuidora, ISO 1219
+keywords.it: inserto, via di flusso, posizione, kit, valvola distributrice, ISO 1219
+keywords.fr: insert, voie, position, kit, distributeur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.25; Y = Height*0.2
+MoveTo  X = Width*0.15; Y = Height*0.2
+LineTo  X = Width*0.35; Y = Height*0.2
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.2
+MoveTo  X = Width*0.4; Y = Height*0.2
+LineTo  X = Width*0.6; Y = Height*0.2
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.2
+MoveTo  X = Width*0.65; Y = Height*0.2
+LineTo  X = Width*0.85; Y = Height*0.2
+MoveTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = Height*0.8
+MoveTo  X = Width*0.15; Y = Height*0.8
+LineTo  X = Width*0.35; Y = Height*0.8
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.8
+MoveTo  X = Width*0.65; Y = Height*0.8
+LineTo  X = Width*0.85; Y = Height*0.8

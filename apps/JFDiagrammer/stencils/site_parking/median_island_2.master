@@ -1,0 +1,211 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Grünstreifen 2 (SH-194; Deutung: mit Baumscheiben): 15 x 2,00 m, Bordstein 15 cm als Ring (Umriss und Loch), darin die Grünfläche mit Fuge;
+# Bäume alle Prop.Spacing (7,50 m, drei Stellplätze), gleichmäßig verteilt, höchstens 12: Baumscheibe Ø 1,40 m als Loch, darin der Stamm Ø 40 cm.
+master: Median island 2
+name.de: Grünstreifen 2
+name.en: Median island 2
+name.es: Mediana 2
+name.it: Aiuola spartitraffico 2
+name.fr: Terre-plein 2
+prompt.de: Grünstreifen mit Bordstein zwischen zwei Reihen von Stellplätzen, mit Baumscheiben in gleichem Abstand; Länge und Breite und Baumabstand in den Shape-Daten.
+prompt.en: Green median with a curb between two rows of parking spaces, with tree pits at even spacing; length and width and tree spacing in the shape data.
+prompt.es: Mediana verde con bordillo entre dos filas de plazas, con alcorques a distancias iguales; longitud y anchura y distancia entre árboles en los datos de forma.
+prompt.it: Aiuola con cordolo tra due file di posti auto, con formelle per alberi a distanza regolare; lunghezza e larghezza e distanza tra gli alberi nei dati della forma.
+prompt.fr: Terre-plein vert bordé entre deux rangées de places, avec fosses d'arbres régulièrement espacées ; longueur et largeur et espacement des arbres dans les données de forme.
+keywords.de: Grünstreifen, Mittelstreifen, Baumscheibe, Baum, Insel, Bordstein, Pflanzfläche, Parkplatz, Grünfläche, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: median, green strip, tree pit, tree, island, curb, planting, car park, green, traffic, road, parking, site plan, traffic planning
+keywords.es: mediana, franja verde, alcorque, isleta, bordillo, zona verde, tráfico, calle, aparcamiento, plano de situación
+keywords.it: spartitraffico, aiuola, formella, isola, cordolo, aiuola, traffico, strada, parcheggio, planimetria
+keywords.fr: terre-plein, bande verte, fosse d'arbre, îlot, bordure, espace vert, circulation, route, parking, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# Bordstein 15 cm breit, höchstens 10 % der kleineren Seite
+K: Value = MIN(150 mm,MIN(Width,Height)*0.1)
+   Value.us = MIN(5.90551 in,MIN(Width,Height)*0.1)
+# Bäume 1 bis 12
+NT: Value = MAX(1,MIN(12,ROUND(Width/Prop.Spacing,0)))
+# Baumscheibe Ø 1,40 m, höchstens 60 % der Breite
+RB: Value = MIN(700 mm,Height*0.3)
+    Value.us = MIN(27.55906 in,Height*0.3)
+# Stamm Ø 40 cm
+RT: Value = MIN(200 mm,Height*0.08)
+    Value.us = MIN(7.87402 in,Height*0.08)
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 15 m
+        Value.us = 49.2 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 2 m
+       Value.us = 6.6 ft
+Spacing: Type = 2
+         Label.de = "Baumabstand"
+         Label.en = "Tree spacing"
+         Label.es = "Distancia entre árboles"
+         Label.it = "Distanza tra gli alberi"
+         Label.fr = "Espacement des arbres"
+         Prompt.de = "Abstand der Bäume (sie verteilen sich gleichmäßig über die Länge)"
+         Prompt.en = "Distance between the trees (they spread evenly over the length)"
+         Prompt.es = "Distancia entre los árboles (se reparten por igual a lo largo)"
+         Prompt.it = "Distanza tra gli alberi (si distribuiscono uniformemente sulla lunghezza)"
+         Prompt.fr = "Distance entre les arbres (ils se répartissent régulièrement sur la longueur)"
+         Format = "0.## u"
+         Format.us = "0.# u"
+         Value = 7.5 m
+         Value.us = 24.6 ft
+
+# Bordstein außen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Bordstein innen (Loch)
+[Geometry]
+MoveTo  X = User.K; Y = User.K
+LineTo  X = Width-User.K; Y = User.K
+LineTo  X = Width-User.K; Y = Height-User.K
+LineTo  X = User.K; Y = Height-User.K
+LineTo  X = User.K; Y = User.K
+
+# Grünfläche
+[Geometry]
+MoveTo  X = (User.K+User.J); Y = (User.K+User.J)
+LineTo  X = Width-(User.K+User.J); Y = (User.K+User.J)
+LineTo  X = Width-(User.K+User.J); Y = Height-(User.K+User.J)
+LineTo  X = (User.K+User.J); Y = Height-(User.K+User.J)
+LineTo  X = (User.K+User.J); Y = (User.K+User.J)
+
+# Baumscheibe (Loch)
+[Geometry]
+Ellipse  X = Width*0.5/User.NT; Y = Height*0.5; A = Width*0.5/User.NT+User.RB; B = Height*0.5; C = Width*0.5/User.NT; D = Height*0.5+User.RB
+
+# Stamm
+[Geometry]
+Ellipse  X = Width*0.5/User.NT; Y = Height*0.5; A = Width*0.5/User.NT+User.RT; B = Height*0.5; C = Width*0.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<2
+Ellipse  X = Width*1.5/User.NT; Y = Height*0.5; A = Width*1.5/User.NT+User.RB; B = Height*0.5; C = Width*1.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<2
+Ellipse  X = Width*1.5/User.NT; Y = Height*0.5; A = Width*1.5/User.NT+User.RT; B = Height*0.5; C = Width*1.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<3
+Ellipse  X = Width*2.5/User.NT; Y = Height*0.5; A = Width*2.5/User.NT+User.RB; B = Height*0.5; C = Width*2.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<3
+Ellipse  X = Width*2.5/User.NT; Y = Height*0.5; A = Width*2.5/User.NT+User.RT; B = Height*0.5; C = Width*2.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<4
+Ellipse  X = Width*3.5/User.NT; Y = Height*0.5; A = Width*3.5/User.NT+User.RB; B = Height*0.5; C = Width*3.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<4
+Ellipse  X = Width*3.5/User.NT; Y = Height*0.5; A = Width*3.5/User.NT+User.RT; B = Height*0.5; C = Width*3.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<5
+Ellipse  X = Width*4.5/User.NT; Y = Height*0.5; A = Width*4.5/User.NT+User.RB; B = Height*0.5; C = Width*4.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<5
+Ellipse  X = Width*4.5/User.NT; Y = Height*0.5; A = Width*4.5/User.NT+User.RT; B = Height*0.5; C = Width*4.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<6
+Ellipse  X = Width*5.5/User.NT; Y = Height*0.5; A = Width*5.5/User.NT+User.RB; B = Height*0.5; C = Width*5.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<6
+Ellipse  X = Width*5.5/User.NT; Y = Height*0.5; A = Width*5.5/User.NT+User.RT; B = Height*0.5; C = Width*5.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<7
+Ellipse  X = Width*6.5/User.NT; Y = Height*0.5; A = Width*6.5/User.NT+User.RB; B = Height*0.5; C = Width*6.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<7
+Ellipse  X = Width*6.5/User.NT; Y = Height*0.5; A = Width*6.5/User.NT+User.RT; B = Height*0.5; C = Width*6.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<8
+Ellipse  X = Width*7.5/User.NT; Y = Height*0.5; A = Width*7.5/User.NT+User.RB; B = Height*0.5; C = Width*7.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<8
+Ellipse  X = Width*7.5/User.NT; Y = Height*0.5; A = Width*7.5/User.NT+User.RT; B = Height*0.5; C = Width*7.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<9
+Ellipse  X = Width*8.5/User.NT; Y = Height*0.5; A = Width*8.5/User.NT+User.RB; B = Height*0.5; C = Width*8.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<9
+Ellipse  X = Width*8.5/User.NT; Y = Height*0.5; A = Width*8.5/User.NT+User.RT; B = Height*0.5; C = Width*8.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<10
+Ellipse  X = Width*9.5/User.NT; Y = Height*0.5; A = Width*9.5/User.NT+User.RB; B = Height*0.5; C = Width*9.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<10
+Ellipse  X = Width*9.5/User.NT; Y = Height*0.5; A = Width*9.5/User.NT+User.RT; B = Height*0.5; C = Width*9.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<11
+Ellipse  X = Width*10.5/User.NT; Y = Height*0.5; A = Width*10.5/User.NT+User.RB; B = Height*0.5; C = Width*10.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<11
+Ellipse  X = Width*10.5/User.NT; Y = Height*0.5; A = Width*10.5/User.NT+User.RT; B = Height*0.5; C = Width*10.5/User.NT; D = Height*0.5+User.RT
+
+[Geometry]
+NoShow = User.NT<12
+Ellipse  X = Width*11.5/User.NT; Y = Height*0.5; A = Width*11.5/User.NT+User.RB; B = Height*0.5; C = Width*11.5/User.NT; D = Height*0.5+User.RB
+
+[Geometry]
+NoShow = User.NT<12
+Ellipse  X = Width*11.5/User.NT; Y = Height*0.5; A = Width*11.5/User.NT+User.RT; B = Height*0.5; C = Width*11.5/User.NT; D = Height*0.5+User.RT

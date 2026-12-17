@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Security Lake
+name.de: Amazon Security Lake
+name.en: Amazon Security Lake
+name.es: Amazon Security Lake
+name.it: Amazon Security Lake
+name.fr: Amazon Security Lake
+prompt.de: Amazon Security Lake: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Security Lake: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Security Lake: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Security Lake: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Security Lake : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Security Lake, AWS, Sicherheit und Identität, Security, Lake
+keywords.en: Amazon Security Lake, AWS, Security, Identity & Compliance, Security, Lake
+keywords.es: Amazon Security Lake, AWS, Seguridad e identidad, Security, Lake
+keywords.it: Amazon Security Lake, AWS, Sicurezza e identità, Security, Lake
+keywords.fr: Amazon Security Lake, AWS, Sécurité et identité, Security, Lake
+text.de: Amazon Security Lake
+text.en: Amazon Security Lake
+text.es: Amazon Security Lake
+text.it: Amazon Security Lake
+text.fr: Amazon Security Lake
+line_style: Connector
+svg: Arch_Amazon-Security-Lake_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Device Management Fleet Hub
+name.de: AWS IoT Device Management Fleet Hub
+name.en: AWS IoT Device Management Fleet Hub
+name.es: AWS IoT Device Management Fleet Hub
+name.it: AWS IoT Device Management Fleet Hub
+name.fr: AWS IoT Device Management Fleet Hub
+prompt.de: AWS IoT Device Management Fleet Hub: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Device Management Fleet Hub: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Device Management Fleet Hub: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Device Management Fleet Hub: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Device Management Fleet Hub : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Device Management Fleet Hub, AWS, Internet der Dinge, IoT, Device, Management, Fleet
+keywords.en: AWS IoT Device Management Fleet Hub, AWS, Internet of Things, IoT, Device, Management, Fleet
+keywords.es: AWS IoT Device Management Fleet Hub, AWS, Internet de las cosas, IoT, Device, Management, Fleet
+keywords.it: AWS IoT Device Management Fleet Hub, AWS, Internet delle cose, IoT, Device, Management, Fleet
+keywords.fr: AWS IoT Device Management Fleet Hub, AWS, Internet des objets, IoT, Device, Management, Fleet
+text.de: AWS IoT Device Management Fleet Hub
+text.en: AWS IoT Device Management Fleet Hub
+text.es: AWS IoT Device Management Fleet Hub
+text.it: AWS IoT Device Management Fleet Hub
+text.fr: AWS IoT Device Management Fleet Hub
+line_style: Connector
+svg: Res_AWS-IoT-Device-Management_Fleet-Hub_48.svg
+include: ../aws_common/icon.inc

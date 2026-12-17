@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Zusätzliche Pfeillinie (ISO 2553:2019 Abschnitt 4.6.2, mehrere Pfeillinien): eine Pfeillinie von der Mitte des 2 x 2 mm
+# großen Shapes (an das linke Ende einer Bezugslinie setzen) zum gelben Punkt mit voller Pfeilspitze.
+# Visio: Zusätzlicher Pfeil.
+master: Additional arrow line
+name.de: Zusätzliche Pfeillinie
+name.en: Additional arrow line
+name.es: Línea de flecha adicional
+name.it: Linea di freccia aggiuntiva
+name.fr: Ligne de flèche supplémentaire
+prompt.de: Weitere Pfeillinie nach ISO 2553 für dieselbe Schweißangabe; die Mitte an das Ende der Bezugslinie setzen.
+prompt.en: Further arrow line to ISO 2553 for the same welding symbol; put its middle on the end of the reference line.
+prompt.es: Línea de flecha adicional según ISO 2553 para el mismo símbolo; ponga su centro en el extremo de la línea de referencia.
+prompt.it: Linea di freccia aggiuntiva secondo ISO 2553 per lo stesso simbolo; posa il centro all'estremità della linea di riferimento.
+prompt.fr: Ligne de flèche supplémentaire selon l'ISO 2553 pour le même symbole ; posez son centre au bout de la ligne de référence.
+keywords.de: Zusätzlicher Pfeil, mehrere Pfeillinien, Pfeillinie, Pfeil, ISO 2553
+keywords.en: additional arrow, multiple arrow lines, arrow line, arrow, ISO 2553
+keywords.es: flecha adicional, varias flechas, línea de flecha, ISO 2553, soldadura
+keywords.it: freccia aggiuntiva, più frecce, linea di freccia, ISO 2553, saldatura
+keywords.fr: flèche supplémentaire, plusieurs flèches, ligne de flèche, ISO 2553, soudure
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(2*User.U)
+Height = GUARD(2*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+Ax: Value = Controls.Arrow
+Ay: Value = Controls.Arrow.Y
+# Länge der Pfeillinie
+Al: Value = MAX(SQRT((User.Ax-Width*0.5)^2+(User.Ay-Height*0.5)^2),0.001*User.U)
+
+[Controls]
+Arrow: X = -8*User.U; Y = -7*User.U
+       XDyn = Controls.Arrow; YDyn = Controls.Arrow.Y
+       XCon = 0; YCon = 0; CanGlue = FALSE
+       Tip.de = "Pfeil an den Stoß ziehen"
+       Tip.en = "Drag the arrow to the joint"
+       Tip.es = "Arrastre la flecha a la unión"
+       Tip.it = "Trascina la freccia al giunto"
+       Tip.fr = "Faites glisser la flèche sur le joint"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.Ax; Y = User.Ay
+LineTo  X = User.Ax-((User.Ax-Width*0.5)/User.Al)*3*User.U-((User.Ay-Height*0.5)/User.Al)*0.9*User.U; Y = User.Ay-((User.Ay-Height*0.5)/User.Al)*3*User.U+((User.Ax-Width*0.5)/User.Al)*0.9*User.U
+LineTo  X = User.Ax-((User.Ax-Width*0.5)/User.Al)*3*User.U+((User.Ay-Height*0.5)/User.Al)*0.9*User.U; Y = User.Ay-((User.Ay-Height*0.5)/User.Al)*3*User.U-((User.Ax-Width*0.5)/User.Al)*0.9*User.U
+LineTo  X = User.Ax; Y = User.Ay

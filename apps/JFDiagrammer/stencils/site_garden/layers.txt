@@ -1,0 +1,14 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Site Improvements
+shape_categories: Site
+
+[rotary_sprinkler, spray_head, square_sprinkler]
+layer: Irrigation System, Flow Controller
+shape_categories: Site
+
+[wooden_fence, wooden_gate, chain_link_fence, chain_link_gate, wooden_post, concrete_post, metal_post, garden_wall, stone_wall]
+layer: Site Improvements, Fence
+
+[concrete_slabs, brick_paving_*, cobblestones_*, natural_stone, *_stepping_stone, driveway, terrace, garden_path]
+layer: Site Improvements, Paving

@@ -1,0 +1,128 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schrägnaht, Flächennaht, Falznaht (ISO 2553:1992 Tabelle 1 Nr. 19, 18, 20; in ISO 2553:2013/2019 nicht mehr enthalten,
+# für Löt- und Klebverbindungen weiter üblich): zwei Schrägstriche, zwei Waagrechte, ein S-förmiger Falz.  Visio:
+# Überlappt (FEATURES: Schrägstoß; die Überlappung ist die Flächennaht).
+master: Inclined joint
+name.de: Schrägnaht
+name.en: Inclined joint
+name.es: Unión inclinada
+name.it: Giunto inclinato
+name.fr: Joint incliné
+prompt.de: Symbol Schrägnaht, Flächennaht oder Falznaht nach ISO 2553:1992, etwa für Löt- und Klebverbindungen; auf eine Bezugslinie setzen.
+prompt.en: Symbol inclined, surface or fold joint to ISO 2553:1992, e.g. for brazed joints; put it on a reference line.
+prompt.es: Símbolo de unión inclinada, de superficie o plegada según ISO 2553:1992, p. ej. para soldadura fuerte; póngalo sobre una línea.
+prompt.it: Simbolo di giunto inclinato, di superficie o aggraffato secondo ISO 2553:1992, ad es. per brasature; posalo su una linea.
+prompt.fr: Symbole de joint incliné, de surface ou agrafé selon l'ISO 2553:1992, par ex. pour le brasage ; posez-le sur une ligne.
+keywords.de: Überlappt, Schrägstoß, Schrägnaht, Flächennaht, Falznaht, Überlappstoß, ISO 2553
+keywords.en: inclined joint, scarf, surface joint, fold joint, lap joint, ISO 2553
+keywords.es: unión inclinada, solape, unión plegada, ISO 2553, soldadura fuerte
+keywords.it: giunto inclinato, sovrapposizione, giunto aggraffato, ISO 2553, brasatura
+keywords.fr: joint incliné, recouvrement, joint agrafé, ISO 2553, brasage
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(5*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+J: Value = MAX(0,LOOKUP(Prop.JointType,Prop.JointType.Format))
+
+[Property]
+JointType: Type = 1
+           Label.de = "Stoßart"
+           Label.en = "Joint type"
+           Label.es = "Tipo de unión"
+           Label.it = "Tipo di giunto"
+           Label.fr = "Type de joint"
+           Prompt.de = "Das Symbol nach ISO 2553:1992"
+           Prompt.en = "The symbol to ISO 2553:1992"
+           Prompt.es = "El símbolo según ISO 2553:1992"
+           Prompt.it = "Il simbolo secondo ISO 2553:1992"
+           Prompt.fr = "Le symbole selon l'ISO 2553:1992"
+           Format.de = "Schrägnaht;Flächennaht;Falznaht"
+           Format.en = "Inclined joint;Surface joint;Fold joint"
+           Format.es = "Unión inclinada;Unión de superficie;Unión plegada"
+           Format.it = "Giunto inclinato;Giunto di superficie;Giunto aggraffato"
+           Format.fr = "Joint incliné;Joint de surface;Joint agrafé"
+           Value = INDEX(0,Prop.JointType.Format)
+
+[Actions]
+JointType: Action = 0
+           Menu.de = "Stoßart"
+           Menu.en = "Joint type"
+           Menu.es = "Tipo de unión"
+           Menu.it = "Tipo di giunto"
+           Menu.fr = "Type de joint"
+JointType0: Action = SETF(GETREF(Prop.JointType),"INDEX(0,Prop.JointType.Format)")
+            Checked = User.J=0; FlyoutChild = TRUE
+            Menu.de = "Schrägnaht"
+            Menu.en = "Inclined joint"
+            Menu.es = "Unión inclinada"
+            Menu.it = "Giunto inclinato"
+            Menu.fr = "Joint incliné"
+JointType1: Action = SETF(GETREF(Prop.JointType),"INDEX(1,Prop.JointType.Format)")
+            Checked = User.J=1; FlyoutChild = TRUE
+            Menu.de = "Flächennaht"
+            Menu.en = "Surface joint"
+            Menu.es = "Unión de superficie"
+            Menu.it = "Giunto di superficie"
+            Menu.fr = "Joint de surface"
+JointType2: Action = SETF(GETREF(Prop.JointType),"INDEX(2,Prop.JointType.Format)")
+            Checked = User.J=2; FlyoutChild = TRUE
+            Menu.de = "Falznaht"
+            Menu.en = "Fold joint"
+            Menu.es = "Unión plegada"
+            Menu.it = "Giunto aggraffato"
+            Menu.fr = "Joint agrafé"
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=0)
+MoveTo  X = 2.6*User.U; Y = 0.5*User.U
+LineTo  X = 4.2*User.U; Y = 4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=0)
+MoveTo  X = 3.8*User.U; Y = 0.5*User.U
+LineTo  X = 5.4*User.U; Y = 4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=1)
+MoveTo  X = 1.8*User.U; Y = 1.2*User.U
+LineTo  X = 6.2*User.U; Y = 1.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=1)
+MoveTo  X = 1.8*User.U; Y = 2.6*User.U
+LineTo  X = 6.2*User.U; Y = 2.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.J=2)
+MoveTo  X = 6*User.U; Y = 4*User.U
+LineTo  X = 3.6*User.U; Y = 4*User.U
+EllipticalArcTo  X = 3.6*User.U; Y = 2.4*User.U; A = 2.8*User.U; B = 3.2*User.U; C = 0 deg; D = 1
+LineTo  X = 4.4*User.U; Y = 2.4*User.U
+EllipticalArcTo  X = 4.4*User.U; Y = 0.8*User.U; A = 5.2*User.U; B = 1.6*User.U; C = 0 deg; D = 1
+LineTo  X = 2*User.U; Y = 0.8*User.U

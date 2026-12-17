@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Lightsail for Research
+name.de: Amazon Lightsail for Research
+name.en: Amazon Lightsail for Research
+name.es: Amazon Lightsail for Research
+name.it: Amazon Lightsail for Research
+name.fr: Amazon Lightsail for Research
+prompt.de: Amazon Lightsail for Research: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Lightsail for Research: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Lightsail for Research: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Lightsail for Research: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Lightsail for Research : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Lightsail for Research, AWS, Rechenleistung, Lightsail, for, Research
+keywords.en: Amazon Lightsail for Research, AWS, Compute, Lightsail, for, Research
+keywords.es: Amazon Lightsail for Research, AWS, Computación, Lightsail, for, Research
+keywords.it: Amazon Lightsail for Research, AWS, Calcolo, Lightsail, for, Research
+keywords.fr: Amazon Lightsail for Research, AWS, Calcul, Lightsail, for, Research
+text.de: Amazon Lightsail for Research
+text.en: Amazon Lightsail for Research
+text.es: Amazon Lightsail for Research
+text.it: Amazon Lightsail for Research
+text.fr: Amazon Lightsail for Research
+line_style: Connector
+svg: Arch_Amazon-Lightsail-for-Research_48.svg
+include: ../aws_common/icon.inc

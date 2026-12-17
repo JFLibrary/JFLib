@@ -1,0 +1,114 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Kanal (SH-020, Z.100 „channel“): dynamischer Verbinder mit rechten Winkeln und einer gefüllten Spitze (13) je
+# Richtung an den Enden; einseitig nur am Ende, zweiseitig an beiden (Kontextmenü Richtung).  Verzögernde Kanäle
+# (Spitzen in der Mitte der Linie, SDL-92) gehen mit Linienenden nicht und fehlen.
+master: Channel
+name.de: Kanal
+name.en: Channel
+name.es: Canal
+name.it: Canale
+name.fr: Canal
+prompt.de: Ein Kanal zwischen Blöcken, Prozessen und dem Rahmen; die Signalliste steht daran. Ein- oder zweiseitig im Kontextmenü.
+prompt.en: A channel between blocks, processes and the frame; the signal list stands on it. One-way or two-way in the context menu.
+prompt.es: Un canal entre bloques, procesos y el marco; la lista de señales va en él. Uni- o bidireccional en el menú contextual.
+prompt.it: Un canale tra blocchi, processi e la cornice; l'elenco dei segnali sta su di esso. Uni- o bidirezionale nel menu contestuale.
+prompt.fr: Un canal entre blocs, processus et le cadre ; la liste des signaux y figure. Uni- ou bidirectionnel dans le menu contextuel.
+keywords.de: Kanal, Signalweg, Verbindung, Signalliste, SDL, Z.100
+keywords.en: channel, signal route, connection, signal list, SDL, Z.100
+keywords.es: canal, ruta de señales, conexión, SDL, Z.100
+keywords.it: canale, percorso dei segnali, collegamento, SDL, Z.100
+keywords.fr: canal, route de signaux, connexion, SDL, Z.100
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 1
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = IF(User.Dir=1,13,0)
+EndArrow = 13
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "SDL;Channel"
+Dir: Value = MAX(0,LOOKUP(Prop.Dir,Prop.Dir.Format))
+
+[Property]
+Dir: Type = 1
+     Label.de = "Richtung"
+     Label.en = "Direction"
+     Label.es = "Dirección"
+     Label.it = "Direzione"
+     Label.fr = "Direction"
+     Prompt.de = "Signale in eine oder in beide Richtungen"
+     Prompt.en = "Signals in one or in both directions"
+     Prompt.es = "Señales en una o en ambas direcciones"
+     Prompt.it = "Segnali in una o in entrambe le direzioni"
+     Prompt.fr = "Signaux dans un sens ou dans les deux"
+     Format.de = "Einseitig;Zweiseitig"
+     Format.en = "Unidirectional;Bidirectional"
+     Format.es = "Unidireccional;Bidireccional"
+     Format.it = "Unidirezionale;Bidirezionale"
+     Format.fr = "Unidirectionnel;Bidirectionnel"
+     Value = INDEX(1,Prop.Dir.Format)
+
+[Actions]
+Dir: Action = 0
+     Menu.de = "Richtung"
+     Menu.en = "Direction"
+     Menu.es = "Dirección"
+     Menu.it = "Direzione"
+     Menu.fr = "Direction"
+Dir0: Action = SETF(GETREF(Prop.Dir),"INDEX(0,Prop.Dir.Format)")
+      Checked = User.Dir=0; FlyoutChild = TRUE
+      Menu.de = "Einseitig"
+      Menu.en = "Unidirectional"
+      Menu.es = "Unidireccional"
+      Menu.it = "Unidirezionale"
+      Menu.fr = "Unidirectionnel"
+Dir1: Action = SETF(GETREF(Prop.Dir),"INDEX(1,Prop.Dir.Format)")
+      Checked = User.Dir=1; FlyoutChild = TRUE
+      Menu.de = "Zweiseitig"
+      Menu.en = "Bidirectional"
+      Menu.es = "Bidireccional"
+      Menu.it = "Bidirezionale"
+      Menu.fr = "Bidirectionnel"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"

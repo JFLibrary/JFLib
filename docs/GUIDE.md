@@ -1020,6 +1020,11 @@ ui.menubar(None);                        // the menu bar of the AppDesc
   this to the document model atomically, reject protected fields there, and rebuild layout
   after `EV_ACT`. `apps/jfWord/rich_ui.rs` shows integration with `doc_layout` source ranges.
   The buffer may span an entire story, with paragraph offsets from `doc_core::StoryText`.
+  Spaces at a line's end need stops of their own (`doc_layout`: `Line::trailing`), so the caret
+  goes along with them and a click behind the text lands behind them. On a line that wraps
+  (`Line::wrapped`, the next line starts at its `end`) give `end` the place of the stop before
+  it: the caret there stands on the next line, and a click behind the text stays on this one.
+  `TextSurfaceLine::hit(x, wrapped)` answers for a click on a canvas below the surface.
   Surface paste normalises CRLF and lone CR to LF; the model decides which inserted breaks
   create paragraphs. Surface replacements exceeding capacity are rejected before deletion,
   not truncated. Set capacity for the displayed projection, including expanded fields and

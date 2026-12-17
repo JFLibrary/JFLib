@@ -1,0 +1,114 @@
+#!args --editor --navigation
+# Spaces at the end of a line, as in Word: the aligned text stays where it is, the caret goes along
+# with every space at once, and a click behind the line lands behind the spaces.
+size 1240 840
+theme light
+# Left: the caret (#20272B) steps from 478 to 483, the width of a space.
+type "neu"
+expect pixel 478 304 #20272B
+expect pixel 483 304 #FFFFFF
+shot build/jfword-trailing-left.png 440 294 37 20
+type " "
+expect pixel 483 304 #20272B
+expect pixel 478 304 #FFFFFF
+expect same build/jfword-trailing-left.png 440 294 37 20
+wait 600
+click 900,304
+expect textbox:"neu " value 4
+expect textbox:"neu " max 4
+expect pixel 483 304 #20272B
+# Between the text and the space.
+wait 600
+click 479,304
+expect textbox:"neu " value 3
+key end
+expect textbox:"neu " value 4
+wait 600
+click 900,304
+type "x"
+expect textbox:"neu x" exists
+# Centred: the text is centred without its spaces.
+key enter
+click "Zentriert"
+type "neu"
+expect pixel 766 334 #20272B
+shot build/jfword-trailing-centre.png 720 324 45 20
+type " "
+expect pixel 771 334 #20272B
+expect same build/jfword-trailing-centre.png 720 324 45 20
+type " "
+expect pixel 776 334 #20272B
+expect same build/jfword-trailing-centre.png 720 324 45 20
+wait 600
+click 1000,334
+expect textbox:"neu x\nneu  " value 11
+wait 600
+click 771,334
+expect textbox:"neu x\nneu  " value 10
+# Right: the spaces hang into the margin, and the click lands there too.
+key end enter
+click "Rechtsbündig"
+type "neu"
+expect pixel 1055 364 #20272B
+shot build/jfword-trailing-right.png 1000 354 54 20
+type " "
+expect pixel 1060 364 #20272B
+expect same build/jfword-trailing-right.png 1000 354 54 20
+wait 600
+click 1100,364
+expect textbox:"neu x\nneu  \nneu " value 16
+expect pixel 1060 364 #20272B
+type "x"
+expect textbox:"neu x\nneu  \nneu x" exists
+key backspace
+# Hebrew in a left-to-right paragraph: the spaces follow at the line's end, on the right.
+key enter
+click "Linksbündig"
+type "שלום"
+expect pixel 483 394 #20272B
+shot build/jfword-trailing-rtl.png 440 384 42 22
+type " "
+expect pixel 488 394 #20272B
+expect same build/jfword-trailing-rtl.png 440 384 42 22
+wait 600
+click 1000,394
+expect textbox:"neu x\nneu  \nneu \nשלום " value 26
+type "x"
+expect textbox:"neu x\nneu  \nneu \nשלום x" exists
+key backspace
+# Up from further right reaches the line's end behind its spaces as well.
+wait 600
+click 1100,364
+key up
+expect textbox:"neu x\nneu  \nneu \nשלום " value 11
+key ctrl+end
+key ctrl+a delete
+click "Linksbündig"
+# A line that wraps: the space there moves nothing, and the click behind the line stays on it.
+type "Das ist ein langer Absatz mit vielen Wörtern, der am rechten Rand umbrechen muss."
+wait 600
+click 1053,304
+expect textbox:"Das ist ein langer Absatz mit vielen Wörtern, der am rechten Rand umbrechen muss." value 76
+expect pixel 1026 304 #20272B
+shot build/jfword-trailing-wrap.png 440 314 620 20
+wait 600
+click 1053,324
+expect textbox:"Das ist ein langer Absatz mit vielen Wörtern, der am rechten Rand umbrechen muss." value 82
+wait 600
+click 1053,304
+type "  "
+expect pixel 1036 304 #20272B
+expect same build/jfword-trailing-wrap.png 440 314 620 20
+wait 600
+click 1053,304
+expect textbox:"Das ist ein langer Absatz mit vielen Wörtern, der am rechten Rand umbrechen   muss." value 78
+# Notes are laid out by another path.
+key ctrl+end
+cmd 23
+type "unten "
+expect textbox:"unten " focused
+key home
+wait 600
+click 900,745
+expect textbox:"unten " value 6
+expect_nowarn

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Polly
+name.de: Amazon Polly
+name.en: Amazon Polly
+name.es: Amazon Polly
+name.it: Amazon Polly
+name.fr: Amazon Polly
+prompt.de: Amazon Polly: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Polly: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Polly: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Polly: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Polly : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Polly, AWS, Künstliche Intelligenz, Polly
+keywords.en: Amazon Polly, AWS, Artificial Intelligence, Polly
+keywords.es: Amazon Polly, AWS, Inteligencia artificial, Polly
+keywords.it: Amazon Polly, AWS, Intelligenza artificiale, Polly
+keywords.fr: Amazon Polly, AWS, Intelligence artificielle, Polly
+text.de: Amazon Polly
+text.en: Amazon Polly
+text.es: Amazon Polly
+text.it: Amazon Polly
+text.fr: Amazon Polly
+line_style: Connector
+svg: Arch_Amazon-Polly_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Prüfung/Messung (SH-043): ein Quadrat 24 x 24 mm (so hoch wie die Flussdiagramm-Shapes) mit dem Text darin.
+master: Inspection/measurement
+name.de: Prüfung/Messung
+name.en: Inspection/measurement
+name.es: Inspección/medición
+name.it: Ispezione/misurazione
+name.fr: Contrôle/mesure
+prompt.de: Eine Prüfung oder Messung im Ablauf, als Quadrat mit dem Text darin.
+prompt.en: An inspection or measurement in the flow, as a square with the text inside.
+prompt.es: Una inspección o medición en el flujo, como cuadrado con el texto dentro.
+prompt.it: Un'ispezione o misurazione nel flusso, come quadrato con il testo all'interno.
+prompt.fr: Un contrôle ou une mesure dans le flux, en carré avec le texte à l'intérieur.
+keywords.de: Prüfung, Messung, Kontrolle, Quadrat, Qualität, TQM
+keywords.en: inspection, measurement, check, square, quality, TQM
+keywords.es: inspección, medición, control, cuadrado, calidad
+keywords.it: ispezione, misurazione, controllo, quadrato, qualità
+keywords.fr: contrôle, mesure, vérification, carré, qualité
+text.de: Prüfen
+text.en: Inspect
+text.es: Inspeccionar
+text.it: Ispezionare
+text.fr: Contrôler
+
+[Shape]
+Width = 24 mm
+Width.us = 1 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

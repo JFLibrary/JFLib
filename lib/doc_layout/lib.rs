@@ -60,6 +60,13 @@ pub struct Line {
     pub top: i32,
     pub height: i32,
     pub fragments: Vec<Fragment>,
+    /// Spaces at the line's end hang past its aligned text: no fragment, no part in the
+    /// alignment. The caret's place behind each of them: UTF-8 offset and page x in twips, which
+    /// may lie past the paragraph's right edge.
+    pub trailing: Vec<(usize, i32)>,
+    /// The paragraph goes on in the next line without a line break: the caret at `end` stands at
+    /// that line's start.
+    pub wrapped: bool,
 }
 /// One page; an empty document still produces one page.
 #[derive(Clone, Debug, Default)]
@@ -335,8 +342,8 @@ fn wrap_with(
     while i < input.len() {
         let mut atom = input[i].clone();
         if atom.newline {
-            if let Some((start, end)) = atom.source {
-                current.end = start;
+            // `end` stays behind the last atom: a "\r\n" is one break, its "\r" not on the line
+            if let Some((_, end)) = atom.source {
                 current.next = end;
             }
             current.hard = true;
@@ -439,6 +446,23 @@ fn wrap_with(
     lines.push(current);
     Ok(lines)
 }
+/// Take the spaces off a line's end, in their order: they hang past its text.
+fn hanging(line: &mut Pending) -> Vec<Atom> {
+    let text = line.atoms.iter().rposition(|a| !a.space).map_or(0, |i| i + 1);
+    let spaces = line.atoms.split_off(text);
+    line.width -= spaces.iter().map(|a| a.width).sum::<i32>();
+    spaces
+}
+/// The caret's place behind each of the `hanging` spaces; `x` is the end of the line's text.
+fn caret_stops(spaces: &[Atom], mut x: i32) -> Vec<(usize, i32)> {
+    spaces
+        .iter()
+        .filter_map(|a| {
+            x += a.width;
+            a.source.map(|(_, end)| (end, x))
+        })
+        .collect()
+}
 fn line_height(line: &Pending, default: Metrics, spacing: u16) -> (i32, i32) {
     let ascent = line
         .atoms
@@ -533,9 +557,7 @@ pub fn paginate(d: &Document, measure: &mut impl Measure) -> Result<Layout, Erro
         }
         let count = lines.len();
         for (index, line) in lines.iter_mut().enumerate() {
-            while line.atoms.last().is_some_and(|a| a.space) {
-                line.width -= line.atoms.pop().unwrap().width;
-            }
+            let spaces_after = hanging(line);
             let (height, ascent) = line_height(line, default, pf.line);
             // a line taller than the page: alone on a page, past its bottom (it failed the whole
             // document)
@@ -571,6 +593,8 @@ pub fn paginate(d: &Document, measure: &mut impl Measure) -> Result<Layout, Erro
                 top: y,
                 height,
                 fragments: Vec::new(),
+                trailing: Vec::new(),
+                wrapped: index + 1 < count && !line.hard,
             };
             for atom in &line.atoms {
                 let mut advance = atom.width;
@@ -595,6 +619,7 @@ pub fn paginate(d: &Document, measure: &mut impl Measure) -> Result<Layout, Erro
                 }
                 x += advance;
             }
+            positioned.trailing = caret_stops(&spaces_after, x);
             layout.pages.last_mut().unwrap().lines.push(positioned);
             y += height;
         }

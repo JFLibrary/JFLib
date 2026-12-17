@@ -3,6 +3,8 @@
 # die Höhe einer Säule ist Wert / Skala der Zeichenfläche, die Skala wächst mit, wenn ein Wert
 # darüber liegt.  Jede Säule ist ein Teil mit eigener Variantenfarbe (Schnellformatvorlage 100 bis
 # 105), darunter ein Teil mit ihrem Namen (A bis F, Text Only), eine Grundlinie (Connector).
+# (JD52) Über jeder Säule ein Teil mit ihrem Wert als Textfeld (User.V, Format wie in den
+# Shape-Daten; Text Only wie die Namen: dunkel in allen Designs, auch in Kontrast).
 # Säulen und Namen über der Zahl liegen verborgen (NoShow, HideText) deckungsgleich unter der
 # letzten (die Teile stehen von hinten nach vorn in der Datei).  Gezeichnet wird nach Width/N.
 master: Market analysis
@@ -448,6 +450,252 @@ RightMargin = 4 pt
 TopMargin = 4 pt
 BottomMargin = 4 pt
 VerticalAlign = 1
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Wert über Säule 6: verborgen über der Zahl
+[Part V6]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[User]
+K:   Value = MIN(6,Sheet.1!User.N)
+V:   Value = MAX(IF(6<=Sheet.1!User.N,Sheet.1!Prop.Value6,Sheet.1!User.VN),0)
+
+[Shape]
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(5 mm)
+Height.us = GUARD(0.2 in)
+PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
+PinY = GUARD(Sheet.1!User.MB+Sheet.1!User.PH*User.V/Sheet.1!User.Mx+Height*0.5)
+HideText = 6>Sheet.1!User.N
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+VerticalAlign = 2
+
+[Field]
+Row  Value = User.V; Format = "0.0"; Type = 2
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Wert über Säule 5: verborgen über der Zahl
+[Part V5]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[User]
+K:   Value = MIN(5,Sheet.1!User.N)
+V:   Value = MAX(IF(5<=Sheet.1!User.N,Sheet.1!Prop.Value5,Sheet.1!User.VN),0)
+
+[Shape]
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(5 mm)
+Height.us = GUARD(0.2 in)
+PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
+PinY = GUARD(Sheet.1!User.MB+Sheet.1!User.PH*User.V/Sheet.1!User.Mx+Height*0.5)
+HideText = 5>Sheet.1!User.N
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+VerticalAlign = 2
+
+[Field]
+Row  Value = User.V; Format = "0.0"; Type = 2
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Wert über Säule 4: verborgen über der Zahl
+[Part V4]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[User]
+K:   Value = MIN(4,Sheet.1!User.N)
+V:   Value = MAX(IF(4<=Sheet.1!User.N,Sheet.1!Prop.Value4,Sheet.1!User.VN),0)
+
+[Shape]
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(5 mm)
+Height.us = GUARD(0.2 in)
+PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
+PinY = GUARD(Sheet.1!User.MB+Sheet.1!User.PH*User.V/Sheet.1!User.Mx+Height*0.5)
+HideText = 4>Sheet.1!User.N
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+VerticalAlign = 2
+
+[Field]
+Row  Value = User.V; Format = "0.0"; Type = 2
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Wert über Säule 3: verborgen über der Zahl
+[Part V3]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[User]
+K:   Value = MIN(3,Sheet.1!User.N)
+V:   Value = MAX(IF(3<=Sheet.1!User.N,Sheet.1!Prop.Value3,Sheet.1!User.VN),0)
+
+[Shape]
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(5 mm)
+Height.us = GUARD(0.2 in)
+PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
+PinY = GUARD(Sheet.1!User.MB+Sheet.1!User.PH*User.V/Sheet.1!User.Mx+Height*0.5)
+HideText = 3>Sheet.1!User.N
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+VerticalAlign = 2
+
+[Field]
+Row  Value = User.V; Format = "0.0"; Type = 2
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Wert über Säule 2: verborgen über der Zahl
+[Part V2]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[User]
+K:   Value = MIN(2,Sheet.1!User.N)
+V:   Value = MAX(IF(2<=Sheet.1!User.N,Sheet.1!Prop.Value2,Sheet.1!User.VN),0)
+
+[Shape]
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(5 mm)
+Height.us = GUARD(0.2 in)
+PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
+PinY = GUARD(Sheet.1!User.MB+Sheet.1!User.PH*User.V/Sheet.1!User.Mx+Height*0.5)
+HideText = 2>Sheet.1!User.N
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+VerticalAlign = 2
+
+[Field]
+Row  Value = User.V; Format = "0.0"; Type = 2
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# Wert über Säule 1: verborgen über der Zahl
+[Part V1]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[User]
+K:   Value = MIN(1,Sheet.1!User.N)
+V:   Value = MAX(IF(1<=Sheet.1!User.N,Sheet.1!Prop.Value1,Sheet.1!User.VN),0)
+
+[Shape]
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(5 mm)
+Height.us = GUARD(0.2 in)
+PinX = GUARD(Sheet.1!User.SW*(User.K-0.5))
+PinY = GUARD(Sheet.1!User.MB+Sheet.1!User.PH*User.V/Sheet.1!User.Mx+Height*0.5)
+HideText = 1>Sheet.1!User.N
+LeftMargin = 1 pt
+RightMargin = 1 pt
+TopMargin = 1 pt
+BottomMargin = 1 pt
+VerticalAlign = 2
+
+[Field]
+Row  Value = User.V; Format = "0.0"; Type = 2
 
 [Geometry]
 NoFill = TRUE

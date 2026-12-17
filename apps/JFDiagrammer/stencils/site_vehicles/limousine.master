@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Limousine (SH-176): Deutung: lange Oberklasse-Limousine (Langversion), 5,30 x 1,95 m; lange Haube, langes Dach,
+# Stufenheck mit Kofferraumdeckel.
+master: Limousine
+name.de: Limousine
+name.en: Limousine
+name.es: Limusina
+name.it: Limousine
+name.fr: Limousine
+prompt.de: Lange Oberklasse-Limousine. Von oben, maßstäblich (5,3 x 1,95 m), die Fahrtrichtung nach rechts.
+prompt.en: Long luxury saloon. Top view, to scale (5.3 x 1.95 m), driving to the right.
+prompt.es: Berlina de lujo larga. Vista superior, a escala (5,3 x 1,95 m), hacia la derecha.
+prompt.it: Berlina di lusso lunga. Vista dall'alto, in scala (5,3 x 1,95 m), verso destra.
+prompt.fr: Grande berline de luxe. Vue de dessus, à l'échelle (5,3 x 1,95 m), vers la droite.
+keywords.de: Limousine, Oberklasse, Langversion, Chauffeur, Pkw, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: limousine, luxury car, long wheelbase, chauffeur, car, vehicle, top view, traffic, site plan, to scale
+keywords.es: limusina, berlina de lujo, chófer, turismo, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: limousine, berlina di lusso, autista, auto, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: limousine, berline de luxe, chauffeur, voiture, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 5300 mm
+Width.us = 208.66142 in
+Height = 2170 mm
+Height.us = 85.43307 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Karosserie
+[Geometry]
+MoveTo  X = Width*0.0566; Y = Height*0.05069
+LineTo  X = Width*0.90943; Y = Height*0.05069
+LineTo  X = Width; Y = Height*0.27189
+LineTo  X = Width; Y = Height*0.72811
+LineTo  X = Width*0.90943; Y = Height*0.94931
+LineTo  X = Width*0.0566; Y = Height*0.94931
+LineTo  X = 0; Y = Height*0.81106
+LineTo  X = 0; Y = Height*0.18894
+LineTo  X = Width*0.0566; Y = Height*0.05069
+
+# Windschutzscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.62; Y = Height*0.18548
+LineTo  X = Width*0.72; Y = Height*0.12258
+LineTo  X = Width*0.72; Y = Height*0.87742
+LineTo  X = Width*0.62; Y = Height*0.81452
+LineTo  X = Width*0.62; Y = Height*0.18548
+
+# Heckscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.17; Y = Height*0.14954
+LineTo  X = Width*0.26; Y = Height*0.18548
+LineTo  X = Width*0.26; Y = Height*0.81452
+LineTo  X = Width*0.17; Y = Height*0.85046
+LineTo  X = Width*0.17; Y = Height*0.14954
+
+# Spiegel
+[Geometry]
+MoveTo  X = Width*0.64; Y = 0
+LineTo  X = Width*0.66264; Y = 0
+LineTo  X = Width*0.66264; Y = Height*0.05069-User.J
+LineTo  X = Width*0.64; Y = Height*0.05069-User.J
+LineTo  X = Width*0.64; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.64; Y = Height*0.94931+User.J
+LineTo  X = Width*0.66264; Y = Height*0.94931+User.J
+LineTo  X = Width*0.66264; Y = Height
+LineTo  X = Width*0.64; Y = Height
+LineTo  X = Width*0.64; Y = Height*0.94931+User.J

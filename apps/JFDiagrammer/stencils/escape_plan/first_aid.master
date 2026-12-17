@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Erste Hilfe (SH-E08): griechisches Kreuz aus fünf gleichen Quadraten; Grün nach ISO 3864-1.
+master: First aid
+name.de: Erste Hilfe
+name.en: First aid
+name.es: Primeros auxilios
+name.it: Pronto soccorso
+name.fr: Premiers secours
+prompt.de: Rettungszeichen: ein Kreuz; Grün nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Safe condition sign: a cross; green after ISO 3864-1, own pictogram.
+prompt.es: Señal de salvamento: una cruz; verde según ISO 3864-1, pictograma propio.
+prompt.it: Segnale di salvataggio: una croce; verde secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de sauvetage: une croix; vert selon ISO 3864-1, pictogramme propre.
+keywords.de: Erste Hilfe, Verbandkasten, Sanitäter, Sanitätsraum, Kreuz, Rettungszeichen
+keywords.en: first aid, first-aid kit, first-aider, first-aid room, cross, safety sign
+keywords.es: primeros auxilios, botiquín, socorrista, enfermería, cruz, señal
+keywords.it: pronto soccorso, cassetta di pronto soccorso, soccorritore, infermeria, croce, segnale
+keywords.fr: premiers secours, trousse de secours, secouriste, infirmerie, croix, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Kreuz
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.38; Y = Height*0.16
+LineTo  X = Width*0.62; Y = Height*0.16
+LineTo  X = Width*0.62; Y = Height*0.38
+LineTo  X = Width*0.84; Y = Height*0.38
+LineTo  X = Width*0.84; Y = Height*0.62
+LineTo  X = Width*0.62; Y = Height*0.62
+LineTo  X = Width*0.62; Y = Height*0.84
+LineTo  X = Width*0.38; Y = Height*0.84
+LineTo  X = Width*0.38; Y = Height*0.62
+LineTo  X = Width*0.16; Y = Height*0.62
+LineTo  X = Width*0.16; Y = Height*0.38
+LineTo  X = Width*0.38; Y = Height*0.38
+LineTo  X = Width*0.38; Y = Height*0.16

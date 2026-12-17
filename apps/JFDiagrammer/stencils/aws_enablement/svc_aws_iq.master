@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IQ
+name.de: AWS IQ
+name.en: AWS IQ
+name.es: AWS IQ
+name.it: AWS IQ
+name.fr: AWS IQ
+prompt.de: AWS IQ: AWS-Dienst (Kundenunterstützung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IQ: AWS service (Customer Enablement). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IQ: Servicio de AWS (Habilitación de clientes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IQ: Servizio AWS (Supporto ai clienti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IQ : Service AWS (Accompagnement des clients). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IQ, AWS, Kundenunterstützung
+keywords.en: AWS IQ, AWS, Customer Enablement
+keywords.es: AWS IQ, AWS, Habilitación de clientes
+keywords.it: AWS IQ, AWS, Supporto ai clienti
+keywords.fr: AWS IQ, AWS, Accompagnement des clients
+text.de: AWS IQ
+text.en: AWS IQ
+text.es: AWS IQ
+text.it: AWS IQ
+text.fr: AWS IQ
+line_style: Connector
+svg: Arch_AWS-IQ_48.svg
+include: ../aws_common/icon.inc

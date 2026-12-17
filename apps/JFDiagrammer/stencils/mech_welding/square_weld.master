@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# I-Naht (ISO 2553:2019 Tabelle 1 Nr. 1): zwei Senkrechte 4 mm hoch, 2,4 mm Abstand.  Visio: Flache Fuge.
+master: Square butt weld
+name.de: I-Naht
+name.en: Square butt weld
+name.es: Soldadura a tope recta
+name.it: Saldatura testa a testa a I
+name.fr: Soudure bord à bord
+prompt.de: Grundsymbol I-Naht nach ISO 2553; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol square butt weld to ISO 2553; put its lower edge on a reference line.
+prompt.es: Símbolo elemental soldadura a tope recta según ISO 2553; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura testa a testa a I secondo ISO 2553; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure bord à bord selon l'ISO 2553 ; posez son bord inférieur sur une ligne de référence.
+keywords.de: I-Naht, Stumpfnaht, I-Stoß, Flache Fuge, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: square butt weld, butt weld, square groove, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura a tope recta, soldadura a tope, bordes rectos, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: saldatura testa a testa a I, saldatura di testa, lembi retti, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: soudure bord à bord, soudure bout à bout, bords droits, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 2.8*User.U; Y = 0
+LineTo  X = 2.8*User.U; Y = 4*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 5.2*User.U; Y = 0
+LineTo  X = 5.2*User.U; Y = 4*User.U

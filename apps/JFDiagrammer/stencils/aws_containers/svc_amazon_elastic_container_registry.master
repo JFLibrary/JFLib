@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Container Registry
+name.de: Amazon Elastic Container Registry
+name.en: Amazon Elastic Container Registry
+name.es: Amazon Elastic Container Registry
+name.it: Amazon Elastic Container Registry
+name.fr: Amazon Elastic Container Registry
+prompt.de: Amazon Elastic Container Registry: AWS-Dienst (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Container Registry: AWS service (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Container Registry: Servicio de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Container Registry: Servizio AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Container Registry : Service AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Container Registry, ECR, AWS, Container, Elastic, Registry
+keywords.en: Amazon Elastic Container Registry, ECR, AWS, Containers, Elastic, Container, Registry
+keywords.es: Amazon Elastic Container Registry, ECR, AWS, Contenedores, Elastic, Container, Registry
+keywords.it: Amazon Elastic Container Registry, ECR, AWS, Container, Elastic, Registry
+keywords.fr: Amazon Elastic Container Registry, ECR, AWS, Conteneurs, Elastic, Container, Registry
+text.de: Amazon Elastic Container Registry
+text.en: Amazon Elastic Container Registry
+text.es: Amazon Elastic Container Registry
+text.it: Amazon Elastic Container Registry
+text.fr: Amazon Elastic Container Registry
+line_style: Connector
+svg: Arch_Amazon-Elastic-Container-Registry_48.svg
+include: ../aws_common/icon.inc

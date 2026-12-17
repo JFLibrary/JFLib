@@ -1,0 +1,904 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Nadelhecke (SH-196): Streifen auf der Achse (KIND_HEDGE) wie die Laubhecke, 1,00 m breit; die Ränder als spitze
+# Zacken: 20 cm halbe Welle, 35 % der Breite tief (höchstens 40 cm), in echter Länge bis 80 m.
+master: Conifer hedge
+name.de: Nadelhecke
+name.en: Conifer hedge
+name.es: Seto de coníferas
+name.it: Siepe di conifere
+name.fr: Haie de conifères
+prompt.de: Hecke aus Nadelgehölzen (Thuja, Eibe) auf ihrer Achse: ziehen Sie die Enden, die Breite steht in den Shape-Daten; Hecken verbinden sich Ende an Ende.
+prompt.en: Hedge of conifers (thuja, yew) on its axis: drag its ends, the width is in the shape data; hedges join end to end.
+prompt.es: Seto de coníferas (tuya, tejo) sobre su eje: arrastre los extremos, la anchura está en los datos de forma.
+prompt.it: Siepe di conifere (tuia, tasso) sul suo asse: trascinarne le estremità, la larghezza è nei dati della forma.
+prompt.fr: Haie de conifères (thuya, if) sur son axe : faites glisser ses extrémités, la largeur est dans les données de forme.
+keywords.de: Hecke, Nadelhecke, Thuja, Lebensbaum, Eibe, Sichtschutz, Pflanze, Bepflanzung, Garten, Grünfläche, Lageplan, Landschaftsplan
+keywords.en: hedge, conifer hedge, thuja, arborvitae, yew, screen, plant, planting, garden, green space, site plan, landscape plan
+keywords.es: seto, coníferas, tuya, tejo, planta, plantación, jardín, zona verde, plano de situación
+keywords.it: siepe, conifere, tuia, tasso, pianta, piantagione, giardino, area verde, planimetria
+keywords.fr: haie, conifères, thuya, if, plante, plantation, jardin, espace vert, plan de masse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 750 mm
+BeginX.us = 29.52756 in
+BeginY = 1250 mm
+BeginY.us = 49.2126 in
+EndX = 6750 mm
+EndX.us = 265.74803 in
+EndY = 1250 mm
+EndY.us = 49.2126 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 105
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 105
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),75))
+FillBkgnd = FillForegnd
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# Art (2 Zäune und Mauern, 3 Wege und Straßen, 4 Hecken): gleiche Arten verbinden sich
+JFD_DockKind: Value = 4
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# halbe Welle der Ränder (echte Länge)
+P: Value = 200 mm
+   Value.us = 7.87402 in
+# Tiefe der Zacken
+A: Value = MIN(Height*0.35,400 mm)
+   Value.us = MIN(Height*0.35,15.74803 in)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite der Hecke"
+       Prompt.en = "Width of the hedge"
+       Prompt.es = "Anchura del seto"
+       Prompt.it = "Larghezza della siepe"
+       Prompt.fr = "Largeur de la haie"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 1 m
+       Value.us = 3.3 ft
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# die Hecke: Ränder als Zickzack
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = MIN(Width,User.P*1); Y = User.A
+LineTo  X = MIN(Width,User.P*2); Y = 0
+LineTo  X = MIN(Width,User.P*3); Y = User.A
+LineTo  X = MIN(Width,User.P*4); Y = 0
+LineTo  X = MIN(Width,User.P*5); Y = User.A
+LineTo  X = MIN(Width,User.P*6); Y = 0
+LineTo  X = MIN(Width,User.P*7); Y = User.A
+LineTo  X = MIN(Width,User.P*8); Y = 0
+LineTo  X = MIN(Width,User.P*9); Y = User.A
+LineTo  X = MIN(Width,User.P*10); Y = 0
+LineTo  X = MIN(Width,User.P*11); Y = User.A
+LineTo  X = MIN(Width,User.P*12); Y = 0
+LineTo  X = MIN(Width,User.P*13); Y = User.A
+LineTo  X = MIN(Width,User.P*14); Y = 0
+LineTo  X = MIN(Width,User.P*15); Y = User.A
+LineTo  X = MIN(Width,User.P*16); Y = 0
+LineTo  X = MIN(Width,User.P*17); Y = User.A
+LineTo  X = MIN(Width,User.P*18); Y = 0
+LineTo  X = MIN(Width,User.P*19); Y = User.A
+LineTo  X = MIN(Width,User.P*20); Y = 0
+LineTo  X = MIN(Width,User.P*21); Y = User.A
+LineTo  X = MIN(Width,User.P*22); Y = 0
+LineTo  X = MIN(Width,User.P*23); Y = User.A
+LineTo  X = MIN(Width,User.P*24); Y = 0
+LineTo  X = MIN(Width,User.P*25); Y = User.A
+LineTo  X = MIN(Width,User.P*26); Y = 0
+LineTo  X = MIN(Width,User.P*27); Y = User.A
+LineTo  X = MIN(Width,User.P*28); Y = 0
+LineTo  X = MIN(Width,User.P*29); Y = User.A
+LineTo  X = MIN(Width,User.P*30); Y = 0
+LineTo  X = MIN(Width,User.P*31); Y = User.A
+LineTo  X = MIN(Width,User.P*32); Y = 0
+LineTo  X = MIN(Width,User.P*33); Y = User.A
+LineTo  X = MIN(Width,User.P*34); Y = 0
+LineTo  X = MIN(Width,User.P*35); Y = User.A
+LineTo  X = MIN(Width,User.P*36); Y = 0
+LineTo  X = MIN(Width,User.P*37); Y = User.A
+LineTo  X = MIN(Width,User.P*38); Y = 0
+LineTo  X = MIN(Width,User.P*39); Y = User.A
+LineTo  X = MIN(Width,User.P*40); Y = 0
+LineTo  X = MIN(Width,User.P*41); Y = User.A
+LineTo  X = MIN(Width,User.P*42); Y = 0
+LineTo  X = MIN(Width,User.P*43); Y = User.A
+LineTo  X = MIN(Width,User.P*44); Y = 0
+LineTo  X = MIN(Width,User.P*45); Y = User.A
+LineTo  X = MIN(Width,User.P*46); Y = 0
+LineTo  X = MIN(Width,User.P*47); Y = User.A
+LineTo  X = MIN(Width,User.P*48); Y = 0
+LineTo  X = MIN(Width,User.P*49); Y = User.A
+LineTo  X = MIN(Width,User.P*50); Y = 0
+LineTo  X = MIN(Width,User.P*51); Y = User.A
+LineTo  X = MIN(Width,User.P*52); Y = 0
+LineTo  X = MIN(Width,User.P*53); Y = User.A
+LineTo  X = MIN(Width,User.P*54); Y = 0
+LineTo  X = MIN(Width,User.P*55); Y = User.A
+LineTo  X = MIN(Width,User.P*56); Y = 0
+LineTo  X = MIN(Width,User.P*57); Y = User.A
+LineTo  X = MIN(Width,User.P*58); Y = 0
+LineTo  X = MIN(Width,User.P*59); Y = User.A
+LineTo  X = MIN(Width,User.P*60); Y = 0
+LineTo  X = MIN(Width,User.P*61); Y = User.A
+LineTo  X = MIN(Width,User.P*62); Y = 0
+LineTo  X = MIN(Width,User.P*63); Y = User.A
+LineTo  X = MIN(Width,User.P*64); Y = 0
+LineTo  X = MIN(Width,User.P*65); Y = User.A
+LineTo  X = MIN(Width,User.P*66); Y = 0
+LineTo  X = MIN(Width,User.P*67); Y = User.A
+LineTo  X = MIN(Width,User.P*68); Y = 0
+LineTo  X = MIN(Width,User.P*69); Y = User.A
+LineTo  X = MIN(Width,User.P*70); Y = 0
+LineTo  X = MIN(Width,User.P*71); Y = User.A
+LineTo  X = MIN(Width,User.P*72); Y = 0
+LineTo  X = MIN(Width,User.P*73); Y = User.A
+LineTo  X = MIN(Width,User.P*74); Y = 0
+LineTo  X = MIN(Width,User.P*75); Y = User.A
+LineTo  X = MIN(Width,User.P*76); Y = 0
+LineTo  X = MIN(Width,User.P*77); Y = User.A
+LineTo  X = MIN(Width,User.P*78); Y = 0
+LineTo  X = MIN(Width,User.P*79); Y = User.A
+LineTo  X = MIN(Width,User.P*80); Y = 0
+LineTo  X = MIN(Width,User.P*81); Y = User.A
+LineTo  X = MIN(Width,User.P*82); Y = 0
+LineTo  X = MIN(Width,User.P*83); Y = User.A
+LineTo  X = MIN(Width,User.P*84); Y = 0
+LineTo  X = MIN(Width,User.P*85); Y = User.A
+LineTo  X = MIN(Width,User.P*86); Y = 0
+LineTo  X = MIN(Width,User.P*87); Y = User.A
+LineTo  X = MIN(Width,User.P*88); Y = 0
+LineTo  X = MIN(Width,User.P*89); Y = User.A
+LineTo  X = MIN(Width,User.P*90); Y = 0
+LineTo  X = MIN(Width,User.P*91); Y = User.A
+LineTo  X = MIN(Width,User.P*92); Y = 0
+LineTo  X = MIN(Width,User.P*93); Y = User.A
+LineTo  X = MIN(Width,User.P*94); Y = 0
+LineTo  X = MIN(Width,User.P*95); Y = User.A
+LineTo  X = MIN(Width,User.P*96); Y = 0
+LineTo  X = MIN(Width,User.P*97); Y = User.A
+LineTo  X = MIN(Width,User.P*98); Y = 0
+LineTo  X = MIN(Width,User.P*99); Y = User.A
+LineTo  X = MIN(Width,User.P*100); Y = 0
+LineTo  X = MIN(Width,User.P*101); Y = User.A
+LineTo  X = MIN(Width,User.P*102); Y = 0
+LineTo  X = MIN(Width,User.P*103); Y = User.A
+LineTo  X = MIN(Width,User.P*104); Y = 0
+LineTo  X = MIN(Width,User.P*105); Y = User.A
+LineTo  X = MIN(Width,User.P*106); Y = 0
+LineTo  X = MIN(Width,User.P*107); Y = User.A
+LineTo  X = MIN(Width,User.P*108); Y = 0
+LineTo  X = MIN(Width,User.P*109); Y = User.A
+LineTo  X = MIN(Width,User.P*110); Y = 0
+LineTo  X = MIN(Width,User.P*111); Y = User.A
+LineTo  X = MIN(Width,User.P*112); Y = 0
+LineTo  X = MIN(Width,User.P*113); Y = User.A
+LineTo  X = MIN(Width,User.P*114); Y = 0
+LineTo  X = MIN(Width,User.P*115); Y = User.A
+LineTo  X = MIN(Width,User.P*116); Y = 0
+LineTo  X = MIN(Width,User.P*117); Y = User.A
+LineTo  X = MIN(Width,User.P*118); Y = 0
+LineTo  X = MIN(Width,User.P*119); Y = User.A
+LineTo  X = MIN(Width,User.P*120); Y = 0
+LineTo  X = MIN(Width,User.P*121); Y = User.A
+LineTo  X = MIN(Width,User.P*122); Y = 0
+LineTo  X = MIN(Width,User.P*123); Y = User.A
+LineTo  X = MIN(Width,User.P*124); Y = 0
+LineTo  X = MIN(Width,User.P*125); Y = User.A
+LineTo  X = MIN(Width,User.P*126); Y = 0
+LineTo  X = MIN(Width,User.P*127); Y = User.A
+LineTo  X = MIN(Width,User.P*128); Y = 0
+LineTo  X = MIN(Width,User.P*129); Y = User.A
+LineTo  X = MIN(Width,User.P*130); Y = 0
+LineTo  X = MIN(Width,User.P*131); Y = User.A
+LineTo  X = MIN(Width,User.P*132); Y = 0
+LineTo  X = MIN(Width,User.P*133); Y = User.A
+LineTo  X = MIN(Width,User.P*134); Y = 0
+LineTo  X = MIN(Width,User.P*135); Y = User.A
+LineTo  X = MIN(Width,User.P*136); Y = 0
+LineTo  X = MIN(Width,User.P*137); Y = User.A
+LineTo  X = MIN(Width,User.P*138); Y = 0
+LineTo  X = MIN(Width,User.P*139); Y = User.A
+LineTo  X = MIN(Width,User.P*140); Y = 0
+LineTo  X = MIN(Width,User.P*141); Y = User.A
+LineTo  X = MIN(Width,User.P*142); Y = 0
+LineTo  X = MIN(Width,User.P*143); Y = User.A
+LineTo  X = MIN(Width,User.P*144); Y = 0
+LineTo  X = MIN(Width,User.P*145); Y = User.A
+LineTo  X = MIN(Width,User.P*146); Y = 0
+LineTo  X = MIN(Width,User.P*147); Y = User.A
+LineTo  X = MIN(Width,User.P*148); Y = 0
+LineTo  X = MIN(Width,User.P*149); Y = User.A
+LineTo  X = MIN(Width,User.P*150); Y = 0
+LineTo  X = MIN(Width,User.P*151); Y = User.A
+LineTo  X = MIN(Width,User.P*152); Y = 0
+LineTo  X = MIN(Width,User.P*153); Y = User.A
+LineTo  X = MIN(Width,User.P*154); Y = 0
+LineTo  X = MIN(Width,User.P*155); Y = User.A
+LineTo  X = MIN(Width,User.P*156); Y = 0
+LineTo  X = MIN(Width,User.P*157); Y = User.A
+LineTo  X = MIN(Width,User.P*158); Y = 0
+LineTo  X = MIN(Width,User.P*159); Y = User.A
+LineTo  X = MIN(Width,User.P*160); Y = 0
+LineTo  X = MIN(Width,User.P*161); Y = User.A
+LineTo  X = MIN(Width,User.P*162); Y = 0
+LineTo  X = MIN(Width,User.P*163); Y = User.A
+LineTo  X = MIN(Width,User.P*164); Y = 0
+LineTo  X = MIN(Width,User.P*165); Y = User.A
+LineTo  X = MIN(Width,User.P*166); Y = 0
+LineTo  X = MIN(Width,User.P*167); Y = User.A
+LineTo  X = MIN(Width,User.P*168); Y = 0
+LineTo  X = MIN(Width,User.P*169); Y = User.A
+LineTo  X = MIN(Width,User.P*170); Y = 0
+LineTo  X = MIN(Width,User.P*171); Y = User.A
+LineTo  X = MIN(Width,User.P*172); Y = 0
+LineTo  X = MIN(Width,User.P*173); Y = User.A
+LineTo  X = MIN(Width,User.P*174); Y = 0
+LineTo  X = MIN(Width,User.P*175); Y = User.A
+LineTo  X = MIN(Width,User.P*176); Y = 0
+LineTo  X = MIN(Width,User.P*177); Y = User.A
+LineTo  X = MIN(Width,User.P*178); Y = 0
+LineTo  X = MIN(Width,User.P*179); Y = User.A
+LineTo  X = MIN(Width,User.P*180); Y = 0
+LineTo  X = MIN(Width,User.P*181); Y = User.A
+LineTo  X = MIN(Width,User.P*182); Y = 0
+LineTo  X = MIN(Width,User.P*183); Y = User.A
+LineTo  X = MIN(Width,User.P*184); Y = 0
+LineTo  X = MIN(Width,User.P*185); Y = User.A
+LineTo  X = MIN(Width,User.P*186); Y = 0
+LineTo  X = MIN(Width,User.P*187); Y = User.A
+LineTo  X = MIN(Width,User.P*188); Y = 0
+LineTo  X = MIN(Width,User.P*189); Y = User.A
+LineTo  X = MIN(Width,User.P*190); Y = 0
+LineTo  X = MIN(Width,User.P*191); Y = User.A
+LineTo  X = MIN(Width,User.P*192); Y = 0
+LineTo  X = MIN(Width,User.P*193); Y = User.A
+LineTo  X = MIN(Width,User.P*194); Y = 0
+LineTo  X = MIN(Width,User.P*195); Y = User.A
+LineTo  X = MIN(Width,User.P*196); Y = 0
+LineTo  X = MIN(Width,User.P*197); Y = User.A
+LineTo  X = MIN(Width,User.P*198); Y = 0
+LineTo  X = MIN(Width,User.P*199); Y = User.A
+LineTo  X = MIN(Width,User.P*200); Y = 0
+LineTo  X = MIN(Width,User.P*201); Y = User.A
+LineTo  X = MIN(Width,User.P*202); Y = 0
+LineTo  X = MIN(Width,User.P*203); Y = User.A
+LineTo  X = MIN(Width,User.P*204); Y = 0
+LineTo  X = MIN(Width,User.P*205); Y = User.A
+LineTo  X = MIN(Width,User.P*206); Y = 0
+LineTo  X = MIN(Width,User.P*207); Y = User.A
+LineTo  X = MIN(Width,User.P*208); Y = 0
+LineTo  X = MIN(Width,User.P*209); Y = User.A
+LineTo  X = MIN(Width,User.P*210); Y = 0
+LineTo  X = MIN(Width,User.P*211); Y = User.A
+LineTo  X = MIN(Width,User.P*212); Y = 0
+LineTo  X = MIN(Width,User.P*213); Y = User.A
+LineTo  X = MIN(Width,User.P*214); Y = 0
+LineTo  X = MIN(Width,User.P*215); Y = User.A
+LineTo  X = MIN(Width,User.P*216); Y = 0
+LineTo  X = MIN(Width,User.P*217); Y = User.A
+LineTo  X = MIN(Width,User.P*218); Y = 0
+LineTo  X = MIN(Width,User.P*219); Y = User.A
+LineTo  X = MIN(Width,User.P*220); Y = 0
+LineTo  X = MIN(Width,User.P*221); Y = User.A
+LineTo  X = MIN(Width,User.P*222); Y = 0
+LineTo  X = MIN(Width,User.P*223); Y = User.A
+LineTo  X = MIN(Width,User.P*224); Y = 0
+LineTo  X = MIN(Width,User.P*225); Y = User.A
+LineTo  X = MIN(Width,User.P*226); Y = 0
+LineTo  X = MIN(Width,User.P*227); Y = User.A
+LineTo  X = MIN(Width,User.P*228); Y = 0
+LineTo  X = MIN(Width,User.P*229); Y = User.A
+LineTo  X = MIN(Width,User.P*230); Y = 0
+LineTo  X = MIN(Width,User.P*231); Y = User.A
+LineTo  X = MIN(Width,User.P*232); Y = 0
+LineTo  X = MIN(Width,User.P*233); Y = User.A
+LineTo  X = MIN(Width,User.P*234); Y = 0
+LineTo  X = MIN(Width,User.P*235); Y = User.A
+LineTo  X = MIN(Width,User.P*236); Y = 0
+LineTo  X = MIN(Width,User.P*237); Y = User.A
+LineTo  X = MIN(Width,User.P*238); Y = 0
+LineTo  X = MIN(Width,User.P*239); Y = User.A
+LineTo  X = MIN(Width,User.P*240); Y = 0
+LineTo  X = MIN(Width,User.P*241); Y = User.A
+LineTo  X = MIN(Width,User.P*242); Y = 0
+LineTo  X = MIN(Width,User.P*243); Y = User.A
+LineTo  X = MIN(Width,User.P*244); Y = 0
+LineTo  X = MIN(Width,User.P*245); Y = User.A
+LineTo  X = MIN(Width,User.P*246); Y = 0
+LineTo  X = MIN(Width,User.P*247); Y = User.A
+LineTo  X = MIN(Width,User.P*248); Y = 0
+LineTo  X = MIN(Width,User.P*249); Y = User.A
+LineTo  X = MIN(Width,User.P*250); Y = 0
+LineTo  X = MIN(Width,User.P*251); Y = User.A
+LineTo  X = MIN(Width,User.P*252); Y = 0
+LineTo  X = MIN(Width,User.P*253); Y = User.A
+LineTo  X = MIN(Width,User.P*254); Y = 0
+LineTo  X = MIN(Width,User.P*255); Y = User.A
+LineTo  X = MIN(Width,User.P*256); Y = 0
+LineTo  X = MIN(Width,User.P*257); Y = User.A
+LineTo  X = MIN(Width,User.P*258); Y = 0
+LineTo  X = MIN(Width,User.P*259); Y = User.A
+LineTo  X = MIN(Width,User.P*260); Y = 0
+LineTo  X = MIN(Width,User.P*261); Y = User.A
+LineTo  X = MIN(Width,User.P*262); Y = 0
+LineTo  X = MIN(Width,User.P*263); Y = User.A
+LineTo  X = MIN(Width,User.P*264); Y = 0
+LineTo  X = MIN(Width,User.P*265); Y = User.A
+LineTo  X = MIN(Width,User.P*266); Y = 0
+LineTo  X = MIN(Width,User.P*267); Y = User.A
+LineTo  X = MIN(Width,User.P*268); Y = 0
+LineTo  X = MIN(Width,User.P*269); Y = User.A
+LineTo  X = MIN(Width,User.P*270); Y = 0
+LineTo  X = MIN(Width,User.P*271); Y = User.A
+LineTo  X = MIN(Width,User.P*272); Y = 0
+LineTo  X = MIN(Width,User.P*273); Y = User.A
+LineTo  X = MIN(Width,User.P*274); Y = 0
+LineTo  X = MIN(Width,User.P*275); Y = User.A
+LineTo  X = MIN(Width,User.P*276); Y = 0
+LineTo  X = MIN(Width,User.P*277); Y = User.A
+LineTo  X = MIN(Width,User.P*278); Y = 0
+LineTo  X = MIN(Width,User.P*279); Y = User.A
+LineTo  X = MIN(Width,User.P*280); Y = 0
+LineTo  X = MIN(Width,User.P*281); Y = User.A
+LineTo  X = MIN(Width,User.P*282); Y = 0
+LineTo  X = MIN(Width,User.P*283); Y = User.A
+LineTo  X = MIN(Width,User.P*284); Y = 0
+LineTo  X = MIN(Width,User.P*285); Y = User.A
+LineTo  X = MIN(Width,User.P*286); Y = 0
+LineTo  X = MIN(Width,User.P*287); Y = User.A
+LineTo  X = MIN(Width,User.P*288); Y = 0
+LineTo  X = MIN(Width,User.P*289); Y = User.A
+LineTo  X = MIN(Width,User.P*290); Y = 0
+LineTo  X = MIN(Width,User.P*291); Y = User.A
+LineTo  X = MIN(Width,User.P*292); Y = 0
+LineTo  X = MIN(Width,User.P*293); Y = User.A
+LineTo  X = MIN(Width,User.P*294); Y = 0
+LineTo  X = MIN(Width,User.P*295); Y = User.A
+LineTo  X = MIN(Width,User.P*296); Y = 0
+LineTo  X = MIN(Width,User.P*297); Y = User.A
+LineTo  X = MIN(Width,User.P*298); Y = 0
+LineTo  X = MIN(Width,User.P*299); Y = User.A
+LineTo  X = MIN(Width,User.P*300); Y = 0
+LineTo  X = MIN(Width,User.P*301); Y = User.A
+LineTo  X = MIN(Width,User.P*302); Y = 0
+LineTo  X = MIN(Width,User.P*303); Y = User.A
+LineTo  X = MIN(Width,User.P*304); Y = 0
+LineTo  X = MIN(Width,User.P*305); Y = User.A
+LineTo  X = MIN(Width,User.P*306); Y = 0
+LineTo  X = MIN(Width,User.P*307); Y = User.A
+LineTo  X = MIN(Width,User.P*308); Y = 0
+LineTo  X = MIN(Width,User.P*309); Y = User.A
+LineTo  X = MIN(Width,User.P*310); Y = 0
+LineTo  X = MIN(Width,User.P*311); Y = User.A
+LineTo  X = MIN(Width,User.P*312); Y = 0
+LineTo  X = MIN(Width,User.P*313); Y = User.A
+LineTo  X = MIN(Width,User.P*314); Y = 0
+LineTo  X = MIN(Width,User.P*315); Y = User.A
+LineTo  X = MIN(Width,User.P*316); Y = 0
+LineTo  X = MIN(Width,User.P*317); Y = User.A
+LineTo  X = MIN(Width,User.P*318); Y = 0
+LineTo  X = MIN(Width,User.P*319); Y = User.A
+LineTo  X = MIN(Width,User.P*320); Y = 0
+LineTo  X = MIN(Width,User.P*321); Y = User.A
+LineTo  X = MIN(Width,User.P*322); Y = 0
+LineTo  X = MIN(Width,User.P*323); Y = User.A
+LineTo  X = MIN(Width,User.P*324); Y = 0
+LineTo  X = MIN(Width,User.P*325); Y = User.A
+LineTo  X = MIN(Width,User.P*326); Y = 0
+LineTo  X = MIN(Width,User.P*327); Y = User.A
+LineTo  X = MIN(Width,User.P*328); Y = 0
+LineTo  X = MIN(Width,User.P*329); Y = User.A
+LineTo  X = MIN(Width,User.P*330); Y = 0
+LineTo  X = MIN(Width,User.P*331); Y = User.A
+LineTo  X = MIN(Width,User.P*332); Y = 0
+LineTo  X = MIN(Width,User.P*333); Y = User.A
+LineTo  X = MIN(Width,User.P*334); Y = 0
+LineTo  X = MIN(Width,User.P*335); Y = User.A
+LineTo  X = MIN(Width,User.P*336); Y = 0
+LineTo  X = MIN(Width,User.P*337); Y = User.A
+LineTo  X = MIN(Width,User.P*338); Y = 0
+LineTo  X = MIN(Width,User.P*339); Y = User.A
+LineTo  X = MIN(Width,User.P*340); Y = 0
+LineTo  X = MIN(Width,User.P*341); Y = User.A
+LineTo  X = MIN(Width,User.P*342); Y = 0
+LineTo  X = MIN(Width,User.P*343); Y = User.A
+LineTo  X = MIN(Width,User.P*344); Y = 0
+LineTo  X = MIN(Width,User.P*345); Y = User.A
+LineTo  X = MIN(Width,User.P*346); Y = 0
+LineTo  X = MIN(Width,User.P*347); Y = User.A
+LineTo  X = MIN(Width,User.P*348); Y = 0
+LineTo  X = MIN(Width,User.P*349); Y = User.A
+LineTo  X = MIN(Width,User.P*350); Y = 0
+LineTo  X = MIN(Width,User.P*351); Y = User.A
+LineTo  X = MIN(Width,User.P*352); Y = 0
+LineTo  X = MIN(Width,User.P*353); Y = User.A
+LineTo  X = MIN(Width,User.P*354); Y = 0
+LineTo  X = MIN(Width,User.P*355); Y = User.A
+LineTo  X = MIN(Width,User.P*356); Y = 0
+LineTo  X = MIN(Width,User.P*357); Y = User.A
+LineTo  X = MIN(Width,User.P*358); Y = 0
+LineTo  X = MIN(Width,User.P*359); Y = User.A
+LineTo  X = MIN(Width,User.P*360); Y = 0
+LineTo  X = MIN(Width,User.P*361); Y = User.A
+LineTo  X = MIN(Width,User.P*362); Y = 0
+LineTo  X = MIN(Width,User.P*363); Y = User.A
+LineTo  X = MIN(Width,User.P*364); Y = 0
+LineTo  X = MIN(Width,User.P*365); Y = User.A
+LineTo  X = MIN(Width,User.P*366); Y = 0
+LineTo  X = MIN(Width,User.P*367); Y = User.A
+LineTo  X = MIN(Width,User.P*368); Y = 0
+LineTo  X = MIN(Width,User.P*369); Y = User.A
+LineTo  X = MIN(Width,User.P*370); Y = 0
+LineTo  X = MIN(Width,User.P*371); Y = User.A
+LineTo  X = MIN(Width,User.P*372); Y = 0
+LineTo  X = MIN(Width,User.P*373); Y = User.A
+LineTo  X = MIN(Width,User.P*374); Y = 0
+LineTo  X = MIN(Width,User.P*375); Y = User.A
+LineTo  X = MIN(Width,User.P*376); Y = 0
+LineTo  X = MIN(Width,User.P*377); Y = User.A
+LineTo  X = MIN(Width,User.P*378); Y = 0
+LineTo  X = MIN(Width,User.P*379); Y = User.A
+LineTo  X = MIN(Width,User.P*380); Y = 0
+LineTo  X = MIN(Width,User.P*381); Y = User.A
+LineTo  X = MIN(Width,User.P*382); Y = 0
+LineTo  X = MIN(Width,User.P*383); Y = User.A
+LineTo  X = MIN(Width,User.P*384); Y = 0
+LineTo  X = MIN(Width,User.P*385); Y = User.A
+LineTo  X = MIN(Width,User.P*386); Y = 0
+LineTo  X = MIN(Width,User.P*387); Y = User.A
+LineTo  X = MIN(Width,User.P*388); Y = 0
+LineTo  X = MIN(Width,User.P*389); Y = User.A
+LineTo  X = MIN(Width,User.P*390); Y = 0
+LineTo  X = MIN(Width,User.P*391); Y = User.A
+LineTo  X = MIN(Width,User.P*392); Y = 0
+LineTo  X = MIN(Width,User.P*393); Y = User.A
+LineTo  X = MIN(Width,User.P*394); Y = 0
+LineTo  X = MIN(Width,User.P*395); Y = User.A
+LineTo  X = MIN(Width,User.P*396); Y = 0
+LineTo  X = MIN(Width,User.P*397); Y = User.A
+LineTo  X = MIN(Width,User.P*398); Y = 0
+LineTo  X = MIN(Width,User.P*399); Y = User.A
+LineTo  X = MIN(Width,User.P*400); Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Width,User.P*400); Y = Height
+LineTo  X = MIN(Width,User.P*399); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*398); Y = Height
+LineTo  X = MIN(Width,User.P*397); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*396); Y = Height
+LineTo  X = MIN(Width,User.P*395); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*394); Y = Height
+LineTo  X = MIN(Width,User.P*393); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*392); Y = Height
+LineTo  X = MIN(Width,User.P*391); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*390); Y = Height
+LineTo  X = MIN(Width,User.P*389); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*388); Y = Height
+LineTo  X = MIN(Width,User.P*387); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*386); Y = Height
+LineTo  X = MIN(Width,User.P*385); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*384); Y = Height
+LineTo  X = MIN(Width,User.P*383); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*382); Y = Height
+LineTo  X = MIN(Width,User.P*381); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*380); Y = Height
+LineTo  X = MIN(Width,User.P*379); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*378); Y = Height
+LineTo  X = MIN(Width,User.P*377); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*376); Y = Height
+LineTo  X = MIN(Width,User.P*375); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*374); Y = Height
+LineTo  X = MIN(Width,User.P*373); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*372); Y = Height
+LineTo  X = MIN(Width,User.P*371); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*370); Y = Height
+LineTo  X = MIN(Width,User.P*369); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*368); Y = Height
+LineTo  X = MIN(Width,User.P*367); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*366); Y = Height
+LineTo  X = MIN(Width,User.P*365); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*364); Y = Height
+LineTo  X = MIN(Width,User.P*363); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*362); Y = Height
+LineTo  X = MIN(Width,User.P*361); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*360); Y = Height
+LineTo  X = MIN(Width,User.P*359); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*358); Y = Height
+LineTo  X = MIN(Width,User.P*357); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*356); Y = Height
+LineTo  X = MIN(Width,User.P*355); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*354); Y = Height
+LineTo  X = MIN(Width,User.P*353); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*352); Y = Height
+LineTo  X = MIN(Width,User.P*351); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*350); Y = Height
+LineTo  X = MIN(Width,User.P*349); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*348); Y = Height
+LineTo  X = MIN(Width,User.P*347); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*346); Y = Height
+LineTo  X = MIN(Width,User.P*345); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*344); Y = Height
+LineTo  X = MIN(Width,User.P*343); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*342); Y = Height
+LineTo  X = MIN(Width,User.P*341); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*340); Y = Height
+LineTo  X = MIN(Width,User.P*339); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*338); Y = Height
+LineTo  X = MIN(Width,User.P*337); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*336); Y = Height
+LineTo  X = MIN(Width,User.P*335); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*334); Y = Height
+LineTo  X = MIN(Width,User.P*333); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*332); Y = Height
+LineTo  X = MIN(Width,User.P*331); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*330); Y = Height
+LineTo  X = MIN(Width,User.P*329); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*328); Y = Height
+LineTo  X = MIN(Width,User.P*327); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*326); Y = Height
+LineTo  X = MIN(Width,User.P*325); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*324); Y = Height
+LineTo  X = MIN(Width,User.P*323); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*322); Y = Height
+LineTo  X = MIN(Width,User.P*321); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*320); Y = Height
+LineTo  X = MIN(Width,User.P*319); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*318); Y = Height
+LineTo  X = MIN(Width,User.P*317); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*316); Y = Height
+LineTo  X = MIN(Width,User.P*315); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*314); Y = Height
+LineTo  X = MIN(Width,User.P*313); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*312); Y = Height
+LineTo  X = MIN(Width,User.P*311); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*310); Y = Height
+LineTo  X = MIN(Width,User.P*309); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*308); Y = Height
+LineTo  X = MIN(Width,User.P*307); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*306); Y = Height
+LineTo  X = MIN(Width,User.P*305); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*304); Y = Height
+LineTo  X = MIN(Width,User.P*303); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*302); Y = Height
+LineTo  X = MIN(Width,User.P*301); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*300); Y = Height
+LineTo  X = MIN(Width,User.P*299); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*298); Y = Height
+LineTo  X = MIN(Width,User.P*297); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*296); Y = Height
+LineTo  X = MIN(Width,User.P*295); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*294); Y = Height
+LineTo  X = MIN(Width,User.P*293); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*292); Y = Height
+LineTo  X = MIN(Width,User.P*291); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*290); Y = Height
+LineTo  X = MIN(Width,User.P*289); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*288); Y = Height
+LineTo  X = MIN(Width,User.P*287); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*286); Y = Height
+LineTo  X = MIN(Width,User.P*285); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*284); Y = Height
+LineTo  X = MIN(Width,User.P*283); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*282); Y = Height
+LineTo  X = MIN(Width,User.P*281); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*280); Y = Height
+LineTo  X = MIN(Width,User.P*279); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*278); Y = Height
+LineTo  X = MIN(Width,User.P*277); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*276); Y = Height
+LineTo  X = MIN(Width,User.P*275); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*274); Y = Height
+LineTo  X = MIN(Width,User.P*273); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*272); Y = Height
+LineTo  X = MIN(Width,User.P*271); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*270); Y = Height
+LineTo  X = MIN(Width,User.P*269); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*268); Y = Height
+LineTo  X = MIN(Width,User.P*267); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*266); Y = Height
+LineTo  X = MIN(Width,User.P*265); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*264); Y = Height
+LineTo  X = MIN(Width,User.P*263); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*262); Y = Height
+LineTo  X = MIN(Width,User.P*261); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*260); Y = Height
+LineTo  X = MIN(Width,User.P*259); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*258); Y = Height
+LineTo  X = MIN(Width,User.P*257); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*256); Y = Height
+LineTo  X = MIN(Width,User.P*255); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*254); Y = Height
+LineTo  X = MIN(Width,User.P*253); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*252); Y = Height
+LineTo  X = MIN(Width,User.P*251); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*250); Y = Height
+LineTo  X = MIN(Width,User.P*249); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*248); Y = Height
+LineTo  X = MIN(Width,User.P*247); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*246); Y = Height
+LineTo  X = MIN(Width,User.P*245); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*244); Y = Height
+LineTo  X = MIN(Width,User.P*243); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*242); Y = Height
+LineTo  X = MIN(Width,User.P*241); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*240); Y = Height
+LineTo  X = MIN(Width,User.P*239); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*238); Y = Height
+LineTo  X = MIN(Width,User.P*237); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*236); Y = Height
+LineTo  X = MIN(Width,User.P*235); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*234); Y = Height
+LineTo  X = MIN(Width,User.P*233); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*232); Y = Height
+LineTo  X = MIN(Width,User.P*231); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*230); Y = Height
+LineTo  X = MIN(Width,User.P*229); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*228); Y = Height
+LineTo  X = MIN(Width,User.P*227); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*226); Y = Height
+LineTo  X = MIN(Width,User.P*225); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*224); Y = Height
+LineTo  X = MIN(Width,User.P*223); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*222); Y = Height
+LineTo  X = MIN(Width,User.P*221); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*220); Y = Height
+LineTo  X = MIN(Width,User.P*219); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*218); Y = Height
+LineTo  X = MIN(Width,User.P*217); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*216); Y = Height
+LineTo  X = MIN(Width,User.P*215); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*214); Y = Height
+LineTo  X = MIN(Width,User.P*213); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*212); Y = Height
+LineTo  X = MIN(Width,User.P*211); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*210); Y = Height
+LineTo  X = MIN(Width,User.P*209); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*208); Y = Height
+LineTo  X = MIN(Width,User.P*207); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*206); Y = Height
+LineTo  X = MIN(Width,User.P*205); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*204); Y = Height
+LineTo  X = MIN(Width,User.P*203); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*202); Y = Height
+LineTo  X = MIN(Width,User.P*201); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*200); Y = Height
+LineTo  X = MIN(Width,User.P*199); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*198); Y = Height
+LineTo  X = MIN(Width,User.P*197); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*196); Y = Height
+LineTo  X = MIN(Width,User.P*195); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*194); Y = Height
+LineTo  X = MIN(Width,User.P*193); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*192); Y = Height
+LineTo  X = MIN(Width,User.P*191); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*190); Y = Height
+LineTo  X = MIN(Width,User.P*189); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*188); Y = Height
+LineTo  X = MIN(Width,User.P*187); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*186); Y = Height
+LineTo  X = MIN(Width,User.P*185); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*184); Y = Height
+LineTo  X = MIN(Width,User.P*183); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*182); Y = Height
+LineTo  X = MIN(Width,User.P*181); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*180); Y = Height
+LineTo  X = MIN(Width,User.P*179); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*178); Y = Height
+LineTo  X = MIN(Width,User.P*177); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*176); Y = Height
+LineTo  X = MIN(Width,User.P*175); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*174); Y = Height
+LineTo  X = MIN(Width,User.P*173); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*172); Y = Height
+LineTo  X = MIN(Width,User.P*171); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*170); Y = Height
+LineTo  X = MIN(Width,User.P*169); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*168); Y = Height
+LineTo  X = MIN(Width,User.P*167); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*166); Y = Height
+LineTo  X = MIN(Width,User.P*165); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*164); Y = Height
+LineTo  X = MIN(Width,User.P*163); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*162); Y = Height
+LineTo  X = MIN(Width,User.P*161); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*160); Y = Height
+LineTo  X = MIN(Width,User.P*159); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*158); Y = Height
+LineTo  X = MIN(Width,User.P*157); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*156); Y = Height
+LineTo  X = MIN(Width,User.P*155); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*154); Y = Height
+LineTo  X = MIN(Width,User.P*153); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*152); Y = Height
+LineTo  X = MIN(Width,User.P*151); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*150); Y = Height
+LineTo  X = MIN(Width,User.P*149); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*148); Y = Height
+LineTo  X = MIN(Width,User.P*147); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*146); Y = Height
+LineTo  X = MIN(Width,User.P*145); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*144); Y = Height
+LineTo  X = MIN(Width,User.P*143); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*142); Y = Height
+LineTo  X = MIN(Width,User.P*141); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*140); Y = Height
+LineTo  X = MIN(Width,User.P*139); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*138); Y = Height
+LineTo  X = MIN(Width,User.P*137); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*136); Y = Height
+LineTo  X = MIN(Width,User.P*135); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*134); Y = Height
+LineTo  X = MIN(Width,User.P*133); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*132); Y = Height
+LineTo  X = MIN(Width,User.P*131); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*130); Y = Height
+LineTo  X = MIN(Width,User.P*129); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*128); Y = Height
+LineTo  X = MIN(Width,User.P*127); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*126); Y = Height
+LineTo  X = MIN(Width,User.P*125); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*124); Y = Height
+LineTo  X = MIN(Width,User.P*123); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*122); Y = Height
+LineTo  X = MIN(Width,User.P*121); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*120); Y = Height
+LineTo  X = MIN(Width,User.P*119); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*118); Y = Height
+LineTo  X = MIN(Width,User.P*117); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*116); Y = Height
+LineTo  X = MIN(Width,User.P*115); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*114); Y = Height
+LineTo  X = MIN(Width,User.P*113); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*112); Y = Height
+LineTo  X = MIN(Width,User.P*111); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*110); Y = Height
+LineTo  X = MIN(Width,User.P*109); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*108); Y = Height
+LineTo  X = MIN(Width,User.P*107); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*106); Y = Height
+LineTo  X = MIN(Width,User.P*105); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*104); Y = Height
+LineTo  X = MIN(Width,User.P*103); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*102); Y = Height
+LineTo  X = MIN(Width,User.P*101); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*100); Y = Height
+LineTo  X = MIN(Width,User.P*99); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*98); Y = Height
+LineTo  X = MIN(Width,User.P*97); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*96); Y = Height
+LineTo  X = MIN(Width,User.P*95); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*94); Y = Height
+LineTo  X = MIN(Width,User.P*93); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*92); Y = Height
+LineTo  X = MIN(Width,User.P*91); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*90); Y = Height
+LineTo  X = MIN(Width,User.P*89); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*88); Y = Height
+LineTo  X = MIN(Width,User.P*87); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*86); Y = Height
+LineTo  X = MIN(Width,User.P*85); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*84); Y = Height
+LineTo  X = MIN(Width,User.P*83); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*82); Y = Height
+LineTo  X = MIN(Width,User.P*81); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*80); Y = Height
+LineTo  X = MIN(Width,User.P*79); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*78); Y = Height
+LineTo  X = MIN(Width,User.P*77); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*76); Y = Height
+LineTo  X = MIN(Width,User.P*75); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*74); Y = Height
+LineTo  X = MIN(Width,User.P*73); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*72); Y = Height
+LineTo  X = MIN(Width,User.P*71); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*70); Y = Height
+LineTo  X = MIN(Width,User.P*69); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*68); Y = Height
+LineTo  X = MIN(Width,User.P*67); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*66); Y = Height
+LineTo  X = MIN(Width,User.P*65); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*64); Y = Height
+LineTo  X = MIN(Width,User.P*63); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*62); Y = Height
+LineTo  X = MIN(Width,User.P*61); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*60); Y = Height
+LineTo  X = MIN(Width,User.P*59); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*58); Y = Height
+LineTo  X = MIN(Width,User.P*57); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*56); Y = Height
+LineTo  X = MIN(Width,User.P*55); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*54); Y = Height
+LineTo  X = MIN(Width,User.P*53); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*52); Y = Height
+LineTo  X = MIN(Width,User.P*51); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*50); Y = Height
+LineTo  X = MIN(Width,User.P*49); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*48); Y = Height
+LineTo  X = MIN(Width,User.P*47); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*46); Y = Height
+LineTo  X = MIN(Width,User.P*45); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*44); Y = Height
+LineTo  X = MIN(Width,User.P*43); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*42); Y = Height
+LineTo  X = MIN(Width,User.P*41); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*40); Y = Height
+LineTo  X = MIN(Width,User.P*39); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*38); Y = Height
+LineTo  X = MIN(Width,User.P*37); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*36); Y = Height
+LineTo  X = MIN(Width,User.P*35); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*34); Y = Height
+LineTo  X = MIN(Width,User.P*33); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*32); Y = Height
+LineTo  X = MIN(Width,User.P*31); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*30); Y = Height
+LineTo  X = MIN(Width,User.P*29); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*28); Y = Height
+LineTo  X = MIN(Width,User.P*27); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*26); Y = Height
+LineTo  X = MIN(Width,User.P*25); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*24); Y = Height
+LineTo  X = MIN(Width,User.P*23); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*22); Y = Height
+LineTo  X = MIN(Width,User.P*21); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*20); Y = Height
+LineTo  X = MIN(Width,User.P*19); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*18); Y = Height
+LineTo  X = MIN(Width,User.P*17); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*16); Y = Height
+LineTo  X = MIN(Width,User.P*15); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*14); Y = Height
+LineTo  X = MIN(Width,User.P*13); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*12); Y = Height
+LineTo  X = MIN(Width,User.P*11); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*10); Y = Height
+LineTo  X = MIN(Width,User.P*9); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*8); Y = Height
+LineTo  X = MIN(Width,User.P*7); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*6); Y = Height
+LineTo  X = MIN(Width,User.P*5); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*4); Y = Height
+LineTo  X = MIN(Width,User.P*3); Y = Height-User.A
+LineTo  X = MIN(Width,User.P*2); Y = Height
+LineTo  X = MIN(Width,User.P*1); Y = Height-User.A
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

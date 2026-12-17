@@ -1,0 +1,97 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# Infrastrukturknoten (SH-E02, C4): Lastverteiler, Firewall, DNS in Deployment-Bildern; ein sehr heller Kasten.
+master: Infrastructure node
+name.de: Infrastrukturknoten
+name.en: Infrastructure node
+name.es: Nodo de infraestructura
+name.it: Nodo di infrastruttura
+name.fr: Nœud d'infrastructure
+prompt.de: Ein Baustein der Infrastruktur in einem Deployment-Bild: Lastverteiler, Firewall, DNS, Zertifikatsdienst. Im Kontextmenü: Extern.
+prompt.en: A piece of infrastructure in a deployment view: load balancer, firewall, DNS, certificate service. In the context menu: External.
+prompt.es: Una pieza de infraestructura en una vista de despliegue: balanceador de carga, cortafuegos, DNS, servicio de certificados. En el menú contextual: Externo.
+prompt.it: Un elemento di infrastruttura in una vista di deployment: bilanciatore di carico, firewall, DNS, servizio di certificati. Nel menu contestuale: Esterno.
+prompt.fr: Un élément d'infrastructure dans une vue de déploiement : répartiteur de charge, pare-feu, DNS, service de certificats. Dans le menu contextuel : Externe.
+keywords.de: C4, Infrastrukturknoten, Lastverteiler, Firewall, DNS, Deployment
+keywords.en: C4, infrastructure node, load balancer, firewall, DNS, deployment
+keywords.es: C4, nodo de infraestructura, balanceador de carga, cortafuegos, DNS, despliegue
+keywords.it: C4, nodo di infrastruttura, bilanciatore di carico, firewall, DNS, deployment
+keywords.fr: C4, nœud d'infrastructure, répartiteur de charge, pare-feu, DNS, déploiement
+text.de: Infrastrukturknoten\n{cp 1}[Infrastrukturknoten: Technologie]\nBeschreibung
+text.en: Infrastructure Node\n{cp 1}[Infrastructure Node: Technology]\nDescription
+text.es: Nodo de infraestructura\n{cp 1}[Nodo de infraestructura: Tecnología]\nDescripción
+text.it: Nodo di infrastruttura\n{cp 1}[Nodo di infrastruttura: Tecnologia]\nDescrizione
+text.fr: Nœud d'infrastructure\n{cp 1}[Nœud d'infrastructure : Technologie]\nDescription
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 30 mm
+Height.us = 1.25 in
+ObjType = 1
+# die Farbe der Ebene: Variantenfarbe 1 (extern: 7) in der Tönung der Ebene, die Linie dunkler;
+# die Schrift hell auf dunklen, dunkel auf hellen Flächen
+QuickStyleFillColor = IF(Prop.External,106,100)
+QuickStyleLineColor = IF(Prop.External,106,100)
+FillForegnd = THEMEGUARD(MSOTINT(User.Base,User.Tint))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(MSOTINT(User.Base,User.Tint-35))
+VerticalAlign = 1
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "C4;InfrastructureNode"
+# Ebene: Tönung der Variantenfarbe (negativ dunkler)
+Tint:  Value = 75
+External:  Value = IF(Prop.External,1,0)
+# die Grundfarbe: die Variantenfarbe; ohne Design (der Master in der Schablone und ihr Symbol, eine Visio-Seite
+# ohne Design) NetLabs Blau bzw. Schiefer statt Visios Farben für „Kein Design“
+Base:  Value = IF(ISTHEMED(),THEMEVAL(QuickStyleFillColor),IF(Prop.External,RGB(77,85,96),RGB(31,95,168)))
+
+[Property]
+External:  Type = 3
+        Label.de = "Extern"
+        Label.en = "External"
+        Label.es = "Externo"
+        Label.it = "Esterno"
+        Label.fr = "Externe"
+        Prompt.de = "Außerhalb des betrachteten Systems (grau gezeichnet)"
+        Prompt.en = "Outside the system in scope (drawn grey)"
+        Prompt.es = "Fuera del sistema considerado (dibujado en gris)"
+        Prompt.it = "Fuori dal sistema considerato (disegnato in grigio)"
+        Prompt.fr = "En dehors du système étudié (dessiné en gris)"
+        Value = FALSE
+
+[Actions]
+External:  Action = SETF(GETREF(Prop.External),NOT(Prop.External))
+        Checked = User.External=1
+        Menu.de = "Extern"
+        Menu.en = "External"
+        Menu.es = "Externo"
+        Menu.it = "Esterno"
+        Menu.fr = "Externe"
+
+[Character]
+Row  Style = 1; Size = 10 pt; Color = THEMEGUARD(IF(User.Tint>=50,THEMEVAL("Dark"),THEMEVAL("Light")))
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

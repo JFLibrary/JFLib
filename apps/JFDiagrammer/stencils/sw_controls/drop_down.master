@@ -1,0 +1,170 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Dropdown: JD39s Kombinationsfeld (wf_controls.combo_box) 200 x 24 px mit klaren Kanten.  Visio: „Dropdown“.
+master: Windows drop-down
+name.de: Dropdown
+name.en: Drop-down
+name.es: Lista desplegable
+name.it: Elenco a discesa
+name.fr: Liste déroulante
+prompt.de: Ein Kombinationsfeld wie in Windows mit Pfeil; aufgeklappt zeigt es seine Einträge (Kontextmenü).
+prompt.en: A combo box as in Windows with its arrow; opened, it shows its entries (shortcut menu).
+prompt.es: Un cuadro combinado como en Windows con flecha; abierto muestra sus entradas (menú contextual).
+prompt.it: Una casella combinata come in Windows con freccia; aperta mostra le voci (menu di scelta rapida).
+prompt.fr: Une zone de liste déroulante comme sous Windows avec sa flèche ; ouverte, elle montre ses entrées (menu contextuel).
+keywords.de: Dropdown, Kombinationsfeld, Auswahlliste, Liste, Windows
+keywords.en: drop-down, combo box, select, list, Windows
+keywords.es: lista desplegable, cuadro combinado, Windows
+keywords.it: elenco a discesa, casella combinata, Windows
+keywords.fr: liste déroulante, zone de liste, Windows
+text.de: Auswahl
+text.en: Select
+text.es: Seleccionar
+text.it: Seleziona
+text.fr: Sélection
+
+[Shape]
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*10
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*42
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+Width = 40 mm
+Width.us = 1.6 in
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #8C8C8C
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Open:  Type = 3; Value = FALSE
+      Label.de = "Aufgeklappt"
+      Label.en = "Open"
+      Label.es = "Abierto"
+      Label.it = "Aperto"
+      Label.fr = "Ouvert"
+      Prompt.de = "Ob die Liste aufgeklappt ist"
+      Prompt.en = "Whether the list is open"
+      Prompt.es = "Si la lista está abierta"
+      Prompt.it = "Se l'elenco è aperto"
+      Prompt.fr = "Si la liste est ouverte"
+
+[Actions]
+Open:  Action = SETF(GETREF(Prop.Open),NOT(Prop.Open))
+       Checked = Prop.Open
+       Menu.de = "Aufgeklappt"
+       Menu.en = "Open"
+       Menu.es = "Abierto"
+       Menu.it = "Aperto"
+       Menu.fr = "Ouvert"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Trennlinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*32; Y = User.P*6
+LineTo  X = Width-User.P*32; Y = Height-User.P*6
+
+# der Pfeil
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*16-User.P*5; Y = Height*0.5+(User.P*5)*0.5
+LineTo  X = Width-User.P*16; Y = Height*0.5-(User.P*5)*0.5
+LineTo  X = Width-User.P*16+User.P*5; Y = Height*0.5+(User.P*5)*0.5
+
+[Part List]
+text.de: Eintrag 1\nEintrag 2\nEintrag 3
+text.en: Entry 1\nEntry 2\nEntry 3
+text.es: Entrada 1\nEntrada 2\nEntrada 3
+text.it: Voce 1\nVoce 2\nVoce 3
+text.fr: Entrée 1\nEntrée 2\nEntrée 3
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(-Sheet.1!User.P*50)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.P*96)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+HideText = NOT(Sheet.1!Prop.Open)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*10
+RightMargin = User.P*10
+TopMargin = User.P*10
+BottomMargin = User.P*10
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpLine = -150%; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoShow = NOT(Sheet.1!Prop.Open)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cloud WAN
+name.de: AWS Cloud WAN
+name.en: AWS Cloud WAN
+name.es: AWS Cloud WAN
+name.it: AWS Cloud WAN
+name.fr: AWS Cloud WAN
+prompt.de: AWS Cloud WAN: AWS-Dienst (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Cloud WAN: AWS service (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Cloud WAN: Servicio de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Cloud WAN: Servizio AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Cloud WAN : Service AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Cloud WAN, AWS, Netzwerk und Auslieferung, Cloud, WAN
+keywords.en: AWS Cloud WAN, AWS, Networking & Content Delivery, Cloud, WAN
+keywords.es: AWS Cloud WAN, AWS, Redes y entrega de contenido, Cloud, WAN
+keywords.it: AWS Cloud WAN, AWS, Reti e distribuzione di contenuti, Cloud, WAN
+keywords.fr: AWS Cloud WAN, AWS, Réseau et diffusion de contenu, Cloud, WAN
+text.de: AWS Cloud WAN
+text.en: AWS Cloud WAN
+text.es: AWS Cloud WAN
+text.it: AWS Cloud WAN
+text.fr: AWS Cloud WAN
+line_style: Connector
+svg: Arch_AWS-Cloud-WAN_48.svg
+include: ../aws_common/icon.inc

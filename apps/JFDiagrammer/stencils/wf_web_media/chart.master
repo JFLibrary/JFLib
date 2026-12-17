@@ -1,0 +1,195 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Diagramm 320 x 200 px: Achsen und fünf Balken (Teil Bars).  Visio: „Diagramme“ (SH-231, SH-238).
+master: Chart placeholder
+name.de: Diagramm
+name.en: Chart
+name.es: Gráfico
+name.it: Grafico
+name.fr: Graphique
+prompt.de: Platzhalter für ein Diagramm mit Achsen und Balken.
+prompt.en: A placeholder for a chart with axes and bars.
+prompt.es: Marcador de posición para un gráfico con ejes y barras.
+prompt.it: Segnaposto per un grafico con assi e barre.
+prompt.fr: Espace réservé pour un graphique avec axes et barres.
+keywords.de: Diagramm, Grafik, Balken, Statistik, Chart
+keywords.en: chart, graph, bars, statistics
+keywords.es: gráfico, barras, estadística
+keywords.it: grafico, barre, statistica
+keywords.fr: graphique, barres, statistiques
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = 40 mm
+Height.us = 1.6 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Media"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+# die Achsen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*24; Y = User.P*20
+ArcTo  X = User.P*24; Y = Height-User.P*16; A = MIN(User.P*0.6,SQRT((User.P*24-User.P*24)^2+(Height-User.P*16-User.P*20)^2)*0.02)
+MoveTo  X = User.P*24; Y = User.P*20
+ArcTo  X = Width-User.P*16; Y = User.P*20; A = -MIN(User.P*0.6,SQRT((Width-User.P*16-User.P*24)^2+(User.P*20-User.P*20)^2)*0.02)
+
+[Part Bars]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #D9D9D9
+FillBkgnd = #D9D9D9
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*36+(Width-User.P*64)*0; Y = User.P*20
+ArcTo  X = User.P*36+(Width-User.P*64)*0.14; Y = User.P*20; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.14-(User.P*36+(Width-User.P*64)*0))*0.025)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.14; Y = User.P*20+(Height-User.P*48)*0.35; A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.35-User.P*20)*0.05)
+ArcTo  X = User.P*36+(Width-User.P*64)*0; Y = User.P*20+(Height-User.P*48)*0.35; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.14-(User.P*36+(Width-User.P*64)*0))*0.025)
+ArcTo  X = User.P*36+(Width-User.P*64)*0; Y = User.P*20; A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.35-User.P*20)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*36+(Width-User.P*64)*0-(MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.14-(User.P*36+(Width-User.P*64)*0))*0.08)*0.9); Y = User.P*20
+ArcTo  X = User.P*36+(Width-User.P*64)*0.14+MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.14-(User.P*36+(Width-User.P*64)*0))*0.08)*0.3; Y = User.P*20; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.14-(User.P*36+(Width-User.P*64)*0))*0.025)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.14; Y = User.P*20-(MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.35-User.P*20)*0.12)*0.2)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.14; Y = User.P*20+(Height-User.P*48)*0.35+MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.35-User.P*20)*0.12)*1; A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.35-User.P*20)*0.05)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.14+MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.14-(User.P*36+(Width-User.P*64)*0))*0.08)*0.7; Y = User.P*20+(Height-User.P*48)*0.35
+ArcTo  X = User.P*36+(Width-User.P*64)*0-(MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.14-(User.P*36+(Width-User.P*64)*0))*0.08)*0.1); Y = User.P*20+(Height-User.P*48)*0.35; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.14-(User.P*36+(Width-User.P*64)*0))*0.025)
+MoveTo  X = User.P*36+(Width-User.P*64)*0; Y = User.P*20+(Height-User.P*48)*0.35+MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.35-User.P*20)*0.12)*0.1
+ArcTo  X = User.P*36+(Width-User.P*64)*0; Y = User.P*20-(MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.35-User.P*20)*0.12)*0.8); A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.35-User.P*20)*0.05)
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*36+(Width-User.P*64)*0.2; Y = User.P*20
+ArcTo  X = User.P*36+(Width-User.P*64)*0.34; Y = User.P*20; A = -MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.34-(User.P*36+(Width-User.P*64)*0.2))*0.025)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.34; Y = User.P*20+(Height-User.P*48)*0.6; A = MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.6-User.P*20)*0.05)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.2; Y = User.P*20+(Height-User.P*48)*0.6; A = -MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.34-(User.P*36+(Width-User.P*64)*0.2))*0.025)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.2; Y = User.P*20; A = MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.6-User.P*20)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*36+(Width-User.P*64)*0.2-(MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.34-(User.P*36+(Width-User.P*64)*0.2))*0.08)*0.3); Y = User.P*20
+ArcTo  X = User.P*36+(Width-User.P*64)*0.34+MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.34-(User.P*36+(Width-User.P*64)*0.2))*0.08)*1; Y = User.P*20; A = -MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.34-(User.P*36+(Width-User.P*64)*0.2))*0.025)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.34; Y = User.P*20-(MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.6-User.P*20)*0.12)*0.8)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.34; Y = User.P*20+(Height-User.P*48)*0.6+MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.6-User.P*20)*0.12)*0.1; A = MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.6-User.P*20)*0.05)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.34+MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.34-(User.P*36+(Width-User.P*64)*0.2))*0.08)*0.1; Y = User.P*20+(Height-User.P*48)*0.6
+ArcTo  X = User.P*36+(Width-User.P*64)*0.2-(MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.34-(User.P*36+(Width-User.P*64)*0.2))*0.08)*0.9); Y = User.P*20+(Height-User.P*48)*0.6; A = -MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.34-(User.P*36+(Width-User.P*64)*0.2))*0.025)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.2; Y = User.P*20+(Height-User.P*48)*0.6+MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.6-User.P*20)*0.12)*1
+ArcTo  X = User.P*36+(Width-User.P*64)*0.2; Y = User.P*20-(MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.6-User.P*20)*0.12)*0.2); A = MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.6-User.P*20)*0.05)
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*36+(Width-User.P*64)*0.4; Y = User.P*20
+ArcTo  X = User.P*36+(Width-User.P*64)*0.54; Y = User.P*20; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.54-(User.P*36+(Width-User.P*64)*0.4))*0.025)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.54; Y = User.P*20+(Height-User.P*48)*0.45; A = MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.45-User.P*20)*0.05)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.4; Y = User.P*20+(Height-User.P*48)*0.45; A = -MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.54-(User.P*36+(Width-User.P*64)*0.4))*0.025)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.4; Y = User.P*20; A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.45-User.P*20)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*36+(Width-User.P*64)*0.4-(MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.54-(User.P*36+(Width-User.P*64)*0.4))*0.08)*0.2); Y = User.P*20
+ArcTo  X = User.P*36+(Width-User.P*64)*0.54+MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.54-(User.P*36+(Width-User.P*64)*0.4))*0.08)*0.8; Y = User.P*20; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.54-(User.P*36+(Width-User.P*64)*0.4))*0.025)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.54; Y = User.P*20-(MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.45-User.P*20)*0.12)*0.9)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.54; Y = User.P*20+(Height-User.P*48)*0.45+MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.45-User.P*20)*0.12)*0.2; A = MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.45-User.P*20)*0.05)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.54+MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.54-(User.P*36+(Width-User.P*64)*0.4))*0.08)*0.8; Y = User.P*20+(Height-User.P*48)*0.45
+ArcTo  X = User.P*36+(Width-User.P*64)*0.4-(MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.54-(User.P*36+(Width-User.P*64)*0.4))*0.08)*0.3); Y = User.P*20+(Height-User.P*48)*0.45; A = -MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.54-(User.P*36+(Width-User.P*64)*0.4))*0.025)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.4; Y = User.P*20+(Height-User.P*48)*0.45+MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.45-User.P*20)*0.12)*0.3
+ArcTo  X = User.P*36+(Width-User.P*64)*0.4; Y = User.P*20-(MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.45-User.P*20)*0.12)*0.9); A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.45-User.P*20)*0.05)
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*36+(Width-User.P*64)*0.6; Y = User.P*20
+ArcTo  X = User.P*36+(Width-User.P*64)*0.74; Y = User.P*20; A = -MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.74-(User.P*36+(Width-User.P*64)*0.6))*0.025)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.74; Y = User.P*20+(Height-User.P*48)*0.8; A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.8-User.P*20)*0.05)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.6; Y = User.P*20+(Height-User.P*48)*0.8; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.74-(User.P*36+(Width-User.P*64)*0.6))*0.025)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.6; Y = User.P*20; A = MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.8-User.P*20)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*36+(Width-User.P*64)*0.6-(MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.74-(User.P*36+(Width-User.P*64)*0.6))*0.08)*1); Y = User.P*20
+ArcTo  X = User.P*36+(Width-User.P*64)*0.74+MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.74-(User.P*36+(Width-User.P*64)*0.6))*0.08)*0.1; Y = User.P*20; A = -MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.74-(User.P*36+(Width-User.P*64)*0.6))*0.025)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.74; Y = User.P*20-(MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.8-User.P*20)*0.12)*0.2)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.74; Y = User.P*20+(Height-User.P*48)*0.8+MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.8-User.P*20)*0.12)*0.7; A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.8-User.P*20)*0.05)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.74+MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.74-(User.P*36+(Width-User.P*64)*0.6))*0.08)*0.3; Y = User.P*20+(Height-User.P*48)*0.8
+ArcTo  X = User.P*36+(Width-User.P*64)*0.6-(MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.74-(User.P*36+(Width-User.P*64)*0.6))*0.08)*1); Y = User.P*20+(Height-User.P*48)*0.8; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.74-(User.P*36+(Width-User.P*64)*0.6))*0.025)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.6; Y = User.P*20+(Height-User.P*48)*0.8+MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.8-User.P*20)*0.12)*0.9
+ArcTo  X = User.P*36+(Width-User.P*64)*0.6; Y = User.P*20-(MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.8-User.P*20)*0.12)*0.1); A = MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.8-User.P*20)*0.05)
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*36+(Width-User.P*64)*0.8; Y = User.P*20
+ArcTo  X = User.P*36+(Width-User.P*64)*0.94; Y = User.P*20; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.94-(User.P*36+(Width-User.P*64)*0.8))*0.025)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.94; Y = User.P*20+(Height-User.P*48)*0.55; A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.55-User.P*20)*0.05)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.8; Y = User.P*20+(Height-User.P*48)*0.55; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.94-(User.P*36+(Width-User.P*64)*0.8))*0.025)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.8; Y = User.P*20; A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.55-User.P*20)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*36+(Width-User.P*64)*0.8-(MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.94-(User.P*36+(Width-User.P*64)*0.8))*0.08)*0.9); Y = User.P*20
+ArcTo  X = User.P*36+(Width-User.P*64)*0.94+MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.94-(User.P*36+(Width-User.P*64)*0.8))*0.08)*0.3; Y = User.P*20; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.94-(User.P*36+(Width-User.P*64)*0.8))*0.025)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.94; Y = User.P*20-(MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.55-User.P*20)*0.12)*0.2)
+ArcTo  X = User.P*36+(Width-User.P*64)*0.94; Y = User.P*20+(Height-User.P*48)*0.55+MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.55-User.P*20)*0.12)*1; A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.55-User.P*20)*0.05)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.94+MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.94-(User.P*36+(Width-User.P*64)*0.8))*0.08)*0.7; Y = User.P*20+(Height-User.P*48)*0.55
+ArcTo  X = User.P*36+(Width-User.P*64)*0.8-(MIN(User.P*2.5,(User.P*36+(Width-User.P*64)*0.94-(User.P*36+(Width-User.P*64)*0.8))*0.08)*0.1); Y = User.P*20+(Height-User.P*48)*0.55; A = MIN(User.P*1.3,(User.P*36+(Width-User.P*64)*0.94-(User.P*36+(Width-User.P*64)*0.8))*0.025)
+MoveTo  X = User.P*36+(Width-User.P*64)*0.8; Y = User.P*20+(Height-User.P*48)*0.55+MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.55-User.P*20)*0.12)*0.1
+ArcTo  X = User.P*36+(Width-User.P*64)*0.8; Y = User.P*20-(MIN(User.P*2.5,(User.P*20+(Height-User.P*48)*0.55-User.P*20)*0.12)*0.8); A = -MIN(User.P*0.9,(User.P*20+(Height-User.P*48)*0.55-User.P*20)*0.05)

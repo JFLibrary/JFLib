@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Lieferant 3D (SH-024, JD37): eigene Grafik supplier.svg
+master: Supplier 3-D
+name.de: Lieferant
+name.en: Supplier
+name.es: Proveedor
+name.it: Fornitore
+name.fr: Fournisseur
+prompt.de: Ein Lieferant, der Waren oder Leistungen liefert.
+prompt.en: A supplier who delivers goods or services.
+prompt.es: Un proveedor que entrega mercancías o servicios.
+prompt.it: Un fornitore che consegna merci o servizi.
+prompt.fr: Un fournisseur qui livre des marchandises ou des services.
+keywords.de: Lieferant, Zulieferer, Lieferung, Lieferwagen, Beschaffung, Ware
+keywords.en: supplier, vendor, delivery, delivery van, procurement, goods
+keywords.es: proveedor, suministrador, entrega, furgoneta de reparto, compras, mercancía
+keywords.it: fornitore, consegna, furgone, approvvigionamento, merce
+keywords.fr: fournisseur, livraison, camionnette de livraison, approvisionnement, marchandise
+text.de: Lieferant
+text.en: Supplier
+text.es: Proveedor
+text.it: Fornitore
+text.fr: Fournisseur
+line_style: Connector
+svg: supplier.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

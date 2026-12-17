@@ -1,0 +1,318 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Maschendrahtzaun (SH-178; SH-164 „Maschendraht“): Linie mit runden Pfosten und einem Kreuz (Masche) in jedem
+# Feld, Pfostenabstand 2,50 m.
+master: Chain-link fence
+name.de: Maschendrahtzaun
+name.en: Chain-link fence
+name.es: Valla de malla
+name.it: Recinzione a rete
+name.fr: Clôture grillagée
+prompt.de: Maschendrahtzaun auf seiner Achse: ziehen Sie die Enden; Pfostenabstand in den Shape-Daten, Tore rasten ein.
+prompt.en: Chain-link fence on its axis: drag its ends; post spacing in the shape data, gates snap in.
+prompt.es: Valla de malla sobre su eje: arrastre los extremos; distancia entre postes en los datos de forma, las puertas encajan.
+prompt.it: Recinzione a rete sul suo asse: trascinarne le estremità; interasse dei pali nei dati della forma, i cancelli si inseriscono.
+prompt.fr: Clôture grillagée sur son axe : faites glisser ses extrémités ; entraxe des poteaux dans les données de forme, les portails s'insèrent.
+keywords.de: Zaun, Maschendraht, Drahtzaun, Metallzaun, Einfriedung, Garten, Gartenplan, Außenanlage, Lageplan
+keywords.en: fence, chain-link, wire fence, mesh fence, boundary, garden, garden plan, landscaping, site plan
+keywords.es: valla, malla, alambrada, linde, jardín, plano de jardín, exteriores, plano de situación
+keywords.it: recinzione, rete metallica, confine, giardino, progetto del giardino, esterni, planimetria
+keywords.fr: clôture, grillage, treillis, limite, jardin, plan de jardin, aménagement extérieur, plan de masse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 75 mm
+BeginX.us = 2.95276 in
+BeginY = 125 mm
+BeginY.us = 4.92126 in
+EndX = 10075 mm
+EndX.us = 396.65354 in
+EndY = 125 mm
+EndY.us = 4.92126 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 106
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),75))
+FillBkgnd = FillForegnd
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# Art (2 Zäune und Mauern, 3 Wege und Straßen, 4 Hecken): gleiche Arten verbinden sich
+JFD_DockKind: Value = 2
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Felder zwischen den Pfosten (1 bis 40)
+N: Value = MAX(1,MIN(40,ROUND(Width/Prop.PostSpacing,0)))
+
+[Property]
+Width: Type = 2
+       Label.de = "Dicke"
+       Label.en = "Thickness"
+       Label.es = "Espesor"
+       Label.it = "Spessore"
+       Label.fr = "Épaisseur"
+       Prompt.de = "Dicke des Zauns (ein Tor darin nimmt sie an)"
+       Prompt.en = "Thickness of the fence (a gate in it takes it)"
+       Prompt.es = "Espesor de la valla (una puerta en ella lo toma)"
+       Prompt.it = "Spessore della recinzione (un cancello lo assume)"
+       Prompt.fr = "Épaisseur de la clôture (un portail l'adopte)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 0.1 m
+       Value.us = 0.3 ft
+PostSpacing: Type = 2
+             Label.de = "Pfostenabstand"
+             Label.en = "Post spacing"
+             Label.es = "Distancia entre postes"
+             Label.it = "Interasse dei pali"
+             Label.fr = "Entraxe des poteaux"
+             Prompt.de = "Abstand der Pfosten (sie verteilen sich gleichmäßig über die Länge)"
+             Prompt.en = "Distance between the posts (they spread evenly over the length)"
+             Prompt.es = "Distancia entre los postes (se reparten por igual a lo largo)"
+             Prompt.it = "Distanza tra i pali (si distribuiscono uniformemente sulla lunghezza)"
+             Prompt.fr = "Distance entre les poteaux (ils se répartissent régulièrement sur la longueur)"
+             Format = "0.## u"
+             Format.us = "0.# u"
+             Value = 2.5 m
+             Value.us = 8.2 ft
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# der Zaun
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# die Pfosten (Papiermaß); die über User.N liegen auf dem letzten
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 0; Y = Height*0.5; A = 0+0.6 mm*User.S; B = Height*0.5; C = 0; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(1,User.N)/User.N; Y = Height*0.5; A = Width*MIN(1,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(1,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(2,User.N)/User.N; Y = Height*0.5; A = Width*MIN(2,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(2,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(3,User.N)/User.N; Y = Height*0.5; A = Width*MIN(3,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(3,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(4,User.N)/User.N; Y = Height*0.5; A = Width*MIN(4,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(4,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(5,User.N)/User.N; Y = Height*0.5; A = Width*MIN(5,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(5,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(6,User.N)/User.N; Y = Height*0.5; A = Width*MIN(6,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(6,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(7,User.N)/User.N; Y = Height*0.5; A = Width*MIN(7,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(7,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(8,User.N)/User.N; Y = Height*0.5; A = Width*MIN(8,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(8,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(9,User.N)/User.N; Y = Height*0.5; A = Width*MIN(9,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(9,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(10,User.N)/User.N; Y = Height*0.5; A = Width*MIN(10,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(10,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(11,User.N)/User.N; Y = Height*0.5; A = Width*MIN(11,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(11,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(12,User.N)/User.N; Y = Height*0.5; A = Width*MIN(12,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(12,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(13,User.N)/User.N; Y = Height*0.5; A = Width*MIN(13,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(13,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(14,User.N)/User.N; Y = Height*0.5; A = Width*MIN(14,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(14,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(15,User.N)/User.N; Y = Height*0.5; A = Width*MIN(15,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(15,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(16,User.N)/User.N; Y = Height*0.5; A = Width*MIN(16,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(16,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(17,User.N)/User.N; Y = Height*0.5; A = Width*MIN(17,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(17,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(18,User.N)/User.N; Y = Height*0.5; A = Width*MIN(18,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(18,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(19,User.N)/User.N; Y = Height*0.5; A = Width*MIN(19,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(19,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(20,User.N)/User.N; Y = Height*0.5; A = Width*MIN(20,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(20,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(21,User.N)/User.N; Y = Height*0.5; A = Width*MIN(21,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(21,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(22,User.N)/User.N; Y = Height*0.5; A = Width*MIN(22,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(22,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(23,User.N)/User.N; Y = Height*0.5; A = Width*MIN(23,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(23,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(24,User.N)/User.N; Y = Height*0.5; A = Width*MIN(24,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(24,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(25,User.N)/User.N; Y = Height*0.5; A = Width*MIN(25,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(25,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(26,User.N)/User.N; Y = Height*0.5; A = Width*MIN(26,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(26,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(27,User.N)/User.N; Y = Height*0.5; A = Width*MIN(27,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(27,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(28,User.N)/User.N; Y = Height*0.5; A = Width*MIN(28,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(28,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(29,User.N)/User.N; Y = Height*0.5; A = Width*MIN(29,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(29,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(30,User.N)/User.N; Y = Height*0.5; A = Width*MIN(30,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(30,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(31,User.N)/User.N; Y = Height*0.5; A = Width*MIN(31,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(31,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(32,User.N)/User.N; Y = Height*0.5; A = Width*MIN(32,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(32,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(33,User.N)/User.N; Y = Height*0.5; A = Width*MIN(33,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(33,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(34,User.N)/User.N; Y = Height*0.5; A = Width*MIN(34,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(34,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(35,User.N)/User.N; Y = Height*0.5; A = Width*MIN(35,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(35,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(36,User.N)/User.N; Y = Height*0.5; A = Width*MIN(36,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(36,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(37,User.N)/User.N; Y = Height*0.5; A = Width*MIN(37,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(37,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(38,User.N)/User.N; Y = Height*0.5; A = Width*MIN(38,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(38,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(39,User.N)/User.N; Y = Height*0.5; A = Width*MIN(39,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(39,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+Ellipse  X = Width*MIN(40,User.N)/User.N; Y = Height*0.5; A = Width*MIN(40,User.N)/User.N+0.6 mm*User.S; B = Height*0.5; C = Width*MIN(40,User.N)/User.N; D = Height*0.5+0.6 mm*User.S
+MoveTo  X = Width*(MIN(0,User.N)+0.5*(0<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(0,User.N)+0.5*(0<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(0,User.N)+0.5*(0<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(0,User.N)+0.5*(0<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(1,User.N)+0.5*(1<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(1,User.N)+0.5*(1<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(1,User.N)+0.5*(1<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(1,User.N)+0.5*(1<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(2,User.N)+0.5*(2<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(2,User.N)+0.5*(2<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(2,User.N)+0.5*(2<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(2,User.N)+0.5*(2<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(3,User.N)+0.5*(3<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(3,User.N)+0.5*(3<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(3,User.N)+0.5*(3<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(3,User.N)+0.5*(3<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(4,User.N)+0.5*(4<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(4,User.N)+0.5*(4<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(4,User.N)+0.5*(4<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(4,User.N)+0.5*(4<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(5,User.N)+0.5*(5<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(5,User.N)+0.5*(5<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(5,User.N)+0.5*(5<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(5,User.N)+0.5*(5<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(6,User.N)+0.5*(6<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(6,User.N)+0.5*(6<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(6,User.N)+0.5*(6<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(6,User.N)+0.5*(6<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(7,User.N)+0.5*(7<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(7,User.N)+0.5*(7<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(7,User.N)+0.5*(7<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(7,User.N)+0.5*(7<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(8,User.N)+0.5*(8<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(8,User.N)+0.5*(8<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(8,User.N)+0.5*(8<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(8,User.N)+0.5*(8<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(9,User.N)+0.5*(9<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(9,User.N)+0.5*(9<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(9,User.N)+0.5*(9<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(9,User.N)+0.5*(9<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(10,User.N)+0.5*(10<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(10,User.N)+0.5*(10<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(10,User.N)+0.5*(10<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(10,User.N)+0.5*(10<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(11,User.N)+0.5*(11<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(11,User.N)+0.5*(11<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(11,User.N)+0.5*(11<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(11,User.N)+0.5*(11<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(12,User.N)+0.5*(12<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(12,User.N)+0.5*(12<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(12,User.N)+0.5*(12<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(12,User.N)+0.5*(12<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(13,User.N)+0.5*(13<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(13,User.N)+0.5*(13<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(13,User.N)+0.5*(13<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(13,User.N)+0.5*(13<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(14,User.N)+0.5*(14<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(14,User.N)+0.5*(14<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(14,User.N)+0.5*(14<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(14,User.N)+0.5*(14<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(15,User.N)+0.5*(15<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(15,User.N)+0.5*(15<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(15,User.N)+0.5*(15<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(15,User.N)+0.5*(15<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(16,User.N)+0.5*(16<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(16,User.N)+0.5*(16<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(16,User.N)+0.5*(16<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(16,User.N)+0.5*(16<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(17,User.N)+0.5*(17<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(17,User.N)+0.5*(17<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(17,User.N)+0.5*(17<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(17,User.N)+0.5*(17<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(18,User.N)+0.5*(18<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(18,User.N)+0.5*(18<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(18,User.N)+0.5*(18<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(18,User.N)+0.5*(18<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(19,User.N)+0.5*(19<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(19,User.N)+0.5*(19<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(19,User.N)+0.5*(19<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(19,User.N)+0.5*(19<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(20,User.N)+0.5*(20<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(20,User.N)+0.5*(20<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(20,User.N)+0.5*(20<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(20,User.N)+0.5*(20<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(21,User.N)+0.5*(21<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(21,User.N)+0.5*(21<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(21,User.N)+0.5*(21<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(21,User.N)+0.5*(21<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(22,User.N)+0.5*(22<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(22,User.N)+0.5*(22<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(22,User.N)+0.5*(22<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(22,User.N)+0.5*(22<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(23,User.N)+0.5*(23<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(23,User.N)+0.5*(23<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(23,User.N)+0.5*(23<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(23,User.N)+0.5*(23<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(24,User.N)+0.5*(24<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(24,User.N)+0.5*(24<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(24,User.N)+0.5*(24<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(24,User.N)+0.5*(24<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(25,User.N)+0.5*(25<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(25,User.N)+0.5*(25<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(25,User.N)+0.5*(25<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(25,User.N)+0.5*(25<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(26,User.N)+0.5*(26<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(26,User.N)+0.5*(26<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(26,User.N)+0.5*(26<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(26,User.N)+0.5*(26<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(27,User.N)+0.5*(27<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(27,User.N)+0.5*(27<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(27,User.N)+0.5*(27<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(27,User.N)+0.5*(27<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(28,User.N)+0.5*(28<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(28,User.N)+0.5*(28<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(28,User.N)+0.5*(28<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(28,User.N)+0.5*(28<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(29,User.N)+0.5*(29<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(29,User.N)+0.5*(29<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(29,User.N)+0.5*(29<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(29,User.N)+0.5*(29<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(30,User.N)+0.5*(30<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(30,User.N)+0.5*(30<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(30,User.N)+0.5*(30<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(30,User.N)+0.5*(30<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(31,User.N)+0.5*(31<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(31,User.N)+0.5*(31<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(31,User.N)+0.5*(31<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(31,User.N)+0.5*(31<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(32,User.N)+0.5*(32<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(32,User.N)+0.5*(32<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(32,User.N)+0.5*(32<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(32,User.N)+0.5*(32<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(33,User.N)+0.5*(33<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(33,User.N)+0.5*(33<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(33,User.N)+0.5*(33<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(33,User.N)+0.5*(33<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(34,User.N)+0.5*(34<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(34,User.N)+0.5*(34<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(34,User.N)+0.5*(34<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(34,User.N)+0.5*(34<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(35,User.N)+0.5*(35<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(35,User.N)+0.5*(35<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(35,User.N)+0.5*(35<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(35,User.N)+0.5*(35<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(36,User.N)+0.5*(36<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(36,User.N)+0.5*(36<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(36,User.N)+0.5*(36<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(36,User.N)+0.5*(36<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(37,User.N)+0.5*(37<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(37,User.N)+0.5*(37<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(37,User.N)+0.5*(37<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(37,User.N)+0.5*(37<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(38,User.N)+0.5*(38<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(38,User.N)+0.5*(38<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(38,User.N)+0.5*(38<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(38,User.N)+0.5*(38<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+MoveTo  X = Width*(MIN(39,User.N)+0.5*(39<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S
+LineTo  X = Width*(MIN(39,User.N)+0.5*(39<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+MoveTo  X = Width*(MIN(39,User.N)+0.5*(39<User.N))/User.N-0.8 mm*User.S; Y = Height*0.5+0.8 mm*User.S
+LineTo  X = Width*(MIN(39,User.N)+0.5*(39<User.N))/User.N+0.8 mm*User.S; Y = Height*0.5-0.8 mm*User.S

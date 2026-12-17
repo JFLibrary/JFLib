@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Luftgütesensor (SH-E05): Wandgerät mit Lüftungsschlitzen und einem CO2-Molekül (O=C=O) als Zeichen.
+# Rolle: Sensor, Petrol.
+master: Air quality sensor
+name.de: Luftgütesensor
+name.en: Air quality sensor
+name.es: Sensor de calidad del aire
+name.it: Sensore di qualità dell'aria
+name.fr: Capteur de qualité de l'air
+prompt.de: Luftgütesensor an der Wand: misst CO2 (oft auch Feuchte und Temperatur) für die Lüftung.
+prompt.en: Air quality sensor on the wall: measures CO2 (often humidity and temperature too) for the ventilation.
+prompt.es: Sensor de calidad del aire en la pared: mide el CO2 (a menudo también humedad y temperatura) para la ventilación.
+prompt.it: Sensore di qualità dell'aria a parete: misura la CO2 (spesso anche umidità e temperatura) per la ventilazione.
+prompt.fr: Capteur de qualité de l'air mural : mesure le CO2 (souvent aussi l'humidité et la température) pour la ventilation.
+keywords.de: Luftgütesensor, CO2, Luftqualität, Lüftung, Feuchte, Sensor
+keywords.en: air quality sensor, CO2, air quality, ventilation, humidity, sensor
+keywords.es: sensor de calidad del aire, CO2, calidad del aire, ventilación, humedad, sensor
+keywords.it: sensore qualità dell'aria, CO2, qualità dell'aria, ventilazione, umidità, sensore
+keywords.fr: capteur de qualité de l'air, CO2, qualité de l'air, ventilation, humidité, capteur
+text.de: Luftgütesensor\n{fld 0}
+text.en: Air quality sensor\n{fld 0}
+text.es: Sensor de calidad del aire\n{fld 0}
+text.it: Sensore di qualità dell'aria\n{fld 0}
+text.fr: Capteur de qualité de l'air\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/air_quality_sensor.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

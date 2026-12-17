@@ -1,0 +1,110 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Gateway 120 x 80 px: Kasten mit Doppelstrich rechts und Pfeil hindurch.  Visio: „Gateway“ (SH-261).
+master: Gateway
+name.de: Gateway
+name.en: Gateway
+name.es: Pasarela
+name.it: Gateway
+name.fr: Passerelle
+prompt.de: Der Übergang zu einem anderen System, etwa einem Zahlungsdienst.
+prompt.en: The passage to another system, such as a payment service.
+prompt.es: El paso a otro sistema, por ejemplo un servicio de pago.
+prompt.it: Il passaggio a un altro sistema, ad esempio un servizio di pagamento.
+prompt.fr: Le passage vers un autre système, par exemple un service de paiement.
+keywords.de: Gateway, Übergang, Schnittstelle, externes System, Weiterleitung
+keywords.en: gateway, passage, interface, external system, redirect
+keywords.es: pasarela, paso, interfaz, sistema externo
+keywords.it: gateway, passaggio, interfaccia, sistema esterno
+keywords.fr: passerelle, passage, interface, système externe
+text.de: Gateway
+text.en: Gateway
+text.es: Pasarela
+text.it: Gateway
+text.fr: Passerelle
+
+[Shape]
+Width = 24 mm
+Width.us = 0.96 in
+Height = 16 mm
+Height.us = 0.64 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+ObjType = 1
+TxtPinX = (Width-User.P*44)*0.5
+TxtPinY = Height*0.5+User.P*6
+TxtWidth = Width-User.P*52
+TxtHeight = Height-User.P*28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*2
+RightMargin = User.P*2
+TopMargin = User.P*2
+BottomMargin = User.P*2
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Website;Page"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width-User.P*16; Y = 0; A = MIN(User.P*1.3,(Width-User.P*16)*0.025)
+ArcTo  X = Width-User.P*16; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width-User.P*16)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -(MIN(User.P*2.5,(Width-User.P*16)*0.08)*0.2); Y = 0
+ArcTo  X = Width-User.P*16+MIN(User.P*2.5,(Width-User.P*16)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width-User.P*16)*0.025)
+MoveTo  X = Width-User.P*16; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width-User.P*16; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width-User.P*16+MIN(User.P*2.5,(Width-User.P*16)*0.08)*0.8; Y = Height
+ArcTo  X = -(MIN(User.P*2.5,(Width-User.P*16)*0.08)*0.3); Y = Height; A = -MIN(User.P*1.3,(Width-User.P*16)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+# das Tor
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*22; Y = User.P*6
+ArcTo  X = Width-User.P*22; Y = Height-User.P*6; A = MIN(User.P*0.6,SQRT((Width-User.P*22-(Width-User.P*22))^2+(Height-User.P*6-User.P*6)^2)*0.02)
+MoveTo  X = Width-User.P*28; Y = User.P*6
+ArcTo  X = Width-User.P*28; Y = Height-User.P*6; A = -MIN(User.P*0.6,SQRT((Width-User.P*28-(Width-User.P*28))^2+(Height-User.P*6-User.P*6)^2)*0.02)
+
+# der Pfeil
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*40; Y = User.P*16
+ArcTo  X = Width; Y = User.P*16; A = MIN(User.P*0.8,SQRT((Width-(Width-User.P*40))^2+(User.P*16-User.P*16)^2)*0.02)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*6; Y = User.P*20
+LineTo  X = Width; Y = User.P*16
+LineTo  X = Width-User.P*6; Y = User.P*12

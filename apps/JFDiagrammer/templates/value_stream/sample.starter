@@ -1,0 +1,153 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Ist-Zustand“ (VL-37): Lieferant und Kunde, Produktionssteuerung mit elektronischer und
+# manueller Information, drei Prozesse mit Datenkästen, Bestände, Schiebepfeile, Lieferungen und die Zeitlinie (A3).
+starter: sample
+name.de: Beispiel: Ist-Zustand
+name.en: Sample: Current state
+name.es: Ejemplo: estado actual
+name.it: Esempio: stato attuale
+name.fr: Exemple : état actuel
+description.de: Ein Wertstrom mit Lieferant, drei Prozessen, Beständen, Informationsfluss, Kunde und Zeitlinie, zum Abwandeln.
+description.en: A value stream with supplier, three processes, inventories, information flow, customer and timeline, to adapt.
+description.es: Un flujo de valor con proveedor, tres procesos, inventarios, información, cliente y línea de tiempo, para adaptar.
+description.it: Un flusso del valore con fornitore, tre processi, scorte, informazioni, cliente e linea temporale, da adattare.
+description.fr: Une chaîne de valeur avec fournisseur, trois processus, stocks, flux d'information, client et ligne de temps, à adapter.
+
+[Shapes]
+sup: Stencil = "value_stream"; Master = "Customer/supplier"
+     PinX = 40 mm; PinX.us = 1.417 in; PinY = 245 mm; PinY.us = 8.681 in
+     Text.de = "Lieferant"
+     Text.en = "Supplier"
+     Text.es = "Proveedor"
+     Text.it = "Fornitore"
+     Text.fr = "Fournisseur"
+ctl: Stencil = "value_stream"; Master = "Production control"
+     PinX = 200 mm; PinX.us = 7.087 in; PinY = 255 mm; PinY.us = 9.035 in
+     Text.de = "Produktionsplanung"
+     Text.en = "Production control"
+     Text.es = "Control de producción"
+     Text.it = "Controllo produzione"
+     Text.fr = "Contrôle de production"
+cus: Stencil = "value_stream"; Master = "Customer/supplier"
+     PinX = 385 mm; PinX.us = 13.642 in; PinY = 245 mm; PinY.us = 8.681 in
+     Text.de = "Kunde"
+     Text.en = "Customer"
+     Text.es = "Cliente"
+     Text.it = "Cliente"
+     Text.fr = "Client"
+i1: Stencil = "value_stream"; Master = "Electronic information"
+    BeginX = 178 mm; BeginX.us = 6.307 in; BeginY = 255 mm; BeginY.us = 9.035 in
+    EndX = 58 mm; EndX.us = 2.055 in; EndY = 255 mm; EndY.us = 9.035 in
+i2: Stencil = "value_stream"; Master = "Electronic information"
+    BeginX = 368 mm; BeginX.us = 13.039 in; BeginY = 255 mm; BeginY.us = 9.035 in
+    EndX = 222 mm; EndX.us = 7.866 in; EndY = 255 mm; EndY.us = 9.035 in
+a1: Stencil = "value_stream"; Master = "Shipment arrow"
+    BeginX = 40 mm; BeginX.us = 1.417 in; BeginY = 233 mm; BeginY.us = 8.256 in
+    EndX = 40 mm; EndX.us = 1.417 in; EndY = 180 mm; EndY.us = 6.378 in
+a2: Stencil = "value_stream"; Master = "Shipment arrow"
+    BeginX = 385 mm; BeginX.us = 13.642 in; BeginY = 180 mm; BeginY.us = 6.378 in
+    EndX = 385 mm; EndX.us = 13.642 in; EndY = 233 mm; EndY.us = 8.256 in
+t1: Stencil = "value_stream"; Master = "Truck shipment"
+    PinX = 64 mm; PinX.us = 2.268 in; PinY = 208 mm; PinY.us = 7.37 in
+    Text.de = "2 × Woche"
+    Text.en = "2 × week"
+    Text.es = "2 × semana"
+    Text.it = "2 × settimana"
+    Text.fr = "2 × semaine"
+t2: Stencil = "value_stream"; Master = "Truck shipment"
+    PinX = 361 mm; PinX.us = 12.791 in; PinY = 208 mm; PinY.us = 7.37 in
+    Text.de = "1 × täglich"
+    Text.en = "1 × daily"
+    Text.es = "1 × al día"
+    Text.it = "1 × al giorno"
+    Text.fr = "1 × par jour"
+p0: Stencil = "value_stream"; Master = "Process"
+    PinX = 95 mm; PinX.us = 3.366 in; PinY = 160 mm; PinY.us = 5.669 in
+    Text.de = "Stanzen"
+    Text.en = "Stamping"
+    Text.es = "Estampado"
+    Text.it = "Tranciatura"
+    Text.fr = "Emboutissage"
+    Prop.Operators = 1
+d0: Stencil = "value_stream"; Master = "Data box"
+    PinX = 95 mm; PinX.us = 3.366 in; PinY = 112 mm; PinY.us = 3.969 in
+    Prop.CycleTime = 39; Prop.ChangeoverTime = 60; Prop.Uptime = 85; Prop.Shifts = 2
+m0: Stencil = "value_stream"; Master = "Manual information"
+    BeginX = 200 mm; BeginX.us = 7.087 in; BeginY = 246 mm; BeginY.us = 8.717 in
+    EndX = 95 mm; EndX.us = 3.366 in; EndY = 174 mm; EndY.us = 6.165 in
+push0: Stencil = "value_stream"; Master = "Push arrow"
+       BeginX = 113 mm; BeginX.us = 4.004 in; BeginY = 140 mm; BeginY.us = 4.961 in
+       EndX = 177 mm; EndX.us = 6.272 in; EndY = 140 mm; EndY.us = 4.961 in
+p1: Stencil = "value_stream"; Master = "Process"
+    PinX = 195 mm; PinX.us = 6.909 in; PinY = 160 mm; PinY.us = 5.669 in
+    Text.de = "Schweißen"
+    Text.en = "Welding"
+    Text.es = "Soldadura"
+    Text.it = "Saldatura"
+    Text.fr = "Soudage"
+    Prop.Operators = 2
+d1: Stencil = "value_stream"; Master = "Data box"
+    PinX = 195 mm; PinX.us = 6.909 in; PinY = 112 mm; PinY.us = 3.969 in
+    Prop.CycleTime = 46; Prop.ChangeoverTime = 10; Prop.Uptime = 100; Prop.Shifts = 2
+m1: Stencil = "value_stream"; Master = "Manual information"
+    BeginX = 200 mm; BeginX.us = 7.087 in; BeginY = 246 mm; BeginY.us = 8.717 in
+    EndX = 195 mm; EndX.us = 6.909 in; EndY = 174 mm; EndY.us = 6.165 in
+push1: Stencil = "value_stream"; Master = "Push arrow"
+       BeginX = 213 mm; BeginX.us = 7.547 in; BeginY = 140 mm; BeginY.us = 4.961 in
+       EndX = 277 mm; EndX.us = 9.815 in; EndY = 140 mm; EndY.us = 4.961 in
+p2: Stencil = "value_stream"; Master = "Process"
+    PinX = 295 mm; PinX.us = 10.453 in; PinY = 160 mm; PinY.us = 5.669 in
+    Text.de = "Montage"
+    Text.en = "Assembly"
+    Text.es = "Montaje"
+    Text.it = "Montaggio"
+    Text.fr = "Montage"
+    Prop.Operators = 3
+d2: Stencil = "value_stream"; Master = "Data box"
+    PinX = 295 mm; PinX.us = 10.453 in; PinY = 112 mm; PinY.us = 3.969 in
+    Prop.CycleTime = 62; Prop.ChangeoverTime = 0; Prop.Uptime = 100; Prop.Shifts = 2
+m2: Stencil = "value_stream"; Master = "Manual information"
+    BeginX = 200 mm; BeginX.us = 7.087 in; BeginY = 246 mm; BeginY.us = 8.717 in
+    EndX = 295 mm; EndX.us = 10.453 in; EndY = 174 mm; EndY.us = 6.165 in
+push2: Stencil = "value_stream"; Master = "Push arrow"
+       BeginX = 313 mm; BeginX.us = 11.091 in; BeginY = 140 mm; BeginY.us = 4.961 in
+       EndX = 336 mm; EndX.us = 11.906 in; EndY = 140 mm; EndY.us = 4.961 in
+inv0: Stencil = "value_stream"; Master = "Inventory"
+      PinX = 45 mm; PinX.us = 1.594 in; PinY = 166 mm; PinY.us = 5.882 in
+      Prop.Quantity = 4600
+inv1: Stencil = "value_stream"; Master = "Inventory"
+      PinX = 145 mm; PinX.us = 5.138 in; PinY = 166 mm; PinY.us = 5.882 in
+      Prop.Quantity = 1100
+inv2: Stencil = "value_stream"; Master = "Inventory"
+      PinX = 245 mm; PinX.us = 8.681 in; PinY = 166 mm; PinY.us = 5.882 in
+      Prop.Quantity = 1600
+inv3: Stencil = "value_stream"; Master = "Inventory"
+      PinX = 345 mm; PinX.us = 12.224 in; PinY = 166 mm; PinY.us = 5.882 in
+      Prop.Quantity = 2700
+tl0: Stencil = "value_stream"; Master = "Timeline segment"
+     PinX = 70 mm; PinX.us = 2.48 in; PinY = 62 mm; PinY.us = 2.197 in
+     Width = 100 mm; Width.us = 3.543 in; Height = 14 mm; Height.us = 0.496 in
+     Prop.WaitTime = 5; Prop.ProcessTime = 39
+tl1: Stencil = "value_stream"; Master = "Timeline segment"
+     PinX = 170 mm; PinX.us = 6.024 in; PinY = 62 mm; PinY.us = 2.197 in
+     Width = 100 mm; Width.us = 3.543 in; Height = 14 mm; Height.us = 0.496 in
+     Prop.WaitTime = 7.6; Prop.ProcessTime = 46
+tl2: Stencil = "value_stream"; Master = "Timeline segment"
+     PinX = 270 mm; PinX.us = 9.567 in; PinY = 62 mm; PinY.us = 2.197 in
+     Width = 100 mm; Width.us = 3.543 in; Height = 14 mm; Height.us = 0.496 in
+     Prop.WaitTime = 1.8; Prop.ProcessTime = 62
+tl3: Stencil = "value_stream"; Master = "Timeline segment"
+     PinX = 370 mm; PinX.us = 13.11 in; PinY = 62 mm; PinY.us = 2.197 in
+     Width = 100 mm; Width.us = 3.543 in; Height = 14 mm; Height.us = 0.496 in
+     Prop.WaitTime = 2.7; Prop.ProcessTime = 0
+tot: Stencil = "value_stream"; Master = "Timeline total"
+     PinX = 380 mm; PinX.us = 13.465 in; PinY = 38 mm; PinY.us = 1.346 in
+     Prop.LeadTime = 17.1; Prop.ProcessTime = 147
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 120 mm; PinX.us = 4.252 in; PinY = 30 mm; PinY.us = 1.063 in
+     Width = 90 mm; Width.us = 3.189 in; Height = 18 mm; Height.us = 0.638 in
+     Text.de = "Tipp: Die Zahlen in Datenkästen, Beständen und Zeitlinie stehen in den Shape-Daten. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: The numbers of data boxes, inventories and timeline are in the shape data. You can delete this note."
+     Text.es = "Consejo: los números de cuadros de datos, inventarios y línea de tiempo están en los datos de la forma. Puede borrar esta nota."
+     Text.it = "Suggerimento: i numeri di riquadri dati, scorte e linea temporale sono nei dati della forma. Puoi eliminare questa nota."
+     Text.fr = "Astuce : les nombres des boîtes de données, stocks et ligne de temps sont dans les données de la forme. Vous pouvez supprimer cette note."

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Person: head and shoulders</title>
+  <desc>Erzeugt von stencils/make_bp_symbols.py (JD36) aus ../workflow_objects/person.svg im Farbton #6A6390 -- nicht von Hand ändern.</desc>
+  <path class="tint" d="M16 44V37C16 29.5 23 25 32 25C41 25 48 29.5 48 37V44Z" fill="#6A6390"/>
+  <circle class="body" cx="32" cy="14" r="8.5" fill="#F7F8FA"/>
+</svg>

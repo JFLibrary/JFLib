@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudFront Streaming Distribution
+name.de: Amazon CloudFront Streaming Distribution
+name.en: Amazon CloudFront Streaming Distribution
+name.es: Amazon CloudFront Streaming Distribution
+name.it: Amazon CloudFront Streaming Distribution
+name.fr: Amazon CloudFront Streaming Distribution
+prompt.de: Amazon CloudFront Streaming Distribution: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudFront Streaming Distribution: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudFront Streaming Distribution: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudFront Streaming Distribution: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudFront Streaming Distribution : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudFront Streaming Distribution, AWS, Netzwerk und Auslieferung, CloudFront, Streaming, Distribution
+keywords.en: Amazon CloudFront Streaming Distribution, AWS, Networking & Content Delivery, CloudFront, Streaming, Distribution
+keywords.es: Amazon CloudFront Streaming Distribution, AWS, Redes y entrega de contenido, CloudFront, Streaming, Distribution
+keywords.it: Amazon CloudFront Streaming Distribution, AWS, Reti e distribuzione di contenuti, CloudFront, Streaming, Distribution
+keywords.fr: Amazon CloudFront Streaming Distribution, AWS, Réseau et diffusion de contenu, CloudFront, Streaming, Distribution
+text.de: Amazon CloudFront Streaming Distribution
+text.en: Amazon CloudFront Streaming Distribution
+text.es: Amazon CloudFront Streaming Distribution
+text.it: Amazon CloudFront Streaming Distribution
+text.fr: Amazon CloudFront Streaming Distribution
+line_style: Connector
+svg: Res_Amazon-CloudFront_Streaming-Distribution_48.svg
+include: ../aws_common/icon.inc

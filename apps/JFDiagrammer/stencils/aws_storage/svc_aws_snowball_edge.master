@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Snowball Edge
+name.de: AWS Snowball Edge
+name.en: AWS Snowball Edge
+name.es: AWS Snowball Edge
+name.it: AWS Snowball Edge
+name.fr: AWS Snowball Edge
+prompt.de: AWS Snowball Edge: AWS-Dienst (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Snowball Edge: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Snowball Edge: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Snowball Edge: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Snowball Edge : Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Snowball Edge, AWS, Speicher, Snowball, Edge
+keywords.en: AWS Snowball Edge, AWS, Storage, Snowball, Edge
+keywords.es: AWS Snowball Edge, AWS, Almacenamiento, Snowball, Edge
+keywords.it: AWS Snowball Edge, AWS, Archiviazione, Snowball, Edge
+keywords.fr: AWS Snowball Edge, AWS, Stockage, Snowball, Edge
+text.de: AWS Snowball Edge
+text.en: AWS Snowball Edge
+text.es: AWS Snowball Edge
+text.it: AWS Snowball Edge
+text.fr: AWS Snowball Edge
+line_style: Connector
+svg: Arch_AWS-Snowball-Edge_48.svg
+include: ../aws_common/icon.inc

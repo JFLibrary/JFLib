@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudWatch RUM
+name.de: Amazon CloudWatch RUM
+name.en: Amazon CloudWatch RUM
+name.es: Amazon CloudWatch RUM
+name.it: Amazon CloudWatch RUM
+name.fr: Amazon CloudWatch RUM
+prompt.de: Amazon CloudWatch RUM: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudWatch RUM: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudWatch RUM: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudWatch RUM: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch RUM : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudWatch RUM, AWS, Verwaltung und Steuerung, CloudWatch, RUM
+keywords.en: Amazon CloudWatch RUM, AWS, Management & Governance, CloudWatch, RUM
+keywords.es: Amazon CloudWatch RUM, AWS, Administración y gobernanza, CloudWatch, RUM
+keywords.it: Amazon CloudWatch RUM, AWS, Gestione e governance, CloudWatch, RUM
+keywords.fr: Amazon CloudWatch RUM, AWS, Gestion et gouvernance, CloudWatch, RUM
+text.de: Amazon CloudWatch RUM
+text.en: Amazon CloudWatch RUM
+text.es: Amazon CloudWatch RUM
+text.it: Amazon CloudWatch RUM
+text.fr: Amazon CloudWatch RUM
+line_style: Connector
+svg: Res_Amazon-CloudWatch_RUM_48.svg
+include: ../aws_common/icon.inc

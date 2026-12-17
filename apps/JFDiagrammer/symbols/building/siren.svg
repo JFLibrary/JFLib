@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Siren: a housing with a flashing beacon on top, a speaker grille and sound waves</title>
+  <path class="tint" d="M12 7.5L14.5 9.5M25 3V5.5M38 7.5L35.5 9.5M45.5 25.75A6 6 0 0 1 45.5 34.25M49 22.25A11 11 0 0 1 49 37.75M52.5 18.75A16 16 0 0 1 52.5 41.25" stroke="#A0703C" stroke-width="1.75"/>
+  <path class="tint" d="M17 17V14.5A8 8 0 0 1 33 14.5V17Z" fill="#A0703C"/>
+  <rect class="body" x="9" y="17" width="32" height="26" rx="3" fill="#F7F8FA"/>
+  <path class="port" d="M15 25H30M15 29.5H30M15 34H30" stroke="#4F555D" stroke-width="1.75"/>
+  <circle class="ok" cx="36" cy="22" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

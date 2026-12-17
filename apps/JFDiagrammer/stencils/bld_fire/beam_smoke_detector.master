@@ -1,0 +1,271 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Linienförmiger Rauchmelder (SH-163, Deutung nach der Art von DIN 14034-6): 1D-Master in echter Länge (Masterseite
+# 1:50, 6 m), die Enden an den Wänden; Sender und Empfänger in Papiergröße (Kreise 6 mm, User.S) innen an den
+# Enden, der Sender mit einem Dreieck zum Empfänger, der Empfänger mit einer zum Strahl offenen Klammer (Teile in
+# Rot); dazwischen der Strahl gestrichelt als Geometrie (Striche 1,25 mm alle 2,5 mm auf dem Papier, auf langen
+# Strahlen länger).  Warum ein Master statt zwei: siehe Kopf von sym_fire2.py.
+master: Beam smoke detector
+name.de: Linienförmiger Rauchmelder
+name.en: Beam smoke detector
+name.es: Detector lineal de humo
+name.it: Rivelatore lineare di fumo
+name.fr: Détecteur linéaire de fumée
+prompt.de: Linienförmiger Rauchmelder: Sender und Empfänger mit dem Lichtstrahl in echter Länge; ziehen Sie die Enden an die beiden Wände.
+prompt.en: Beam smoke detector: transmitter and receiver with the light beam in real length; drag the ends to the two walls.
+prompt.es: Detector lineal de humo: emisor y receptor con el haz a longitud real; arrastre los extremos a las dos paredes.
+prompt.it: Rivelatore lineare di fumo: trasmettitore e ricevitore con il raggio in lunghezza reale; trascinare le estremità sulle due pareti.
+prompt.fr: Détecteur linéaire de fumée: émetteur et récepteur avec le faisceau en longueur réelle ; tirez les extrémités sur les deux murs.
+keywords.de: linienförmiger Rauchmelder, Linienmelder, Lichtstrahlrauchmelder, Sender, Empfänger, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: beam smoke detector, linear smoke detector, optical beam, transmitter, receiver, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: detector lineal de humo, detector de haz, emisor, receptor, sistema de detección de incendios, protección contra incendios
+keywords.it: rivelatore lineare di fumo, barriera, trasmettitore, ricevitore, impianto rivelazione incendi, antincendio
+keywords.fr: détecteur linéaire de fumée, barrière, émetteur, récepteur, système de détection incendie, sécurité incendie
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+scale: 1:50
+
+[Shape]
+BeginX = 250 mm
+BeginX.us = 10 in
+BeginY = 250 mm
+BeginY.us = 10 in
+EndX = 6250 mm
+EndX.us = 250 in
+EndY = 250 mm
+EndY.us = 10 in
+Height = GUARD(User.R*2)
+LockHeight = 1
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5-2.5 mm*User.S
+TxtPinY.us = Height*0.5-0.1 in*User.S
+TxtWidth = 24 mm*User.S
+TxtWidth.us = 0.96 in*User.S
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[Character]
+Row  Size = 6 pt; Color = #C1121C
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Halbmesser der Geräte auf dem Papier
+R: Value = 3 mm*User.S
+   Value.us = 0.12 in*User.S
+# Strichabstand: 2,5 mm auf dem Papier, auf langen Strahlen ein Sechzigstel
+Pd: Value = MAX(2.5 mm*User.S,(Width-User.R*4)/60)
+    Value.us = MAX(0.1 in*User.S,(Width-User.R*4)/60)
+
+[Property]
+Name: Type = 0
+      Label.de = "Melder-Nr."
+      Label.en = "Detector no."
+      Label.es = "N.º de detector"
+      Label.it = "N. rivelatore"
+      Label.fr = "N° de détecteur"
+      Prompt.de = "Meldergruppe und Melder (z. B. 12/3), der Text unter dem Symbol"
+      Prompt.en = "Zone and detector (e.g. 12/3), the text under the symbol"
+      Prompt.es = "Zona y detector (p. ej. 12/3)"
+      Prompt.it = "Zona e rivelatore (es. 12/3)"
+      Prompt.fr = "Zone et détecteur (p. ex. 12/3)"
+      Value = "1/1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Sender (Kreis, weiß gefüllt)
+[Geometry]
+Ellipse  X = User.R; Y = Height*0.5; A = User.R+User.R; B = Height*0.5; C = User.R; D = Height*0.5+User.R
+
+# Empfänger (Kreis, weiß gefüllt)
+[Geometry]
+Ellipse  X = Width-User.R; Y = Height*0.5; A = Width-User.R+User.R; B = Height*0.5; C = Width-User.R; D = Height*0.5+User.R
+
+# Strahl: Striche als Geometrie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = MIN(User.R*2+User.Pd*0,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*0.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*1,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*1.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*2,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*2.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*3,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*3.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*4,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*4.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*5,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*5.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*6,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*6.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*7,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*7.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*8,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*8.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*9,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*9.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*10,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*10.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*11,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*11.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*12,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*12.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*13,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*13.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*14,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*14.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*15,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*15.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*16,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*16.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*17,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*17.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*18,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*18.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*19,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*19.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*20,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*20.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*21,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*21.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*22,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*22.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*23,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*23.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*24,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*24.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*25,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*25.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*26,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*26.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*27,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*27.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*28,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*28.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*29,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*29.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*30,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*30.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*31,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*31.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*32,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*32.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*33,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*33.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*34,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*34.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*35,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*35.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*36,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*36.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*37,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*37.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*38,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*38.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*39,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*39.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*40,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*40.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*41,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*41.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*42,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*42.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*43,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*43.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*44,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*44.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*45,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*45.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*46,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*46.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*47,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*47.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*48,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*48.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*49,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*49.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*50,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*50.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*51,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*51.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*52,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*52.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*53,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*53.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*54,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*54.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*55,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*55.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*56,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*56.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*57,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*57.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*58,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*58.5,Width-User.R*2); Y = Height*0.5
+MoveTo  X = MIN(User.R*2+User.Pd*59,Width-User.R*2); Y = Height*0.5
+LineTo  X = MIN(User.R*2+User.Pd*59.5,Width-User.R*2); Y = Height*0.5
+
+[Part Transmitter]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.R)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.R*2)
+Height = GUARD(Sheet.1!User.R*2)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+# Sender: Dreieck zum Empfänger
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.26
+LineTo  X = Width*0.78; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.74
+LineTo  X = Width*0.3; Y = Height*0.26
+
+[Part Receiver]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.R)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.R*2)
+Height = GUARD(Sheet.1!User.R*2)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+# Empfänger: Klammer, zum Strahl offen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.26; Y = Height*0.26
+LineTo  X = Width*0.72; Y = Height*0.26
+LineTo  X = Width*0.72; Y = Height*0.74
+LineTo  X = Width*0.26; Y = Height*0.74
+LineTo  X = Width*0.26; Y = Height*0.62
+LineTo  X = Width*0.58; Y = Height*0.62
+LineTo  X = Width*0.58; Y = Height*0.38
+LineTo  X = Width*0.26; Y = Height*0.38
+LineTo  X = Width*0.26; Y = Height*0.26

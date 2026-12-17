@@ -1,0 +1,119 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Umschalter 44 x 24 px: die Bahn (dunkel, wenn ein) und der Knopf (Teil Knob, rechts, wenn ein); die
+# Beschriftung rechts außerhalb.  Visio: „Umschalten“ (SH-233, SH-239).
+master: Toggle switch
+name.de: Umschalter
+name.en: Toggle switch
+name.es: Interruptor
+name.it: Interruttore
+name.fr: Interrupteur
+prompt.de: Umschalter ein oder aus; schalten Sie ihn im Kontextmenü. Eine Beschriftung steht rechts daneben, sobald Sie tippen.
+prompt.en: A toggle switch, on or off; switch it from the shortcut menu. A label appears to its right once you type.
+prompt.es: Interruptor encendido o apagado; cámbielo en el menú contextual. La etiqueta aparece a su derecha al escribir.
+prompt.it: Interruttore acceso o spento; cambialo dal menu di scelta rapida. L'etichetta compare a destra quando digiti.
+prompt.fr: Interrupteur activé ou désactivé ; basculez-le dans le menu contextuel. Un libellé apparaît à droite dès la saisie.
+keywords.de: Umschalter, Schalter, ein, aus, Toggle
+keywords.en: toggle, switch, on, off
+keywords.es: interruptor, conmutador, encendido, apagado
+keywords.it: interruttore, levetta, acceso, spento
+keywords.fr: interrupteur, bascule, activé, désactivé
+
+[Shape]
+Width = 8.8 mm
+Width.us = 0.352 in
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = IF(Prop.On,RGB(89,89,89),RGB(242,242,242))
+FillBkgnd = IF(Prop.On,RGB(89,89,89),RGB(242,242,242))
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = Width+User.P*8
+TxtPinY = Height*0.5
+TxtWidth = User.P*160
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+On:  Type = 3; Value = TRUE
+    Label.de = "Ein"
+    Label.en = "On"
+    Label.es = "Encendido"
+    Label.it = "Acceso"
+    Label.fr = "Activé"
+    Prompt.de = "Ob der Schalter eingeschaltet ist"
+    Prompt.en = "Whether the switch is on"
+    Prompt.es = "Si el interruptor está encendido"
+    Prompt.it = "Se l'interruttore è acceso"
+    Prompt.fr = "Si l'interrupteur est activé"
+
+[Actions]
+On:  Action = SETF(GETREF(Prop.On),NOT(Prop.On))
+     Checked = Prop.On
+     Menu.de = "Ein"
+     Menu.en = "On"
+     Menu.es = "Encendido"
+     Menu.it = "Acceso"
+     Menu.fr = "Activé"
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+MoveTo  X = (Height)*0.5; Y = 0
+LineTo  X = Width-(Height)*0.5; Y = 0
+ArcTo  X = Width; Y = (Height)*0.5; A = ((Height)*0.5)*0.29289
+LineTo  X = Width; Y = Height-(Height)*0.5
+ArcTo  X = Width-(Height)*0.5; Y = Height; A = ((Height)*0.5)*0.29289
+LineTo  X = (Height)*0.5; Y = Height
+ArcTo  X = 0; Y = Height-(Height)*0.5; A = ((Height)*0.5)*0.29289
+LineTo  X = 0; Y = (Height)*0.5
+ArcTo  X = (Height)*0.5; Y = 0; A = ((Height)*0.5)*0.29289
+
+[Part Knob]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+Ellipse  X = IF(Sheet.1!Prop.On,Width-Height*0.5,Height*0.5); Y = Height*0.5; A = IF(Sheet.1!Prop.On,Width-Height*0.5,Height*0.5)+Height*0.5-User.P*3; B = Height*0.5; C = IF(Sheet.1!Prop.On,Width-Height*0.5,Height*0.5); D = Height*0.5+Height*0.5-User.P*3

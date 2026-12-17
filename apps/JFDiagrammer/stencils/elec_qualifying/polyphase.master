@@ -1,0 +1,190 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Mehrphasen-Wechselstrom (IEC 60617-2, Stromarten): die Phasenzahl vor dem Wechselstromzeichen in
+# Strichschrift 4 mm.  Phasenzahl im Kontextmenü: m~ (allgemein), 2~, 3~, 3N~ (mit Neutralleiter).
+# Visios „Mehrfachphase“.
+master: Polyphase
+name.de: Mehrphasen-Wechselstrom
+name.en: Polyphase
+name.es: Corriente polifásica
+name.it: Corrente polifase
+name.fr: Courant polyphasé
+prompt.de: Kennzeichen Mehrphasen-Wechselstrom nach IEC 60617-2: die Zahl der Phasen vor dem Wechselstromzeichen (m~, 3~, 3N~). Varianten im Kontextmenü.
+prompt.en: Qualifier polyphase alternating current to IEC 60617-2: the number of phases before the AC sign (m~, 3~, 3N~). Variants in the context menu.
+prompt.es: Símbolo de corriente alterna polifásica según IEC 60617-2: el número de fases delante del signo de alterna (m~, 3~, 3N~). Variantes en el menú contextual.
+prompt.it: Simbolo di corrente alternata polifase secondo IEC 60617-2: il numero di fasi davanti al segno di alternata (m~, 3~, 3N~). Varianti nel menu contestuale.
+prompt.fr: Symbole de courant alternatif polyphasé selon la CEI 60617-2 : le nombre de phases devant le signe alternatif (m~, 3~, 3N~). Variantes dans le menu contextuel.
+keywords.de: Mehrphasen, Wechselstrom, Drehstrom, Phasenzahl, 3~, 3N~, Stromart, IEC 60617-2
+keywords.en: polyphase, alternating current, three-phase, number of phases, 3~, 3N~, kind of current, IEC 60617-2
+keywords.es: polifásica, corriente alterna, trifásica, número de fases, 3N~, IEC 60617-2
+keywords.it: polifase, corrente alternata, trifase, numero di fasi, 3N~, IEC 60617-2
+keywords.fr: polyphasé, courant alternatif, triphasé, nombre de phases, 3N~, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+Phases:  Value = MAX(0,LOOKUP(Prop.Phases,Prop.Phases.Format))
+
+[Property]
+Phases:  Type = 1
+        Label.de = "Phasen"
+        Label.en = "Phases"
+        Label.es = "Fases"
+        Label.it = "Fasi"
+        Label.fr = "Phases"
+        Prompt.de = "Die Zahl der Phasen: allgemein m, zwei, drei oder drei mit Neutralleiter"
+        Prompt.en = "The number of phases: m in general, two, three or three with neutral"
+        Prompt.es = "El número de fases: m en general, dos, tres o tres con neutro"
+        Prompt.it = "Il numero di fasi: m in generale, due, tre o tre con neutro"
+        Prompt.fr = "Le nombre de phases : m en général, deux, trois ou trois avec neutre"
+        Format.de = "m~ (m Phasen);2~ (zweiphasig);3~ (dreiphasig);3N~ (mit Neutralleiter)"
+        Format.en = "m~ (m phases);2~ (two-phase);3~ (three-phase);3N~ (with neutral)"
+        Format.es = "m~ (m fases);2~ (bifásica);3~ (trifásica);3N~ (con neutro)"
+        Format.it = "m~ (m fasi);2~ (bifase);3~ (trifase);3N~ (con neutro)"
+        Format.fr = "m~ (m phases);2~ (diphasé);3~ (triphasé);3N~ (avec neutre)"
+        Value = INDEX(0,Prop.Phases.Format)
+
+[Actions]
+Phases:  Action = 0
+        Menu.de = "Phasen"
+        Menu.en = "Phases"
+        Menu.es = "Fases"
+        Menu.it = "Fasi"
+        Menu.fr = "Phases"
+Phases0:  Action = SETF(GETREF(Prop.Phases),"INDEX(0,Prop.Phases.Format)")
+        Checked = User.Phases=0; FlyoutChild = TRUE
+        Menu.de = "m~ (m Phasen)"
+        Menu.en = "m~ (m phases)"
+        Menu.es = "m~ (m fases)"
+        Menu.it = "m~ (m fasi)"
+        Menu.fr = "m~ (m phases)"
+Phases1:  Action = SETF(GETREF(Prop.Phases),"INDEX(1,Prop.Phases.Format)")
+        Checked = User.Phases=1; FlyoutChild = TRUE
+        Menu.de = "2~ (zweiphasig)"
+        Menu.en = "2~ (two-phase)"
+        Menu.es = "2~ (bifásica)"
+        Menu.it = "2~ (bifase)"
+        Menu.fr = "2~ (diphasé)"
+Phases2:  Action = SETF(GETREF(Prop.Phases),"INDEX(2,Prop.Phases.Format)")
+        Checked = User.Phases=2; FlyoutChild = TRUE
+        Menu.de = "3~ (dreiphasig)"
+        Menu.en = "3~ (three-phase)"
+        Menu.es = "3~ (trifásica)"
+        Menu.it = "3~ (trifase)"
+        Menu.fr = "3~ (triphasé)"
+Phases3:  Action = SETF(GETREF(Prop.Phases),"INDEX(3,Prop.Phases.Format)")
+        Checked = User.Phases=3; FlyoutChild = TRUE
+        Menu.de = "3N~ (mit Neutralleiter)"
+        Menu.en = "3N~ (with neutral)"
+        Menu.es = "3N~ (con neutro)"
+        Menu.it = "3N~ (con neutro)"
+        Menu.fr = "3N~ (avec neutre)"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Phases=0)
+NoFill = TRUE
+MoveTo  X = Width*0.212; Y = Height*0.3
+LineTo  X = Width*0.212; Y = Height*0.524
+MoveTo  X = Width*0.212; Y = Height*0.456
+EllipticalArcTo  X = Width*0.28; Y = Height*0.524; A = Width*0.2319; B = Height*0.5041; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.348; Y = Height*0.456; A = Width*0.3281; B = Height*0.5041; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.348; Y = Height*0.3
+MoveTo  X = Width*0.348; Y = Height*0.456
+EllipticalArcTo  X = Width*0.416; Y = Height*0.524; A = Width*0.3679; B = Height*0.5041; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.484; Y = Height*0.456; A = Width*0.4641; B = Height*0.5041; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.484; Y = Height*0.3
+MoveTo  X = Width*0.548; Y = Height*0.5
+EllipticalArcTo  X = Width*0.608; Y = Height*0.56; A = Width*0.5656; B = Height*0.5424; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.668; Y = Height*0.5; A = Width*0.6504; B = Height*0.5424; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.728; Y = Height*0.44; A = Width*0.6856; B = Height*0.4576; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.788; Y = Height*0.5; A = Width*0.7704; B = Height*0.4576; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Phases=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2475; Y = Height*0.6229
+EllipticalArcTo  X = Width*0.3329; Y = Height*0.6989; A = Width*0.2789; B = Height*0.6737; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.4365; Y = Height*0.6506; A = Width*0.392; B = Height*0.6903; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.4332; Y = Height*0.5363; A = Width*0.452; B = Height*0.593; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.244; Y = Height*0.3
+LineTo  X = Width*0.452; Y = Height*0.3
+MoveTo  X = Width*0.516; Y = Height*0.5
+EllipticalArcTo  X = Width*0.576; Y = Height*0.56; A = Width*0.5336; B = Height*0.5424; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.636; Y = Height*0.5; A = Width*0.6184; B = Height*0.5424; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.696; Y = Height*0.44; A = Width*0.6536; B = Height*0.4576; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.756; Y = Height*0.5; A = Width*0.7384; B = Height*0.4576; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Phases=2)
+NoFill = TRUE
+MoveTo  X = Width*0.261; Y = Height*0.6446
+EllipticalArcTo  X = Width*0.3755; Y = Height*0.696; A = Width*0.3087; B = Height*0.6916; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.443; Y = Height*0.5901; A = Width*0.429; B = Height*0.6556; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.348; Y = Height*0.508; A = Width*0.4108; B = Height*0.5314; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.4509; Y = Height*0.4191; A = Width*0.416; B = Height*0.4827; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3778; Y = Height*0.3044; A = Width*0.4357; B = Height*0.3481; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.2537; Y = Height*0.36; A = Width*0.3054; B = Height*0.3091; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.516; Y = Height*0.5
+EllipticalArcTo  X = Width*0.576; Y = Height*0.56; A = Width*0.5336; B = Height*0.5424; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.636; Y = Height*0.5; A = Width*0.6184; B = Height*0.5424; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.696; Y = Height*0.44; A = Width*0.6536; B = Height*0.4576; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.756; Y = Height*0.5; A = Width*0.7384; B = Height*0.4576; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Phases=3)
+NoFill = TRUE
+MoveTo  X = Width*0.109; Y = Height*0.6446
+EllipticalArcTo  X = Width*0.2235; Y = Height*0.696; A = Width*0.1567; B = Height*0.6916; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.291; Y = Height*0.5901; A = Width*0.277; B = Height*0.6556; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.196; Y = Height*0.508; A = Width*0.2588; B = Height*0.5314; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.2989; Y = Height*0.4191; A = Width*0.264; B = Height*0.4827; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.2258; Y = Height*0.3044; A = Width*0.2837; B = Height*0.3481; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.1017; Y = Height*0.36; A = Width*0.1534; B = Height*0.3091; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.364; Y = Height*0.3
+LineTo  X = Width*0.364; Y = Height*0.7
+LineTo  X = Width*0.604; Y = Height*0.3
+LineTo  X = Width*0.604; Y = Height*0.7
+MoveTo  X = Width*0.668; Y = Height*0.5
+EllipticalArcTo  X = Width*0.728; Y = Height*0.56; A = Width*0.6856; B = Height*0.5424; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.788; Y = Height*0.5; A = Width*0.7704; B = Height*0.5424; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.848; Y = Height*0.44; A = Width*0.8056; B = Height*0.4576; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.908; Y = Height*0.5; A = Width*0.8904; B = Height*0.4576; C = 0 deg; D = Width/Height

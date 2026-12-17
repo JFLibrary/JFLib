@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 24" width="192" height="96"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Road 2, isometric</title>
+  <polygon class="top" points="16,0 48,16 44.48,17.76 12.48,1.76" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="3.52,6.24 35.52,22.24 32,24 0,8" fill="#D8E1EA" stroke="none"/>
+  <polygon class="side" points="12.48,1.76 44.48,17.76 35.52,22.24 3.52,6.24" fill="#6C8EB1" stroke="none"/>
+  <polygon class="screen" points="9.92,4.64 14.72,7.04 14.08,7.36 9.28,4.96" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="17.92,8.64 22.72,11.04 22.08,11.36 17.28,8.96" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="25.92,12.64 30.72,15.04 30.08,15.36 25.28,12.96" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="33.92,16.64 38.72,19.04 38.08,19.36 33.28,16.96" fill="#ECF0F5" stroke="none"/>
+</svg>

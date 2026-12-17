@@ -1,0 +1,183 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Scheibe mit Fase von oben (ISO 7090): Kreise d2 und d1 (Loch, gerade-ungerade), die Fasenkante als Kreis
+# d2 - 2 x Fasenbreite, Mittellinien.  Visio: U.-Scheibe m. F. ob.
+master: Chamfered washer top view
+name.de: Scheibe mit Fase von oben
+name.en: Chamfered washer, top view
+name.es: Arandela biselada, vista superior
+name.it: Rondella smussata, vista dall'alto
+name.fr: Rondelle chanfreinée, vue de dessus
+prompt.de: Scheibe mit Fase nach ISO 7090 in der Draufsicht auf die Fasenseite, maßstäblich: Ring mit Fasenkante, Bohrung und Mittellinienkreuz.
+prompt.en: Chamfered washer to ISO 7090 seen from the chamfered side, to scale: ring with the chamfer edge, hole and centre lines.
+prompt.es: Arandela biselada según ISO 7090 vista desde el bisel, a escala: anillo con el bisel, agujero y líneas de centro.
+prompt.it: Rondella smussata secondo ISO 7090 vista dal lato dello smusso, in scala: anello con smusso, foro e assi.
+prompt.fr: Rondelle chanfreinée selon l'ISO 7090 vue côté chanfrein, à l'échelle : anneau, arête du chanfrein, trou et axes.
+keywords.de: Scheibe, Fase, Draufsicht, ISO 7090, U.-Scheibe m. F. ob.
+keywords.en: washer, chamfered washer, top view, ISO 7090, standard part
+keywords.es: arandela biselada, vista superior, ISO 7090, pieza normalizada, elemento de unión
+keywords.it: rondella smussata, vista dall'alto, ISO 7090, parte normalizzata, elemento di collegamento
+keywords.fr: rondelle chanfreinée, vue de dessus, ISO 7090, pièce normalisée, élément de fixation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.D2)
+Height = GUARD(User.D2)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Index der Gewindegröße in der eigenen Liste (M5, M6, M8, M10, M12, M16, M20, M24)
+I: Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+# Nenndurchmesser d
+D: Value = (IF(User.I=0,5,IF(User.I=1,6,IF(User.I=2,8,IF(User.I=3,10,IF(User.I=4,12,IF(User.I=5,16,IF(User.I=6,20,24))))))))*1 mm
+# Steigung P (Regelgewinde)
+P: Value = (IF(User.I=0,0.8,IF(User.I=1,1,IF(User.I=2,1.25,IF(User.I=3,1.5,IF(User.I=4,1.75,IF(User.I=5,2,IF(User.I=6,2.5,3))))))))*1 mm
+# Kerndurchmesser (ISO 724), die dünne Linie nach ISO 6410
+D3: Value = User.D-1.2269*User.P
+# Innendurchmesser d1
+D1: Value = (IF(User.I=0,5.3,IF(User.I=1,6.4,IF(User.I=2,8.4,IF(User.I=3,10.5,IF(User.I=4,13,IF(User.I=5,17,IF(User.I=6,21,25))))))))*1 mm
+# Außendurchmesser d2
+D2: Value = (IF(User.I=0,10,IF(User.I=1,12,IF(User.I=2,16,IF(User.I=3,20,IF(User.I=4,24,IF(User.I=5,30,IF(User.I=6,37,44))))))))*1 mm
+# Dicke h
+H: Value = (IF(User.I=0,1,IF(User.I=1,1.6,IF(User.I=2,1.6,IF(User.I=3,2,IF(User.I=4,2.5,IF(User.I=5,3,IF(User.I=6,3,4))))))))*1 mm
+# axiale Länge der Fase (Rand h/4 bis h/2 bleibt)
+AX: Value = User.H*0.6
+# radiale Breite der Fase (30° zur Planfläche)
+CR: Value = MIN(User.AX*1.732,(User.D2-User.D1)*0.3)
+
+[Property]
+Size: Type = 1
+      Label.de = "Gewindegröße"
+      Label.en = "Thread size"
+      Label.es = "Métrica"
+      Label.it = "Filettatura"
+      Label.fr = "Filetage"
+      Prompt.de = "Nenndurchmesser des metrischen Gewindes (ISO 261); Maße des Teils nach der Norm"
+      Prompt.en = "Nominal diameter of the metric thread (ISO 261); the part's dimensions follow the standard"
+      Prompt.es = "Diámetro nominal de la rosca métrica (ISO 261); las medidas siguen la norma"
+      Prompt.it = "Diametro nominale della filettatura metrica (ISO 261); le misure seguono la norma"
+      Prompt.fr = "Diamètre nominal du filetage métrique (ISO 261) ; les cotes suivent la norme"
+      Format = "M5;M6;M8;M10;M12;M16;M20;M24"
+      Value = INDEX(3,Prop.Size.Format)
+
+[Actions]
+Size: Action = 0
+      Menu.de = "Gewindegröße"
+      Menu.en = "Thread size"
+      Menu.es = "Métrica"
+      Menu.it = "Filettatura"
+      Menu.fr = "Filetage"
+Size0: Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+       Checked = User.I=0; FlyoutChild = TRUE
+       Menu.de = "M5"
+       Menu.en = "M5"
+       Menu.es = "M5"
+       Menu.it = "M5"
+       Menu.fr = "M5"
+Size1: Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+       Checked = User.I=1; FlyoutChild = TRUE
+       Menu.de = "M6"
+       Menu.en = "M6"
+       Menu.es = "M6"
+       Menu.it = "M6"
+       Menu.fr = "M6"
+Size2: Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+       Checked = User.I=2; FlyoutChild = TRUE
+       Menu.de = "M8"
+       Menu.en = "M8"
+       Menu.es = "M8"
+       Menu.it = "M8"
+       Menu.fr = "M8"
+Size3: Action = SETF(GETREF(Prop.Size),"INDEX(3,Prop.Size.Format)")
+       Checked = User.I=3; FlyoutChild = TRUE
+       Menu.de = "M10"
+       Menu.en = "M10"
+       Menu.es = "M10"
+       Menu.it = "M10"
+       Menu.fr = "M10"
+Size4: Action = SETF(GETREF(Prop.Size),"INDEX(4,Prop.Size.Format)")
+       Checked = User.I=4; FlyoutChild = TRUE
+       Menu.de = "M12"
+       Menu.en = "M12"
+       Menu.es = "M12"
+       Menu.it = "M12"
+       Menu.fr = "M12"
+Size5: Action = SETF(GETREF(Prop.Size),"INDEX(5,Prop.Size.Format)")
+       Checked = User.I=5; FlyoutChild = TRUE
+       Menu.de = "M16"
+       Menu.en = "M16"
+       Menu.es = "M16"
+       Menu.it = "M16"
+       Menu.fr = "M16"
+Size6: Action = SETF(GETREF(Prop.Size),"INDEX(6,Prop.Size.Format)")
+       Checked = User.I=6; FlyoutChild = TRUE
+       Menu.de = "M20"
+       Menu.en = "M20"
+       Menu.es = "M20"
+       Menu.it = "M20"
+       Menu.fr = "M20"
+Size7: Action = SETF(GETREF(Prop.Size),"INDEX(7,Prop.Size.Format)")
+       Checked = User.I=7; FlyoutChild = TRUE
+       Menu.de = "M24"
+       Menu.en = "M24"
+       Menu.es = "M24"
+       Menu.it = "M24"
+       Menu.fr = "M24"
+
+[Controls]
+Row_1: X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.D2*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.D2*0.5
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.D1*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.D1*0.5
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.D2*0.5-User.CR; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.D2*0.5-User.CR
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5
+MoveTo  X = Sheet.1!Width*0.5; Y = -2 mm
+LineTo  X = Sheet.1!Width*0.5; Y = Sheet.1!Height+2 mm

@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Telefon (SH-169): Hörer links, Gerät mit Loch für das Tastenfeld, darin das Feld, je eine Fuge.
+master: Desk telephone
+name.de: Telefon
+name.en: Telephone
+name.es: Teléfono
+name.it: Telefono
+name.fr: Téléphone
+prompt.de: Tischtelefon in Draufsicht, maßstäblich: links der Hörer, rechts das Gerät mit dem Tastenfeld.
+prompt.en: Desk telephone in top view, to scale: the handset on the left, the base with the keypad on the right.
+prompt.es: Teléfono de mesa en planta, a escala: el auricular a la izquierda, la base con el teclado a la derecha.
+prompt.it: Telefono da tavolo in pianta, in scala: la cornetta a sinistra, la base con la tastiera a destra.
+prompt.fr: Téléphone de bureau vu de dessus, à l'échelle : le combiné à gauche, la base avec le clavier à droite.
+keywords.de: Telefon, Tischtelefon, Hörer, Büro, Gerät
+keywords.en: telephone, phone, desk phone, handset, office
+keywords.es: teléfono, teléfono de mesa, auricular, oficina, dispositivo
+keywords.it: telefono, telefono da tavolo, cornetta, ufficio, dispositivo
+keywords.fr: téléphone, téléphone de bureau, combiné, bureau, appareil
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 220 mm
+       Value.us = 8.66142 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 200 mm
+       Value.us = 7.87402 in
+
+# Hörer
+[Geometry]
+MoveTo  X = 0; Y = Height*0.1
+LineTo  X = Width*0.09091; Y = 0
+LineTo  X = Width*0.31818-User.J*0.5; Y = 0
+LineTo  X = Width*0.31818-User.J*0.5; Y = Height
+LineTo  X = Width*0.09091; Y = Height
+LineTo  X = 0; Y = Height*0.9
+LineTo  X = 0; Y = Height*0.1
+
+# Gerät
+[Geometry]
+MoveTo  X = Width*0.31818+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.31818+User.J*0.5; Y = Height
+LineTo  X = Width*0.31818+User.J*0.5; Y = 0
+MoveTo  X = Width*0.47727; Y = Height*0.1
+LineTo  X = Width*0.90909; Y = Height*0.1
+LineTo  X = Width*0.90909; Y = Height*0.65
+LineTo  X = Width*0.47727; Y = Height*0.65
+LineTo  X = Width*0.47727; Y = Height*0.1
+
+# Tastenfeld
+[Geometry]
+MoveTo  X = Width*0.47727+User.J; Y = Height*0.1+User.J
+LineTo  X = Width*0.90909-User.J; Y = Height*0.1+User.J
+LineTo  X = Width*0.90909-User.J; Y = Height*0.65-User.J
+LineTo  X = Width*0.47727+User.J; Y = Height*0.65-User.J
+LineTo  X = Width*0.47727+User.J; Y = Height*0.1+User.J

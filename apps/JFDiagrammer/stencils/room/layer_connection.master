@@ -1,0 +1,72 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Schichtverbindung (SH-282, ROOM; Visio: Layer/Export-Verbindungen): dynamischer Verbinder mit der offenen
+# Spitze (Linienende 3) am Dienstpunkt (SPP).
+master: Layer connection
+name.de: Schichtverbindung
+name.en: Layer connection
+name.es: Conexión de capa
+name.it: Collegamento di strato
+name.fr: Connexion de couche
+prompt.de: Verbindet einen Akteur mit dem Dienst (SPP) der Schicht darunter; die offene Spitze zeigt auf den SPP.
+prompt.en: Connects an actor to the service (SPP) of the layer below; the open arrowhead points at the SPP.
+prompt.es: Une un actor con el servicio (SPP) de la capa inferior; la punta abierta señala el SPP.
+prompt.it: Collega un attore al servizio (SPP) dello strato inferiore; la punta aperta indica lo SPP.
+prompt.fr: Relie un acteur au service (SPP) de la couche inférieure ; la pointe ouverte désigne le SPP.
+keywords.de: Schicht, Layer, Verbindung, SPP, Dienst, ROOM
+keywords.en: layer, connection, SPP, service, ROOM
+keywords.es: capa, conexión, SPP, servicio, ROOM
+keywords.it: strato, collegamento, SPP, servizio, ROOM
+keywords.fr: couche, connexion, SPP, service, ROOM
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 1
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 3
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+EndArrowSize = 2
+
+[User]
+msvShapeCategories: Value = "ROOM;LayerConnection"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"

@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Bevorzugte Eindeutigkeit (SH-281, ORM 2; Visio: P-Einschränkung): die Eindeutigkeitseinschränkung mit dem
+# Schalter Bevorzugter Bezeichner eingeschaltet (Doppelstrich).
+master: Preferred uniqueness constraint
+name.de: Bevorzugte Eindeutigkeit
+name.en: Preferred uniqueness
+name.es: Unicidad preferida
+name.it: Unicità preferita
+name.fr: Unicité préférée
+prompt.de: Der Doppelstrich über den Rollen, die den Objekttyp bevorzugt bezeichnen; ziehen Sie ihn so breit wie die Rollen.
+prompt.en: The double bar over the roles that are the preferred identifier; stretch it as wide as the roles.
+prompt.es: La doble barra sobre los roles que forman el identificador preferido; estírela tan ancha como los roles.
+prompt.it: La doppia barra sopra i ruoli che formano l'identificatore preferito; allungala quanto i ruoli.
+prompt.fr: La double barre au-dessus des rôles qui forment l'identifiant préféré ; étirez-la sur la largeur des rôles.
+keywords.de: bevorzugter Bezeichner, Primärschlüssel, Doppelstrich, Eindeutigkeit, ORM
+keywords.en: preferred identifier, primary key, double bar, uniqueness, ORM
+keywords.es: identificador preferido, clave primaria, doble barra, ORM
+keywords.it: identificatore preferito, chiave primaria, doppia barra, ORM
+keywords.fr: identifiant préféré, clé primaire, double barre, ORM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 6 mm
+Width.us = 0.24 in
+Height = 2 mm
+Height.us = 0.08 in
+ObjType = 4
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Property]
+Preferred: Type = 3
+           Label.de = "Bevorzugter Bezeichner"
+           Label.en = "Preferred identifier"
+           Label.es = "Identificador preferido"
+           Label.it = "Identificatore preferito"
+           Label.fr = "Identifiant préféré"
+           Prompt.de = "Die Einschränkung identifiziert den Objekttyp (Doppelstrich)"
+           Prompt.en = "The constraint identifies the object type (double bar)"
+           Prompt.es = "La restricción identifica el tipo de objeto (doble barra)"
+           Prompt.it = "Il vincolo identifica il tipo di oggetto (doppia barra)"
+           Prompt.fr = "La contrainte identifie le type d'objet (double barre)"
+           Value = TRUE
+
+[Actions]
+Preferred: Action = SETF(GETREF(Prop.Preferred),NOT(Prop.Preferred))
+           Checked = Prop.Preferred
+           Menu.de = "Bevorzugter Bezeichner"
+           Menu.en = "Preferred identifier"
+           Menu.es = "Identificador preferido"
+           Menu.it = "Identificatore preferito"
+           Menu.fr = "Identifiant préféré"
+
+# der Strich
+[Geometry]
+NoFill = TRUE
+NoShow = Prop.Preferred
+MoveTo  X = 0.4 mm; Y = Height*0.5
+LineTo  X = Width-0.4 mm; Y = Height*0.5
+
+# der Doppelstrich
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.Preferred)
+MoveTo  X = 0.4 mm; Y = Height*0.25
+LineTo  X = Width-0.4 mm; Y = Height*0.25
+MoveTo  X = 0.4 mm; Y = Height*0.75
+LineTo  X = Width-0.4 mm; Y = Height*0.75

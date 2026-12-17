@@ -1,0 +1,225 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Sechskant-Ansatzschraube als Passschraube mit langem Gewindezapfen (DIN 609, M8 bis M24; Deutung: DIN kennt keine
+# Sechskant-Ansatzschraube): Kopf wie ISO 4014 über Eck, Schaft ds = d + 1 mm, Gewinde b nach l (bis 50 mm bzw.
+# darüber), am Übergang die Stufe von ds auf d.  Visio: Sechskanta…
+master: Hexagon fit bolt
+name.de: Sechskant-Ansatzschraube
+name.en: Hexagon shoulder bolt
+name.es: Tornillo hexagonal de ajuste
+name.it: Vite esagonale di accoppiamento
+name.fr: Vis hexagonale ajustée
+prompt.de: Sechskant-Passschraube mit langem Gewindezapfen nach DIN 609 in Ansicht: Schaft ds größer als das Gewinde; maßstäblich aus Gewindegröße und Länge.
+prompt.en: Hexagon fit bolt with long thread to DIN 609 in side view: the shank ds larger than the thread; to scale from the thread size and the length.
+prompt.es: Tornillo hexagonal de ajuste con rosca larga según DIN 609 en vista: caña ds mayor que la rosca; a escala según métrica y longitud.
+prompt.it: Vite esagonale di accoppiamento a filetto lungo secondo DIN 609 in vista: gambo ds maggiore del filetto; in scala.
+prompt.fr: Vis hexagonale ajustée à filetage long selon la DIN 609 en vue : tige ds plus grande que le filetage ; à l'échelle.
+keywords.de: Ansatzschraube, Passschraube, Sechskant, Schaft, DIN 609, Sechskanta…
+keywords.en: shoulder bolt, fit bolt, hexagon, shank, DIN 609
+keywords.es: tornillo de ajuste, tornillo con resalte, hexagonal, DIN 609, pieza normalizada
+keywords.it: vite di accoppiamento, vite con spallamento, esagonale, DIN 609, parte normalizzata
+keywords.fr: vis ajustée, vis à épaulement, hexagonale, DIN 609, pièce normalisée
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.K+User.L)
+Height = GUARD(User.E)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Index der Gewindegröße in der eigenen Liste (M8, M10, M12, M16, M20, M24)
+I: Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+# Nenndurchmesser d
+D: Value = (IF(User.I=0,8,IF(User.I=1,10,IF(User.I=2,12,IF(User.I=3,16,IF(User.I=4,20,24))))))*1 mm
+# Steigung P (Regelgewinde)
+P: Value = (IF(User.I=0,1.25,IF(User.I=1,1.5,IF(User.I=2,1.75,IF(User.I=3,2,IF(User.I=4,2.5,3))))))*1 mm
+# Kerndurchmesser (ISO 724), die dünne Linie nach ISO 6410
+D3: Value = User.D-1.2269*User.P
+# Länge l
+L: Value = Prop.Length*1 mm
+# Schlüsselweite s
+S: Value = (IF(User.I=0,13,IF(User.I=1,16,IF(User.I=2,18,IF(User.I=3,24,IF(User.I=4,30,36))))))*1 mm
+# Kopfhöhe k
+K: Value = (IF(User.I=0,5.3,IF(User.I=1,6.4,IF(User.I=2,7.5,IF(User.I=3,10,IF(User.I=4,12.5,15))))))*1 mm
+# Eckmaß e
+E: Value = (IF(User.I=0,14.38,IF(User.I=1,17.77,IF(User.I=2,19.85,IF(User.I=3,26.17,IF(User.I=4,32.95,39.55))))))*1 mm
+# Schaftdurchmesser ds
+DS: Value = (IF(User.I=0,9,IF(User.I=1,11,IF(User.I=2,13,IF(User.I=3,17,IF(User.I=4,21,25))))))*1 mm
+# Gewindelänge b
+B: Value = MIN(User.L*0.8,IF(User.L<=50 mm,(IF(User.I=0,14.5,IF(User.I=1,17.5,IF(User.I=2,20.5,IF(User.I=3,25,IF(User.I=4,28.5,36.5))))))*1 mm,(IF(User.I=0,16.5,IF(User.I=1,19.5,IF(User.I=2,22.5,IF(User.I=3,27,IF(User.I=4,30.5,36.5))))))*1 mm))
+# Fase am Gewindeende
+C: Value = (User.D-User.D3)*0.5
+
+[Property]
+Size: Type = 1
+      Label.de = "Gewindegröße"
+      Label.en = "Thread size"
+      Label.es = "Métrica"
+      Label.it = "Filettatura"
+      Label.fr = "Filetage"
+      Prompt.de = "Nenndurchmesser des metrischen Gewindes (ISO 261); Maße des Teils nach der Norm"
+      Prompt.en = "Nominal diameter of the metric thread (ISO 261); the part's dimensions follow the standard"
+      Prompt.es = "Diámetro nominal de la rosca métrica (ISO 261); las medidas siguen la norma"
+      Prompt.it = "Diametro nominale della filettatura metrica (ISO 261); le misure seguono la norma"
+      Prompt.fr = "Diamètre nominal du filetage métrique (ISO 261) ; les cotes suivent la norme"
+      Format = "M8;M10;M12;M16;M20;M24"
+      Value = INDEX(1,Prop.Size.Format)
+Length: Type = 2
+        Label.de = "Länge l (mm)"
+        Label.en = "Length l (mm)"
+        Label.es = "Longitud l (mm)"
+        Label.it = "Lunghezza l (mm)"
+        Label.fr = "Longueur l (mm)"
+        Prompt.de = "Nennlänge in Millimetern"
+        Prompt.en = "Nominal length in millimetres"
+        Prompt.es = "Longitud nominal en milímetros"
+        Prompt.it = "Lunghezza nominale in millimetri"
+        Prompt.fr = "Longueur nominale en millimètres"
+        Value = 50
+
+[Actions]
+Size: Action = 0
+      Menu.de = "Gewindegröße"
+      Menu.en = "Thread size"
+      Menu.es = "Métrica"
+      Menu.it = "Filettatura"
+      Menu.fr = "Filetage"
+Size0: Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+       Checked = User.I=0; FlyoutChild = TRUE
+       Menu.de = "M8"
+       Menu.en = "M8"
+       Menu.es = "M8"
+       Menu.it = "M8"
+       Menu.fr = "M8"
+Size1: Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+       Checked = User.I=1; FlyoutChild = TRUE
+       Menu.de = "M10"
+       Menu.en = "M10"
+       Menu.es = "M10"
+       Menu.it = "M10"
+       Menu.fr = "M10"
+Size2: Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+       Checked = User.I=2; FlyoutChild = TRUE
+       Menu.de = "M12"
+       Menu.en = "M12"
+       Menu.es = "M12"
+       Menu.it = "M12"
+       Menu.fr = "M12"
+Size3: Action = SETF(GETREF(Prop.Size),"INDEX(3,Prop.Size.Format)")
+       Checked = User.I=3; FlyoutChild = TRUE
+       Menu.de = "M16"
+       Menu.en = "M16"
+       Menu.es = "M16"
+       Menu.it = "M16"
+       Menu.fr = "M16"
+Size4: Action = SETF(GETREF(Prop.Size),"INDEX(4,Prop.Size.Format)")
+       Checked = User.I=4; FlyoutChild = TRUE
+       Menu.de = "M20"
+       Menu.en = "M20"
+       Menu.es = "M20"
+       Menu.it = "M20"
+       Menu.fr = "M20"
+Size5: Action = SETF(GETREF(Prop.Size),"INDEX(5,Prop.Size.Format)")
+       Checked = User.I=5; FlyoutChild = TRUE
+       Menu.de = "M24"
+       Menu.en = "M24"
+       Menu.es = "M24"
+       Menu.it = "M24"
+       Menu.fr = "M24"
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = 0 mm; Y = Height*0.5-User.E*0.5
+LineTo  X = User.K; Y = Height*0.5-User.E*0.5
+LineTo  X = User.K; Y = Height*0.5+User.E*0.5
+LineTo  X = 0 mm; Y = Height*0.5+User.E*0.5
+LineTo  X = 0 mm; Y = Height*0.5-User.E*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0 mm; Y = Height*0.5-User.E*0.25
+LineTo  X = User.K; Y = Height*0.5-User.E*0.25
+MoveTo  X = 0 mm; Y = Height*0.5+User.E*0.25
+LineTo  X = User.K; Y = Height*0.5+User.E*0.25
+
+[Geometry]
+MoveTo  X = User.K; Y = Height*0.5-User.DS*0.5
+LineTo  X = Width-User.B; Y = Height*0.5-User.DS*0.5
+LineTo  X = Width-User.B; Y = Height*0.5+User.DS*0.5
+LineTo  X = User.K; Y = Height*0.5+User.DS*0.5
+LineTo  X = User.K; Y = Height*0.5-User.DS*0.5
+
+[Geometry]
+MoveTo  X = Width-User.B; Y = Height*0.5-User.D*0.5
+LineTo  X = Width-User.C; Y = Height*0.5-User.D*0.5
+LineTo  X = Width; Y = Height*0.5-User.D3*0.5
+LineTo  X = Width; Y = Height*0.5+User.D3*0.5
+LineTo  X = Width-User.C; Y = Height*0.5+User.D*0.5
+LineTo  X = Width-User.B; Y = Height*0.5+User.D*0.5
+LineTo  X = Width-User.B; Y = Height*0.5-User.D*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.B; Y = Height*0.5-User.D*0.5
+LineTo  X = Width-User.B; Y = Height*0.5+User.D*0.5
+
+[Part Thin]
+# dünne Linien (ISO 128: Gewindegrund, ISO 6410) in halber Linienbreite
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!Width-Sheet.1!User.B; Y = Sheet.1!Height*0.5-Sheet.1!User.D3*0.5
+LineTo  X = Sheet.1!Width-Sheet.1!User.C; Y = Sheet.1!Height*0.5-Sheet.1!User.D3*0.5
+MoveTo  X = Sheet.1!Width-Sheet.1!User.B; Y = Sheet.1!Height*0.5+Sheet.1!User.D3*0.5
+LineTo  X = Sheet.1!Width-Sheet.1!User.C; Y = Sheet.1!Height*0.5+Sheet.1!User.D3*0.5
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

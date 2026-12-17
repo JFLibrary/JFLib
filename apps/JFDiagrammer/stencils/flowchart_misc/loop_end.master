@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Schleifenende (SH-022, ISO 5807 „loop limit“, Ende): ein Rechteck mit beiden unteren Ecken abgeschnitten (45°).
+master: Loop limit end
+name.de: Schleifenende
+name.en: Loop limit end
+name.es: Fin de bucle
+name.it: Fine ciclo
+name.fr: Fin de boucle
+prompt.de: Das Ende einer Schleife (ISO 5807); es trägt den Namen ihres Anfangs.
+prompt.en: The end of a loop (ISO 5807); it carries the name of its start.
+prompt.es: El fin de un bucle (ISO 5807); lleva el nombre de su inicio.
+prompt.it: La fine di un ciclo (ISO 5807); porta il nome del suo inizio.
+prompt.fr: La fin d'une boucle (ISO 5807) ; elle porte le nom de son début.
+keywords.de: Schleife, Schleifenbegrenzung, Wiederholung, Bedingung, Anfang, Ende
+keywords.en: loop, loop limit, repetition, condition, start, end
+keywords.es: bucle, límite de bucle, repetición, condición
+keywords.it: ciclo, limite di ciclo, ripetizione, condizione
+keywords.fr: boucle, limite de boucle, répétition, condition
+text.de: Schleife
+text.en: Loop
+text.es: Bucle
+text.it: Ciclo
+text.fr: Boucle
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# die abgeschnittenen Ecken
+C: Value = MIN(6 mm,Height*0.25,Width*0.25)
+   Value.us = MIN(0.25 in,Height*0.25,Width*0.25)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.C; Y = 0
+LineTo  X = Width-User.C; Y = 0
+LineTo  X = Width; Y = User.C
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = User.C
+LineTo  X = User.C; Y = 0

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Business Applications (category)
+name.de: Geschäftsanwendungen
+name.en: Business Applications
+name.es: Aplicaciones empresariales
+name.it: Applicazioni aziendali
+name.fr: Applications d'entreprise
+prompt.de: Geschäftsanwendungen: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Business Applications: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Aplicaciones empresariales: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Applicazioni aziendali: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Applications d'entreprise : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Geschäftsanwendungen, AWS, Business, Applications
+keywords.en: Business Applications, AWS, Business, Applications
+keywords.es: Aplicaciones empresariales, AWS, Business, Applications
+keywords.it: Applicazioni aziendali, AWS, Business, Applications
+keywords.fr: Applications d'entreprise, AWS, Business, Applications
+text.de: Geschäftsanwendungen
+text.en: Business Applications
+text.es: Aplicaciones empresariales
+text.it: Applicazioni aziendali
+text.fr: Applications d'entreprise
+line_style: Connector
+svg: Arch-Category_Business-Applications_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,64 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD51: the register Plan in its form for space plans (RK-12) -- an empty Raumplan brings
+# it (Shapes, Daten, Verwalten; not the building plan's Bemaßung); a room, a person in it and an asset
+# beside it; a rectangle gets the category Inventar (Kategorie zuweisen, its shape data added); Shapes
+# beschriften lets the rooms show their number over their name (fields: the text follows the data);
+# the Raum-Explorer lists the room with the person under it, the assets in no room
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Pläne und Grundrisse"
+click button:"Raumplan"
+click button:"Erstellen"
+expect tab:"Plan" exists
+click tab:"Plan"
+expect button:"Shapes beschriften..." exists
+expect button:"Daten importieren..." exists
+expect button:"Aktualisieren" disabled
+expect button:"Kategorie zuweisen..." disabled
+expect button:"Bemaßung hinzufügen" missing
+drag button:"Raum" 600,420
+drag button:"Person" 590,430
+drag button:"Posten" 950,620
+expect listitem:"Büro" exists
+# a rectangle becomes an asset
+cmd 4404
+drag 800,300 870,340
+cmd 4400
+click 835,320
+click tab:"Plan"
+click button:"Kategorie zuweisen..."
+expect dialog:"Kategorie zuweisen" exists
+click combo:"Raum"
+click "Inventar"
+click button:"OK"
+expect dialog:"Kategorie zuweisen" missing
+# the rooms show their number first, then their name
+click 1000,700
+click button:"Shapes beschriften..."
+expect dialog:"Shapes beschriften" exists
+expect combo:"Raum" exists
+expect combo:"Name" exists
+expect combo:"Raumnummer" exists
+click #2131886083
+click "Raumnummer"
+click #2131886084
+click "Name"
+shot build/JFDiagrammer-space-labels.png
+click button:"OK"
+expect dialog:"Shapes beschriften" missing
+expect listitem:"1.01" exists
+expect listitem:"Büro" missing
+key ctrl+z
+expect listitem:"Büro" exists
+key ctrl+y
+expect listitem:"1.01" exists
+# the Raum-Explorer
+click checkbox:"Explorer-Fenster"
+expect listitem:"Raum: 1.01  Büro" exists
+expect listitem:"    Person: N. N." exists
+expect listitem:"In keinem Raum" exists
+expect listitem:"    Inventar: INV-0001" exists
+expect listitem:"    Inventar: Sheet.7" exists
+shot build/JFDiagrammer-space-explorer.png
+click checkbox:"Explorer-Fenster"
+expect listitem:"Raum: 1.01  Büro" missing

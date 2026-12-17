@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Kompakter Pkw (SH-176): 4,00 x 1,75 m.
+master: Compact car
+name.de: Kompakter Pkw
+name.en: Compact car
+name.es: Turismo compacto
+name.it: Auto compatta
+name.fr: Voiture compacte
+prompt.de: Kleinwagen bzw. Kompaktklasse. Von oben, maßstäblich (4 x 1,75 m), die Fahrtrichtung nach rechts.
+prompt.en: Small or compact car. Top view, to scale (4 x 1.75 m), driving to the right.
+prompt.es: Turismo pequeño o compacto. Vista superior, a escala (4 x 1,75 m), hacia la derecha.
+prompt.it: Utilitaria o auto compatta. Vista dall'alto, in scala (4 x 1,75 m), verso destra.
+prompt.fr: Petite voiture ou citadine. Vue de dessus, à l'échelle (4 x 1,75 m), vers la droite.
+keywords.de: Pkw, Auto, Kleinwagen, Kompaktwagen, Parkplatz, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: car, automobile, small car, compact, parking, vehicle, top view, traffic, site plan, to scale
+keywords.es: turismo, coche, utilitario, compacto, aparcamiento, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: auto, automobile, utilitaria, compatta, parcheggio, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: voiture, automobile, citadine, compacte, parking, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 4000 mm
+Width.us = 157.48031 in
+Height = 1970 mm
+Height.us = 77.55906 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Karosserie
+[Geometry]
+MoveTo  X = Width*0.055; Y = Height*0.05584
+LineTo  X = Width*0.905; Y = Height*0.05584
+LineTo  X = Width; Y = Height*0.24873
+LineTo  X = Width; Y = Height*0.75127
+LineTo  X = Width*0.905; Y = Height*0.94416
+LineTo  X = Width*0.055; Y = Height*0.94416
+LineTo  X = 0; Y = Height*0.83249
+LineTo  X = 0; Y = Height*0.16751
+LineTo  X = Width*0.055; Y = Height*0.05584
+
+# Windschutzscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.6; Y = Height*0.18909
+LineTo  X = Width*0.72; Y = Height*0.1269
+LineTo  X = Width*0.72; Y = Height*0.8731
+LineTo  X = Width*0.6; Y = Height*0.81091
+LineTo  X = Width*0.6; Y = Height*0.18909
+
+# Heckscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.15355
+LineTo  X = Width*0.3; Y = Height*0.18909
+LineTo  X = Width*0.3; Y = Height*0.81091
+LineTo  X = Width*0.2; Y = Height*0.84645
+LineTo  X = Width*0.2; Y = Height*0.15355
+
+# Spiegel
+[Geometry]
+MoveTo  X = Width*0.64; Y = 0
+LineTo  X = Width*0.67; Y = 0
+LineTo  X = Width*0.67; Y = Height*0.05584-User.J
+LineTo  X = Width*0.64; Y = Height*0.05584-User.J
+LineTo  X = Width*0.64; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.64; Y = Height*0.94416+User.J
+LineTo  X = Width*0.67; Y = Height*0.94416+User.J
+LineTo  X = Width*0.67; Y = Height
+LineTo  X = Width*0.64; Y = Height
+LineTo  X = Width*0.64; Y = Height*0.94416+User.J

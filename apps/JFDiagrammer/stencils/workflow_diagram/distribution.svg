@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Distribution: a parcel sent out along three arrows to three places</title>
+  <path class="ink" d="M22 24H28M28 8V40M28 8H39M28 24H39M28 40H39"/>
+  <g class="ink" fill="#2E343B" stroke="none"><path d="M38.5 4.5L45 8L38.5 11.5Z"/><path d="M38.5 20.5L45 24L38.5 27.5Z"/><path d="M38.5 36.5L45 40L38.5 43.5Z"/></g>
+  <g class="body" fill="#F7F8FA"><rect x="46" y="3" width="14" height="10" rx="1"/><rect x="46" y="19" width="14" height="10" rx="1"/><rect x="46" y="35" width="14" height="10" rx="1"/></g>
+  <rect class="tint" x="4" y="14" width="18" height="20" rx="1.5" fill="#4F7396"/>
+  <path class="body" d="M13 14V34" stroke="#F7F8FA" stroke-width="2"/>
+</svg>

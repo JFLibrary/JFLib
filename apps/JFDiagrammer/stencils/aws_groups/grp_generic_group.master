@@ -1,0 +1,48 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Gruppenrahmen; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Generic group
+name.de: Gruppe
+name.en: Generic group
+name.es: Grupo genérico
+name.it: Gruppo generico
+name.fr: Groupe générique
+prompt.de: Gruppenrahmen der AWS-Architektur (Gruppe): Legen Sie Shapes hinein, er wächst mit.
+prompt.en: AWS architecture group frame (Generic group): drop shapes into it and it grows with them.
+prompt.es: Marco de grupo de la arquitectura de AWS (Grupo genérico): coloque formas dentro y crecerá con ellas.
+prompt.it: Cornice di gruppo dell'architettura AWS (Gruppo generico): rilascia le forme al suo interno e cresce con esse.
+prompt.fr: Cadre de groupe de l'architecture AWS (Groupe générique) : déposez-y des formes, il s'agrandit avec elles.
+keywords.de: Gruppe, AWS, Gruppe, Rahmen, Container
+keywords.en: Generic group, AWS, group, frame, container
+keywords.es: Grupo genérico, AWS, grupo, marco, contenedor
+keywords.it: Gruppo generico, AWS, gruppo, cornice, contenitore
+keywords.fr: Groupe générique, AWS, groupe, cadre, conteneur
+text.de: Gruppe
+text.en: Generic group
+text.es: Grupo genérico
+text.it: Gruppo generico
+text.fr: Groupe générique
+include: ../aws_common/frame.inc
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 80 mm
+Height.us = 3.25 in
+LineColor = #7D8998
+LinePattern = 2
+
+[User]
+Icon:                             Value = 0 mm
+                                  Value.us = 0 in
+
+[Character]
+Row  Color = #7D8998; Size = 9 pt
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1

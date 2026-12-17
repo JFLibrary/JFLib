@@ -1,0 +1,148 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Heiz-/Kühlschlange (SH-205, Visio: Heiz-/Kühlschlange): Gehäuse 1000 x 400 mm, darin die Rohrschlange aus sechs
+# Läufen als Schlitz (0,6 mm auf dem Papier), rechts Plus und Minus als Löcher (DIN EN 12792); Betrieb
+# Heizen/Kühlen/beides im Kontextmenü.  Anschlüsse oben, wo die Schlange die Wand erreicht: 1 Vorlauf, 2 Rücklauf.
+master: Heating and cooling coil
+name.de: Heiz-/Kühlschlange
+name.en: Heating/cooling coil
+name.es: Serpentín de calefacción/refrigeración
+name.it: Serpentina di riscaldamento/raffreddamento
+name.fr: Serpentin de chauffage/refroidissement
+prompt.de: Heiz- oder Kühlschlange (Lamellenregister) in echter Größe (Draufsicht): Gehäuse mit der Rohrschlange; Vor- und Rücklauf an der Wand.
+prompt.en: Heating or cooling coil (finned register) in real size (plan view): casing with the tube coil; flow and return at the wall.
+prompt.es: Serpentín de calefacción o refrigeración (batería de aletas) a tamaño real (vista en planta); ida y retorno en la pared.
+prompt.it: Serpentina di riscaldamento o raffreddamento (batteria alettata) in grandezza reale (vista in pianta); mandata e ritorno alla parete.
+prompt.fr: Serpentin de chauffage ou de refroidissement (batterie à ailettes) en taille réelle (vue en plan) ; départ et retour au mur.
+keywords.de: Heizschlange, Kühlschlange, Heizregister, Kühlregister, Lamellenregister, Heizung, Haustechnik, Grundriss
+keywords.en: heating coil, cooling coil, finned coil, register, heating, building services, floor plan
+keywords.es: serpentín, batería, calefacción, instalaciones, plano
+keywords.it: serpentina, batteria, riscaldamento, impianti, pianta
+keywords.fr: serpentin, batterie, chauffage, CVC, plan
+scale: 1:50
+
+[Shape]
+Width = 1000 mm
+Width.us = 40 in
+Height = 400 mm
+Height.us = 16 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Heating"
+Mode: Value = MAX(0,LOOKUP(Prop.Mode,Prop.Mode.Format))
+
+[Property]
+Mode: Type = 1
+      Label.de = "Betrieb"
+      Label.en = "Mode"
+      Label.es = "Modo"
+      Label.it = "Modo"
+      Label.fr = "Mode"
+      Prompt.de = "Heizen (+), Kühlen (−) oder beides, Zeichen nach DIN EN 12792"
+      Prompt.en = "Heating (+), cooling (−) or both, signs to EN 12792"
+      Prompt.es = "Calefacción (+), refrigeración (−) o ambas, signos según EN 12792"
+      Prompt.it = "Riscaldamento (+), raffreddamento (−) o entrambi, segni secondo EN 12792"
+      Prompt.fr = "Chauffage (+), refroidissement (−) ou les deux, signes selon l'EN 12792"
+      Format.de = "Heizen;Kühlen;Heizen und Kühlen"
+      Format.en = "Heating;Cooling;Heating and cooling"
+      Format.es = "Calefacción;Refrigeración;Calefacción y refrigeración"
+      Format.it = "Riscaldamento;Raffreddamento;Riscaldamento e raffreddamento"
+      Format.fr = "Chauffage;Refroidissement;Chauffage et refroidissement"
+      Value = INDEX(2,Prop.Mode.Format)
+
+[Actions]
+Mode: Action = 0
+      Menu.de = "Betrieb"
+      Menu.en = "Mode"
+      Menu.es = "Modo"
+      Menu.it = "Modo"
+      Menu.fr = "Mode"
+Mode0: Action = SETF(GETREF(Prop.Mode),"INDEX(0,Prop.Mode.Format)")
+       Checked = User.Mode=0; FlyoutChild = TRUE
+       Menu.de = "Heizen"
+       Menu.en = "Heating"
+       Menu.es = "Calefacción"
+       Menu.it = "Riscaldamento"
+       Menu.fr = "Chauffage"
+Mode1: Action = SETF(GETREF(Prop.Mode),"INDEX(1,Prop.Mode.Format)")
+       Checked = User.Mode=1; FlyoutChild = TRUE
+       Menu.de = "Kühlen"
+       Menu.en = "Cooling"
+       Menu.es = "Refrigeración"
+       Menu.it = "Raffreddamento"
+       Menu.fr = "Refroidissement"
+Mode2: Action = SETF(GETREF(Prop.Mode),"INDEX(2,Prop.Mode.Format)")
+       Checked = User.Mode=2; FlyoutChild = TRUE
+       Menu.de = "Heizen und Kühlen"
+       Menu.en = "Heating and cooling"
+       Menu.es = "Calefacción y refrigeración"
+       Menu.it = "Riscaldamento e raffreddamento"
+       Menu.fr = "Chauffage et refroidissement"
+
+[Connection]
+Row  X = Width*0.1; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.7; Y = Height; DirX = 0; DirY = -1
+
+# Gehäuse
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Rohrschlange (Schlitz)
+[Geometry]
+MoveTo  X = Width*0.1+User.J*0.3; Y = Height
+LineTo  X = Width*0.1+User.J*0.3; Y = Height*0.15+User.J*0.3
+LineTo  X = Width*0.22-User.J*0.3; Y = Height*0.15+User.J*0.3
+LineTo  X = Width*0.22-User.J*0.3; Y = Height*0.8+User.J*0.3
+LineTo  X = Width*0.34+User.J*0.3; Y = Height*0.8+User.J*0.3
+LineTo  X = Width*0.34+User.J*0.3; Y = Height*0.15+User.J*0.3
+LineTo  X = Width*0.46-User.J*0.3; Y = Height*0.15+User.J*0.3
+LineTo  X = Width*0.46-User.J*0.3; Y = Height*0.8+User.J*0.3
+LineTo  X = Width*0.58+User.J*0.3; Y = Height*0.8+User.J*0.3
+LineTo  X = Width*0.58+User.J*0.3; Y = Height*0.15+User.J*0.3
+LineTo  X = Width*0.7-User.J*0.3; Y = Height*0.15+User.J*0.3
+LineTo  X = Width*0.7-User.J*0.3; Y = Height
+LineTo  X = Width*0.7+User.J*0.3; Y = Height
+LineTo  X = Width*0.7+User.J*0.3; Y = Height*0.15-User.J*0.3
+LineTo  X = Width*0.58-User.J*0.3; Y = Height*0.15-User.J*0.3
+LineTo  X = Width*0.58-User.J*0.3; Y = Height*0.8-User.J*0.3
+LineTo  X = Width*0.46+User.J*0.3; Y = Height*0.8-User.J*0.3
+LineTo  X = Width*0.46+User.J*0.3; Y = Height*0.15-User.J*0.3
+LineTo  X = Width*0.34-User.J*0.3; Y = Height*0.15-User.J*0.3
+LineTo  X = Width*0.34-User.J*0.3; Y = Height*0.8-User.J*0.3
+LineTo  X = Width*0.22+User.J*0.3; Y = Height*0.8-User.J*0.3
+LineTo  X = Width*0.22+User.J*0.3; Y = Height*0.15-User.J*0.3
+LineTo  X = Width*0.1-User.J*0.3; Y = Height*0.15-User.J*0.3
+LineTo  X = Width*0.1-User.J*0.3; Y = Height
+LineTo  X = Width*0.1+User.J*0.3; Y = Height
+
+# Plus (Loch): Heizen
+[Geometry]
+NoShow = NOT(User.Mode<>1)
+MoveTo  X = Width*0.87-Height*0.12; Y = Height*0.68-User.J*0.45
+LineTo  X = Width*0.87-User.J*0.45; Y = Height*0.68-User.J*0.45
+LineTo  X = Width*0.87-User.J*0.45; Y = Height*0.68-Height*0.12
+LineTo  X = Width*0.87+User.J*0.45; Y = Height*0.68-Height*0.12
+LineTo  X = Width*0.87+User.J*0.45; Y = Height*0.68-User.J*0.45
+LineTo  X = Width*0.87+Height*0.12; Y = Height*0.68-User.J*0.45
+LineTo  X = Width*0.87+Height*0.12; Y = Height*0.68+User.J*0.45
+LineTo  X = Width*0.87+User.J*0.45; Y = Height*0.68+User.J*0.45
+LineTo  X = Width*0.87+User.J*0.45; Y = Height*0.68+Height*0.12
+LineTo  X = Width*0.87-User.J*0.45; Y = Height*0.68+Height*0.12
+LineTo  X = Width*0.87-User.J*0.45; Y = Height*0.68+User.J*0.45
+LineTo  X = Width*0.87-Height*0.12; Y = Height*0.68+User.J*0.45
+LineTo  X = Width*0.87-Height*0.12; Y = Height*0.68-User.J*0.45
+
+# Minus (Loch): Kühlen
+[Geometry]
+NoShow = NOT(User.Mode<>0)
+MoveTo  X = Width*0.87-Height*0.12; Y = Height*0.32-User.J*0.45
+LineTo  X = Width*0.87+Height*0.12; Y = Height*0.32-User.J*0.45
+LineTo  X = Width*0.87+Height*0.12; Y = Height*0.32+User.J*0.45
+LineTo  X = Width*0.87-Height*0.12; Y = Height*0.32+User.J*0.45
+LineTo  X = Width*0.87-Height*0.12; Y = Height*0.32-User.J*0.45

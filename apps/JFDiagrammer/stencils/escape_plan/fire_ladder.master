@@ -1,0 +1,95 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Feuerleiter (SH-E08): eigenes Piktogramm, Leiter aus zwei Holmen und vier Sprossen, eine Fläche, die Felder
+# dazwischen Löcher (je ein Abschnitt); Rot nach ISO 3864-1.
+master: Fire ladder
+name.de: Feuerleiter
+name.en: Fire ladder
+name.es: Escalera de incendios
+name.it: Scala antincendio
+name.fr: Échelle d'incendie
+prompt.de: Brandschutzzeichen: eine Leiter; Rot nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Fire equipment sign: a ladder; red after ISO 3864-1, own pictogram.
+prompt.es: Señal de equipo contra incendios: una escalera de mano; rojo según ISO 3864-1, pictograma propio.
+prompt.it: Segnale antincendio: una scala a pioli; rosso secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de matériel d'incendie: une échelle; rouge selon ISO 3864-1, pictogramme propre.
+keywords.de: Feuerleiter, Leiter, Notleiter, Rettungsleiter, Brandschutz, Brandschutzzeichen
+keywords.en: fire ladder, ladder, escape ladder, rescue ladder, fire safety, fire sign
+keywords.es: escalera de incendios, escalera, escalera de emergencia, protección contra incendios, señal
+keywords.it: scala antincendio, scala, scala di emergenza, antincendio, segnale
+keywords.fr: échelle d'incendie, échelle, échelle de secours, incendie, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Leiter
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.28; Y = Height*0.12
+LineTo  X = Width*0.37; Y = Height*0.12
+LineTo  X = Width*0.37; Y = Height*0.2
+LineTo  X = Width*0.63; Y = Height*0.2
+LineTo  X = Width*0.63; Y = Height*0.12
+LineTo  X = Width*0.72; Y = Height*0.12
+LineTo  X = Width*0.72; Y = Height*0.88
+LineTo  X = Width*0.63; Y = Height*0.88
+LineTo  X = Width*0.63; Y = Height*0.735
+LineTo  X = Width*0.37; Y = Height*0.735
+LineTo  X = Width*0.37; Y = Height*0.88
+LineTo  X = Width*0.28; Y = Height*0.88
+LineTo  X = Width*0.28; Y = Height*0.12
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.255
+LineTo  X = Width*0.63; Y = Height*0.255
+LineTo  X = Width*0.63; Y = Height*0.36
+LineTo  X = Width*0.37; Y = Height*0.36
+LineTo  X = Width*0.37; Y = Height*0.255
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.415
+LineTo  X = Width*0.63; Y = Height*0.415
+LineTo  X = Width*0.63; Y = Height*0.52
+LineTo  X = Width*0.37; Y = Height*0.52
+LineTo  X = Width*0.37; Y = Height*0.415
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.37; Y = Height*0.575
+LineTo  X = Width*0.63; Y = Height*0.575
+LineTo  X = Width*0.63; Y = Height*0.68
+LineTo  X = Width*0.37; Y = Height*0.68
+LineTo  X = Width*0.37; Y = Height*0.575

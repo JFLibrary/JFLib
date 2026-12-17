@@ -1,0 +1,163 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Impulszähler (Deutung; ISO 1219-1 kennt keinen eigenen Zähler): Gehäuse 20 x 10 mm mit Zählwerk 123, Zähleingang
+# links mit Steuerdreieck, Rückstellung rechts von Hand (Knopf) oder pneumatisch (Steuereingang, Kontextmenü).
+# Visio: Impulszähler 1, Impulszähler 2.
+master: Pulse counter
+name.de: Impulszähler
+name.en: Pulse counter
+name.es: Contador de impulsos
+name.it: Contaimpulsi
+name.fr: Compteur d'impulsions
+prompt.de: Pneumatischer Impulszähler: zählt die Druckimpulse am Eingang links, rechts die Rückstellung. Varianten im Kontextmenü.
+prompt.en: Pneumatic pulse counter: it counts the pressure pulses at the input on the left, the reset on the right. Variants in the context menu.
+prompt.es: Contador neumático de impulsos: cuenta los impulsos de presión en la entrada izquierda, la puesta a cero a la derecha. Variantes en el menú contextual.
+prompt.it: Contaimpulsi pneumatico: conta gli impulsi di pressione all'ingresso a sinistra, l'azzeramento a destra. Varianti nel menu contestuale.
+prompt.fr: Compteur d'impulsions pneumatique : il compte les impulsions de pression à l'entrée de gauche, la remise à zéro à droite. Variantes dans le menu contextuel.
+keywords.de: Impulszähler, Zähler, Vorwahlzähler, Zählwerk, Pneumatik, Steuerung
+keywords.en: pulse counter, counter, preset counter, totalizer, pneumatics, control
+keywords.es: contador de impulsos, contador, contador de preselección, neumática, mando
+keywords.it: contaimpulsi, contatore, contatore a preselezione, pneumatica, comando
+keywords.fr: compteur d'impulsions, compteur, compteur à présélection, pneumatique, commande
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Measuring"
+Reset:  Value = MAX(0,LOOKUP(Prop.Reset,Prop.Reset.Format))
+
+[Property]
+Reset:  Type = 1
+        Label.de = "Rückstellung"
+        Label.en = "Reset"
+        Label.es = "Puesta a cero"
+        Label.it = "Azzeramento"
+        Label.fr = "Remise à zéro"
+        Prompt.de = "Wie der Zähler zurückgestellt wird: von Hand (Knopf rechts) oder pneumatisch (Steuereingang rechts)"
+        Prompt.en = "How the counter is reset: by hand (button on the right) or pneumatically (pilot input on the right)"
+        Prompt.es = "Cómo se pone a cero el contador: a mano (botón a la derecha) o neumáticamente (entrada de pilotaje a la derecha)"
+        Prompt.it = "Come si azzera il contatore: a mano (pulsante a destra) o pneumaticamente (ingresso di pilotaggio a destra)"
+        Prompt.fr = "Comment le compteur est remis à zéro : à la main (bouton à droite) ou pneumatiquement (entrée de pilotage à droite)"
+        Format.de = "Von Hand;Pneumatisch"
+        Format.en = "Manual;Pneumatic"
+        Format.es = "Manual;Neumática"
+        Format.it = "Manuale;Pneumatico"
+        Format.fr = "Manuelle;Pneumatique"
+        Value = INDEX(0,Prop.Reset.Format)
+
+[Actions]
+Reset:  Action = 0
+        Menu.de = "Rückstellung"
+        Menu.en = "Reset"
+        Menu.es = "Puesta a cero"
+        Menu.it = "Azzeramento"
+        Menu.fr = "Remise à zéro"
+Reset0:  Action = SETF(GETREF(Prop.Reset),"INDEX(0,Prop.Reset.Format)")
+        Checked = User.Reset=0; FlyoutChild = TRUE
+        Menu.de = "Von Hand"
+        Menu.en = "Manual"
+        Menu.es = "Manual"
+        Menu.it = "Manuale"
+        Menu.fr = "Manuelle"
+Reset1:  Action = SETF(GETREF(Prop.Reset),"INDEX(1,Prop.Reset.Format)")
+        Checked = User.Reset=1; FlyoutChild = TRUE
+        Menu.de = "Pneumatisch"
+        Menu.en = "Pneumatic"
+        Menu.es = "Neumática"
+        Menu.it = "Pneumatico"
+        Menu.fr = "Pneumatique"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*(1/6); Y = Height*0.25
+LineTo  X = Width*(5/6); Y = Height*0.25
+LineTo  X = Width*(5/6); Y = Height*0.75
+LineTo  X = Width*(1/6); Y = Height*0.75
+LineTo  X = Width*(1/6); Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(1/6); Y = Height*0.5
+MoveTo  X = Width*(4/15); Y = Height*0.5
+LineTo  X = Width*0.1867; Y = Height*0.58
+LineTo  X = Width*0.1867; Y = Height*0.42
+LineTo  X = Width*(4/15); Y = Height*0.5
+MoveTo  X = Width*0.3893; Y = Height*0.552
+LineTo  X = Width*0.4213; Y = Height*0.6
+LineTo  X = Width*0.4213; Y = Height*0.4
+MoveTo  X = Width*0.4545; Y = Height*0.5615
+EllipticalArcTo  X = Width*0.483; Y = Height*0.5995; A = Width*0.465; B = Height*0.5868; C = 0 deg; D = Width/Height*(2/3)
+EllipticalArcTo  X = Width*0.5175; Y = Height*0.5753; A = Width*0.5027; B = Height*0.5952; C = 0 deg; D = Width/Height*(2/3)
+EllipticalArcTo  X = Width*0.5164; Y = Height*0.5181; A = Width*0.5227; B = Height*0.5465; C = 0 deg; D = Width/Height*(2/3)
+LineTo  X = Width*0.4533; Y = Height*0.4
+LineTo  X = Width*0.5227; Y = Height*0.4
+MoveTo  X = Width*0.5497; Y = Height*0.5723
+EllipticalArcTo  X = Width*0.5878; Y = Height*0.598; A = Width*0.5656; B = Height*0.5958; C = 0 deg; D = Width/Height*(2/3)
+EllipticalArcTo  X = Width*0.6103; Y = Height*0.5451; A = Width*0.6057; B = Height*0.5778; C = 0 deg; D = Width/Height*(2/3)
+EllipticalArcTo  X = Width*0.5787; Y = Height*0.504; A = Width*0.5996; B = Height*0.5157; C = 0 deg; D = Width/Height*(2/3)
+EllipticalArcTo  X = Width*0.613; Y = Height*0.4596; A = Width*0.6013; B = Height*0.4914; C = 0 deg; D = Width/Height*(2/3)
+EllipticalArcTo  X = Width*0.5886; Y = Height*0.4022; A = Width*0.6079; B = Height*0.424; C = 0 deg; D = Width/Height*(2/3)
+EllipticalArcTo  X = Width*0.5472; Y = Height*0.43; A = Width*0.5645; B = Height*0.4045; C = 0 deg; D = Width/Height*(2/3)
+
+[Geometry]
+NoShow = NOT(User.Reset=0)
+NoFill = TRUE
+MoveTo  X = Width*(5/6); Y = Height*0.5
+LineTo  X = Width*(14/15); Y = Height*0.5
+MoveTo  X = Width*(14/15); Y = Height*0.35
+EllipticalArcTo  X = Width*(14/15); Y = Height*0.65; A = Width*0.9867; B = Height*0.5; C = 0 deg; D = Width/Height*(2/3)
+
+[Geometry]
+NoShow = NOT(User.Reset=1)
+NoFill = TRUE
+MoveTo  X = Width*(5/6); Y = Height*0.5
+LineTo  X = Width*0.8733; Y = Height*0.5
+MoveTo  X = Width*0.96; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*(11/15); Y = Height*0.5
+LineTo  X = Width*0.8133; Y = Height*0.42
+LineTo  X = Width*0.8133; Y = Height*0.58
+LineTo  X = Width*(11/15); Y = Height*0.5

@@ -1,0 +1,283 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Rasterdecke (JD47, für den Deckenspiegel von VL-63; Visio hat dafür keinen Master im Material): Fläche in echter
+# Größe (Prop.Length x Prop.Width, SETATREF mit „+0 mm“ wie JD46), Rasterlinien im Abstand Prop.GridX/Prop.GridY ab der
+# unteren linken Ecke (höchstens 40 je Richtung, die übrigen liegen auf dem Rand); ohne Füllung, die Linien aus der
+# Verbinder-Liste (sichtbar auch in Designs ohne Shape-Linien), dünn und halb durchsichtig, damit die Leuchten und
+# Luftdurchlässe darauf vorn bleiben.
+master: Suspended ceiling grid
+name.de: Rasterdecke
+name.en: Suspended ceiling grid
+name.es: Falso techo modular
+name.it: Controsoffitto modulare
+name.fr: Faux plafond modulaire
+prompt.de: Abgehängte Rasterdecke im Deckenspiegel: Raster ab der unteren linken Ecke; Größe und Rastermaß in den Shape-Daten.
+prompt.en: Suspended ceiling grid in the reflected ceiling plan: the grid from the lower left corner; size and grid in the shape data.
+prompt.es: Falso techo modular en el plano de techo: la retícula desde la esquina inferior izquierda; tamaño y módulo en los datos de forma.
+prompt.it: Controsoffitto modulare nella pianta del controsoffitto: la maglia dall'angolo in basso a sinistra; dimensioni e modulo nei dati della forma.
+prompt.fr: Faux plafond modulaire dans le plan de plafond : la trame depuis le coin inférieur gauche ; taille et module dans les données de forme.
+keywords.de: Rasterdecke, Deckenraster, abgehängte Decke, Deckenspiegel, Mineralfaserplatten, Kassettendecke
+keywords.en: suspended ceiling, ceiling grid, drop ceiling, reflected ceiling plan, ceiling tiles
+keywords.es: falso techo, retícula de techo, plano de techo
+keywords.it: controsoffitto, griglia, pianta del controsoffitto
+keywords.fr: faux plafond, trame de plafond, plan de plafond
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFontMatrix = 1
+FillPattern = 0
+LineWeight = 0.5 pt
+LineColorTrans = 50%
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge der Decke (waagrecht)"
+        Prompt.en = "Length of the ceiling (horizontal)"
+        Prompt.es = "Longitud del techo (horizontal)"
+        Prompt.it = "Lunghezza del soffitto (orizzontale)"
+        Prompt.fr = "Longueur du plafond (horizontale)"
+        Format = "0 u"
+        Format.us = "0.## u"
+        Value = 5000 mm
+        Value.us = 16 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite der Decke (senkrecht)"
+       Prompt.en = "Width of the ceiling (vertical)"
+       Prompt.es = "Anchura del techo (vertical)"
+       Prompt.it = "Larghezza del soffitto (verticale)"
+       Prompt.fr = "Largeur du plafond (verticale)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 3750 mm
+       Value.us = 12 ft
+GridX: Type = 2
+       Label.de = "Raster waagrecht"
+       Label.en = "Grid horizontal"
+       Label.es = "Módulo horizontal"
+       Label.it = "Modulo orizzontale"
+       Label.fr = "Module horizontal"
+       Prompt.de = "Rastermaß waagrecht (Plattenlänge)"
+       Prompt.en = "Grid spacing horizontally (tile length)"
+       Prompt.es = "Módulo horizontal (longitud de placa)"
+       Prompt.it = "Modulo orizzontale (lunghezza del pannello)"
+       Prompt.fr = "Module horizontal (longueur de dalle)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 625 mm
+       Value.us = 24 in
+GridY: Type = 2
+       Label.de = "Raster senkrecht"
+       Label.en = "Grid vertical"
+       Label.es = "Módulo vertical"
+       Label.it = "Modulo verticale"
+       Label.fr = "Module vertical"
+       Prompt.de = "Rastermaß senkrecht (Plattenbreite)"
+       Prompt.en = "Grid spacing vertically (tile width)"
+       Prompt.es = "Módulo vertical (anchura de placa)"
+       Prompt.it = "Modulo verticale (larghezza del pannello)"
+       Prompt.fr = "Module vertical (largeur de dalle)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 625 mm
+       Value.us = 24 in
+
+[Connection]
+Row  X = 0; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+
+# Rand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Rasterlinien (die über den Rand reichen, liegen auf ihm)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = MIN(Prop.GridX*1,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*1,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*2,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*2,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*3,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*3,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*4,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*4,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*5,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*5,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*6,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*6,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*7,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*7,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*8,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*8,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*9,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*9,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*10,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*10,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*11,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*11,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*12,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*12,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*13,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*13,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*14,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*14,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*15,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*15,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*16,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*16,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*17,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*17,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*18,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*18,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*19,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*19,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*20,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*20,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*21,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*21,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*22,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*22,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*23,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*23,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*24,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*24,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*25,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*25,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*26,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*26,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*27,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*27,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*28,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*28,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*29,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*29,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*30,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*30,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*31,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*31,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*32,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*32,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*33,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*33,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*34,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*34,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*35,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*35,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*36,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*36,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*37,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*37,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*38,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*38,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*39,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*39,Width); Y = Height
+MoveTo  X = MIN(Prop.GridX*40,Width); Y = 0
+LineTo  X = MIN(Prop.GridX*40,Width); Y = Height
+MoveTo  X = 0; Y = MIN(Prop.GridY*1,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*1,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*2,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*2,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*3,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*3,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*4,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*4,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*5,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*5,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*6,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*6,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*7,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*7,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*8,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*8,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*9,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*9,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*10,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*10,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*11,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*11,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*12,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*12,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*13,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*13,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*14,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*14,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*15,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*15,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*16,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*16,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*17,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*17,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*18,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*18,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*19,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*19,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*20,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*20,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*21,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*21,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*22,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*22,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*23,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*23,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*24,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*24,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*25,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*25,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*26,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*26,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*27,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*27,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*28,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*28,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*29,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*29,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*30,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*30,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*31,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*31,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*32,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*32,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*33,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*33,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*34,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*34,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*35,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*35,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*36,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*36,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*37,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*37,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*38,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*38,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*39,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*39,Height)
+MoveTo  X = 0; Y = MIN(Prop.GridY*40,Height)
+LineTo  X = Width; Y = MIN(Prop.GridY*40,Height)

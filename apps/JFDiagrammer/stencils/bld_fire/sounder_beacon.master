@@ -1,0 +1,119 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kombinierter Signalgeber (SH-163, Deutung nach der Art von DIN 14034-6): rotes Quadrat (Rand), links der Trichter
+# des akustischen Signalgebers, rechts die Leuchte des optischen mit drei Strahlen.
+master: Sounder beacon
+name.de: Kombinierter Signalgeber
+name.en: Sounder beacon
+name.es: Señalizador óptico-acústico
+name.it: Segnalatore ottico-acustico
+name.fr: Diffuseur sonore et lumineux
+prompt.de: Kombinierter Signalgeber: Sirene und Blitzleuchte in einem Gerät.
+prompt.en: Sounder beacon: sounder and flashing beacon in one device.
+prompt.es: Señalizador óptico-acústico: sirena y luz destellante en un equipo.
+prompt.it: Segnalatore ottico-acustico: sirena e lampeggiante in un dispositivo.
+prompt.fr: Diffuseur sonore et lumineux: sirène et flash dans un même appareil.
+keywords.de: kombinierter Signalgeber, Blitzsirene, Sirene, Blitzleuchte, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: sounder beacon, combined sounder, siren strobe, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: señalizador óptico-acústico, sirena con flash, sistema de detección de incendios, protección contra incendios
+keywords.it: segnalatore ottico-acustico, sirena con lampeggiante, impianto rivelazione incendi, antincendio
+keywords.fr: diffuseur sonore et lumineux, sirène flash, système de détection incendie, sécurité incendie
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Feld (weiß, roter Rand)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Sign]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+# Trichter (wie beim akustischen Signalgeber)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.08; Y = Height*0.44
+LineTo  X = Width*0.2; Y = Height*0.44
+LineTo  X = Width*0.41; Y = Height*0.26
+LineTo  X = Width*0.41; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.62
+LineTo  X = Width*0.08; Y = Height*0.62
+LineTo  X = Width*0.08; Y = Height*0.44
+
+# Sockel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.576; Y = Height*0.36
+LineTo  X = Width*0.864; Y = Height*0.36
+LineTo  X = Width*0.864; Y = Height*0.396
+LineTo  X = Width*0.576; Y = Height*0.396
+LineTo  X = Width*0.576; Y = Height*0.36
+
+# Leuchte (Halbkugel)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.84; Y = Height*0.414
+LineTo  X = Width*0.83413; Y = Height*0.45108
+LineTo  X = Width*0.81708; Y = Height*0.48453
+LineTo  X = Width*0.79053; Y = Height*0.51108
+LineTo  X = Width*0.75708; Y = Height*0.52813
+LineTo  X = Width*0.72; Y = Height*0.534
+LineTo  X = Width*0.68292; Y = Height*0.52813
+LineTo  X = Width*0.64947; Y = Height*0.51108
+LineTo  X = Width*0.62292; Y = Height*0.48453
+LineTo  X = Width*0.60587; Y = Height*0.45108
+LineTo  X = Width*0.6; Y = Height*0.414
+LineTo  X = Width*0.84; Y = Height*0.414
+
+# Strahlen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.87972; Y = Height*0.47735
+LineTo  X = Width*0.97499; Y = Height*0.53235
+LineTo  X = Width*0.94999; Y = Height*0.57565
+LineTo  X = Width*0.85472; Y = Height*0.52065
+LineTo  X = Width*0.87972; Y = Height*0.47735
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.745; Y = Height*0.584
+LineTo  X = Width*0.745; Y = Height*0.694
+LineTo  X = Width*0.695; Y = Height*0.694
+LineTo  X = Width*0.695; Y = Height*0.584
+LineTo  X = Width*0.745; Y = Height*0.584
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.58528; Y = Height*0.52065
+LineTo  X = Width*0.49001; Y = Height*0.57565
+LineTo  X = Width*0.46501; Y = Height*0.53235
+LineTo  X = Width*0.56028; Y = Height*0.47735
+LineTo  X = Width*0.58528; Y = Height*0.52065

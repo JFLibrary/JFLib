@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DynamoDB Stream
+name.de: Amazon DynamoDB Stream
+name.en: Amazon DynamoDB Stream
+name.es: Amazon DynamoDB Stream
+name.it: Amazon DynamoDB Stream
+name.fr: Amazon DynamoDB Stream
+prompt.de: Amazon DynamoDB Stream: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DynamoDB Stream: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DynamoDB Stream: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DynamoDB Stream: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DynamoDB Stream : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DynamoDB Stream, AWS, Datenbanken, DynamoDB, Stream
+keywords.en: Amazon DynamoDB Stream, AWS, Databases, DynamoDB, Stream
+keywords.es: Amazon DynamoDB Stream, AWS, Bases de datos, DynamoDB, Stream
+keywords.it: Amazon DynamoDB Stream, AWS, Database, DynamoDB, Stream
+keywords.fr: Amazon DynamoDB Stream, AWS, Bases de données, DynamoDB, Stream
+text.de: Amazon DynamoDB Stream
+text.en: Amazon DynamoDB Stream
+text.es: Amazon DynamoDB Stream
+text.it: Amazon DynamoDB Stream
+text.fr: Amazon DynamoDB Stream
+line_style: Connector
+svg: Res_Amazon-DynamoDB_Stream_48.svg
+include: ../aws_common/icon.inc

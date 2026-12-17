@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Trichter (ISO 10628-2): offener Kegel 7 mm breit mit einem Auslauf 1,5 mm über das Rohrende gesteckt,
+# die Leitung von unten.  Ein Endstück.  Visio: Trichter.
+master: Funnel
+name.de: Trichter
+name.en: Funnel
+name.es: Embudo
+name.it: Imbuto
+name.fr: Entonnoir
+prompt.de: Trichter am Rohrende nach ISO 10628: der offene Trichter über dem Ablauf; die Leitung klebt unten am Verbindungspunkt.
+prompt.en: Funnel at a pipe end to ISO 10628: the open funnel over the drain; the pipe glues to the connection point at the bottom.
+prompt.es: Embudo en el extremo de la tubería según ISO 10628: el embudo abierto sobre el desagüe; la tubería se pega al punto de conexión abajo.
+prompt.it: Imbuto all'estremità della tubazione secondo ISO 10628: l'imbuto aperto sopra lo scarico; la tubazione si incolla al punto di connessione in basso.
+prompt.fr: Entonnoir en bout de tuyauterie selon l'ISO 10628 : l'entonnoir ouvert au-dessus de la vidange ; la tuyauterie se colle au point de connexion en bas.
+keywords.de: Trichter, Ablauftrichter, Einfülltrichter, Tropftrichter, Ablauf, ISO 10628
+keywords.en: funnel, drain funnel, tundish, filling funnel, drain, ISO 10628
+keywords.es: embudo, embudo de desagüe, embudo de llenado, desagüe, ISO 10628
+keywords.it: imbuto, imbuto di scarico, imbuto di riempimento, scarico, ISO 10628
+keywords.fr: entonnoir, entonnoir de vidange, entonnoir de remplissage, vidange, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Fitting"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.45
+MoveTo  X = Width*0.15; Y = Height*0.95
+LineTo  X = Width*0.425; Y = Height*0.6
+LineTo  X = Width*0.425; Y = Height*0.35
+MoveTo  X = Width*0.85; Y = Height*0.95
+LineTo  X = Width*0.575; Y = Height*0.6
+LineTo  X = Width*0.575; Y = Height*0.35

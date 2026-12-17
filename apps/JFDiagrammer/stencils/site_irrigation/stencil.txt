@@ -1,0 +1,17 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Bewässerung (SH-168, JD47): Draufsichten in echter Größe (Masterseiten 1:100, große Anlagen 1:200).
+# Erzeugt von make_site.py.
+# Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Regner in echter Größe (Wurfweite und Sektor in den Shape-Daten, gelber Punkt), Leitungen und Armaturen
+# als Symbole auf dem Papier wie die Rohrleitungen von JD38/JD44: Regner und Ventile setzen sich in die
+# Leitung, auf die sie fallen.  Der Versenkregner ist ergänzt (Gartensprinkler 3 in Gartenzubehör).
+stencil: Irrigation
+file: site_irrigation
+name.de: Bewässerung
+name.en: Irrigation
+name.es: Riego
+name.it: Irrigazione
+name.fr: Arrosage
+category: outdoor
+masters: rotary_sprinkler, lateral_line, irrigation_valve, main_line, square_sprinkler, spray_head, drip_line, valve_box, irrigation_controller, backflow_preventer, water_tap, water_meter, pattern_drip
+quick: 4

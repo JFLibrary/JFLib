@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Pfeilbeschriftung (SH-017, IDEF0): der Text und die Zacke (squiggle), eine S-Linie aus zwei Kreisbögen vom
+# Rand des Textblocks (auf der Linie von seiner Mitte zum Steuerpunkt) bis zum Steuerpunkt Tip, den der
+# Nutzer auf den Pfeil zieht.  Liegt Tip im Textblock, ist die Zacke aus.  Linie aus der Verbinder-Liste
+# in der Farbe der Pfeile, Text dunkel auf der Seite.
+master: Arrow label
+name.de: Pfeilbeschriftung
+name.en: Arrow label
+name.es: Etiqueta de flecha
+name.it: Etichetta della freccia
+name.fr: Étiquette de flèche
+prompt.de: Der Name eines Pfeils mit der Zacke zum Pfeil. Ziehen Sie den gelben Steuerpunkt auf den Pfeil.
+prompt.en: The name of an arrow with the squiggle to the arrow. Drag the yellow control handle onto the arrow.
+prompt.es: El nombre de una flecha con el trazo ondulado hacia ella. Arrastre el controlador amarillo sobre la flecha.
+prompt.it: Il nome di una freccia con il tratto ondulato verso di essa. Trascina la maniglia gialla sulla freccia.
+prompt.fr: Le nom d'une flèche avec le trait ondulé vers elle. Faites glisser la poignée jaune sur la flèche.
+keywords.de: Beschriftung, Pfeilname, Zacke, Etikett, IDEF0
+keywords.en: label, arrow name, squiggle, tag, IDEF0
+keywords.es: etiqueta, nombre, trazo ondulado, IDEF0
+keywords.it: etichetta, nome, tratto ondulato, IDEF0
+keywords.fr: étiquette, nom, trait ondulé, IDEF0
+text.de: Beschriftung
+text.en: Label
+text.es: Etiqueta
+text.it: Etichetta
+text.fr: Étiquette
+style: Connector
+
+[Shape]
+Width = 25 mm
+Width.us = 1 in
+Height = 8 mm
+Height.us = 0.3 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 4
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+DX: Value = Controls.Tip-Width*0.5
+DY: Value = Controls.Tip.Y-Height*0.5
+# der Strahl von der Mitte zum Steuerpunkt verlässt den Textblock bei 1/K
+K: Value = MAX(ABS(User.DX)/(Width*0.5),ABS(User.DY)/(Height*0.5))
+X0: Value = Width*0.5+User.DX/MAX(User.K,1)
+Y0: Value = Height*0.5+User.DY/MAX(User.K,1)
+L: Value = MAX(SQRT((Controls.Tip-User.X0)^2+(Controls.Tip.Y-User.Y0)^2),0.01 mm)
+# wie weit die Knicke der Zacke seitlich ausschlagen
+Z: Value = MIN(User.L*0.18,1.5 mm)
+   Value.us = MIN(User.L*0.18,0.06 in)
+NX: Value = -(Controls.Tip.Y-User.Y0)/User.L*User.Z
+NY: Value = (Controls.Tip-User.X0)/User.L*User.Z
+
+# die Zacke
+[Geometry]
+NoFill = TRUE
+NoShow = User.K<=1
+MoveTo  X = User.X0; Y = User.Y0
+LineTo  X = User.X0+(Controls.Tip-User.X0)*0.42+User.NX; Y = User.Y0+(Controls.Tip.Y-User.Y0)*0.42+User.NY
+LineTo  X = User.X0+(Controls.Tip-User.X0)*0.58-User.NX; Y = User.Y0+(Controls.Tip.Y-User.Y0)*0.58-User.NY
+LineTo  X = Controls.Tip; Y = Controls.Tip.Y
+
+[Controls]
+Tip: X = Width+6 mm; Y = -6 mm
+     X.us = Width+0.25 in
+     Y.us = -0.25 in
+     XDyn = Controls.Tip; YDyn = Controls.Tip.Y
+     XCon = 0; YCon = 0; CanGlue = FALSE
+     Tip.de = "Auf den Pfeil ziehen"
+     Tip.en = "Drag onto the arrow"
+     Tip.es = "Arrastrar sobre la flecha"
+     Tip.it = "Trascina sulla freccia"
+     Tip.fr = "Faire glisser sur la flèche"

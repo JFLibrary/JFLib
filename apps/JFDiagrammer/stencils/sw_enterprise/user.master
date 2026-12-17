@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Benutzer: das gemeinsame Netzwerksymbol symbols/network/user.svg (JD13); Größe und Text wie die Netzwerksymbole (net_common/symbol.inc).
+# Visio: „Benutzer“.
+master: Application user
+name.de: Benutzer
+name.en: User
+name.es: Usuario
+name.it: Utente
+name.fr: Utilisateur
+prompt.de: „Benutzer“ in einem Architekturbild einer Anwendung; der Name steht darunter.
+prompt.en: “User” in an architecture picture of an application; the name is below.
+prompt.es: «Usuario» en un esquema de arquitectura de una aplicación; el nombre está debajo.
+prompt.it: «Utente» in uno schema dell'architettura di un'applicazione; il nome è sotto.
+prompt.fr: « Utilisateur » dans un schéma d'architecture d'une application ; le nom est dessous.
+keywords.de: Benutzer, Person, Anwender, Akteur
+keywords.en: user, person, actor
+keywords.es: usuario, persona, actor
+keywords.it: utente, persona, attore
+keywords.fr: utilisateur, personne, acteur
+text.de: Benutzer
+text.en: User
+text.es: Usuario
+text.it: Utente
+text.fr: Utilisateur
+include: ../net_common/symbol.inc
+svg: ../../symbols/network/user.svg
+
+[Shape]
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[User]
+msvShapeCategories: Value = "Enterprise;Computer"

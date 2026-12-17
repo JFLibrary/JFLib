@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Parallel Cluster
+name.de: AWS Parallel Cluster
+name.en: AWS Parallel Cluster
+name.es: AWS Parallel Cluster
+name.it: AWS Parallel Cluster
+name.fr: AWS Parallel Cluster
+prompt.de: AWS Parallel Cluster: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Parallel Cluster: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Parallel Cluster: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Parallel Cluster: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Parallel Cluster : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Parallel Cluster, AWS, Rechenleistung, Parallel, Cluster
+keywords.en: AWS Parallel Cluster, AWS, Compute, Parallel, Cluster
+keywords.es: AWS Parallel Cluster, AWS, Computación, Parallel, Cluster
+keywords.it: AWS Parallel Cluster, AWS, Calcolo, Parallel, Cluster
+keywords.fr: AWS Parallel Cluster, AWS, Calcul, Parallel, Cluster
+text.de: AWS Parallel Cluster
+text.en: AWS Parallel Cluster
+text.es: AWS Parallel Cluster
+text.it: AWS Parallel Cluster
+text.fr: AWS Parallel Cluster
+line_style: Connector
+svg: Arch_AWS-Parallel-Cluster_48.svg
+include: ../aws_common/icon.inc

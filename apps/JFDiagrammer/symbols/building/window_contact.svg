@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Window contact: a magnetic contact on the frame of a window, its magnet on the sash above the handle</title>
+  <rect class="shade" x="3" y="40" width="44" height="5" rx="1" fill="#DCDFE3"/>
+  <rect class="shade" x="6" y="3" width="36" height="37" rx="1" fill="#DCDFE3"/>
+  <rect class="body" x="10" y="7" width="28" height="29" rx="0.5" fill="#F7F8FA"/>
+  <rect class="screen" x="14" y="11" width="16" height="21" fill="#CAD4DF" stroke-width="1"/>
+  <g class="port" fill="#4F555D" stroke="none">
+    <rect x="32.5" y="10" width="4" height="7.5" rx="0.5"/>
+    <rect x="32.75" y="21.5" width="3.5" height="8" rx="1.75"/>
+  </g>
+  <rect class="body" x="39.5" y="7" width="13" height="14" rx="1.5" fill="#F7F8FA"/>
+  <rect class="tint" x="42.5" y="15" width="7" height="2.5" rx="1" fill="#3E8A86" stroke="none"/>
+  <circle class="ok" cx="49" cy="10.5" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

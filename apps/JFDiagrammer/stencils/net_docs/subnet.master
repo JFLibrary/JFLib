@@ -1,0 +1,191 @@
+# Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
+# Subnetz (SH-E13): Container wie das VLAN, gestrichelt, in Variantenfarbe 2; das Band zeigt
+# „10.0.20.0/24 · Name · Gateway 10.0.20.1“ (Präfix als Zahl, damit IPv6 geht).
+master: Subnet
+name.de: Subnetz
+name.en: Subnet
+name.es: Subred
+name.it: Sottorete
+name.fr: Sous-réseau
+prompt.de: Subnetz-Bereich: ein gestrichelter Container in der Variantenfarbe Prop.Color; das Band zeigt Netz mit Präfix, Name und Gateway aus den Shape-Daten.
+prompt.en: Subnet area: a dashed container in the variant colour Prop.Color; the band shows network with prefix, name and gateway from the shape data.
+prompt.es: Área de subred: un contenedor discontinuo en el color de variante Prop.Color; la banda muestra red con prefijo, nombre y puerta de enlace.
+prompt.it: Area di sottorete: un contenitore tratteggiato nel colore di variante Prop.Color; la fascia mostra rete con prefisso, nome e gateway.
+prompt.fr: Zone de sous-réseau : un conteneur tireté dans la couleur de variante Prop.Color ; le bandeau montre réseau avec préfixe, nom et passerelle.
+keywords.de: Subnetz, IP-Netz, Präfix, CIDR, Bereich, Container, Gateway
+keywords.en: subnet, IP network, prefix, CIDR, area, container, gateway
+keywords.es: subred, red IP, prefijo, CIDR, área, contenedor, puerta de enlace
+keywords.it: sottorete, rete IP, prefisso, CIDR, area, contenitore, gateway
+keywords.fr: sous-réseau, réseau IP, préfixe, CIDR, zone, conteneur, passerelle
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 70 mm
+Height.us = 2.75 in
+DisplayMode = 1
+ObjType = 4
+QuickStyleFillColor = 99+User.C
+QuickStyleLineColor = 99+User.C
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL(QuickStyleLineColor))
+LineWeight = 1 pt
+LinePattern = 2
+ShdwPattern = 0
+HideText = TRUE
+
+[User]
+# die Variantenfarbe des Designs (Prop.Color, 1 bis 7)
+C: Value = MAX(1,MIN(7,ROUND(Prop.Color,0)))
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Network;Subnet"
+msvSDContainerMargin:             Value = 5 mm*User.S
+                                  Value.us = 0.2 in*User.S
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = 7 mm*User.S
+                                  Value.us = 0.28 in*User.S
+# Zeichnungseinheiten je Papiereinheit: Band und Rand in Papiermaß auch auf einem Grundriss
+S:                                Value = ThePage!DrawingScale/ThePage!PageScale
+# das Wort vor dem Gateway im Band
+GWord: Value.de = "Gateway"
+       Value.en = "Gateway"
+       Value.es = "Puerta"
+       Value.it = "Gateway"
+       Value.fr = "Passerelle"
+
+[Property]
+Network: Type = 0
+         Label.de = "Netzadresse"
+         Label.en = "Network address"
+         Label.es = "Dirección de red"
+         Label.it = "Indirizzo di rete"
+         Label.fr = "Adresse réseau"
+         Prompt.de = "Adresse des Netzes ohne Präfix, z. B. 10.0.20.0 oder 2001:db8:20::"
+         Prompt.en = "Address of the network without the prefix, e.g. 10.0.20.0 or 2001:db8:20::"
+         Prompt.es = "Dirección de la red sin el prefijo, p. ej. 10.0.20.0 o 2001:db8:20::"
+         Prompt.it = "Indirizzo della rete senza prefisso, ad es. 10.0.20.0 o 2001:db8:20::"
+         Prompt.fr = "Adresse du réseau sans le préfixe, p. ex. 10.0.20.0 ou 2001:db8:20::"
+         Value = "10.0.20.0"
+Prefix: Type = 2
+        Label.de = "Präfixlänge"
+        Label.en = "Prefix length"
+        Label.es = "Longitud de prefijo"
+        Label.it = "Lunghezza del prefisso"
+        Label.fr = "Longueur du préfixe"
+        Prompt.de = "Länge des Präfixes in Bit (IPv4 0 bis 32, IPv6 bis 128)"
+        Prompt.en = "Length of the prefix in bits (IPv4 0 to 32, IPv6 up to 128)"
+        Prompt.es = "Longitud del prefijo en bits (IPv4 0 a 32, IPv6 hasta 128)"
+        Prompt.it = "Lunghezza del prefisso in bit (IPv4 da 0 a 32, IPv6 fino a 128)"
+        Prompt.fr = "Longueur du préfixe en bits (IPv4 0 à 32, IPv6 jusqu'à 128)"
+        Format = "0"
+        Value = 24
+SubnetName: Type = 0
+            Label.de = "Name"
+            Label.en = "Name"
+            Label.es = "Nombre"
+            Label.it = "Nome"
+            Label.fr = "Nom"
+            Prompt.de = "Name des Subnetzes"
+            Prompt.en = "Name of the subnet"
+            Prompt.es = "Nombre de la subred"
+            Prompt.it = "Nome della sottorete"
+            Prompt.fr = "Nom du sous-réseau"
+            Value.de = "Server"
+            Value.en = "Servers"
+            Value.es = "Servidores"
+            Value.it = "Server"
+            Value.fr = "Serveurs"
+Gateway: Type = 0
+         Label.de = "Gateway"
+         Label.en = "Gateway"
+         Label.es = "Puerta de enlace"
+         Label.it = "Gateway"
+         Label.fr = "Passerelle"
+         Prompt.de = "Standard-Gateway im Subnetz"
+         Prompt.en = "Default gateway in the subnet"
+         Prompt.es = "Puerta de enlace predeterminada de la subred"
+         Prompt.it = "Gateway predefinito della sottorete"
+         Prompt.fr = "Passerelle par défaut du sous-réseau"
+         Value = "10.0.20.1"
+Color: Type = 2
+       Label.de = "Farbe"
+       Label.en = "Colour"
+       Label.es = "Color"
+       Label.it = "Colore"
+       Label.fr = "Couleur"
+       Prompt.de = "Variantenfarbe des Designs, 1 bis 7"
+       Prompt.en = "Variant colour of the design, 1 to 7"
+       Prompt.es = "Color de variante del tema, 1 a 7"
+       Prompt.it = "Colore di variante del tema, da 1 a 7"
+       Prompt.fr = "Couleur de variante du thème, 1 à 7"
+       Format = "0"
+       Value = 2
+
+# die Fläche
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Heading]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleLineColor))
+LineWeight = 1 pt
+LinePattern = 2
+ShdwPattern = 0
+VerticalAlign = 1
+LeftMargin = 2 mm
+RightMargin = 2 mm
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Network&"/"&FORMAT(Sheet.1!Prop.Prefix,"0")&IF(STRSAME(Sheet.1!Prop.SubnetName,""),""," · "&Sheet.1!Prop.SubnetName)&IF(STRSAME(Sheet.1!Prop.Gateway,""),""," · "&Sheet.1!User.GWord&" "&Sheet.1!Prop.Gateway); Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

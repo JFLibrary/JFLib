@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic File System EFS Intelligent Tiering
+name.de: Amazon Elastic File System EFS Intelligent Tiering
+name.en: Amazon Elastic File System EFS Intelligent Tiering
+name.es: Amazon Elastic File System EFS Intelligent Tiering
+name.it: Amazon Elastic File System EFS Intelligent Tiering
+name.fr: Amazon Elastic File System EFS Intelligent Tiering
+prompt.de: Amazon Elastic File System EFS Intelligent Tiering: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic File System EFS Intelligent Tiering: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic File System EFS Intelligent Tiering: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic File System EFS Intelligent Tiering: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic File System EFS Intelligent Tiering : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic File System EFS Intelligent Tiering, AWS, Speicher, Elastic, File, System, EFS
+keywords.en: Amazon Elastic File System EFS Intelligent Tiering, AWS, Storage, Elastic, File, System, EFS
+keywords.es: Amazon Elastic File System EFS Intelligent Tiering, AWS, Almacenamiento, Elastic, File, System, EFS
+keywords.it: Amazon Elastic File System EFS Intelligent Tiering, AWS, Archiviazione, Elastic, File, System, EFS
+keywords.fr: Amazon Elastic File System EFS Intelligent Tiering, AWS, Stockage, Elastic, File, System, EFS
+text.de: Amazon Elastic File System EFS Intelligent Tiering
+text.en: Amazon Elastic File System EFS Intelligent Tiering
+text.es: Amazon Elastic File System EFS Intelligent Tiering
+text.it: Amazon Elastic File System EFS Intelligent Tiering
+text.fr: Amazon Elastic File System EFS Intelligent Tiering
+line_style: Connector
+svg: Res_Amazon-Elastic-File-System_EFS-Intelligent-Tiering_48.svg
+include: ../aws_common/icon.inc

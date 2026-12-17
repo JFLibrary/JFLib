@@ -147,3 +147,10 @@ pub fn base64(s: &[u8]) -> Option<Vec<u8>> {
     }
     Some(out)
 }
+
+/// (JD52, RK-02) a picture with its shape's picture cells applied (Brightness, Contrast, Gamma,
+/// Transparency: diagram_core::render::Adjust)
+pub fn adjusted(p: &Picture, a: &diagram_core::render::Adjust) -> Picture {
+    let t = a.table();
+    Picture { w: p.w, h: p.h, px: p.px.iter().map(|&c| a.pixel(&t, c)).collect() }
+}

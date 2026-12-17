@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Neptune
+name.de: Amazon Neptune
+name.en: Amazon Neptune
+name.es: Amazon Neptune
+name.it: Amazon Neptune
+name.fr: Amazon Neptune
+prompt.de: Amazon Neptune: AWS-Dienst (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Neptune: AWS service (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Neptune: Servicio de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Neptune: Servizio AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Neptune : Service AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Neptune, AWS, Datenbanken, Neptune
+keywords.en: Amazon Neptune, AWS, Databases, Neptune
+keywords.es: Amazon Neptune, AWS, Bases de datos, Neptune
+keywords.it: Amazon Neptune, AWS, Database, Neptune
+keywords.fr: Amazon Neptune, AWS, Bases de données, Neptune
+text.de: Amazon Neptune
+text.en: Amazon Neptune
+text.es: Amazon Neptune
+text.it: Amazon Neptune
+text.fr: Amazon Neptune
+line_style: Connector
+svg: Arch_Amazon-Neptune_48.svg
+include: ../aws_common/icon.inc

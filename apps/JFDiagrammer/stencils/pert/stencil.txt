@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# PERT-Diagramm-Shapes (SH-265, JD40): Vorgangsknoten in zwei Aufteilungen, Start und Ende, Verbinder (Kopie aus
+# connectors), Sammelvorgang, zwei Legenden, Titel.  Schnell-Shapes: die ersten fünf.
+stencil: PERT Chart Shapes
+file: pert
+name.de: PERT-Diagramm-Shapes
+name.en: PERT Chart Shapes
+name.es: Formas de diagrama PERT
+name.it: Forme per diagrammi PERT
+name.fr: Formes de diagramme PERT
+category: schedule
+masters: pert_1, pert_2, pert_start, pert_end, dynamic_connector, pert_summary, pert_legend_1, pert_legend_2, pert_title
+quick: 5

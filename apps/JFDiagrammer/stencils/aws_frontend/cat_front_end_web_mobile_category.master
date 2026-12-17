@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Front-End Web & Mobile (category)
+name.de: Web und Mobil
+name.en: Front-End Web & Mobile
+name.es: Web y móvil
+name.it: Web e mobile
+name.fr: Web et mobile
+prompt.de: Web und Mobil: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Front-End Web & Mobile: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Web y móvil: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Web e mobile: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Web et mobile : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Web und Mobil, AWS, Front-End, Web, Mobile
+keywords.en: Front-End Web & Mobile, AWS, Front-End, Web, Mobile
+keywords.es: Web y móvil, AWS, Front-End, Web, Mobile
+keywords.it: Web e mobile, AWS, Front-End, Web, Mobile
+keywords.fr: Web et mobile, AWS, Front-End, Web, Mobile
+text.de: Web und Mobil
+text.en: Front-End Web & Mobile
+text.es: Web y móvil
+text.it: Web e mobile
+text.fr: Web et mobile
+line_style: Connector
+svg: Arch-Category_Front-End-Web-Mobile_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Belegschaft (SH-034, JD36): eigene Grafik im Stil des Symbolsatzes (staff.svg)
+master: Staff
+name.de: Belegschaft
+name.en: Staff
+name.es: Plantilla
+name.it: Personale
+name.fr: Personnel
+prompt.de: Die Mitarbeitenden einer Stelle als Gruppe.
+prompt.en: The employees of a unit as a group.
+prompt.es: Los empleados de una unidad como grupo.
+prompt.it: I dipendenti di un'unità come gruppo.
+prompt.fr: Les employés d'une unité en groupe.
+keywords.de: Belegschaft, Mitarbeitende, Personal, Gruppe, Team
+keywords.en: staff, employees, personnel, group, team
+keywords.es: plantilla, empleados, personal, grupo
+keywords.it: personale, dipendenti, gruppo
+keywords.fr: personnel, employés, équipe, groupe
+text.de: Belegschaft
+text.en: Staff
+text.es: Plantilla
+text.it: Personale
+text.fr: Personnel
+line_style: Connector
+svg: staff.svg
+include: ../workflow_common/icon.inc

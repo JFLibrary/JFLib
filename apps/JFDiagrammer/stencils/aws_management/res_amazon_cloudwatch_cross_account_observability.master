@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudWatch Cross account Observability
+name.de: Amazon CloudWatch Cross account Observability
+name.en: Amazon CloudWatch Cross account Observability
+name.es: Amazon CloudWatch Cross account Observability
+name.it: Amazon CloudWatch Cross account Observability
+name.fr: Amazon CloudWatch Cross account Observability
+prompt.de: Amazon CloudWatch Cross account Observability: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudWatch Cross account Observability: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudWatch Cross account Observability: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudWatch Cross account Observability: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch Cross account Observability : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudWatch Cross account Observability, AWS, Verwaltung und Steuerung, CloudWatch, Cross, account, Observability
+keywords.en: Amazon CloudWatch Cross account Observability, AWS, Management & Governance, CloudWatch, Cross, account, Observability
+keywords.es: Amazon CloudWatch Cross account Observability, AWS, Administración y gobernanza, CloudWatch, Cross, account, Observability
+keywords.it: Amazon CloudWatch Cross account Observability, AWS, Gestione e governance, CloudWatch, Cross, account, Observability
+keywords.fr: Amazon CloudWatch Cross account Observability, AWS, Gestion et gouvernance, CloudWatch, Cross, account, Observability
+text.de: Amazon CloudWatch Cross account Observability
+text.en: Amazon CloudWatch Cross account Observability
+text.es: Amazon CloudWatch Cross account Observability
+text.it: Amazon CloudWatch Cross account Observability
+text.fr: Amazon CloudWatch Cross account Observability
+line_style: Connector
+svg: Res_Amazon-CloudWatch_Cross-account-Observability_48.svg
+include: ../aws_common/icon.inc

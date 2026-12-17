@@ -1,0 +1,51 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Wurzelüberhöhung (ISO 2553:2019 Abschnitt 4.5.5, von einer Seite geschweißte Stumpfnähte): voller Kreisabschnitt
+# 4,4 x 1,4 mm mit der Sehne auf der Linie, auf der Gegenseite zum Grundsymbol.  Die Form ist eine Deutung (wie das
+# melt-through-Zeichen von AWS A2.4); die Norm lag nicht vor.  Visio: Durchschm….
+master: Root reinforcement
+name.de: Wurzelüberhöhung
+name.en: Root reinforcement
+name.es: Sobreespesor de raíz
+name.it: Sovrametallo al rovescio
+name.fr: Surépaisseur à la racine
+prompt.de: Zeichen für die Wurzelüberhöhung einer von einer Seite geschweißten Stumpfnaht (Durchschweißung); auf die Gegenseite setzen.
+prompt.en: Symbol of the root reinforcement of a butt weld made from one side (melt-through); put it on the other side.
+prompt.es: Símbolo del sobreespesor de raíz de una soldadura a tope hecha por un lado; póngalo en el lado opuesto.
+prompt.it: Simbolo del sovrametallo al rovescio di una saldatura di testa eseguita da un lato; posalo sul lato opposto.
+prompt.fr: Symbole de la surépaisseur à la racine d'une soudure bout à bout faite d'un côté ; posez-le de l'autre côté.
+keywords.de: Durchschweißung, Wurzelüberhöhung, Wurzel, Durchschmelzung, ISO 2553
+keywords.en: melt-through, root reinforcement, root, penetration, ISO 2553
+keywords.es: penetración, raíz, sobreespesor, ISO 2553, soldadura
+keywords.it: penetrazione, radice, sovrametallo, ISO 2553, saldatura
+keywords.fr: pénétration, racine, surépaisseur, ISO 2553, soudure
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(6*User.U)
+Height = GUARD(3*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0.8*User.U; Y = 0.4*User.U
+EllipticalArcTo  X = 5.2*User.U; Y = 0.4*User.U; A = 3*User.U; B = 1.8*User.U; C = 0 deg; D = 1
+LineTo  X = 0.8*User.U; Y = 0.4*User.U

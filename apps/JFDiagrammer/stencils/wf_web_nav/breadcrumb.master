@@ -1,0 +1,430 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Brotkrumen: 2 bis 6 Stufen zu 120 px, getrennt durch einen Winkel, die letzte (aktuelle) fett.
+# Visio: „Breadcrumb“ (SH-232, SH-236).
+master: Breadcrumb
+name.de: Brotkrumen
+name.en: Breadcrumb
+name.es: Ruta de navegación
+name.it: Percorso di navigazione
+name.fr: Fil d'Ariane
+prompt.de: Pfad von der Startseite zur aktuellen Seite. Die Zahl der Stufen steht in den Shape-Daten.
+prompt.en: The path from the home page to the current page. The number of levels is in the shape data.
+prompt.es: La ruta desde la página de inicio hasta la actual. El número de niveles está en los datos de forma.
+prompt.it: Il percorso dalla home page alla pagina corrente. Il numero di livelli è nei dati forma.
+prompt.fr: Le chemin de la page d'accueil à la page actuelle. Le nombre de niveaux est dans les données de forme.
+keywords.de: Brotkrumen, Pfad, Breadcrumb, Navigation, Ebene
+keywords.en: breadcrumb, path, trail, navigation, level
+keywords.es: ruta de navegación, migas de pan, ruta
+keywords.it: percorso, briciole di pane, breadcrumb, navigazione
+keywords.fr: fil d'Ariane, chemin, navigation, niveau
+
+[Shape]
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+Width = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (2 bis 6, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),6)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 24 mm
+                    Value.us = 0.96 in
+# fester Rand vor den Elementen
+E0:                 Value = 0
+# feste Ränder zusammen
+E:                  Value = 0
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Width-User.E)/User.N
+msvShapeCategories: Value = "Wireframe;Navigation"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 4
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Stufen (2 bis 6)"
+       Prompt.en = "Number of levels (2 to 6)"
+       Prompt.es = "Número de niveles (de 2 a 6)"
+       Prompt.it = "Numero di livelli (da 2 a 6)"
+       Prompt.fr = "Nombre de niveaux (2 à 6)"
+
+[Controls]
+Count:  X = SETATREF(Prop.Count,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-User.E)/User.IS,0),2),6)))*User.IS+User.E; Y = Height
+        XDyn = Controls.Count; YDyn = Controls.Count.Y
+        XCon = 0; YCon = 1; CanGlue = FALSE
+        Tip.de = "Elemente hinzufügen oder entfernen"
+        Tip.en = "Add or remove items"
+        Tip.es = "Agregar o quitar elementos"
+        Tip.it = "Aggiungi o togli elementi"
+        Tip.fr = "Ajouter ou supprimer des éléments"
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item1]
+text.de: Start
+text.en: Home
+text.es: Inicio
+text.it: Home
+text.fr: Accueil
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*16
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.N=1,1,4)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Winkel zur nächsten Stufe
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<1,Sheet.1!User.N=1)
+MoveTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5+User.P*4
+LineTo  X = Width-User.P*8+(User.P*4)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5-User.P*4
+
+[Part Item2]
+text.de: Kategorie
+text.en: Category
+text.es: Categoría
+text.it: Categoria
+text.fr: Catégorie
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*16
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.N=2,1,4)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Winkel zur nächsten Stufe
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<2,Sheet.1!User.N=2)
+MoveTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5+User.P*4
+LineTo  X = Width-User.P*8+(User.P*4)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5-User.P*4
+
+[Part Item3]
+text.de: Unterkategorie
+text.en: Subcategory
+text.es: Subcategoría
+text.it: Sottocategoria
+text.fr: Sous-catégorie
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*16
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.N=3,1,4)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Winkel zur nächsten Stufe
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<3,Sheet.1!User.N=3)
+MoveTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5+User.P*4
+LineTo  X = Width-User.P*8+(User.P*4)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5-User.P*4
+
+[Part Item4]
+text.de: Produkt
+text.en: Product
+text.es: Producto
+text.it: Prodotto
+text.fr: Produit
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*16
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.N=4,1,4)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Winkel zur nächsten Stufe
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<4,Sheet.1!User.N=4)
+MoveTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5+User.P*4
+LineTo  X = Width-User.P*8+(User.P*4)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5-User.P*4
+
+[Part Item5]
+text.de: Details
+text.en: Details
+text.es: Detalles
+text.it: Dettagli
+text.fr: Détails
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*16
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.N=5,1,4)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Winkel zur nächsten Stufe
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<5,Sheet.1!User.N=5)
+MoveTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5+User.P*4
+LineTo  X = Width-User.P*8+(User.P*4)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5-User.P*4
+
+[Part Item6]
+text.de: Seite
+text.en: Page
+text.es: Página
+text.it: Pagina
+text.fr: Page
+
+[Shape]
+PinX = GUARD(Sheet.1!User.E0+Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.S1)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = 0
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*16
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.N=6,1,4)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Winkel zur nächsten Stufe
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<6,Sheet.1!User.N=6)
+MoveTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5+User.P*4
+LineTo  X = Width-User.P*8+(User.P*4)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*8-(User.P*4)*0.5; Y = Height*0.5-User.P*4

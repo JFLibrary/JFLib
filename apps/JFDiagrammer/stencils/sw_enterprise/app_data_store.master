@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Datenspeicher: stehender Zylinder 20 x 25 mm (US 0,75 x 1 in), Deckel 4 mm tief; zweiter Abschnitt ohne Füllung für
+# den Rand des Deckels (wie flowchart/database).  Visio: „Datenspeicher“.
+master: Application data store
+name.de: Datenspeicher
+name.en: Data store
+name.es: Almacén de datos
+name.it: Archivio dati
+name.fr: Stockage de données
+prompt.de: Datenspeicher: ein stehender Zylinder für eine Datenbank oder einen Speicher.
+prompt.en: Data store: an upright cylinder for a database or a store.
+prompt.es: Almacén de datos: un cilindro vertical para una base de datos.
+prompt.it: Archivio dati: un cilindro verticale per un database o un archivio.
+prompt.fr: Stockage de données : un cylindre debout pour une base de données.
+keywords.de: Datenspeicher, Datenbank, Zylinder, Speicher
+keywords.en: data store, database, cylinder, storage
+keywords.es: almacén de datos, base de datos, cilindro
+keywords.it: archivio dati, database, cilindro
+keywords.fr: stockage de données, base de données, cylindre
+text.de: Daten
+text.en: Data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+
+[Shape]
+Width = 20 mm
+Width.us = 0.75 in
+Height = 25 mm
+Height.us = 1 in
+TxtPinX = Width*0.5
+TxtPinY = (Height-User.E*2)*0.5
+TxtWidth = Width
+TxtHeight = Height-User.E*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+# die halbe Tiefe des Deckels
+E:                  Value = MIN(4 mm,Height*0.25)
+                    Value.us = MIN(0.16 in,Height*0.25)
+# das Verhältnis der Ellipse
+Ratio:              Value = User.E*2/Width
+msvShapeCategories: Value = "Enterprise;DataStore"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# der Zylinder
+[Geometry]
+MoveTo  X = 0; Y = Height-User.E
+LineTo  X = 0; Y = User.E
+EllipticalArcTo  X = Width; Y = User.E; A = Width*0.5; B = 0; C = 0 deg; D = 1/User.Ratio
+LineTo  X = Width; Y = Height-User.E
+EllipticalArcTo  X = 0; Y = Height-User.E; A = Width*0.5; B = Height; C = 0 deg; D = 1/User.Ratio
+
+# der vordere Rand des Deckels
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.E
+EllipticalArcTo  X = Width; Y = Height-User.E; A = Width*0.5; B = Height-User.E*2; C = 0 deg; D = 1/User.Ratio

@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Kopie von stencils/audit/magnetic_tape.master (gleicher NameU): Visio: Magnetband.
+# Magnetband (SH-035): der Speicher mit sequenziellem Zugriff nach ISO 5807, ein Kreis mit waagrechter Tangente
+# rechts unten; Kreis und Tangente sind ein Umriss (die Tangente ein schmaler Streifen, damit sie in Designs
+# ohne Shape-Linien bleibt).
+master: Magnetic tape
+name.de: Magnetband
+name.en: Magnetic tape
+name.es: Cinta magnética
+name.it: Nastro magnetico
+name.fr: Bande magnétique
+prompt.de: Daten auf einem Band, sequenzieller Zugriff (ISO 5807).
+prompt.en: Data on a tape, sequential access (ISO 5807).
+prompt.es: Datos en una cinta, acceso secuencial (ISO 5807).
+prompt.it: Dati su un nastro, accesso sequenziale (ISO 5807).
+prompt.fr: Données sur une bande, accès séquentiel (ISO 5807).
+keywords.de: Band, Magnetband, sequenziell, Sicherung
+keywords.en: tape, magnetic tape, sequential, backup
+keywords.es: cinta, secuencial, copia
+keywords.it: nastro, sequenziale, backup
+keywords.fr: bande, séquentiel, sauvegarde
+text.de: Band
+text.en: Tape
+text.es: Cinta
+text.it: Nastro
+text.fr: Bande
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.6
+TxtHeight = Height*0.7
+TxtPinX = Width*0.4
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# der Durchmesser der Spule (links), die Dicke der Tangente, wo sie den Kreis verlässt
+D: Value = MIN(Width,Height)
+T: Value = 1.2 mm
+   Value.us = 0.05 in
+XC: Value = User.D*0.5*(1+SQRT(1-(1-User.T/(Height*0.5))^2))
+
+[Connection]
+Row  X = User.D*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = User.D; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = User.D*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.D*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = User.T
+LineTo  X = User.XC; Y = User.T
+EllipticalArcTo  X = User.D*0.5; Y = Height; A = User.D; B = Height*0.5; C = 0 deg; D = User.D/Height
+EllipticalArcTo  X = User.D*0.5; Y = 0; A = 0; B = Height*0.5; C = 0 deg; D = User.D/Height

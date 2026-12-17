@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Nitro Enclaves
+name.de: AWS Nitro Enclaves
+name.en: AWS Nitro Enclaves
+name.es: AWS Nitro Enclaves
+name.it: AWS Nitro Enclaves
+name.fr: AWS Nitro Enclaves
+prompt.de: AWS Nitro Enclaves: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Nitro Enclaves: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Nitro Enclaves: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Nitro Enclaves: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Nitro Enclaves : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Nitro Enclaves, AWS, Rechenleistung, Nitro, Enclaves
+keywords.en: AWS Nitro Enclaves, AWS, Compute, Nitro, Enclaves
+keywords.es: AWS Nitro Enclaves, AWS, Computación, Nitro, Enclaves
+keywords.it: AWS Nitro Enclaves, AWS, Calcolo, Nitro, Enclaves
+keywords.fr: AWS Nitro Enclaves, AWS, Calcul, Nitro, Enclaves
+text.de: AWS Nitro Enclaves
+text.en: AWS Nitro Enclaves
+text.es: AWS Nitro Enclaves
+text.it: AWS Nitro Enclaves
+text.fr: AWS Nitro Enclaves
+line_style: Connector
+svg: Arch_AWS-Nitro-Enclaves_48.svg
+include: ../aws_common/icon.inc

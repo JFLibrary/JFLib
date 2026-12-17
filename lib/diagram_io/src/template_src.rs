@@ -15,7 +15,9 @@
 //   brackets (`Page-2:`, `Background-1:`, `start:`), a row of an indexed section by `Row`;
 // * a cell name may start with Char. or Para. (row 0 of Character and Paragraph in a style):
 //   `Char.Size = 8 pt`, `Para.HorzAlign.us = 0`; (JD28) or with Prop. or User. (a starter
-//   shape's shape data and User cells): `Prop.Title.de = "Leitung"`, `User.JFD_OrgLayout = 4`.
+//   shape's shape data and User cells): `Prop.Title.de = "Leitung"`, `User.JFD_OrgLayout = 4`;
+//   (JD34) with Sub.<n>. before those two, the same of the shape's n-th subshape (from 1):
+//   `Sub.3.Prop.Target = "1.01"`.
 // Nothing here panics, nothing recurses.
 
 use alloc::format;
@@ -108,6 +110,14 @@ fn parse_cells(file: &str, line: u32, s: &str, out: &mut Vec<Entry>) -> Result<(
         if value.is_empty() {
             return Err(err(file, line, format!("{name}: Wert fehlt")));
         }
+        // (JD34) a part's shape data or User cell: Sub.<n>.Prop.<Row> / Sub.<n>.User.<Row>
+        let (sub, name) = match name.strip_prefix("Sub.").map(|r| r.split_once('.')) {
+            None => ("", name),
+            Some(Some((k, r))) if !k.is_empty() && k.len() <= 4 && k.bytes().all(|b| b.is_ascii_digit()) && (r.starts_with("Prop.") || r.starts_with("User.")) => {
+                (&name[..4 + k.len() + 1], r)
+            }
+            Some(_) => return Err(err(file, line, format!("{name}: erwartet Sub.<n>.Prop.<Zeile> oder Sub.<n>.User.<Zeile>"))),
+        };
         // (JD31) a starter shape's control point: Controls.<Row>.X / .Y (the row name, then the cell)
         let ctl;
         let (prefix, rest) = match (ROW_PREFIXES.iter().find(|p| name.starts_with(**p)), name.strip_prefix("Controls.")) {
@@ -125,7 +135,7 @@ fn parse_cells(file: &str, line: u32, s: &str, out: &mut Vec<Entry>) -> Result<(
         if out.len() >= MAX_ITEMS {
             return Err(err(file, line, "zu viele Zellen"));
         }
-        out.push(Entry { name: format!("{prefix}{n}"), lang, variant, value: String::from(value), line, file: None });
+        out.push(Entry { name: format!("{sub}{prefix}{n}"), lang, variant, value: String::from(value), line, file: None });
     }
     Ok(())
 }
@@ -273,6 +283,13 @@ mod tests {
         let c = &src2.sections[0].rows[0].cells;
         assert_eq!((c[0].name.as_str(), c[0].lang), ("Prop.Title", Some(0)));
         assert_eq!((c[1].name.as_str(), c[1].variant), ("User.JFD_OrgLayout", Some(Measure::Us)));
+        // (JD34) a part's shape data
+        let src3 = parse("s.starter", "starter: s\n[Pages]\na: Sub.12.Prop.Target = \"1.01\"; Sub.2.User.X.us = 1\n", SECS).unwrap();
+        let c = &src3.sections[0].rows[0].cells;
+        assert_eq!(c[0].name, "Sub.12.Prop.Target");
+        assert_eq!((c[1].name.as_str(), c[1].variant), ("Sub.2.User.X", Some(Measure::Us)));
+        assert!(parse("s.starter", "starter: s\n[Pages]\na: Sub.x.Prop.T = 1\n", SECS).is_err());
+        assert!(parse("s.starter", "starter: s\n[Pages]\na: Sub.2.Char.Size = 1\n", SECS).is_err());
         assert_eq!(pages.rows[1].head, "Background 1");
         let r = stencil_src::resolve("template.txt", &src.sections[0].cells, Measure::Us).unwrap();
         assert_eq!(r[0].value, "11 in");

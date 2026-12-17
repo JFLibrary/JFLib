@@ -1,0 +1,149 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Stirnrad (ISO 2203, vereinfacht): Kopfkreis da = m (z + 2) voll, Teilkreis d = m z strichpunktiert, Fußkreis
+# df = m (z - 2,5) dünn, Bohrung; Mittellinien.  Visio: Getriebe.
+master: Spur gear
+name.de: Stirnrad
+name.en: Spur gear
+name.es: Rueda dentada recta
+name.it: Ruota dentata cilindrica
+name.fr: Roue dentée droite
+prompt.de: Stirnrad in der Ansicht in Achsrichtung nach ISO 2203: Kopfkreis, Teilkreis strichpunktiert, Bohrung; maßstäblich aus Modul, Zähnezahl und Bohrung.
+prompt.en: Spur gear seen along its axis to ISO 2203: tip circle, pitch circle dash-dot, bore; to scale from module, number of teeth and bore.
+prompt.es: Rueda dentada vista según su eje según ISO 2203: círculo de cabeza, primitivo en trazo y punto, agujero; a escala según módulo, dientes y agujero.
+prompt.it: Ruota dentata vista lungo l'asse secondo ISO 2203: circonferenza di testa, primitiva a tratto e punto, foro; in scala da modulo, denti e foro.
+prompt.fr: Roue dentée vue suivant son axe selon l'ISO 2203 : cercle de tête, cercle primitif en trait mixte, alésage ; à l'échelle selon module, dents et alésage.
+keywords.de: Zahnrad, Stirnrad, Getriebe, Teilkreis, Modul, ISO 2203
+keywords.en: gear, spur gear, gearwheel, pitch circle, module, ISO 2203
+keywords.es: engranaje, rueda dentada, piñón, círculo primitivo, módulo, ISO 2203
+keywords.it: ingranaggio, ruota dentata, circonferenza primitiva, modulo, ISO 2203
+keywords.fr: engrenage, roue dentée, pignon, cercle primitif, module, ISO 2203
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.DA)
+Height = GUARD(User.DA)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Modul m
+M: Value = Prop.Module*1 mm
+# Zähnezahl z
+Z: Value = MAX(6,INT(Prop.Teeth))
+# Kopfkreis
+DA: Value = User.M*(User.Z+2)
+# Teilkreis
+DP: Value = User.M*User.Z
+# Fußkreis
+DF: Value = User.M*(User.Z-2.5)
+# Bohrung
+DB: Value = MIN(Prop.Bore*1 mm,User.DF*0.8)
+
+[Property]
+Module: Type = 2
+        Label.de = "Modul m (mm)"
+        Label.en = "Module m (mm)"
+        Label.es = "Módulo m (mm)"
+        Label.it = "Modulo m (mm)"
+        Label.fr = "Module m (mm)"
+        Prompt.de = "Modul der Verzahnung"
+        Prompt.en = "Module of the toothing"
+        Prompt.es = "Módulo del dentado"
+        Prompt.it = "Modulo della dentatura"
+        Prompt.fr = "Module de la denture"
+        Value = 1.5
+Teeth: Type = 2
+       Label.de = "Zähnezahl z"
+       Label.en = "Number of teeth z"
+       Label.es = "Número de dientes z"
+       Label.it = "Numero di denti z"
+       Label.fr = "Nombre de dents z"
+       Prompt.de = "Zahl der Zähne"
+       Prompt.en = "Number of teeth"
+       Prompt.es = "Número de dientes"
+       Prompt.it = "Numero di denti"
+       Prompt.fr = "Nombre de dents"
+       Value = 24
+Bore: Type = 2
+      Label.de = "Bohrung (mm)"
+      Label.en = "Bore (mm)"
+      Label.es = "Agujero (mm)"
+      Label.it = "Foro (mm)"
+      Label.fr = "Alésage (mm)"
+      Prompt.de = "Durchmesser der Bohrung"
+      Prompt.en = "Diameter of the bore"
+      Prompt.es = "Diámetro del agujero"
+      Prompt.it = "Diametro del foro"
+      Prompt.fr = "Diamètre de l'alésage"
+      Value = 20
+
+[Controls]
+Row_1: X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.DA*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.DA*0.5
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.DB*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.DB*0.5
+
+[Part Thin]
+# dünne Linien (ISO 128: Gewindegrund, ISO 6410) in halber Linienbreite
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Sheet.1!Width*0.5; Y = Sheet.1!Height*0.5; A = Sheet.1!Width*0.5+Sheet.1!User.DF*0.5; B = Sheet.1!Height*0.5; C = Sheet.1!Width*0.5; D = Sheet.1!Height*0.5+Sheet.1!User.DF*0.5
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Sheet.1!Width*0.5; Y = Sheet.1!Height*0.5; A = Sheet.1!Width*0.5+Sheet.1!User.DP*0.5; B = Sheet.1!Height*0.5; C = Sheet.1!Width*0.5; D = Sheet.1!Height*0.5+Sheet.1!User.DP*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5
+MoveTo  X = Sheet.1!Width*0.5; Y = -2 mm
+LineTo  X = Sheet.1!Width*0.5; Y = Sheet.1!Height+2 mm

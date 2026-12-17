@@ -39,7 +39,7 @@ use core::cell::RefCell;
 use diagram_core::formula::Engine;
 use diagram_core::orgchart::{self, data, Arrange, Chart, Kind, Opts};
 use diagram_core::structure::user_num;
-use diagram_core::{instance, EditError, Owner, PageRef, ShapeRef, Transaction};
+use diagram_core::{instance, EditError, MasterRef, Owner, PageRef, ShapeRef, Transaction};
 use ui::i18n::{t, tf};
 use ui::*;
 
@@ -101,7 +101,7 @@ pub(crate) fn builtin(st: &Stencils) -> Option<&Loaded> {
 
 /// whether `id` is a command of the register or a menu row
 pub(crate) fn owns(id: u32) -> bool {
-    (ORG_LAYOUT..=ORG_EXPORT).contains(&id) || (ORG_HEIGHT_MORE..=ORG_PHOTOS).contains(&id) || (MENU_ROWS..MENU_ROWS + MENU_ROWS_MAX as u32).contains(&id)
+    (ORG_LAYOUT..=ORG_EXPORT).contains(&id) || (ORG_HEIGHT_MORE..=ORG_PHOTOS).contains(&id) || (MENU_ROWS..MENU_ROWS + MENU_ROWS_MAX as u32).contains(&id) || crate::orgchart_styles::owns(id)
 }
 
 fn kind_of(id: u32) -> Option<Kind> {
@@ -134,6 +134,11 @@ fn own(doc: &diagram_core::Document, cards: &[ShapeRef]) -> Vec<ShapeRef> {
     cards.iter().copied().filter(|&s| orgchart::is_own_card(doc, s)).collect()
 }
 
+// (JD49) the cards of SH-049 among `cards` (the two card forms are theirs)
+fn karten(doc: &diagram_core::Document, cards: &[ShapeRef]) -> Vec<ShapeRef> {
+    own(doc, cards).into_iter().filter(|&s| orgchart::same_design(&orgchart::design(doc, s), "")).collect()
+}
+
 // a card can change places with a neighbour in direction `dir`
 fn neighbour(ch: &Chart, card: ShapeRef, dir: i32) -> bool {
     let Some(&p) = ch.superior.get(&card) else { return false };
@@ -145,6 +150,9 @@ fn neighbour(ch: &Chart, card: ShapeRef, dir: i32) -> bool {
 pub(crate) fn available(app: &Diagrammer, id: u32) -> bool {
     if !owns(id) {
         return true;
+    }
+    if crate::orgchart_styles::owns(id) {
+        return crate::orgchart_styles::available(app, id);
     }
     let (Some(ch), Some(o), Some(page)) = (chart(app), app.opened.as_ref(), app.model.page) else { return false };
     if ch.cards.is_empty() {
@@ -158,7 +166,8 @@ pub(crate) fn available(app: &Diagrammer, id: u32) -> bool {
         ORG_MOVE_BACK | ORG_MOVE_ON => matches!(sel.as_slice(), [c] if neighbour(&ch, *c, if id == ORG_MOVE_BACK { -1 } else { 1 })),
         ORG_COLLAPSE => own(&o.doc, &sel).iter().any(|&s| !ch.subs(s).is_empty()),
         ORG_CHANGE_TYPE | ORG_KIND_EXECUTIVE..=ORG_KIND_STAFF => !own(&o.doc, &sel).is_empty(),
-        ORG_STYLE_EDGE | ORG_STYLE_BAND | ORG_PHOTO_SHOW | ORG_PHOTOS => !own(&o.doc, &targets(app, &ch)).is_empty(),
+        ORG_STYLE_EDGE | ORG_STYLE_BAND => !karten(&o.doc, &targets(app, &ch)).is_empty(),
+        ORG_PHOTO_SHOW | ORG_PHOTOS => !own(&o.doc, &targets(app, &ch)).is_empty(),
         ORG_PHOTO_INSERT => matches!(sel.as_slice(), [c] if orgchart::is_own_card(&o.doc, *c)),
         ORG_PHOTO_DELETE => sel.iter().any(|&s| !orgchart::photos(&o.doc, s).is_empty()),
         _ => true,
@@ -176,6 +185,9 @@ fn photo_shown(doc: &diagram_core::Document, s: ShapeRef) -> bool {
 
 /// whether a command shows as checked
 pub(crate) fn checked(app: &Diagrammer, id: u32) -> bool {
+    if crate::orgchart_styles::owns(id) {
+        return crate::orgchart_styles::checked(app, id);
+    }
     let (Some(ch), Some(o)) = (chart(app), app.opened.as_ref()) else { return false };
     let doc = &o.doc;
     let all = |v: &[ShapeRef], f: &dyn Fn(ShapeRef) -> bool| !v.is_empty() && v.iter().all(|&s| f(s));
@@ -190,8 +202,8 @@ pub(crate) fn checked(app: &Diagrammer, id: u32) -> bool {
             let sups: Vec<ShapeRef> = own(doc, &selected(app, &ch)).into_iter().filter(|&s| !ch.subs(s).is_empty()).collect();
             all(&sups, &|s| orgchart::collapsed(doc, s))
         }
-        ORG_STYLE_EDGE => all(&own(doc, &targets(app, &ch)), &|s| style(doc, s) == 1),
-        ORG_STYLE_BAND => all(&own(doc, &targets(app, &ch)), &|s| style(doc, s) == 2),
+        ORG_STYLE_EDGE => all(&karten(doc, &targets(app, &ch)), &|s| style(doc, s) == 1),
+        ORG_STYLE_BAND => all(&karten(doc, &targets(app, &ch)), &|s| style(doc, s) == 2),
         ORG_PHOTO_SHOW => all(&own(doc, &targets(app, &ch)), &|s| photo_shown(doc, s)),
         _ => false,
     }
@@ -237,6 +249,10 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
         return;
     }
     if !commands::usable(app, id) {
+        return;
+    }
+    if crate::orgchart_styles::owns(id) {
+        crate::orgchart_styles::run(app, ui, id);
         return;
     }
     let Some(ch) = chart(app) else { return };
@@ -286,7 +302,7 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
             });
         }
         ORG_STYLE_EDGE | ORG_STYLE_BAND => {
-            let cards = targets(app, &ch);
+            let cards = app.opened.as_ref().map_or_else(Vec::new, |o| karten(&o.doc, &targets(app, &ch)));
             let style = if id == ORG_STYLE_EDGE { 1 } else { 2 };
             edit(app, label, |tx, eng, _| orgchart::set_style(tx, eng, &cards, style));
         }
@@ -328,8 +344,8 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) {
     }
 }
 
-// Positionstyp ändern: the selected cards of another kind replaced by the master of `k` (the
-// drawing's, else the built-in stencil's), selected
+// Positionstyp ändern: the selected cards of another kind replaced by the master of `k` in their own
+// style (JD49: the drawing's master of that style, else the style's built-in stencil), selected
 fn change_kind(app: &mut Diagrammer, ui: &mut Ui, ch: &Chart, k: Kind) {
     let Some(page) = app.model.page else { return };
     let Some(o) = app.opened.as_ref() else { return };
@@ -338,23 +354,46 @@ fn change_kind(app: &mut Diagrammer, ui: &mut Ui, ch: &Chart, k: Kind) {
     if cards.is_empty() {
         return;
     }
-    let local = data::Masters::of(&o.doc).cards.get(&k).copied();
-    let stencil = if local.is_none() { builtin(&app.stencils).and_then(|l| data::Masters::of(&l.doc).cards.get(&k).map(|&m| (&l.doc, m))) } else { None };
+    // the cards by style (an index into orgchart_styles::STYLES; a style the app does not know: Karten)
+    let mut groups: Vec<(usize, Vec<ShapeRef>)> = Vec::new();
+    for &c in &cards {
+        let st = crate::orgchart_styles::of_key(&orgchart::design(&o.doc, c)).unwrap_or(0);
+        match groups.iter_mut().find(|g| g.0 == st) {
+            Some(g) => g.1.push(c),
+            None => groups.push((st, alloc::vec![c])),
+        }
+    }
     let name = commands::label(KINDS.iter().find(|x| x.0 == k).map_or(0, |x| x.1));
-    if local.is_none() && stencil.is_none() {
-        app.error = Some((String::from(t("Der Positionstyp lässt sich nicht ändern.")), tf("Für „{}“ gibt es kein Master-Shape.", &[name])));
-        return;
+    // per style the drawing's master, else the built-in stencil's (read when needed)
+    let mut keys: Vec<Option<u32>> = Vec::new();
+    for g in &groups {
+        let local = app.opened.as_ref().and_then(|o| data::Masters::of_design(&o.doc, crate::orgchart_styles::STYLES[g.0].key).cards.get(&k).copied());
+        keys.push(if local.is_none() { crate::orgchart_styles::load(app, g.0) } else { None });
+    }
+    let Some(o) = app.opened.as_ref() else { return };
+    let mut plan: Vec<(Option<MasterRef>, Option<(&diagram_core::Document, MasterRef)>, &[ShapeRef])> = Vec::new();
+    for (g, key) in groups.iter().zip(&keys) {
+        let local = data::Masters::of_design(&o.doc, crate::orgchart_styles::STYLES[g.0].key).cards.get(&k).copied();
+        let stencil = key.and_then(|key| app.stencils.get(key)).and_then(|l| data::Masters::of(&l.doc).cards.get(&k).map(|&m| (&l.doc, m)));
+        if local.is_none() && stencil.is_none() {
+            app.error = Some((String::from(t("Der Positionstyp lässt sich nicht ändern.")), tf("Für „{}“ gibt es kein Master-Shape.", &[name])));
+            return;
+        }
+        plan.push((local, stencil, &g.1));
     }
     let lang = crate::stencils::lang();
     let Some(o) = app.opened.as_mut() else { return };
     let owner = Owner::Page(page);
     let r = edit_doc::edit(o, commands::label(ORG_CHANGE_TYPE), true, |tx, eng| {
-        let m = match (local, stencil) {
-            (Some(m), _) => m,
-            (None, Some((doc, m))) => instance::import_master(tx, doc, m)?,
-            _ => return Err(EditError::Invalid),
-        };
-        let new = orgchart::set_kind(tx, eng, &cards, m, lang)?;
+        let mut new = Vec::new();
+        for (local, stencil, cards) in &plan {
+            let m = match (local, stencil) {
+                (Some(m), _) => *m,
+                (None, Some((doc, m))) => instance::import_master(tx, doc, *m)?,
+                _ => return Err(EditError::Invalid),
+            };
+            new.extend(orgchart::set_kind(tx, eng, cards, m, lang)?);
+        }
         edit_canvas::follow(tx, eng, owner, &new)?;
         Ok(new)
     });

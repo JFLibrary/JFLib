@@ -1,0 +1,115 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Gyrator (IEC 60617-10, nicht reziproke Bauelemente): ein Rechteck 10 x 7 mm auf dem Übertragungsweg,
+# waagrecht 20 x 10 mm, darin der Pfeil der Richtung ohne Phasendrehung und darüber π (Phasendrehung in
+# Gegenrichtung).  Visios „Gyrator“.  Unsicher: die Form (eigene Annahme).
+master: Gyrator
+name.de: Gyrator
+name.en: Gyrator
+name.es: Girador
+name.it: Giratore
+name.fr: Gyrateur
+prompt.de: Gyrator nach IEC 60617-10: ein Rechteck mit Pfeil und π; in Pfeilrichtung keine Phasendrehung, in Gegenrichtung π.
+prompt.en: Gyrator to IEC 60617-10: a rectangle with an arrow and π; no phase shift in the direction of the arrow, π in the opposite direction.
+prompt.es: Girador según IEC 60617-10: un rectángulo con una flecha y π; sin desfase en el sentido de la flecha, π en el sentido opuesto.
+prompt.it: Giratore secondo IEC 60617-10: un rettangolo con una freccia e π; nessuno sfasamento nel verso della freccia, π nel verso opposto.
+prompt.fr: Gyrateur selon la CEI 60617-10 : un rectangle avec une flèche et π ; pas de déphasage dans le sens de la flèche, π dans le sens opposé.
+keywords.de: Gyrator, Ferrit, nicht reziprok, Phasendrehung, Wellenleiter, IEC 60617-10
+keywords.en: gyrator, ferrite, non-reciprocal, phase shift, waveguide, IEC 60617-10
+keywords.es: girador, ferrita, no recíproco, desfase, guía de onda, IEC 60617-10
+keywords.it: giratore, ferrite, non reciproco, sfasamento, guida d'onda, IEC 60617-10
+keywords.fr: gyrateur, ferrite, non réciproque, déphasage, guide d'ondes, CEI 60617-10
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.34; Y = Height*0.34
+LineTo  X = Width*0.588; Y = Height*0.34
+MoveTo  X = Width*0.42; Y = Height*0.74
+LineTo  X = Width*0.58; Y = Height*0.74
+MoveTo  X = Width*0.465; Y = Height*0.74
+LineTo  X = Width*0.455; Y = Height*0.52
+MoveTo  X = Width*0.535; Y = Height*0.74
+LineTo  X = Width*0.535; Y = Height*0.56
+LineTo  X = Width*0.56; Y = Height*0.52
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.66; Y = Height*0.34
+LineTo  X = Width*0.58; Y = Height*0.405
+LineTo  X = Width*0.58; Y = Height*0.275
+LineTo  X = Width*0.66; Y = Height*0.34

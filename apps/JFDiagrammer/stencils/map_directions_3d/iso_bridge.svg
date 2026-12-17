@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 16" width="128" height="64"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Bridge, isometric</title>
+  <polygon class="wfront" points="19.2,3.2 28.8,8 12.8,16 3.2,11.2" fill="#A3C5C2" stroke="none"/>
+  <polygon class="wscreen" points="20.48,4.16 20.72,4.76 21.92,4.88 22.16,5.48 23.36,5.6 22.96,5.8 21.76,5.68 21.52,5.08 20.32,4.96 20.08,4.36" fill="#E3EFEE" stroke="none"/>
+  <polygon class="wscreen" points="9.28,12.96 9.52,13.56 10.72,13.68 10.96,14.28 12.16,14.4 11.76,14.6 10.56,14.48 10.32,13.88 9.12,13.76 8.88,13.16" fill="#E3EFEE" stroke="none"/>
+  <polygon class="wside" points="19.2,1.6 3.2,9.6 3.2,11.2 19.2,3.2" fill="#63928E" stroke="none"/>
+  <polygon class="top" points="16,0 19.2,1.6 17.28,2.56 26.88,7.36 28.8,6.4 32,8 28.48,9.76 12.48,1.76" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="3.52,6.24 19.52,14.24 16,16 12.8,14.4 14.72,13.44 5.12,8.64 3.2,9.6 0,8" fill="#D8E1EA" stroke="none"/>
+  <polygon class="side" points="12.48,1.76 28.48,9.76 19.52,14.24 3.52,6.24" fill="#6C8EB1" stroke="none"/>
+  <polygon class="screen" points="9.92,4.64 14.72,7.04 14.08,7.36 9.28,4.96" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="17.92,8.64 22.72,11.04 22.08,11.36 17.28,8.96" fill="#ECF0F5" stroke="none"/>
+  <polyline class="ink" points="17.04,1.08 26.64,5.88" stroke-width="0.4"/>
+  <polyline class="ink" points="17.04,2.68 17.04,1.08" stroke-width="0.4"/>
+  <polyline class="ink" points="21.84,5.08 21.84,3.48" stroke-width="0.4"/>
+  <polyline class="ink" points="26.64,7.48 26.64,5.88" stroke-width="0.4"/>
+  <polygon class="front" points="5.12,9.44 14.72,14.24 14.72,13.44 5.12,8.64" fill="#ACBFD3" stroke-width="0.4"/>
+  <polyline class="ink" points="5.36,6.92 14.96,11.72" stroke-width="0.4"/>
+  <polyline class="ink" points="5.36,8.52 5.36,6.92" stroke-width="0.4"/>
+  <polyline class="ink" points="10.16,10.92 10.16,9.32" stroke-width="0.4"/>
+  <polyline class="ink" points="14.96,13.32 14.96,11.72" stroke-width="0.4"/>
+</svg>

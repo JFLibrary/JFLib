@@ -1,0 +1,99 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Schraubenverdichter (SH-184, Visio: Schraubens…): Verdichter nach ISO 10628-2 (Kreis Ø 20 mm, zwei
+# zur Druckseite rechts enger werdende Linien, wie JD38) mit zwei Schraubenläufern als Zickzack zwischen den
+# Linien (Deutung).
+master: HVAC screw compressor
+name.de: Schraubenverdichter
+name.en: Screw compressor
+name.es: Compresor de tornillo
+name.it: Compressore a vite
+name.fr: Compresseur à vis
+prompt.de: Schraubenverdichter (Kältemittel- oder Luftverdichter) nach ISO 10628: Kreis mit den zur Druckseite enger werdenden Linien und zwei Schraubenläufern; Saugseite links, Druckseite rechts.
+prompt.en: Screw compressor (refrigerant or air) to ISO 10628: a circle with the lines narrowing towards the discharge and two screw rotors; suction left, discharge right.
+prompt.es: Compresor de tornillo (de refrigerante o de aire) según ISO 10628: un círculo con las líneas que se estrechan hacia la impulsión y dos rotores de tornillo; aspiración a la izquierda, impulsión a la derecha.
+prompt.it: Compressore a vite (di refrigerante o d'aria) secondo ISO 10628: un cerchio con le linee che si restringono verso la mandata e due rotori a vite; aspirazione a sinistra, mandata a destra.
+prompt.fr: Compresseur à vis (frigorigène ou d'air) selon l'ISO 10628 : un cercle avec les lignes qui se resserrent vers le refoulement et deux rotors à vis ; aspiration à gauche, refoulement à droite.
+keywords.de: Schraubenverdichter, Schraubenkompressor, Verdichter, Kompressor, Kältemittelverdichter, Kälteanlage, HLK
+keywords.en: screw compressor, rotary screw compressor, compressor, refrigerant compressor, refrigeration, HVAC
+keywords.es: compresor de tornillo, compresor, compresor frigorífico, refrigeración
+keywords.it: compressore a vite, compressore, compressore frigorifero, refrigerazione
+keywords.fr: compresseur à vis, compresseur, compresseur frigorifique, froid
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "HVAC;Equipment"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.0904; Y = Height*0.7868
+LineTo  X = Width*0.9698; Y = Height*0.671
+MoveTo  X = Width*0.0904; Y = Height*0.2132
+LineTo  X = Width*0.9698; Y = Height*0.329
+MoveTo  X = Width*0.2; Y = Height*0.61
+LineTo  X = Width*(15/64); Y = Height*0.665
+LineTo  X = Width*0.3031; Y = Height*0.555
+LineTo  X = Width*0.3719; Y = Height*0.665
+LineTo  X = Width*0.4406; Y = Height*0.555
+LineTo  X = Width*0.5094; Y = Height*0.665
+LineTo  X = Width*(37/64); Y = Height*0.555
+LineTo  X = Width*0.6469; Y = Height*0.665
+LineTo  X = Width*0.7156; Y = Height*0.555
+LineTo  X = Width*0.75; Y = Height*0.61
+MoveTo  X = Width*0.2; Y = Height*0.39
+LineTo  X = Width*(15/64); Y = Height*0.445
+LineTo  X = Width*0.3031; Y = Height*0.335
+LineTo  X = Width*0.3719; Y = Height*0.445
+LineTo  X = Width*0.4406; Y = Height*0.335
+LineTo  X = Width*0.5094; Y = Height*0.445
+LineTo  X = Width*(37/64); Y = Height*0.335
+LineTo  X = Width*0.6469; Y = Height*0.445
+LineTo  X = Width*0.7156; Y = Height*0.335
+LineTo  X = Width*0.75; Y = Height*0.39

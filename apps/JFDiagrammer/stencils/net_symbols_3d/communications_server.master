@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Kommunikationsserver 3D (SH-157, JD37): Daten und Texte wie net_symbols/communications_server, Grafik ../../symbols/network3d/server_comm.svg
+master: Communications server 3-D
+name.de: Kommunikationsserver
+name.en: Communications server
+name.es: Servidor de comunicaciones
+name.it: Server di comunicazione
+name.fr: Serveur de communication
+prompt.de: Kommunikationsserver: Server für Telefonie und Nachrichten.
+prompt.en: Communications server: server for telephony and messaging.
+prompt.es: Servidor de comunicaciones: servidor de telefonía y mensajería.
+prompt.it: Server di comunicazione: server per telefonia e messaggistica.
+prompt.fr: Serveur de communication : serveur de téléphonie et de messagerie.
+keywords.de: Kommunikationsserver, Server, Rolle
+keywords.en: Communications server, server, role
+keywords.es: Servidor de comunicaciones, servidor, función
+keywords.it: Server di comunicazione, server, ruolo
+keywords.fr: Serveur de communication, serveur, rôle
+line_style: Connector
+svg: ../../symbols/network3d/server_comm.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 104
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Server
+    Value.en = Server
+    Value.es = Servidor
+    Value.it = Server
+    Value.fr = Serveur
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Kommunikationsserver
+    Value.en = Communications server
+    Value.es = Servidor de comunicaciones
+    Value.it = Server di comunicazione
+    Value.fr = Serveur de communication

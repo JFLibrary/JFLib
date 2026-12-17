@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Travel by train: the front of a train on its rails</title>
+  <path class="tint" d="M14 6H34A4 4 0 0 1 38 10V34A3 3 0 0 1 35 37H13A3 3 0 0 1 10 34V10A4 4 0 0 1 14 6Z" fill="#3E8A86" stroke="none"/>
+  <rect class="screen" x="14" y="11" width="20" height="11" rx="1" fill="#CAD4DF" stroke="none"/>
+  <path class="ink" d="M14 6H34A4 4 0 0 1 38 10V34A3 3 0 0 1 35 37H13A3 3 0 0 1 10 34V10A4 4 0 0 1 14 6Z"/>
+  <rect class="ink" x="14" y="11" width="20" height="11" rx="1"/>
+  <circle class="body" cx="16.5" cy="30" r="2.2" fill="#F7F8FA" stroke="#2E343B" stroke-width="1"/>
+  <circle class="body" cx="31.5" cy="30" r="2.2" fill="#F7F8FA" stroke="#2E343B" stroke-width="1"/>
+  <path class="ink" d="M15 37L10 44M33 37L38 44M12.5 41H35.5"/>
+</svg>

@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Knoten (Node) (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Node
+name.de: Knoten (Node)
+name.en: Node
+name.es: Nodo
+name.it: Nodo
+name.fr: Nœud
+prompt.de: Knoten (Node): Kubernetes-Infrastruktur. Ein Rechner, auf dem Pods laufen: eine Maschine oder eine virtuelle Maschine. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Node: Kubernetes infrastructure. A machine pods run on: a computer or a virtual machine. Official Kubernetes icon (Apache-2.0).
+prompt.es: Nodo: Infraestructura de Kubernetes. Una máquina donde se ejecutan pods: un ordenador o una máquina virtual. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Nodo: Infrastruttura Kubernetes. Una macchina su cui girano i pod: un computer o una macchina virtuale. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Nœud: Infrastructure Kubernetes. Une machine sur laquelle s'exécutent des pods : un ordinateur ou une machine virtuelle. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Knoten (Node), Kubernetes, k8s, Knoten, Node, Worker, Server
+keywords.en: Node, Kubernetes, k8s, node, worker, server
+keywords.es: Nodo, Kubernetes, k8s, nodo, worker, servidor
+keywords.it: Nodo, Kubernetes, k8s, nodo, worker, server
+keywords.fr: Nœud, Kubernetes, k8s, nœud, worker, serveur
+text.de: Knoten (Node)
+text.en: Node
+text.es: Nodo
+text.it: Nodo
+text.fr: Nœud
+line_style: Connector
+svg: node.svg
+include: ../k8s_common/icon.inc

@@ -1,0 +1,61 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Gruppenrahmen; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cloud logo
+name.de: AWS Cloud (Logo)
+name.en: AWS Cloud (logo)
+name.es: AWS Cloud (logotipo)
+name.it: AWS Cloud (logo)
+name.fr: AWS Cloud (logo)
+prompt.de: Gruppenrahmen der AWS-Architektur (AWS Cloud (Logo)): Legen Sie Shapes hinein, er wächst mit. Das Symbol oben links ist das offizielle AWS-Symbol.
+prompt.en: AWS architecture group frame (AWS Cloud (logo)): drop shapes into it and it grows with them. The icon at the top left is the official AWS icon.
+prompt.es: Marco de grupo de la arquitectura de AWS (AWS Cloud (logotipo)): coloque formas dentro y crecerá con ellas. El icono de arriba a la izquierda es el icono oficial de AWS.
+prompt.it: Cornice di gruppo dell'architettura AWS (AWS Cloud (logo)): rilascia le forme al suo interno e cresce con esse. L'icona in alto a sinistra è l'icona ufficiale AWS.
+prompt.fr: Cadre de groupe de l'architecture AWS (AWS Cloud (logo)) : déposez-y des formes, il s'agrandit avec elles. L'icône en haut à gauche est l'icône officielle AWS.
+keywords.de: AWS Cloud (Logo), AWS, Gruppe, Rahmen, Container
+keywords.en: AWS Cloud (logo), AWS, group, frame, container
+keywords.es: AWS Cloud (logotipo), AWS, grupo, marco, contenedor
+keywords.it: AWS Cloud (logo), AWS, gruppo, cornice, contenitore
+keywords.fr: AWS Cloud (logo), AWS, groupe, cadre, conteneur
+text.de: AWS Cloud (Logo)
+text.en: AWS Cloud (logo)
+text.es: AWS Cloud (logotipo)
+text.it: AWS Cloud (logo)
+text.fr: AWS Cloud (logo)
+include: ../aws_common/frame.inc
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 80 mm
+Height.us = 3.25 in
+LineColor = #232F3E
+LinePattern = 1
+
+[User]
+Icon:                             Value = 8 mm
+                                  Value.us = 0.3 in
+
+[Character]
+Row  Color = #232F3E; Size = 9 pt
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Part Icon]
+svg: AWS-Cloud-logo_32.svg
+
+[Shape]
+PinX = GUARD(Sheet.1!User.Icon*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Icon*0.5)
+Width = GUARD(Sheet.1!User.Icon)
+Height = GUARD(Sheet.1!User.Icon)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LockThemeEffects = 1
+ShdwPattern = 0

@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Jackson (SH-280, JD43): JSP-Strukturbäume (Komponenten mit Folge, Wiederholung, Auswahl) und
+# JSD-Systemspezifikationsdiagramme (Prozesse, Datenströme, Zustandsvektoren), neu nach der Notation gezeichnet.
+stencil: Jackson
+file: jackson
+name.de: Jackson
+name.en: Jackson
+name.es: Jackson
+name.it: Jackson
+name.fr: Jackson
+category: software
+masters: component, iteration, selection, structure_link, process, data_stream, state_vector, logical_link
+quick: 4

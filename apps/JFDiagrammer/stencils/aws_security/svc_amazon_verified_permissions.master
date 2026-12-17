@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Verified Permissions
+name.de: Amazon Verified Permissions
+name.en: Amazon Verified Permissions
+name.es: Amazon Verified Permissions
+name.it: Amazon Verified Permissions
+name.fr: Amazon Verified Permissions
+prompt.de: Amazon Verified Permissions: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Verified Permissions: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Verified Permissions: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Verified Permissions: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Verified Permissions : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Verified Permissions, AWS, Sicherheit und Identität, Verified, Permissions
+keywords.en: Amazon Verified Permissions, AWS, Security, Identity & Compliance, Verified, Permissions
+keywords.es: Amazon Verified Permissions, AWS, Seguridad e identidad, Verified, Permissions
+keywords.it: Amazon Verified Permissions, AWS, Sicurezza e identità, Verified, Permissions
+keywords.fr: Amazon Verified Permissions, AWS, Sécurité et identité, Verified, Permissions
+text.de: Amazon Verified Permissions
+text.en: Amazon Verified Permissions
+text.es: Amazon Verified Permissions
+text.it: Amazon Verified Permissions
+text.fr: Amazon Verified Permissions
+line_style: Connector
+svg: Arch_Amazon-Verified-Permissions_48.svg
+include: ../aws_common/icon.inc

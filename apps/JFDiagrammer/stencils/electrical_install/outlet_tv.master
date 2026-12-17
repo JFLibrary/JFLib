@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Antennensteckdose (SH-E03): Fernmeldesteckdose (Bügel zur Wand offen, Anschlussstrich) mit „TV“ darüber.
+# Visio (SH-175, Elektrik und Telekommunikation): TV-Anschluss.
 master: Antenna outlet
 name.de: Antennensteckdose
 name.en: Antenna outlet
@@ -11,8 +12,8 @@ prompt.en: Antenna outlet (television and radio), telecommunication outlet marke
 prompt.es: Toma de antena (televisión y radio), toma de telecomunicaciones con la marca TV según DIN EN 60617-11.
 prompt.it: Presa d'antenna (televisione e radio), presa di telecomunicazione con la sigla TV secondo DIN EN 60617-11.
 prompt.fr: Prise d'antenne (télévision et radio), prise de télécommunication marquée TV selon DIN EN 60617-11.
-keywords.de: Antennensteckdose, TV, SAT, Fernsehen, Koax, Fernmeldesteckdose, Kommunikation, Elektro, Installation
-keywords.en: antenna outlet, TV, satellite, coax, telecommunication outlet, communication, electrical, installation
+keywords.de: Antennensteckdose, TV, SAT, Fernsehen, Koax, Fernmeldesteckdose, Kommunikation, Elektro, Installation, TV-Anschluss
+keywords.en: antenna outlet, TV, satellite, coax, telecommunication outlet, communication, electrical, installation, TV jack
 keywords.es: toma de antena, TV, satélite, toma de telecomunicaciones, comunicación, instalación
 keywords.it: presa d'antenna, TV, satellite, presa di telecomunicazione, comunicazione, impianto
 keywords.fr: prise d'antenne, TV, satellite, prise de télécommunication, communication, installation

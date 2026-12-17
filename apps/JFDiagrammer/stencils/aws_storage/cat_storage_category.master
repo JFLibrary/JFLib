@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Storage (category)
+name.de: Speicher
+name.en: Storage
+name.es: Almacenamiento
+name.it: Archiviazione
+name.fr: Stockage
+prompt.de: Speicher: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Storage: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Almacenamiento: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Archiviazione: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Stockage : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Speicher, AWS, Storage
+keywords.en: Storage, AWS
+keywords.es: Almacenamiento, AWS, Storage
+keywords.it: Archiviazione, AWS, Storage
+keywords.fr: Stockage, AWS, Storage
+text.de: Speicher
+text.en: Storage
+text.es: Almacenamiento
+text.it: Archiviazione
+text.fr: Stockage
+line_style: Connector
+svg: Arch-Category_Storage_48.svg
+include: ../aws_common/icon.inc

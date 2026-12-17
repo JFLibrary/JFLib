@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# RoleBinding (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: RoleBinding
+name.de: RoleBinding
+name.en: RoleBinding
+name.es: RoleBinding
+name.it: RoleBinding
+name.fr: RoleBinding
+prompt.de: RoleBinding: Kubernetes-Ressource. Gibt Nutzern, Gruppen oder Dienstkonten die Rechte einer Rolle in einem Namespace. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: RoleBinding: Kubernetes resource. Grants users, groups or service accounts the permissions of a role in a namespace. Official Kubernetes icon (Apache-2.0).
+prompt.es: RoleBinding: Recurso de Kubernetes. Otorga a usuarios, grupos o cuentas de servicio los permisos de un rol en un namespace. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: RoleBinding: Risorsa Kubernetes. Concede a utenti, gruppi o account di servizio i permessi di un ruolo in un namespace. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: RoleBinding: Ressource Kubernetes. Accorde aux utilisateurs, groupes ou comptes de service les droits d'un rôle dans un namespace. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: RoleBinding, Kubernetes, k8s, Rollenbindung, Rechte, RBAC, rb
+keywords.en: RoleBinding, Kubernetes, k8s, role binding, permissions, RBAC, rb
+keywords.es: RoleBinding, Kubernetes, k8s, vinculación de rol, permisos, RBAC, rb
+keywords.it: RoleBinding, Kubernetes, k8s, associazione di ruolo, permessi, RBAC, rb
+keywords.fr: RoleBinding, Kubernetes, k8s, liaison de rôle, droits, RBAC, rb
+text.de: RoleBinding
+text.en: RoleBinding
+text.es: RoleBinding
+text.it: RoleBinding
+text.fr: RoleBinding
+line_style: Connector
+svg: rb.svg
+include: ../k8s_common/icon.inc

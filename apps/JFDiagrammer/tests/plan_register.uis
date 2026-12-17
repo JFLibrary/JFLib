@@ -1,0 +1,89 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, JD51: the register Plan of the building plans (RK-12, VL-04) -- an empty Grundriss
+# brings the register, also after it was saved and opened again (User.JFD_Registers); a rectangle
+# becomes four walls with Plan › In Wände konvertieren (their corners joined, each with a dimension,
+# the rectangle gone, one undo step); a wall's menu has Bemaßung hinzufügen, Führungslinie
+# hinzufügen and Anzeigeoptionen festlegen; Anzeigeoptionen draws the walls as outlines and hides
+# the door's leaf and swing, one undo step
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Pläne und Grundrisse"
+click button:"Grundriss"
+click button:"Erstellen"
+expect tab:"Plan" exists
+# saved empty, a blank drawing has no register, the saved one brings it back
+key ctrl+s
+click #28940
+key ctrl+a
+type "jd51-grundriss.vsdx"
+click button:"Speichern"
+expect text:"jd51-grundriss – JFDiagrammer" exists
+click tab:"Datei"
+click button:"Neu"
+click button:"Allgemein"
+click button:"Leere Zeichnung"
+click button:"Erstellen"
+expect text:"Zeichnung3 – JFDiagrammer" exists
+expect tab:"Plan" missing
+cmd 4098
+click button:"jd51-grundriss.vsdx"
+expect text:"jd51-grundriss – JFDiagrammer" exists
+expect tab:"Plan" exists
+# a rectangle into walls: In Wände konvertieren needs a selection
+click tab:"Plan"
+expect button:"In Wände konvertieren..." disabled
+cmd 4404
+drag 520,300 820,520
+cmd 4400
+click 670,400
+click tab:"Plan"
+click button:"In Wände konvertieren..."
+expect dialog:"In Wände konvertieren" exists
+expect combo:"Wand" exists
+expect combo:"Löschen" exists
+click checkbox:"Jede Wand bemaßen"
+shot build/JFDiagrammer-plan-walls-dialog.png
+click button:"OK"
+expect dialog:"In Wände konvertieren" missing
+click 1000,650
+shot build/JFDiagrammer-plan-walls.png
+click 675,300
+expect button:"Länge: 8500 mm  Winkel: 180°" exists
+# one undo step: the rectangle is back, the walls gone
+key ctrl+z
+click 1000,650
+click 670,400
+expect button:"Breite: 8500 mm  Höhe: 6000 mm  Winkel: 0°" exists
+key ctrl+y
+click 1000,650
+click 675,300
+expect button:"Länge: 8500 mm  Winkel: 180°" exists
+click 1000,650
+# a wall's menu
+rclick 675,300
+expect menuitem:"Bemaßung hinzufügen" exists
+expect menuitem:"Führungslinie hinzufügen" exists
+expect menuitem:"Anzeigeoptionen festlegen..." exists
+expect menuitem:"In Wände konvertieren..." missing
+key esc
+# a door into the top wall, then Anzeigeoptionen: outlines, no leaves
+drag button:"Tür" 640,305
+a11y expect announced "„Tür“ abgelegt"
+click 1000,650
+click tab:"Plan"
+click button:"Anzeigeoptionen..."
+expect dialog:"Anzeigeoptionen" exists
+expect checkbox:"Türflügel und Aufschlag zeigen" checked
+click combo:"Wie bisher"
+click "Umriss"
+click checkbox:"Türflügel und Aufschlag zeigen"
+click button:"OK"
+expect dialog:"Anzeigeoptionen" missing
+shot build/JFDiagrammer-plan-display.png
+click button:"Anzeigeoptionen..."
+expect checkbox:"Türflügel und Aufschlag zeigen" unchecked
+click button:"Abbrechen"
+key ctrl+z
+click button:"Anzeigeoptionen..."
+expect checkbox:"Türflügel und Aufschlag zeigen" checked
+click button:"Abbrechen"

@@ -1,0 +1,858 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Neigung (ISO 1101, Richtungstoleranz): Toleranzrahmen über frame() mit vorgewählter Art, Bezug A;
+# voreingestellt 0,1 A.  Der Sollwinkel steht als theoretisch genaues Maß in der Zeichnung (Einfacher Rahmen).
+# Visio: Winkel.
+master: Angularity tolerance
+name.de: Neigung
+name.en: Angularity
+name.es: Inclinación
+name.it: Inclinazione
+name.fr: Inclinaison
+prompt.de: Toleranzrahmen Neigung (Richtungstoleranz) nach ISO 1101 mit Bezug A; Wert, Bezüge und Zusatzzeichen aus den Shape-Daten.
+prompt.en: Tolerance frame for angularity (orientation tolerance) to ISO 1101, with datum A; value, datums and modifier from the shape data.
+prompt.es: Marco de tolerancia de inclinación (tolerancia de orientación) según ISO 1101, con referencia A; valor, referencias y modificador de los datos de forma.
+prompt.it: Riquadro di tolleranza di inclinazione (tolleranza di orientamento) secondo ISO 1101, con riferimento A; valore, riferimenti e modificatore dai dati forma.
+prompt.fr: Cadre de tolérance d'inclinaison (tolérance d'orientation) selon l'ISO 1101, avec la référence A ; valeur, références et modificateur tirés des données.
+keywords.de: Neigung, Winkel, Richtungstoleranz, Toleranzrahmen, GD&T, ISO 1101
+keywords.en: angularity, orientation tolerance, feature control frame, GD&T, ISO 1101
+keywords.es: inclinación, tolerancia de orientación, marco de tolerancia, GD&T, ISO 1101
+keywords.it: inclinazione, tolleranza di orientamento, riquadro di tolleranza, GD&T, ISO 1101
+keywords.fr: inclinaison, tolérance d'orientation, cadre de tolérance, GD&T, ISO 1101
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.W)
+Height = GUARD(7*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+# Toleranzart
+C: Value = MAX(0,LOOKUP(Prop.Characteristic,Prop.Characteristic.Format))
+# Zusatzzeichen, 0 keins
+M: Value = MAX(0,LOOKUP(Prop.Modifier,Prop.Modifier.Format))
+# Zahl der Bezugszellen
+N: Value = IF(LEN(Prop.Datum3)>0,3,IF(LEN(Prop.Datum2)>0,2,IF(LEN(Prop.Datum1)>0,1,0)))
+# Breite der Wertzelle aus dem Text
+VW: Value = MAX(12*User.U,(LEN(Prop.Tolerance)+IF(Prop.Diameter,1,0))*2.1*User.U+3*User.U+IF(User.M>0,5*User.U,0))
+# Anfang der Bezugszellen
+X2: Value = 7*User.U+User.VW
+# Breite des Rahmens
+W: Value = User.X2+User.N*7*User.U
+# Spitze der Hinweislinie
+Ax: Value = Controls.Leader
+Ay: Value = Controls.Leader.Y
+# die Seite, an der die Hinweislinie beginnt
+Sx: Value = IF(User.Ax<Width*0.5,0,Width)
+# der letzte Teil der Hinweislinie senkrecht
+Vert: Value = ABS(User.Ay-Height*0.5)>0.5*User.U
+Dx: Value = IF(User.Vert,0,IF(User.Ax<User.Sx,-1,1))
+Dy: Value = IF(User.Vert,IF(User.Ay<Height*0.5,-1,1),0)
+
+[Property]
+Characteristic: Type = 1
+                Label.de = "Toleranzart"
+                Label.en = "Characteristic"
+                Label.es = "Característica"
+                Label.it = "Caratteristica"
+                Label.fr = "Caractéristique"
+                Prompt.de = "Die geometrische Eigenschaft nach ISO 1101 (Form, Richtung, Ort, Lauf)"
+                Prompt.en = "The geometrical characteristic to ISO 1101 (form, orientation, location, run-out)"
+                Prompt.es = "La característica geométrica según ISO 1101 (forma, orientación, posición, oscilación)"
+                Prompt.it = "La caratteristica geometrica secondo ISO 1101 (forma, orientamento, posizione, oscillazione)"
+                Prompt.fr = "La caractéristique géométrique selon l'ISO 1101 (forme, orientation, position, battement)"
+                Format.de = "Geradheit;Ebenheit;Rundheit;Zylinderform;Linienform;Flächenform;Parallelität;Rechtwinkligkeit;Neigung;Position;Koaxialität;Symmetrie;Lauf;Gesamtlauf"
+                Format.en = "Straightness;Flatness;Roundness;Cylindricity;Profile of a line;Profile of a surface;Parallelism;Perpendicularity;Angularity;Position;Coaxiality;Symmetry;Circular run-out;Total run-out"
+                Format.es = "Rectitud;Planitud;Redondez;Cilindricidad;Forma de una línea;Forma de una superficie;Paralelismo;Perpendicularidad;Inclinación;Posición;Coaxialidad;Simetría;Oscilación circular;Oscilación total"
+                Format.it = "Rettilineità;Planarità;Circolarità;Cilindricità;Forma di una linea;Forma di una superficie;Parallelismo;Perpendicolarità;Inclinazione;Posizione;Coassialità;Simmetria;Oscillazione circolare;Oscillazione totale"
+                Format.fr = "Rectitude;Planéité;Circularité;Cylindricité;Forme d'une ligne;Forme d'une surface;Parallélisme;Perpendicularité;Inclinaison;Localisation;Coaxialité;Symétrie;Battement circulaire;Battement total"
+                Value = INDEX(8,Prop.Characteristic.Format)
+Tolerance: Type = 0
+           Label.de = "Toleranzwert"
+           Label.en = "Tolerance value"
+           Label.es = "Valor de tolerancia"
+           Label.it = "Valore di tolleranza"
+           Label.fr = "Valeur de tolérance"
+           Prompt.de = "Die Weite der Toleranzzone in mm"
+           Prompt.en = "The width of the tolerance zone in mm"
+           Prompt.es = "La anchura de la zona de tolerancia en mm"
+           Prompt.it = "L'ampiezza della zona di tolleranza in mm"
+           Prompt.fr = "La largeur de la zone de tolérance en mm"
+           Value.de = "0,1"
+           Value.en = "0.1"
+           Value.es = "0,1"
+           Value.it = "0,1"
+           Value.fr = "0,1"
+Diameter: Type = 3
+          Label.de = "Durchmesser Ø"
+          Label.en = "Diameter Ø"
+          Label.es = "Diámetro Ø"
+          Label.it = "Diametro Ø"
+          Label.fr = "Diamètre Ø"
+          Prompt.de = "Ja: die Toleranzzone ist zylindrisch, vor dem Wert steht Ø"
+          Prompt.en = "Yes: the tolerance zone is cylindrical, Ø precedes the value"
+          Prompt.es = "Sí: la zona de tolerancia es cilíndrica, Ø precede al valor"
+          Prompt.it = "Sì: la zona di tolleranza è cilindrica, Ø precede il valore"
+          Prompt.fr = "Oui : la zone de tolérance est cylindrique, Ø précède la valeur"
+          Value = FALSE
+Modifier: Type = 1
+          Label.de = "Zusatzzeichen"
+          Label.en = "Modifier"
+          Label.es = "Modificador"
+          Label.it = "Modificatore"
+          Label.fr = "Modificateur"
+          Prompt.de = "Zeichen hinter dem Toleranzwert, eingekreist (ISO 1101, ISO 2692)"
+          Prompt.en = "Sign after the tolerance value, circled (ISO 1101, ISO 2692)"
+          Prompt.es = "Signo tras el valor de tolerancia, en un círculo (ISO 1101, ISO 2692)"
+          Prompt.it = "Segno dopo il valore di tolleranza, cerchiato (ISO 1101, ISO 2692)"
+          Prompt.fr = "Signe après la valeur de tolérance, cerclé (ISO 1101, ISO 2692)"
+          Format.de = "Keine;Maximum-Material (M);Minimum-Material (L);Projizierte Toleranzzone (P);Freier Zustand (F);Hüllbedingung (E)"
+          Format.en = "None;Maximum material (M);Least material (L);Projected tolerance zone (P);Free state (F);Envelope (E)"
+          Format.es = "Ninguno;Máximo material (M);Mínimo material (L);Zona proyectada (P);Estado libre (F);Envolvente (E)"
+          Format.it = "Nessuno;Massimo materiale (M);Minimo materiale (L);Zona proiettata (P);Stato libero (F);Inviluppo (E)"
+          Format.fr = "Aucun;Maximum de matière (M);Minimum de matière (L);Zone projetée (P);État libre (F);Enveloppe (E)"
+          Value = INDEX(0,Prop.Modifier.Format)
+Datum1: Type = 0
+        Label.de = "Bezug 1"
+        Label.en = "Datum 1"
+        Label.es = "Referencia 1"
+        Label.it = "Riferimento 1"
+        Label.fr = "Référence 1"
+        Prompt.de = "Bezugsbuchstabe (leer: keine Zelle)"
+        Prompt.en = "Datum letter (empty: no cell)"
+        Prompt.es = "Letra de referencia (vacía: sin casilla)"
+        Prompt.it = "Lettera di riferimento (vuota: nessuna casella)"
+        Prompt.fr = "Lettre de référence (vide : pas de case)"
+        Value = "A"
+Datum2: Type = 0
+        Label.de = "Bezug 2"
+        Label.en = "Datum 2"
+        Label.es = "Referencia 2"
+        Label.it = "Riferimento 2"
+        Label.fr = "Référence 2"
+        Prompt.de = "Bezugsbuchstabe (leer: keine Zelle)"
+        Prompt.en = "Datum letter (empty: no cell)"
+        Prompt.es = "Letra de referencia (vacía: sin casilla)"
+        Prompt.it = "Lettera di riferimento (vuota: nessuna casella)"
+        Prompt.fr = "Lettre de référence (vide : pas de case)"
+        Value = ""
+Datum3: Type = 0
+        Label.de = "Bezug 3"
+        Label.en = "Datum 3"
+        Label.es = "Referencia 3"
+        Label.it = "Riferimento 3"
+        Label.fr = "Référence 3"
+        Prompt.de = "Bezugsbuchstabe (leer: keine Zelle)"
+        Prompt.en = "Datum letter (empty: no cell)"
+        Prompt.es = "Letra de referencia (vacía: sin casilla)"
+        Prompt.it = "Lettera di riferimento (vuota: nessuna casella)"
+        Prompt.fr = "Lettre de référence (vide : pas de case)"
+        Value = ""
+Leader: Type = 3
+        Label.de = "Bezugslinie"
+        Label.en = "Leader"
+        Label.es = "Línea de referencia"
+        Label.it = "Linea di richiamo"
+        Label.fr = "Ligne de repère"
+        Prompt.de = "Ja: eine Hinweislinie mit Pfeil führt zum tolerierten Element"
+        Prompt.en = "Yes: a leader with an arrow points to the toleranced feature"
+        Prompt.es = "Sí: una línea de referencia con flecha señala el elemento tolerado"
+        Prompt.it = "Sì: una linea di richiamo con freccia indica l'elemento tollerato"
+        Prompt.fr = "Oui : une ligne de repère avec flèche désigne l'élément tolérancé"
+        Value = TRUE
+AllAround: Type = 3
+           Label.de = "Rundum"
+           Label.en = "All around"
+           Label.es = "Todo alrededor"
+           Label.it = "Tutto attorno"
+           Label.fr = "Tout autour"
+           Prompt.de = "Ja: die Toleranz gilt rundum am Umriss (Kreis am Knick der Hinweislinie, ISO 1101)"
+           Prompt.en = "Yes: the tolerance applies all around the outline (circle at the bend of the leader, ISO 1101)"
+           Prompt.es = "Sí: la tolerancia vale en todo el contorno (círculo en el codo de la línea, ISO 1101)"
+           Prompt.it = "Sì: la tolleranza vale su tutto il contorno (cerchio nella piega della linea, ISO 1101)"
+           Prompt.fr = "Oui : la tolérance s'applique sur tout le contour (cercle au coude de la ligne, ISO 1101)"
+           Value = FALSE
+
+[Actions]
+Characteristic: Action = 0
+                Menu.de = "Toleranzart"
+                Menu.en = "Characteristic"
+                Menu.es = "Característica"
+                Menu.it = "Caratteristica"
+                Menu.fr = "Caractéristique"
+Characteristic0: Action = SETF(GETREF(Prop.Characteristic),"INDEX(0,Prop.Characteristic.Format)")
+                 Checked = User.C=0; FlyoutChild = TRUE
+                 Menu.de = "Geradheit"
+                 Menu.en = "Straightness"
+                 Menu.es = "Rectitud"
+                 Menu.it = "Rettilineità"
+                 Menu.fr = "Rectitude"
+Characteristic1: Action = SETF(GETREF(Prop.Characteristic),"INDEX(1,Prop.Characteristic.Format)")
+                 Checked = User.C=1; FlyoutChild = TRUE
+                 Menu.de = "Ebenheit"
+                 Menu.en = "Flatness"
+                 Menu.es = "Planitud"
+                 Menu.it = "Planarità"
+                 Menu.fr = "Planéité"
+Characteristic2: Action = SETF(GETREF(Prop.Characteristic),"INDEX(2,Prop.Characteristic.Format)")
+                 Checked = User.C=2; FlyoutChild = TRUE
+                 Menu.de = "Rundheit"
+                 Menu.en = "Roundness"
+                 Menu.es = "Redondez"
+                 Menu.it = "Circolarità"
+                 Menu.fr = "Circularité"
+Characteristic3: Action = SETF(GETREF(Prop.Characteristic),"INDEX(3,Prop.Characteristic.Format)")
+                 Checked = User.C=3; FlyoutChild = TRUE
+                 Menu.de = "Zylinderform"
+                 Menu.en = "Cylindricity"
+                 Menu.es = "Cilindricidad"
+                 Menu.it = "Cilindricità"
+                 Menu.fr = "Cylindricité"
+Characteristic4: Action = SETF(GETREF(Prop.Characteristic),"INDEX(4,Prop.Characteristic.Format)")
+                 Checked = User.C=4; FlyoutChild = TRUE
+                 Menu.de = "Linienform"
+                 Menu.en = "Profile of a line"
+                 Menu.es = "Forma de una línea"
+                 Menu.it = "Forma di una linea"
+                 Menu.fr = "Forme d'une ligne"
+Characteristic5: Action = SETF(GETREF(Prop.Characteristic),"INDEX(5,Prop.Characteristic.Format)")
+                 Checked = User.C=5; FlyoutChild = TRUE
+                 Menu.de = "Flächenform"
+                 Menu.en = "Profile of a surface"
+                 Menu.es = "Forma de una superficie"
+                 Menu.it = "Forma di una superficie"
+                 Menu.fr = "Forme d'une surface"
+Characteristic6: Action = SETF(GETREF(Prop.Characteristic),"INDEX(6,Prop.Characteristic.Format)")
+                 Checked = User.C=6; FlyoutChild = TRUE
+                 Menu.de = "Parallelität"
+                 Menu.en = "Parallelism"
+                 Menu.es = "Paralelismo"
+                 Menu.it = "Parallelismo"
+                 Menu.fr = "Parallélisme"
+Characteristic7: Action = SETF(GETREF(Prop.Characteristic),"INDEX(7,Prop.Characteristic.Format)")
+                 Checked = User.C=7; FlyoutChild = TRUE
+                 Menu.de = "Rechtwinkligkeit"
+                 Menu.en = "Perpendicularity"
+                 Menu.es = "Perpendicularidad"
+                 Menu.it = "Perpendicolarità"
+                 Menu.fr = "Perpendicularité"
+Characteristic8: Action = SETF(GETREF(Prop.Characteristic),"INDEX(8,Prop.Characteristic.Format)")
+                 Checked = User.C=8; FlyoutChild = TRUE
+                 Menu.de = "Neigung"
+                 Menu.en = "Angularity"
+                 Menu.es = "Inclinación"
+                 Menu.it = "Inclinazione"
+                 Menu.fr = "Inclinaison"
+Characteristic9: Action = SETF(GETREF(Prop.Characteristic),"INDEX(9,Prop.Characteristic.Format)")
+                 Checked = User.C=9; FlyoutChild = TRUE
+                 Menu.de = "Position"
+                 Menu.en = "Position"
+                 Menu.es = "Posición"
+                 Menu.it = "Posizione"
+                 Menu.fr = "Localisation"
+Characteristic10: Action = SETF(GETREF(Prop.Characteristic),"INDEX(10,Prop.Characteristic.Format)")
+                  Checked = User.C=10; FlyoutChild = TRUE
+                  Menu.de = "Koaxialität"
+                  Menu.en = "Coaxiality"
+                  Menu.es = "Coaxialidad"
+                  Menu.it = "Coassialità"
+                  Menu.fr = "Coaxialité"
+Characteristic11: Action = SETF(GETREF(Prop.Characteristic),"INDEX(11,Prop.Characteristic.Format)")
+                  Checked = User.C=11; FlyoutChild = TRUE
+                  Menu.de = "Symmetrie"
+                  Menu.en = "Symmetry"
+                  Menu.es = "Simetría"
+                  Menu.it = "Simmetria"
+                  Menu.fr = "Symétrie"
+Characteristic12: Action = SETF(GETREF(Prop.Characteristic),"INDEX(12,Prop.Characteristic.Format)")
+                  Checked = User.C=12; FlyoutChild = TRUE
+                  Menu.de = "Lauf"
+                  Menu.en = "Circular run-out"
+                  Menu.es = "Oscilación circular"
+                  Menu.it = "Oscillazione circolare"
+                  Menu.fr = "Battement circulaire"
+Characteristic13: Action = SETF(GETREF(Prop.Characteristic),"INDEX(13,Prop.Characteristic.Format)")
+                  Checked = User.C=13; FlyoutChild = TRUE
+                  Menu.de = "Gesamtlauf"
+                  Menu.en = "Total run-out"
+                  Menu.es = "Oscilación total"
+                  Menu.it = "Oscillazione totale"
+                  Menu.fr = "Battement total"
+Modifier: Action = 0
+          Menu.de = "Zusatzzeichen"
+          Menu.en = "Modifier"
+          Menu.es = "Modificador"
+          Menu.it = "Modificatore"
+          Menu.fr = "Modificateur"
+Modifier0: Action = SETF(GETREF(Prop.Modifier),"INDEX(0,Prop.Modifier.Format)")
+           Checked = User.M=0; FlyoutChild = TRUE
+           Menu.de = "Keine"
+           Menu.en = "None"
+           Menu.es = "Ninguno"
+           Menu.it = "Nessuno"
+           Menu.fr = "Aucun"
+Modifier1: Action = SETF(GETREF(Prop.Modifier),"INDEX(1,Prop.Modifier.Format)")
+           Checked = User.M=1; FlyoutChild = TRUE
+           Menu.de = "Maximum-Material (M)"
+           Menu.en = "Maximum material (M)"
+           Menu.es = "Máximo material (M)"
+           Menu.it = "Massimo materiale (M)"
+           Menu.fr = "Maximum de matière (M)"
+Modifier2: Action = SETF(GETREF(Prop.Modifier),"INDEX(2,Prop.Modifier.Format)")
+           Checked = User.M=2; FlyoutChild = TRUE
+           Menu.de = "Minimum-Material (L)"
+           Menu.en = "Least material (L)"
+           Menu.es = "Mínimo material (L)"
+           Menu.it = "Minimo materiale (L)"
+           Menu.fr = "Minimum de matière (L)"
+Modifier3: Action = SETF(GETREF(Prop.Modifier),"INDEX(3,Prop.Modifier.Format)")
+           Checked = User.M=3; FlyoutChild = TRUE
+           Menu.de = "Projizierte Toleranzzone (P)"
+           Menu.en = "Projected tolerance zone (P)"
+           Menu.es = "Zona proyectada (P)"
+           Menu.it = "Zona proiettata (P)"
+           Menu.fr = "Zone projetée (P)"
+Modifier4: Action = SETF(GETREF(Prop.Modifier),"INDEX(4,Prop.Modifier.Format)")
+           Checked = User.M=4; FlyoutChild = TRUE
+           Menu.de = "Freier Zustand (F)"
+           Menu.en = "Free state (F)"
+           Menu.es = "Estado libre (F)"
+           Menu.it = "Stato libero (F)"
+           Menu.fr = "État libre (F)"
+Modifier5: Action = SETF(GETREF(Prop.Modifier),"INDEX(5,Prop.Modifier.Format)")
+           Checked = User.M=5; FlyoutChild = TRUE
+           Menu.de = "Hüllbedingung (E)"
+           Menu.en = "Envelope (E)"
+           Menu.es = "Envolvente (E)"
+           Menu.it = "Inviluppo (E)"
+           Menu.fr = "Enveloppe (E)"
+Diameter: Action = SETF(GETREF(Prop.Diameter),NOT(Prop.Diameter))
+          Checked = Prop.Diameter
+          Menu.de = "Durchmesser Ø"
+          Menu.en = "Diameter Ø"
+          Menu.es = "Diámetro Ø"
+          Menu.it = "Diametro Ø"
+          Menu.fr = "Diamètre Ø"
+Leader: Action = SETF(GETREF(Prop.Leader),NOT(Prop.Leader))
+        Checked = Prop.Leader
+        Menu.de = "Bezugslinie"
+        Menu.en = "Leader"
+        Menu.es = "Línea de referencia"
+        Menu.it = "Linea di richiamo"
+        Menu.fr = "Ligne de repère"
+AllAround: Action = SETF(GETREF(Prop.AllAround),NOT(Prop.AllAround))
+           Checked = Prop.AllAround
+           Menu.de = "Rundum"
+           Menu.en = "All around"
+           Menu.es = "Todo alrededor"
+           Menu.it = "Tutto attorno"
+           Menu.fr = "Tout autour"
+
+[Controls]
+Leader: X = -12*User.U; Y = -10*User.U
+        XDyn = Controls.Leader; YDyn = Controls.Leader.Y
+        XCon = 0; YCon = 0; CanGlue = FALSE
+        Tip.de = "Pfeil auf das tolerierte Element ziehen"
+        Tip.en = "Drag the arrow onto the toleranced feature"
+        Tip.es = "Arrastre la flecha al elemento tolerado"
+        Tip.it = "Trascina la freccia sull'elemento tollerato"
+        Tip.fr = "Faites glisser la flèche sur l'élément tolérancé"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = 7*User.U; Y = 0
+LineTo  X = 7*User.U; Y = 7*User.U
+MoveTo  X = User.X2; Y = 0
+LineTo  X = User.X2; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.N>1)
+MoveTo  X = User.X2+7*User.U; Y = 0
+LineTo  X = User.X2+7*User.U; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.N>2)
+MoveTo  X = User.X2+14*User.U; Y = 0
+LineTo  X = User.X2+14*User.U; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=0)
+MoveTo  X = 1.5*User.U; Y = 3.5*User.U
+LineTo  X = 5.5*User.U; Y = 3.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=1)
+MoveTo  X = 1.2*User.U; Y = 2.4*User.U
+LineTo  X = 4.4*User.U; Y = 2.4*User.U
+LineTo  X = 5.8*User.U; Y = 4.6*User.U
+LineTo  X = 2.6*User.U; Y = 4.6*User.U
+LineTo  X = 1.2*User.U; Y = 2.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=2)
+Ellipse  X = 3.5*User.U; Y = 3.5*User.U; A = 3.5*User.U+2.1*User.U; B = 3.5*User.U; C = 3.5*User.U; D = 3.5*User.U+2.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=3)
+Ellipse  X = 3.5*User.U; Y = 3.5*User.U; A = 3.5*User.U+1.6*User.U; B = 3.5*User.U; C = 3.5*User.U; D = 3.5*User.U+1.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=3)
+MoveTo  X = 0.914*User.U; Y = 2.222*User.U
+LineTo  X = 3.314*User.U; Y = 6.378*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=3)
+MoveTo  X = 3.686*User.U; Y = 0.622*User.U
+LineTo  X = 6.086*User.U; Y = 4.778*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=4)
+MoveTo  X = 1.3*User.U; Y = 2.4*User.U
+EllipticalArcTo  X = 5.7*User.U; Y = 2.4*User.U; A = 3.5*User.U; B = 4.6*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=5)
+MoveTo  X = 1.3*User.U; Y = 2.4*User.U
+EllipticalArcTo  X = 5.7*User.U; Y = 2.4*User.U; A = 3.5*User.U; B = 4.6*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=5)
+MoveTo  X = 1.3*User.U; Y = 2.4*User.U
+LineTo  X = 5.7*User.U; Y = 2.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=6)
+MoveTo  X = 1.6*User.U; Y = 1.5*User.U
+LineTo  X = 3.6*User.U; Y = 5.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=6)
+MoveTo  X = 3.4*User.U; Y = 1.5*User.U
+LineTo  X = 5.4*User.U; Y = 5.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=7)
+MoveTo  X = 3.5*User.U; Y = 1.5*User.U
+LineTo  X = 3.5*User.U; Y = 5.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=7)
+MoveTo  X = 1.3*User.U; Y = 1.5*User.U
+LineTo  X = 5.7*User.U; Y = 1.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=8)
+MoveTo  X = 5.7*User.U; Y = 1.5*User.U
+LineTo  X = 1.3*User.U; Y = 1.5*User.U
+LineTo  X = 5.4*User.U; Y = 4.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=9)
+Ellipse  X = 3.5*User.U; Y = 3.5*User.U; A = 3.5*User.U+1.6*User.U; B = 3.5*User.U; C = 3.5*User.U; D = 3.5*User.U+1.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=9)
+MoveTo  X = 1*User.U; Y = 3.5*User.U
+LineTo  X = 6*User.U; Y = 3.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=9)
+MoveTo  X = 3.5*User.U; Y = 1*User.U
+LineTo  X = 3.5*User.U; Y = 6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=10)
+Ellipse  X = 3.5*User.U; Y = 3.5*User.U; A = 3.5*User.U+2.2*User.U; B = 3.5*User.U; C = 3.5*User.U; D = 3.5*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=10)
+Ellipse  X = 3.5*User.U; Y = 3.5*User.U; A = 3.5*User.U+1.1*User.U; B = 3.5*User.U; C = 3.5*User.U; D = 3.5*User.U+1.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=11)
+MoveTo  X = 1.2*User.U; Y = 3.5*User.U
+LineTo  X = 5.8*User.U; Y = 3.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=11)
+MoveTo  X = 2.1*User.U; Y = 2.3*User.U
+LineTo  X = 4.9*User.U; Y = 2.3*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=11)
+MoveTo  X = 2.1*User.U; Y = 4.7*User.U
+LineTo  X = 4.9*User.U; Y = 4.7*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=12)
+MoveTo  X = 2*User.U; Y = 1.6*User.U
+LineTo  X = 4.0086*User.U; Y = 4.1442*User.U
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.C=12)
+MoveTo  X = 5*User.U; Y = 5.4*User.U
+LineTo  X = 3.5376*User.U; Y = 4.516*User.U
+LineTo  X = 4.4795*User.U; Y = 3.7724*User.U
+LineTo  X = 5*User.U; Y = 5.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=13)
+MoveTo  X = 1.4*User.U; Y = 1.6*User.U
+LineTo  X = 2.7983*User.U; Y = 4.0153*User.U
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.C=13)
+MoveTo  X = 3.6*User.U; Y = 5.4*User.U
+LineTo  X = 2.2791*User.U; Y = 4.3159*User.U
+LineTo  X = 3.3176*User.U; Y = 3.7147*User.U
+LineTo  X = 3.6*User.U; Y = 5.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=13)
+MoveTo  X = 3.2*User.U; Y = 1.6*User.U
+LineTo  X = 4.5983*User.U; Y = 4.0153*User.U
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.C=13)
+MoveTo  X = 5.4*User.U; Y = 5.4*User.U
+LineTo  X = 4.0791*User.U; Y = 4.3159*User.U
+LineTo  X = 5.1176*User.U; Y = 3.7147*User.U
+LineTo  X = 5.4*User.U; Y = 5.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=13)
+MoveTo  X = 1.4*User.U; Y = 1.6*User.U
+LineTo  X = 3.2*User.U; Y = 1.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=1)
+Ellipse  X = User.X2-3*User.U; Y = 3.5*User.U; A = User.X2-3*User.U+1.9*User.U; B = 3.5*User.U; C = User.X2-3*User.U; D = 3.5*User.U+1.9*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=1)
+MoveTo  X = User.X2-3*User.U-0.74*User.U; Y = 2.5*User.U
+LineTo  X = User.X2-3*User.U-0.74*User.U; Y = 4.5*User.U
+LineTo  X = User.X2-3*User.U; Y = 3.2*User.U
+LineTo  X = User.X2-3*User.U+0.74*User.U; Y = 4.5*User.U
+LineTo  X = User.X2-3*User.U+0.74*User.U; Y = 2.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=2)
+Ellipse  X = User.X2-3*User.U; Y = 3.5*User.U; A = User.X2-3*User.U+1.9*User.U; B = 3.5*User.U; C = User.X2-3*User.U; D = 3.5*User.U+1.9*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=2)
+MoveTo  X = User.X2-3*User.U-0.5*User.U; Y = 4.5*User.U
+LineTo  X = User.X2-3*User.U-0.5*User.U; Y = 2.5*User.U
+LineTo  X = User.X2-3*User.U+0.5*User.U; Y = 2.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=3)
+Ellipse  X = User.X2-3*User.U; Y = 3.5*User.U; A = User.X2-3*User.U+1.9*User.U; B = 3.5*User.U; C = User.X2-3*User.U; D = 3.5*User.U+1.9*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=3)
+MoveTo  X = User.X2-3*User.U-0.58*User.U; Y = 2.5*User.U
+LineTo  X = User.X2-3*User.U-0.58*User.U; Y = 4.5*User.U
+LineTo  X = User.X2-3*User.U+0.06*User.U; Y = 4.5*User.U
+EllipticalArcTo  X = User.X2-3*User.U+0.58*User.U; Y = 3.98*User.U; A = User.X2-3*User.U+0.428*User.U; B = 4.348*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = User.X2-3*User.U+0.06*User.U; Y = 3.46*User.U; A = User.X2-3*User.U+0.428*User.U; B = 3.612*User.U; C = 0 deg; D = 1
+LineTo  X = User.X2-3*User.U-0.58*User.U; Y = 3.46*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=4)
+Ellipse  X = User.X2-3*User.U; Y = 3.5*User.U; A = User.X2-3*User.U+1.9*User.U; B = 3.5*User.U; C = User.X2-3*User.U; D = 3.5*User.U+1.9*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=4)
+MoveTo  X = User.X2-3*User.U+0.5*User.U; Y = 4.5*User.U
+LineTo  X = User.X2-3*User.U-0.5*User.U; Y = 4.5*User.U
+LineTo  X = User.X2-3*User.U-0.5*User.U; Y = 2.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=4)
+MoveTo  X = User.X2-3*User.U-0.5*User.U; Y = 3.54*User.U
+LineTo  X = User.X2-3*User.U+0.3*User.U; Y = 3.54*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=5)
+Ellipse  X = User.X2-3*User.U; Y = 3.5*User.U; A = User.X2-3*User.U+1.9*User.U; B = 3.5*User.U; C = User.X2-3*User.U; D = 3.5*User.U+1.9*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=5)
+MoveTo  X = User.X2-3*User.U+0.52*User.U; Y = 4.5*User.U
+LineTo  X = User.X2-3*User.U-0.52*User.U; Y = 4.5*User.U
+LineTo  X = User.X2-3*User.U-0.52*User.U; Y = 2.5*User.U
+LineTo  X = User.X2-3*User.U+0.52*User.U; Y = 2.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.M=5)
+MoveTo  X = User.X2-3*User.U-0.52*User.U; Y = 3.54*User.U
+LineTo  X = User.X2-3*User.U+0.32*User.U; Y = 3.54*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.Leader)
+MoveTo  X = User.Sx; Y = Height*0.5
+LineTo  X = User.Ax; Y = Height*0.5
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Prop.Leader)
+MoveTo  X = User.Ax; Y = User.Ay
+LineTo  X = User.Ax-(User.Dx)*3*User.U-(User.Dy)*0.9*User.U; Y = User.Ay-(User.Dy)*3*User.U+(User.Dx)*0.9*User.U
+LineTo  X = User.Ax-(User.Dx)*3*User.U+(User.Dy)*0.9*User.U; Y = User.Ay-(User.Dy)*3*User.U-(User.Dx)*0.9*User.U
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(Prop.Leader,Prop.AllAround))
+Ellipse  X = User.Ax; Y = Height*0.5; A = User.Ax+1.5*User.U; B = Height*0.5; C = User.Ax; D = Height*0.5+1.5*User.U
+
+[Part Value]
+# der Toleranzwert, Ø davor
+text.de: {fld 0}{fld 1}
+text.en: {fld 0}{fld 1}
+text.es: {fld 0}{fld 1}
+text.it: {fld 0}{fld 1}
+text.fr: {fld 0}{fld 1}
+
+[Shape]
+PinX = GUARD(7*Sheet.1!User.U+(Sheet.1!User.VW-IF(Sheet.1!User.M>0,5*Sheet.1!User.U,0))*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.VW-IF(Sheet.1!User.M>0,5*Sheet.1!User.U,0))
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = IF(Sheet.1!Prop.Diameter,"Ø",""); Format = "@"; Type = 0
+Row  Value = Sheet.1!Prop.Tolerance; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Datum1]
+# Bezugsbuchstabe 1
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!User.X2+3.5*Sheet.1!User.U)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(7*Sheet.1!User.U)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = Sheet.1!User.N<1
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.Datum1; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Datum2]
+# Bezugsbuchstabe 2
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!User.X2+10.5*Sheet.1!User.U)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(7*Sheet.1!User.U)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = Sheet.1!User.N<2
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.Datum2; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Datum3]
+# Bezugsbuchstabe 3
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!User.X2+17.5*Sheet.1!User.U)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(7*Sheet.1!User.U)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = Sheet.1!User.N<3
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.Datum3; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

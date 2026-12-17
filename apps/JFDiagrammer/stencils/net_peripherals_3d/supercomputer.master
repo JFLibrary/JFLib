@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Supercomputer 3D (SH-152, JD37): Daten und Texte wie net_peripherals/supercomputer, Grafik ../../symbols/network3d/supercomputer.svg
+master: Supercomputer 3-D
+name.de: Supercomputer
+name.en: Supercomputer
+name.es: Supercomputadora
+name.it: Supercomputer
+name.fr: Superordinateur
+prompt.de: Supercomputer: Höchstleistungsrechner.
+prompt.en: Supercomputer: high-performance computer.
+prompt.es: Supercomputadora: ordenador de alto rendimiento.
+prompt.it: Supercomputer: computer ad alte prestazioni.
+prompt.fr: Superordinateur : ordinateur haute performance.
+keywords.de: Supercomputer, Server, Rolle
+keywords.en: Supercomputer, server, role
+keywords.es: Supercomputadora, servidor, función
+keywords.it: Supercomputer, server, ruolo
+keywords.fr: Superordinateur, serveur, rôle
+line_style: Connector
+svg: ../../symbols/network3d/supercomputer.svg
+include: ../net_common/symbol.inc, ../net_common/asset.inc, ../net_common/network.inc, ../net_common/computer.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 104
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Server
+    Value.en = Server
+    Value.es = Servidor
+    Value.it = Server
+    Value.fr = Serveur
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Supercomputer
+    Value.en = Supercomputer
+    Value.es = Supercomputadora
+    Value.it = Supercomputer
+    Value.fr = Superordinateur

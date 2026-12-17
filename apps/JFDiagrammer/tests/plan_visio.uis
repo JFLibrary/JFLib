@@ -1,0 +1,9 @@
+#!args apps/JFDiagrammer/tests/plan_visio_aec.vsdx --no-system-fonts
+# JFDiagrammer, JD51: a drawing Visio made from one of its building plan templates brings the register
+# Plan (template::visio_registers) -- plan_visio_aec.vsdx is our own empty A3 page at 1:50
+# (plan_page.vsdx) with the EventList Visio 16 writes into drawings of its floor plan template
+# (EventItem Target "Aec", measured 2026-12-08): the register shows although the page has no wall
+expect tab:"Plan" exists
+click tab:"Plan"
+expect button:"Anzeigeoptionen..." enabled
+expect button:"In Wände konvertieren..." disabled

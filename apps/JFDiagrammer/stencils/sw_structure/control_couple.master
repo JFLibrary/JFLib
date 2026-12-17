@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Steuerkoppel: 1D-Linie 12 mm, Linienende 10 (Punkt) am Anfang, 13 am Ende.  Visio: „Flagfluss“.
+master: Control couple
+name.de: Steuerkoppel
+name.en: Control couple
+name.es: Acoplamiento de control
+name.it: Accoppiamento di controllo
+name.fr: Couple de contrôle
+prompt.de: Steuerkoppel: ein kurzer Pfeil mit gefülltem Kreis für ein Kennzeichen (Flag), das ein Aufruf übergibt.
+prompt.en: Control couple: a short arrow with a filled circle for a flag a call passes.
+prompt.es: Acoplamiento de control: una flecha corta con círculo relleno para un indicador que pasa una llamada.
+prompt.it: Accoppiamento di controllo: una freccia corta con cerchio pieno per un flag passato da una chiamata.
+prompt.fr: Couple de contrôle : une courte flèche avec cercle plein pour un indicateur qu'un appel transmet.
+keywords.de: Koppel, Parameter, Übergabe, Strukturdiagramm
+keywords.en: couple, parameter, passing, structure chart
+keywords.es: acoplamiento, parámetro, paso
+keywords.it: accoppiamento, parametro, passaggio
+keywords.fr: couple, paramètre, passage
+text.de: Ende
+text.en: Done
+text.es: Fin
+text.it: Fine
+text.fr: Fin
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 2.5 mm
+BeginY.us = 0.1 in
+EndX = 12 mm
+EndX.us = 0.48 in
+EndY = 2.5 mm
+EndY.us = 0.1 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 10
+EndArrow = 13
+LinePattern = 1
+TxtWidth = 25 mm
+TxtWidth.us = 1 in
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5+3 mm
+TxtPinY.us = Height*0.5+0.12 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "StructureChart;Couple"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

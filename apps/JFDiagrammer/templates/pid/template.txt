@@ -1,0 +1,21 @@
+# Erzeugt von templates/make_pid_templates.py (JD38) -- nicht von Hand ändern.
+# R&I-Fließbild (VL-42, JD38): Rohrleitungs- und Instrumentenfließbilder nach ISO 10628-2 und ISA 5.1 mit
+# allen Verfahrenstechnik-Schablonen, A4 bzw. Letter quer; ein Startdiagramm mit Füllstandsregelung.
+template: Piping and Instrumentation Diagram
+file: pid
+name.de: R&I-Fließbild
+name.en: Piping and Instrumentation Diagram
+name.es: Diagrama de tuberías e instrumentos
+name.it: Schema P&ID
+name.fr: Schéma de tuyauterie et d'instrumentation
+description.de: Rohrleitungs- und Instrumentenfließbilder nach ISO 10628 und ISA 5.1: Behälter, Pumpen, Wärmeübertrager, Armaturen, Messstellen und Leitungen.
+description.en: Piping and instrumentation diagrams to ISO 10628 and ISA 5.1: vessels, pumps, heat exchangers, valves, instruments and pipes.
+description.es: Diagramas de tuberías e instrumentos según ISO 10628 e ISA 5.1: recipientes, bombas, intercambiadores, válvulas, instrumentos y tuberías.
+description.it: Schemi P&ID secondo ISO 10628 e ISA 5.1: recipienti, pompe, scambiatori, valvole, strumenti e tubazioni.
+description.fr: Schémas de tuyauterie et d'instrumentation selon l'ISO 10628 et l'ISA 5.1 : réservoirs, pompes, échangeurs, robinets, instruments et tuyauteries.
+category: engineering
+order: 110
+stencils: pid_vessels, pid_pumps, pid_heat, pid_valves, pid_instruments, pid_pipes, pid_equipment, pid_annotations
+active: pid_vessels
+registers: process
+starters: sample

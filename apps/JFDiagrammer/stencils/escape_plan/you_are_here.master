@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Standort (SH-E08, DIN ISO 23601 7.3 c): eigene Marke, schwarze Scheibe mit weißem Ring (Teil), der Text
+# rechts daneben.
+master: You are here
+name.de: Standort
+name.en: You are here
+name.es: Usted está aquí
+name.it: Voi siete qui
+name.fr: Vous êtes ici
+prompt.de: Standort des Betrachters („Sie sind hier“): schwarze Scheibe mit weißem Ring, der Text daneben.
+prompt.en: The viewer's location (“You are here”): a black disc with a white ring, the text beside it.
+prompt.es: Ubicación del observador («Usted está aquí»): disco negro con anillo blanco, el texto al lado.
+prompt.it: Posizione di chi guarda («Voi siete qui»): disco nero con anello bianco, il testo accanto.
+prompt.fr: Position de l'observateur (« Vous êtes ici ») : disque noir à anneau blanc, le texte à côté.
+keywords.de: Standort, Sie sind hier, Position, Betrachter, Fluchtplan
+keywords.en: you are here, location, position, viewer, escape plan
+keywords.es: usted está aquí, ubicación, posición, observador, plano de evacuación
+keywords.it: voi siete qui, posizione, ubicazione, osservatore, piano di evacuazione
+keywords.fr: vous êtes ici, position, emplacement, observateur, plan d'évacuation
+text.de: Sie sind hier
+text.en: You are here
+text.es: Usted está aquí
+text.it: Voi siete qui
+text.fr: Vous êtes ici
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #1E1E1E
+FillBkgnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width+1.5 mm*User.S
+TxtPinX.us = Width+0.06 in*User.S
+TxtPinY = Height*0.5
+TxtWidth = 40 mm*User.S
+TxtWidth.us = 1.6 in*User.S
+TxtHeight = Height
+TxtLocPinX = 0 mm
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+
+[User]
+# Zeichnungseinheiten je Papiereinheit
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = #1E1E1E
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# die Scheibe
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Ring]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# der weiße Ring
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.34; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.34
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.2; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.2

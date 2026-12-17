@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Feder (ISO 1219-1): Zickzack 7,5 mm, drei Spitzen.  Visio: Feder.
+master: Spring
+name.de: Feder
+name.en: Spring
+name.es: Resorte
+name.it: Molla
+name.fr: Ressort
+prompt.de: Federrückstellung nach ISO 1219-1: legen Sie sie mit der rechten Kante an das Ende eines Ventilkörpers (gespiegelt für rechts).
+prompt.en: Spring return to ISO 1219-1: put it with its right edge at the end of a valve body (flip it for the right end).
+prompt.es: Retorno por resorte según ISO 1219-1: colóquelo con su borde derecho en el extremo de un cuerpo (voltéelo para el lado derecho).
+prompt.it: Ritorno a molla secondo ISO 1219-1: mettilo con il bordo destro all'estremità di un corpo valvola (capovolgilo per il lato destro).
+prompt.fr: Rappel par ressort selon l'ISO 1219-1 : placez-le, bord droit contre l'extrémité d'un corps (retournez-le pour le côté droit).
+keywords.de: Feder, Federrückstellung, Betätigung, Baukasten, ISO 1219
+keywords.en: spring, spring return, actuator, kit, ISO 1219
+keywords.es: resorte, retorno por resorte, accionamiento, kit, ISO 1219
+keywords.it: molla, ritorno a molla, comando, kit, ISO 1219
+keywords.fr: ressort, rappel par ressort, commande, kit, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.9375; Y = Height*0.61
+LineTo  X = Width*0.8125; Y = Height*0.39
+LineTo  X = Width*0.6875; Y = Height*0.61
+LineTo  X = Width*0.5625; Y = Height*0.39
+LineTo  X = Width*0.4375; Y = Height*0.61
+LineTo  X = Width*0.3125; Y = Height*0.39
+LineTo  X = Width*0.25; Y = Height*0.5

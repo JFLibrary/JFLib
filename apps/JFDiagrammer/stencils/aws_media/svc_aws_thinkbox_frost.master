@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Thinkbox Frost
+name.de: AWS Thinkbox Frost
+name.en: AWS Thinkbox Frost
+name.es: AWS Thinkbox Frost
+name.it: AWS Thinkbox Frost
+name.fr: AWS Thinkbox Frost
+prompt.de: AWS Thinkbox Frost: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Thinkbox Frost: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Thinkbox Frost: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Thinkbox Frost: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Thinkbox Frost : Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Thinkbox Frost, AWS, Mediendienste, Thinkbox, Frost
+keywords.en: AWS Thinkbox Frost, AWS, Media Services, Thinkbox, Frost
+keywords.es: AWS Thinkbox Frost, AWS, Servicios multimedia, Thinkbox, Frost
+keywords.it: AWS Thinkbox Frost, AWS, Servizi multimediali, Thinkbox, Frost
+keywords.fr: AWS Thinkbox Frost, AWS, Services multimédias, Thinkbox, Frost
+text.de: AWS Thinkbox Frost
+text.en: AWS Thinkbox Frost
+text.es: AWS Thinkbox Frost
+text.it: AWS Thinkbox Frost
+text.fr: AWS Thinkbox Frost
+line_style: Connector
+svg: Arch_AWS-Thinkbox-Frost_48.svg
+include: ../aws_common/icon.inc

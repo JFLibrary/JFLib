@@ -1,0 +1,5 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+
+[arrow, arrow_straight, arrow_segment, arrow_tunnel_end, arrow_tunnel_start]
+layer: Connector

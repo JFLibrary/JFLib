@@ -1,0 +1,46 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Legendentext (SH-E08): Text Only in Papiergröße, 8 pt schwarz (die feste Welt des Plans), links, mittig in
+# der Höhe eines Zeichens (10 mm), 1 mm Abstand links.
+master: Legend text
+name.de: Legendentext
+name.en: Legend text
+name.es: Texto de leyenda
+name.it: Testo della legenda
+name.fr: Texte de légende
+prompt.de: Text ohne Rahmen in 8 Punkt, links, für die Bedeutung neben einem Zeichen in der Legende.
+prompt.en: Text without a frame in 8 points, left-aligned, for the meaning beside a sign in the legend.
+prompt.es: Texto sin marco de 8 puntos, alineado a la izquierda, para el significado junto a una señal de la leyenda.
+prompt.it: Testo senza cornice a 8 punti, allineato a sinistra, per il significato accanto a un segnale della legenda.
+prompt.fr: Texte sans cadre en 8 points, aligné à gauche, pour la signification à côté d'un signal de la légende.
+keywords.de: Legendentext, Legende, Text, Bedeutung, Beschriftung, Fluchtplan
+keywords.en: legend text, legend, text, meaning, label, escape plan
+keywords.es: texto de leyenda, leyenda, texto, significado, rótulo, plano de evacuación
+keywords.it: testo della legenda, legenda, testo, significato, etichetta, piano di evacuazione
+keywords.fr: texte de légende, légende, texte, signification, étiquette, plan d'évacuation
+text.de: Bedeutung
+text.en: Meaning
+text.es: Significado
+text.it: Significato
+text.fr: Signification
+style: Text Only
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 10 mm
+Height.us = 0.4 in
+VerticalAlign = 1
+LeftMargin = 1 mm
+LeftMargin.us = 0.04 in
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+msvShapeCategories: Value = "EscapePlan"
+
+[Character]
+Row  Size = 8 pt; Color = #1E1E1E
+
+[Paragraph]
+Row  HorzAlign = 0

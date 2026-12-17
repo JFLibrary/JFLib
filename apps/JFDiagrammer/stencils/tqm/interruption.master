@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Unterbrechung (SH-043, in Visio „Unterbrechung“): eine Flusslinie, in der Mitte unterbrochen von zwei kurzen
+# Schrägstrichen (schmale Flächen in Linienfarbe), Pfeilspitze des Designs am Ende.  Der Kasten ist 6 mm dick und
+# liegt auf der Linie.  Eigene Darstellung.
+master: Interruption
+name.de: Unterbrechung
+name.en: Interruption
+name.es: Interrupción
+name.it: Interruzione
+name.fr: Interruption
+prompt.de: Eine Flusslinie mit Unterbrechungszeichen: hier ruht der Ablauf oder wird verkürzt dargestellt; die Enden ziehen.
+prompt.en: A flow line with a break mark: the flow pauses here or is shown shortened; drag the ends.
+prompt.es: Una línea de flujo con marca de interrupción: el flujo se detiene aquí o se muestra acortado; arrastre los extremos.
+prompt.it: Una linea di flusso con segno di interruzione: qui il flusso si ferma o è mostrato accorciato; trascina le estremità.
+prompt.fr: Une ligne de flux avec marque d'interruption : le flux s'arrête ici ou est montré raccourci ; faites glisser les extrémités.
+keywords.de: Unterbrechung, Pause, Bruch, Linie, Pfeil, Fluss
+keywords.en: interruption, pause, break, line, arrow, flow
+keywords.es: interrupción, pausa, corte, línea, flecha
+keywords.it: interruzione, pausa, taglio, linea, freccia
+keywords.fr: interruption, pause, coupure, ligne, flèche
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 3 mm
+BeginY.us = 0.12 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 3 mm
+EndY.us = 0.12 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = THEMEVAL("ConnectorEnd",13)
+ObjType = 4
+GlueType = 2
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+FillForegnd = LineColor
+FillBkgnd = FillForegnd
+FillPattern = 1
+TxtPinX = Width*0.5
+TxtPinY = Height+2 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+# die Schrägstriche
+[Geometry]
+MoveTo  X = Width*0.5-1.1 mm-1.4 mm; Y = 0
+LineTo  X = Width*0.5-1.1 mm-0.7 mm; Y = 0
+LineTo  X = Width*0.5-1.1 mm+1.4 mm; Y = Height
+LineTo  X = Width*0.5-1.1 mm+0.7 mm; Y = Height
+LineTo  X = Width*0.5-1.1 mm-1.4 mm; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.5+1.1 mm-1.4 mm; Y = 0
+LineTo  X = Width*0.5+1.1 mm-0.7 mm; Y = 0
+LineTo  X = Width*0.5+1.1 mm+1.4 mm; Y = Height
+LineTo  X = Width*0.5+1.1 mm+0.7 mm; Y = Height
+LineTo  X = Width*0.5+1.1 mm-1.4 mm; Y = 0
+
+# die Linie, in der Mitte unterbrochen; als letzter Pfad trägt sie die Spitze
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5-1.1 mm; Y = Height*0.5
+MoveTo  X = Width*0.5+1.1 mm; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

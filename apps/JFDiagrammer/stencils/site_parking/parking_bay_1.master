@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Parkbucht 1 (SH-194): Längsparken 2,00 x 5,70 m (EAR 05),
+# die Enden zur Fahrbahn hin unter 45° angeschrägt (Schräge = Tiefe); Width = Länge + 2 x Tiefe (SETATREF), Height = Prop.Depth.
+# Asphalt in der kräftigeren Füllung des Designs ohne Umriss, die Stellplatzgrenzen quer weiß in echter Breite; Bord oben, Fahrbahn unten.
+master: Parking bay 1
+name.de: Parkbucht 1
+name.en: Parking bay 1
+name.es: Bahía de aparcamiento 1
+name.it: Piazzola di parcheggio 1
+name.fr: Encoche de stationnement 1
+prompt.de: Parkbucht am Fahrbahnrand für ein Fahrzeug (Längsparken 2,00 x 5,70 m), die Enden 45° angeschrägt; Länge und Tiefe in den Shape-Daten.
+prompt.en: Lay-by parking bay at the kerb for one vehicle (parallel parking 2.00 x 5.70 m), its ends tapered at 45°; length and depth in the shape data.
+prompt.es: Bahía de aparcamiento junto a la calzada para un vehículo (aparcamiento en línea 2,00 x 5,70 m), extremos en chaflán a 45°; longitud y profundidad en los datos de forma.
+prompt.it: Piazzola di parcheggio a bordo carreggiata per un veicolo (sosta in linea 2,00 x 5,70 m), estremità smussate a 45°; lunghezza e profondità nei dati della forma.
+prompt.fr: Encoche de stationnement en bord de chaussée pour un véhicule (stationnement longitudinal 2,00 x 5,70 m), extrémités biaisées à 45° ; longueur et profondeur dans les données de forme.
+keywords.de: Parkbucht, Längsparken, Parallelparken, Parkstreifen, Fahrbahnrand, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: parking bay, lay-by, parallel parking, kerbside parking, traffic, road, parking, site plan, traffic planning
+keywords.es: bahía de aparcamiento, aparcamiento en línea, cordón, tráfico, calle, aparcamiento, plano de situación
+keywords.it: piazzola, sosta in linea, parcheggio parallelo, traffico, strada, parcheggio, planimetria
+keywords.fr: encoche, stationnement longitudinal, créneau, circulation, route, parking, plan de masse
+scale: 1:100
+
+[Shape]
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 4
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = User.MW/User.S
+LineCap = 1
+LinePattern = 1
+Width = SETATREF(Prop.Length,SETATREFEVAL(MAX((SETATREFEXPR()+0 m)*0.2,(SETATREFEXPR()+0 m)-Height*2)+0 m))+Height*2
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(MAX((SETATREFEXPR()+0 ft)*0.2,(SETATREFEXPR()+0 ft)-Height*2)+0 ft))+Height*2
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 ft))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Breite der Markierungen: 12 cm, höchstens 5 % der kleineren Seite
+MW: Value = MIN(120 mm,MIN(Width,Height)*0.05)
+    Value.us = MIN(4.72441 in,MIN(Width,Height)*0.05)
+
+[Property]
+Length: Type = 2
+        Label.de = "Stellplatzlänge"
+        Label.en = "Space length"
+        Label.es = "Longitud de plaza"
+        Label.it = "Lunghezza del posto"
+        Label.fr = "Longueur de place"
+        Prompt.de = "Länge eines Stellplatzes am Bord (ohne die Schrägen)"
+        Prompt.en = "Length of one space along the curb (without the tapers)"
+        Prompt.es = "Longitud de una plaza junto al bordillo (sin los chaflanes)"
+        Prompt.it = "Lunghezza di un posto lungo il cordolo (senza gli smussi)"
+        Prompt.fr = "Longueur d'une place le long de la bordure (sans les biais)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 5.7 m
+        Value.us = 18.7 ft
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe der Bucht von der Fahrbahn bis zum Bord"
+       Prompt.en = "Depth of the bay from the carriageway to the curb"
+       Prompt.es = "Profundidad de la bahía desde la calzada hasta el bordillo"
+       Prompt.it = "Profondità della piazzola dalla carreggiata al cordolo"
+       Prompt.fr = "Profondeur de l'encoche de la chaussée à la bordure"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 2 m
+       Value.us = 6.6 ft
+
+# Asphalt mit den Schrägen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width-Height; Y = Height
+LineTo  X = Height; Y = Height
+LineTo  X = 0; Y = 0
+
+# Markierung: Stellplatzgrenzen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Height; Y = 0
+LineTo  X = Height; Y = Height
+MoveTo  X = Width-Height; Y = 0
+LineTo  X = Width-Height; Y = Height

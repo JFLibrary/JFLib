@@ -1,0 +1,95 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Byte oder Variable: Zelle 10 x 10 mm (US 0,4 x 0,4 in), ihr Text der Wert; der Name links als Teil Name (Text der
+# Verbinder-Liste, auch in Kontrast lesbar).  Visio: „Byte oder Variable“.
+master: Byte or variable
+name.de: Byte oder Variable
+name.en: Byte or variable
+name.es: Byte o variable
+name.it: Byte o variabile
+name.fr: Octet ou variable
+prompt.de: Byte oder Variable: eine einzelne Speicherzelle mit ihrem Wert; der Name steht links, per zweitem Klick.
+prompt.en: Byte or variable: a single memory cell with its value; the name is on the left, with a second click.
+prompt.es: Byte o variable: una sola celda de memoria con su valor; el nombre está a la izquierda, con un segundo clic.
+prompt.it: Byte o variabile: una singola cella di memoria con il suo valore; il nome è a sinistra, con un secondo clic.
+prompt.fr: Octet ou variable : une seule cellule mémoire avec sa valeur ; le nom est à gauche, par un second clic.
+keywords.de: Byte, Variable, Zelle, Wert, Speicher
+keywords.en: byte, variable, cell, value, memory
+keywords.es: byte, variable, celda, valor, memoria
+keywords.it: byte, variabile, cella, valore, memoria
+keywords.fr: octet, variable, cellule, valeur, mémoire
+text.de: 42
+text.en: 42
+text.es: 42
+text.it: 42
+text.fr: 42
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Memory;Variable"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der Name links neben der Zelle
+[Part Name]
+text.de: Variable
+text.en: Variable
+text.es: Variable
+text.it: Variabile
+text.fr: Variable
+style: Connector
+
+[Shape]
+PinX = GUARD(-13 mm)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(25 mm)
+Height = GUARD(5 mm)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Paragraph]
+Row  HorzAlign = 2

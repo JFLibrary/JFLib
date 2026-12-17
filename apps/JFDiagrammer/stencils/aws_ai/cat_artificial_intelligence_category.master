@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Artificial Intelligence (category)
+name.de: Künstliche Intelligenz
+name.en: Artificial Intelligence
+name.es: Inteligencia artificial
+name.it: Intelligenza artificiale
+name.fr: Intelligence artificielle
+prompt.de: Künstliche Intelligenz: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Artificial Intelligence: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Inteligencia artificial: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Intelligenza artificiale: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Intelligence artificielle : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Künstliche Intelligenz, AWS, Artificial, Intelligence
+keywords.en: Artificial Intelligence, AWS, Artificial, Intelligence
+keywords.es: Inteligencia artificial, AWS, Artificial, Intelligence
+keywords.it: Intelligenza artificiale, AWS, Artificial, Intelligence
+keywords.fr: Intelligence artificielle, AWS, Artificial, Intelligence
+text.de: Künstliche Intelligenz
+text.en: Artificial Intelligence
+text.es: Inteligencia artificial
+text.it: Intelligenza artificiale
+text.fr: Intelligence artificielle
+line_style: Connector
+svg: Arch-Category_Artificial-Intelligence_48.svg
+include: ../aws_common/icon.inc

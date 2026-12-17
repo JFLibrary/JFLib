@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Vermittlung und Peripherie (SH-071, JD35): Bausteine der Vermittlungs- und Speichertechnik nach IEC 60617-9 und -10,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_tele.py, sym_tele2.py.
+stencil: Switching and Peripheral Equipment
+file: elec_telecom
+name.de: Vermittlung und Peripherie
+name.en: Switching and Peripheral Equipment
+name.es: Conmutación y periféricos
+name.it: Commutazione e periferiche
+name.fr: Commutation et périphériques
+category: electrical
+masters: filter, frequency_spectrum, connecting_stage, switching_stage, switching_equipment, magnetic_storage, head, moving_coil, line_amplifier, pulse_modulation, signal_converter, two_port_network, hybrid, modulator, line_concentrator, optoelectronic_sensor
+quick: 6

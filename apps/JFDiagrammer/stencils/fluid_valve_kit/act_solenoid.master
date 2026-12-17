@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Elektromagnet (ISO 1219-1): Rechteck 4 x 8 mm mit Schrägstrich.  Visio: Elektr. (line…).
+master: Solenoid
+name.de: Elektromagnet
+name.en: Solenoid
+name.es: Electroimán
+name.it: Elettromagnete
+name.fr: Électroaimant
+prompt.de: Betätigung durch Elektromagnet nach ISO 1219-1: Rechteck mit Schrägstrich; an das Ende eines Ventilkörpers legen.
+prompt.en: Solenoid actuator to ISO 1219-1: a rectangle with an oblique stroke; put it at the end of a valve body.
+prompt.es: Accionamiento por electroimán según ISO 1219-1: rectángulo con trazo oblicuo; colóquelo en el extremo de un cuerpo.
+prompt.it: Comando con elettromagnete secondo ISO 1219-1: rettangolo con tratto obliquo; mettilo all'estremità di un corpo valvola.
+prompt.fr: Commande par électroaimant selon l'ISO 1219-1 : rectangle avec trait oblique ; placez-le à l'extrémité d'un corps.
+keywords.de: Elektromagnet, Magnet, Spule, Betätigung, elektrisch, Baukasten, ISO 1219
+keywords.en: solenoid, magnet, coil, actuator, electric, kit, ISO 1219
+keywords.es: electroimán, bobina, accionamiento, eléctrico, kit, ISO 1219
+keywords.it: elettromagnete, bobina, comando, elettrico, kit, ISO 1219
+keywords.fr: électroaimant, bobine, commande, électrique, kit, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = Width*0.6; Y = Height*0.3
+LineTo  X = Width; Y = Height*0.3
+LineTo  X = Width; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.7
+LineTo  X = Width*0.6; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.6; Y = Height*0.3
+LineTo  X = Width; Y = Height*0.7

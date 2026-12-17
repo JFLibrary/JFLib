@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Block 5 (SH-221, JD48; Visio: Block 5): Einfamilienhaus, First längs u, Giebel nach rechts unten (+u),
+# Schornstein, Tür und Fenster (eigene Zeichnung).
+master: 3-D block 5
+name.de: Block 5
+name.en: Block 5
+name.es: Bloque 5
+name.it: Blocco 5
+name.fr: Bloc 5
+prompt.de: Block 5: Haus mit Satteldach und Schornstein (isometrisch).
+prompt.en: Block 5: a house with a gable roof and a chimney (isometric).
+prompt.es: Bloque 5: casa con tejado a dos aguas y chimenea (isométrico).
+prompt.it: Blocco 5: casa con tetto a due falde e camino (isometrico).
+prompt.fr: Bloc 5 : maison avec toit à deux pans et cheminée (isométrique).
+keywords.de: Einfamilienhaus, Satteldach, Wohnhaus, Gebäude, Haus, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: detached house, gable roof, home, building, house, 3-D, isometric, directions, map
+keywords.es: casa unifamiliar, tejado a dos aguas, edificio, casa, 3D, isométrico, indicaciones
+keywords.it: casa unifamiliare, tetto a due falde, edificio, casa, 3D, isometrico, indicazioni
+keywords.fr: maison individuelle, toit à deux pans, bâtiment, maison, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_block_5.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 15.5 mm
+Height.us = 0.62 in
+QuickStyleFillColor = 100
+LocPinX = Width*0.5
+LocPinY = Height*0.32258
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

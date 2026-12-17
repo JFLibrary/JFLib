@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Note: a sheet with a folded corner and three lines of text</title>
+  <path class="body" d="M11 5H29.5L38 13.5V43H11Z" fill="#F7F8FA" stroke="none"/>
+  <path class="shade" d="M29.5 5V13.5H38Z" fill="#DCDFE3" stroke="none"/>
+  <path class="ink" d="M11 5H29.5L38 13.5V43H11Z"/>
+  <path class="ink" d="M29.5 5V13.5H38"/>
+  <path class="tint" d="M16 21H33M16 28H33M16 35H27" stroke="#4F7396" stroke-width="2.5"/>
+</svg>

@@ -1,0 +1,107 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Verhalten bei Unfällen (SH-E08, DIN ISO 23601 7.4): Gruppe; weiße Fläche mit grünem Rand und den Schritten
+# (eigene Worte), Teil Band grün mit dem Titel.
+master: Emergency safety notice
+name.de: Verhalten bei Unfällen
+name.en: Emergency safety notice
+name.es: En caso de accidente
+name.it: In caso di infortunio
+name.fr: En cas d'accident
+prompt.de: Hinweis „Verhalten bei Unfällen“: grünes Band, die Schritte als Text zum Anpassen.
+prompt.en: Notice “In case of an accident”: green band, the steps as text to adapt.
+prompt.es: Aviso «En caso de accidente»: banda verde, los pasos como texto editable.
+prompt.it: Avviso «In caso di infortunio»: fascia verde, i passi come testo modificabile.
+prompt.fr: Consigne « En cas d'accident » : bandeau vert, les étapes en texte modifiable.
+keywords.de: Verhalten bei Unfällen, Unfall, Erste Hilfe, Hinweis, Notruf
+keywords.en: emergency notice, in case of an accident, accident, first aid, emergency call
+keywords.es: en caso de accidente, accidente, primeros auxilios, aviso, llamada de emergencia
+keywords.it: in caso di infortunio, infortunio, pronto soccorso, avviso, chiamata di emergenza
+keywords.fr: en cas d'accident, accident, premiers secours, consigne, appel d'urgence
+text.de: 1  Ruhe bewahren\n2  Unfall melden: Notruf 112\n3  Erste Hilfe leisten\n4  Rettungsdienst einweisen
+text.en: 1  Stay calm\n2  Report the accident: emergency number\n3  Give first aid\n4  Guide the rescue service
+text.es: 1  Mantenga la calma\n2  Avise del accidente: 112\n3  Preste primeros auxilios\n4  Oriente a los servicios de rescate
+text.it: 1  Mantenere la calma\n2  Segnalare l'infortunio: 112\n3  Prestare il primo soccorso\n4  Indirizzare i soccorsi
+text.fr: 1  Garder son calme\n2  Signaler l'accident : 112\n3  Porter les premiers secours\n4  Guider les secours
+
+[Shape]
+Width = 95 mm
+Width.us = 3.75 in
+Height = 52 mm
+Height.us = 2 in
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LineColor = #237F52
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = (Height-User.B)*0.5
+TxtWidth = Width
+TxtHeight = Height-User.B
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 2.5 mm
+RightMargin = 2 mm
+TopMargin = 2 mm
+BottomMargin = 1 mm
+
+[User]
+# Höhe des Bands in Papiermaß
+B: Value = 8 mm*User.S
+   Value.us = 0.32 in*User.S
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "EscapePlan"
+
+[Character]
+Row  Size = 7.5 pt; Color = #1E1E1E
+
+[Paragraph]
+Row  HorzAlign = 0; SpLine = -120%
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Band]
+text.de: Verhalten bei Unfällen
+text.en: In case of an accident
+text.es: En caso de accidente
+text.it: In caso di infortunio
+text.fr: En cas d'accident
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.B*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.B)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+VerticalAlign = 1
+LeftMargin = 2.5 mm
+RightMargin = 2 mm
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt; Style = 1; Color = #FFFFFF
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

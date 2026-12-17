@@ -1,0 +1,142 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Heiz-/Kühlgerät (SH-205, Visio: Heizer/Kühler): Truhengerät 1000 x 250 mm, links das Register (Diagonale, Plus und
+# Minus als Löcher nach DIN EN 12792), mit Fuge rechts der Ventilator (Kreis als Loch, die Nabe wieder gefüllt);
+# Betrieb Heizen/Kühlen/beides im Kontextmenü.  Anschlüsse an der Wand: 1 Vorlauf, 2 Rücklauf.
+master: Heating and cooling unit
+name.de: Heiz-/Kühlgerät
+name.en: Heater/cooler unit
+name.es: Unidad de calefacción y refrigeración
+name.it: Unità di riscaldamento e raffreddamento
+name.fr: Unité de chauffage et refroidissement
+prompt.de: Heiz- oder Kühlgerät mit Ventilator (Ventilatorkonvektor, Luftheizer) in echter Größe (Draufsicht): Register und Ventilator nebeneinander; Vor- und Rücklauf an der Wand.
+prompt.en: Heating or cooling unit with a fan (fan coil, unit heater) in real size (plan view): coil and fan side by side; flow and return at the wall.
+prompt.es: Unidad de calefacción o refrigeración con ventilador (fancoil, aerotermo) a tamaño real (vista en planta): batería y ventilador; ida y retorno en la pared.
+prompt.it: Unità di riscaldamento o raffreddamento con ventilatore (ventilconvettore, aerotermo) in grandezza reale (vista in pianta): batteria e ventilatore; mandata e ritorno alla parete.
+prompt.fr: Unité de chauffage ou de refroidissement à ventilateur (ventilo-convecteur, aérotherme) en taille réelle (vue en plan) : batterie et ventilateur ; départ et retour au mur.
+keywords.de: Heizgerät, Kühlgerät, Heizer, Kühler, Ventilatorkonvektor, Fan-Coil, Luftheizer, Truhengerät, Heizung, Haustechnik, Grundriss
+keywords.en: heater, cooler, fan coil unit, unit heater, cabinet unit, heating, building services, floor plan
+keywords.es: fancoil, aerotermo, unidad, calefacción, instalaciones, plano
+keywords.it: ventilconvettore, aerotermo, unità, riscaldamento, impianti, pianta
+keywords.fr: ventilo-convecteur, aérotherme, unité, chauffage, CVC, plan
+scale: 1:50
+
+[Shape]
+Width = 1000 mm
+Width.us = 40 in
+Height = 250 mm
+Height.us = 10 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Heating"
+Mode: Value = MAX(0,LOOKUP(Prop.Mode,Prop.Mode.Format))
+
+[Property]
+Mode: Type = 1
+      Label.de = "Betrieb"
+      Label.en = "Mode"
+      Label.es = "Modo"
+      Label.it = "Modo"
+      Label.fr = "Mode"
+      Prompt.de = "Heizen (+), Kühlen (−) oder beides, Zeichen nach DIN EN 12792"
+      Prompt.en = "Heating (+), cooling (−) or both, signs to EN 12792"
+      Prompt.es = "Calefacción (+), refrigeración (−) o ambas, signos según EN 12792"
+      Prompt.it = "Riscaldamento (+), raffreddamento (−) o entrambi, segni secondo EN 12792"
+      Prompt.fr = "Chauffage (+), refroidissement (−) ou les deux, signes selon l'EN 12792"
+      Format.de = "Heizen;Kühlen;Heizen und Kühlen"
+      Format.en = "Heating;Cooling;Heating and cooling"
+      Format.es = "Calefacción;Refrigeración;Calefacción y refrigeración"
+      Format.it = "Riscaldamento;Raffreddamento;Riscaldamento e raffreddamento"
+      Format.fr = "Chauffage;Refroidissement;Chauffage et refroidissement"
+      Value = INDEX(2,Prop.Mode.Format)
+
+[Actions]
+Mode: Action = 0
+      Menu.de = "Betrieb"
+      Menu.en = "Mode"
+      Menu.es = "Modo"
+      Menu.it = "Modo"
+      Menu.fr = "Mode"
+Mode0: Action = SETF(GETREF(Prop.Mode),"INDEX(0,Prop.Mode.Format)")
+       Checked = User.Mode=0; FlyoutChild = TRUE
+       Menu.de = "Heizen"
+       Menu.en = "Heating"
+       Menu.es = "Calefacción"
+       Menu.it = "Riscaldamento"
+       Menu.fr = "Chauffage"
+Mode1: Action = SETF(GETREF(Prop.Mode),"INDEX(1,Prop.Mode.Format)")
+       Checked = User.Mode=1; FlyoutChild = TRUE
+       Menu.de = "Kühlen"
+       Menu.en = "Cooling"
+       Menu.es = "Refrigeración"
+       Menu.it = "Raffreddamento"
+       Menu.fr = "Refroidissement"
+Mode2: Action = SETF(GETREF(Prop.Mode),"INDEX(2,Prop.Mode.Format)")
+       Checked = User.Mode=2; FlyoutChild = TRUE
+       Menu.de = "Heizen und Kühlen"
+       Menu.en = "Heating and cooling"
+       Menu.es = "Calefacción y refrigeración"
+       Menu.it = "Riscaldamento e raffreddamento"
+       Menu.fr = "Chauffage et refroidissement"
+
+[Connection]
+Row  X = Width*0.1; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.2; Y = Height; DirX = 0; DirY = -1
+
+# Register
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.6-User.J*0.5; Y = 0
+LineTo  X = Width*0.6-User.J*0.5; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Ventilator
+[Geometry]
+MoveTo  X = Width*0.6+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.6+User.J*0.5; Y = Height
+LineTo  X = Width*0.6+User.J*0.5; Y = 0
+
+# Diagonale des Registers
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.6-User.J*0.5; Y = Height
+
+# Plus (Loch): Heizen
+[Geometry]
+NoShow = NOT(User.Mode<>1)
+MoveTo  X = Width*0.14-Height*0.2; Y = Height*0.65-User.J*0.45
+LineTo  X = Width*0.14-User.J*0.45; Y = Height*0.65-User.J*0.45
+LineTo  X = Width*0.14-User.J*0.45; Y = Height*0.65-Height*0.2
+LineTo  X = Width*0.14+User.J*0.45; Y = Height*0.65-Height*0.2
+LineTo  X = Width*0.14+User.J*0.45; Y = Height*0.65-User.J*0.45
+LineTo  X = Width*0.14+Height*0.2; Y = Height*0.65-User.J*0.45
+LineTo  X = Width*0.14+Height*0.2; Y = Height*0.65+User.J*0.45
+LineTo  X = Width*0.14+User.J*0.45; Y = Height*0.65+User.J*0.45
+LineTo  X = Width*0.14+User.J*0.45; Y = Height*0.65+Height*0.2
+LineTo  X = Width*0.14-User.J*0.45; Y = Height*0.65+Height*0.2
+LineTo  X = Width*0.14-User.J*0.45; Y = Height*0.65+User.J*0.45
+LineTo  X = Width*0.14-Height*0.2; Y = Height*0.65+User.J*0.45
+LineTo  X = Width*0.14-Height*0.2; Y = Height*0.65-User.J*0.45
+
+# Minus (Loch): Kühlen
+[Geometry]
+NoShow = NOT(User.Mode<>0)
+MoveTo  X = Width*0.46-Height*0.2; Y = Height*0.35-User.J*0.45
+LineTo  X = Width*0.46+Height*0.2; Y = Height*0.35-User.J*0.45
+LineTo  X = Width*0.46+Height*0.2; Y = Height*0.35+User.J*0.45
+LineTo  X = Width*0.46-Height*0.2; Y = Height*0.35+User.J*0.45
+LineTo  X = Width*0.46-Height*0.2; Y = Height*0.35-User.J*0.45
+
+# Ventilatorrad (Loch)
+[Geometry]
+Ellipse  X = Width*0.8; Y = Height*0.5; A = Width*0.8+Height*0.36; B = Height*0.5; C = Width*0.8; D = Height*0.5+Height*0.36
+
+# Nabe (wieder gefüllt)
+[Geometry]
+Ellipse  X = Width*0.8; Y = Height*0.5; A = Width*0.8+Height*0.1; B = Height*0.5; C = Width*0.8; D = Height*0.5+Height*0.1

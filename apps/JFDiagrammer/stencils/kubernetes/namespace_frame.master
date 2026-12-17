@@ -1,0 +1,45 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Namespace (Rahmen) (SH-E01): ein Container (JD10) ohne Fläche, gestrichelt, in Variantenfarbe 1; der
+# Name oben links (k8s_common/frame.inc).
+master: Namespace frame
+name.de: Namespace (Rahmen)
+name.en: Namespace (frame)
+name.es: Namespace (marco)
+name.it: Namespace (cornice)
+name.fr: Namespace (cadre)
+prompt.de: Ein gestrichelter Rahmen um die Ressourcen eines Namespace: legen Sie Pods, Services und mehr hinein, er wächst mit.
+prompt.en: A dashed frame around the resources of a namespace: drop pods, services and more into it and it grows with them.
+prompt.es: Un marco discontinuo alrededor de los recursos de un namespace: coloque pods, servicios y más dentro y crece con ellos.
+prompt.it: Una cornice tratteggiata attorno alle risorse di un namespace: rilascia pod, servizi e altro al suo interno e cresce con essi.
+prompt.fr: Un cadre en tirets autour des ressources d'un namespace : déposez-y pods, services et plus, il s'agrandit avec eux.
+keywords.de: Namespace, Rahmen, Bereich, Container
+keywords.en: namespace, frame, area, container
+keywords.es: namespace, marco, área, contenedor
+keywords.it: namespace, cornice, area, contenitore
+keywords.fr: namespace, cadre, zone, conteneur
+text.de: Namespace: default
+text.en: Namespace: default
+text.es: Namespace: default
+text.it: Namespace: default
+text.fr: Namespace : default
+style: Connector
+include: ../k8s_common/frame.inc
+
+[Shape]
+LinePattern = 2
+
+[User]
+msvShapeCategories:  Value = "Kubernetes;Namespace"
+
+# die Kopfzeile als Teil wie bei Visios Containern (die Innenseite unten); er zeichnet nichts
+[Part Heading]
+style: Connector
+
+[Shape]
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+LockTextEdit = 1
+
+[User]
+msvStructureType:           Value = "Heading"
+msvSDContainerHeadingEdge:  Value = "Bottom"

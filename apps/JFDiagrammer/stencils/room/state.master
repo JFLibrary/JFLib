@@ -1,0 +1,123 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Zustand (SH-282, ROOM): ein Kasten mit runden Ecken; mit Unterzustandsgraph (Schalter) unten rechts ein kleines
+# Zeichen aus zwei verbundenen Zuständen (Deutung: eTrice markiert solche Zustände unten rechts, das Zeichen hier
+# ist eigene Darstellung).
+master: ROOM state
+name.de: Zustand
+name.en: State
+name.es: Estado
+name.it: Stato
+name.fr: État
+prompt.de: Ein Zustand im ROOMchart; ob er einen eigenen Zustandsgraphen hat, schalten Sie im Kontextmenü.
+prompt.en: A state in the ROOMchart; switch on in the context menu whether it has a state graph of its own.
+prompt.es: Un estado en el ROOMchart; active en el menú contextual si tiene un grafo de estados propio.
+prompt.it: Uno stato nel ROOMchart; attiva nel menu contestuale se ha un proprio grafo di stati.
+prompt.fr: Un état dans le ROOMchart ; indiquez dans le menu contextuel s'il a son propre graphe d'états.
+keywords.de: Zustand, ROOMchart, Zustandsautomat, Unterzustand, ROOM
+keywords.en: state, ROOMchart, state machine, substate, ROOM
+keywords.es: estado, máquina de estados, ROOM
+keywords.it: stato, macchina a stati, ROOM
+keywords.fr: état, machine à états, ROOM
+text.de: Zustand
+text.en: State
+text.es: Estado
+text.it: Stato
+text.fr: État
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width*0.9
+TxtHeight = Height*0.9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ROOM;State"
+# der Halbmesser der Ecken
+R: Value = MIN(Height*0.3,3 mm)
+   Value.us = MIN(Height*0.3,0.12 in)
+
+[Property]
+Subgraph: Type = 3
+          Label.de = "Unterzustandsgraph"
+          Label.en = "Sub state graph"
+          Label.es = "Subgrafo de estados"
+          Label.it = "Sottografo di stati"
+          Label.fr = "Sous-graphe d'états"
+          Prompt.de = "Der Zustand hat einen eigenen Zustandsgraphen (Zeichen unten rechts)"
+          Prompt.en = "The state has a state graph of its own (mark at the lower right)"
+          Prompt.es = "El estado tiene un grafo de estados propio (marca abajo a la derecha)"
+          Prompt.it = "Lo stato ha un proprio grafo di stati (segno in basso a destra)"
+          Prompt.fr = "L'état a son propre graphe d'états (marque en bas à droite)"
+          Value = FALSE
+
+[Actions]
+Subgraph: Action = SETF(GETREF(Prop.Subgraph),NOT(Prop.Subgraph))
+          Checked = Prop.Subgraph
+          Menu.de = "Unterzustandsgraph"
+          Menu.en = "Sub state graph"
+          Menu.es = "Subgrafo de estados"
+          Menu.it = "Sottografo di stati"
+          Menu.fr = "Sous-graphe d'états"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo  X = Width; Y = User.R; A = User.R*0.2929
+LineTo  X = Width; Y = Height-User.R
+ArcTo  X = Width-User.R; Y = Height; A = User.R*0.2929
+LineTo  X = User.R; Y = Height
+ArcTo  X = 0; Y = Height-User.R; A = User.R*0.2929
+LineTo  X = 0; Y = User.R
+ArcTo  X = User.R; Y = 0; A = User.R*0.2929
+
+# das Zeichen des Unterzustandsgraphen
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.Subgraph)
+MoveTo  X = Width-9 mm+0.6 mm; Y = 1.5 mm
+LineTo  X = Width-6.5 mm-0.6 mm; Y = 1.5 mm
+ArcTo  X = Width-6.5 mm; Y = 1.5 mm+0.6 mm; A = 0.6 mm*0.2929
+LineTo  X = Width-6.5 mm; Y = 3.5 mm-0.6 mm
+ArcTo  X = Width-6.5 mm-0.6 mm; Y = 3.5 mm; A = 0.6 mm*0.2929
+LineTo  X = Width-9 mm+0.6 mm; Y = 3.5 mm
+ArcTo  X = Width-9 mm; Y = 3.5 mm-0.6 mm; A = 0.6 mm*0.2929
+LineTo  X = Width-9 mm; Y = 1.5 mm+0.6 mm
+ArcTo  X = Width-9 mm+0.6 mm; Y = 1.5 mm; A = 0.6 mm*0.2929
+MoveTo  X = Width-4.5 mm+0.6 mm; Y = 1.5 mm
+LineTo  X = Width-2 mm-0.6 mm; Y = 1.5 mm
+ArcTo  X = Width-2 mm; Y = 1.5 mm+0.6 mm; A = 0.6 mm*0.2929
+LineTo  X = Width-2 mm; Y = 3.5 mm-0.6 mm
+ArcTo  X = Width-2 mm-0.6 mm; Y = 3.5 mm; A = 0.6 mm*0.2929
+LineTo  X = Width-4.5 mm+0.6 mm; Y = 3.5 mm
+ArcTo  X = Width-4.5 mm; Y = 3.5 mm-0.6 mm; A = 0.6 mm*0.2929
+LineTo  X = Width-4.5 mm; Y = 1.5 mm+0.6 mm
+ArcTo  X = Width-4.5 mm+0.6 mm; Y = 1.5 mm; A = 0.6 mm*0.2929
+MoveTo  X = Width-6.5 mm; Y = 2.5 mm
+LineTo  X = Width-4.5 mm; Y = 2.5 mm

@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Abzugshaube (Deutung, eigene Darstellung): Haube 30 mm breit mit 3 mm Schürze, zum Abluftstutzen 10 mm
+# verjüngt.  Visio: Abziehhaube.
+master: Exhaust hood
+name.de: Abzugshaube
+name.en: Exhaust hood
+name.es: Campana extractora
+name.it: Cappa aspirante
+name.fr: Hotte d'aspiration
+prompt.de: Abzugshaube nach ISO 10628: Haube über der Quelle mit Abluftstutzen oben.
+prompt.en: Exhaust hood to ISO 10628: hood over the source with the exhaust nozzle at the top.
+prompt.es: Campana extractora según ISO 10628: campana sobre la fuente con la salida de aire arriba.
+prompt.it: Cappa aspirante secondo ISO 10628: cappa sopra la sorgente con l'uscita dell'aria in alto.
+prompt.fr: Hotte d'aspiration selon l'ISO 10628 : hotte au-dessus de la source avec la sortie d'air en haut.
+keywords.de: Abzugshaube, Abziehhaube, Absaughaube, Haube, Abluft, ISO 10628
+keywords.en: exhaust hood, extraction hood, fume hood, hood, exhaust air, ISO 10628
+keywords.es: campana extractora, campana de aspiración, campana, aire de escape, ISO 10628
+keywords.it: cappa aspirante, cappa di aspirazione, cappa, aria di scarico, ISO 10628
+keywords.fr: hotte d'aspiration, hotte, captage, air extrait, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.15
+LineTo  X = Width*(2/3); Y = Height*0.6
+LineTo  X = Width*(2/3); Y = Height
+LineTo  X = Width*(1/3); Y = Height
+LineTo  X = Width*(1/3); Y = Height*0.6
+LineTo  X = 0; Y = Height*0.15
+LineTo  X = 0; Y = 0

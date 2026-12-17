@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EC2 Auto Scaling (resource)
+name.de: Amazon EC2 Auto Scaling (Ressource)
+name.en: Amazon EC2 Auto Scaling (resource)
+name.es: Amazon EC2 Auto Scaling (recurso)
+name.it: Amazon EC2 Auto Scaling (risorsa)
+name.fr: Amazon EC2 Auto Scaling (ressource)
+prompt.de: Amazon EC2 Auto Scaling (Ressource): AWS-Ressource (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EC2 Auto Scaling (resource): AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EC2 Auto Scaling (recurso): Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EC2 Auto Scaling (risorsa): Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EC2 Auto Scaling (ressource) : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EC2 Auto Scaling (Ressource), AWS, Rechenleistung, EC2, Auto, Scaling, resource
+keywords.en: Amazon EC2 Auto Scaling (resource), AWS, Compute, EC2, Auto, Scaling, resource
+keywords.es: Amazon EC2 Auto Scaling (recurso), AWS, Computación, EC2, Auto, Scaling, resource
+keywords.it: Amazon EC2 Auto Scaling (risorsa), AWS, Calcolo, EC2, Auto, Scaling, resource
+keywords.fr: Amazon EC2 Auto Scaling (ressource), AWS, Calcul, EC2, Auto, Scaling, resource
+text.de: Amazon EC2 Auto Scaling (Ressource)
+text.en: Amazon EC2 Auto Scaling (resource)
+text.es: Amazon EC2 Auto Scaling (recurso)
+text.it: Amazon EC2 Auto Scaling (risorsa)
+text.fr: Amazon EC2 Auto Scaling (ressource)
+line_style: Connector
+svg: Res_Amazon-EC2_Auto-Scaling_48.svg
+include: ../aws_common/icon.inc

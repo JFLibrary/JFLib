@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 34.4" width="192" height="137.6"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Block 4, isometric</title>
+  <polygon class="front" points="5.12,17.44 12.32,21.04 12.32,11.12 8.72,5.48 5.12,7.52" fill="#ACBFD3"/>
+  <polygon class="side" points="14.08,3.04 5.12,7.52 8.72,5.48 17.68,1" fill="#6C8EB1"/>
+  <polygon class="deep" points="21.28,6.64 12.32,11.12 8.72,5.48 17.68,1" fill="#415D7A"/>
+  <polygon class="side" points="21.28,16.56 12.32,21.04 12.32,11.12 21.28,6.64" fill="#6C8EB1"/>
+  <polygon class="deep" points="6.08,17.92 7.52,18.64 7.52,13.84 6.08,13.12" fill="#415D7A" stroke="none"/>
+  <polygon class="screen" points="8.64,17.12 11.2,18.4 11.2,15.68 8.64,14.4" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="7.68,12 9.76,13.04 9.76,9.2 7.68,8.16" fill="#ECF0F5" stroke="none"/>
+  <polygon class="front" points="12.32,21.04 19.52,24.64 19.52,13.76 15.92,8.12 12.32,10.16" fill="#ACBFD3"/>
+  <polygon class="side" points="21.28,5.68 12.32,10.16 15.92,8.12 24.88,3.64" fill="#6C8EB1"/>
+  <polygon class="deep" points="28.48,9.28 19.52,13.76 15.92,8.12 24.88,3.64" fill="#415D7A"/>
+  <polygon class="side" points="28.48,20.16 19.52,24.64 19.52,13.76 28.48,9.28" fill="#6C8EB1"/>
+  <polygon class="deep" points="13.28,21.52 14.72,22.24 14.72,17.44 13.28,16.72" fill="#415D7A" stroke="none"/>
+  <polygon class="screen" points="15.84,20.72 18.4,22 18.4,19.28 15.84,18" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="14.88,14.64 16.96,15.68 16.96,11.84 14.88,10.8" fill="#ECF0F5" stroke="none"/>
+  <polygon class="front" points="19.52,24.64 26.72,28.24 26.72,18.32 23.12,12.68 19.52,14.72" fill="#ACBFD3"/>
+  <polygon class="side" points="28.48,10.24 19.52,14.72 23.12,12.68 32.08,8.2" fill="#6C8EB1"/>
+  <polygon class="deep" points="35.68,13.84 26.72,18.32 23.12,12.68 32.08,8.2" fill="#415D7A"/>
+  <polygon class="side" points="35.68,23.76 26.72,28.24 26.72,18.32 35.68,13.84" fill="#6C8EB1"/>
+  <polygon class="deep" points="20.48,25.12 21.92,25.84 21.92,21.04 20.48,20.32" fill="#415D7A" stroke="none"/>
+  <polygon class="screen" points="23.04,24.32 25.6,25.6 25.6,22.88 23.04,21.6" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="22.08,19.2 24.16,20.24 24.16,16.4 22.08,15.36" fill="#ECF0F5" stroke="none"/>
+  <polygon class="front" points="26.72,28.24 33.92,31.84 33.92,20.96 30.32,15.32 26.72,17.36" fill="#ACBFD3"/>
+  <polygon class="side" points="35.68,12.88 26.72,17.36 30.32,15.32 39.28,10.84" fill="#6C8EB1"/>
+  <polygon class="deep" points="42.88,16.48 33.92,20.96 30.32,15.32 39.28,10.84" fill="#415D7A"/>
+  <polygon class="side" points="42.88,27.36 33.92,31.84 33.92,20.96 42.88,16.48" fill="#6C8EB1"/>
+  <polygon class="deep" points="27.68,28.72 29.12,29.44 29.12,24.64 27.68,23.92" fill="#415D7A" stroke="none"/>
+  <polygon class="screen" points="30.24,27.92 32.8,29.2 32.8,26.48 30.24,25.2" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="29.28,21.84 31.36,22.88 31.36,19.04 29.28,18" fill="#ECF0F5" stroke="none"/>
+</svg>

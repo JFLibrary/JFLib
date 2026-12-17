@@ -1,0 +1,1759 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schweißangabe (ISO 2553, System A): Bezugslinie 40 mm bei y 10, Kennlinie gestrichelt 1,5 mm darunter (nicht bei
+# beidseitig), Pfeillinie vom linken Ende zum gelben Punkt; Symbol in der Mitte, Maß links (Feld), Länge rechts
+# (Feld), Gabel mit Prozess rechts, wenn einer eingetragen ist; Ringsum-Kreis und Fähnchen am Knick.  Nahtart: alle
+# Grundsymbole von ISO 2553:2019 Tabelle 1 (Widerstandspunkt- und Rollennaht mittig auf der Bezugslinie, ohne Seite);
+# Nahtoberfläche flach/gewölbt/hohl/kerbfrei 1 mm über dem Symbol (bei der Kehlnaht parallel zur Nahtfläche);
+# Schweißbadsicherung M/MR und Gegenlage auf der Gegenseite des Symbols (nicht bei beidseitig).
+# Visio: Pfeil, Pfeil mit Krümmung, Zusätzlicher Pfeil (mit den Nahtsymbolen kombiniert), Konturen, Unterlage/….
+master: Welding symbol
+name.de: Schweißangabe
+name.en: Welding symbol
+name.es: Símbolo de soldadura
+name.it: Simbolo di saldatura
+name.fr: Symbole de soudage
+prompt.de: Schweißangabe nach ISO 2553 (System A): Pfeil-, Bezugs- und Kennlinie mit Nahtsymbol, Zusatzzeichen, Maßen und Prozess aus den Shape-Daten.
+prompt.en: Welding symbol to ISO 2553 (system A): arrow line, reference and identification line with weld symbol, supplementary symbols, dimensions and process from the shape data.
+prompt.es: Símbolo de soldadura según ISO 2553 (sistema A): línea de flecha, de referencia y de identificación con símbolo, símbolos suplementarios, cotas y proceso de los datos de forma.
+prompt.it: Simbolo di saldatura secondo ISO 2553 (sistema A): linea di freccia, di riferimento e di identificazione con simbolo, simboli supplementari, quote e processo dai dati forma.
+prompt.fr: Symbole de soudage selon l'ISO 2553 (système A) : ligne de flèche, de référence et d'identification avec symbole, symboles supplémentaires, cotes et procédé tirés des données.
+keywords.de: Schweißangabe, Schweißsymbol, Schweißnaht, Kehlnaht, V-Naht, Bezugslinie, ISO 2553
+keywords.en: welding symbol, weld symbol, weld, fillet weld, butt weld, reference line, ISO 2553
+keywords.es: símbolo de soldadura, soldadura, cordón, línea de referencia, ISO 2553
+keywords.it: simbolo di saldatura, saldatura, cordone, linea di riferimento, ISO 2553
+keywords.fr: symbole de soudage, soudure, cordon, ligne de référence, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(40*User.U)
+Height = GUARD(20*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+# Nahtart
+K: Value = MAX(0,LOOKUP(Prop.WeldType,Prop.WeldType.Format))
+# 0 Pfeilseite, 1 Gegenseite, 2 beidseitig
+S: Value = MAX(0,LOOKUP(Prop.Side,Prop.Side.Format))
+Ax: Value = Controls.Arrow
+Ay: Value = Controls.Arrow.Y
+# Länge der Pfeillinie
+Al: Value = MAX(SQRT(User.Ax^2+(User.Ay-10*User.U)^2),0.001*User.U)
+# die Gabel nur mit Prozess
+Tail: Value = LEN(Prop.Process)>0
+# Nahtoberfläche, 0 ohne Angabe
+F: Value = MAX(0,LOOKUP(Prop.Surface,Prop.Surface.Format))
+# Schweißbadsicherung, 0 keine, 1 M, 2 MR
+B: Value = MAX(0,LOOKUP(Prop.Backing,Prop.Backing.Format))
+# die Höhe des Grundsymbols über seiner Linie
+Top: Value = (IF(User.K=20,1.6,IF(User.K=22,1.8,IF(OR(User.K=15,User.K=17),2.2,IF(OR(User.K=10,User.K=14),2.6,IF(User.K=11,3.4,IF(OR(User.K=1,User.K=13),4.0,4.4)))))))*User.U
+# Grundlinie des Oberflächenzeichens: Pfeilseite
+CA: Value = 11*User.U+User.Top
+# Gegenseite, unter der Strichlinie
+CO: Value = 7.5*User.U-User.Top
+# beidseitig, unten
+CB: Value = 9*User.U-User.Top
+
+[Property]
+WeldType: Type = 1
+          Label.de = "Nahtart"
+          Label.en = "Weld type"
+          Label.es = "Tipo de soldadura"
+          Label.it = "Tipo di saldatura"
+          Label.fr = "Type de soudure"
+          Prompt.de = "Das Grundsymbol der Naht nach ISO 2553"
+          Prompt.en = "The elementary symbol of the weld to ISO 2553"
+          Prompt.es = "El símbolo elemental de la soldadura según ISO 2553"
+          Prompt.it = "Il simbolo elementare della saldatura secondo ISO 2553"
+          Prompt.fr = "Le symbole élémentaire de la soudure selon l'ISO 2553"
+          Format.de = "Kehlnaht;I-Naht;V-Naht;HV-Naht;Y-Naht;HY-Naht;U-Naht;HU-Naht (J-Naht);Steilflankennaht;Halb-Steilflankennaht;Aufgeweitete Y-Naht (Bördel-V);Aufgeweitete HY-Naht (Bördel-HV);Bördelnaht;Stirnnaht;Lochnaht;Punktnaht;Schmelzpunktnaht;Rollennaht;Schmelzliniennaht;Bolzenschweißung;Auftragschweißung;Stichnaht;Gegenlage"
+          Format.en = "Fillet weld;Square butt weld;Single-V butt weld;Single-bevel butt weld;Single-V butt weld with broad root face;Single-bevel butt weld with broad root face;Single-U butt weld;Single-J butt weld;Steep-flanked single-V butt weld;Steep-flanked single-bevel butt weld;Flare-V butt weld;Flare-bevel butt weld;Flanged butt weld;Edge weld;Plug weld;Spot weld;Fusion spot weld;Resistance seam weld;Fusion seam weld;Stud weld;Overlay weld;Stake weld;Backing run"
+          Format.es = "Soldadura en ángulo;Soldadura a tope recta;Soldadura en V;Soldadura en 1/2 V;Soldadura en Y;Soldadura en 1/2 Y;Soldadura en U;Soldadura en J;Soldadura en V de flancos rectos;Soldadura en 1/2 V de flancos rectos;Soldadura en V abocinada;Soldadura en 1/2 V abocinada;Soldadura con bordes levantados;Soldadura de canto;Soldadura de tapón;Soldadura por puntos;Soldadura por puntos por fusión;Soldadura por roldana;Soldadura continua por fusión;Soldadura de espárragos;Recargue por soldadura;Soldadura pasante;Pasada de respaldo"
+          Format.it = "Saldatura d'angolo;Saldatura testa a testa a I;Saldatura a V;Saldatura a 1/2 V;Saldatura a Y;Saldatura a 1/2 Y;Saldatura a U;Saldatura a J;Saldatura a V a fianchi ripidi;Saldatura a 1/2 V a fianchi ripidi;Saldatura a V svasata;Saldatura a 1/2 V svasata;Saldatura a lembi rialzati;Saldatura di bordo;Saldatura a tappo;Saldatura a punti;Saldatura a punti per fusione;Saldatura a rulli;Saldatura continua per fusione;Saldatura di prigionieri;Riporto di saldatura;Saldatura passante;Ripresa al rovescio"
+          Format.fr = "Soudure d'angle;Soudure bord à bord;Soudure en V;Soudure en demi-V;Soudure en Y;Soudure en demi-Y;Soudure en U;Soudure en J;Soudure en V à flancs raides;Soudure en demi-V à flancs raides;Soudure en V évasée;Soudure en demi-V évasée;Soudure sur bords relevés;Soudure sur chant;Soudure en bouchon;Soudure par points;Soudure par points par fusion;Soudure à la molette;Soudure continue par fusion;Soudage de goujons;Rechargement par soudage;Soudure traversante;Reprise à l'envers"
+          Value = INDEX(0,Prop.WeldType.Format)
+Side: Type = 1
+      Label.de = "Lage"
+      Label.en = "Side"
+      Label.es = "Lado"
+      Label.it = "Lato"
+      Label.fr = "Côté"
+      Prompt.de = "Pfeilseite: Symbol an der Volllinie; Gegenseite: an der Strichlinie; beidseitig: symmetrisch ohne Strichlinie"
+      Prompt.en = "Arrow side: symbol at the solid line; other side: at the dashed line; both: symmetric, no dashed line"
+      Prompt.es = "Lado de la flecha: símbolo en la línea continua; opuesto: en la discontinua; ambos: simétrica, sin línea discontinua"
+      Prompt.it = "Lato freccia: simbolo sulla linea continua; opposto: sulla tratteggiata; entrambi: simmetrica, senza tratteggiata"
+      Prompt.fr = "Côté flèche : symbole sur le trait continu ; autre côté : sur le trait interrompu ; les deux : symétrique, sans trait interrompu"
+      Format.de = "Pfeilseite;Gegenseite;Beidseitig"
+      Format.en = "Arrow side;Other side;Both sides"
+      Format.es = "Lado de la flecha;Lado opuesto;Ambos lados"
+      Format.it = "Lato freccia;Lato opposto;Entrambi i lati"
+      Format.fr = "Côté flèche;Autre côté;Des deux côtés"
+      Value = INDEX(0,Prop.Side.Format)
+Size: Type = 0
+      Label.de = "Nahtmaß"
+      Label.en = "Weld size"
+      Label.es = "Dimensión"
+      Label.it = "Dimensione"
+      Label.fr = "Dimension"
+      Prompt.de = "Maß vor dem Symbol, etwa a5 (Nahtdicke)"
+      Prompt.en = "Size before the symbol, e.g. a5 (throat)"
+      Prompt.es = "Dimensión antes del símbolo, p. ej. a5"
+      Prompt.it = "Dimensione prima del simbolo, ad es. a5"
+      Prompt.fr = "Dimension avant le symbole, par ex. a5"
+      Value = "a5"
+Length: Type = 0
+        Label.de = "Nahtlänge"
+        Label.en = "Weld length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Angabe hinter dem Symbol, etwa 100 oder 3×50 (100)"
+        Prompt.en = "Text after the symbol, e.g. 100 or 3×50 (100)"
+        Prompt.es = "Texto tras el símbolo, p. ej. 100 o 3×50 (100)"
+        Prompt.it = "Testo dopo il simbolo, ad es. 100 o 3×50 (100)"
+        Prompt.fr = "Texte après le symbole, par ex. 100 ou 3×50 (100)"
+        Value = ""
+Process: Type = 0
+         Label.de = "Prozess"
+         Label.en = "Process"
+         Label.es = "Proceso"
+         Label.it = "Processo"
+         Label.fr = "Procédé"
+         Prompt.de = "Kennzahl des Schweißprozesses nach ISO 4063, etwa 135 (leer: keine Gabel)"
+         Prompt.en = "Welding process number to ISO 4063, e.g. 135 (empty: no tail)"
+         Prompt.es = "Número del proceso según ISO 4063, p. ej. 135 (vacío: sin horquilla)"
+         Prompt.it = "Numero del processo secondo ISO 4063, ad es. 135 (vuoto: nessuna forcella)"
+         Prompt.fr = "Numéro du procédé selon l'ISO 4063, par ex. 135 (vide : pas de queue)"
+         Value = ""
+AllAround: Type = 3
+           Label.de = "Ringsum"
+           Label.en = "All around"
+           Label.es = "Todo alrededor"
+           Label.it = "Tutto attorno"
+           Label.fr = "Tout autour"
+           Prompt.de = "Ja: die Naht läuft rings um das Teil (Kreis am Knick)"
+           Prompt.en = "Yes: the weld runs all around (circle at the junction)"
+           Prompt.es = "Sí: la soldadura rodea la pieza"
+           Prompt.it = "Sì: la saldatura gira tutto attorno"
+           Prompt.fr = "Oui : la soudure fait le tour"
+           Value = FALSE
+Field: Type = 3
+       Label.de = "Baustellennaht"
+       Label.en = "Field weld"
+       Label.es = "Soldadura en obra"
+       Label.it = "Saldatura in cantiere"
+       Label.fr = "Soudure sur chantier"
+       Prompt.de = "Ja: auf der Baustelle zu schweißen (Fähnchen)"
+       Prompt.en = "Yes: welded on site (flag)"
+       Prompt.es = "Sí: se suelda en obra (bandera)"
+       Prompt.it = "Sì: da saldare in cantiere (bandierina)"
+       Prompt.fr = "Oui : soudée sur chantier (drapeau)"
+       Value = FALSE
+Surface: Type = 1
+         Label.de = "Nahtoberfläche"
+         Label.en = "Weld surface"
+         Label.es = "Superficie del cordón"
+         Label.it = "Superficie del cordone"
+         Label.fr = "Surface du cordon"
+         Prompt.de = "Zusatzsymbol der Nahtoberfläche nach ISO 2553 (über dem Grundsymbol)"
+         Prompt.en = "Supplementary symbol of the weld surface to ISO 2553 (above the elementary symbol)"
+         Prompt.es = "Símbolo suplementario de la superficie según ISO 2553 (sobre el símbolo elemental)"
+         Prompt.it = "Simbolo supplementare della superficie secondo ISO 2553 (sopra il simbolo elementare)"
+         Prompt.fr = "Symbole supplémentaire de la surface selon l'ISO 2553 (au-dessus du symbole élémentaire)"
+         Format.de = "Ohne Angabe;Flach;Gewölbt;Hohl;Kerbfrei"
+         Format.en = "Not specified;Flat (flush);Convex;Concave;Toes blended smoothly"
+         Format.es = "Sin indicación;Plana;Convexa;Cóncava;Transición suave"
+         Format.it = "Non indicata;Piana;Convessa;Concava;Raccordo dolce"
+         Format.fr = "Non indiquée;Plate;Convexe;Concave;Raccordement progressif"
+         Value = INDEX(0,Prop.Surface.Format)
+Backing: Type = 1
+         Label.de = "Schweißbadsicherung"
+         Label.en = "Backing strip"
+         Label.es = "Respaldo"
+         Label.it = "Piatto di sostegno"
+         Label.fr = "Support envers"
+         Prompt.de = "Unterlage an der Wurzelseite nach ISO 2553: M bleibt, MR wird entfernt (gegenüber dem Grundsymbol)"
+         Prompt.en = "Backing at the root side to ISO 2553: M stays, MR is removed (opposite the elementary symbol)"
+         Prompt.es = "Respaldo en la raíz según ISO 2553: M permanece, MR se retira (opuesto al símbolo)"
+         Prompt.it = "Sostegno al rovescio secondo ISO 2553: M resta, MR si rimuove (opposto al simbolo)"
+         Prompt.fr = "Support à la racine selon l'ISO 2553 : M reste, MR est retiré (à l'opposé du symbole)"
+         Format.de = "Keine;Bleibend (M);Entfernt (MR)"
+         Format.en = "None;Permanent (M);Removable (MR)"
+         Format.es = "Ninguno;Permanente (M);Removible (MR)"
+         Format.it = "Nessuno;Permanente (M);Rimovibile (MR)"
+         Format.fr = "Aucun;Permanent (M);Amovible (MR)"
+         Value = INDEX(0,Prop.Backing.Format)
+BackingRun: Type = 3
+            Label.de = "Gegenlage"
+            Label.en = "Backing run"
+            Label.es = "Pasada de respaldo"
+            Label.it = "Ripresa al rovescio"
+            Label.fr = "Reprise à l'envers"
+            Prompt.de = "Ja: Gegenlage auf der Gegenseite des Grundsymbols (ISO 2553)"
+            Prompt.en = "Yes: a backing run on the side opposite the elementary symbol (ISO 2553)"
+            Prompt.es = "Sí: pasada de respaldo en el lado opuesto al símbolo (ISO 2553)"
+            Prompt.it = "Sì: ripresa al rovescio sul lato opposto al simbolo (ISO 2553)"
+            Prompt.fr = "Oui : reprise à l'envers du côté opposé au symbole (ISO 2553)"
+            Value = FALSE
+
+[Actions]
+WeldType: Action = 0
+          Menu.de = "Nahtart"
+          Menu.en = "Weld type"
+          Menu.es = "Tipo de soldadura"
+          Menu.it = "Tipo di saldatura"
+          Menu.fr = "Type de soudure"
+WeldType0: Action = SETF(GETREF(Prop.WeldType),"INDEX(0,Prop.WeldType.Format)")
+           Checked = User.K=0; FlyoutChild = TRUE
+           Menu.de = "Kehlnaht"
+           Menu.en = "Fillet weld"
+           Menu.es = "Soldadura en ángulo"
+           Menu.it = "Saldatura d'angolo"
+           Menu.fr = "Soudure d'angle"
+WeldType1: Action = SETF(GETREF(Prop.WeldType),"INDEX(1,Prop.WeldType.Format)")
+           Checked = User.K=1; FlyoutChild = TRUE
+           Menu.de = "I-Naht"
+           Menu.en = "Square butt weld"
+           Menu.es = "Soldadura a tope recta"
+           Menu.it = "Saldatura testa a testa a I"
+           Menu.fr = "Soudure bord à bord"
+WeldType2: Action = SETF(GETREF(Prop.WeldType),"INDEX(2,Prop.WeldType.Format)")
+           Checked = User.K=2; FlyoutChild = TRUE
+           Menu.de = "V-Naht"
+           Menu.en = "Single-V butt weld"
+           Menu.es = "Soldadura en V"
+           Menu.it = "Saldatura a V"
+           Menu.fr = "Soudure en V"
+WeldType3: Action = SETF(GETREF(Prop.WeldType),"INDEX(3,Prop.WeldType.Format)")
+           Checked = User.K=3; FlyoutChild = TRUE
+           Menu.de = "HV-Naht"
+           Menu.en = "Single-bevel butt weld"
+           Menu.es = "Soldadura en 1/2 V"
+           Menu.it = "Saldatura a 1/2 V"
+           Menu.fr = "Soudure en demi-V"
+WeldType4: Action = SETF(GETREF(Prop.WeldType),"INDEX(4,Prop.WeldType.Format)")
+           Checked = User.K=4; FlyoutChild = TRUE
+           Menu.de = "Y-Naht"
+           Menu.en = "Single-V butt weld with broad root face"
+           Menu.es = "Soldadura en Y"
+           Menu.it = "Saldatura a Y"
+           Menu.fr = "Soudure en Y"
+WeldType5: Action = SETF(GETREF(Prop.WeldType),"INDEX(5,Prop.WeldType.Format)")
+           Checked = User.K=5; FlyoutChild = TRUE
+           Menu.de = "HY-Naht"
+           Menu.en = "Single-bevel butt weld with broad root face"
+           Menu.es = "Soldadura en 1/2 Y"
+           Menu.it = "Saldatura a 1/2 Y"
+           Menu.fr = "Soudure en demi-Y"
+WeldType6: Action = SETF(GETREF(Prop.WeldType),"INDEX(6,Prop.WeldType.Format)")
+           Checked = User.K=6; FlyoutChild = TRUE
+           Menu.de = "U-Naht"
+           Menu.en = "Single-U butt weld"
+           Menu.es = "Soldadura en U"
+           Menu.it = "Saldatura a U"
+           Menu.fr = "Soudure en U"
+WeldType7: Action = SETF(GETREF(Prop.WeldType),"INDEX(7,Prop.WeldType.Format)")
+           Checked = User.K=7; FlyoutChild = TRUE
+           Menu.de = "HU-Naht (J-Naht)"
+           Menu.en = "Single-J butt weld"
+           Menu.es = "Soldadura en J"
+           Menu.it = "Saldatura a J"
+           Menu.fr = "Soudure en J"
+WeldType8: Action = SETF(GETREF(Prop.WeldType),"INDEX(8,Prop.WeldType.Format)")
+           Checked = User.K=8; FlyoutChild = TRUE
+           Menu.de = "Steilflankennaht"
+           Menu.en = "Steep-flanked single-V butt weld"
+           Menu.es = "Soldadura en V de flancos rectos"
+           Menu.it = "Saldatura a V a fianchi ripidi"
+           Menu.fr = "Soudure en V à flancs raides"
+WeldType9: Action = SETF(GETREF(Prop.WeldType),"INDEX(9,Prop.WeldType.Format)")
+           Checked = User.K=9; FlyoutChild = TRUE
+           Menu.de = "Halb-Steilflankennaht"
+           Menu.en = "Steep-flanked single-bevel butt weld"
+           Menu.es = "Soldadura en 1/2 V de flancos rectos"
+           Menu.it = "Saldatura a 1/2 V a fianchi ripidi"
+           Menu.fr = "Soudure en demi-V à flancs raides"
+WeldType10: Action = SETF(GETREF(Prop.WeldType),"INDEX(10,Prop.WeldType.Format)")
+            Checked = User.K=10; FlyoutChild = TRUE
+            Menu.de = "Aufgeweitete Y-Naht (Bördel-V)"
+            Menu.en = "Flare-V butt weld"
+            Menu.es = "Soldadura en V abocinada"
+            Menu.it = "Saldatura a V svasata"
+            Menu.fr = "Soudure en V évasée"
+WeldType11: Action = SETF(GETREF(Prop.WeldType),"INDEX(11,Prop.WeldType.Format)")
+            Checked = User.K=11; FlyoutChild = TRUE
+            Menu.de = "Aufgeweitete HY-Naht (Bördel-HV)"
+            Menu.en = "Flare-bevel butt weld"
+            Menu.es = "Soldadura en 1/2 V abocinada"
+            Menu.it = "Saldatura a 1/2 V svasata"
+            Menu.fr = "Soudure en demi-V évasée"
+WeldType12: Action = SETF(GETREF(Prop.WeldType),"INDEX(12,Prop.WeldType.Format)")
+            Checked = User.K=12; FlyoutChild = TRUE
+            Menu.de = "Bördelnaht"
+            Menu.en = "Flanged butt weld"
+            Menu.es = "Soldadura con bordes levantados"
+            Menu.it = "Saldatura a lembi rialzati"
+            Menu.fr = "Soudure sur bords relevés"
+WeldType13: Action = SETF(GETREF(Prop.WeldType),"INDEX(13,Prop.WeldType.Format)")
+            Checked = User.K=13; FlyoutChild = TRUE
+            Menu.de = "Stirnnaht"
+            Menu.en = "Edge weld"
+            Menu.es = "Soldadura de canto"
+            Menu.it = "Saldatura di bordo"
+            Menu.fr = "Soudure sur chant"
+WeldType14: Action = SETF(GETREF(Prop.WeldType),"INDEX(14,Prop.WeldType.Format)")
+            Checked = User.K=14; FlyoutChild = TRUE
+            Menu.de = "Lochnaht"
+            Menu.en = "Plug weld"
+            Menu.es = "Soldadura de tapón"
+            Menu.it = "Saldatura a tappo"
+            Menu.fr = "Soudure en bouchon"
+WeldType15: Action = SETF(GETREF(Prop.WeldType),"INDEX(15,Prop.WeldType.Format)")
+            Checked = User.K=15; FlyoutChild = TRUE
+            Menu.de = "Punktnaht"
+            Menu.en = "Spot weld"
+            Menu.es = "Soldadura por puntos"
+            Menu.it = "Saldatura a punti"
+            Menu.fr = "Soudure par points"
+WeldType16: Action = SETF(GETREF(Prop.WeldType),"INDEX(16,Prop.WeldType.Format)")
+            Checked = User.K=16; FlyoutChild = TRUE
+            Menu.de = "Schmelzpunktnaht"
+            Menu.en = "Fusion spot weld"
+            Menu.es = "Soldadura por puntos por fusión"
+            Menu.it = "Saldatura a punti per fusione"
+            Menu.fr = "Soudure par points par fusion"
+WeldType17: Action = SETF(GETREF(Prop.WeldType),"INDEX(17,Prop.WeldType.Format)")
+            Checked = User.K=17; FlyoutChild = TRUE
+            Menu.de = "Rollennaht"
+            Menu.en = "Resistance seam weld"
+            Menu.es = "Soldadura por roldana"
+            Menu.it = "Saldatura a rulli"
+            Menu.fr = "Soudure à la molette"
+WeldType18: Action = SETF(GETREF(Prop.WeldType),"INDEX(18,Prop.WeldType.Format)")
+            Checked = User.K=18; FlyoutChild = TRUE
+            Menu.de = "Schmelzliniennaht"
+            Menu.en = "Fusion seam weld"
+            Menu.es = "Soldadura continua por fusión"
+            Menu.it = "Saldatura continua per fusione"
+            Menu.fr = "Soudure continue par fusion"
+WeldType19: Action = SETF(GETREF(Prop.WeldType),"INDEX(19,Prop.WeldType.Format)")
+            Checked = User.K=19; FlyoutChild = TRUE
+            Menu.de = "Bolzenschweißung"
+            Menu.en = "Stud weld"
+            Menu.es = "Soldadura de espárragos"
+            Menu.it = "Saldatura di prigionieri"
+            Menu.fr = "Soudage de goujons"
+WeldType20: Action = SETF(GETREF(Prop.WeldType),"INDEX(20,Prop.WeldType.Format)")
+            Checked = User.K=20; FlyoutChild = TRUE
+            Menu.de = "Auftragschweißung"
+            Menu.en = "Overlay weld"
+            Menu.es = "Recargue por soldadura"
+            Menu.it = "Riporto di saldatura"
+            Menu.fr = "Rechargement par soudage"
+WeldType21: Action = SETF(GETREF(Prop.WeldType),"INDEX(21,Prop.WeldType.Format)")
+            Checked = User.K=21; FlyoutChild = TRUE
+            Menu.de = "Stichnaht"
+            Menu.en = "Stake weld"
+            Menu.es = "Soldadura pasante"
+            Menu.it = "Saldatura passante"
+            Menu.fr = "Soudure traversante"
+WeldType22: Action = SETF(GETREF(Prop.WeldType),"INDEX(22,Prop.WeldType.Format)")
+            Checked = User.K=22; FlyoutChild = TRUE
+            Menu.de = "Gegenlage"
+            Menu.en = "Backing run"
+            Menu.es = "Pasada de respaldo"
+            Menu.it = "Ripresa al rovescio"
+            Menu.fr = "Reprise à l'envers"
+Side: Action = 0
+      Menu.de = "Lage"
+      Menu.en = "Side"
+      Menu.es = "Lado"
+      Menu.it = "Lato"
+      Menu.fr = "Côté"
+Side0: Action = SETF(GETREF(Prop.Side),"INDEX(0,Prop.Side.Format)")
+       Checked = User.S=0; FlyoutChild = TRUE
+       Menu.de = "Pfeilseite"
+       Menu.en = "Arrow side"
+       Menu.es = "Lado de la flecha"
+       Menu.it = "Lato freccia"
+       Menu.fr = "Côté flèche"
+Side1: Action = SETF(GETREF(Prop.Side),"INDEX(1,Prop.Side.Format)")
+       Checked = User.S=1; FlyoutChild = TRUE
+       Menu.de = "Gegenseite"
+       Menu.en = "Other side"
+       Menu.es = "Lado opuesto"
+       Menu.it = "Lato opposto"
+       Menu.fr = "Autre côté"
+Side2: Action = SETF(GETREF(Prop.Side),"INDEX(2,Prop.Side.Format)")
+       Checked = User.S=2; FlyoutChild = TRUE
+       Menu.de = "Beidseitig"
+       Menu.en = "Both sides"
+       Menu.es = "Ambos lados"
+       Menu.it = "Entrambi i lati"
+       Menu.fr = "Des deux côtés"
+Surface: Action = 0
+         Menu.de = "Nahtoberfläche"
+         Menu.en = "Weld surface"
+         Menu.es = "Superficie del cordón"
+         Menu.it = "Superficie del cordone"
+         Menu.fr = "Surface du cordon"
+Surface0: Action = SETF(GETREF(Prop.Surface),"INDEX(0,Prop.Surface.Format)")
+          Checked = User.F=0; FlyoutChild = TRUE
+          Menu.de = "Ohne Angabe"
+          Menu.en = "Not specified"
+          Menu.es = "Sin indicación"
+          Menu.it = "Non indicata"
+          Menu.fr = "Non indiquée"
+Surface1: Action = SETF(GETREF(Prop.Surface),"INDEX(1,Prop.Surface.Format)")
+          Checked = User.F=1; FlyoutChild = TRUE
+          Menu.de = "Flach"
+          Menu.en = "Flat (flush)"
+          Menu.es = "Plana"
+          Menu.it = "Piana"
+          Menu.fr = "Plate"
+Surface2: Action = SETF(GETREF(Prop.Surface),"INDEX(2,Prop.Surface.Format)")
+          Checked = User.F=2; FlyoutChild = TRUE
+          Menu.de = "Gewölbt"
+          Menu.en = "Convex"
+          Menu.es = "Convexa"
+          Menu.it = "Convessa"
+          Menu.fr = "Convexe"
+Surface3: Action = SETF(GETREF(Prop.Surface),"INDEX(3,Prop.Surface.Format)")
+          Checked = User.F=3; FlyoutChild = TRUE
+          Menu.de = "Hohl"
+          Menu.en = "Concave"
+          Menu.es = "Cóncava"
+          Menu.it = "Concava"
+          Menu.fr = "Concave"
+Surface4: Action = SETF(GETREF(Prop.Surface),"INDEX(4,Prop.Surface.Format)")
+          Checked = User.F=4; FlyoutChild = TRUE
+          Menu.de = "Kerbfrei"
+          Menu.en = "Toes blended smoothly"
+          Menu.es = "Transición suave"
+          Menu.it = "Raccordo dolce"
+          Menu.fr = "Raccordement progressif"
+Backing: Action = 0
+         Menu.de = "Schweißbadsicherung"
+         Menu.en = "Backing strip"
+         Menu.es = "Respaldo"
+         Menu.it = "Piatto di sostegno"
+         Menu.fr = "Support envers"
+Backing0: Action = SETF(GETREF(Prop.Backing),"INDEX(0,Prop.Backing.Format)")
+          Checked = User.B=0; FlyoutChild = TRUE
+          Menu.de = "Keine"
+          Menu.en = "None"
+          Menu.es = "Ninguno"
+          Menu.it = "Nessuno"
+          Menu.fr = "Aucun"
+Backing1: Action = SETF(GETREF(Prop.Backing),"INDEX(1,Prop.Backing.Format)")
+          Checked = User.B=1; FlyoutChild = TRUE
+          Menu.de = "Bleibend (M)"
+          Menu.en = "Permanent (M)"
+          Menu.es = "Permanente (M)"
+          Menu.it = "Permanente (M)"
+          Menu.fr = "Permanent (M)"
+Backing2: Action = SETF(GETREF(Prop.Backing),"INDEX(2,Prop.Backing.Format)")
+          Checked = User.B=2; FlyoutChild = TRUE
+          Menu.de = "Entfernt (MR)"
+          Menu.en = "Removable (MR)"
+          Menu.es = "Removible (MR)"
+          Menu.it = "Rimovibile (MR)"
+          Menu.fr = "Amovible (MR)"
+BackingRun: Action = SETF(GETREF(Prop.BackingRun),NOT(Prop.BackingRun))
+            Checked = Prop.BackingRun
+            Menu.de = "Gegenlage"
+            Menu.en = "Backing run"
+            Menu.es = "Pasada de respaldo"
+            Menu.it = "Ripresa al rovescio"
+            Menu.fr = "Reprise à l'envers"
+AllAround: Action = SETF(GETREF(Prop.AllAround),NOT(Prop.AllAround))
+           Checked = Prop.AllAround
+           Menu.de = "Ringsum"
+           Menu.en = "All around"
+           Menu.es = "Todo alrededor"
+           Menu.it = "Tutto attorno"
+           Menu.fr = "Tout autour"
+Field: Action = SETF(GETREF(Prop.Field),NOT(Prop.Field))
+       Checked = Prop.Field
+       Menu.de = "Baustellennaht"
+       Menu.en = "Field weld"
+       Menu.es = "Soldadura en obra"
+       Menu.it = "Saldatura in cantiere"
+       Menu.fr = "Soudure sur chantier"
+
+[Controls]
+Arrow: X = -10*User.U; Y = -6*User.U
+       XDyn = Controls.Arrow; YDyn = Controls.Arrow.Y
+       XCon = 0; YCon = 0; CanGlue = FALSE
+       Tip.de = "Pfeil an den Stoß ziehen"
+       Tip.en = "Drag the arrow to the joint"
+       Tip.es = "Arrastre la flecha a la unión"
+       Tip.it = "Trascina la freccia al giunto"
+       Tip.fr = "Faites glisser la flèche sur le joint"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 10*User.U
+LineTo  X = 40*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.S<2)
+MoveTo  X = 0; Y = 8.5*User.U
+LineTo  X = 2*User.U; Y = 8.5*User.U
+MoveTo  X = 3.1667*User.U; Y = 8.5*User.U
+LineTo  X = 5.1667*User.U; Y = 8.5*User.U
+MoveTo  X = 6.3333*User.U; Y = 8.5*User.U
+LineTo  X = 8.3333*User.U; Y = 8.5*User.U
+MoveTo  X = 9.5*User.U; Y = 8.5*User.U
+LineTo  X = 11.5*User.U; Y = 8.5*User.U
+MoveTo  X = 12.6667*User.U; Y = 8.5*User.U
+LineTo  X = 14.6667*User.U; Y = 8.5*User.U
+MoveTo  X = 15.8333*User.U; Y = 8.5*User.U
+LineTo  X = 17.8333*User.U; Y = 8.5*User.U
+MoveTo  X = 19*User.U; Y = 8.5*User.U
+LineTo  X = 21*User.U; Y = 8.5*User.U
+MoveTo  X = 22.1667*User.U; Y = 8.5*User.U
+LineTo  X = 24.1667*User.U; Y = 8.5*User.U
+MoveTo  X = 25.3333*User.U; Y = 8.5*User.U
+LineTo  X = 27.3333*User.U; Y = 8.5*User.U
+MoveTo  X = 28.5*User.U; Y = 8.5*User.U
+LineTo  X = 30.5*User.U; Y = 8.5*User.U
+MoveTo  X = 31.6667*User.U; Y = 8.5*User.U
+LineTo  X = 33.6667*User.U; Y = 8.5*User.U
+MoveTo  X = 34.8333*User.U; Y = 8.5*User.U
+LineTo  X = 36.8333*User.U; Y = 8.5*User.U
+MoveTo  X = 38*User.U; Y = 8.5*User.U
+LineTo  X = 40*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 10*User.U
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.Ax; Y = User.Ay
+LineTo  X = User.Ax-(User.Ax/User.Al)*3*User.U-((User.Ay-10*User.U)/User.Al)*0.9*User.U; Y = User.Ay-((User.Ay-10*User.U)/User.Al)*3*User.U+(User.Ax/User.Al)*0.9*User.U
+LineTo  X = User.Ax-(User.Ax/User.Al)*3*User.U+((User.Ay-10*User.U)/User.Al)*0.9*User.U; Y = User.Ay-((User.Ay-10*User.U)/User.Al)*3*User.U-(User.Ax/User.Al)*0.9*User.U
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=0,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.8*User.U; Y = 10*User.U
+LineTo  X = 17.8*User.U; Y = 14.4*User.U
+LineTo  X = 22.2*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=0,User.S=1))
+MoveTo  X = 17.8*User.U; Y = 8.5*User.U
+LineTo  X = 17.8*User.U; Y = 4.1*User.U
+LineTo  X = 22.2*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=0,User.S=2))
+MoveTo  X = 17.8*User.U; Y = 10*User.U
+LineTo  X = 17.8*User.U; Y = 5.6*User.U
+LineTo  X = 22.2*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,OR(User.S=0,User.S=2)))
+MoveTo  X = 18.8*User.U; Y = 10*User.U
+LineTo  X = 18.8*User.U; Y = 14*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,OR(User.S=0,User.S=2)))
+MoveTo  X = 21.2*User.U; Y = 10*User.U
+LineTo  X = 21.2*User.U; Y = 14*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,User.S=1))
+MoveTo  X = 18.8*User.U; Y = 8.5*User.U
+LineTo  X = 18.8*User.U; Y = 4.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,User.S=1))
+MoveTo  X = 21.2*User.U; Y = 8.5*User.U
+LineTo  X = 21.2*User.U; Y = 4.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,User.S=2))
+MoveTo  X = 18.8*User.U; Y = 10*User.U
+LineTo  X = 18.8*User.U; Y = 6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=1,User.S=2))
+MoveTo  X = 21.2*User.U; Y = 10*User.U
+LineTo  X = 21.2*User.U; Y = 6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=2,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.4*User.U; Y = 14.4*User.U
+LineTo  X = 20*User.U; Y = 10*User.U
+LineTo  X = 22.6*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=2,User.S=1))
+MoveTo  X = 17.4*User.U; Y = 4.1*User.U
+LineTo  X = 20*User.U; Y = 8.5*User.U
+LineTo  X = 22.6*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=2,User.S=2))
+MoveTo  X = 17.4*User.U; Y = 5.6*User.U
+LineTo  X = 20*User.U; Y = 10*User.U
+LineTo  X = 22.6*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=3,OR(User.S=0,User.S=2)))
+MoveTo  X = 18.6*User.U; Y = 14.4*User.U
+LineTo  X = 18.6*User.U; Y = 10*User.U
+LineTo  X = 21.8*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=3,User.S=1))
+MoveTo  X = 18.6*User.U; Y = 4.1*User.U
+LineTo  X = 18.6*User.U; Y = 8.5*User.U
+LineTo  X = 21.8*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=3,User.S=2))
+MoveTo  X = 18.6*User.U; Y = 5.6*User.U
+LineTo  X = 18.6*User.U; Y = 10*User.U
+LineTo  X = 21.8*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=4,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.8*User.U; Y = 14.4*User.U
+LineTo  X = 20*User.U; Y = 11.8*User.U
+LineTo  X = 22.2*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=4,OR(User.S=0,User.S=2)))
+MoveTo  X = 20*User.U; Y = 11.8*User.U
+LineTo  X = 20*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=4,User.S=1))
+MoveTo  X = 17.8*User.U; Y = 4.1*User.U
+LineTo  X = 20*User.U; Y = 6.7*User.U
+LineTo  X = 22.2*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=4,User.S=1))
+MoveTo  X = 20*User.U; Y = 6.7*User.U
+LineTo  X = 20*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=4,User.S=2))
+MoveTo  X = 17.8*User.U; Y = 5.6*User.U
+LineTo  X = 20*User.U; Y = 8.2*User.U
+LineTo  X = 22.2*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=4,User.S=2))
+MoveTo  X = 20*User.U; Y = 8.2*User.U
+LineTo  X = 20*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=5,OR(User.S=0,User.S=2)))
+MoveTo  X = 19*User.U; Y = 10*User.U
+LineTo  X = 19*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=5,OR(User.S=0,User.S=2)))
+MoveTo  X = 19*User.U; Y = 11.8*User.U
+LineTo  X = 21.6*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=5,User.S=1))
+MoveTo  X = 19*User.U; Y = 8.5*User.U
+LineTo  X = 19*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=5,User.S=1))
+MoveTo  X = 19*User.U; Y = 6.7*User.U
+LineTo  X = 21.6*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=5,User.S=2))
+MoveTo  X = 19*User.U; Y = 10*User.U
+LineTo  X = 19*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=5,User.S=2))
+MoveTo  X = 19*User.U; Y = 8.2*User.U
+LineTo  X = 21.6*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=6,OR(User.S=0,User.S=2)))
+MoveTo  X = 20*User.U; Y = 10*User.U
+LineTo  X = 20*User.U; Y = 12.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=6,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.8*User.U; Y = 14.4*User.U
+EllipticalArcTo  X = 22.2*User.U; Y = 14.4*User.U; A = 20*User.U; B = 12.2*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=6,User.S=1))
+MoveTo  X = 20*User.U; Y = 8.5*User.U
+LineTo  X = 20*User.U; Y = 6.3*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=6,User.S=1))
+MoveTo  X = 17.8*User.U; Y = 4.1*User.U
+EllipticalArcTo  X = 22.2*User.U; Y = 4.1*User.U; A = 20*User.U; B = 6.3*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=6,User.S=2))
+MoveTo  X = 20*User.U; Y = 10*User.U
+LineTo  X = 20*User.U; Y = 7.8*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=6,User.S=2))
+MoveTo  X = 17.8*User.U; Y = 5.6*User.U
+EllipticalArcTo  X = 22.2*User.U; Y = 5.6*User.U; A = 20*User.U; B = 7.8*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=7,OR(User.S=0,User.S=2)))
+MoveTo  X = 19*User.U; Y = 10*User.U
+LineTo  X = 19*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=7,OR(User.S=0,User.S=2)))
+MoveTo  X = 19*User.U; Y = 12.2*User.U
+EllipticalArcTo  X = 21.2*User.U; Y = 14.4*User.U; A = 20.5556*User.U; B = 12.8444*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=7,User.S=1))
+MoveTo  X = 19*User.U; Y = 8.5*User.U
+LineTo  X = 19*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=7,User.S=1))
+MoveTo  X = 19*User.U; Y = 6.3*User.U
+EllipticalArcTo  X = 21.2*User.U; Y = 4.1*User.U; A = 20.5556*User.U; B = 5.6556*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=7,User.S=2))
+MoveTo  X = 19*User.U; Y = 10*User.U
+LineTo  X = 19*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=7,User.S=2))
+MoveTo  X = 19*User.U; Y = 7.8*User.U
+EllipticalArcTo  X = 21.2*User.U; Y = 5.6*User.U; A = 20.5556*User.U; B = 7.1556*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=8,OR(User.S=0,User.S=2)))
+MoveTo  X = 18.2*User.U; Y = 14.4*User.U
+LineTo  X = 19.3*User.U; Y = 10*User.U
+LineTo  X = 20.7*User.U; Y = 10*User.U
+LineTo  X = 21.8*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=8,User.S=1))
+MoveTo  X = 18.2*User.U; Y = 4.1*User.U
+LineTo  X = 19.3*User.U; Y = 8.5*User.U
+LineTo  X = 20.7*User.U; Y = 8.5*User.U
+LineTo  X = 21.8*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=8,User.S=2))
+MoveTo  X = 18.2*User.U; Y = 5.6*User.U
+LineTo  X = 19.3*User.U; Y = 10*User.U
+LineTo  X = 20.7*User.U; Y = 10*User.U
+LineTo  X = 21.8*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=9,OR(User.S=0,User.S=2)))
+MoveTo  X = 19.2*User.U; Y = 14.4*User.U
+LineTo  X = 19.2*User.U; Y = 10*User.U
+LineTo  X = 20.4*User.U; Y = 10*User.U
+LineTo  X = 21.4*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=9,User.S=1))
+MoveTo  X = 19.2*User.U; Y = 4.1*User.U
+LineTo  X = 19.2*User.U; Y = 8.5*User.U
+LineTo  X = 20.4*User.U; Y = 8.5*User.U
+LineTo  X = 21.4*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=9,User.S=2))
+MoveTo  X = 19.2*User.U; Y = 5.6*User.U
+LineTo  X = 19.2*User.U; Y = 10*User.U
+LineTo  X = 20.4*User.U; Y = 10*User.U
+LineTo  X = 21.4*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=10,OR(User.S=0,User.S=2)))
+MoveTo  X = 19.6*User.U; Y = 10*User.U
+EllipticalArcTo  X = 17*User.U; Y = 12.6*User.U; A = 18.8385*User.U; B = 11.8385*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=10,OR(User.S=0,User.S=2)))
+MoveTo  X = 20.4*User.U; Y = 10*User.U
+EllipticalArcTo  X = 23*User.U; Y = 12.6*User.U; A = 21.1615*User.U; B = 11.8385*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=10,User.S=1))
+MoveTo  X = 19.6*User.U; Y = 8.5*User.U
+EllipticalArcTo  X = 17*User.U; Y = 5.9*User.U; A = 18.8385*User.U; B = 6.6615*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=10,User.S=1))
+MoveTo  X = 20.4*User.U; Y = 8.5*User.U
+EllipticalArcTo  X = 23*User.U; Y = 5.9*User.U; A = 21.1615*User.U; B = 6.6615*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=10,User.S=2))
+MoveTo  X = 19.6*User.U; Y = 10*User.U
+EllipticalArcTo  X = 17*User.U; Y = 7.4*User.U; A = 18.8385*User.U; B = 8.1615*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=10,User.S=2))
+MoveTo  X = 20.4*User.U; Y = 10*User.U
+EllipticalArcTo  X = 23*User.U; Y = 7.4*User.U; A = 21.1615*User.U; B = 8.1615*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=11,OR(User.S=0,User.S=2)))
+MoveTo  X = 18.8*User.U; Y = 10*User.U
+LineTo  X = 18.8*User.U; Y = 13.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=11,OR(User.S=0,User.S=2)))
+MoveTo  X = 20.2*User.U; Y = 10*User.U
+EllipticalArcTo  X = 22.8*User.U; Y = 12.6*User.U; A = 20.9615*User.U; B = 11.8385*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=11,User.S=1))
+MoveTo  X = 18.8*User.U; Y = 8.5*User.U
+LineTo  X = 18.8*User.U; Y = 5.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=11,User.S=1))
+MoveTo  X = 20.2*User.U; Y = 8.5*User.U
+EllipticalArcTo  X = 22.8*User.U; Y = 5.9*User.U; A = 20.9615*User.U; B = 6.6615*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=11,User.S=2))
+MoveTo  X = 18.8*User.U; Y = 10*User.U
+LineTo  X = 18.8*User.U; Y = 6.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=11,User.S=2))
+MoveTo  X = 20.2*User.U; Y = 10*User.U
+EllipticalArcTo  X = 22.8*User.U; Y = 7.4*User.U; A = 20.9615*User.U; B = 8.1615*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,OR(User.S=0,User.S=2)))
+MoveTo  X = 17*User.U; Y = 10*User.U
+EllipticalArcTo  X = 19.4*User.U; Y = 12.4*User.U; A = 18.6971*User.U; B = 10.7029*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,OR(User.S=0,User.S=2)))
+MoveTo  X = 19.4*User.U; Y = 12.4*User.U
+LineTo  X = 19.4*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,OR(User.S=0,User.S=2)))
+MoveTo  X = 23*User.U; Y = 10*User.U
+EllipticalArcTo  X = 20.6*User.U; Y = 12.4*User.U; A = 21.3029*User.U; B = 10.7029*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,OR(User.S=0,User.S=2)))
+MoveTo  X = 20.6*User.U; Y = 12.4*User.U
+LineTo  X = 20.6*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,User.S=1))
+MoveTo  X = 17*User.U; Y = 8.5*User.U
+EllipticalArcTo  X = 19.4*User.U; Y = 6.1*User.U; A = 18.6971*User.U; B = 7.7971*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,User.S=1))
+MoveTo  X = 19.4*User.U; Y = 6.1*User.U
+LineTo  X = 19.4*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,User.S=1))
+MoveTo  X = 23*User.U; Y = 8.5*User.U
+EllipticalArcTo  X = 20.6*User.U; Y = 6.1*User.U; A = 21.3029*User.U; B = 7.7971*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,User.S=1))
+MoveTo  X = 20.6*User.U; Y = 6.1*User.U
+LineTo  X = 20.6*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,User.S=2))
+MoveTo  X = 17*User.U; Y = 10*User.U
+EllipticalArcTo  X = 19.4*User.U; Y = 7.6*User.U; A = 18.6971*User.U; B = 9.2971*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,User.S=2))
+MoveTo  X = 19.4*User.U; Y = 7.6*User.U
+LineTo  X = 19.4*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,User.S=2))
+MoveTo  X = 23*User.U; Y = 10*User.U
+EllipticalArcTo  X = 20.6*User.U; Y = 7.6*User.U; A = 21.3029*User.U; B = 9.2971*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=12,User.S=2))
+MoveTo  X = 20.6*User.U; Y = 7.6*User.U
+LineTo  X = 20.6*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=13,OR(User.S=0,User.S=2)))
+MoveTo  X = 18.4*User.U; Y = 10*User.U
+LineTo  X = 18.4*User.U; Y = 14*User.U
+LineTo  X = 21.6*User.U; Y = 14*User.U
+LineTo  X = 21.6*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=13,OR(User.S=0,User.S=2)))
+MoveTo  X = 20*User.U; Y = 10*User.U
+LineTo  X = 20*User.U; Y = 14*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=13,User.S=1))
+MoveTo  X = 18.4*User.U; Y = 8.5*User.U
+LineTo  X = 18.4*User.U; Y = 4.5*User.U
+LineTo  X = 21.6*User.U; Y = 4.5*User.U
+LineTo  X = 21.6*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=13,User.S=1))
+MoveTo  X = 20*User.U; Y = 8.5*User.U
+LineTo  X = 20*User.U; Y = 4.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=13,User.S=2))
+MoveTo  X = 18.4*User.U; Y = 10*User.U
+LineTo  X = 18.4*User.U; Y = 6*User.U
+LineTo  X = 21.6*User.U; Y = 6*User.U
+LineTo  X = 21.6*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=13,User.S=2))
+MoveTo  X = 20*User.U; Y = 10*User.U
+LineTo  X = 20*User.U; Y = 6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=14,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.6*User.U; Y = 10*User.U
+LineTo  X = 17.6*User.U; Y = 12.6*User.U
+LineTo  X = 22.4*User.U; Y = 12.6*User.U
+LineTo  X = 22.4*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=14,User.S=1))
+MoveTo  X = 17.6*User.U; Y = 8.5*User.U
+LineTo  X = 17.6*User.U; Y = 5.9*User.U
+LineTo  X = 22.4*User.U; Y = 5.9*User.U
+LineTo  X = 22.4*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=14,User.S=2))
+MoveTo  X = 17.6*User.U; Y = 10*User.U
+LineTo  X = 17.6*User.U; Y = 7.4*User.U
+LineTo  X = 22.4*User.U; Y = 7.4*User.U
+LineTo  X = 22.4*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.K=15)
+Ellipse  X = 20*User.U; Y = 10*User.U; A = 20*User.U+2.2*User.U; B = 10*User.U; C = 20*User.U; D = 10*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=16,OR(User.S=0,User.S=2)))
+Ellipse  X = 20*User.U; Y = 12.2*User.U; A = 20*User.U+2.2*User.U; B = 12.2*User.U; C = 20*User.U; D = 12.2*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=16,User.S=1))
+Ellipse  X = 20*User.U; Y = 6.3*User.U; A = 20*User.U+2.2*User.U; B = 6.3*User.U; C = 20*User.U; D = 6.3*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=16,User.S=2))
+Ellipse  X = 20*User.U; Y = 7.8*User.U; A = 20*User.U+2.2*User.U; B = 7.8*User.U; C = 20*User.U; D = 7.8*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.K=17)
+Ellipse  X = 20*User.U; Y = 10*User.U; A = 20*User.U+2.2*User.U; B = 10*User.U; C = 20*User.U; D = 10*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.K=17)
+MoveTo  X = 17*User.U; Y = 10.9*User.U
+LineTo  X = 23*User.U; Y = 10.9*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.K=17)
+MoveTo  X = 17*User.U; Y = 9.1*User.U
+LineTo  X = 23*User.U; Y = 9.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=18,OR(User.S=0,User.S=2)))
+Ellipse  X = 20*User.U; Y = 12.2*User.U; A = 20*User.U+2.2*User.U; B = 12.2*User.U; C = 20*User.U; D = 12.2*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=18,OR(User.S=0,User.S=2)))
+MoveTo  X = 17*User.U; Y = 13.1*User.U
+LineTo  X = 23*User.U; Y = 13.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=18,OR(User.S=0,User.S=2)))
+MoveTo  X = 17*User.U; Y = 11.3*User.U
+LineTo  X = 23*User.U; Y = 11.3*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=18,User.S=1))
+Ellipse  X = 20*User.U; Y = 6.3*User.U; A = 20*User.U+2.2*User.U; B = 6.3*User.U; C = 20*User.U; D = 6.3*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=18,User.S=1))
+MoveTo  X = 17*User.U; Y = 5.4*User.U
+LineTo  X = 23*User.U; Y = 5.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=18,User.S=1))
+MoveTo  X = 17*User.U; Y = 7.2*User.U
+LineTo  X = 23*User.U; Y = 7.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=18,User.S=2))
+Ellipse  X = 20*User.U; Y = 7.8*User.U; A = 20*User.U+2.2*User.U; B = 7.8*User.U; C = 20*User.U; D = 7.8*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=18,User.S=2))
+MoveTo  X = 17*User.U; Y = 6.9*User.U
+LineTo  X = 23*User.U; Y = 6.9*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=18,User.S=2))
+MoveTo  X = 17*User.U; Y = 8.7*User.U
+LineTo  X = 23*User.U; Y = 8.7*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=19,OR(User.S=0,User.S=2)))
+Ellipse  X = 20*User.U; Y = 12.2*User.U; A = 20*User.U+2.2*User.U; B = 12.2*User.U; C = 20*User.U; D = 12.2*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=19,OR(User.S=0,User.S=2)))
+MoveTo  X = 18.44437*User.U; Y = 10.64437*User.U
+LineTo  X = 21.55563*User.U; Y = 13.75563*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=19,OR(User.S=0,User.S=2)))
+MoveTo  X = 18.44437*User.U; Y = 13.75563*User.U
+LineTo  X = 21.55563*User.U; Y = 10.64437*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=19,User.S=1))
+Ellipse  X = 20*User.U; Y = 6.3*User.U; A = 20*User.U+2.2*User.U; B = 6.3*User.U; C = 20*User.U; D = 6.3*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=19,User.S=1))
+MoveTo  X = 18.44437*User.U; Y = 7.85563*User.U
+LineTo  X = 21.55563*User.U; Y = 4.74437*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=19,User.S=1))
+MoveTo  X = 18.44437*User.U; Y = 4.74437*User.U
+LineTo  X = 21.55563*User.U; Y = 7.85563*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=19,User.S=2))
+Ellipse  X = 20*User.U; Y = 7.8*User.U; A = 20*User.U+2.2*User.U; B = 7.8*User.U; C = 20*User.U; D = 7.8*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=19,User.S=2))
+MoveTo  X = 18.44437*User.U; Y = 9.35563*User.U
+LineTo  X = 21.55563*User.U; Y = 6.24437*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=19,User.S=2))
+MoveTo  X = 18.44437*User.U; Y = 6.24437*User.U
+LineTo  X = 21.55563*User.U; Y = 9.35563*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=20,OR(User.S=0,User.S=2)))
+MoveTo  X = 16.8*User.U; Y = 10*User.U
+EllipticalArcTo  X = 20*User.U; Y = 10*User.U; A = 18.4*User.U; B = 11.6*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=20,OR(User.S=0,User.S=2)))
+MoveTo  X = 20*User.U; Y = 10*User.U
+EllipticalArcTo  X = 23.2*User.U; Y = 10*User.U; A = 21.6*User.U; B = 11.6*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=20,User.S=1))
+MoveTo  X = 16.8*User.U; Y = 8.5*User.U
+EllipticalArcTo  X = 20*User.U; Y = 8.5*User.U; A = 18.4*User.U; B = 6.9*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=20,User.S=1))
+MoveTo  X = 20*User.U; Y = 8.5*User.U
+EllipticalArcTo  X = 23.2*User.U; Y = 8.5*User.U; A = 21.6*User.U; B = 6.9*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=20,User.S=2))
+MoveTo  X = 16.8*User.U; Y = 10*User.U
+EllipticalArcTo  X = 20*User.U; Y = 10*User.U; A = 18.4*User.U; B = 8.4*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=20,User.S=2))
+MoveTo  X = 20*User.U; Y = 10*User.U
+EllipticalArcTo  X = 23.2*User.U; Y = 10*User.U; A = 21.6*User.U; B = 8.4*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=21,OR(User.S=0,User.S=2)))
+MoveTo  X = 19*User.U; Y = 14.4*User.U
+LineTo  X = 21*User.U; Y = 14.4*User.U
+LineTo  X = 20*User.U; Y = 10*User.U
+LineTo  X = 19*User.U; Y = 14.4*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=21,User.S=1))
+MoveTo  X = 19*User.U; Y = 4.1*User.U
+LineTo  X = 21*User.U; Y = 4.1*User.U
+LineTo  X = 20*User.U; Y = 8.5*User.U
+LineTo  X = 19*User.U; Y = 4.1*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=21,User.S=2))
+MoveTo  X = 19*User.U; Y = 5.6*User.U
+LineTo  X = 21*User.U; Y = 5.6*User.U
+LineTo  X = 20*User.U; Y = 10*User.U
+LineTo  X = 19*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=22,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.6*User.U; Y = 10*User.U
+LineTo  X = 22.4*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=22,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.6*User.U; Y = 10*User.U
+EllipticalArcTo  X = 22.4*User.U; Y = 10*User.U; A = 20*User.U; B = 11.8*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=22,User.S=1))
+MoveTo  X = 17.6*User.U; Y = 8.5*User.U
+LineTo  X = 22.4*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=22,User.S=1))
+MoveTo  X = 17.6*User.U; Y = 8.5*User.U
+EllipticalArcTo  X = 22.4*User.U; Y = 8.5*User.U; A = 20*User.U; B = 6.7*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=22,User.S=2))
+MoveTo  X = 17.6*User.U; Y = 10*User.U
+LineTo  X = 22.4*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.K=22,User.S=2))
+MoveTo  X = 17.6*User.U; Y = 10*User.U
+EllipticalArcTo  X = 22.4*User.U; Y = 10*User.U; A = 20*User.U; B = 8.2*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=1,User.K<>0,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.6*User.U; Y = User.CA
+LineTo  X = 22.4*User.U; Y = User.CA
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=1,User.K<>0,User.S=1))
+MoveTo  X = 17.6*User.U; Y = User.CO
+LineTo  X = 22.4*User.U; Y = User.CO
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=1,User.K<>0,User.S=2))
+MoveTo  X = 17.6*User.U; Y = User.CB
+LineTo  X = 22.4*User.U; Y = User.CB
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=1,User.K=0,OR(User.S=0,User.S=2)))
+MoveTo  X = 19.0101*User.U; Y = 14.6042*User.U
+LineTo  X = 22.4042*User.U; Y = 11.2101*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=1,User.K=0,User.S=1))
+MoveTo  X = 19.0101*User.U; Y = 3.8958*User.U
+LineTo  X = 22.4042*User.U; Y = 7.2899*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=1,User.K=0,User.S=2))
+MoveTo  X = 19.0101*User.U; Y = 5.3958*User.U
+LineTo  X = 22.4042*User.U; Y = 8.7899*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=2,User.K<>0,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.6*User.U; Y = User.CA
+EllipticalArcTo  X = 22.4*User.U; Y = User.CA; A = 20*User.U; B = User.CA+1*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=2,User.K<>0,User.S=1))
+MoveTo  X = 17.6*User.U; Y = User.CO
+EllipticalArcTo  X = 22.4*User.U; Y = User.CO; A = 20*User.U; B = User.CO-1*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=2,User.K<>0,User.S=2))
+MoveTo  X = 17.6*User.U; Y = User.CB
+EllipticalArcTo  X = 22.4*User.U; Y = User.CB; A = 20*User.U; B = User.CB-1*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=2,User.K=0,OR(User.S=0,User.S=2)))
+MoveTo  X = 19.0101*User.U; Y = 14.6042*User.U
+EllipticalArcTo  X = 22.4042*User.U; Y = 11.2101*User.U; A = 21.4142*User.U; B = 13.6142*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=2,User.K=0,User.S=1))
+MoveTo  X = 19.0101*User.U; Y = 3.8958*User.U
+EllipticalArcTo  X = 22.4042*User.U; Y = 7.2899*User.U; A = 21.4142*User.U; B = 4.8858*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=2,User.K=0,User.S=2))
+MoveTo  X = 19.0101*User.U; Y = 5.3958*User.U
+EllipticalArcTo  X = 22.4042*User.U; Y = 8.7899*User.U; A = 21.4142*User.U; B = 6.3858*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=3,User.K<>0,OR(User.S=0,User.S=2)))
+MoveTo  X = 17.6*User.U; Y = User.CA+1*User.U
+EllipticalArcTo  X = 22.4*User.U; Y = User.CA+1*User.U; A = 20*User.U; B = User.CA; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=3,User.K<>0,User.S=1))
+MoveTo  X = 17.6*User.U; Y = User.CO-1*User.U
+EllipticalArcTo  X = 22.4*User.U; Y = User.CO-1*User.U; A = 20*User.U; B = User.CO; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=3,User.K<>0,User.S=2))
+MoveTo  X = 17.6*User.U; Y = User.CB-1*User.U
+EllipticalArcTo  X = 22.4*User.U; Y = User.CB-1*User.U; A = 20*User.U; B = User.CB; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=3,User.K=0,OR(User.S=0,User.S=2)))
+MoveTo  X = 19.7172*User.U; Y = 15.3113*User.U
+EllipticalArcTo  X = 23.1113*User.U; Y = 11.9172*User.U; A = 20.7071*User.U; B = 12.9071*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=3,User.K=0,User.S=1))
+MoveTo  X = 19.7172*User.U; Y = 3.1887*User.U
+EllipticalArcTo  X = 23.1113*User.U; Y = 6.5828*User.U; A = 20.7071*User.U; B = 5.5929*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=3,User.K=0,User.S=2))
+MoveTo  X = 19.7172*User.U; Y = 4.6887*User.U
+EllipticalArcTo  X = 23.1113*User.U; Y = 8.0828*User.U; A = 20.7071*User.U; B = 7.0929*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K<>0,OR(User.S=0,User.S=2)))
+MoveTo  X = 20*User.U; Y = User.CA
+LineTo  X = 20*User.U; Y = User.CA+2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K<>0,OR(User.S=0,User.S=2)))
+MoveTo  X = 18.7*User.U; Y = User.CA+1.1*User.U
+EllipticalArcTo  X = 21.3*User.U; Y = User.CA+1.1*User.U; A = 20*User.U; B = User.CA; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K<>0,User.S=1))
+MoveTo  X = 20*User.U; Y = User.CO
+LineTo  X = 20*User.U; Y = User.CO-2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K<>0,User.S=1))
+MoveTo  X = 18.7*User.U; Y = User.CO-1.1*User.U
+EllipticalArcTo  X = 21.3*User.U; Y = User.CO-1.1*User.U; A = 20*User.U; B = User.CO; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K<>0,User.S=2))
+MoveTo  X = 20*User.U; Y = User.CB
+LineTo  X = 20*User.U; Y = User.CB-2*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K<>0,User.S=2))
+MoveTo  X = 18.7*User.U; Y = User.CB-1.1*User.U
+EllipticalArcTo  X = 21.3*User.U; Y = User.CB-1.1*User.U; A = 20*User.U; B = User.CB; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K=0,OR(User.S=0,User.S=2)))
+MoveTo  X = 20.7071*User.U; Y = 12.9071*User.U
+LineTo  X = 22.1213*User.U; Y = 14.3213*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K=0,OR(User.S=0,User.S=2)))
+MoveTo  X = 20.5657*User.U; Y = 14.6042*User.U
+EllipticalArcTo  X = 22.4042*User.U; Y = 12.7657*User.U; A = 20.7071*User.U; B = 12.9071*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K=0,User.S=1))
+MoveTo  X = 20.7071*User.U; Y = 5.5929*User.U
+LineTo  X = 22.1213*User.U; Y = 4.1787*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K=0,User.S=1))
+MoveTo  X = 20.5657*User.U; Y = 3.8958*User.U
+EllipticalArcTo  X = 22.4042*User.U; Y = 5.7343*User.U; A = 20.7071*User.U; B = 5.5929*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K=0,User.S=2))
+MoveTo  X = 20.7071*User.U; Y = 7.0929*User.U
+LineTo  X = 22.1213*User.U; Y = 5.6787*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.F=4,User.K=0,User.S=2))
+MoveTo  X = 20.5657*User.U; Y = 5.3958*User.U
+EllipticalArcTo  X = 22.4042*User.U; Y = 7.2343*User.U; A = 20.7071*User.U; B = 7.0929*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=1,User.S=0))
+MoveTo  X = 17.7*User.U; Y = 8.5*User.U
+LineTo  X = 17.7*User.U; Y = 4.9*User.U
+LineTo  X = 22.3*User.U; Y = 4.9*User.U
+LineTo  X = 22.3*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=1,User.S=0))
+MoveTo  X = 19.186*User.U; Y = 5.6*User.U
+LineTo  X = 19.186*User.U; Y = 7.8*User.U
+LineTo  X = 20*User.U; Y = 6.37*User.U
+LineTo  X = 20.814*User.U; Y = 7.8*User.U
+LineTo  X = 20.814*User.U; Y = 5.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=1,User.S=1))
+MoveTo  X = 17.7*User.U; Y = 10*User.U
+LineTo  X = 17.7*User.U; Y = 13.6*User.U
+LineTo  X = 22.3*User.U; Y = 13.6*User.U
+LineTo  X = 22.3*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=1,User.S=1))
+MoveTo  X = 19.186*User.U; Y = 10.7*User.U
+LineTo  X = 19.186*User.U; Y = 12.9*User.U
+LineTo  X = 20*User.U; Y = 11.47*User.U
+LineTo  X = 20.814*User.U; Y = 12.9*User.U
+LineTo  X = 20.814*User.U; Y = 10.7*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=2,User.S=0))
+MoveTo  X = 16.7*User.U; Y = 8.5*User.U
+LineTo  X = 16.7*User.U; Y = 4.9*User.U
+LineTo  X = 23.3*User.U; Y = 4.9*User.U
+LineTo  X = 23.3*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=2,User.S=0))
+MoveTo  X = 18.36*User.U; Y = 5.7*User.U
+LineTo  X = 18.36*User.U; Y = 7.7*User.U
+LineTo  X = 19.1*User.U; Y = 6.4*User.U
+LineTo  X = 19.84*User.U; Y = 7.7*User.U
+LineTo  X = 19.84*User.U; Y = 5.7*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=2,User.S=0))
+MoveTo  X = 20.42*User.U; Y = 5.7*User.U
+LineTo  X = 20.42*User.U; Y = 7.7*User.U
+LineTo  X = 21.06*User.U; Y = 7.7*User.U
+EllipticalArcTo  X = 21.58*User.U; Y = 7.18*User.U; A = 21.428*User.U; B = 7.548*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = 21.06*User.U; Y = 6.66*User.U; A = 21.428*User.U; B = 6.812*User.U; C = 0 deg; D = 1
+LineTo  X = 20.42*User.U; Y = 6.66*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=2,User.S=0))
+MoveTo  X = 21.02*User.U; Y = 6.66*User.U
+LineTo  X = 21.58*User.U; Y = 5.7*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=2,User.S=1))
+MoveTo  X = 16.7*User.U; Y = 10*User.U
+LineTo  X = 16.7*User.U; Y = 13.6*User.U
+LineTo  X = 23.3*User.U; Y = 13.6*User.U
+LineTo  X = 23.3*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=2,User.S=1))
+MoveTo  X = 18.36*User.U; Y = 10.8*User.U
+LineTo  X = 18.36*User.U; Y = 12.8*User.U
+LineTo  X = 19.1*User.U; Y = 11.5*User.U
+LineTo  X = 19.84*User.U; Y = 12.8*User.U
+LineTo  X = 19.84*User.U; Y = 10.8*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=2,User.S=1))
+MoveTo  X = 20.42*User.U; Y = 10.8*User.U
+LineTo  X = 20.42*User.U; Y = 12.8*User.U
+LineTo  X = 21.06*User.U; Y = 12.8*User.U
+EllipticalArcTo  X = 21.58*User.U; Y = 12.28*User.U; A = 21.428*User.U; B = 12.648*User.U; C = 0 deg; D = 1
+EllipticalArcTo  X = 21.06*User.U; Y = 11.76*User.U; A = 21.428*User.U; B = 11.912*User.U; C = 0 deg; D = 1
+LineTo  X = 20.42*User.U; Y = 11.76*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(User.B=2,User.S=1))
+MoveTo  X = 21.02*User.U; Y = 11.76*User.U
+LineTo  X = 21.58*User.U; Y = 10.8*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(Prop.BackingRun,User.S=0))
+MoveTo  X = 17.6*User.U; Y = 8.5*User.U
+LineTo  X = 22.4*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(Prop.BackingRun,User.S=0))
+MoveTo  X = 17.6*User.U; Y = 8.5*User.U
+EllipticalArcTo  X = 22.4*User.U; Y = 8.5*User.U; A = 20*User.U; B = 6.7*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(Prop.BackingRun,User.S=1))
+MoveTo  X = 17.6*User.U; Y = 10*User.U
+LineTo  X = 22.4*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(AND(Prop.BackingRun,User.S=1))
+MoveTo  X = 17.6*User.U; Y = 10*User.U
+EllipticalArcTo  X = 22.4*User.U; Y = 10*User.U; A = 20*User.U; B = 11.8*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.Tail)
+MoveTo  X = 40*User.U; Y = 10*User.U
+LineTo  X = 43*User.U; Y = 13*User.U
+MoveTo  X = 40*User.U; Y = 10*User.U
+LineTo  X = 43*User.U; Y = 7*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.AllAround)
+Ellipse  X = 0; Y = 10*User.U; A = 0+1.5*User.U; B = 10*User.U; C = 0; D = 10*User.U+1.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.Field)
+MoveTo  X = 0; Y = 10*User.U
+LineTo  X = 0; Y = 17*User.U
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Prop.Field)
+MoveTo  X = 0; Y = 17*User.U
+LineTo  X = 4*User.U; Y = 15.75*User.U
+LineTo  X = 0; Y = 14.5*User.U
+LineTo  X = 0; Y = 17*User.U
+
+[Part Size]
+# das Nahtmaß links vom Symbol
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(16.6*Sheet.1!User.U-Sheet.1!User.U*6)
+PinY = GUARD(IF(Sheet.1!User.S=1,5.3*Sheet.1!User.U,12.6*Sheet.1!User.U))
+Width = GUARD(12*Sheet.1!User.U)
+Height = GUARD(4.5*Sheet.1!User.U)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Field]
+Row  Value = Sheet.1!Prop.Size; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Length]
+# die Nahtlänge rechts vom Symbol
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(23.4*Sheet.1!User.U+Sheet.1!User.U*7)
+PinY = GUARD(IF(Sheet.1!User.S=1,5.3*Sheet.1!User.U,12.6*Sheet.1!User.U))
+Width = GUARD(14*Sheet.1!User.U)
+Height = GUARD(4.5*Sheet.1!User.U)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Length; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Process]
+# der Prozess hinter der Gabel
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(50*Sheet.1!User.U)
+PinY = GUARD(10.0*Sheet.1!User.U)
+Width = GUARD(14*Sheet.1!User.U)
+Height = GUARD(4.5*Sheet.1!User.U)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Process; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

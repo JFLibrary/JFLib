@@ -1,0 +1,91 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Eckbadewanne (SH-188, Visio: „Badewanne 2“; Deutung: Eckwanne für die Ecke oben links): Rand als Fünfeck mit
+# abgeschrägter Vorderseite und einem Loch, darin das Becken (an der Ecke abgeschrägt) mit dem Ablauf als Loch,
+# eine Fuge (an den Schrägen um 45° gemessen).
+master: Corner bathtub
+name.de: Eckbadewanne
+name.en: Corner bathtub
+name.es: Bañera de esquina
+name.it: Vasca angolare
+name.fr: Baignoire d'angle
+prompt.de: Eckbadewanne in Draufsicht, maßstäblich: Wände oben und links, die Vorderseite abgeschrägt, darin das Becken mit dem Ablauf; die Größe steht in den Shape-Daten.
+prompt.en: Corner bathtub in top view, to scale: walls at the top and on the left, the front bevelled, inside the basin with the drain; the size is in the shape data.
+prompt.es: Bañera de esquina en planta, a escala: paredes arriba y a la izquierda, el frente achaflanado y dentro la cubeta con el desagüe; el tamaño está en los datos de la forma.
+prompt.it: Vasca angolare in pianta, in scala: pareti in alto e a sinistra, il fronte smussato e all'interno la vasca con lo scarico; le dimensioni sono nei dati della forma.
+prompt.fr: Baignoire d'angle vue de dessus, à l'échelle : murs en haut et à gauche, la façade biseautée et à l'intérieur la cuve avec la bonde ; la taille est dans les données de la forme.
+keywords.de: Badewanne, Eckbadewanne, Eckwanne, Wanne, Bad, Sanitär
+keywords.en: bathtub, corner bathtub, corner bath, tub, bathroom, sanitary
+keywords.es: bañera, bañera de esquina, bañera angular, baño, sanitario
+keywords.it: vasca da bagno, vasca angolare, vasca, bagno, sanitari
+keywords.fr: baignoire, baignoire d'angle, baignoire angulaire, salle de bains, sanitaire
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1400 mm
+       Value.us = 55.11811 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1400 mm
+       Value.us = 55.11811 in
+
+# Rand mit Loch
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.35714; Y = 0
+LineTo  X = Width; Y = Height*0.64286
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.07143; Y = Height*0.07143
+LineTo  X = Width*0.34776; Y = Height*0.07143
+LineTo  X = Width*0.92857; Y = Height*0.65224
+LineTo  X = Width*0.92857; Y = Height*0.92857
+LineTo  X = Width*0.35714; Y = Height*0.92857
+LineTo  X = Width*0.07143; Y = Height*0.64286
+LineTo  X = Width*0.07143; Y = Height*0.07143
+
+# Becken mit Ablauf
+[Geometry]
+MoveTo  X = Width*0.07143+User.J; Y = Height*0.07143+User.J
+LineTo  X = Width*0.34776-User.J*0.41421; Y = Height*0.07143+User.J
+LineTo  X = Width*0.92857-User.J; Y = Height*0.65224+User.J*0.41421
+LineTo  X = Width*0.92857-User.J; Y = Height*0.92857-User.J
+LineTo  X = Width*0.35714+User.J*0.41421; Y = Height*0.92857-User.J
+LineTo  X = Width*0.07143+User.J; Y = Height*0.64286-User.J*0.41421
+LineTo  X = Width*0.07143+User.J; Y = Height*0.07143+User.J
+Ellipse  X = Width*0.54286; Y = Height*0.4; A = Width*0.54286+Width*0.02143; B = Height*0.4; C = Width*0.54286; D = Height*0.4+Height*0.02143

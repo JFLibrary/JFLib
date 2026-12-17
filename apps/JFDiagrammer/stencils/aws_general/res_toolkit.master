@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Toolkit
+name.de: Werkzeugsatz
+name.en: Toolkit
+name.es: Kit de herramientas
+name.it: Kit di strumenti
+name.fr: Boîte à outils
+prompt.de: Werkzeugsatz: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Toolkit: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Kit de herramientas: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Kit di strumenti: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Boîte à outils : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Werkzeugsatz, AWS, Allgemein, Toolkit
+keywords.en: Toolkit, AWS, General
+keywords.es: Kit de herramientas, AWS, General, Toolkit
+keywords.it: Kit di strumenti, AWS, Generale, Toolkit
+keywords.fr: Boîte à outils, AWS, Général, Toolkit
+text.de: Werkzeugsatz
+text.en: Toolkit
+text.es: Kit de herramientas
+text.it: Kit di strumenti
+text.fr: Boîte à outils
+line_style: Connector
+svg: Res_Toolkit_48_Light.svg
+include: ../aws_common/icon.inc

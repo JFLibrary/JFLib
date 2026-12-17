@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Storage Service S3 Glacier Deep Archive
+name.de: Amazon Simple Storage Service S3 Glacier Deep Archive
+name.en: Amazon Simple Storage Service S3 Glacier Deep Archive
+name.es: Amazon Simple Storage Service S3 Glacier Deep Archive
+name.it: Amazon Simple Storage Service S3 Glacier Deep Archive
+name.fr: Amazon Simple Storage Service S3 Glacier Deep Archive
+prompt.de: Amazon Simple Storage Service S3 Glacier Deep Archive: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Storage Service S3 Glacier Deep Archive: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Storage Service S3 Glacier Deep Archive: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Storage Service S3 Glacier Deep Archive: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Storage Service S3 Glacier Deep Archive : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Storage Service S3 Glacier Deep Archive, AWS, Speicher, Simple, Storage, Service, Glacier
+keywords.en: Amazon Simple Storage Service S3 Glacier Deep Archive, AWS, Storage, Simple, Service, Glacier
+keywords.es: Amazon Simple Storage Service S3 Glacier Deep Archive, AWS, Almacenamiento, Simple, Storage, Service, Glacier
+keywords.it: Amazon Simple Storage Service S3 Glacier Deep Archive, AWS, Archiviazione, Simple, Storage, Service, Glacier
+keywords.fr: Amazon Simple Storage Service S3 Glacier Deep Archive, AWS, Stockage, Simple, Storage, Service, Glacier
+text.de: Amazon Simple Storage Service S3 Glacier Deep Archive
+text.en: Amazon Simple Storage Service S3 Glacier Deep Archive
+text.es: Amazon Simple Storage Service S3 Glacier Deep Archive
+text.it: Amazon Simple Storage Service S3 Glacier Deep Archive
+text.fr: Amazon Simple Storage Service S3 Glacier Deep Archive
+line_style: Connector
+svg: Res_Amazon-Simple-Storage-Service_S3-Glacier-Deep-Archive_48.svg
+include: ../aws_common/icon.inc

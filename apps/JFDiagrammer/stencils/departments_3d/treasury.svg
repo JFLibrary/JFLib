@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Treasury, 3-D: a safe with a wheel handle and a dial</title>
+  <rect class="deep" x="12" y="40" width="6" height="3.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="38" y="40" width="6" height="3.5" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="9,10 47,10 55,2 17,2" fill="#D8E1EA"/>
+  <polygon class="side" points="47,10 55,2 55,32 47,40" fill="#6C8EB1"/>
+  <rect class="front" x="9" y="10" width="38" height="30" fill="#ACBFD3"/>
+  <rect class="front" x="12.5" y="13.5" width="31" height="23" fill="#ACBFD3" stroke-width="0.75"/>
+  <rect class="deep" x="10.2" y="17" width="2.2" height="4.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="10.2" y="29" width="2.2" height="4.5" fill="#415D7A" stroke="none"/>
+  <circle class="screen" cx="26" cy="25" r="7.5" fill="#ECF0F5"/>
+  <polyline class="deep" points="26,25 26,19.2" stroke="#415D7A" stroke-width="1.6"/>
+  <polyline class="deep" points="26,25 31.02,27.9" stroke="#415D7A" stroke-width="1.6"/>
+  <polyline class="deep" points="26,25 20.98,27.9" stroke="#415D7A" stroke-width="1.6"/>
+  <circle class="deep" cx="26" cy="25" r="2" fill="#415D7A"/>
+  <circle class="top" cx="38.5" cy="18.5" r="2.6" fill="#D8E1EA" stroke-width="0.75"/>
+  <polyline class="deep" points="38.5,18.5 38.5,16.4" stroke="#415D7A" stroke-width="0.9"/>
+  <rect class="deep" x="37.3" y="26" width="2.4" height="7" rx="1" fill="#415D7A" stroke="none"/>
+</svg>

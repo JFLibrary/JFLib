@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Application Discovery Service AWS Agentless Collector
+name.de: AWS Application Discovery Service AWS Agentless Collector
+name.en: AWS Application Discovery Service AWS Agentless Collector
+name.es: AWS Application Discovery Service AWS Agentless Collector
+name.it: AWS Application Discovery Service AWS Agentless Collector
+name.fr: AWS Application Discovery Service AWS Agentless Collector
+prompt.de: AWS Application Discovery Service AWS Agentless Collector: AWS-Ressource (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Application Discovery Service AWS Agentless Collector: AWS resource (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Application Discovery Service AWS Agentless Collector: Recurso de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Application Discovery Service AWS Agentless Collector: Risorsa AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Application Discovery Service AWS Agentless Collector : Ressource AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Application Discovery Service AWS Agentless Collector, AWS, Migration und Modernisierung, Application, Discovery, Service, Agentless
+keywords.en: AWS Application Discovery Service AWS Agentless Collector, AWS, Migration & Modernization, Application, Discovery, Service, Agentless
+keywords.es: AWS Application Discovery Service AWS Agentless Collector, AWS, Migración y modernización, Application, Discovery, Service, Agentless
+keywords.it: AWS Application Discovery Service AWS Agentless Collector, AWS, Migrazione e modernizzazione, Application, Discovery, Service, Agentless
+keywords.fr: AWS Application Discovery Service AWS Agentless Collector, AWS, Migration et modernisation, Application, Discovery, Service, Agentless
+text.de: AWS Application Discovery Service AWS Agentless Collector
+text.en: AWS Application Discovery Service AWS Agentless Collector
+text.es: AWS Application Discovery Service AWS Agentless Collector
+text.it: AWS Application Discovery Service AWS Agentless Collector
+text.fr: AWS Application Discovery Service AWS Agentless Collector
+line_style: Connector
+svg: Res_AWS-Application-Discovery-Service_AWS-Agentless-Collector_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Fensterliste (SH-212; Visio: „Fensterplan“): wie die Türenliste für msvShapeCategories Window.
+master: Window schedule
+name.de: Fensterliste
+name.en: Window schedule
+name.es: Lista de ventanas
+name.it: Elenco finestre
+name.fr: Liste des fenêtres
+prompt.de: Fensterliste: Liste aller Fenster der Seite (Fenster dieser Schablone); JFDiagrammer füllt sie beim Ablegen und Ändern.
+prompt.en: Window schedule: a list of all windows on the page (the windows of this stencil); JFDiagrammer fills it when shapes are dropped or changed.
+prompt.es: Lista de ventanas: lista de todas las ventanas de la página; JFDiagrammer la rellena.
+prompt.it: Elenco finestre: elenco di tutte le finestre della pagina; JFDiagrammer lo compila.
+prompt.fr: Liste des fenêtres: liste de toutes les fenêtres de la page ; JFDiagrammer la remplit.
+keywords.de: Fensterliste, Bericht, Liste, Flächenplanung, Raumplan, Belegung, Inventar, Umzug
+keywords.en: Window schedule, report, list, space planning, room plan, occupancy, inventory, move
+keywords.es: Lista de ventanas, informe, lista, planificación de espacios, inventario, mudanza
+keywords.it: Elenco finestre, rapporto, elenco, pianificazione degli spazi, inventario, trasloco
+keywords.fr: Liste des fenêtres, rapport, liste, planification des espaces, inventaire, déménagement
+text.de: Fensterliste
+text.en: Window schedule
+text.es: Lista de ventanas
+text.it: Elenco finestre
+text.fr: Liste des fenêtres
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 60 mm
+Width.us = 2.4 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+ShdwPattern = 0
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+TxtHeight = Height
+TxtWidth = Width*0.9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TopMargin = 1.5 mm
+TopMargin.us = 0.06 in
+LeftMargin = 2 mm
+LeftMargin.us = 0.08 in
+RightMargin = 2 mm
+RightMargin.us = 0.08 in
+BottomMargin = 0 pt
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+Row  X = Width; Y = Height; DirX = 0; DirY = 0
+
+[User]
+msvShapeCategories: Value = "Report"
+# die App füllt die Liste (legend.rs, lists)
+JFD_List: Value = "Window"
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

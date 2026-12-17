@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Games (category)
+name.de: Spieletechnik
+name.en: Games
+name.es: Videojuegos
+name.it: Videogiochi
+name.fr: Jeux vidéo
+prompt.de: Spieletechnik: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Games: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Videojuegos: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Videogiochi: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Jeux vidéo : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Spieletechnik, AWS, Games
+keywords.en: Games, AWS
+keywords.es: Videojuegos, AWS, Games
+keywords.it: Videogiochi, AWS, Games
+keywords.fr: Jeux vidéo, AWS, Games
+text.de: Spieletechnik
+text.en: Games
+text.es: Videojuegos
+text.it: Videogiochi
+text.fr: Jeux vidéo
+line_style: Connector
+svg: Arch-Category_Games_48.svg
+include: ../aws_common/icon.inc

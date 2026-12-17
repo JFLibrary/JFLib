@@ -1,0 +1,217 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Datenspeicher nach Gane-Sarson: 50 x 10 mm (US 2 x 0,4 in), rechts offen; Feld für die Kennung 10 mm (Teil Id mit
+# Prop.Number, „D1“), der Name als Feld daneben; Kopie (Prop.Duplicate): zweite senkrechte Linie im Kennungsfeld.
+# Visio: „Datenspeicher“.
+master: Gane-Sarson data store
+name.de: Datenspeicher
+name.en: Data store
+name.es: Almacén de datos
+name.it: Archivio dati
+name.fr: Stockage de données
+prompt.de: Datenspeicher (Gane-Sarson): ein rechts offenes Rechteck, links die Kennung, daneben der Name; eine Kopie bekommt eine zweite Linie.
+prompt.en: Data store (Gane-Sarson): a rectangle open on the right, the identifier on the left, the name beside it; a duplicate gets a second line.
+prompt.es: Almacén de datos (Gane-Sarson): un rectángulo abierto a la derecha, el identificador a la izquierda y el nombre al lado; un duplicado lleva una segunda línea.
+prompt.it: Archivio dati (Gane-Sarson): un rettangolo aperto a destra, l'identificativo a sinistra e il nome accanto; un duplicato ha una seconda linea.
+prompt.fr: Stockage de données (Gane-Sarson) : un rectangle ouvert à droite, l'identifiant à gauche, le nom à côté ; un doublon porte une seconde ligne.
+keywords.de: Datenspeicher, Gane-Sarson, Speicher, Datei, DFD
+keywords.en: data store, Gane-Sarson, store, file, DFD
+keywords.es: almacén de datos, Gane-Sarson, DFD
+keywords.it: archivio dati, Gane-Sarson, DFD
+keywords.fr: stockage de données, Gane-Sarson, DFD
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 10 mm
+Height.us = 0.4 in
+DisplayMode = 1
+TxtPinX = (Width+User.Id)*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width-User.Id
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1.5 mm
+RightMargin = 1.5 mm
+TopMargin = 1.5 mm
+BottomMargin = 1.5 mm
+VerticalAlign = 1
+
+[User]
+# der Text zeigt den Namen als Feld (die App schreibt Getipptes zurück)
+JFD_TextProps:      Value = "Name"
+# die Breite des Kennungsfelds
+Id:                 Value = 10 mm
+                    Value.us = 0.4 in
+msvShapeCategories: Value = "DFD;Store;GaneSarson"
+
+[Property]
+Number:  Type = 0
+        Label.de = "Nummer"
+        Label.en = "Number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Die Kennung des Speichers (z. B. D1)"
+        Prompt.en = "The identifier of the store (e.g. D1)"
+        Prompt.es = "El identificador del almacén (p. ej. D1)"
+        Prompt.it = "L'identificativo dell'archivio (ad es. D1)"
+        Prompt.fr = "L'identifiant du stockage (p. ex. D1)"
+        Value = "D1"
+Name:  Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Was der Speicher hält (z. B. Kunden)"
+      Prompt.en = "What the store holds (e.g. Customers)"
+      Prompt.es = "Lo que guarda el almacén (p. ej. Clientes)"
+      Prompt.it = "Cosa contiene l'archivio (ad es. Clienti)"
+      Prompt.fr = "Ce que contient le stockage (p. ex. Clients)"
+      Value.de = "Kunden"
+      Value.en = "Customers"
+      Value.es = "Clientes"
+      Value.it = "Clienti"
+      Value.fr = "Clients"
+Duplicate:  Type = 3; Value = FALSE
+           Label.de = "Kopie"
+           Label.en = "Duplicate"
+           Label.es = "Duplicado"
+           Label.it = "Duplicato"
+           Label.fr = "Doublon"
+           Prompt.de = "Der Speicher steht mehrmals im Diagramm (zweite Linie)"
+           Prompt.en = "The store appears more than once (second line)"
+           Prompt.es = "El almacén aparece más de una vez (segunda línea)"
+           Prompt.it = "L'archivio compare più volte (seconda linea)"
+           Prompt.fr = "Le stockage apparaît plusieurs fois (seconde ligne)"
+
+[Actions]
+Duplicate:  Action = SETF(GETREF(Prop.Duplicate),NOT(Prop.Duplicate))
+            Checked = Prop.Duplicate
+            Menu.de = "Kopie"
+            Menu.en = "Duplicate"
+            Menu.es = "Duplicado"
+            Menu.it = "Duplicato"
+            Menu.fr = "Doublon"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# die Fläche
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# oben, links, unten; rechts offen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# die Kennung links, die Linie rechts davon; die zweite Linie einer Kopie
+[Part Id]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!User.Id*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.Id)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+VerticalAlign = 1
+
+[User]
+# das Feld zeigt diese Shape-Daten der Gruppe (die App schreibt Getipptes zurück)
+JFD_TextProps: Value = "Number"
+
+[Field]
+Row  Value = Sheet.1!Prop.Number; Format = "@"; Type = 0
+
+# der Kasten des Texts
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Linie zur Fläche
+[Part IdLine]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+PinX = GUARD(Sheet.1!User.Id*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.Id)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# die zweite Linie einer Kopie
+[Part Mark]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!Prop.Duplicate)
+MoveTo  X = Sheet.1!User.Id*0.75; Y = 0
+LineTo  X = Sheet.1!User.Id*0.75; Y = Height

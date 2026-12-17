@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Data Stream
+name.de: Datenstrom
+name.en: Data Stream
+name.es: Flujo de datos
+name.it: Flusso di dati
+name.fr: Flux de données
+prompt.de: Datenstrom: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Data Stream: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Flujo de datos: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Flusso di dati: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Flux de données : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Datenstrom, AWS, Allgemein, Data, Stream
+keywords.en: Data Stream, AWS, General, Data, Stream
+keywords.es: Flujo de datos, AWS, General, Data, Stream
+keywords.it: Flusso di dati, AWS, Generale, Data, Stream
+keywords.fr: Flux de données, AWS, Général, Data, Stream
+text.de: Datenstrom
+text.en: Data Stream
+text.es: Flujo de datos
+text.it: Flusso di dati
+text.fr: Flux de données
+line_style: Connector
+svg: Res_Data-Stream_48_Light.svg
+include: ../aws_common/icon.inc

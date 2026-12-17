@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon RDS Proxy Instance
+name.de: Amazon RDS Proxy Instance
+name.en: Amazon RDS Proxy Instance
+name.es: Amazon RDS Proxy Instance
+name.it: Amazon RDS Proxy Instance
+name.fr: Amazon RDS Proxy Instance
+prompt.de: Amazon RDS Proxy Instance: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon RDS Proxy Instance: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon RDS Proxy Instance: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon RDS Proxy Instance: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon RDS Proxy Instance : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon RDS Proxy Instance, AWS, Datenbanken, RDS, Proxy, Instance
+keywords.en: Amazon RDS Proxy Instance, AWS, Databases, RDS, Proxy, Instance
+keywords.es: Amazon RDS Proxy Instance, AWS, Bases de datos, RDS, Proxy, Instance
+keywords.it: Amazon RDS Proxy Instance, AWS, Database, RDS, Proxy, Instance
+keywords.fr: Amazon RDS Proxy Instance, AWS, Bases de données, RDS, Proxy, Instance
+text.de: Amazon RDS Proxy Instance
+text.en: Amazon RDS Proxy Instance
+text.es: Amazon RDS Proxy Instance
+text.it: Amazon RDS Proxy Instance
+text.fr: Amazon RDS Proxy Instance
+line_style: Connector
+svg: Res_Amazon-RDS-Proxy-Instance_48.svg
+include: ../aws_common/icon.inc

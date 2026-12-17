@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Key Management Service External Key Store
+name.de: AWS Key Management Service External Key Store
+name.en: AWS Key Management Service External Key Store
+name.es: AWS Key Management Service External Key Store
+name.it: AWS Key Management Service External Key Store
+name.fr: AWS Key Management Service External Key Store
+prompt.de: AWS Key Management Service External Key Store: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Key Management Service External Key Store: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Key Management Service External Key Store: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Key Management Service External Key Store: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Key Management Service External Key Store : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Key Management Service External Key Store, AWS, Sicherheit und Identität, Key, Management, Service, External
+keywords.en: AWS Key Management Service External Key Store, AWS, Security, Identity & Compliance, Key, Management, Service, External
+keywords.es: AWS Key Management Service External Key Store, AWS, Seguridad e identidad, Key, Management, Service, External
+keywords.it: AWS Key Management Service External Key Store, AWS, Sicurezza e identità, Key, Management, Service, External
+keywords.fr: AWS Key Management Service External Key Store, AWS, Sécurité et identité, Key, Management, Service, External
+text.de: AWS Key Management Service External Key Store
+text.en: AWS Key Management Service External Key Store
+text.es: AWS Key Management Service External Key Store
+text.it: AWS Key Management Service External Key Store
+text.fr: AWS Key Management Service External Key Store
+line_style: Connector
+svg: Res_AWS-Key-Management-Service_External-Key-Store_48.svg
+include: ../aws_common/icon.inc

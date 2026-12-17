@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Instrumente (SH-088, JD38): Messstellen und Wirkungslinien nach ISA 5.1 und IEC 62424, neu
+# gezeichnet; Kennbuchstaben und Nummer aus den Shape-Daten.  Geschrieben von make_pid.py aus
+# pid_common/sym_instruments*.py.
+stencil: Instruments
+file: pid_instruments
+name.de: Instrumente (EMSR)
+name.en: Instruments
+name.es: Instrumentos
+name.it: Strumenti
+name.fr: Instruments
+category: process
+masters: instrument, pce_request, pattern_pneumatic, pattern_electric, pattern_data, pattern_capillary, pattern_hydraulic, signal_line, pneumatic_signal, electric_signal, data_link, capillary_tube, hydraulic_signal, pressure_gauge, thermometer, sensor, pilot_light, level_gauge, flow_element, double_instrument, general_device, operator_panel, logic_function, interlock, final_control_element, pattern_em_guided, pattern_em_unguided, pattern_mechanical, pattern_traced, pattern_electric_tracing, em_signal, radio_signal, mechanical_link, traced_line, electric_tracing
+quick: 4

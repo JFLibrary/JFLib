@@ -1,0 +1,51 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Flachsenkung (ISO 15786, gleich ASME Y14.5): offenes Rechteck 2,8 x 1,6 mm vor dem Durchmesser der Senkung.
+# Visio: Plan-/Stirnsenk.
+master: Counterbore symbol
+name.de: Flachsenkung
+name.en: Counterbore symbol
+name.es: Símbolo de avellanado plano
+name.it: Simbolo di lamatura
+name.fr: Symbole de lamage
+prompt.de: Zeichen für eine Flachsenkung (Zylindersenkung) nach ISO 15786; in Texthöhe (10 pt), zum Setzen vor die Maßzahl.
+prompt.en: Counterbore symbol to ISO 15786; in text height (10 pt), to put in front of the value.
+prompt.es: Símbolo de avellanado plano según ISO 15786; a la altura del texto (10 pt), para poner delante de la cifra.
+prompt.it: Simbolo di lamatura secondo ISO 15786; all'altezza del testo (10 pt), da mettere davanti alla quota.
+prompt.fr: Symbole de lamage selon l'ISO 15786 ; à la hauteur du texte (10 pt), à placer devant la cote.
+keywords.de: Flachsenkung, Zylindersenkung, Plansenkung, Stirnsenkung, Bohrung, Maßzeichen, Symbol, ISO 15786
+keywords.en: counterbore, spotface, hole, dimensioning symbol, sign, ISO 15786
+keywords.es: avellanado plano, agujero, símbolo de cota, signo, ISO 15786
+keywords.it: lamatura, foro, simbolo di quotatura, segno, ISO 15786
+keywords.fr: lamage, trou, symbole de cotation, signe, ISO 15786
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(3.4*User.U)
+Height = GUARD(3*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0.3*User.U; Y = 2.5*User.U
+LineTo  X = 0.3*User.U; Y = 0.9*User.U
+LineTo  X = 3.1*User.U; Y = 0.9*User.U
+LineTo  X = 3.1*User.U; Y = 2.5*User.U

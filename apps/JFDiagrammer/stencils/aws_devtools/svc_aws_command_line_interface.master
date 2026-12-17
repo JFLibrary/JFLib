@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Command Line Interface
+name.de: AWS Command Line Interface
+name.en: AWS Command Line Interface
+name.es: AWS Command Line Interface
+name.it: AWS Command Line Interface
+name.fr: AWS Command Line Interface
+prompt.de: AWS Command Line Interface: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Command Line Interface: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Command Line Interface: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Command Line Interface: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Command Line Interface : Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Command Line Interface, CLI, AWS, Entwicklerwerkzeuge, Command, Line, Interface
+keywords.en: AWS Command Line Interface, CLI, AWS, Developer Tools, Command, Line, Interface
+keywords.es: AWS Command Line Interface, CLI, AWS, Herramientas para desarrolladores, Command, Line, Interface
+keywords.it: AWS Command Line Interface, CLI, AWS, Strumenti per sviluppatori, Command, Line, Interface
+keywords.fr: AWS Command Line Interface, CLI, AWS, Outils pour développeurs, Command, Line, Interface
+text.de: AWS Command Line Interface
+text.en: AWS Command Line Interface
+text.es: AWS Command Line Interface
+text.it: AWS Command Line Interface
+text.fr: AWS Command Line Interface
+line_style: Connector
+svg: Arch_AWS-Command-Line-Interface_48.svg
+include: ../aws_common/icon.inc

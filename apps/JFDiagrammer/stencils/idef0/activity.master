@@ -1,0 +1,175 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Aktivität (SH-017, IDEF0 nach FIPS 183): der Kasten der Funktion, Text in der Mitte, die Kastennummer
+# innen in der Ecke rechts unten, der Detailverweis (DRE) unter dieser Ecke (beides Shape-Daten, Felder in
+# den Teilen Number und Detail).  Zwölf Verbindungspunkte, je drei an jeder ICOM-Seite: 1-3 Eingaben
+# (links, von oben), 4-6 Steuerungen (oben, von links), 7-9 Ausgaben (rechts, von oben), 10-12 Mechanismen
+# (unten, von links).  GlueType 8: Pfeile kleben nur an Punkten, nie am ganzen Kasten (Visio: keine
+# dynamische Klebung an dieses Shape), damit jeder Pfeil an seiner Seite bleibt.
+master: Activity
+name.de: Aktivität
+name.en: Activity
+name.es: Actividad
+name.it: Attività
+name.fr: Activité
+prompt.de: Eine Funktion nach IDEF0: Eingaben links, Steuerungen oben, Ausgaben rechts, Mechanismen unten; Pfeile kleben an den Punkten der Seiten.
+prompt.en: A function in IDEF0: inputs on the left, controls on top, outputs on the right, mechanisms below; arrows glue to the points of the sides.
+prompt.es: Una función en IDEF0: entradas a la izquierda, controles arriba, salidas a la derecha, mecanismos abajo; las flechas se pegan a los puntos de los lados.
+prompt.it: Una funzione in IDEF0: input a sinistra, controlli in alto, output a destra, meccanismi in basso; le frecce si incollano ai punti dei lati.
+prompt.fr: Une fonction IDEF0 : entrées à gauche, contrôles en haut, sorties à droite, mécanismes en bas ; les flèches se collent aux points des côtés.
+keywords.de: Aktivität, Funktion, IDEF0, Kasten, ICOM, Eingabe, Steuerung, Ausgabe, Mechanismus
+keywords.en: activity, function, IDEF0, box, ICOM, input, control, output, mechanism
+keywords.es: actividad, función, IDEF0, caja, ICOM, entrada, control, salida, mecanismo
+keywords.it: attività, funzione, IDEF0, riquadro, ICOM, input, controllo, output, meccanismo
+keywords.fr: activité, fonction, IDEF0, boîte, ICOM, entrée, contrôle, sortie, mécanisme
+text.de: Aktivität
+text.en: Activity
+text.es: Actividad
+text.it: Attività
+text.fr: Activité
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 25 mm
+Height.us = 1 in
+TxtWidth = Width*0.92
+TxtHeight = Height*0.76
+TxtPinX = Width*0.5
+TxtPinY = Height*0.58
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+SelectMode = 0
+DisplayMode = 1
+GlueType = 8
+
+[User]
+msvShapeCategories: Value = "IDEF0;Activity"
+
+[Property]
+Number: Type = 0
+        Label.de = "Kastennummer"
+        Label.en = "Box number"
+        Label.es = "Número de caja"
+        Label.it = "Numero del riquadro"
+        Label.fr = "Numéro de boîte"
+        Prompt.de = "Die Nummer des Kastens im Diagramm (0 bis 6), rechts unten im Kasten"
+        Prompt.en = "The number of the box in the diagram (0 to 6), at the lower right inside the box"
+        Prompt.es = "El número de la caja en el diagrama (0 a 6), abajo a la derecha dentro de la caja"
+        Prompt.it = "Il numero del riquadro nel diagramma (da 0 a 6), in basso a destra nel riquadro"
+        Prompt.fr = "Le numéro de la boîte dans le diagramme (0 à 6), en bas à droite dans la boîte"
+        Value = "1"
+Detail: Type = 0
+        Label.de = "Detailverweis"
+        Label.en = "Detail reference"
+        Label.es = "Referencia de detalle"
+        Label.it = "Riferimento di dettaglio"
+        Label.fr = "Renvoi de détail"
+        Prompt.de = "Wo die Aktivität zerlegt ist (DRE: Knotennummer, Diagramm oder Seite), unter der Ecke rechts unten"
+        Prompt.en = "Where the activity is detailed (DRE: node number, diagram or page), below the lower right corner"
+        Prompt.es = "Dónde se detalla la actividad (DRE: número de nodo, diagrama o página), bajo la esquina inferior derecha"
+        Prompt.it = "Dove l'attività è dettagliata (DRE: numero di nodo, diagramma o pagina), sotto l'angolo in basso a destra"
+        Prompt.fr = "Où l'activité est détaillée (DRE : numéro de nœud, diagramme ou page), sous le coin inférieur droit"
+        Value = ""
+
+[Connection]
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+Row  X = Width; Y = Height*0.75; DirX = -1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+Row  X = Width*0.25; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Number]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+TxtPinX = (Width-12 mm+Width)*0.5
+TxtPinY = (0+5 mm)*0.5
+TxtWidth = Width-(Width-12 mm)
+TxtHeight = 5 mm-(0)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+VerticalAlign = 2
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Field]
+Row  Value = Sheet.1!Prop.Number; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = Width-12 mm; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = 5 mm
+LineTo  X = Width-12 mm; Y = 5 mm
+LineTo  X = Width-12 mm; Y = 0
+
+[Part Detail]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+
+[Shape]
+TxtPinX = (Width-14 mm+Width+4 mm)*0.5
+TxtPinY = (-5 mm+0)*0.5
+TxtWidth = Width+4 mm-(Width-14 mm)
+TxtHeight = 0-(-5 mm)
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Field]
+Row  Value = Sheet.1!Prop.Detail; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = Width-14 mm; Y = -5 mm
+LineTo  X = Width+4 mm; Y = -5 mm
+LineTo  X = Width+4 mm; Y = 0
+LineTo  X = Width-14 mm; Y = 0
+LineTo  X = Width-14 mm; Y = -5 mm

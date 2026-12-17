@@ -1,0 +1,139 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Statusanzeige 240 x 16 px: Bahn, gefüllter Teil bis Prop.Percent (Steuerpunkt), Prozentwert rechts daneben (Feld).
+# Visio: „Statusanzeige“ (SH-233, SH-239).
+master: Progress bar
+name.de: Statusanzeige
+name.en: Progress bar
+name.es: Barra de progreso
+name.it: Barra di avanzamento
+name.fr: Barre de progression
+prompt.de: Ein Fortschrittsbalken mit Prozentwert; ziehen Sie den gelben Steuerpunkt oder ändern Sie den Wert in den Shape-Daten.
+prompt.en: A progress bar with its percentage; drag the yellow control handle or change the value in the shape data.
+prompt.es: Una barra de progreso con su porcentaje; arrastre el controlador amarillo o cambie el valor en los datos de forma.
+prompt.it: Una barra di avanzamento con la percentuale; trascina la maniglia gialla o modifica il valore nei dati forma.
+prompt.fr: Une barre de progression avec son pourcentage ; faites glisser la poignée jaune ou modifiez la valeur dans les données de forme.
+keywords.de: Fortschritt, Fortschrittsbalken, Statusanzeige, Laden, Prozent
+keywords.en: progress, progress bar, loading, percent
+keywords.es: progreso, barra de progreso, carga, porcentaje
+keywords.it: avanzamento, barra, caricamento, percentuale
+keywords.fr: progression, barre, chargement, pourcentage
+text.de: {fld 0} %
+text.en: {fld 0} %
+text.es: {fld 0} %
+text.it: {fld 0} %
+text.fr: {fld 0} %
+
+[Shape]
+Width = 48 mm
+Width.us = 1.92 in
+Height = 3.2 mm
+Height.us = 0.128 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = Width+User.P*8
+TxtPinY = Height*0.5
+TxtWidth = User.P*48
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# das Ende des gefüllten Teils
+X:                  Value = Width*MIN(MAX(Prop.Percent,0),100)/100
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+Percent:  Type = 2; Format = "0"; Value = 60
+         Label.de = "Prozent"
+         Label.en = "Percent"
+         Label.es = "Porcentaje"
+         Label.it = "Percentuale"
+         Label.fr = "Pourcentage"
+         Prompt.de = "Fortschritt von 0 bis 100"
+         Prompt.en = "Progress from 0 to 100"
+         Prompt.es = "Progreso de 0 a 100"
+         Prompt.it = "Avanzamento da 0 a 100"
+         Prompt.fr = "Progression de 0 à 100"
+
+[Controls]
+Percent:  X = SETATREF(Prop.Percent,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()-0)/(Width)*100,0),0),100)))/100*(Width)+0; Y = Height*0.5
+          XDyn = Controls.Percent; YDyn = Controls.Percent.Y
+          XCon = 0; YCon = 1; CanGlue = FALSE
+          Tip.de = "Fortschritt einstellen"
+          Tip.en = "Set the progress"
+          Tip.es = "Ajustar el progreso"
+          Tip.it = "Imposta l'avanzamento"
+          Tip.fr = "Régler la progression"
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Field]
+Row  Value = Prop.Percent; Format = "0"; Type = 2
+
+[Geometry]
+MoveTo  X = (Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5; Y = Height*0.5-User.P*4
+LineTo  X = Width-((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5); Y = Height*0.5-User.P*4
+ArcTo  X = Width; Y = Height*0.5-User.P*4+(Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5; A = ((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5)*0.29289
+LineTo  X = Width; Y = Height*0.5+User.P*4-((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5)
+ArcTo  X = Width-((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5); Y = Height*0.5+User.P*4; A = ((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5)*0.29289
+LineTo  X = (Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5; Y = Height*0.5+User.P*4
+ArcTo  X = 0; Y = Height*0.5+User.P*4-((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5); A = ((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5)*0.29289
+LineTo  X = 0; Y = Height*0.5-User.P*4+(Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5
+ArcTo  X = (Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5; Y = Height*0.5-User.P*4; A = ((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5)*0.29289
+
+[Part Fill]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = (Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5; Y = Height*0.5-User.P*4
+LineTo  X = MAX(Sheet.1!User.X,User.P*8)-((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5); Y = Height*0.5-User.P*4
+ArcTo  X = MAX(Sheet.1!User.X,User.P*8); Y = Height*0.5-User.P*4+(Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5; A = ((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5)*0.29289
+LineTo  X = MAX(Sheet.1!User.X,User.P*8); Y = Height*0.5+User.P*4-((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5)
+ArcTo  X = MAX(Sheet.1!User.X,User.P*8)-((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5); Y = Height*0.5+User.P*4; A = ((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5)*0.29289
+LineTo  X = (Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5; Y = Height*0.5+User.P*4
+ArcTo  X = 0; Y = Height*0.5+User.P*4-((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5); A = ((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5)*0.29289
+LineTo  X = 0; Y = Height*0.5-User.P*4+(Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5
+ArcTo  X = (Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5; Y = Height*0.5-User.P*4; A = ((Height*0.5+User.P*4-(Height*0.5-User.P*4))*0.5)*0.29289

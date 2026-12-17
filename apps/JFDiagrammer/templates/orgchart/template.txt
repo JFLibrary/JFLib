@@ -2,7 +2,9 @@
 # Hilfs-Shapes aus SH-045), A4 bzw. Letter quer.  Die Seite verlegt Linien im Organigramm-Stil von
 # oben nach unten (RouteStyle 3); das Register Organigramm kommt mit (registers: orgchart).  Das
 # Startdiagramm „Beispiel“ ist ein kleines Organigramm, angeordnet wie Organigramm › Neu layouten
-# (layout: orgchart).  Quellformat: ../README.md
+# (layout: orgchart).  (JD49) Dazu wie bei Visio dasselbe Beispiel in vier Stilen (Gürtel, Münze, Kerbe,
+# Formenspiel; make_orgstyles.py schreibt sie aus sample.starter), jedes mit der Schablone seines
+# Stils.  Quellformat: ../README.md
 template: Organization Chart
 file: orgchart
 name.de: Organigramm
@@ -19,7 +21,7 @@ category: business
 order: 72
 stencils: orgchart, callouts
 registers: orgchart
-starters: sample
+starters: sample, belt, coin, notch, shapes
 
 [PageSheet]
 # Organigramm von oben nach unten (Visios visLORouteOrgChartNS)

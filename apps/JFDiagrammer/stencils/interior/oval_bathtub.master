@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Ovale Badewanne (SH-188): Rand als Ellipse mit elliptischem Loch, darin das Becken mit dem Ablauf als Loch,
+# eine Fuge.
+master: Oval bathtub
+name.de: Ovale Badewanne
+name.en: Oval bathtub
+name.es: Bañera ovalada
+name.it: Vasca ovale
+name.fr: Baignoire ovale
+prompt.de: Freistehende ovale Badewanne in Draufsicht, maßstäblich: Rand, darin das Becken mit dem Ablauf; die Größe steht in den Shape-Daten.
+prompt.en: Freestanding oval bathtub in top view, to scale: rim, inside it the basin with the drain; the size is in the shape data.
+prompt.es: Bañera ovalada exenta en planta, a escala: borde y dentro la cubeta con el desagüe; el tamaño está en los datos de la forma.
+prompt.it: Vasca ovale freestanding in pianta, in scala: bordo e all'interno la vasca con lo scarico; le dimensioni sono nei dati della forma.
+prompt.fr: Baignoire ovale îlot vue de dessus, à l'échelle : bord et à l'intérieur la cuve avec la bonde ; la taille est dans les données de la forme.
+keywords.de: Badewanne, ovale Badewanne, freistehende Badewanne, Wanne, Bad, Sanitär
+keywords.en: bathtub, oval bathtub, freestanding bathtub, tub, bathroom, sanitary
+keywords.es: bañera, bañera ovalada, bañera exenta, baño, sanitario
+keywords.it: vasca da bagno, vasca ovale, vasca freestanding, bagno, sanitari
+keywords.fr: baignoire, baignoire ovale, baignoire îlot, salle de bains, sanitaire
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1800 mm
+       Value.us = 70.86614 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 850 mm
+       Value.us = 33.46457 in
+
+# Rand mit Loch
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.42778+User.J; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.37059+User.J
+
+# Becken mit Ablauf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.42778; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.37059
+Ellipse  X = Width*0.78889; Y = Height*0.5; A = Width*0.78889+Width*0.01667; B = Height*0.5; C = Width*0.78889; D = Height*0.5+Height*0.03529

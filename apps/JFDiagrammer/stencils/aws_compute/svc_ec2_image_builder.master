@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: EC2 Image Builder
+name.de: EC2 Image Builder
+name.en: EC2 Image Builder
+name.es: EC2 Image Builder
+name.it: EC2 Image Builder
+name.fr: EC2 Image Builder
+prompt.de: EC2 Image Builder: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: EC2 Image Builder: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: EC2 Image Builder: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: EC2 Image Builder: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: EC2 Image Builder : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: EC2 Image Builder, AWS, Rechenleistung, EC2, Image, Builder
+keywords.en: EC2 Image Builder, AWS, Compute, EC2, Image, Builder
+keywords.es: EC2 Image Builder, AWS, Computación, EC2, Image, Builder
+keywords.it: EC2 Image Builder, AWS, Calcolo, EC2, Image, Builder
+keywords.fr: EC2 Image Builder, AWS, Calcul, EC2, Image, Builder
+text.de: EC2 Image Builder
+text.en: EC2 Image Builder
+text.es: EC2 Image Builder
+text.it: EC2 Image Builder
+text.fr: EC2 Image Builder
+line_style: Connector
+svg: Arch_Amazon-EC2-Image-Builder_48.svg
+include: ../aws_common/icon.inc

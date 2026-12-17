@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Verschiedene Flussdiagramm-Shapes (SH-022, JD43): weitere Symbole nach ISO 5807 (Kopien aus audit,
+# flowchart, fault_tree und sdl mit gleichem NameU, dazu Lochkarte, Lochstreifen, Vorbereitung, Parallelbetrieb,
+# Schleifenbegrenzung, Kommunikationsverbindung), Datenflussdiagramme nach Yourdon/DeMarco und Gane-Sarson, die
+# klassischen Datenverarbeitungssymbole nach ANSI X3.5, IDEF3-Verknüpfungen; der Rest generisch im NetLab-Stil.
+stencil: Miscellaneous Flowchart Shapes
+file: flowchart_misc
+name.de: Verschiedene Flussdiagramm-Shapes
+name.en: Miscellaneous flowchart shapes
+name.es: Formas varias de diagrama de flujo
+name.it: Forme varie per diagrammi di flusso
+name.fr: Formes diverses de diagramme de flux
+category: flowchart
+masters: marked_process, divided_process, process_shadow, marked_document, lined_document, multiple_documents, database, stored_data, magnetic_tape, check_1, check_2, and_gate, or_gate, create_request, input, output, input_mirrored, output_mirrored, dfd_process, data_store, data_store_open, external_entity_1, external_entity_2, rounded_process, punched_card, punched_tape, preparation, parallel_mode, loop_start, loop_end, communication_link, delay, sort, collate, merge, extract, offline_storage, card_deck, card_file, drum_storage, microform, microform_storage, microform_processing, summing_junction, or_junction, xor_junction, xor_junction_vertical, and_junction_vertical, duplicate, data_output, feedback, improvement, branch_return, branch_no_return, interrupt, external_control, ellipse, framed_rectangle, framed_rectangle_2, open_rectangle, start_variable, process_variable

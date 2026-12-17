@@ -1,0 +1,119 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Gewässer 1 (SH-214, Visio: Gewässer 1): 6,00 x 4,00 m; Ufer als freie Form aus 14 flachen Bögen (Ring mit Loch), darin das
+# Wasser mit Fuge.
+master: Pond 1
+name.de: Gewässer 1
+name.en: Pond 1
+name.es: Estanque 1
+name.it: Laghetto 1
+name.fr: Bassin 1
+prompt.de: Teich in freier Form von oben: Wasserfläche mit Uferrand; Länge und Breite in den Shape-Daten.
+prompt.en: Pond of free form from above: water with its bank; length and width in the shape data.
+prompt.es: Estanque de forma libre visto desde arriba: agua con su orilla; longitud y anchura en los datos de forma.
+prompt.it: Laghetto di forma libera visto dall'alto: acqua con la sponda; lunghezza e larghezza nei dati della forma.
+prompt.fr: Bassin de forme libre vu de dessus : eau et berge ; longueur et largeur dans les données de forme.
+keywords.de: Teich, Gartenteich, Gewässer, Wasser, Biotop, See, Stadtmobiliar, Außenanlage, Platz, Park, Lageplan
+keywords.en: pond, garden pond, water, pool, lake, street furniture, outdoor, square, park, site plan
+keywords.es: estanque, agua, lago, mobiliario urbano, exterior, plaza, parque
+keywords.it: laghetto, stagno, acqua, arredo urbano, esterno, piazza, parco
+keywords.fr: bassin, mare, étang, eau, mobilier urbain, extérieur, place, parc
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge (waagrecht im Shape)"
+        Prompt.en = "Length (horizontal in the shape)"
+        Prompt.es = "Longitud (horizontal en la forma)"
+        Prompt.it = "Lunghezza (orizzontale nella forma)"
+        Prompt.fr = "Longueur (horizontale dans la forme)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 6 m
+        Value.us = 19.7 ft
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (senkrecht im Shape)"
+       Prompt.en = "Width (vertical in the shape)"
+       Prompt.es = "Anchura (vertical en la forma)"
+       Prompt.it = "Larghezza (verticale nella forma)"
+       Prompt.fr = "Largeur (verticale dans la forme)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 4 m
+       Value.us = 13.1 ft
+
+# Ufer
+[Geometry]
+MoveTo  X = Width*0.975; Y = Height*0.5
+ArcTo  X = Width*0.90994; Y = Height*0.69742; A = Width*0.01028
+ArcTo  X = Width*0.76498; Y = Height*0.83228; A = Width*0.01194
+ArcTo  X = Width*0.58901; Y = Height*0.88997; A = Width*0.01261
+ArcTo  X = Width*0.41322; Y = Height*0.88022; A = Width*0.01231
+ArcTo  X = Width*0.24437; Y = Height*0.82055; A = Width*0.01214
+ArcTo  X = Width*0.09456; Y = Height*0.69525; A = Width*0.01201
+ArcTo  X = Width*0.025; Y = Height*0.5; A = Width*0.01033
+ArcTo  X = Width*0.06078; Y = Height*0.28848; A = Width*0.01018
+ArcTo  X = Width*0.20696; Y = Height*0.13254; A = Width*0.01256
+ArcTo  X = Width*0.40209; Y = Height*0.07103; A = Width*0.01396
+ArcTo  X = Width*0.59568; Y = Height*0.08078; A = Width*0.01356
+ArcTo  X = Width*0.78057; Y = Height*0.14818; A = Width*0.01332
+ArcTo  X = Width*0.92796; Y = Height*0.29391; A = Width*0.01236
+ArcTo  X = Width*0.975; Y = Height*0.5; A = Width*0.01017
+
+# Ufer innen (Loch)
+[Geometry]
+MoveTo  X = Width*0.92; Y = Height*0.5
+ArcTo  X = Width*0.86039; Y = Height*0.67355; A = Width*0.00911
+ArcTo  X = Width*0.73069; Y = Height*0.78928; A = Width*0.01056
+ArcTo  X = Width*0.57677; Y = Height*0.83635; A = Width*0.011
+ArcTo  X = Width*0.42546; Y = Height*0.8266; A = Width*0.0106
+ArcTo  X = Width*0.27866; Y = Height*0.77755; A = Width*0.01053
+ArcTo  X = Width*0.14412; Y = Height*0.67138; A = Width*0.01064
+ArcTo  X = Width*0.08; Y = Height*0.5; A = Width*0.00917
+ArcTo  X = Width*0.11033; Y = Height*0.31235; A = Width*0.00901
+ArcTo  X = Width*0.24125; Y = Height*0.17554; A = Width*0.01117
+ArcTo  X = Width*0.41433; Y = Height*0.12465; A = Width*0.01235
+ArcTo  X = Width*0.58345; Y = Height*0.1344; A = Width*0.01185
+ArcTo  X = Width*0.74628; Y = Height*0.19118; A = Width*0.0117
+ArcTo  X = Width*0.87841; Y = Height*0.31777; A = Width*0.01097
+ArcTo  X = Width*0.92; Y = Height*0.5; A = Width*0.00899
+
+# Wasser
+[Geometry]
+MoveTo  X = Width*0.9025; Y = Height*0.5
+ArcTo  X = Width*0.84462; Y = Height*0.66596; A = Width*0.00874
+ArcTo  X = Width*0.71978; Y = Height*0.7756; A = Width*0.01013
+ArcTo  X = Width*0.57288; Y = Height*0.81929; A = Width*0.01048
+ArcTo  X = Width*0.42935; Y = Height*0.80954; A = Width*0.01006
+ArcTo  X = Width*0.28957; Y = Height*0.76387; A = Width*0.01001
+ArcTo  X = Width*0.15988; Y = Height*0.66379; A = Width*0.01021
+ArcTo  X = Width*0.0975; Y = Height*0.5; A = Width*0.0088
+ArcTo  X = Width*0.1261; Y = Height*0.31994; A = Width*0.00864
+ArcTo  X = Width*0.25216; Y = Height*0.18922; A = Width*0.01073
+ArcTo  X = Width*0.41822; Y = Height*0.14171; A = Width*0.01183
+ArcTo  X = Width*0.57955; Y = Height*0.15146; A = Width*0.0113
+ArcTo  X = Width*0.73537; Y = Height*0.20486; A = Width*0.01119
+ArcTo  X = Width*0.86264; Y = Height*0.32536; A = Width*0.01054
+ArcTo  X = Width*0.9025; Y = Height*0.5; A = Width*0.00861

@@ -1,0 +1,101 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Zwischenstecker aus Stecker und Buchse nach IEC 60617-3 zusammengesetzt (IEC 60617 hat kein eigenes
+# Zeichen): links der Stecker als volles Rechteck, seine Spitze auf dem linken Rand, rechts die Buchse als
+# Bogen (5 mm), offen nach rechts.  Kasten 20 x 10 mm, Verbindungspunkte an den Steckseiten.  Visios
+# „Adapter“.
+master: Adapter
+name.de: Zwischenstecker
+name.en: Adapter
+name.es: Adaptador
+name.it: Adattatore
+name.fr: Adaptateur
+prompt.de: Zwischenstecker aus den Teilen nach IEC 60617-3: links der Stecker (in eine Buchse), rechts die Buchse (für einen Stecker).
+prompt.en: Adapter built from the parts of IEC 60617-3: the plug on the left (into a socket), the socket on the right (for a plug).
+prompt.es: Adaptador formado con las partes de IEC 60617-3: la clavija a la izquierda (en una base), la base a la derecha (para una clavija).
+prompt.it: Adattatore composto dalle parti di IEC 60617-3: a sinistra la spina (in una presa), a destra la presa (per una spina).
+prompt.fr: Adaptateur formé des parties de la CEI 60617-3 : la fiche à gauche (dans un socle), le socle à droite (pour une fiche).
+keywords.de: Zwischenstecker, Adapter, Übergangsstecker, Stecker, Buchse, Steckverbindung, IEC 60617-3
+keywords.en: adapter, adaptor, plug adapter, plug, socket, plug and socket, IEC 60617-3
+keywords.es: adaptador, clavija, base, conector, IEC 60617-3
+keywords.it: adattatore, spina, presa, connettore, IEC 60617-3
+keywords.fr: adaptateur, fiche, socle, connecteur, CEI 60617-3
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Connector"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.17; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height*0.5
+MoveTo  X = Width*0.875; Y = Height*0.75
+EllipticalArcTo  X = Width*0.875; Y = Height*0.25; A = Width*0.75; B = Height*0.5; C = 0 deg; D = Width/Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.44
+LineTo  X = Width*0.17; Y = Height*0.44
+LineTo  X = Width*0.17; Y = Height*0.56
+LineTo  X = 0; Y = Height*0.56
+LineTo  X = 0; Y = Height*0.44

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 24" width="128" height="96"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Pedestrian bridge, isometric</title>
+  <polygon class="top" points="16,8 32,16 28.48,17.76 12.48,9.76" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="3.52,14.24 19.52,22.24 16,24 0,16" fill="#D8E1EA" stroke="none"/>
+  <polygon class="side" points="12.48,9.76 28.48,17.76 19.52,22.24 3.52,14.24" fill="#6C8EB1" stroke="none"/>
+  <polygon class="screen" points="9.92,12.64 14.72,15.04 14.08,15.36 9.28,12.96" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="17.92,16.64 22.72,19.04 22.08,19.36 17.28,16.96" fill="#ECF0F5" stroke="none"/>
+  <polygon class="front" points="7.36,11.04 9.92,12.32 9.92,11.04 7.36,9.76" fill="#ACBFD3"/>
+  <polygon class="side" points="24.64,4.96 9.92,12.32 9.92,11.04 24.64,3.68" fill="#6C8EB1"/>
+  <polygon class="top" points="22.08,2.4 24.64,3.68 9.92,11.04 7.36,9.76" fill="#D8E1EA"/>
+  <polyline class="ink" points="22.24,1.2 7.52,8.56" stroke-width="0.4"/>
+  <polyline class="ink" points="18.88,4.16 18.88,2.88" stroke-width="0.4"/>
+  <polyline class="ink" points="14.88,6.16 14.88,4.88" stroke-width="0.4"/>
+  <polyline class="ink" points="10.88,8.16 10.88,6.88" stroke-width="0.4"/>
+  <polyline class="ink" points="24.48,2.32 9.76,9.68" stroke-width="0.4"/>
+  <polyline class="ink" points="21.12,5.28 21.12,4" stroke-width="0.4"/>
+  <polyline class="ink" points="17.12,7.28 17.12,6" stroke-width="0.4"/>
+  <polyline class="ink" points="13.12,9.28 13.12,8" stroke-width="0.4"/>
+  <polygon class="top" points="24.48,3.76 25.63,4.34 23.71,5.3 22.56,4.72" fill="#D8E1EA" stroke-width="0.4"/>
+  <polygon class="side" points="25.63,6.19 23.71,7.15 23.71,5.3 25.63,4.34" fill="#6C8EB1" stroke-width="0.4"/>
+  <polygon class="top" points="25.63,6.19 26.78,6.77 24.86,7.73 23.71,7.15" fill="#D8E1EA" stroke-width="0.4"/>
+  <polygon class="side" points="26.78,8.62 24.86,9.58 24.86,7.73 26.78,6.77" fill="#6C8EB1" stroke-width="0.4"/>
+  <polygon class="top" points="26.78,8.62 27.94,9.2 26.02,10.16 24.86,9.58" fill="#D8E1EA" stroke-width="0.4"/>
+  <polygon class="side" points="27.94,11.06 26.02,12.02 26.02,10.16 27.94,9.2" fill="#6C8EB1" stroke-width="0.4"/>
+  <polygon class="top" points="27.94,11.06 29.09,11.63 27.17,12.59 26.02,12.02" fill="#D8E1EA" stroke-width="0.4"/>
+  <polygon class="side" points="29.09,13.49 27.17,14.45 27.17,12.59 29.09,11.63" fill="#6C8EB1" stroke-width="0.4"/>
+  <polygon class="top" points="29.09,13.49 30.24,14.06 28.32,15.02 27.17,14.45" fill="#D8E1EA" stroke-width="0.4"/>
+  <polygon class="side" points="30.24,15.92 28.32,16.88 28.32,15.02 30.24,14.06" fill="#6C8EB1" stroke-width="0.4"/>
+  <polygon class="front" points="22.56,14 28.32,16.88 28.32,15.02 27.17,14.45 27.17,12.59 26.02,12.02 26.02,10.16 24.86,9.58 24.86,7.73 23.71,7.15 23.71,5.3 22.56,4.72" fill="#ACBFD3" stroke-width="0.4"/>
+  <polygon class="top" points="12,10 13.15,10.58 11.23,11.54 10.08,10.96" fill="#D8E1EA" stroke-width="0.4"/>
+  <polygon class="side" points="13.15,12.43 11.23,13.39 11.23,11.54 13.15,10.58" fill="#6C8EB1" stroke-width="0.4"/>
+  <polygon class="top" points="13.15,12.43 14.3,13.01 12.38,13.97 11.23,13.39" fill="#D8E1EA" stroke-width="0.4"/>
+  <polygon class="side" points="14.3,14.86 12.38,15.82 12.38,13.97 14.3,13.01" fill="#6C8EB1" stroke-width="0.4"/>
+  <polygon class="top" points="14.3,14.86 15.46,15.44 13.54,16.4 12.38,15.82" fill="#D8E1EA" stroke-width="0.4"/>
+  <polygon class="side" points="15.46,17.3 13.54,18.26 13.54,16.4 15.46,15.44" fill="#6C8EB1" stroke-width="0.4"/>
+  <polygon class="top" points="15.46,17.3 16.61,17.87 14.69,18.83 13.54,18.26" fill="#D8E1EA" stroke-width="0.4"/>
+  <polygon class="side" points="16.61,19.73 14.69,20.69 14.69,18.83 16.61,17.87" fill="#6C8EB1" stroke-width="0.4"/>
+  <polygon class="top" points="16.61,19.73 17.76,20.3 15.84,21.26 14.69,20.69" fill="#D8E1EA" stroke-width="0.4"/>
+  <polygon class="side" points="17.76,22.16 15.84,23.12 15.84,21.26 17.76,20.3" fill="#6C8EB1" stroke-width="0.4"/>
+  <polygon class="front" points="10.08,20.24 15.84,23.12 15.84,21.26 14.69,20.69 14.69,18.83 13.54,18.26 13.54,16.4 12.38,15.82 12.38,13.97 11.23,13.39 11.23,11.54 10.08,10.96" fill="#ACBFD3" stroke-width="0.4"/>
+</svg>

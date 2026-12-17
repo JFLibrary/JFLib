@@ -223,6 +223,16 @@ fn stencil_parts() {
         assert_eq!(f(SheetRef::Shape(k), "TxtLocPinX"), "TxtWidth*0.5");
         assert_eq!(f(SheetRef::Shape(g), "TxtPinX"), "");
     }
+    // (JD52 Visio check) TxtAngle alone is part of a text block too
+    {
+        let b = build(&master("", "", &part.replace("QuickStyleFillColor = 101", "TxtAngle = 0 deg"))).expect("a part with TxtAngle builds");
+        let d = &b.doc;
+        let m = d.masters().next().expect("the master");
+        let slot = d.master(m).and_then(|x| x.master_shape()).expect("the master shape");
+        let k = d.shape(ShapeRef { owner: Owner::Master(m), slot }).and_then(|s| s.children().next()).expect("the part");
+        let f = |n: &str| d.sym(n).and_then(|c| d.resolve(SheetRef::Shape(k), &CellAddr::single(c)).formula().expr()).map(|f| alloc::string::String::from(d.str(f))).unwrap_or_default();
+        assert_eq!((f("TxtWidth"), f("TxtPinX")), (alloc::string::String::from("Width*1"), alloc::string::String::from("Width*0.5")));
+    }
     // dropped in English: the part shows its English text
     let mut d = vsdx::new_document(DocKind::Drawing, Measure::Metric);
     let pg = d.pages().next().expect("a page");
@@ -237,6 +247,141 @@ fn stencil_parts() {
     assert!(refused(&master("svg: a.svg\n", "", part), "svg"));
     assert!(refused(&master("", "TxtWidth = Sheet.3!Width", part), "Sheet.3!"));
     assert!(refused(&master("", "", &part.replace("QuickStyleFillColor = 101", "Comment.de = \"x\"")), "Sprachendungen"));
+    // (JD52) a part's field marks name rows of its own [Field]: with the row it builds, without it
+    // (or with the row on the master shape only) it is refused
+    let with_field = part.replace("text.fr: Gauche\n", "text.fr: Gauche {fld 0}\n").replace("\n[Geometry]", "\n[Field]\nRow  Value = Sheet.1!Width; Unit = mm; Format = \"0\"; Type = 2\n\n[Geometry]");
+    assert!(build(&master("", "", &with_field)).is_ok(), "a part with a field builds");
+    let without = part.replace("text.fr: Gauche\n", "text.fr: Gauche {fld 0}\n");
+    assert!(refused(&master("", "", &without), "Feldmarke"));
+    assert!(refused(&master("", "\n[Field]\nRow  Value = Width; Type = 2", &without), "Feldmarke"));
+}
+
+// (JD52, SH-G02) layers and categories: `layer:` and `shape_categories:` in stencil.txt for every
+// master, a master's header overrides (`-`: none), a master's own [User] msvShapeCategories wins;
+// the master page's Layer rows and JFD_Layer<n>, every shape on them; a drop brings the layer to
+// the page in the language of the drop, a second drop in another language takes the page's
+#[test]
+fn stencil_layers_and_categories() {
+    use crate::stencil;
+    use diagram_core::{instance, Owner, ShapeRef, SheetRef};
+
+    let st = |extra: &str| alloc::format!("stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: flowchart\nmasters: a, b, c, d\n{extra}");
+    let names = "name.de: A\nname.en: A\nname.es: A\nname.it: A\nname.fr: A\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n";
+    let body = "\n[Shape]\nWidth = 20 mm\nHeight = 10 mm\n\n[Geometry]\nMoveTo  X = 0; Y = 0\nLineTo  X = Width; Y = 0\nLineTo  X = Width; Y = Height\nLineTo  X = 0; Y = 0\n";
+    let master = |nu: &str, head: &str, tail: &str| alloc::format!("master: {nu}\n{names}{head}{body}{tail}");
+    let build = |st_extra: &str, a_head: &str, d_tail: &str| {
+        let (s, a) = (st(st_extra), master("Box A", a_head, ""));
+        let (b, c, d) = (master("Box B", "layer: Connector\nshape_categories: -\n", ""), master("Box C", "layer: -\n", ""), master("Box D", "", d_tail));
+        let files = move |f: &str| match f {
+            "stencil.txt" => Some(s.clone()),
+            "a.master" => Some(a.clone()),
+            "b.master" => Some(b.clone()),
+            "c.master" => Some(c.clone()),
+            "d.master" => Some(d.clone()),
+            _ => None,
+        };
+        stencil::build(&files, Measure::Metric)
+    };
+    let built = build("layer: Flowchart\nshape_categories: Flowchart;Process\n", "", "\n[User]\nmsvShapeCategories: Value = \"Own\"\n").expect("builds");
+    let doc = &built.doc;
+    let ms: alloc::vec::Vec<diagram_core::MasterRef> = doc.masters().collect();
+    let shape_of = |d: &diagram_core::Document, m: diagram_core::MasterRef| ShapeRef { owner: Owner::Master(m), slot: d.master(m).and_then(|x| x.master_shape()).expect("master shape") };
+    let layer_rows = |m| doc.section_rows(SheetRef::Master(m), diagram_core::SecKey::one(doc.sym("Layer").expect("Layer"))).into_iter().map(|r| (alloc::string::String::from(r.text("Name").unwrap_or("")), alloc::string::String::from(r.text("NameUniv").unwrap_or("")))).collect::<alloc::vec::Vec<_>>();
+    let user = |d: &diagram_core::Document, s: SheetRef, n: &str| {
+        d.sym(n).and_then(|r| d.resolve(s, &diagram_core::CellAddr::row(diagram_core::SecKey::one(d.sym("User").unwrap()), diagram_core::RowKey::Named(r), d.sym("Value").unwrap())).value().text()).map(|t| alloc::string::String::from(d.str(t)))
+    };
+    // A: the stencil's layer and categories
+    assert_eq!(layer_rows(ms[0]), alloc::vec![(alloc::string::String::from("Flussdiagramm"), alloc::string::String::from("Flowchart"))]);
+    assert_eq!(user(doc, SheetRef::Master(ms[0]), "JFD_Layer1").as_deref(), Some("Flussdiagramm|Flowchart|Diagrama de flujo|Diagramma di flusso|Organigramme"));
+    assert_eq!(doc.layer_members(shape_of(doc, ms[0])), alloc::vec![0]);
+    assert_eq!(user(doc, SheetRef::Shape(shape_of(doc, ms[0])), "msvShapeCategories").as_deref(), Some("Flowchart;Process"));
+    // B: its own layer, no categories; C: no layer; D: its own categories
+    assert_eq!(layer_rows(ms[1]).first().map(|l| l.1.as_str()), Some("Connector"));
+    assert_eq!(user(doc, SheetRef::Shape(shape_of(doc, ms[1])), "msvShapeCategories"), None);
+    assert!(layer_rows(ms[2]).is_empty() && doc.layer_members(shape_of(doc, ms[2])).is_empty());
+    assert_eq!(user(doc, SheetRef::Shape(shape_of(doc, ms[3])), "msvShapeCategories").as_deref(), Some("Own"));
+    // dropped in English, then in German: one page layer "Flowchart", both shapes on it
+    let mut d = vsdx::new_document(DocKind::Drawing, Measure::Metric);
+    let pg = d.pages().next().expect("a page");
+    let mut tx = d.transaction("drop");
+    let local = instance::import_master(&mut tx, doc, ms[0]).expect("import");
+    let s1 = instance::place(&mut tx, pg, local, 1.0, 1.0, 1).expect("place");
+    let s2 = instance::place(&mut tx, pg, local, 2.0, 1.0, 0).expect("place");
+    let _ = tx.commit();
+    let layers = d.layers(pg);
+    assert_eq!(layers.len(), 1);
+    assert_eq!((layers[0].text("Name"), layers[0].text("NameUniv")), (Some("Flowchart"), Some("Flowchart")));
+    assert_eq!((d.layer_members(s1), d.layer_members(s2)), (alloc::vec![0], alloc::vec![0]));
+    // a master without layers keeps its UniqueID whatever the stencil's layers
+    let plain = build("", "", "").expect("builds");
+    let again = build("layer: Flowchart\n", "", "").expect("builds");
+    let uid = |b: &stencil::Built, k: usize| b.doc.masters().nth(k).and_then(|m| b.doc.master(m)).and_then(|m| m.header.unique_id).map(|u| alloc::string::String::from(b.doc.str(u)));
+    assert_eq!(uid(&plain, 2), uid(&again, 2), "C (layer: -) keeps its UniqueID");
+    assert_ne!(uid(&plain, 0), uid(&again, 0), "A on a layer gets a new one");
+    // refused: an unknown layer, categories in the header and in [User] together
+    let refused = |r: Result<stencil::Built, stencil::SourceError>, what: &str| r.err().is_some_and(|e| e.message.contains(what));
+    assert!(refused(build("layer: Kitchen\n", "", ""), "unbekannte Ebene"));
+    assert!(refused(build("", "shape_categories: X\n\n[User]\nmsvShapeCategories: Value = \"Y\"\n", ""), "schon selbst"));
+    assert!(refused(build("shape_categories: A; B\n", "", ""), "keine Liste"));
+}
+
+// (JD52, SH-G02) layers.txt beside stencil.txt: the stencil's layers and categories, sections by
+// master stem (`*`), the first that matches counts; a master's own header beats it
+#[test]
+fn stencil_layers_txt() {
+    use crate::stencil;
+    use diagram_core::{Owner, ShapeRef, SheetRef};
+
+    let names = "name.de: A\nname.en: A\nname.es: A\nname.it: A\nname.fr: A\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n";
+    let body = "\n[Shape]\nWidth = 20 mm\nHeight = 10 mm\n\n[Geometry]\nMoveTo  X = 0; Y = 0\nLineTo  X = Width; Y = 0\nLineTo  X = Width; Y = Height\nLineTo  X = 0; Y = 0\n";
+    let master = |nu: &str, head: &str| alloc::format!("master: {nu}\n{names}{head}{body}");
+    let build = |st_extra: &str, layers: &str| {
+        let s = alloc::format!("stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: flowchart\nmasters: box, own, plain, door_1, door_2\n{st_extra}");
+        let l = alloc::string::String::from(layers);
+        let ms = [master("Box", ""), master("Own", "layer: Callout\n"), master("Plain", ""), master("Door 1", ""), master("Door 2", "")];
+        let files = move |f: &str| match f {
+            "stencil.txt" => Some(s.clone()),
+            "layers.txt" if !l.is_empty() => Some(l.clone()),
+            "box.master" => Some(ms[0].clone()),
+            "own.master" => Some(ms[1].clone()),
+            "plain.master" => Some(ms[2].clone()),
+            "door_1.master" => Some(ms[3].clone()),
+            "door_2.master" => Some(ms[4].clone()),
+            _ => None,
+        };
+        stencil::build(&files, Measure::Metric)
+    };
+    let built = build("", "# comment\nlayer: Flowchart\nshape_categories: Flowchart\n\n[plain]\nlayer: -\n\n[door_*, box]\nlayer: Building Envelope, Door\nshape_categories: -\n").expect("builds");
+    let doc = &built.doc;
+    let ms: alloc::vec::Vec<diagram_core::MasterRef> = doc.masters().collect();
+    let univ = |m| doc.section_rows(SheetRef::Master(m), diagram_core::SecKey::one(doc.sym("Layer").expect("Layer"))).into_iter().map(|r| alloc::string::String::from(r.text("NameUniv").unwrap_or(""))).collect::<alloc::vec::Vec<_>>();
+    let cats = |m: diagram_core::MasterRef| {
+        let s = SheetRef::Shape(ShapeRef { owner: Owner::Master(m), slot: doc.master(m).and_then(|x| x.master_shape()).expect("master shape") });
+        doc.sym("msvShapeCategories").and_then(|r| doc.resolve(s, &diagram_core::CellAddr::row(diagram_core::SecKey::one(doc.sym("User").unwrap()), diagram_core::RowKey::Named(r), doc.sym("Value").unwrap())).value().text()).map(|t| alloc::string::String::from(doc.str(t)))
+    };
+    // box: the first section naming it; own: its header; plain: no layer, the categories; door_2: door_*
+    assert_eq!(univ(ms[0]), ["Building Envelope", "Door"]);
+    assert_eq!(cats(ms[0]), None);
+    assert_eq!(univ(ms[1]), ["Callout"]);
+    assert_eq!(cats(ms[1]).as_deref(), Some("Flowchart"));
+    assert!(univ(ms[2]).is_empty());
+    assert_eq!(cats(ms[2]).as_deref(), Some("Flowchart"));
+    assert_eq!(univ(ms[4]), ["Building Envelope", "Door"]);
+    // the same as stencil.txt saying it
+    let same = build("layer: Flowchart\nshape_categories: Flowchart\n", "").expect("builds");
+    let by_txt = build("", "layer: Flowchart\nshape_categories: Flowchart\n").expect("builds");
+    let uid = |b: &stencil::Built, k: usize| b.doc.masters().nth(k).and_then(|m| b.doc.master(m)).and_then(|m| m.header.unique_id).map(|u| alloc::string::String::from(b.doc.str(u)));
+    assert_eq!(uid(&same, 0), uid(&by_txt, 0));
+    // refused: a section for no master, the key in both files, a layer over a master's own, unknown keys
+    let refused = |r: Result<stencil::Built, stencil::SourceError>, what: &str| r.err().is_some_and(|e| e.message.contains(what));
+    assert!(refused(build("", "[window_*]\nlayer: Window\n"), "trifft keinen Master"));
+    // a section after one that takes all its masters
+    assert!(refused(build("", "[door_*]\nlayer: Door\n\n[door_2]\nlayer: Window\n"), "trifft keinen Master"));
+    assert!(refused(build("layer: Flowchart\n", "layer: Callout\n"), "steht schon in layers.txt"));
+    assert!(refused(build("", "[own]\nlayer: Window\n"), "steht im Master"));
+    assert!(refused(build("", "colour: red\n"), "unbekannter Schlüssel"));
+    assert!(refused(build("", "[box]\n"), "weder layer"));
+    assert!(refused(build("", "layer: Flowchart\nlayer: Callout\n"), "doppelt"));
 }
 
 // (JD26) the logical sheet numbers of a group master become IDs, strings stay as written
@@ -644,4 +789,146 @@ fn text_only_is_top_left() {
     for other in ["Normal", "None", "Connector"] {
         assert_eq!(get(other), [1.0, 1.0, m, m, m, m], "{other}");
     }
+}
+
+// (JD32) a clipPath that clips nothing (an editor's export) is accepted, measured by the curves'
+// true extent (not their control points); one that would cut off, one of another shape and a
+// reference to nothing are refused; the rest of defs is skipped
+#[test]
+fn svg_clip_paths() {
+    use crate::stencil_svg::import;
+    let svg = |clip: &str, body: &str| {
+        alloc::format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" fill=\"none\"><g clip-path=\"url(#c)\">{body}</g><defs><clipPath id=\"c\">{clip}</clipPath><linearGradient id=\"g\"/></defs></svg>")
+    };
+    // the arch's control points reach y = -2, the curve itself only 4.5
+    let arch = "<path d=\"M4 24C4 -2 44 -2 44 24Z\" fill=\"#123456\"/>";
+    let ok = import("a.svg", &svg("<rect x=\"4\" y=\"4\" width=\"40\" height=\"40\"/>", arch)).expect("a clip around everything");
+    assert_eq!(ok.layers.len(), 1);
+    assert!(import("a.svg", &svg("<rect width=\"48\" height=\"48\" transform=\"translate(2 2)\"/>", arch)).is_ok());
+    let refused = |clip: &str, body: &str, what: &str| import("a.svg", &svg(clip, body)).err().is_some_and(|e| e.message.contains(what));
+    assert!(refused("<rect width=\"30\" height=\"48\"/>", arch, "schneidet etwas ab"));
+    assert!(refused("<rect x=\"4\" y=\"6\" width=\"40\" height=\"40\"/>", arch, "schneidet etwas ab"));
+    assert!(refused("<circle cx=\"24\" cy=\"24\" r=\"30\"/>", arch, "nur ein Rechteck"));
+    assert!(refused("<rect width=\"48\" height=\"48\" rx=\"4\"/>", arch, "nur ein Rechteck"));
+    let missing = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><g clip-path=\"url(#x)\"><rect width=\"4\" height=\"4\"/></g></svg>";
+    assert!(import("a.svg", missing).err().is_some_and(|e| e.message.contains("das es nicht gibt")));
+}
+
+// (JD34) a link (<a>, the Kubernetes icon cm.svg wraps a path in one) is drawn as a group: its
+// children are drawn with its transform and its style; hidden with it; its href does not matter
+#[test]
+fn svg_link_is_a_group() {
+    use crate::stencil_svg::{import, Seg};
+    let svg = |link: &str| {
+        alloc::format!("<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 10 10\"><rect width=\"2\" height=\"2\" fill=\"#326CE5\"/>{link}</svg>")
+    };
+    let art = import("a.svg", &svg("<a id=\"a1\" xlink:href=\"https://example.org\" transform=\"translate(5 5)\" fill=\"#FFFFFF\"><path d=\"M0 0H2V2H0Z\"/></a>")).expect("a link reads");
+    assert_eq!(art.layers.len(), 2, "the link's path in its own format: {:?}", art.layers);
+    let white = &art.layers[1];
+    assert_eq!(white.fmt.fill.as_deref(), Some("#FFFFFF"));
+    // translated by (5, 5) in a 10 x 10 viewBox: x from 0.5 to 0.7, y (up) from 0.3 to 0.5
+    let sec = &white.sections[0];
+    let near = |p: [f64; 2], q: [f64; 2]| (p[0] - q[0]).abs() < 1e-9 && (p[1] - q[1]).abs() < 1e-9;
+    assert!(near(sec.start, [0.5, 0.5]), "{:?}", sec.start);
+    assert!(sec.segs.iter().any(|s| matches!(s, Seg::Line(p) if near(*p, [0.7, 0.3]))), "{:?}", sec.segs);
+    // a hidden link hides what it holds
+    let hidden = import("a.svg", &svg("<a display=\"none\"><path d=\"M0 0H2V2H0Z\" fill=\"#FFFFFF\"/></a>")).expect("a hidden link reads");
+    assert_eq!(hidden.layers.len(), 1);
+}
+
+// (JD32) svg: in a part's header (an SVG of two formats: the part a group of two subshapes as large
+// as the part) and notice: in stencil.txt (Built::notice and the document property Kommentare)
+#[test]
+fn stencil_part_svg_and_notice() {
+    use crate::stencil;
+    use diagram_core::{CellAddr, Owner, ShapeKind, ShapeRef, SheetRef};
+
+    const ST: &str = "stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: aws\nmasters: frame\nnotice: Icons (c) Someone, CC BY-ND 2.0\n";
+    let names = "name.de: A\nname.en: A\nname.es: A\nname.it: A\nname.fr: A\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n";
+    let master = alloc::format!("master: Frame\n{names}\n[Shape]\nWidth = 80 mm\nHeight = 40 mm\n\n[Geometry]\nNoFill = TRUE\nMoveTo  X = 0; Y = 0\nLineTo  X = Width; Y = 0\nLineTo  X = Width; Y = Height\nLineTo  X = Geometry1.X1; Y = Geometry1.Y1\n\n[Part Icon]\nsvg: b.svg\n\n[Shape]\nPinX = GUARD(4 mm)\nPinY = GUARD(Sheet.1!Height-4 mm)\nWidth = GUARD(8 mm)\nHeight = GUARD(8 mm)\n");
+    let files = move |f: &str| match f {
+        "stencil.txt" => Some(alloc::string::String::from(ST)),
+        "frame.master" => Some(master.clone()),
+        "b.svg" => Some(alloc::string::String::from("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"#ED7100\"/><path d=\"M2 2H8V8H2Z\" fill=\"#FFFFFF\"/></svg>")),
+        _ => None,
+    };
+    let built = stencil::build(&files, Measure::Metric).expect("a frame with an icon part builds");
+    assert_eq!(built.category, "aws");
+    assert_eq!(built.names[1], "T");
+    assert_eq!(built.notice.as_deref(), Some("Icons (c) Someone, CC BY-ND 2.0"));
+    let doc = &built.doc;
+    assert_eq!(crate::props::read(doc).description, "Icons (c) Someone, CC BY-ND 2.0");
+    let m = doc.masters().next().expect("the master");
+    let slot = doc.master(m).and_then(|x| x.master_shape()).expect("the master shape");
+    let group = ShapeRef { owner: Owner::Master(m), slot };
+    let part = doc.shape(group).and_then(|s| s.children().next()).expect("the icon part");
+    assert_eq!(doc.shape(part).map(|s| s.header().kind), Some(ShapeKind::Group));
+    let leaves: alloc::vec::Vec<ShapeRef> = doc.shape(part).map(|s| s.children().collect()).unwrap_or_default();
+    assert_eq!(leaves.len(), 2);
+    let pid = doc.shape(part).map_or(0, |s| s.id());
+    let formula = |s: ShapeRef, n: &str| doc.sym(n).and_then(|c| doc.resolve(SheetRef::Shape(s), &CellAddr::single(c)).formula().expr()).map(|f| alloc::string::String::from(doc.str(f))).unwrap_or_default();
+    assert_eq!(formula(leaves[0], "Width"), alloc::format!("GUARD(Sheet.{pid}!Width)"));
+    let num = |s: ShapeRef, n: &str| doc.sym(n).and_then(|c| doc.resolve(SheetRef::Shape(s), &CellAddr::single(c)).num()).unwrap_or(f64::NAN);
+    assert!((num(leaves[1], "Width") * 25.4 - 8.0).abs() < 1e-9);
+    // the written file keeps the notice
+    let (_, bytes) = stencil::build_vssx(&files, Measure::Metric).expect("the .vssx");
+    let back = vsdx::read(&bytes, &vsdx::Limits::VSDX).expect("read back");
+    assert_eq!(crate::props::read(&back.doc).description, "Icons (c) Someone, CC BY-ND 2.0");
+}
+
+// (JD37) [SvgColors]: a colour of the drawing written as a formula, Sheet.1! the master shape; the
+// other colours stay; errors: no svg:, a colour twice, a Value that is a number
+#[test]
+fn stencil_svg_colors() {
+    use crate::stencil;
+    use diagram_core::{CellAddr, Owner, ShapeRef, SheetRef};
+
+    const ST: &str = "stencil: Test\nfile: test\nname.de: T\nname.en: T\nname.es: T\nname.it: T\nname.fr: T\ncategory: general\nmasters: art\n";
+    const SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\" stroke=\"#2E343B\">\
+<rect width=\"10\" height=\"5\" fill=\"#ACBFD3\"/><rect y=\"5\" width=\"10\" height=\"5\" fill=\"#3C9A5F\"/></svg>";
+    let names = "name.de: A\nname.en: A\nname.es: A\nname.it: A\nname.fr: A\nprompt.de: P\nprompt.en: P\nprompt.es: P\nprompt.it: P\nprompt.fr: P\n";
+    let master = |svg: &str, colors: &str| alloc::format!("master: Art\n{names}{svg}\n[Shape]\nWidth = 40 mm\nHeight = 20 mm\nFillForegnd = #1F5FA8\n\n[SvgColors]\n{colors}");
+    let good = "Row  Color = #ACBFD3; Value = GUARD(TINT(Sheet.1!FillForegnd,40))\n";
+    let build = |m: &str| {
+        let m = alloc::string::String::from(m);
+        let files = move |f: &str| match f {
+            "stencil.txt" => Some(alloc::string::String::from(ST)),
+            "art.master" => Some(m.clone()),
+            "a.svg" => Some(alloc::string::String::from(SVG)),
+            _ => None,
+        };
+        stencil::build(&files, Measure::Metric)
+    };
+    let built = build(&master("svg: a.svg\n", good)).expect("a master with [SvgColors] builds");
+    let doc = &built.doc;
+    let m = doc.masters().next().expect("the master");
+    let slot = doc.master(m).and_then(|x| x.master_shape()).expect("the master shape");
+    let group = ShapeRef { owner: Owner::Master(m), slot };
+    let gid = doc.shape(group).map_or(0, |s| s.id());
+    let kids: alloc::vec::Vec<ShapeRef> = doc.shape(group).map(|s| s.children().collect()).unwrap_or_default();
+    assert_eq!(kids.len(), 2, "two formats, two subshapes");
+    let fill = |s: ShapeRef| {
+        let r = doc.resolve(SheetRef::Shape(s), &CellAddr::single(doc.sym("FillForegnd").unwrap()));
+        let f = match r.formula() {
+            diagram_core::Formula::Expr(x) => alloc::string::String::from(doc.str(x)),
+            _ => alloc::string::String::new(),
+        };
+        let v = match r.value() {
+            diagram_core::Value::Text(s) => Some(alloc::string::String::from(doc.str(s))),
+            _ => None,
+        };
+        (f, v)
+    };
+    let (f0, _) = fill(kids[0]);
+    assert_eq!(f0, alloc::format!("GUARD(TINT(Sheet.{gid}!FillForegnd,40))"));
+    let (f1, v1) = fill(kids[1]);
+    assert!(f1.is_empty() && v1.as_deref() == Some("#3C9A5F"), "{f1} {v1:?}");
+    // the formula's value is computed at build time: Signalblau 40 lighter
+    let (_, v0) = fill(kids[0]);
+    assert!(v0.is_some_and(|v| v.starts_with('#') && v != "#1F5FA8" && v != "#ACBFD3"));
+    let msg = |m: &str| build(m).err().map(|e| e.message).unwrap_or_default();
+    assert!(msg(&master("", good)).contains("ohne svg:"));
+    assert!(msg(&master("svg: a.svg\n", &alloc::format!("{good}{good}"))).contains("doppelt"));
+    assert!(msg(&master("svg: a.svg\n", "Row  Color = #ACBFD3; Value = 5\n")).contains("Formel oder eine Farbe"));
+    assert!(msg(&master("svg: a.svg\n", "Row  Value = GUARD(0)\n")).contains("Color = #RRGGBB"));
 }

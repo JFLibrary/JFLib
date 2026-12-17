@@ -1,0 +1,195 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Aufklappknopf 20 x 20 px: graue Schaltfläche (fest) mit doppeltem Winkel (Teil Glyph): » rechts, « links,
+# unten oder oben; die Richtung über Shape-Daten und Kontextmenü (Prop.Direction).  Visio: „Chevron“.
+master: Chevron button
+name.de: Aufklappknopf
+name.en: Chevron button
+name.es: Botón de cheurón
+name.it: Pulsante chevron
+name.fr: Bouton chevron
+prompt.de: Ein kleiner Knopf mit Doppelpfeil, der mehr zeigt oder verbirgt; die Richtung wählen Sie im Kontextmenü.
+prompt.en: A small button with a double arrow that shows or hides more; choose the direction from the shortcut menu.
+prompt.es: Un pequeño botón con doble flecha que muestra u oculta más; elija la dirección en el menú contextual.
+prompt.it: Un piccolo pulsante con doppia freccia che mostra o nasconde altro; scegli la direzione dal menu di scelta rapida.
+prompt.fr: Un petit bouton à double flèche qui affiche ou masque davantage ; choisissez la direction dans le menu contextuel.
+keywords.de: Aufklappknopf, Chevron, Doppelpfeil, aufklappen, zuklappen, mehr, Windows
+keywords.en: chevron, chevron button, expand, collapse, more, Windows
+keywords.es: cheurón, botón, expandir, contraer, Windows
+keywords.it: chevron, pulsante, espandere, comprimere, Windows
+keywords.fr: chevron, bouton, développer, réduire, Windows
+
+[Shape]
+Width = 4 mm
+Width.us = 0.16 in
+Height = 4 mm
+Height.us = 0.16 in
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #E3E3E3
+FillBkgnd = #E3E3E3
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# 0 rechts, 1 links, 2 unten, 3 oben
+D:                  Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Direction:  Type = 1
+           Label.de = "Richtung"
+           Label.en = "Direction"
+           Label.es = "Dirección"
+           Label.it = "Direzione"
+           Label.fr = "Direction"
+           Prompt.de = "Rechts (aufklappen), links (zuklappen), unten oder oben"
+           Prompt.en = "Right (expand), left (collapse), down or up"
+           Prompt.es = "Derecha (expandir), izquierda (contraer), abajo o arriba"
+           Prompt.it = "Destra (espandere), sinistra (comprimere), giù o su"
+           Prompt.fr = "Droite (développer), gauche (réduire), bas ou haut"
+           Format.de = "Rechts;Links;Unten;Oben"
+           Format.en = "Right;Left;Down;Up"
+           Format.es = "Derecha;Izquierda;Abajo;Arriba"
+           Format.it = "Destra;Sinistra;Giù;Su"
+           Format.fr = "Droite;Gauche;Bas;Haut"
+           Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Direction:  Action = 0
+            Menu.de = "Richtung"
+            Menu.en = "Direction"
+            Menu.es = "Dirección"
+            Menu.it = "Direzione"
+            Menu.fr = "Direction"
+Direction0:  Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+             Checked = User.D=0; FlyoutChild = TRUE
+             Menu.de = "Rechts"
+             Menu.en = "Right"
+             Menu.es = "Derecha"
+             Menu.it = "Destra"
+             Menu.fr = "Droite"
+Direction1:  Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+             Checked = User.D=1; FlyoutChild = TRUE
+             Menu.de = "Links"
+             Menu.en = "Left"
+             Menu.es = "Izquierda"
+             Menu.it = "Sinistra"
+             Menu.fr = "Gauche"
+Direction2:  Action = SETF(GETREF(Prop.Direction),"INDEX(2,Prop.Direction.Format)")
+             Checked = User.D=2; FlyoutChild = TRUE
+             Menu.de = "Unten"
+             Menu.en = "Down"
+             Menu.es = "Abajo"
+             Menu.it = "Giù"
+             Menu.fr = "Bas"
+Direction3:  Action = SETF(GETREF(Prop.Direction),"INDEX(3,Prop.Direction.Format)")
+             Checked = User.D=3; FlyoutChild = TRUE
+             Menu.de = "Oben"
+             Menu.en = "Up"
+             Menu.es = "Arriba"
+             Menu.it = "Su"
+             Menu.fr = "Haut"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# der doppelte Winkel (dunkel)
+[Part Glyph]
+
+[Shape]
+LineColor = #404040
+LineWeight = 1.25 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.D<>0
+MoveTo  X = Width*0.5-User.P*2.5-(User.P*3.5)*0.5; Y = Height*0.5+User.P*3.5
+LineTo  X = Width*0.5-User.P*2.5+(User.P*3.5)*0.5; Y = Height*0.5
+LineTo  X = Width*0.5-User.P*2.5-(User.P*3.5)*0.5; Y = Height*0.5-User.P*3.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.D<>0
+MoveTo  X = Width*0.5+User.P*2.5-(User.P*3.5)*0.5; Y = Height*0.5+User.P*3.5
+LineTo  X = Width*0.5+User.P*2.5+(User.P*3.5)*0.5; Y = Height*0.5
+LineTo  X = Width*0.5+User.P*2.5-(User.P*3.5)*0.5; Y = Height*0.5-User.P*3.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.D<>1
+MoveTo  X = Width*0.5-User.P*2.5+(User.P*3.5)*0.5; Y = Height*0.5+User.P*3.5
+LineTo  X = Width*0.5-User.P*2.5-(User.P*3.5)*0.5; Y = Height*0.5
+LineTo  X = Width*0.5-User.P*2.5+(User.P*3.5)*0.5; Y = Height*0.5-User.P*3.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.D<>1
+MoveTo  X = Width*0.5+User.P*2.5+(User.P*3.5)*0.5; Y = Height*0.5+User.P*3.5
+LineTo  X = Width*0.5+User.P*2.5-(User.P*3.5)*0.5; Y = Height*0.5
+LineTo  X = Width*0.5+User.P*2.5+(User.P*3.5)*0.5; Y = Height*0.5-User.P*3.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.D<>2
+MoveTo  X = Width*0.5-User.P*3.5; Y = Height*0.5-User.P*2.5+(User.P*3.5)*0.5
+LineTo  X = Width*0.5; Y = Height*0.5-User.P*2.5-(User.P*3.5)*0.5
+LineTo  X = Width*0.5+User.P*3.5; Y = Height*0.5-User.P*2.5+(User.P*3.5)*0.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.D<>2
+MoveTo  X = Width*0.5-User.P*3.5; Y = Height*0.5+User.P*2.5+(User.P*3.5)*0.5
+LineTo  X = Width*0.5; Y = Height*0.5+User.P*2.5-(User.P*3.5)*0.5
+LineTo  X = Width*0.5+User.P*3.5; Y = Height*0.5+User.P*2.5+(User.P*3.5)*0.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.D<>3
+MoveTo  X = Width*0.5-User.P*3.5; Y = Height*0.5-User.P*2.5-(User.P*3.5)*0.5
+LineTo  X = Width*0.5; Y = Height*0.5-User.P*2.5+(User.P*3.5)*0.5
+LineTo  X = Width*0.5+User.P*3.5; Y = Height*0.5-User.P*2.5-(User.P*3.5)*0.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.D<>3
+MoveTo  X = Width*0.5-User.P*3.5; Y = Height*0.5+User.P*2.5-(User.P*3.5)*0.5
+LineTo  X = Width*0.5; Y = Height*0.5+User.P*2.5+(User.P*3.5)*0.5
+LineTo  X = Width*0.5+User.P*3.5; Y = Height*0.5+User.P*2.5-(User.P*3.5)*0.5

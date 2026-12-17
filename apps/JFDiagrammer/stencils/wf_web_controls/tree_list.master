@@ -1,0 +1,855 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Strukturliste 240 px breit: 2 bis 8 Zeilen zu 28 px (Teile), je mit Ebene 0 bis 3 (Prop.L1 bis L8, 16 px Einzug);
+# ein Pfeil, wenn die nächste Zeile tiefer liegt, sonst ein Punkt; die gewählte Zeile blass hinterlegt.
+# Visio: „Strukturliste“ (SH-239).
+master: Tree list
+name.de: Strukturliste
+name.en: Tree list
+name.es: Lista en árbol
+name.it: Elenco ad albero
+name.fr: Liste arborescente
+prompt.de: Eine Baumliste mit eingerückten Ebenen, der gewählte Eintrag hinterlegt. Anzahl, Ebenen und Auswahl in den Shape-Daten.
+prompt.en: A tree list with indented levels, the chosen item shaded. Count, levels and choice are in the shape data.
+prompt.es: Una lista en árbol con niveles sangrados, el elemento elegido sombreado. Número, niveles y elección en los datos de forma.
+prompt.it: Un elenco ad albero con livelli rientrati, la voce scelta evidenziata. Numero, livelli e scelta nei dati forma.
+prompt.fr: Une liste arborescente aux niveaux en retrait, l'entrée choisie ombrée. Nombre, niveaux et choix dans les données de forme.
+keywords.de: Baum, Strukturliste, Ordner, Hierarchie, Explorer
+keywords.en: tree, tree view, folders, hierarchy, explorer
+keywords.es: árbol, carpetas, jerarquía
+keywords.it: albero, cartelle, gerarchia
+keywords.fr: arbre, dossiers, hiérarchie
+
+[Shape]
+Width = 48 mm
+Width.us = 1.92 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+Height = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+LocPinY = Height
+PinY = 46.4 mm
+PinY.us = 1.856 in
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (2 bis 8, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),8)
+# das aktive Element
+A:                  Value = MIN(MAX(ROUND(Prop.Active,0),1),User.N)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 5.6 mm
+                    Value.us = 0.224 in
+# fester Rand vor den Elementen
+E0:                 Value = User.P*4
+# feste Ränder zusammen
+E:                  Value = User.P*8
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Height-User.E)/User.N
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+L1:  Type = 2; Format = "0"; Value = 0
+    Label.de = "Ebene 1"
+    Label.en = "Level 1"
+    Label.es = "Nivel 1"
+    Label.it = "Livello 1"
+    Label.fr = "Niveau 1"
+    Prompt.de = "Einrückung der Zeile 1 (0 bis 3)"
+    Prompt.en = "Indent of row 1 (0 to 3)"
+    Prompt.es = "Sangría de la fila 1 (0 a 3)"
+    Prompt.it = "Rientro della riga 1 (da 0 a 3)"
+    Prompt.fr = "Retrait de la ligne 1 (0 à 3)"
+    Invisible = User.N<1
+L2:  Type = 2; Format = "0"; Value = 1
+    Label.de = "Ebene 2"
+    Label.en = "Level 2"
+    Label.es = "Nivel 2"
+    Label.it = "Livello 2"
+    Label.fr = "Niveau 2"
+    Prompt.de = "Einrückung der Zeile 2 (0 bis 3)"
+    Prompt.en = "Indent of row 2 (0 to 3)"
+    Prompt.es = "Sangría de la fila 2 (0 a 3)"
+    Prompt.it = "Rientro della riga 2 (da 0 a 3)"
+    Prompt.fr = "Retrait de la ligne 2 (0 à 3)"
+    Invisible = User.N<2
+L3:  Type = 2; Format = "0"; Value = 2
+    Label.de = "Ebene 3"
+    Label.en = "Level 3"
+    Label.es = "Nivel 3"
+    Label.it = "Livello 3"
+    Label.fr = "Niveau 3"
+    Prompt.de = "Einrückung der Zeile 3 (0 bis 3)"
+    Prompt.en = "Indent of row 3 (0 to 3)"
+    Prompt.es = "Sangría de la fila 3 (0 a 3)"
+    Prompt.it = "Rientro della riga 3 (da 0 a 3)"
+    Prompt.fr = "Retrait de la ligne 3 (0 à 3)"
+    Invisible = User.N<3
+L4:  Type = 2; Format = "0"; Value = 2
+    Label.de = "Ebene 4"
+    Label.en = "Level 4"
+    Label.es = "Nivel 4"
+    Label.it = "Livello 4"
+    Label.fr = "Niveau 4"
+    Prompt.de = "Einrückung der Zeile 4 (0 bis 3)"
+    Prompt.en = "Indent of row 4 (0 to 3)"
+    Prompt.es = "Sangría de la fila 4 (0 a 3)"
+    Prompt.it = "Rientro della riga 4 (da 0 a 3)"
+    Prompt.fr = "Retrait de la ligne 4 (0 à 3)"
+    Invisible = User.N<4
+L5:  Type = 2; Format = "0"; Value = 1
+    Label.de = "Ebene 5"
+    Label.en = "Level 5"
+    Label.es = "Nivel 5"
+    Label.it = "Livello 5"
+    Label.fr = "Niveau 5"
+    Prompt.de = "Einrückung der Zeile 5 (0 bis 3)"
+    Prompt.en = "Indent of row 5 (0 to 3)"
+    Prompt.es = "Sangría de la fila 5 (0 a 3)"
+    Prompt.it = "Rientro della riga 5 (da 0 a 3)"
+    Prompt.fr = "Retrait de la ligne 5 (0 à 3)"
+    Invisible = User.N<5
+L6:  Type = 2; Format = "0"; Value = 0
+    Label.de = "Ebene 6"
+    Label.en = "Level 6"
+    Label.es = "Nivel 6"
+    Label.it = "Livello 6"
+    Label.fr = "Niveau 6"
+    Prompt.de = "Einrückung der Zeile 6 (0 bis 3)"
+    Prompt.en = "Indent of row 6 (0 to 3)"
+    Prompt.es = "Sangría de la fila 6 (0 a 3)"
+    Prompt.it = "Rientro della riga 6 (da 0 a 3)"
+    Prompt.fr = "Retrait de la ligne 6 (0 à 3)"
+    Invisible = User.N<6
+L7:  Type = 2; Format = "0"; Value = 1
+    Label.de = "Ebene 7"
+    Label.en = "Level 7"
+    Label.es = "Nivel 7"
+    Label.it = "Livello 7"
+    Label.fr = "Niveau 7"
+    Prompt.de = "Einrückung der Zeile 7 (0 bis 3)"
+    Prompt.en = "Indent of row 7 (0 to 3)"
+    Prompt.es = "Sangría de la fila 7 (0 a 3)"
+    Prompt.it = "Rientro della riga 7 (da 0 a 3)"
+    Prompt.fr = "Retrait de la ligne 7 (0 à 3)"
+    Invisible = User.N<7
+L8:  Type = 2; Format = "0"; Value = 0
+    Label.de = "Ebene 8"
+    Label.en = "Level 8"
+    Label.es = "Nivel 8"
+    Label.it = "Livello 8"
+    Label.fr = "Niveau 8"
+    Prompt.de = "Einrückung der Zeile 8 (0 bis 3)"
+    Prompt.en = "Indent of row 8 (0 to 3)"
+    Prompt.es = "Sangría de la fila 8 (0 a 3)"
+    Prompt.it = "Rientro della riga 8 (da 0 a 3)"
+    Prompt.fr = "Retrait de la ligne 8 (0 à 3)"
+    Invisible = User.N<8
+Count:  Type = 2; Format = "0"; Value = 8
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Elemente (2 bis 8)"
+       Prompt.en = "Number of items (2 to 8)"
+       Prompt.es = "Número de elementos (de 2 a 8)"
+       Prompt.it = "Numero di elementi (da 2 a 8)"
+       Prompt.fr = "Nombre d'éléments (2 à 8)"
+Active:  Type = 2; Format = "0"; Value = 3
+        Label.de = "Aktiv"
+        Label.en = "Active"
+        Label.es = "Activo"
+        Label.it = "Attivo"
+        Label.fr = "Actif"
+        Prompt.de = "Nummer des aktiven Elements"
+        Prompt.en = "Number of the active item"
+        Prompt.es = "Número del elemento activo"
+        Prompt.it = "Numero dell'elemento attivo"
+        Prompt.fr = "Numéro de l'élément actif"
+
+[Actions]
+Active:  Action = 0
+         Menu.de = "Gewählte Zeile"
+         Menu.en = "Chosen row"
+         Menu.es = "Fila elegida"
+         Menu.it = "Riga scelta"
+         Menu.fr = "Ligne choisie"
+Active1:  Action = SETF(GETREF(Prop.Active),1)
+          Checked = User.A=1; FlyoutChild = TRUE
+          Disabled = User.N<1
+          Menu.de = "1"
+          Menu.en = "1"
+          Menu.es = "1"
+          Menu.it = "1"
+          Menu.fr = "1"
+Active2:  Action = SETF(GETREF(Prop.Active),2)
+          Checked = User.A=2; FlyoutChild = TRUE
+          Disabled = User.N<2
+          Menu.de = "2"
+          Menu.en = "2"
+          Menu.es = "2"
+          Menu.it = "2"
+          Menu.fr = "2"
+Active3:  Action = SETF(GETREF(Prop.Active),3)
+          Checked = User.A=3; FlyoutChild = TRUE
+          Disabled = User.N<3
+          Menu.de = "3"
+          Menu.en = "3"
+          Menu.es = "3"
+          Menu.it = "3"
+          Menu.fr = "3"
+Active4:  Action = SETF(GETREF(Prop.Active),4)
+          Checked = User.A=4; FlyoutChild = TRUE
+          Disabled = User.N<4
+          Menu.de = "4"
+          Menu.en = "4"
+          Menu.es = "4"
+          Menu.it = "4"
+          Menu.fr = "4"
+Active5:  Action = SETF(GETREF(Prop.Active),5)
+          Checked = User.A=5; FlyoutChild = TRUE
+          Disabled = User.N<5
+          Menu.de = "5"
+          Menu.en = "5"
+          Menu.es = "5"
+          Menu.it = "5"
+          Menu.fr = "5"
+Active6:  Action = SETF(GETREF(Prop.Active),6)
+          Checked = User.A=6; FlyoutChild = TRUE
+          Disabled = User.N<6
+          Menu.de = "6"
+          Menu.en = "6"
+          Menu.es = "6"
+          Menu.it = "6"
+          Menu.fr = "6"
+Active7:  Action = SETF(GETREF(Prop.Active),7)
+          Checked = User.A=7; FlyoutChild = TRUE
+          Disabled = User.N<7
+          Menu.de = "7"
+          Menu.en = "7"
+          Menu.es = "7"
+          Menu.it = "7"
+          Menu.fr = "7"
+Active8:  Action = SETF(GETREF(Prop.Active),8)
+          Checked = User.A=8; FlyoutChild = TRUE
+          Disabled = User.N<8
+          Menu.de = "8"
+          Menu.en = "8"
+          Menu.es = "8"
+          Menu.it = "8"
+          Menu.fr = "8"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Item1]
+text.de: Dokumente
+text.en: Documents
+text.es: Documentos
+text.it: Documenti
+text.fr: Documents
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*26+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L1,0),0),3)
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*30-User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L1,0),0),3)
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.A=1,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<1,NOT(Sheet.1!User.A=1))
+MoveTo  X = User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = User.P
+
+# aufgeklappt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<1,NOT(AND(Sheet.1!User.N>1,MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L1,0),0),3))))
+MoveTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L1,0),0),3)-User.P*4; Y = Height*0.5+(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L1,0),0),3); Y = Height*0.5-(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L1,0),0),3)+User.P*4; Y = Height*0.5+(User.P*4)*0.5
+
+# ein Blatt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<1,AND(Sheet.1!User.N>1,MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L1,0),0),3)))
+Ellipse  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L1,0),0),3); Y = Height*0.5; A = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L1,0),0),3)+User.P*1.5; B = Height*0.5; C = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L1,0),0),3); D = Height*0.5+User.P*1.5
+
+[Part Item2]
+text.de: Projekte
+text.en: Projects
+text.es: Proyectos
+text.it: Progetti
+text.fr: Projets
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*26+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3)
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*30-User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3)
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.A=2,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<2,NOT(Sheet.1!User.A=2))
+MoveTo  X = User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = User.P
+
+# aufgeklappt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<2,NOT(AND(Sheet.1!User.N>2,MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3))))
+MoveTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3)-User.P*4; Y = Height*0.5+(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3); Y = Height*0.5-(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3)+User.P*4; Y = Height*0.5+(User.P*4)*0.5
+
+# ein Blatt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<2,AND(Sheet.1!User.N>2,MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3)))
+Ellipse  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3); Y = Height*0.5; A = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3)+User.P*1.5; B = Height*0.5; C = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L2,0),0),3); D = Height*0.5+User.P*1.5
+
+[Part Item3]
+text.de: Angebot.pdf
+text.en: Offer.pdf
+text.es: Oferta.pdf
+text.it: Offerta.pdf
+text.fr: Offre.pdf
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*26+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3)
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*30-User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3)
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.A=3,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<3,NOT(Sheet.1!User.A=3))
+MoveTo  X = User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = User.P
+
+# aufgeklappt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<3,NOT(AND(Sheet.1!User.N>3,MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3))))
+MoveTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3)-User.P*4; Y = Height*0.5+(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3); Y = Height*0.5-(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3)+User.P*4; Y = Height*0.5+(User.P*4)*0.5
+
+# ein Blatt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<3,AND(Sheet.1!User.N>3,MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3)))
+Ellipse  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3); Y = Height*0.5; A = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3)+User.P*1.5; B = Height*0.5; C = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L3,0),0),3); D = Height*0.5+User.P*1.5
+
+[Part Item4]
+text.de: Planung.xlsx
+text.en: Plan.xlsx
+text.es: Plan.xlsx
+text.it: Piano.xlsx
+text.fr: Plan.xlsx
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*26+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3)
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*30-User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3)
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.A=4,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<4,NOT(Sheet.1!User.A=4))
+MoveTo  X = User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = User.P
+
+# aufgeklappt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<4,NOT(AND(Sheet.1!User.N>4,MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3))))
+MoveTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3)-User.P*4; Y = Height*0.5+(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3); Y = Height*0.5-(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3)+User.P*4; Y = Height*0.5+(User.P*4)*0.5
+
+# ein Blatt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<4,AND(Sheet.1!User.N>4,MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3)))
+Ellipse  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3); Y = Height*0.5; A = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3)+User.P*1.5; B = Height*0.5; C = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L4,0),0),3); D = Height*0.5+User.P*1.5
+
+[Part Item5]
+text.de: Bilder
+text.en: Pictures
+text.es: Imágenes
+text.it: Immagini
+text.fr: Images
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*26+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3)
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*30-User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3)
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.A=5,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<5,NOT(Sheet.1!User.A=5))
+MoveTo  X = User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = User.P
+
+# aufgeklappt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<5,NOT(AND(Sheet.1!User.N>5,MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3))))
+MoveTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3)-User.P*4; Y = Height*0.5+(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3); Y = Height*0.5-(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3)+User.P*4; Y = Height*0.5+(User.P*4)*0.5
+
+# ein Blatt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<5,AND(Sheet.1!User.N>5,MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3)))
+Ellipse  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3); Y = Height*0.5; A = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3)+User.P*1.5; B = Height*0.5; C = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L5,0),0),3); D = Height*0.5+User.P*1.5
+
+[Part Item6]
+text.de: Archiv
+text.en: Archive
+text.es: Archivo
+text.it: Archivio
+text.fr: Archives
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*26+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3)
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*30-User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3)
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.A=6,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<6,NOT(Sheet.1!User.A=6))
+MoveTo  X = User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = User.P
+
+# aufgeklappt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<6,NOT(AND(Sheet.1!User.N>6,MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3))))
+MoveTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3)-User.P*4; Y = Height*0.5+(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3); Y = Height*0.5-(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3)+User.P*4; Y = Height*0.5+(User.P*4)*0.5
+
+# ein Blatt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<6,AND(Sheet.1!User.N>6,MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3)))
+Ellipse  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3); Y = Height*0.5; A = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3)+User.P*1.5; B = Height*0.5; C = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L6,0),0),3); D = Height*0.5+User.P*1.5
+
+[Part Item7]
+text.de: 2025
+text.en: 2025
+text.es: 2025
+text.it: 2025
+text.fr: 2025
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(7,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<7
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*26+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3)
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*30-User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3)
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.A=7,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<7,NOT(Sheet.1!User.A=7))
+MoveTo  X = User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = User.P
+
+# aufgeklappt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<7,NOT(AND(Sheet.1!User.N>7,MIN(MAX(ROUND(Sheet.1!Prop.L8,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3))))
+MoveTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3)-User.P*4; Y = Height*0.5+(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3); Y = Height*0.5-(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3)+User.P*4; Y = Height*0.5+(User.P*4)*0.5
+
+# ein Blatt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<7,AND(Sheet.1!User.N>7,MIN(MAX(ROUND(Sheet.1!Prop.L8,0),0),3)>MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3)))
+Ellipse  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3); Y = Height*0.5; A = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3)+User.P*1.5; B = Height*0.5; C = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L7,0),0),3); D = Height*0.5+User.P*1.5
+
+[Part Item8]
+text.de: Vorlagen
+text.en: Templates
+text.es: Plantillas
+text.it: Modelli
+text.fr: Modèles
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(8,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<8
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*26+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L8,0),0),3)
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*30-User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L8,0),0),3)
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.A=8,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<8,NOT(Sheet.1!User.A=8))
+MoveTo  X = User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = User.P
+LineTo  X = Width-User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = Height-User.P
+LineTo  X = User.P*2; Y = User.P
+
+# aufgeklappt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<8,NOT(FALSE))
+MoveTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L8,0),0),3)-User.P*4; Y = Height*0.5+(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L8,0),0),3); Y = Height*0.5-(User.P*4)*0.5
+LineTo  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L8,0),0),3)+User.P*4; Y = Height*0.5+(User.P*4)*0.5
+
+# ein Blatt
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<8,FALSE)
+Ellipse  X = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L8,0),0),3); Y = Height*0.5; A = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L8,0),0),3)+User.P*1.5; B = Height*0.5; C = User.P*14+User.P*16*MIN(MAX(ROUND(Sheet.1!Prop.L8,0),0),3); D = Height*0.5+User.P*1.5

@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-240 Webtext und -anmerkungen
+stencil: Wireframe web text and notes
+file: wf_web_text
+name.de: Webtext und Anmerkungen
+name.en: Web text and notes
+name.es: Texto y notas web
+name.it: Testo e note web
+name.fr: Texte et notes web
+category: wireframe
+masters: title, paragraph, text_field, form_input, text_link, logo, rating, separator_text, category_list, bullet_list, text_editor, sticky_note, tooltip, font_picker, context_menu, subtitle, body_text

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Redshift Dense Storage Node
+name.de: Amazon Redshift Dense Storage Node
+name.en: Amazon Redshift Dense Storage Node
+name.es: Amazon Redshift Dense Storage Node
+name.it: Amazon Redshift Dense Storage Node
+name.fr: Amazon Redshift Dense Storage Node
+prompt.de: Amazon Redshift Dense Storage Node: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Redshift Dense Storage Node: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Redshift Dense Storage Node: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Redshift Dense Storage Node: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Redshift Dense Storage Node : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Redshift Dense Storage Node, AWS, Analyse, Redshift, Dense, Storage, Node
+keywords.en: Amazon Redshift Dense Storage Node, AWS, Analytics, Redshift, Dense, Storage, Node
+keywords.es: Amazon Redshift Dense Storage Node, AWS, Análisis, Redshift, Dense, Storage, Node
+keywords.it: Amazon Redshift Dense Storage Node, AWS, Analisi, Redshift, Dense, Storage, Node
+keywords.fr: Amazon Redshift Dense Storage Node, AWS, Analytique, Redshift, Dense, Storage, Node
+text.de: Amazon Redshift Dense Storage Node
+text.en: Amazon Redshift Dense Storage Node
+text.es: Amazon Redshift Dense Storage Node
+text.it: Amazon Redshift Dense Storage Node
+text.fr: Amazon Redshift Dense Storage Node
+line_style: Connector
+svg: Res_Amazon-Redshift_Dense-Storage-Node_48.svg
+include: ../aws_common/icon.inc

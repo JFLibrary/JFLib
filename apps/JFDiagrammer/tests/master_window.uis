@@ -1,0 +1,84 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD50: the master window (RK-10, MS-02) and the document stencil (MS-05, SL-05) --
+# two rectangles from Standard-Shapes; Weitere Shapes › Dokumentschablone anzeigen shows the
+# drawing's master; Master-Shape bearbeiten opens it in place of the page (the register Master
+# bearbeiten, the bar); a wider master shape, Master schließen asks and both instances follow, one
+# undo step; a shape's own Master bearbeiten, Verwerfen leaves the master as it was
+click button:"Weitere Shapes"
+click "Allgemein"
+click "Standard-Shapes"
+drag button:"Rechteck" 500,400
+wait 600
+drag button:"Rechteck" 800,400
+click button:"Weitere Shapes"
+click "Dokumentschablone anzeigen"
+expect tab:"Dokumentschablone" selected
+expect button:"Rechteck" exists
+rclick button:"Rechteck"
+click menuitem:"Master bearbeiten"
+click menuitem:"Master-Shape bearbeiten"
+expect tab:"Master bearbeiten" selected
+expect text:"Sie bearbeiten den Master „Rechteck“ der Zeichnung1. Beim Schließen übernehmen ihn alle 2 Shapes, die ihn nutzen." exists
+expect "Speichern" disabled
+expect "Seite einfügen" disabled
+# the master shape wider (Größe und Position)
+key ctrl+a
+cmd 5138
+expect tab:"Größe und Position" selected
+click #20515
+key ctrl+a
+type "60"
+key enter
+expect #20515 text "60 mm"
+cmd 5138
+shot build/JFDiagrammer-master-window.png
+# (the bar's button; the register has one of the same name)
+click #2052128769
+move 900,700
+expect dialog:"Master schließen" exists
+expect text:"Master „Rechteck“ und die 2 Shapes, die ihn nutzen, aktualisieren?" exists
+click button:"Aktualisieren"
+expect tab:"Master bearbeiten" missing
+expect "Speichern" enabled
+# both instances are 60 mm wide now
+click 500,400
+expect button:"Breite: 60 mm  Höhe: 20 mm  Winkel: 0°" exists
+click 800,400
+expect button:"Breite: 60 mm  Höhe: 20 mm  Winkel: 0°" exists
+# one undo step
+key ctrl+z
+click 500,400
+expect button:"Breite: 40 mm  Höhe: 20 mm  Winkel: 0°" exists
+key ctrl+y
+click 500,400
+expect button:"Breite: 60 mm  Höhe: 20 mm  Winkel: 0°" exists
+# a shape's Master bearbeiten; Verwerfen keeps the master
+click 900,650
+wait 600
+rclick 500,400
+click menuitem:"Master bearbeiten"
+expect tab:"Master bearbeiten" selected
+key ctrl+a
+key delete
+click button:"Verwerfen"
+expect tab:"Master bearbeiten" missing
+# Datei › Schließen while the master window is open closes the master window first (no changes: no
+# question), the drawing stays
+click 900,650
+wait 600
+rclick 500,400
+click menuitem:"Master bearbeiten"
+expect tab:"Master bearbeiten" selected
+cmd 4103
+expect tab:"Master bearbeiten" missing
+expect dialog:"Master schließen" missing
+expect text:"Zeichnung1 – JFDiagrammer" exists
+click 800,400
+expect button:"Breite: 60 mm  Höhe: 20 mm  Winkel: 0°" exists
+# a plain shape has no Master bearbeiten
+cmd 4404
+drag 500,560 600,620
+cmd 4400
+rclick 550,590
+expect menuitem:"Master bearbeiten" missing
+key esc

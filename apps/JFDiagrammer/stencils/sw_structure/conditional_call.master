@@ -1,0 +1,28 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Bedingter Aufruf: wie Aufruf, am Anfang Linienende 22 (hohle Raute).  Visio: „Bedingter Aufruf“.
+master: Conditional call
+name.de: Bedingter Aufruf
+name.en: Conditional call
+name.es: Llamada condicional
+name.it: Chiamata condizionale
+name.fr: Appel conditionnel
+prompt.de: Bedingter Aufruf: ein Aufruf mit einer Raute am aufrufenden Modul; er geschieht nur unter einer Bedingung.
+prompt.en: Conditional call: a call with a diamond at the calling module; it happens only under a condition.
+prompt.es: Llamada condicional: una llamada con un rombo en el módulo que llama; solo ocurre bajo una condición.
+prompt.it: Chiamata condizionale: una chiamata con un rombo al modulo chiamante; avviene solo a una condizione.
+prompt.fr: Appel conditionnel : un appel avec un losange au module appelant ; il n'a lieu que sous une condition.
+keywords.de: bedingter Aufruf, Bedingung, Raute, Auswahl, Strukturdiagramm
+keywords.en: conditional call, condition, diamond, selection, structure chart
+keywords.es: llamada condicional, condición, rombo
+keywords.it: chiamata condizionale, condizione, rombo
+keywords.fr: appel conditionnel, condition, losange
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 22
+EndArrow = 13
+LinePattern = 1
+
+[User]
+msvShapeCategories: Value = "StructureChart;Call"

@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Kanalverbindung (SH-185, Visio: Verbindung): 1D im Kanal, 40 mm lang; zwei Flanschrahmen (je 16 mm) mit der Fuge
+# dazwischen, 30 mm über die Kanalwände stehend (User.O, echtes Maß; Deutung).
+master: Duct flange
+name.de: Kanalverbindung
+name.en: Duct connection
+name.es: Unión de conducto
+name.it: Giunzione del canale
+name.fr: Jonction de gaine
+prompt.de: Flanschverbindung zweier Kanalstücke: auf einen Kanal gezogen dockt sie hinein und nimmt seine Breite an; die Flansche stehen über.
+prompt.en: Flanged joint of two duct sections: dragged onto a duct it docks into it and takes its width; the flanges stand out.
+prompt.es: Unión con bridas de dos tramos de conducto: arrastrada sobre un conducto se acopla y toma su ancho; las bridas sobresalen.
+prompt.it: Giunzione a flangia di due tratti di canale: trascinata su un canale vi si aggancia e ne prende la larghezza; le flange sporgono.
+prompt.fr: Jonction à brides de deux tronçons de gaine : glissée sur une gaine, elle s'y insère et prend sa largeur ; les brides dépassent.
+keywords.de: Kanalverbindung, Verbindung, Flansch, Flanschverbindung, Profilrahmen, Stoß, Formstück, Luftkanal, Lüftung, HLK
+keywords.en: duct connection, connection, flange, flanged joint, joint, fitting, duct, ventilation, HVAC
+keywords.es: unión, brida, unión con bridas, accesorio, conducto, climatización
+keywords.it: giunzione, flangia, giunto flangiato, raccordo, canale, ventilazione
+keywords.fr: jonction, bride, raccord à brides, raccord, gaine, ventilation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 300 mm
+BeginY.us = 12 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 300 mm
+EndY.us = 12 in
+Height = 400 mm
+Height.us = 16 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+# Überstand der Flansche über die Kanalwand (echtes Maß)
+O: Value = 30 mm
+   Value.us = 1.2 in
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+# Flansch am Ende des ersten Kanals
+[Geometry]
+MoveTo  X = 0; Y = -User.O
+LineTo  X = Width*0.4; Y = -User.O
+LineTo  X = Width*0.4; Y = Height+User.O
+LineTo  X = 0; Y = Height+User.O
+LineTo  X = 0; Y = -User.O
+
+# Flansch am Anfang des zweiten
+[Geometry]
+MoveTo  X = Width*0.6; Y = -User.O
+LineTo  X = Width; Y = -User.O
+LineTo  X = Width; Y = Height+User.O
+LineTo  X = Width*0.6; Y = Height+User.O
+LineTo  X = Width*0.6; Y = -User.O

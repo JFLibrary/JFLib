@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Datenfluss nach Gane-Sarson: dynamischer Verbinder (rechte Winkel), Pfeil 13.  Visio: „Datenfluss“.
+master: Gane-Sarson data flow
+name.de: Datenfluss
+name.en: Data flow
+name.es: Flujo de datos
+name.it: Flusso di dati
+name.fr: Flux de données
+prompt.de: Datenfluss (Gane-Sarson): ein Pfeil mit rechten Winkeln; der Text ist der Name der Daten.
+prompt.en: Data flow (Gane-Sarson): an arrow with right angles; the text is the name of the data.
+prompt.es: Flujo de datos (Gane-Sarson): una flecha con ángulos rectos; el texto es el nombre de los datos.
+prompt.it: Flusso di dati (Gane-Sarson): una freccia ad angoli retti; il testo è il nome dei dati.
+prompt.fr: Flux de données (Gane-Sarson) : une flèche à angles droits ; le texte est le nom des données.
+keywords.de: Datenfluss, Fluss, Pfeil, Verbinder, DFD
+keywords.en: data flow, flow, arrow, connector, DFD
+keywords.es: flujo de datos, flecha, conector, DFD
+keywords.it: flusso di dati, freccia, connettore, DFD
+keywords.fr: flux de données, flèche, connecteur, DFD
+text.de: Daten
+text.en: Data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 13
+LinePattern = 1
+
+[User]
+msvShapeCategories: Value = "DFD;Flow;GaneSarson"

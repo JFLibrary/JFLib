@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Rasterachse (SH-212): 1D, die Achse strichpunktiert, am Anfang ein Kreis (8 mm Papier) mit der Bezeichnung
+# als Text des Shapes (aufrecht beim Drehen); Länge in echter Größe.
+master: Grid line
+name.de: Rasterachse
+name.en: Grid line
+name.es: Eje de replanteo
+name.it: Asse di riferimento
+name.fr: Axe de trame
+prompt.de: Achse des Tragwerkrasters: strichpunktierte Linie mit der Achsbezeichnung im Kreis am Anfang (Text eingeben: A, B, 1, 2 …).
+prompt.en: Axis of the structural grid: dash-dot line with the axis label in a circle at its start (type A, B, 1, 2 …).
+prompt.es: Eje de la retícula estructural: línea de trazo y punto con la etiqueta en un círculo (escriba A, B, 1, 2…).
+prompt.it: Asse della maglia strutturale: linea tratto-punto con l'etichetta in un cerchio (scrivere A, B, 1, 2…).
+prompt.fr: Axe de la trame structurelle : ligne mixte avec le repère dans un cercle (tapez A, B, 1, 2…).
+keywords.de: Rasterachse, Achse, Achsraster, Tragwerk, Rohbau
+keywords.en: grid line, axis, structural grid, column grid
+keywords.es: eje, retícula, estructura
+keywords.it: asse, maglia strutturale, griglia
+keywords.fr: axe, trame, quadrillage, structure
+text.de: A
+text.en: A
+text.es: A
+text.it: A
+text.fr: A
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 300 mm
+BeginY.us = 12 in
+EndX = 8120 mm
+EndX.us = 318 in
+EndY = 300 mm
+EndY.us = 12 in
+Height = 0 mm
+LinePattern = 4
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+TxtPinX = -User.R
+TxtPinY = Height*0.5
+TxtWidth = User.R*2
+TxtHeight = User.R*2
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = -Angle
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Radius des Kreises auf dem Papier
+R: Value = 4 mm*User.S
+   Value.us = 0.16 in*User.S
+
+[Character]
+Row  Size = 10 pt; Style = 1
+
+# die Achse (strichpunktiert)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Part Bubble]
+
+[Shape]
+PinX = GUARD(-Sheet.1!User.R)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.R*2)
+Height = GUARD(Sheet.1!User.R*2)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LinePattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

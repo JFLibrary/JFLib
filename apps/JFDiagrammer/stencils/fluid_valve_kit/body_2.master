@@ -1,0 +1,374 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Ventilkörper 2 Stellungen (ISO 1219-1): zwei Felder 20 mm nebeneinander, die Anschlussleitungen am rechten Feld
+# (Ruhestellung) bei 5, 10 und 15 mm wie die fertigen Wegeventile; Anschlusszahl 2 bis 5 im Kontextmenü (voreingestellt
+# 5: unten 5, 1, 3, oben 4, 2), Anschlussnummern nach ISO 5599-3.  Betätigungen aus dem Baukasten liegen außen an den
+# Enden.  Visio: 2 Stellung 2,3,4 Anschl., 2 Stellungen 5 Anschl.
+master: Valve body 2 positions
+name.de: Ventilkörper 2 Stellungen
+name.en: Valve body 2 positions
+name.es: Cuerpo de válvula 2 posiciones
+name.it: Corpo valvola 2 posizioni
+name.fr: Corps de distributeur 2 positions
+prompt.de: Ventilkörper mit zwei Schaltstellungen nach ISO 1219-1 für zwei bis fünf Anschlüsse: legen Sie Feldeinsätze in die Felder und Betätigungen an die Enden. Varianten im Kontextmenü.
+prompt.en: Valve body with two positions to ISO 1219-1 for two to five ports: put position inserts into the squares and actuators at the ends. Variants in the context menu.
+prompt.es: Cuerpo de válvula de dos posiciones según ISO 1219-1 para dos a cinco conexiones: coloque insertos en las casillas y accionamientos en los extremos. Variantes en el menú contextual.
+prompt.it: Corpo valvola a due posizioni secondo ISO 1219-1 per da due a cinque connessioni: metti gli inserti nelle caselle e i comandi alle estremità. Varianti nel menu contestuale.
+prompt.fr: Corps de distributeur à deux positions selon l'ISO 1219-1 pour deux à cinq orifices : placez les inserts dans les cases et les commandes aux extrémités. Variantes dans le menu contextuel.
+keywords.de: Ventilkörper, Wegeventil, Schaltstellung, Baukasten, Ventilanordnung, ISO 1219
+keywords.en: valve body, directional valve, switching position, kit, valve assembly, ISO 1219
+keywords.es: cuerpo de válvula, válvula distribuidora, posición, kit, ISO 1219
+keywords.it: corpo valvola, valvola distributrice, posizione, kit, ISO 1219
+keywords.fr: corps de distributeur, distributeur, position, kit, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+Ports:  Value = MAX(0,LOOKUP(Prop.Ports,Prop.Ports.Format))
+Numbers:  Value = IF(Prop.Numbers,1,0)
+
+[Property]
+Ports:  Type = 1
+        Label.de = "Anschlüsse"
+        Label.en = "Ports"
+        Label.es = "Conexiones"
+        Label.it = "Connessioni"
+        Label.fr = "Orifices"
+        Prompt.de = "Wie viele Anschlüsse der Ventilkörper hat (ISO 5599-3: 1 Zuluft, 2 und 4 Arbeitsanschlüsse, 3 und 5 Entlüftung)"
+        Prompt.en = "How many ports the valve body has (ISO 5599-3: 1 supply, 2 and 4 working ports, 3 and 5 exhausts)"
+        Prompt.es = "Cuántas conexiones tiene el cuerpo (ISO 5599-3: 1 alimentación, 2 y 4 utilización, 3 y 5 escape)"
+        Prompt.it = "Quante connessioni ha il corpo valvola (ISO 5599-3: 1 alimentazione, 2 e 4 utilizzi, 3 e 5 scarichi)"
+        Prompt.fr = "Combien d'orifices a le corps (ISO 5599-3 : 1 alimentation, 2 et 4 utilisation, 3 et 5 échappement)"
+        Format.de = "2 Anschlüsse;3 Anschlüsse;4 Anschlüsse;5 Anschlüsse"
+        Format.en = "2 ports;3 ports;4 ports;5 ports"
+        Format.es = "2 conexiones;3 conexiones;4 conexiones;5 conexiones"
+        Format.it = "2 connessioni;3 connessioni;4 connessioni;5 connessioni"
+        Format.fr = "2 orifices;3 orifices;4 orifices;5 orifices"
+        Value = INDEX(3,Prop.Ports.Format)
+Numbers:  Type = 3
+        Label.de = "Anschlussnummern"
+        Label.en = "Port numbers"
+        Label.es = "Números de conexión"
+        Label.it = "Numeri delle connessioni"
+        Label.fr = "Numéros des orifices"
+        Prompt.de = "Ja: die Nummern der Anschlüsse nach ISO 5599-3 stehen an den Anschlüssen"
+        Prompt.en = "Yes: the port numbers to ISO 5599-3 stand at the ports"
+        Prompt.es = "Sí: los números de conexión según ISO 5599-3 figuran junto a las conexiones"
+        Prompt.it = "Sì: i numeri delle connessioni secondo ISO 5599-3 sono accanto alle connessioni"
+        Prompt.fr = "Oui : les numéros d'orifice selon l'ISO 5599-3 figurent aux orifices"
+        Value = TRUE
+
+[Actions]
+Ports:  Action = 0
+        Menu.de = "Anschlüsse"
+        Menu.en = "Ports"
+        Menu.es = "Conexiones"
+        Menu.it = "Connessioni"
+        Menu.fr = "Orifices"
+Ports0:  Action = SETF(GETREF(Prop.Ports),"INDEX(0,Prop.Ports.Format)")
+        Checked = User.Ports=0; FlyoutChild = TRUE
+        Menu.de = "2 Anschlüsse"
+        Menu.en = "2 ports"
+        Menu.es = "2 conexiones"
+        Menu.it = "2 connessioni"
+        Menu.fr = "2 orifices"
+Ports1:  Action = SETF(GETREF(Prop.Ports),"INDEX(1,Prop.Ports.Format)")
+        Checked = User.Ports=1; FlyoutChild = TRUE
+        Menu.de = "3 Anschlüsse"
+        Menu.en = "3 ports"
+        Menu.es = "3 conexiones"
+        Menu.it = "3 connessioni"
+        Menu.fr = "3 orifices"
+Ports2:  Action = SETF(GETREF(Prop.Ports),"INDEX(2,Prop.Ports.Format)")
+        Checked = User.Ports=2; FlyoutChild = TRUE
+        Menu.de = "4 Anschlüsse"
+        Menu.en = "4 ports"
+        Menu.es = "4 conexiones"
+        Menu.it = "4 connessioni"
+        Menu.fr = "4 orifices"
+Ports3:  Action = SETF(GETREF(Prop.Ports),"INDEX(3,Prop.Ports.Format)")
+        Checked = User.Ports=3; FlyoutChild = TRUE
+        Menu.de = "5 Anschlüsse"
+        Menu.en = "5 ports"
+        Menu.es = "5 conexiones"
+        Menu.it = "5 connessioni"
+        Menu.fr = "5 orifices"
+Numbers:  Action = SETF(GETREF(Prop.Numbers),NOT(Prop.Numbers))
+        Checked = User.Numbers=1
+        Menu.de = "Anschlussnummern zeigen"
+        Menu.en = "Show port numbers"
+        Menu.es = "Mostrar números de conexión"
+        Menu.it = "Mostra numeri delle connessioni"
+        Menu.fr = "Afficher les numéros d'orifice"
+
+[Controls]
+Row_1:  X = -1 mm-0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = IF(User.Ports=0,Width*0.75,IF(User.Ports=1,Width*0.625,IF(User.Ports=2,Width*0.625,Width*0.75))); Y = 0; DirX = 0; DirY = 1
+Row  X = IF(User.Ports=0,Width*0.75,IF(User.Ports=1,Width*0.625,IF(User.Ports=2,Width*0.875,Width*0.875))); Y = Height; DirX = 0; DirY = -1
+Row  X = IF(User.Ports=0,Width*0.75,IF(User.Ports=1,Width*0.875,IF(User.Ports=2,Width*0.875,Width*0.875))); Y = 0; DirX = 0; DirY = 1
+Row  X = IF(User.Ports=0,Width*0.75,IF(User.Ports=1,Width*0.625,IF(User.Ports=2,Width*0.625,Width*0.625))); Y = Height; DirX = 0; DirY = -1
+Row  X = IF(User.Ports=0,Width*0.75,IF(User.Ports=1,Width*0.625,IF(User.Ports=2,Width*0.625,Width*0.625))); Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*(1/6)
+LineTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = 0; Y = Height*(5/6)
+LineTo  X = 0; Y = Height*(1/6)
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width; Y = Height*(1/6)
+LineTo  X = Width; Y = Height*(5/6)
+LineTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width*0.5; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(User.Ports=0)
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=0))
+NoFill = TRUE
+MoveTo  X = Width*0.781; Y = Height*0.1007
+LineTo  X = Width*0.793; Y = Height*(7/60)
+LineTo  X = Width*0.793; Y = Height*0.05
+
+[Geometry]
+NoShow = NOT(User.Ports=0)
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = Height*(5/6)
+LineTo  X = Width*0.75; Y = Height
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=0))
+NoFill = TRUE
+MoveTo  X = Width*0.7804; Y = Height*0.9372
+EllipticalArcTo  X = Width*0.7911; Y = Height*0.9498; A = Width*0.7843; B = Height*0.9456; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.8041; Y = Height*0.9418; A = Width*0.7985; B = Height*0.9484; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.8036; Y = Height*0.9227; A = Width*0.806; B = Height*0.9322; C = 0 deg; D = Width/Height*0.75
+LineTo  X = Width*0.78; Y = Height*(53/60)
+LineTo  X = Width*0.806; Y = Height*(53/60)
+
+[Geometry]
+NoShow = NOT(User.Ports=1)
+NoFill = TRUE
+MoveTo  X = Width*0.625; Y = 0
+LineTo  X = Width*0.625; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=1))
+NoFill = TRUE
+MoveTo  X = Width*0.656; Y = Height*0.1007
+LineTo  X = Width*0.668; Y = Height*(7/60)
+LineTo  X = Width*0.668; Y = Height*0.05
+
+[Geometry]
+NoShow = NOT(User.Ports=1)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = 0
+LineTo  X = Width*0.875; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=1))
+NoFill = TRUE
+MoveTo  X = Width*0.9071; Y = Height*0.1074
+EllipticalArcTo  X = Width*0.9214; Y = Height*0.116; A = Width*0.9131; B = Height*0.1153; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9299; Y = Height*0.0983; A = Width*0.9281; B = Height*0.1093; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.918; Y = Height*0.0847; A = Width*0.9258; B = Height*0.0886; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9309; Y = Height*0.0698; A = Width*0.9265; B = Height*0.0804; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9217; Y = Height*0.0507; A = Width*0.929; B = Height*0.058; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9062; Y = Height*0.06; A = Width*0.9127; B = Height*0.0515; C = 0 deg; D = Width/Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Ports=1)
+NoFill = TRUE
+MoveTo  X = Width*0.625; Y = Height*(5/6)
+LineTo  X = Width*0.625; Y = Height
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=1))
+NoFill = TRUE
+MoveTo  X = Width*0.6554; Y = Height*0.9372
+EllipticalArcTo  X = Width*0.6661; Y = Height*0.9498; A = Width*0.6593; B = Height*0.9456; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.6791; Y = Height*0.9418; A = Width*0.6735; B = Height*0.9484; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.6786; Y = Height*0.9227; A = Width*0.681; B = Height*0.9322; C = 0 deg; D = Width/Height*0.75
+LineTo  X = Width*0.655; Y = Height*(53/60)
+LineTo  X = Width*0.681; Y = Height*(53/60)
+
+[Geometry]
+NoShow = NOT(User.Ports=2)
+NoFill = TRUE
+MoveTo  X = Width*0.625; Y = 0
+LineTo  X = Width*0.625; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=2))
+NoFill = TRUE
+MoveTo  X = Width*0.656; Y = Height*0.1007
+LineTo  X = Width*0.668; Y = Height*(7/60)
+LineTo  X = Width*0.668; Y = Height*0.05
+
+[Geometry]
+NoShow = NOT(User.Ports=2)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = 0
+LineTo  X = Width*0.875; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=2))
+NoFill = TRUE
+MoveTo  X = Width*0.9071; Y = Height*0.1074
+EllipticalArcTo  X = Width*0.9214; Y = Height*0.116; A = Width*0.9131; B = Height*0.1153; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9299; Y = Height*0.0983; A = Width*0.9281; B = Height*0.1093; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.918; Y = Height*0.0847; A = Width*0.9258; B = Height*0.0886; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9309; Y = Height*0.0698; A = Width*0.9265; B = Height*0.0804; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9217; Y = Height*0.0507; A = Width*0.929; B = Height*0.058; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9062; Y = Height*0.06; A = Width*0.9127; B = Height*0.0515; C = 0 deg; D = Width/Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Ports=2)
+NoFill = TRUE
+MoveTo  X = Width*0.625; Y = Height*(5/6)
+LineTo  X = Width*0.625; Y = Height
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=2))
+NoFill = TRUE
+MoveTo  X = Width*0.676; Y = Height*(53/60)
+LineTo  X = Width*0.676; Y = Height*0.95
+LineTo  X = Width*0.655; Y = Height*0.9033
+LineTo  X = Width*0.683; Y = Height*0.9033
+
+[Geometry]
+NoShow = NOT(User.Ports=2)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*(5/6)
+LineTo  X = Width*0.875; Y = Height
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=2))
+NoFill = TRUE
+MoveTo  X = Width*0.9055; Y = Height*0.9372
+EllipticalArcTo  X = Width*0.9161; Y = Height*0.9498; A = Width*0.9094; B = Height*0.9456; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9291; Y = Height*0.9418; A = Width*0.9235; B = Height*0.9484; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9286; Y = Height*0.9227; A = Width*0.931; B = Height*0.9322; C = 0 deg; D = Width/Height*0.75
+LineTo  X = Width*0.905; Y = Height*(53/60)
+LineTo  X = Width*0.931; Y = Height*(53/60)
+
+[Geometry]
+NoShow = NOT(User.Ports=3)
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=3))
+NoFill = TRUE
+MoveTo  X = Width*0.781; Y = Height*0.1007
+LineTo  X = Width*0.793; Y = Height*(7/60)
+LineTo  X = Width*0.793; Y = Height*0.05
+
+[Geometry]
+NoShow = NOT(User.Ports=3)
+NoFill = TRUE
+MoveTo  X = Width*0.625; Y = 0
+LineTo  X = Width*0.625; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=3))
+NoFill = TRUE
+MoveTo  X = Width*0.679; Y = Height*(7/60)
+LineTo  X = Width*0.659; Y = Height*(7/60)
+LineTo  X = Width*0.6605; Y = Height*0.0873
+EllipticalArcTo  X = Width*0.681; Y = Height*0.08; A = Width*(43/64); B = Height*0.0893; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.6755; Y = Height*0.0527; A = Width*0.6825; B = Height*0.0648; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.655; Y = Height*0.06; A = Width*0.6641; B = Height*0.0507; C = 0 deg; D = Width/Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Ports=3)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = 0
+LineTo  X = Width*0.875; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=3))
+NoFill = TRUE
+MoveTo  X = Width*0.9071; Y = Height*0.1074
+EllipticalArcTo  X = Width*0.9214; Y = Height*0.116; A = Width*0.9131; B = Height*0.1153; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9299; Y = Height*0.0983; A = Width*0.9281; B = Height*0.1093; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.918; Y = Height*0.0847; A = Width*0.9258; B = Height*0.0886; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9309; Y = Height*0.0698; A = Width*0.9265; B = Height*0.0804; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9217; Y = Height*0.0507; A = Width*0.929; B = Height*0.058; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9062; Y = Height*0.06; A = Width*0.9127; B = Height*0.0515; C = 0 deg; D = Width/Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Ports=3)
+NoFill = TRUE
+MoveTo  X = Width*0.625; Y = Height*(5/6)
+LineTo  X = Width*0.625; Y = Height
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=3))
+NoFill = TRUE
+MoveTo  X = Width*0.676; Y = Height*(53/60)
+LineTo  X = Width*0.676; Y = Height*0.95
+LineTo  X = Width*0.655; Y = Height*0.9033
+LineTo  X = Width*0.683; Y = Height*0.9033
+
+[Geometry]
+NoShow = NOT(User.Ports=3)
+NoFill = TRUE
+MoveTo  X = Width*0.875; Y = Height*(5/6)
+LineTo  X = Width*0.875; Y = Height
+
+[Geometry]
+NoShow = NOT(AND(User.Numbers=1,User.Ports=3))
+NoFill = TRUE
+MoveTo  X = Width*0.9055; Y = Height*0.9372
+EllipticalArcTo  X = Width*0.9161; Y = Height*0.9498; A = Width*0.9094; B = Height*0.9456; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9291; Y = Height*0.9418; A = Width*0.9235; B = Height*0.9484; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.9286; Y = Height*0.9227; A = Width*0.931; B = Height*0.9322; C = 0 deg; D = Width/Height*0.75
+LineTo  X = Width*0.905; Y = Height*(53/60)
+LineTo  X = Width*0.931; Y = Height*(53/60)

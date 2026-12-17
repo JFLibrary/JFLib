@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Glue
+name.de: AWS Glue
+name.en: AWS Glue
+name.es: AWS Glue
+name.it: AWS Glue
+name.fr: AWS Glue
+prompt.de: AWS Glue: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Glue: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Glue: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Glue: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Glue : Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Glue, AWS, Analyse, Glue
+keywords.en: AWS Glue, AWS, Analytics, Glue
+keywords.es: AWS Glue, AWS, Análisis, Glue
+keywords.it: AWS Glue, AWS, Analisi, Glue
+keywords.fr: AWS Glue, AWS, Analytique, Glue
+text.de: AWS Glue
+text.en: AWS Glue
+text.es: AWS Glue
+text.it: AWS Glue
+text.fr: AWS Glue
+line_style: Connector
+svg: Arch_AWS-Glue_48.svg
+include: ../aws_common/icon.inc

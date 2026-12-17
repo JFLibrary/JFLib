@@ -1,0 +1,16 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Fixtures, Plumbing Fixture
+shape_categories: Furniture
+
+[angled_base_cabinet, base_cabinet_1, base_cabinet_2, corner_base_cabinet, corner_wall_cabinet, l_base_cabinet, tray_cabinet, wall_cabinet_1, wall_cabinet_2]
+layer: Fixtures, Cabinet
+shape_categories: Furniture
+
+[base_end_shelf]
+layer: Fixtures, Counter Or Shelf
+shape_categories: Furniture
+
+[built_in_oven, built_in_refrigerator, dishwasher, microwave, range, refrigerator, washer_dryer]
+layer: Equipment, Electrical Appliance
+shape_categories: Appliance

@@ -1,0 +1,49 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Kegelsenkung (ISO 15786, gleich ASME Y14.5): V mit 90° Öffnung, 2,8 mm breit.  Visio: Spitzsenke.
+master: Countersink symbol
+name.de: Kegelsenkung
+name.en: Countersink symbol
+name.es: Símbolo de avellanado cónico
+name.it: Simbolo di svasatura
+name.fr: Symbole de fraisure
+prompt.de: Zeichen für eine Kegelsenkung nach ISO 15786; in Texthöhe (10 pt), zum Setzen vor die Maßzahl.
+prompt.en: Countersink symbol to ISO 15786; in text height (10 pt), to put in front of the value.
+prompt.es: Símbolo de avellanado cónico según ISO 15786; a la altura del texto (10 pt), para poner delante de la cifra.
+prompt.it: Simbolo di svasatura secondo ISO 15786; all'altezza del testo (10 pt), da mettere davanti alla quota.
+prompt.fr: Symbole de fraisure selon l'ISO 15786 ; à la hauteur du texte (10 pt), à placer devant la cote.
+keywords.de: Kegelsenkung, Senkung, Spitzsenke, Bohrung, Maßzeichen, Symbol, ISO 15786
+keywords.en: countersink, chamfered hole, hole, dimensioning symbol, sign, ISO 15786
+keywords.es: avellanado cónico, agujero, símbolo de cota, signo, ISO 15786
+keywords.it: svasatura, foro, simbolo di quotatura, segno, ISO 15786
+keywords.fr: fraisure, trou, symbole de cotation, signe, ISO 15786
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(3.4*User.U)
+Height = GUARD(3*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0.3*User.U; Y = 2.5*User.U
+LineTo  X = 1.7*User.U; Y = 1.1*User.U
+LineTo  X = 3.1*User.U; Y = 2.5*User.U

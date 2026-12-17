@@ -1,0 +1,1312 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Kachelraster: 1 bis 4 Spalten und Zeilen (Prop.Columns, Prop.Rows) aus Kacheln 96 x 96 px mit 8 px Abstand,
+# jede Kachel ein Teil mit Text (Tile11 bis Tile44); Kacheln über der Zahl liegen ohne Linie und Text auf der
+# letzten (JD26).  Die Größe ist Zahl x Kachel; Strecken ändert die Kachelgröße, die gelben Punkte rechts und
+# unten die Zahl.  Visio: „Gitter“ (SH-230).
+master: Tile grid
+name.de: Kachelraster
+name.en: Tile grid
+name.es: Cuadrícula de mosaicos
+name.it: Griglia di riquadri
+name.fr: Grille de vignettes
+prompt.de: Ein Raster aus Kacheln; Spalten und Zeilen (je 1 bis 4) wählen Sie im Kontextmenü oder ziehen die gelben Punkte.
+prompt.en: A grid of tiles; choose columns and rows (1 to 4 each) from the shortcut menu or drag the yellow handles.
+prompt.es: Una cuadrícula de mosaicos; elija columnas y filas (de 1 a 4) en el menú contextual o arrastre los controladores amarillos.
+prompt.it: Una griglia di riquadri; scegli colonne e righe (da 1 a 4) dal menu di scelta rapida o trascina le maniglie gialle.
+prompt.fr: Une grille de vignettes ; choisissez colonnes et lignes (1 à 4) dans le menu contextuel ou faites glisser les poignées jaunes.
+keywords.de: Gitter, Raster, Kacheln, Kachelraster, Galerie, Grid
+keywords.en: grid, tiles, tile grid, gallery, layout
+keywords.es: cuadrícula, mosaicos, galería, rejilla
+keywords.it: griglia, riquadri, galleria, layout
+keywords.fr: grille, vignettes, galerie, mosaïque
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+Width = SETATREF(User.TW,SETATREFEVAL((SETATREFEXPR()-User.G*(User.C-1))/User.C))*User.C+User.G*(User.C-1)
+Height = SETATREF(User.TH,SETATREFEVAL((SETATREFEXPR()-User.G*(User.R-1))/User.R))*User.R+User.G*(User.R-1)
+LocPinY = Height
+PinY = 60.8 mm
+PinY.us = 2.432 in
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Spalten (1 bis 4, Shape-Daten)
+C:                  Value = MIN(MAX(ROUND(Prop.Columns,0),1),4)
+# die Zahl der Zeilen (1 bis 4, Shape-Daten)
+R:                  Value = MIN(MAX(ROUND(Prop.Rows,0),1),4)
+# die Breite einer Kachel; Strecken ändert sie (SETATREF)
+TW:                 Value = 19.2 mm
+                    Value.us = 0.768 in
+# die Höhe einer Kachel
+TH:                 Value = 19.2 mm
+                    Value.us = 0.768 in
+# der Abstand zwischen den Kacheln
+G:                  Value = User.P*8
+# die gezeichnete Breite einer Kachel
+SW:                 Value = (Width-User.G*(User.C-1))/User.C
+# die gezeichnete Höhe einer Kachel
+SH:                 Value = (Height-User.G*(User.R-1))/User.R
+msvShapeCategories: Value = "Wireframe;Card"
+
+[Property]
+Columns:  Type = 2; Format = "0"; Value = 3
+         Label.de = "Spalten"
+         Label.en = "Columns"
+         Label.es = "Columnas"
+         Label.it = "Colonne"
+         Label.fr = "Colonnes"
+         Prompt.de = "Zahl der Spalten (1 bis 4)"
+         Prompt.en = "Number of columns (1 to 4)"
+         Prompt.es = "Número de columnas (de 1 a 4)"
+         Prompt.it = "Numero di colonne (da 1 a 4)"
+         Prompt.fr = "Nombre de colonnes (1 à 4)"
+Rows:  Type = 2; Format = "0"; Value = 3
+      Label.de = "Zeilen"
+      Label.en = "Rows"
+      Label.es = "Filas"
+      Label.it = "Righe"
+      Label.fr = "Lignes"
+      Prompt.de = "Zahl der Zeilen (1 bis 4)"
+      Prompt.en = "Number of rows (1 to 4)"
+      Prompt.es = "Número de filas (de 1 a 4)"
+      Prompt.it = "Numero di righe (da 1 a 4)"
+      Prompt.fr = "Nombre de lignes (1 à 4)"
+
+[Actions]
+Columns:  Action = 0
+          Menu.de = "Spalten"
+          Menu.en = "Columns"
+          Menu.es = "Columnas"
+          Menu.it = "Colonne"
+          Menu.fr = "Colonnes"
+Columns1:  Action = SETF(GETREF(Prop.Columns),1)
+           Checked = User.C=1; FlyoutChild = TRUE
+           Menu.de = "1"
+           Menu.en = "1"
+           Menu.es = "1"
+           Menu.it = "1"
+           Menu.fr = "1"
+Columns2:  Action = SETF(GETREF(Prop.Columns),2)
+           Checked = User.C=2; FlyoutChild = TRUE
+           Menu.de = "2"
+           Menu.en = "2"
+           Menu.es = "2"
+           Menu.it = "2"
+           Menu.fr = "2"
+Columns3:  Action = SETF(GETREF(Prop.Columns),3)
+           Checked = User.C=3; FlyoutChild = TRUE
+           Menu.de = "3"
+           Menu.en = "3"
+           Menu.es = "3"
+           Menu.it = "3"
+           Menu.fr = "3"
+Columns4:  Action = SETF(GETREF(Prop.Columns),4)
+           Checked = User.C=4; FlyoutChild = TRUE
+           Menu.de = "4"
+           Menu.en = "4"
+           Menu.es = "4"
+           Menu.it = "4"
+           Menu.fr = "4"
+Rows:  Action = 0
+       Menu.de = "Zeilen"
+       Menu.en = "Rows"
+       Menu.es = "Filas"
+       Menu.it = "Righe"
+       Menu.fr = "Lignes"
+Rows1:  Action = SETF(GETREF(Prop.Rows),1)
+        Checked = User.R=1; FlyoutChild = TRUE
+        Menu.de = "1"
+        Menu.en = "1"
+        Menu.es = "1"
+        Menu.it = "1"
+        Menu.fr = "1"
+Rows2:  Action = SETF(GETREF(Prop.Rows),2)
+        Checked = User.R=2; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Rows3:  Action = SETF(GETREF(Prop.Rows),3)
+        Checked = User.R=3; FlyoutChild = TRUE
+        Menu.de = "3"
+        Menu.en = "3"
+        Menu.es = "3"
+        Menu.it = "3"
+        Menu.fr = "3"
+Rows4:  Action = SETF(GETREF(Prop.Rows),4)
+        Checked = User.R=4; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+
+[Controls]
+Columns:  X = SETATREF(Prop.Columns,SETATREFEVAL(MIN(MAX(ROUND((SETATREFEXPR()+User.G)/(User.TW+User.G),0),1),4)))*(User.TW+User.G)-User.G; Y = Height*0.5
+          XDyn = Controls.Columns; YDyn = Controls.Columns.Y
+          XCon = 0; YCon = 1; CanGlue = FALSE
+          Tip.de = "Spalten hinzufügen oder entfernen"
+          Tip.en = "Add or remove columns"
+          Tip.es = "Agregar o quitar columnas"
+          Tip.it = "Aggiungi o togli colonne"
+          Tip.fr = "Ajouter ou supprimer des colonnes"
+Rows:  X = Width*0.5; Y = Height-SETATREF(Prop.Rows,SETATREFEVAL(MIN(MAX(ROUND((Height-SETATREFEXPR()+User.G)/(User.TH+User.G),0),1),4)))*(User.TH+User.G)+User.G
+       XDyn = Controls.Rows; YDyn = Controls.Rows.Y
+       XCon = 1; YCon = 0; CanGlue = FALSE
+       Tip.de = "Zeilen hinzufügen oder entfernen"
+       Tip.en = "Add or remove rows"
+       Tip.es = "Agregar o quitar filas"
+       Tip.it = "Aggiungi o togli righe"
+       Tip.fr = "Ajouter ou supprimer des lignes"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Tile11]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(1,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(1,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(1,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(1,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<1,Sheet.1!User.R<1)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<1,Sheet.1!User.R<1)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<1,Sheet.1!User.R<1)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile12]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(2,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(2,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(1,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(1,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<2,Sheet.1!User.R<1)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<2,Sheet.1!User.R<1)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<2,Sheet.1!User.R<1)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.7; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile13]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(3,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(3,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(1,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(1,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<3,Sheet.1!User.R<1)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<3,Sheet.1!User.R<1)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<3,Sheet.1!User.R<1)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile14]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(4,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(4,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(1,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(1,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<4,Sheet.1!User.R<1)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<4,Sheet.1!User.R<1)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<4,Sheet.1!User.R<1)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile21]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(1,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(1,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(2,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(2,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<1,Sheet.1!User.R<2)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<1,Sheet.1!User.R<2)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<1,Sheet.1!User.R<2)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.7; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile22]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(2,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(2,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(2,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(2,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<2,Sheet.1!User.R<2)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<2,Sheet.1!User.R<2)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<2,Sheet.1!User.R<2)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile23]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(3,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(3,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(2,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(2,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<3,Sheet.1!User.R<2)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<3,Sheet.1!User.R<2)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<3,Sheet.1!User.R<2)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile24]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(4,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(4,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(2,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(2,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<4,Sheet.1!User.R<2)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<4,Sheet.1!User.R<2)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<4,Sheet.1!User.R<2)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile31]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(1,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(1,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(3,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(3,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<1,Sheet.1!User.R<3)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<1,Sheet.1!User.R<3)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<1,Sheet.1!User.R<3)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile32]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(2,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(2,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(3,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(3,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<2,Sheet.1!User.R<3)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<2,Sheet.1!User.R<3)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<2,Sheet.1!User.R<3)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile33]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(3,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(3,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(3,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(3,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<3,Sheet.1!User.R<3)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<3,Sheet.1!User.R<3)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<3,Sheet.1!User.R<3)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile34]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(4,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(4,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(3,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(3,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<4,Sheet.1!User.R<3)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<4,Sheet.1!User.R<3)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<4,Sheet.1!User.R<3)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.7; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile41]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(1,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(1,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(4,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(4,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<1,Sheet.1!User.R<4)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<1,Sheet.1!User.R<4)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<1,Sheet.1!User.R<4)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile42]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(2,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(2,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(4,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(4,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<2,Sheet.1!User.R<4)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<2,Sheet.1!User.R<4)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<2,Sheet.1!User.R<4)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile43]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(3,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(3,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(4,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(4,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<3,Sheet.1!User.R<4)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<3,Sheet.1!User.R<4)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<3,Sheet.1!User.R<4)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.7; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Part Tile44]
+text.de: Kachel
+text.en: Tile
+text.es: Mosaico
+text.it: Riquadro
+text.fr: Vignette
+
+[Shape]
+PinX = GUARD(Sheet.1!User.SW*(MIN(4,Sheet.1!User.C)-0.5)+Sheet.1!User.G*(MIN(4,Sheet.1!User.C)-1))
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.SH*(MIN(4,Sheet.1!User.R)-0.5)-Sheet.1!User.G*(MIN(4,Sheet.1!User.R)-1))
+Width = GUARD(Sheet.1!User.SW)
+Height = GUARD(Sheet.1!User.SH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = OR(Sheet.1!User.C<4,Sheet.1!User.R<4)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.C<4,Sheet.1!User.R<4)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.C<4,Sheet.1!User.R<4)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)

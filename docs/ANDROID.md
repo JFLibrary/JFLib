@@ -833,12 +833,10 @@ vorher):
 
 Offen nach AN5:
 
-- jfWord auf jeder Plattform, beim Nachtest gefunden, nicht behoben: ein Leerzeichen am Zeilenende hat keine Breite.
-  `doc_layout` nimmt es aus der Zeile (`lib.rs`, `while line.atoms.last()…space`), `rich_ui.rs` gibt ihm darum
-  dieselbe x-Position wie der Stelle davor, und `hit` nimmt bei Gleichstand die erste. Ein Tipp oder Klick hinter das
-  Zeilenende setzt die Einfügemarke vor das Leerzeichen („neu ␣“, dann „x“ ergibt „neux“; nach der Ende-Taste
-  „neu x“), und ein getipptes Leerzeichen bewegt sie erst mit dem nächsten Buchstaben. Auf dem Telefon fällt es auf,
-  weil die Tastatur solche Leerzeichen von selbst setzt.
+- jfWord auf jeder Plattform, beim Nachtest gefunden, behoben 2026-12-17, auf dem Telefon noch nicht nachgesehen: ein
+  Leerzeichen am Zeilenende hatte für die Einfügemarke keine Breite. Ein Tipp hinter die Zeile setzte sie davor
+  („neu ␣“, dann „x“ ergab „neux“), ein getipptes Leerzeichen bewegte sie erst mit dem nächsten Buchstaben. Jetzt
+  steht sie hinter jedem Leerzeichen an ihrem Platz (`doc_layout`: `Line::trailing`; `trailing_spaces.uis`).
 - Den Vorschlagstext zeigen Textfelder und `ui.textbox_surface` auf Android als normalen Text (ersetzt, nicht
   unterstrichen): der Spiegel gibt Rust den Bereich des Vorschlags nicht mit.
 - Ein selbst gezeichnetes Feld gibt der Tastatur keinen Text um die Einfügemarke (die Tastatur sieht nur ihren

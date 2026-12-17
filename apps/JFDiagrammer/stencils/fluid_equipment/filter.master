@@ -1,0 +1,102 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Filter (ISO 1219-1): Raute 20 x 20 mm, Filtereinsatz gestrichelt quer zur Strömung.  Visio: Filter.
+master: Filter
+name.de: Filter
+name.en: Filter
+name.es: Filtro
+name.it: Filtro
+name.fr: Filtre
+prompt.de: Filter nach ISO 1219-1: Raute mit dem Filtereinsatz quer zur Strömung; setzt sich in die Leitung, auf die er fällt.
+prompt.en: Filter to ISO 1219-1: a diamond with the filter element across the flow; sits in the line it is dropped on.
+prompt.es: Filtro según ISO 1219-1: rombo con el elemento filtrante transversal al flujo; se inserta en la línea sobre la que cae.
+prompt.it: Filtro secondo ISO 1219-1: rombo con l'elemento filtrante trasversale al flusso; si inserisce nella linea su cui cade.
+prompt.fr: Filtre selon l'ISO 1219-1 : losange avec l'élément filtrant en travers du flux ; s'insère dans la ligne où il est déposé.
+keywords.de: Filter, Druckluftfilter, Ölfilter, Sieb, Aufbereitung, ISO 1219
+keywords.en: filter, air filter, oil filter, strainer, conditioning, ISO 1219
+keywords.es: filtro, filtro de aire, filtro de aceite, tamiz, ISO 1219
+keywords.it: filtro, filtro aria, filtro olio, setaccio, ISO 1219
+keywords.fr: filtre, filtre à air, filtre à huile, crépine, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Conditioning"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = 0; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.05
+MoveTo  X = Width*0.5; Y = Height*0.095
+LineTo  X = Width*0.5; Y = Height*0.145
+MoveTo  X = Width*0.5; Y = Height*0.19
+LineTo  X = Width*0.5; Y = Height*0.24
+MoveTo  X = Width*0.5; Y = Height*0.285
+LineTo  X = Width*0.5; Y = Height*0.335
+MoveTo  X = Width*0.5; Y = Height*0.38
+LineTo  X = Width*0.5; Y = Height*0.43
+MoveTo  X = Width*0.5; Y = Height*0.475
+LineTo  X = Width*0.5; Y = Height*0.525
+MoveTo  X = Width*0.5; Y = Height*0.57
+LineTo  X = Width*0.5; Y = Height*0.62
+MoveTo  X = Width*0.5; Y = Height*0.665
+LineTo  X = Width*0.5; Y = Height*0.715
+MoveTo  X = Width*0.5; Y = Height*0.76
+LineTo  X = Width*0.5; Y = Height*0.81
+MoveTo  X = Width*0.5; Y = Height*0.855
+LineTo  X = Width*0.5; Y = Height*0.905
+MoveTo  X = Width*0.5; Y = Height*0.95
+LineTo  X = Width*0.5; Y = Height

@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Brause (SH-205, Visio: Duschkopf): Kopfbrause Ø 300 mm mit Wandarm, Kasten 300 x 450 mm; die Strahlscheibe als
+# Loch, die Mitte wieder gefüllt; ein Anschluss (Mischwasser von der Armatur) an der Wand.
+master: Shower head
+name.de: Brause
+name.en: Shower head
+name.es: Rociador de ducha
+name.it: Soffione doccia
+name.fr: Pomme de douche
+prompt.de: Kopfbrause mit Wandarm in echter Größe (Draufsicht); der Anschluss (Mischwasser) an der Wand oben.
+prompt.en: Shower head with wall arm in real size (plan view); the connection (mixed water) at the wall on top.
+prompt.es: Rociador con brazo de pared a tamaño real (vista en planta); la conexión (agua mezclada) en la pared arriba.
+prompt.it: Soffione con braccio a muro in grandezza reale (vista in pianta); l'attacco (acqua miscelata) alla parete in alto.
+prompt.fr: Pomme de douche avec bras mural en taille réelle (vue en plan) ; le raccord (eau mitigée) au mur en haut.
+keywords.de: Brause, Duschkopf, Kopfbrause, Dusche, Regenbrause, Sanitär, Bad, Grundriss, DIN 1356
+keywords.en: shower head, overhead shower, rain shower, shower, plumbing, bathroom, floor plan
+keywords.es: rociador, ducha, sanitario, baño, plano
+keywords.it: soffione, doccia, sanitari, bagno, pianta
+keywords.fr: pomme de douche, douche, sanitaire, salle de bain, plan
+scale: 1:50
+
+[Shape]
+Width = 300 mm
+Width.us = 12 in
+Height = 450 mm
+Height.us = 18 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Sanitary"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+# Wandarm
+[Geometry]
+MoveTo  X = Width*0.45; Y = Height*0.6667+User.J*1
+LineTo  X = Width*0.55; Y = Height*0.6667+User.J*1
+LineTo  X = Width*0.55; Y = Height
+LineTo  X = Width*0.45; Y = Height
+LineTo  X = Width*0.45; Y = Height*0.6667+User.J*1
+
+# Brausekopf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.3333; A = Width*0.5+Width*0.5; B = Height*0.3333; C = Width*0.5; D = Height*0.3333+Width*0.5
+
+# Strahlscheibe (Loch)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.3333; A = Width*0.5+Width*0.36; B = Height*0.3333; C = Width*0.5; D = Height*0.3333+Width*0.36
+
+# Mitte (wieder gefüllt)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.3333; A = Width*0.5+Width*0.08; B = Height*0.3333; C = Width*0.5; D = Height*0.3333+Width*0.08

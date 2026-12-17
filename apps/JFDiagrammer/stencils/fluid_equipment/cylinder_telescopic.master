@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Teleskopzylinder (ISO 1219-1), einfach wirkend: Rohr 35 x 15 mm, erste Stufe 8 mm hoch bis x 50 heraus, zweite
+# Stufe als Stange bis x 60; Anschluss unten am Kolbenraum.  Visio: Teleskop.
+master: Telescopic cylinder
+name.de: Teleskopzylinder
+name.en: Telescopic cylinder
+name.es: Cilindro telescópico
+name.it: Cilindro telescopico
+name.fr: Vérin télescopique
+prompt.de: Einfach wirkender Teleskopzylinder nach ISO 1219-1: ineinander geschobene Stufen, der Anschluss unten.
+prompt.en: Single-acting telescopic cylinder to ISO 1219-1: nested stages, the port at the bottom.
+prompt.es: Cilindro telescópico de simple efecto según ISO 1219-1: etapas encajadas, la conexión abajo.
+prompt.it: Cilindro telescopico a semplice effetto secondo ISO 1219-1: stadi inseriti l'uno nell'altro, la connessione in basso.
+prompt.fr: Vérin télescopique simple effet selon l'ISO 1219-1 : étages emboîtés, l'orifice en bas.
+keywords.de: Teleskopzylinder, Teleskop, Mehrstufenzylinder, Kippzylinder, einfach wirkend, ISO 1219
+keywords.en: telescopic cylinder, telescope, multi-stage cylinder, tipping cylinder, single-acting, ISO 1219
+keywords.es: cilindro telescópico, telescópico, cilindro de varias etapas, volquete, ISO 1219
+keywords.it: cilindro telescopico, telescopico, cilindro multistadio, ribaltabile, ISO 1219
+keywords.fr: vérin télescopique, télescopique, vérin à plusieurs étages, benne, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 60 mm
+Width.us = 2.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*(1/12); Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*(7/12); Y = Height*0.25
+LineTo  X = Width*(7/12); Y = Height*0.425
+LineTo  X = Width*(5/6); Y = Height*0.425
+LineTo  X = Width*(5/6); Y = Height*0.825
+LineTo  X = Width*(7/12); Y = Height*0.825
+LineTo  X = Width*(7/12); Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(1/6); Y = Height*0.25
+LineTo  X = Width*(1/6); Y = Height
+MoveTo  X = Width*(1/6); Y = Height*0.425
+LineTo  X = Width*(7/12); Y = Height*0.425
+MoveTo  X = Width*(1/6); Y = Height*0.825
+LineTo  X = Width*(7/12); Y = Height*0.825
+MoveTo  X = Width*0.25; Y = Height*0.425
+LineTo  X = Width*0.25; Y = Height*0.825
+MoveTo  X = Width*0.25; Y = Height*0.625
+LineTo  X = Width; Y = Height*0.625
+MoveTo  X = Width*(1/12); Y = 0
+LineTo  X = Width*(1/12); Y = Height*0.25

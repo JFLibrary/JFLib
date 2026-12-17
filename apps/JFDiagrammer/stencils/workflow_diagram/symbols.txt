@@ -1,0 +1,128 @@
+# Arbeitsflussdiagramm-Shapes (SH-034): die Master der Schablone, in der Reihenfolge der Seitenleiste.
+# Format (make_bp_symbols.py): je Master ein Block
+#   [datei] NameU
+#   copy: ../ordner/datei         ein Master einer anderen Schablone, mit seinem NameU kopiert
+#   svg: ../ordner/datei.svg      (wahlweise) die Zeichnung einer anderen Schablone, im Farbton dieser
+#   name: de | en | es | it | fr
+#   prompt: de | en | es | it | fr        ein Satz: was es ist
+#   keywords: de | en | es | it | fr      je Sprache 4-8 Stichworte, durch Komma getrennt
+
+# --- die Abteilungen aus SH-009 (Kopien)
+[accounting] Accounting
+copy: ../departments/accounting
+[accounts_payable] Accounts payable
+copy: ../departments/accounts_payable
+[accounts_receivable] Accounts receivable
+copy: ../departments/accounts_receivable
+[bank] Bank
+copy: ../departments/bank
+[executive_board] Executive board
+copy: ../departments/executive_board
+[print_shop] Print shop
+copy: ../departments/print_shop
+[customer_service] Customer service
+copy: ../departments/customer_service
+[finance] Finance
+copy: ../departments/finance
+[it_services] IT services
+copy: ../departments/it_services
+[international] International
+copy: ../departments/international
+[inventory] Inventory
+copy: ../departments/inventory
+[legal] Legal
+copy: ../departments/legal
+[management] Management
+copy: ../departments/management
+[manufacturing] Manufacturing
+copy: ../departments/manufacturing
+[marketing] Marketing
+copy: ../departments/marketing
+[fleet] Fleet
+copy: ../departments/fleet
+[packaging] Packaging
+copy: ../departments/packaging
+[payroll] Payroll
+copy: ../departments/payroll
+[purchasing] Purchasing
+copy: ../departments/purchasing
+[quality_assurance] Quality assurance
+copy: ../departments/quality_assurance
+[receiving] Receiving
+copy: ../departments/receiving
+[reception] Reception
+copy: ../departments/reception
+[research_development] Research and development
+copy: ../departments/research_development
+[shipping] Shipping
+copy: ../departments/shipping
+[suppliers] Suppliers
+copy: ../departments/suppliers
+[telecommunications] Telecommunications
+copy: ../departments/telecommunications
+[treasury] Treasury
+copy: ../departments/treasury
+[department] Department
+copy: ../departments/department
+
+# --- neu in dieser Schablone
+[distribution] Distribution
+name: Verteilung | Distribution | Distribución | Distribuzione | Distribution
+prompt: Eine Verteilstelle, die Waren oder Post an mehrere Stellen weitergibt. | A distribution point that passes goods or mail on to several places. | Un punto de distribución que reparte mercancías o correo a varios lugares. | Un punto di distribuzione che smista merci o posta verso più destinazioni. | Un point de distribution qui répartit marchandises ou courrier vers plusieurs destinataires.
+keywords: Verteilung, Verteilstelle, Auslieferung, Post, Waren | distribution, dispatch, delivery, mail, goods | distribución, reparto, entrega, correo | distribuzione, smistamento, consegna, posta | distribution, répartition, livraison, courrier
+
+[intl_marketing] International marketing
+name: Auslandsmarketing | International marketing | Marketing internacional | Marketing internazionale | Marketing international
+prompt: Marketing für Märkte im Ausland: Werbung und Kampagnen über Landesgrenzen hinweg. | Marketing for markets abroad: advertising and campaigns across borders. | Marketing para mercados extranjeros: publicidad y campañas más allá de las fronteras. | Marketing per i mercati esteri: pubblicità e campagne oltre i confini. | Marketing pour les marchés étrangers : publicité et campagnes au-delà des frontières.
+keywords: Auslandsmarketing, Marketing, international, Ausland, Werbung, Kampagne, Export | international marketing, marketing, global, abroad, advertising, campaign, export | marketing internacional, marketing, global, extranjero, publicidad, campaña | marketing internazionale, marketing, globale, estero, pubblicità, campagna | marketing international, marketing, mondial, étranger, publicité, campagne
+
+[intl_sales] International sales
+name: Auslandsvertrieb | International sales | Ventas internacionales | Vendite internazionali | Ventes internationales
+prompt: Der Verkauf an Kunden im Ausland, etwa Export und Auslandsniederlassungen. | Sales to customers abroad, such as export and foreign branches. | Las ventas a clientes en el extranjero, como la exportación y las filiales. | Le vendite a clienti all'estero, come l'esportazione e le filiali. | Les ventes aux clients à l'étranger, comme l'exportation et les filiales.
+keywords: Auslandsvertrieb, Vertrieb, Verkauf, Export, international, Ausland | international sales, sales, selling, export, global, abroad | ventas internacionales, ventas, exportación, global, extranjero | vendite internazionali, vendite, esportazione, globale, estero | ventes internationales, ventes, exportation, mondial, étranger
+
+[publishing] Publishing
+name: Veröffentlichung | Publishing | Publicación | Pubblicazione | Publication
+prompt: Eine Stelle, die Zeitschriften, Broschüren oder andere Schriften herausgibt. | A unit that publishes magazines, brochures or other printed matter. | Una unidad que publica revistas, folletos u otros impresos. | Un'unità che pubblica riviste, opuscoli o altri stampati. | Une unité qui publie des magazines, des brochures ou d'autres imprimés.
+keywords: Veröffentlichung, Verlag, Zeitschrift, Heft, Broschüre, Publikation | publishing, publication, magazine, issue, brochure, press | publicación, editorial, revista, folleto, edición | pubblicazione, editoria, rivista, opuscolo, edizione | publication, édition, magazine, revue, brochure
+
+[sales_pr] Sales/PR
+name: Vertrieb/PR | Sales/PR | Ventas/RR. PP. | Vendite/PR | Ventes/RP
+prompt: Vertrieb und Öffentlichkeitsarbeit in einer Stelle: verkaufen und bekannt machen. | Sales and public relations in one unit: selling and making known. | Ventas y relaciones públicas en una sola unidad: vender y dar a conocer. | Vendite e pubbliche relazioni in un'unica unità: vendere e far conoscere. | Ventes et relations publiques dans une même unité : vendre et faire connaître.
+keywords: Vertrieb, PR, Öffentlichkeitsarbeit, Verkauf, Presse, Werbung | sales, PR, public relations, selling, press, promotion | ventas, relaciones públicas, prensa, promoción | vendite, PR, pubbliche relazioni, stampa, promozione | ventes, RP, relations publiques, presse, promotion
+
+[mail_room_1] Mail room
+copy: ../departments/mail_room
+
+[mail_room_2] Mail room 2
+name: Poststelle 2 | Mail room 2 | Sala de correo 2 | Ufficio posta 2 | Service courrier 2
+prompt: Die Poststelle als Fächer, in die eingehende Post verteilt wird. | The mail room as pigeonholes into which incoming mail is sorted. | La sala de correo como casilleros donde se clasifica el correo entrante. | L'ufficio posta come casellari in cui viene smistata la posta in arrivo. | Le service courrier sous forme de casiers où le courrier entrant est trié.
+keywords: Poststelle, Postfächer, Fächer, Post, Briefe | mail room, pigeonholes, mail, letters, sorting | correo, casilleros, cartas | posta, casellari, lettere | courrier, casiers, lettres
+
+[person_1] Person 1
+svg: ../workflow_objects/person.svg
+name: Person 1 | Person 1 | Persona 1 | Persona 1 | Personne 1
+prompt: Eine einzelne Person im Ablauf, Kopf und Schultern. | A single person in the flow, head and shoulders. | Una persona en el flujo, cabeza y hombros. | Una persona nel flusso, testa e spalle. | Une personne dans le flux, tête et épaules.
+keywords: Person, Mitarbeiter, Benutzer, Mensch | person, employee, user, human | persona, empleado, usuario | persona, dipendente, utente | personne, employé, utilisateur
+
+[person_2] Person 2
+name: Person 2 | Person 2 | Persona 2 | Persona 2 | Personne 2
+prompt: Eine einzelne Person im Ablauf, als stehende Figur. | A single person in the flow, as a standing figure. | Una persona en el flujo, como figura de pie. | Una persona nel flusso, come figura in piedi. | Une personne dans le flux, en silhouette debout.
+keywords: Person, Figur, Mitarbeiter, Mensch | person, figure, employee, human | persona, figura, empleado | persona, figura, dipendente | personne, silhouette, employé
+
+[staff] Staff
+svg: ../workflow_objects/employees.svg
+name: Belegschaft | Staff | Plantilla | Personale | Personnel
+prompt: Die Mitarbeitenden einer Stelle als Gruppe. | The employees of a unit as a group. | Los empleados de una unidad como grupo. | I dipendenti di un'unità come gruppo. | Les employés d'une unité en groupe.
+keywords: Belegschaft, Mitarbeitende, Personal, Gruppe, Team | staff, employees, personnel, group, team | plantilla, empleados, personal, grupo | personale, dipendenti, gruppo | personnel, employés, équipe, groupe
+
+[storage] Warehouse
+copy: ../departments/warehouse
+
+# --- Verbinder und Seitenverweise
+[dynamic_connector] Dynamic connector
+copy: ../connectors/dynamic_connector
+[on_page_reference] On-page reference
+copy: ../flowchart/on_page_reference
+[off_page_reference] Off-page reference
+copy: ../flowchart/off_page_reference

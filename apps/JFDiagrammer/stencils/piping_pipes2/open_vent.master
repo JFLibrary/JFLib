@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-202, Visio: Offene Entlüftung.
+# Offene Entlüftung (ISO 10628-2): die Leitung von unten bis 7 mm, dann ein Halbkreis r 2 mm nach rechts und
+# 2 mm nach unten (Schwanenhals).  Ein Endstück.  Visio: Entlüftung offen.
+# Zeichnung geteilt mit JD38 (sym_valves3: Open vent).
+master: Building open vent
+name.de: Entlüftung, offen
+name.en: Open vent
+name.es: Venteo abierto
+name.it: Sfiato aperto
+name.fr: Évent ouvert
+prompt.de: Offene Entlüftung ins Freie nach ISO 10628: das Rohrende als Bogen nach unten (Schwanenhals); die Leitung klebt unten am Verbindungspunkt.
+prompt.en: Open vent to atmosphere to ISO 10628: the pipe end bent downwards (gooseneck); the pipe glues to the connection point at the bottom.
+prompt.es: Venteo abierto a la atmósfera según ISO 10628: el extremo del tubo curvado hacia abajo (cuello de cisne); la tubería se pega al punto de conexión abajo.
+prompt.it: Sfiato aperto in atmosfera secondo ISO 10628: l'estremità del tubo curvata verso il basso (collo d'oca); la tubazione si incolla al punto di connessione in basso.
+prompt.fr: Évent ouvert à l'atmosphère selon l'ISO 10628 : l'extrémité du tuyau recourbée vers le bas (col de cygne) ; la tuyauterie se colle au point de connexion en bas.
+keywords.de: Entlüftung, Entlüftung offen, Lüftung, Schwanenhals, ins Freie, Entlüftungsrohr, ISO 10628, Offene Entlüftung
+keywords.en: open vent, vent, gooseneck, atmospheric vent, vent pipe, to atmosphere, ISO 10628
+keywords.es: venteo abierto, venteo, cuello de cisne, respiradero, a la atmósfera, ISO 10628
+keywords.it: sfiato aperto, sfiato, collo d'oca, sfiato atmosferico, in atmosfera, ISO 10628
+keywords.fr: évent ouvert, évent, col de cygne, mise à l'atmosphère, tuyau d'évent, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Fitting"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.7
+EllipticalArcTo  X = Width*0.9; Y = Height*0.7; A = Width*0.7; B = Height*0.9; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.9; Y = Height*0.5

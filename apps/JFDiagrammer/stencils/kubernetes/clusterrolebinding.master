@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# ClusterRoleBinding (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: ClusterRoleBinding
+name.de: ClusterRoleBinding
+name.en: ClusterRoleBinding
+name.es: ClusterRoleBinding
+name.it: ClusterRoleBinding
+name.fr: ClusterRoleBinding
+prompt.de: ClusterRoleBinding: Kubernetes-Ressource. Gibt Nutzern, Gruppen oder Dienstkonten die Rechte einer Clusterrolle im ganzen Cluster. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: ClusterRoleBinding: Kubernetes resource. Grants users, groups or service accounts the permissions of a cluster role in the whole cluster. Official Kubernetes icon (Apache-2.0).
+prompt.es: ClusterRoleBinding: Recurso de Kubernetes. Otorga a usuarios, grupos o cuentas de servicio los permisos de un rol del clúster en todo el clúster. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: ClusterRoleBinding: Risorsa Kubernetes. Concede a utenti, gruppi o account di servizio i permessi di un ruolo del cluster nell'intero cluster. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: ClusterRoleBinding: Ressource Kubernetes. Accorde aux utilisateurs, groupes ou comptes de service les droits d'un rôle de cluster dans tout le cluster. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: ClusterRoleBinding, Kubernetes, k8s, Clusterrollenbindung, Rechte, RBAC, crb
+keywords.en: ClusterRoleBinding, Kubernetes, k8s, cluster role binding, permissions, RBAC, crb
+keywords.es: ClusterRoleBinding, Kubernetes, k8s, vinculación de rol del clúster, permisos, RBAC, crb
+keywords.it: ClusterRoleBinding, Kubernetes, k8s, associazione di ruolo del cluster, permessi, RBAC, crb
+keywords.fr: ClusterRoleBinding, Kubernetes, k8s, liaison de rôle de cluster, droits, RBAC, crb
+text.de: ClusterRoleBinding
+text.en: ClusterRoleBinding
+text.es: ClusterRoleBinding
+text.it: ClusterRoleBinding
+text.fr: ClusterRoleBinding
+line_style: Connector
+svg: crb.svg
+include: ../k8s_common/icon.inc

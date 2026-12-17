@@ -349,6 +349,67 @@ pub(crate) fn run() -> (usize, usize) {
         last.x + last.width == 4000,
         "justified first line reaches right margin"
     );
+    // Spaces at a line's end hang past the aligned text: they are not painted and move nothing,
+    // but the caret has its place behind each of them.
+    for alignment in [
+        Alignment::Left,
+        Alignment::Center,
+        Alignment::Right,
+        Alignment::Justify,
+    ] {
+        for hebrew in [false, true] {
+            let word = if hebrew { "\u{5e9}\u{5dc}\u{5d5}" } else { "neu" };
+            let line = |text: &str| {
+                let mut d = small(text);
+                d.paragraphs[0].format.alignment = alignment;
+                doc_layout::paginate(&d, &mut Fixed).unwrap().pages[0].lines[0].clone()
+            };
+            let (plain, spaced) = (line(word), line(&format!("{word}  ")));
+            let fragment = &spaced.fragments[0];
+            let text_end = fragment.x + fragment.width;
+            check!(
+                spaced.fragments.len() == 1
+                    && (spaced.x, fragment.x, fragment.width)
+                        == (plain.x, plain.fragments[0].x, plain.fragments[0].width),
+                "spaces at the line's end leave the aligned text where it is"
+            );
+            check!(
+                plain.trailing.is_empty()
+                    && !spaced.wrapped
+                    && spaced.trailing
+                        == [(word.len() + 1, text_end + 100), (word.len() + 2, text_end + 200)],
+                "the caret goes along with every space at the line's end"
+            );
+        }
+    }
+    let layout = doc_layout::paginate(&small("aa  \nbb "), &mut Fixed).unwrap();
+    let lines = &layout.pages[0].lines;
+    check!(
+        lines[0].trailing == [(3, 1300), (4, 1400)]
+            && !lines[0].wrapped
+            && lines[1].trailing == [(8, 1300)]
+            && !lines[1].wrapped,
+        "spaces before a line break"
+    );
+    let layout = doc_layout::paginate(&small("aa \r\nbb"), &mut Fixed).unwrap();
+    let lines = &layout.pages[0].lines;
+    check!(
+        lines[0].end == 3 && lines[0].trailing == [(3, 1300)] && lines[1].start == 5,
+        "a CRLF is one line break, the caret does not stand between its characters"
+    );
+    // 30 characters fit: two of the spaces on the line, the third one starts no line of its own
+    let layout =
+        doc_layout::paginate(&small("1234567890123456789012345678   ab"), &mut Fixed).unwrap();
+    let lines = &layout.pages[0].lines;
+    check!(
+        lines.len() == 2
+            && lines[0].wrapped
+            && lines[0].end == 31
+            && lines[0].trailing == [(29, 3900), (30, 4000)]
+            && !lines[1].wrapped
+            && (lines[1].start, lines[1].fragments[0].x) == (31, 1000),
+        "spaces at a soft wrap do not move the next line"
+    );
     let layout = doc_layout::paginate(&small(&"ü".repeat(95)), &mut Fixed).unwrap();
     check!(
         layout.pages[0].lines.len() == 4

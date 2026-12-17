@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS App Studio
+name.de: AWS App Studio
+name.en: AWS App Studio
+name.es: AWS App Studio
+name.it: AWS App Studio
+name.fr: AWS App Studio
+prompt.de: AWS App Studio: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS App Studio: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS App Studio: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS App Studio: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS App Studio : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS App Studio, AWS, Künstliche Intelligenz, App, Studio
+keywords.en: AWS App Studio, AWS, Artificial Intelligence, App, Studio
+keywords.es: AWS App Studio, AWS, Inteligencia artificial, App, Studio
+keywords.it: AWS App Studio, AWS, Intelligenza artificiale, App, Studio
+keywords.fr: AWS App Studio, AWS, Intelligence artificielle, App, Studio
+text.de: AWS App Studio
+text.en: AWS App Studio
+text.es: AWS App Studio
+text.it: AWS App Studio
+text.fr: AWS App Studio
+line_style: Connector
+svg: Arch_AWS-App-Studio_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,632 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Tag (SH-264, JD40): Tagesspalten mit Stunden von 8 bis 18 Uhr; Termine setzen sich nach Uhrzeit.
+master: Day
+name.de: Tag
+name.en: Day
+name.es: Día
+name.it: Giorno
+name.fr: Jour
+prompt.de: Ein Tagesblatt mit Stunden; Termine setzen sich nach ihrer Uhrzeit.
+prompt.en: A day sheet with hours; appointments go to their time.
+prompt.es: Una hoja de día con horas; las citas van a su hora.
+prompt.it: Un foglio giornaliero con le ore; gli appuntamenti vanno alla loro ora.
+prompt.fr: Une feuille de jour avec les heures ; les rendez-vous vont à leur heure.
+keywords.de: Kalender, Termin, Monat, Woche, Tag, Jahr, Datum, Planung
+keywords.en: calendar, appointment, month, week, day, year, date, planning
+keywords.es: calendario, cita, mes, semana, día, año, fecha, planificación
+keywords.it: calendario, appuntamento, mese, settimana, giorno, anno, data, pianificazione
+keywords.fr: calendrier, rendez-vous, mois, semaine, jour, année, date, planification
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 92 mm
+Width.us = 3.68 in
+Height = 128 mm
+Height.us = 5.12 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+HideText = TRUE
+
+[Property]
+Date:  Type = 5; Format = "dd.MM.yyyy"
+        Label.de = "Datum"
+        Label.en = "Date"
+        Label.es = "Fecha"
+        Label.it = "Data"
+        Label.fr = "Date"
+        Prompt.de = "Der Tag des Blatts"
+        Prompt.en = "The sheet's day"
+        Prompt.es = "El día de la hoja"
+        Prompt.it = "Il giorno del foglio"
+        Prompt.fr = "Le jour de la feuille"
+        Value = DATETIME(46363)
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_CSheet:  Value = 5
+JFD_CWS:  Value = 1
+JFD_CWF:  Value = 1
+JFD_CWK:  Value = 5
+JFD_CFirst:  Value = INT(Prop.Date/DATETIME(1))
+JFD_CCols:  Value = 1
+JFD_CRows:  Value = 1
+JFD_CTimed:  Value = 1
+JFD_CDays:  Value = 1
+JFD_CGridX0:  Value = User.U*12
+JFD_CGridTop:  Value = Height-User.U*28
+JFD_CCellW:  Value = (Width-User.U*12)/1
+JFD_CCellH:  Value = (Height-User.U*28)/(User.JFD_CHourTo-User.JFD_CHourFrom)
+JFD_CToday:  Value = INT(NOW()/DATETIME(1))
+JFD_CDayNames:  Value.de = "Mo;Di;Mi;Do;Fr;Sa;So"
+        Value.en = "Mon;Tue;Wed;Thu;Fri;Sat;Sun"
+        Value.es = "lu;ma;mi;ju;vi;sá;do"
+        Value.it = "lu;ma;me;gi;ve;sa;do"
+        Value.fr = "lu;ma;me;je;ve;sa;di"
+JFD_CTimeMask:  Value.de = "H:mm"
+        Value.en = "h:mm tt"
+        Value.es = "H:mm"
+        Value.it = "H:mm"
+        Value.fr = "H:mm"
+JFD_CHourFrom:  Value = 8
+JFD_CHourTo:  Value = 18
+JFD_CAllDay:  Value = Height-User.U*22
+JFD_CY:  Value = YEAR(User.JFD_CFirst)
+JFD_CM:  Value = MONTH(User.JFD_CFirst)
+JFD_CMonths:  Value.de = "Januar;Februar;März;April;Mai;Juni;Juli;August;September;Oktober;November;Dezember"
+        Value.en = "January;February;March;April;May;June;July;August;September;October;November;December"
+        Value.es = "enero;febrero;marzo;abril;mayo;junio;julio;agosto;septiembre;octubre;noviembre;diciembre"
+        Value.it = "gennaio;febbraio;marzo;aprile;maggio;giugno;luglio;agosto;settembre;ottobre;novembre;dicembre"
+        Value.fr = "janvier;février;mars;avril;mai;juin;juillet;août;septembre;octobre;novembre;décembre"
+JFD_CDateMask:  Value.de = "d.M."
+        Value.en = "M/d"
+        Value.es = "d/M"
+        Value.it = "d/M"
+        Value.fr = "d/M"
+JFD_CLongMask:  Value.de = "dddd, d. MMMM yyyy"
+        Value.en = "dddd, MMMM d, yyyy"
+        Value.es = "dddd, d 'de' MMMM 'de' yyyy"
+        Value.it = "dddd d MMMM yyyy"
+        Value.fr = "dddd d MMMM yyyy"
+JFD_CWeek:  Value.de = "KW"
+        Value.en = "Week"
+        Value.es = "Semana"
+        Value.it = "Settimana"
+        Value.fr = "Semaine"
+# Ostersonntag des Jahres (gregorianisch, nach Meeus/Jones/Butcher)
+JFD_EA:  Value = MODULUS(User.JFD_CY,19)
+JFD_EB:  Value = INT(User.JFD_CY/100)
+JFD_EC:  Value = MODULUS(User.JFD_CY,100)
+JFD_EH:  Value = MODULUS(19*User.JFD_EA+User.JFD_EB-INT(User.JFD_EB/4)-INT((User.JFD_EB-INT((User.JFD_EB+8)/25)+1)/3)+15,30)
+JFD_EL:  Value = MODULUS(32+2*MODULUS(User.JFD_EB,4)+2*INT(User.JFD_EC/4)-User.JFD_EH-MODULUS(User.JFD_EC,4),7)
+JFD_EM:  Value = INT((User.JFD_EA+11*User.JFD_EH+22*User.JFD_EL)/451)
+JFD_CEaster:  Value = DATE(User.JFD_CY,INT((User.JFD_EH+User.JFD_EL-7*User.JFD_EM+114)/31),MODULUS(User.JFD_EH+User.JFD_EL-7*User.JFD_EM+114,31)+1)/DATETIME(1)
+# die Feiertage der Region (die App schreibt die ihres Gebietsschemas), ihre Namen
+JFD_CH1:  Value = DATE(User.JFD_CY,1,1)/DATETIME(1)
+JFD_CH2:  Value = User.JFD_CEaster-2
+JFD_CH3:  Value = User.JFD_CEaster+1
+JFD_CH4:  Value = DATE(User.JFD_CY,5,1)/DATETIME(1)
+JFD_CH5:  Value = User.JFD_CEaster+39
+JFD_CH6:  Value = User.JFD_CEaster+50
+JFD_CH7:  Value = DATE(User.JFD_CY,10,3)/DATETIME(1)
+JFD_CH8:  Value = DATE(User.JFD_CY,12,25)/DATETIME(1)
+JFD_CH9:  Value = DATE(User.JFD_CY,12,26)/DATETIME(1)
+JFD_CHCount:  Value = 9
+JFD_CHN:  Value = "Neujahr;Karfreitag;Ostermontag;Tag der Arbeit;Christi Himmelfahrt;Pfingstmontag;Tag der Deutschen Einheit;1. Weihnachtstag;2. Weihnachtstag"
+
+[Part Band]
+
+[Shape]
+FillForegnd = THEMEGUARD(TINT(THEMEVAL("VariantColor1"),125))
+FillBkgnd = FillForegnd
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.U*12
+LineTo  X = Width; Y = Height-Sheet.1!User.U*12
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-Sheet.1!User.U*12
+
+[Part Title]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*12*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.U*12)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME(Sheet.1!User.JFD_CFirst); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CLongMask
+
+[Character]
+Row  Style = 1; Size = 12 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Head1]
+text.de: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.en: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.es: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.it: {fld 0} {fld 1}\n{cp 1}{fld 2}
+text.fr: {fld 0} {fld 1}\n{cp 1}{fld 2}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.U*17)
+Width = GUARD(Sheet.1!User.JFD_CCellW)
+Height = GUARD(Sheet.1!User.U*10)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+VerticalAlign = 1
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+FillForegnd = THEMEGUARD(IF(User.Today,TINT(THEMEVAL("VariantColor1"),110),TINT(THEMEVAL("VariantColor7"),150)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+[User]
+D:  Value = Sheet.1!User.JFD_CFirst+0
+Off:  Value = MODULUS(WEEKDAY(User.D)-Sheet.1!User.JFD_CWF+7,7)>=Sheet.1!User.JFD_CWK
+Hol:  Value = (User.D=Sheet.1!User.JFD_CH1)*1+(User.D=Sheet.1!User.JFD_CH2)*2+(User.D=Sheet.1!User.JFD_CH3)*3+(User.D=Sheet.1!User.JFD_CH4)*4+(User.D=Sheet.1!User.JFD_CH5)*5+(User.D=Sheet.1!User.JFD_CH6)*6+(User.D=Sheet.1!User.JFD_CH7)*7+(User.D=Sheet.1!User.JFD_CH8)*8+(User.D=Sheet.1!User.JFD_CH9)*9
+Today:  Value = User.D=Sheet.1!User.JFD_CToday
+
+[Geometry]
+NoLine = TRUE
+NoShow = AND(NOT(User.Today),NOT(User.Off),User.Hol=0)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Field]
+Row  Value = INDEX(MODULUS(WEEKDAY(User.D)-1,7),Sheet.1!User.JFD_CDayNames); Type = 0; Format = "@"
+Row  Value = DATETIME(User.D); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CDateMask
+Row  Value = INDEX(User.Hol-1,Sheet.1!User.JFD_CHN); Type = 0; Format = "@"
+
+[Character]
+Row  Style = 1; Size = 8 pt; Color = THEMEGUARD(IF(OR(User.Hol>0,User.Off),THEMEVAL("VariantColor4"),THEMEVAL("Dark")))
+Row  Style = 0; Size = 6 pt; Color = THEMEGUARD(THEMEVAL("VariantColor4"))
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Hour1]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*6)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*0-Sheet.1!User.U*2)
+Width = GUARD(Sheet.1!User.U*11)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_CHourFrom+0>=Sheet.1!User.JFD_CHourTo
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+0)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Hour2]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*6)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1-Sheet.1!User.U*2)
+Width = GUARD(Sheet.1!User.U*11)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_CHourFrom+1>=Sheet.1!User.JFD_CHourTo
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+1)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Hour3]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*6)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2-Sheet.1!User.U*2)
+Width = GUARD(Sheet.1!User.U*11)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_CHourFrom+2>=Sheet.1!User.JFD_CHourTo
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+2)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Hour4]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*6)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3-Sheet.1!User.U*2)
+Width = GUARD(Sheet.1!User.U*11)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_CHourFrom+3>=Sheet.1!User.JFD_CHourTo
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+3)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Hour5]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*6)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4-Sheet.1!User.U*2)
+Width = GUARD(Sheet.1!User.U*11)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_CHourFrom+4>=Sheet.1!User.JFD_CHourTo
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+4)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Hour6]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*6)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5-Sheet.1!User.U*2)
+Width = GUARD(Sheet.1!User.U*11)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_CHourFrom+5>=Sheet.1!User.JFD_CHourTo
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+5)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Hour7]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*6)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*6-Sheet.1!User.U*2)
+Width = GUARD(Sheet.1!User.U*11)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_CHourFrom+6>=Sheet.1!User.JFD_CHourTo
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+6)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Hour8]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*6)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*7-Sheet.1!User.U*2)
+Width = GUARD(Sheet.1!User.U*11)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_CHourFrom+7>=Sheet.1!User.JFD_CHourTo
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+7)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Hour9]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*6)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*8-Sheet.1!User.U*2)
+Width = GUARD(Sheet.1!User.U*11)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_CHourFrom+8>=Sheet.1!User.JFD_CHourTo
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+8)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Hour10]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*6)
+PinY = GUARD(Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*9-Sheet.1!User.U*2)
+Width = GUARD(Sheet.1!User.U*11)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_CHourFrom+9>=Sheet.1!User.JFD_CHourTo
+VerticalAlign = 0
+LeftMargin = 0 mm
+RightMargin = 0 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Field]
+Row  Value = DATETIME((Sheet.1!User.JFD_CHourFrom+9)/24); Unit = date; Type = 5; Format = Sheet.1!User.JFD_CTimeMask
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Grid]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+LineWeight = 0.5 pt
+LineColor = THEMEGUARD(TINT(THEMEVAL("VariantColor7"),110))
+LinePattern = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.U*12
+LineTo  X = Width; Y = Height-Sheet.1!User.U*12
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Sheet.1!User.JFD_CAllDay
+LineTo  X = Width; Y = Sheet.1!User.JFD_CAllDay
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Sheet.1!User.JFD_CGridTop
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_CHourFrom+1>=Sheet.1!User.JFD_CHourTo
+MoveTo  X = Sheet.1!User.JFD_CGridX0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*1
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_CHourFrom+2>=Sheet.1!User.JFD_CHourTo
+MoveTo  X = Sheet.1!User.JFD_CGridX0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*2
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_CHourFrom+3>=Sheet.1!User.JFD_CHourTo
+MoveTo  X = Sheet.1!User.JFD_CGridX0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*3
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_CHourFrom+4>=Sheet.1!User.JFD_CHourTo
+MoveTo  X = Sheet.1!User.JFD_CGridX0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*4
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_CHourFrom+5>=Sheet.1!User.JFD_CHourTo
+MoveTo  X = Sheet.1!User.JFD_CGridX0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*5
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_CHourFrom+6>=Sheet.1!User.JFD_CHourTo
+MoveTo  X = Sheet.1!User.JFD_CGridX0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*6
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*6
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_CHourFrom+7>=Sheet.1!User.JFD_CHourTo
+MoveTo  X = Sheet.1!User.JFD_CGridX0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*7
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*7
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_CHourFrom+8>=Sheet.1!User.JFD_CHourTo
+MoveTo  X = Sheet.1!User.JFD_CGridX0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*8
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*8
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_CHourFrom+9>=Sheet.1!User.JFD_CHourTo
+MoveTo  X = Sheet.1!User.JFD_CGridX0; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*9
+LineTo  X = Width; Y = Sheet.1!User.JFD_CGridTop-Sheet.1!User.JFD_CCellH*9
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*0; Y = Height-Sheet.1!User.U*12
+LineTo  X = Sheet.1!User.JFD_CGridX0+Sheet.1!User.JFD_CCellW*0; Y = 0
+

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Camera
+name.de: Kamera
+name.en: Camera
+name.es: Cámara
+name.it: Fotocamera
+name.fr: Caméra
+prompt.de: Kamera: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Camera: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Cámara: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Fotocamera: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Caméra : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Kamera, AWS, Allgemein, Camera
+keywords.en: Camera, AWS, General
+keywords.es: Cámara, AWS, General, Camera
+keywords.it: Fotocamera, AWS, Generale, Camera
+keywords.fr: Caméra, AWS, Général, Camera
+text.de: Kamera
+text.en: Camera
+text.es: Cámara
+text.it: Fotocamera
+text.fr: Caméra
+line_style: Connector
+svg: Res_Camera_48_Light.svg
+include: ../aws_common/icon.inc

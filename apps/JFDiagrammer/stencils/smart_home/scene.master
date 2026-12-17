@@ -1,0 +1,157 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Szene (SH-E05): Gruppe; Karte (Normal) mit den Aktionen als Text, Teil Band in Variantenfarbe 3 mit
+# „Szene 3 · Name“ aus den Shape-Daten.
+master: Scene
+name.de: Szene
+name.en: Scene
+name.es: Escena
+name.it: Scenario
+name.fr: Scène
+prompt.de: Szene: Nummer und Name im Band, darunter die Aktionen als Text (eine je Zeile).
+prompt.en: Scene: number and name in the band, the actions below as text (one per line).
+prompt.es: Escena: número y nombre en la banda, debajo las acciones como texto (una por línea).
+prompt.it: Scenario: numero e nome nella fascia, sotto le azioni come testo (una per riga).
+prompt.fr: Scène : numéro et nom dans le bandeau, les actions dessous en texte (une par ligne).
+keywords.de: Szene, Lichtszene, Stimmung, Aktion, Automation
+keywords.en: scene, light scene, mood, action, automation
+keywords.es: escena, escena de luz, ambiente, acción, automatización
+keywords.it: scenario, scena luci, atmosfera, azione, automazione
+keywords.fr: scène, scène lumineuse, ambiance, action, automatisation
+text.de: Licht Wohnen 30 %\nJalousien ab\nTV-Steckdose ein
+text.en: Living room light 30 %\nBlinds down\nTV socket on
+text.es: Luz salón 30 %\nPersianas abajo\nEnchufe TV encendido
+text.it: Luce soggiorno 30 %\nTapparelle giù\nPresa TV accesa
+text.fr: Lumière séjour 30 %\nStores baissés\nPrise TV allumée
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 32 mm
+Height.us = 1.25 in
+DisplayMode = 1
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+TxtPinX = Width*0.5
+TxtPinY = (Height-User.B)*0.5
+TxtWidth = Width
+TxtHeight = Height-User.B
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 2 mm
+TopMargin = 1.5 mm
+
+[User]
+B: Value = 7 mm*User.S
+   Value.us = 0.28 in*User.S
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# das Wort im Band
+TWord: Value.de = "Szene"
+       Value.en = "Scene"
+       Value.es = "Escena"
+       Value.it = "Scenario"
+       Value.fr = "Scène"
+
+[Property]
+SceneNo: Type = 2
+         Label.de = "Nummer"
+         Label.en = "Number"
+         Label.es = "Número"
+         Label.it = "Numero"
+         Label.fr = "Numéro"
+         Prompt.de = "Nummer der Szene (1 bis 64)"
+         Prompt.en = "Number of the scene (1 to 64)"
+         Prompt.es = "Número de la escena (1 a 64)"
+         Prompt.it = "Numero dello scenario (da 1 a 64)"
+         Prompt.fr = "Numéro de la scène (1 à 64)"
+         Format = "0"
+         Value = 1
+SceneName: Type = 0
+           Label.de = "Name"
+           Label.en = "Name"
+           Label.es = "Nombre"
+           Label.it = "Nome"
+           Label.fr = "Nom"
+           Prompt.de = "Name der Szene"
+           Prompt.en = "Name of the scene"
+           Prompt.es = "Nombre de la escena"
+           Prompt.it = "Nome dello scenario"
+           Prompt.fr = "Nom de la scène"
+           Value.de = "Fernsehen"
+           Value.en = "Watching TV"
+           Value.es = "Ver la tele"
+           Value.it = "Guardare la TV"
+           Value.fr = "Regarder la télé"
+GroupAddress: Type = 0
+              Label.de = "Gruppenadresse"
+              Label.en = "Group address"
+              Label.es = "Dirección de grupo"
+              Label.it = "Indirizzo di gruppo"
+              Label.fr = "Adresse de groupe"
+              Prompt.de = "Gruppenadresse, über die die Szene aufgerufen wird (z. B. 1/5/0)"
+              Prompt.en = "Group address that calls the scene (e.g. 1/5/0)"
+              Prompt.es = "Dirección de grupo que llama la escena (p. ej. 1/5/0)"
+              Prompt.it = "Indirizzo di gruppo che richiama lo scenario (ad es. 1/5/0)"
+              Prompt.fr = "Adresse de groupe qui appelle la scène (p. ex. 1/5/0)"
+              Value = ""
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# die Karte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Band]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.B*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.B)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL(Sheet.1!QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+VerticalAlign = 1
+LeftMargin = 2 mm
+RightMargin = 2 mm
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 7.5 pt; Style = 1; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!User.TWord&" "&FORMAT(Sheet.1!Prop.SceneNo,"0")&IF(STRSAME(Sheet.1!Prop.SceneName,""),""," · "&Sheet.1!Prop.SceneName); Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

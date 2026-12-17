@@ -1,0 +1,95 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Gruppe 400 x 280 px: gestrichelter Rahmen ohne Fläche, die Überschrift oben links (Kopf 24 px).  Ein Container, der
+# mitwächst.  Visio: „Gruppe“ (SH-261).
+master: Site group
+name.de: Gruppe
+name.en: Group
+name.es: Grupo
+name.it: Gruppo
+name.fr: Groupe
+prompt.de: Ein gestrichelter Rahmen um zusammengehörige Seiten; was Sie hineinlegen, gehört dazu, und er wächst mit.
+prompt.en: A dashed frame around pages that belong together; what you drop into it belongs to it, and it grows with it.
+prompt.es: Un marco discontinuo alrededor de páginas relacionadas; lo que coloque dentro le pertenece y crece con ello.
+prompt.it: Una cornice tratteggiata attorno a pagine correlate; ciò che vi rilasci ne fa parte e cresce con esso.
+prompt.fr: Un cadre en pointillés autour de pages qui vont ensemble ; ce que vous y déposez lui appartient, et il s'agrandit avec.
+keywords.de: Gruppe, Bereich, Rahmen, Website, Abschnitt
+keywords.en: group, area, frame, web site, section
+keywords.es: grupo, área, marco, sección
+keywords.it: gruppo, area, cornice, sezione
+keywords.fr: groupe, zone, cadre, section
+text.de: Bereich
+text.en: Area
+text.es: Área
+text.it: Area
+text.fr: Zone
+
+[Shape]
+Width = 80 mm
+Width.us = 3.2 in
+Height = 56 mm
+Height.us = 2.24 in
+LineColor = #595959
+LineWeight = 0.75 pt
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+LinePattern = 2
+DisplayMode = 1
+ObjType = 4
+TxtPinX = User.P*10
+TxtPinY = Height-User.P*12
+TxtWidth = Width-User.P*20
+TxtHeight = User.P*24
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                                Value = 0.2 mm
+                                  Value.us = 0.008 in
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Website;Group"
+msvSDContainerMargin:             Value = User.P*12
+msvSDContainerResize:             Value = 1
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = User.P*24
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

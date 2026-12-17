@@ -62,12 +62,20 @@ PrintPageOrientation = 2
 """
 
 
+# (JD51) the context register a template brings (VL-04): Plan (building plans), its space plan form,
+# Verfahrenstechnik
+REGISTERS = {'floor_plan': 'plan', 'home_plan': 'plan', 'office_plan': 'plan', 'electrical_plan': 'plan'}
+
+
 def template(folder, name_u, names, descs, order, stencils, active, starters, comment):
     s = GEN + "".join(f"# {l}\n" for l in comment.strip().splitlines())
     s += f"template: {name_u}\nfile: {folder}\n"
     s += "".join(f"name.{l}: {names[l]}\n" for l in LANGS)
     s += "".join(f"description.{l}: {descs[l]}\n" for l in LANGS)
     s += f"category: maps\norder: {order}\nstencils: {', '.join(stencils)}\nactive: {active}\n"
+    # (JD51) the register Plan or Verfahrenstechnik (templates/README.md, registers)
+    if folder in REGISTERS:
+        s += f"registers: {REGISTERS[folder]}\n"
     if starters:
         s += f"starters: {', '.join(starters)}\n"
     s += "\n" + PAGE

@@ -1,0 +1,136 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Gehwegrampe (SH-194): 2,70 x 1,50 m; unten der Bordstein 15 cm in drei Stücken mit Fuge (in der Mitte auf 0 cm abgesenkt), darüber
+# die Rampe 1,50 m breit und seitlich die Anrampungen als Dreiecke (je 0,60 m); in der Rampe der Gefällepfeil zur Fahrbahn als
+# Loch (Spitze 0,4 x Länge, Schaft halb so breit).
+master: Curb ramp
+name.de: Gehwegrampe
+name.en: Curb ramp
+name.es: Rampa de acera
+name.it: Rampa del marciapiede
+name.fr: Rampe de trottoir
+prompt.de: Rampe im Gehweg an einer Querung, mit seitlicher Anrampung und Gefällepfeil zur Fahrbahn (2,70 x 1,50 m); Breite und Tiefe in den Shape-Daten.
+prompt.en: Ramp in the footway at a crossing, with flared sides and a slope arrow towards the road (2.70 x 1.50 m); width and depth in the shape data.
+prompt.es: Rampa en la acera en un cruce, con alas laterales y flecha de pendiente hacia la calzada (2,70 x 1,50 m); anchura y profundidad en los datos de forma.
+prompt.it: Rampa nel marciapiede a un attraversamento, con raccordi laterali e freccia di pendenza verso la strada (2,70 x 1,50 m); larghezza e profondità nei dati della forma.
+prompt.fr: Rampe dans le trottoir à une traversée, avec ailes latérales et flèche de pente vers la chaussée (2,70 x 1,50 m) ; largeur et profondeur dans les données de forme.
+keywords.de: Gehwegrampe, Bordsteinrampe, Absenkung, barrierefrei, Querungsstelle, Rollstuhl, Verkehr, Straße, Parkplatz, Lageplan, Verkehrsplanung
+keywords.en: curb ramp, kerb ramp, dropped kerb, barrier-free, crossing, wheelchair, traffic, road, parking, site plan, traffic planning
+keywords.es: rampa, vado peatonal, accesible, tráfico, calle, aparcamiento, plano de situación
+keywords.it: rampa, scivolo, accessibile, traffico, strada, parcheggio, planimetria
+keywords.fr: rampe, abaissement de trottoir, accessible, circulation, route, parking, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 2 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.02)
+# Bordstein 15 cm breit, höchstens 15 % der kleineren Seite
+K: Value = MIN(150 mm,MIN(Width,Height)*0.15)
+   Value.us = MIN(5.90551 in,MIN(Width,Height)*0.15)
+# Breite der seitlichen Anrampung
+F: Value = Width*0.22222
+# Spitze des Gefällepfeils
+Y0: Value = User.K+User.J+(Height-User.K-User.J)*0.18
+# Ende des Gefällepfeils
+Y1: Value = Height-(Height-User.K-User.J)*0.18
+# Länge der Spitze
+HL: Value = (User.Y1-User.Y0)*0.4
+# halbe Breite der Spitze
+HW: Value = Width*0.09
+# halbe Breite des Schafts
+SW: Value = User.HW*0.5
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 2.7 m
+       Value.us = 8.9 ft
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 1.5 m
+       Value.us = 4.9 ft
+
+# Bordstein
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = User.F-User.J*0.5; Y = 0
+LineTo  X = User.F-User.J*0.5; Y = User.K
+LineTo  X = 0; Y = User.K
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = User.F+User.J*0.5; Y = 0
+LineTo  X = Width-User.F-User.J*0.5; Y = 0
+LineTo  X = Width-User.F-User.J*0.5; Y = User.K
+LineTo  X = User.F+User.J*0.5; Y = User.K
+LineTo  X = User.F+User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width-User.F+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = User.K
+LineTo  X = Width-User.F+User.J*0.5; Y = User.K
+LineTo  X = Width-User.F+User.J*0.5; Y = 0
+
+# Anrampung links
+[Geometry]
+MoveTo  X = 0; Y = User.K+User.J
+LineTo  X = User.F-User.J*0.5; Y = User.K+User.J
+LineTo  X = User.F-User.J*0.5; Y = Height
+LineTo  X = 0; Y = User.K+User.J
+
+# Rampe
+[Geometry]
+MoveTo  X = User.F+User.J*0.5; Y = User.K+User.J
+LineTo  X = Width-User.F-User.J*0.5; Y = User.K+User.J
+LineTo  X = Width-User.F-User.J*0.5; Y = Height
+LineTo  X = User.F+User.J*0.5; Y = Height
+LineTo  X = User.F+User.J*0.5; Y = User.K+User.J
+
+# Anrampung rechts
+[Geometry]
+MoveTo  X = Width-User.F+User.J*0.5; Y = User.K+User.J
+LineTo  X = Width; Y = User.K+User.J
+LineTo  X = Width-User.F+User.J*0.5; Y = Height
+LineTo  X = Width-User.F+User.J*0.5; Y = User.K+User.J
+
+# Gefällepfeil (Loch)
+[Geometry]
+MoveTo  X = Width*0.5; Y = User.Y0
+LineTo  X = Width*0.5+User.HW; Y = User.Y0+User.HL
+LineTo  X = Width*0.5+User.SW; Y = User.Y0+User.HL
+LineTo  X = Width*0.5+User.SW; Y = User.Y1
+LineTo  X = Width*0.5-User.SW; Y = User.Y1
+LineTo  X = Width*0.5-User.SW; Y = User.Y0+User.HL
+LineTo  X = Width*0.5-User.HW; Y = User.Y0+User.HL
+LineTo  X = Width*0.5; Y = User.Y0

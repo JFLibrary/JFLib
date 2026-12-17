@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Absperrventil, Durchgangsform (ISO 10628-2): Durchgangsform mit vollem Punkt Ø 2,2 mm im Teil Ink.
+# Visio: Kugelventil (Globe valve, Fehlübersetzung), Absperrventil, Niederschraubventil (das
+# Absperrventil mit Spindel; mit Handrad: Stellventil, Antrieb Hand, Bauart Ventil).
+master: Globe valve
+name.de: Absperrventil
+name.en: Globe valve
+name.es: Válvula de globo
+name.it: Valvola a globo
+name.fr: Robinet à soupape
+prompt.de: Absperrventil (Durchgangsventil) nach ISO 10628: die Durchgangsform mit vollem Punkt in der Mitte; setzt sich in die Leitung.
+prompt.en: Globe valve to ISO 10628: the straight-through form with a solid dot in the middle; sits in the pipe.
+prompt.es: Válvula de globo según ISO 10628: la forma de paso recto con un punto lleno en el centro; se inserta en la tubería.
+prompt.it: Valvola a globo secondo ISO 10628: la forma a passaggio diritto con un punto pieno al centro; si inserisce nella tubazione.
+prompt.fr: Robinet à soupape selon l'ISO 10628 : la forme droite avec un point plein au milieu ; s'insère dans la tuyauterie.
+keywords.de: Ventil, Absperrventil, Durchgangsventil, Niederschraubventil, Kugelventil, Armatur, ISO 10628
+keywords.en: globe valve, stop valve, screw-down valve, valve, ISO 10628
+keywords.es: válvula de globo, válvula de asiento, válvula de cierre, válvula de husillo, válvula, ISO 10628
+keywords.it: valvola a globo, valvola a sede, valvola di arresto, valvola a vite, valvola, ISO 10628
+keywords.fr: robinet à soupape, robinet d'arrêt, robinet à clapet, robinet à vis, soupape, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Valve"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.25
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.61; B = Height*0.5; C = Width*0.5; D = Height*0.61

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS App Mesh Virtual Router
+name.de: AWS App Mesh Virtual Router
+name.en: AWS App Mesh Virtual Router
+name.es: AWS App Mesh Virtual Router
+name.it: AWS App Mesh Virtual Router
+name.fr: AWS App Mesh Virtual Router
+prompt.de: AWS App Mesh Virtual Router: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS App Mesh Virtual Router: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS App Mesh Virtual Router: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS App Mesh Virtual Router: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS App Mesh Virtual Router : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS App Mesh Virtual Router, AWS, Netzwerk und Auslieferung, App, Mesh, Virtual, Router
+keywords.en: AWS App Mesh Virtual Router, AWS, Networking & Content Delivery, App, Mesh, Virtual, Router
+keywords.es: AWS App Mesh Virtual Router, AWS, Redes y entrega de contenido, App, Mesh, Virtual, Router
+keywords.it: AWS App Mesh Virtual Router, AWS, Reti e distribuzione di contenuti, App, Mesh, Virtual, Router
+keywords.fr: AWS App Mesh Virtual Router, AWS, Réseau et diffusion de contenu, App, Mesh, Virtual, Router
+text.de: AWS App Mesh Virtual Router
+text.en: AWS App Mesh Virtual Router
+text.es: AWS App Mesh Virtual Router
+text.it: AWS App Mesh Virtual Router
+text.fr: AWS App Mesh Virtual Router
+line_style: Connector
+svg: Res_AWS-App-Mesh_Virtual-Router_48.svg
+include: ../aws_common/icon.inc

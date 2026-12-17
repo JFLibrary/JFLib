@@ -1,0 +1,182 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Gerade Treppe (SH-180): 1,00 x 4,20 m, 16 Steigungen; der Lauf nach oben (+y), die Stufenlinien teilen die Länge in N
+# gleiche Teile (Linien über N-1 liegen auf der letzten), Lauflinie in der Mitte, Text „N Stg. h/a“ neben dem Lauf.
+master: Straight stair
+name.de: Gerade Treppe
+name.en: Straight stair
+name.es: Escalera recta
+name.it: Scala a rampa unica
+name.fr: Escalier droit
+prompt.de: Gerade (einläufige) Treppe nach DIN 1356 in echter Größe: Stufen, Lauflinie nach oben; die Zahl der Steigungen in den Shape-Daten.
+prompt.en: Straight (single-flight) stair after DIN 1356 in real size: treads, walking line upwards; the number of risers in the shape data.
+prompt.es: Escalera recta según DIN 1356 a tamaño real: peldaños, línea de huella hacia arriba; contrahuellas en los datos.
+prompt.it: Scala a rampa unica secondo DIN 1356 in scala reale: gradini, linea di passo verso l'alto; alzate nei dati.
+prompt.fr: Escalier droit selon DIN 1356 en taille réelle : marches, ligne de foulée vers le haut ; contremarches dans les données.
+keywords.de: gerade Treppe, einläufig, Treppe, Stufen, Lauflinie, Treppenhaus, Gebäudekern, DIN 1356
+keywords.en: straight stair, single flight, stairs, staircase, steps, walking line, building core
+keywords.es: escalera recta, escalera, peldaños, línea de huella, núcleo
+keywords.it: scala diritta, scala, gradini, linea di passo, nucleo
+keywords.fr: escalier droit, escalier, marches, ligne de foulée, noyau
+text.de: {fld 0} Stg. {fld 1}/{fld 2}
+text.en: {fld 0} risers {fld 1}/{fld 2}
+text.es: {fld 0} peld. {fld 1}/{fld 2}
+text.it: {fld 0} alz. {fld 1}/{fld 2}
+text.fr: {fld 0} marches {fld 1}/{fld 2}
+scale: 1:50
+
+[Shape]
+Width = 1000 mm
+Width.us = 39.37008 in
+Height = 4200 mm
+Height.us = 165.35433 in
+TxtPinX = Width+1 mm*User.S
+TxtPinY = Height*0.5
+TxtWidth = 30 mm*User.S
+TxtWidth.us = 1.2 in*User.S
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+TxtAngle = 90 deg
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+# Steigungen, begrenzt
+N: Value = MIN(MAX(INT(Prop.Steps),2),30)
+
+[Property]
+Steps: Type = 2
+       Label.de = "Steigungen"
+       Label.en = "Risers"
+       Label.es = "Contrahuellas"
+       Label.it = "Alzate"
+       Label.fr = "Contremarches"
+       Prompt.de = "Anzahl der Steigungen (2 bis 30)"
+       Prompt.en = "Number of risers (2 to 30)"
+       Prompt.es = "Número de contrahuellas (2 a 30)"
+       Prompt.it = "Numero di alzate (da 2 a 30)"
+       Prompt.fr = "Nombre de contremarches (2 à 30)"
+       Format = "0"
+       Value = 16
+Riser: Type = 2
+       Label.de = "Steigungshöhe"
+       Label.en = "Riser height"
+       Label.es = "Altura de contrahuella"
+       Label.it = "Altezza dell'alzata"
+       Label.fr = "Hauteur de marche"
+       Prompt.de = "Höhe einer Steigung"
+       Prompt.en = "Height of one riser"
+       Prompt.es = "Altura de una contrahuella"
+       Prompt.it = "Altezza di un'alzata"
+       Prompt.fr = "Hauteur d'une contremarche"
+       Format = "0.0 u"
+       Value = 175 mm
+       Value.us = 7 in
+
+[Field]
+Row  Value = User.N; Format = "0"; Type = 2
+Row  Value = (Prop.Riser)/(10 mm); Format = "0.#"; Type = 2
+     Value.us = (Prop.Riser)/(1 in)
+Row  Value = (Height/User.N)/(10 mm); Format = "0.#"; Type = 2
+     Value.us = (Height/User.N)/(1 in)
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Lauf (Umriss)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Stufenlinien (über N-1 deckungsgleich mit der letzten)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*MIN(1,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(1,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(2,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(2,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(3,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(3,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(4,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(4,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(5,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(5,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(6,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(6,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(7,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(7,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(8,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(8,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(9,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(9,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(10,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(10,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(11,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(11,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(12,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(12,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(13,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(13,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(14,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(14,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(15,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(15,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(16,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(16,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(17,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(17,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(18,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(18,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(19,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(19,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(20,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(20,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(21,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(21,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(22,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(22,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(23,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(23,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(24,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(24,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(25,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(25,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(26,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(26,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(27,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(27,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(28,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(28,User.N-1)/User.N
+MoveTo  X = 0; Y = Height*MIN(29,User.N-1)/User.N
+LineTo  X = Width; Y = Height*MIN(29,User.N-1)/User.N
+
+# Lauflinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5/User.N+0.8 mm*User.S
+LineTo  X = Width*0.5; Y = Height-Height*0.5/User.N
+
+# Antritt (Kreis)
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5/User.N; A = Width*0.5+0.8 mm*User.S; B = Height*0.5/User.N; C = Width*0.5; D = Height*0.5/User.N+0.8 mm*User.S
+
+# Austritt (Pfeil)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-1.6 mm*User.S*0.45; Y = Height-Height*0.5/User.N-1.6 mm*User.S
+LineTo  X = Width*0.5; Y = Height-Height*0.5/User.N
+LineTo  X = Width*0.5+1.6 mm*User.S*0.45; Y = Height-Height*0.5/User.N-1.6 mm*User.S

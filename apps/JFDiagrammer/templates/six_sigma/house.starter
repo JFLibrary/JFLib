@@ -1,0 +1,63 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Startdiagramm „House of Quality“ (VL-36): das vollständige Qualitätshaus, 5 x 5, Zellen 12 x 9 mm, mit einigen
+# Bewertungen und Korrelationen als Beispiel.
+starter: house
+name.de: House of Quality
+name.en: House of Quality
+name.es: Casa de la calidad
+name.it: Casa della qualità
+name.fr: Maison de la qualité
+description.de: Ein Qualitätshaus mit fünf Anforderungen und fünf Merkmalen, Dach, Zielwerten und Bedeutung; die Texte tippen Sie in die Zellen.
+description.en: A house of quality with five requirements and five features, roof, targets and importance; type the texts into the cells.
+description.es: Una casa de la calidad con cinco requisitos y cinco características, tejado, objetivos e importancia.
+description.it: Una casa della qualità con cinque requisiti e cinque caratteristiche, tetto, obiettivi e importanza.
+description.fr: Une maison de la qualité avec cinq exigences et cinq caractéristiques, toit, cibles et importance.
+
+[Shapes]
+hoq: Stencil = "house_of_quality"; Master = "House of Quality"
+     PinX = 148 mm; PinX.us = 5.244 in; PinY = 100 mm; PinY.us = 3.543 in
+     Width = 110 mm; Width.us = 3.898 in; Height = 119 mm; Height.us = 4.217 in
+r0: Stencil = "house_of_quality"; Master = "Rating"
+    PinX = 149 mm; PinX.us = 5.28 in; PinY = 97 mm; PinY.us = 3.437 in
+    Actions = "Rating0"
+r1: Stencil = "house_of_quality"; Master = "Rating"
+    PinX = 161 mm; PinX.us = 5.705 in; PinY = 88 mm; PinY.us = 3.118 in
+    Actions = "Rating0"
+r2: Stencil = "house_of_quality"; Master = "Rating"
+    PinX = 149 mm; PinX.us = 5.28 in; PinY = 88 mm; PinY.us = 3.118 in
+    Actions = "Rating1"
+r3: Stencil = "house_of_quality"; Master = "Rating"
+    PinX = 173 mm; PinX.us = 6.13 in; PinY = 79 mm; PinY.us = 2.799 in
+    Actions = "Rating0"
+r4: Stencil = "house_of_quality"; Master = "Rating"
+    PinX = 185 mm; PinX.us = 6.555 in; PinY = 70 mm; PinY.us = 2.48 in
+    Actions = "Rating0"
+r5: Stencil = "house_of_quality"; Master = "Rating"
+    PinX = 149 mm; PinX.us = 5.28 in; PinY = 70 mm; PinY.us = 2.48 in
+    Actions = "Rating2"
+r6: Stencil = "house_of_quality"; Master = "Rating"
+    PinX = 197 mm; PinX.us = 6.98 in; PinY = 61 mm; PinY.us = 2.161 in
+    Actions = "Rating0"
+r7: Stencil = "house_of_quality"; Master = "Rating"
+    PinX = 161 mm; PinX.us = 5.705 in; PinY = 61 mm; PinY.us = 2.161 in
+    Actions = "Rating1"
+k0: Stencil = "house_of_quality"; Master = "Correlation"
+    PinX = 155 mm; PinX.us = 5.492 in; PinY = 135.5 mm; PinY.us = 4.801 in
+    Actions = "Correlation2"
+k1: Stencil = "house_of_quality"; Master = "Correlation"
+    PinX = 161 mm; PinX.us = 5.705 in; PinY = 141.5 mm; PinY.us = 5.014 in
+    Actions = "Correlation1"
+k2: Stencil = "house_of_quality"; Master = "Correlation"
+    PinX = 173 mm; PinX.us = 6.13 in; PinY = 141.5 mm; PinY.us = 5.014 in
+    Actions = "Correlation3"
+k3: Stencil = "house_of_quality"; Master = "Correlation"
+    PinX = 185 mm; PinX.us = 6.555 in; PinY = 141.5 mm; PinY.us = 5.014 in
+    Actions = "Correlation1"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 250 mm; PinX.us = 8.858 in; PinY = 40 mm; PinY.us = 1.417 in
+     Width = 70 mm; Width.us = 2.48 in; Height = 24 mm; Height.us = 0.85 in
+     Text.de = "Tipp: Zeilen und Spalten stellen Sie in den Shape-Daten ein; einen Text ändern Sie nach einem zweiten Klick in die Zelle. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Set rows and columns in the shape data; to change a text, click the cell a second time. You can delete this note."
+     Text.es = "Consejo: defina filas y columnas en los datos de la forma; para cambiar un texto, haga un segundo clic en la celda. Puede borrar esta nota."
+     Text.it = "Suggerimento: imposta righe e colonne nei dati della forma; per cambiare un testo, fai un secondo clic sulla cella. Puoi eliminare questa nota."
+     Text.fr = "Astuce : réglez lignes et colonnes dans les données de la forme ; pour changer un texte, cliquez une seconde fois dans la cellule. Vous pouvez supprimer cette note."

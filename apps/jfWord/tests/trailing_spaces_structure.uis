@@ -1,0 +1,15 @@
+#!args --editor --structure --navigation
+# The structure view: a click on the page behind another paragraph's line lands behind its spaces.
+size 1240 840
+theme light
+type "neu "
+key enter
+type "Zweiter"
+click "Zentriert"
+wait 600
+click 700,494
+expect textbox:"neu " focused
+expect textbox:"neu " value 4
+type "x"
+expect textbox:"neu x" exists
+expect_nowarn

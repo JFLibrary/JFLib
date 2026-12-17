@@ -1,0 +1,29 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Wertstromdiagramm (VL-37, JD36): A3 quer (US: Tabloid), Text 8 pt, Wertstrom-Shapes vorn.
+template: Value Stream Map
+file: value_stream
+name.de: Wertstromdiagramm
+name.en: Value Stream Map
+name.es: Mapa de flujo de valor
+name.it: Mappa del flusso del valore
+name.fr: Cartographie de la chaîne de valeur
+description.de: Wertstromanalyse (Lean): Prozesse mit Kennzahlen, Bestände, Material- und Informationsfluss, Kanban und Zeitlinie.
+description.en: Value stream mapping (Lean): processes with figures, inventories, material and information flow, kanban and timeline.
+description.es: Mapa de flujo de valor (Lean): procesos con indicadores, inventarios, flujo de material e información, kanban y línea de tiempo.
+description.it: Mappatura del flusso del valore (Lean): processi con indicatori, scorte, flussi di materiale e informazioni, kanban e linea temporale.
+description.fr: Cartographie de la chaîne de valeur (Lean) : processus avec indicateurs, stocks, flux de matières et d'information, kanban et ligne de temps.
+category: business
+order: 83
+stencils: value_stream, callouts
+active: value_stream
+starters: sample
+
+[PageSheet]
+PageWidth = 420 mm
+PageHeight = 297 mm
+PageWidth.us = 17 in
+PageHeight.us = 11 in
+PrintPageOrientation = 2
+
+[Style Normal]
+Char.Size = 8 pt

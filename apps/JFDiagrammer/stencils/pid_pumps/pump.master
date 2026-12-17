@@ -1,0 +1,257 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Pumpe (ISO 10628-2): Kreis Ø 20 mm; Kreiselpumpe mit dem Dreieck zur Druckseite, die übrigen Bauarten
+# nach eigener Deutung (Querstrich, zwei Zahnräder, Schraube, Membran, Kolben mit Stange, zwei
+# Drehkolben, Dreieck mit dem Pfeil der Einstellbarkeit).  Visio: Zentrifugalpumpe, Pumpe 1-3 (wählbar),
+# Verdrängerpumpe, Drehkolbenpumpe 1/2, Dosierpumpe, Kolbenpumpe/-verdichter, Hubkolbenpumpe 2
+# (die Inlinepumpe ist ein eigener Master, der sich in die Leitung setzt).
+master: Pump
+name.de: Pumpe
+name.en: Pump
+name.es: Bomba
+name.it: Pompa
+name.fr: Pompe
+prompt.de: Pumpe nach ISO 10628: ein Kreis, Saugstutzen links, Druckstutzen rechts; Bauart (Kreisel-, Verdränger-, Zahnrad-, Schrauben-, Membran-, Kolben-, Drehkolben-, Dosierpumpe) im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Pump to ISO 10628: a circle, suction left, discharge right; kind (centrifugal, positive displacement, gear, screw, diaphragm, piston, rotary lobe, metering) in the context menu. Variants in the context menu.
+prompt.es: Bomba según ISO 10628: un círculo, aspiración a la izquierda, impulsión a la derecha; tipo en el menú contextual. Variantes en el menú contextual.
+prompt.it: Pompa secondo ISO 10628: un cerchio, aspirazione a sinistra, mandata a destra; tipo nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Pompe selon l'ISO 10628 : un cercle, aspiration à gauche, refoulement à droite ; type dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Pumpe, Kreiselpumpe, Verdrängerpumpe, Zahnradpumpe, Kolbenpumpe, Drehkolbenpumpe, Dosierpumpe, ISO 10628
+keywords.en: pump, centrifugal pump, positive displacement pump, gear pump, piston pump, rotary lobe pump, metering pump, ISO 10628
+keywords.es: bomba, bomba centrífuga, bomba volumétrica, bomba de engranajes, bomba de pistón, bomba de lóbulos, bomba dosificadora, ISO 10628
+keywords.it: pompa, pompa centrifuga, pompa volumetrica, pompa a ingranaggi, pompa a pistone, pompa a lobi, pompa dosatrice, ISO 10628
+keywords.fr: pompe, pompe centrifuge, pompe volumétrique, pompe à engrenages, pompe à piston, pompe à lobes, pompe doseuse, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Pump"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart der Pumpe"
+        Prompt.en = "The kind of pump"
+        Prompt.es = "El tipo de bomba"
+        Prompt.it = "Il tipo di pompa"
+        Prompt.fr = "Le type de pompe"
+        Format.de = "Kreiselpumpe;Verdrängerpumpe;Zahnradpumpe;Schraubenpumpe;Membranpumpe;Kolbenpumpe;Drehkolbenpumpe;Dosierpumpe"
+        Format.en = "Centrifugal pump;Positive displacement pump;Gear pump;Screw pump;Diaphragm pump;Piston pump;Rotary lobe pump;Metering pump"
+        Format.es = "Bomba centrífuga;Bomba volumétrica;Bomba de engranajes;Bomba de tornillo;Bomba de membrana;Bomba de pistón;Bomba de lóbulos;Bomba dosificadora"
+        Format.it = "Pompa centrifuga;Pompa volumetrica;Pompa a ingranaggi;Pompa a vite;Pompa a membrana;Pompa a pistone;Pompa a lobi;Pompa dosatrice"
+        Format.fr = "Pompe centrifuge;Pompe volumétrique;Pompe à engrenages;Pompe à vis;Pompe à membrane;Pompe à piston;Pompe à lobes;Pompe doseuse"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Kreiselpumpe"
+        Menu.en = "Centrifugal pump"
+        Menu.es = "Bomba centrífuga"
+        Menu.it = "Pompa centrifuga"
+        Menu.fr = "Pompe centrifuge"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Verdrängerpumpe"
+        Menu.en = "Positive displacement pump"
+        Menu.es = "Bomba volumétrica"
+        Menu.it = "Pompa volumetrica"
+        Menu.fr = "Pompe volumétrique"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Zahnradpumpe"
+        Menu.en = "Gear pump"
+        Menu.es = "Bomba de engranajes"
+        Menu.it = "Pompa a ingranaggi"
+        Menu.fr = "Pompe à engrenages"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Schraubenpumpe"
+        Menu.en = "Screw pump"
+        Menu.es = "Bomba de tornillo"
+        Menu.it = "Pompa a vite"
+        Menu.fr = "Pompe à vis"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "Membranpumpe"
+        Menu.en = "Diaphragm pump"
+        Menu.es = "Bomba de membrana"
+        Menu.it = "Pompa a membrana"
+        Menu.fr = "Pompe à membrane"
+Kind5:  Action = SETF(GETREF(Prop.Kind),"INDEX(5,Prop.Kind.Format)")
+        Checked = User.Kind=5; FlyoutChild = TRUE
+        Menu.de = "Kolbenpumpe"
+        Menu.en = "Piston pump"
+        Menu.es = "Bomba de pistón"
+        Menu.it = "Pompa a pistone"
+        Menu.fr = "Pompe à piston"
+Kind6:  Action = SETF(GETREF(Prop.Kind),"INDEX(6,Prop.Kind.Format)")
+        Checked = User.Kind=6; FlyoutChild = TRUE
+        Menu.de = "Drehkolbenpumpe"
+        Menu.en = "Rotary lobe pump"
+        Menu.es = "Bomba de lóbulos"
+        Menu.it = "Pompa a lobi"
+        Menu.fr = "Pompe à lobes"
+Kind7:  Action = SETF(GETREF(Prop.Kind),"INDEX(7,Prop.Kind.Format)")
+        Checked = User.Kind=7; FlyoutChild = TRUE
+        Menu.de = "Dosierpumpe"
+        Menu.en = "Metering pump"
+        Menu.es = "Bomba dosificadora"
+        Menu.it = "Pompa dosatrice"
+        Menu.fr = "Pompe doseuse"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.933
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.067
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.933
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.067
+MoveTo  X = Width*0.25; Y = Height*0.3
+LineTo  X = Width*0.25; Y = Height*0.7
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.65; A = Width*0.65; B = Height*0.65; C = Width*0.5; D = Height*0.8
+Ellipse  X = Width*0.5; Y = Height*0.35; A = Width*0.65; B = Height*0.35; C = Width*0.5; D = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.65
+LineTo  X = Width*0.375; Y = Height*0.35
+LineTo  X = Width*0.5; Y = Height*0.65
+LineTo  X = Width*0.625; Y = Height*0.35
+LineTo  X = Width*0.75; Y = Height*0.65
+LineTo  X = Width*0.85; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=4)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.1
+EllipticalArcTo  X = Width*0.5; Y = Height*0.9; A = Width*0.7; B = Height*0.5; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.25; Y = Height*0.933
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.067
+
+[Geometry]
+NoShow = NOT(User.Kind=5)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.933
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.067
+MoveTo  X = Width*0.35; Y = Height*0.55
+LineTo  X = Width*0.65; Y = Height*0.55
+LineTo  X = Width*0.65; Y = Height*0.675
+LineTo  X = Width*0.35; Y = Height*0.675
+LineTo  X = Width*0.35; Y = Height*0.55
+MoveTo  X = Width*0.5; Y = Height*0.55
+LineTo  X = Width*0.5; Y = Height*0.325
+
+[Geometry]
+NoShow = NOT(User.Kind=6)
+NoFill = TRUE
+MoveTo  X = Width*0.3863; Y = Height*0.5
+EllipticalArcTo  X = Width*0.2537; Y = Height*0.5; A = Width*0.32; B = Height*0.72; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3863; Y = Height*0.5; A = Width*0.32; B = Height*0.28; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.69; Y = Height*0.5663
+EllipticalArcTo  X = Width*0.69; Y = Height*0.4337; A = Width*0.47; B = Height*0.5; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.69; Y = Height*0.5663; A = Width*0.91; B = Height*0.5; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Kind=7)
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.933
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.067
+MoveTo  X = Width*0.125; Y = Height*0.125
+LineTo  X = Width*0.8114; Y = Height*0.8114
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=7)
+MoveTo  X = Width*0.875; Y = Height*0.875
+LineTo  X = Width*0.7795; Y = Height*0.829
+LineTo  X = Width*0.829; Y = Height*0.7795
+LineTo  X = Width*0.875; Y = Height*0.875

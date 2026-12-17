@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Baustellennaht (ISO 2553): Mast 7 mm mit gefülltem Fähnchen.  Visio: Montagesc…
+master: Field weld
+name.de: Baustellennaht
+name.en: Field weld
+name.es: Soldadura en obra
+name.it: Saldatura in cantiere
+name.fr: Soudure sur chantier
+prompt.de: Zusatzzeichen Baustellennaht nach ISO 2553: Fähnchen am Knick von Pfeil- und Bezugslinie.
+prompt.en: Supplementary symbol field weld to ISO 2553: a flag at the junction of arrow and reference line.
+prompt.es: Símbolo suplementario soldadura en obra según ISO 2553: bandera en la unión de flecha y línea de referencia.
+prompt.it: Simbolo supplementare saldatura in cantiere secondo ISO 2553: bandierina all'incrocio tra freccia e linea di riferimento.
+prompt.fr: Symbole supplémentaire soudure sur chantier selon l'ISO 2553 : drapeau à la jonction de la flèche et de la ligne de référence.
+keywords.de: Baustellennaht, Montagenaht, Montageschweißung, Fähnchen, Schweißsymbol, ISO 2553
+keywords.en: field weld, site weld, flag, welding symbol, ISO 2553
+keywords.es: soldadura en obra, bandera, montaje, símbolo, ISO 2553
+keywords.it: saldatura in cantiere, bandierina, montaggio, simbolo, ISO 2553
+keywords.fr: soudure sur chantier, drapeau, montage, symbole, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(6*User.U)
+Height = GUARD(8*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1*User.U; Y = 0
+LineTo  X = 1*User.U; Y = 7*User.U
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 1*User.U; Y = 7*User.U
+LineTo  X = 5*User.U; Y = 5.75*User.U
+LineTo  X = 1*User.U; Y = 4.5*User.U
+LineTo  X = 1*User.U; Y = 7*User.U

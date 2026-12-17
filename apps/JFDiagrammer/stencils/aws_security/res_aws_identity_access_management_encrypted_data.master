@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Identity Access Management Encrypted Data
+name.de: AWS Identity Access Management Encrypted Data
+name.en: AWS Identity Access Management Encrypted Data
+name.es: AWS Identity Access Management Encrypted Data
+name.it: AWS Identity Access Management Encrypted Data
+name.fr: AWS Identity Access Management Encrypted Data
+prompt.de: AWS Identity Access Management Encrypted Data: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Identity Access Management Encrypted Data: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Identity Access Management Encrypted Data: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Identity Access Management Encrypted Data: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management Encrypted Data : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Identity Access Management Encrypted Data, AWS, Sicherheit und Identität, Identity, Access, Management, Encrypted
+keywords.en: AWS Identity Access Management Encrypted Data, AWS, Security, Identity & Compliance, Identity, Access, Management, Encrypted
+keywords.es: AWS Identity Access Management Encrypted Data, AWS, Seguridad e identidad, Identity, Access, Management, Encrypted
+keywords.it: AWS Identity Access Management Encrypted Data, AWS, Sicurezza e identità, Identity, Access, Management, Encrypted
+keywords.fr: AWS Identity Access Management Encrypted Data, AWS, Sécurité et identité, Identity, Access, Management, Encrypted
+text.de: AWS Identity Access Management Encrypted Data
+text.en: AWS Identity Access Management Encrypted Data
+text.es: AWS Identity Access Management Encrypted Data
+text.it: AWS Identity Access Management Encrypted Data
+text.fr: AWS Identity Access Management Encrypted Data
+line_style: Connector
+svg: Res_AWS-Identity-Access-Management_Encrypted-Data_48.svg
+include: ../aws_common/icon.inc

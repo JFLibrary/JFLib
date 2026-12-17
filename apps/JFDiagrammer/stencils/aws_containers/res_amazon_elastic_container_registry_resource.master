@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Container Registry (resource)
+name.de: Amazon Elastic Container Registry (Ressource)
+name.en: Amazon Elastic Container Registry (resource)
+name.es: Amazon Elastic Container Registry (recurso)
+name.it: Amazon Elastic Container Registry (risorsa)
+name.fr: Amazon Elastic Container Registry (ressource)
+prompt.de: Amazon Elastic Container Registry (Ressource): AWS-Ressource (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Container Registry (resource): AWS resource (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Container Registry (recurso): Recurso de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Container Registry (risorsa): Risorsa AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Container Registry (ressource) : Ressource AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Container Registry (Ressource), AWS, Container, Elastic, Registry, resource
+keywords.en: Amazon Elastic Container Registry (resource), AWS, Containers, Elastic, Container, Registry, resource
+keywords.es: Amazon Elastic Container Registry (recurso), AWS, Contenedores, Elastic, Container, Registry, resource
+keywords.it: Amazon Elastic Container Registry (risorsa), AWS, Container, Elastic, Registry, resource
+keywords.fr: Amazon Elastic Container Registry (ressource), AWS, Conteneurs, Elastic, Container, Registry, resource
+text.de: Amazon Elastic Container Registry (Ressource)
+text.en: Amazon Elastic Container Registry (resource)
+text.es: Amazon Elastic Container Registry (recurso)
+text.it: Amazon Elastic Container Registry (risorsa)
+text.fr: Amazon Elastic Container Registry (ressource)
+line_style: Connector
+svg: Res_Amazon-Elastic-Container-Registry_Registry_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,123 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Volleyballfeld (SH-209): Boden 24 x 15 m (Freizone 3 m ringsum, FIVB-Mindestmaß), Spielfeld 18 x 9 m (FIVB
+# Official Volleyball Rules, Regel 1), Linien weiß 5 cm: Mittellinie, Angriffslinien 3 m von der Mittelachse, ihre
+# Verlängerung aus fünf Strichen 15 cm mit 20 cm Abstand (1,75 m), Aufschlagzonen-Marken 15 cm 20 cm hinter den
+# Grundlinien, Netz bis zu den Pfosten 1 m außerhalb der Seitenlinien.
+master: Volleyball court
+name.de: Volleyballfeld
+name.en: Volleyball court
+name.es: Cancha de voleibol
+name.it: Campo da pallavolo
+name.fr: Terrain de volley-ball
+prompt.de: Volleyballfeld 18 x 9 m nach FIVB mit Angriffslinien, Freizone und Netz.
+prompt.en: Volleyball court 18 x 9 m to FIVB rules with attack lines, free zone and net.
+prompt.es: Cancha de voleibol de 18 x 9 m según la FIVB con líneas de ataque, zona libre y red.
+prompt.it: Campo da pallavolo 18 x 9 m secondo la FIVB con linee d'attacco, zona libera e rete.
+prompt.fr: Terrain de volley-ball de 18 x 9 m selon la FIVB avec lignes d'attaque, zone libre et filet.
+keywords.de: Volleyball, Hallenvolleyball, Netz, FIVB, Sport, Sportplatz, Spielfeld, Lageplan
+keywords.en: volleyball, indoor volleyball, net, FIVB, sports, sports ground, playing field, site plan
+keywords.es: voleibol, vóley, FIVB, deporte, campo deportivo, terreno de juego
+keywords.it: pallavolo, volley, FIVB, sport, campo sportivo, terreno di gioco
+keywords.fr: volley-ball, volley, FIVB, sport, terrain de sport, aire de jeu
+scale: 1:200
+
+[Shape]
+Width = 24000 mm
+Width.us = 944.88189 in
+Height = 15000 mm
+Height.us = 590.55118 in
+QuickStyleFillColor = 103
+QuickStyleLineColor = 103
+QuickStyleFillMatrix = 4
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = MAX(50 mm*MIN(1,MIN(Width/(24000 mm),Height/(15000 mm)))/User.S,0.35 pt)
+LineWeight.us = MAX(1.9685 in*MIN(1,MIN(Width/(944.88189 in),Height/(590.55118 in)))/User.S,0.35 pt)
+LineCap = 1
+LinePattern = 1
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Belag
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Linien (weiß, 5 cm)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.12604; Y = Height*0.20167
+LineTo  X = Width*0.87396; Y = Height*0.20167
+LineTo  X = Width*0.87396; Y = Height*0.79833
+LineTo  X = Width*0.12604; Y = Height*0.79833
+LineTo  X = Width*0.12604; Y = Height*0.20167
+MoveTo  X = Width*0.5; Y = Height*0.20167
+LineTo  X = Width*0.5; Y = Height*0.79833
+MoveTo  X = Width*0.37604; Y = Height*0.20167
+LineTo  X = Width*0.37604; Y = Height*0.79833
+MoveTo  X = Width*0.37604; Y = Height*0.81333
+LineTo  X = Width*0.37604; Y = Height*0.82333
+MoveTo  X = Width*0.37604; Y = Height*0.18667
+LineTo  X = Width*0.37604; Y = Height*0.17667
+MoveTo  X = Width*0.37604; Y = Height*0.83667
+LineTo  X = Width*0.37604; Y = Height*0.84667
+MoveTo  X = Width*0.37604; Y = Height*0.16333
+LineTo  X = Width*0.37604; Y = Height*0.15333
+MoveTo  X = Width*0.37604; Y = Height*0.86
+LineTo  X = Width*0.37604; Y = Height*0.87
+MoveTo  X = Width*0.37604; Y = Height*0.14
+LineTo  X = Width*0.37604; Y = Height*0.13
+MoveTo  X = Width*0.37604; Y = Height*0.88333
+LineTo  X = Width*0.37604; Y = Height*0.89333
+MoveTo  X = Width*0.37604; Y = Height*0.11667
+LineTo  X = Width*0.37604; Y = Height*0.10667
+MoveTo  X = Width*0.37604; Y = Height*0.90667
+LineTo  X = Width*0.37604; Y = Height*0.91667
+MoveTo  X = Width*0.37604; Y = Height*0.09333
+LineTo  X = Width*0.37604; Y = Height*0.08333
+MoveTo  X = Width*0.62396; Y = Height*0.20167
+LineTo  X = Width*0.62396; Y = Height*0.79833
+MoveTo  X = Width*0.62396; Y = Height*0.81333
+LineTo  X = Width*0.62396; Y = Height*0.82333
+MoveTo  X = Width*0.62396; Y = Height*0.18667
+LineTo  X = Width*0.62396; Y = Height*0.17667
+MoveTo  X = Width*0.62396; Y = Height*0.83667
+LineTo  X = Width*0.62396; Y = Height*0.84667
+MoveTo  X = Width*0.62396; Y = Height*0.16333
+LineTo  X = Width*0.62396; Y = Height*0.15333
+MoveTo  X = Width*0.62396; Y = Height*0.86
+LineTo  X = Width*0.62396; Y = Height*0.87
+MoveTo  X = Width*0.62396; Y = Height*0.14
+LineTo  X = Width*0.62396; Y = Height*0.13
+MoveTo  X = Width*0.62396; Y = Height*0.88333
+LineTo  X = Width*0.62396; Y = Height*0.89333
+MoveTo  X = Width*0.62396; Y = Height*0.11667
+LineTo  X = Width*0.62396; Y = Height*0.10667
+MoveTo  X = Width*0.62396; Y = Height*0.90667
+LineTo  X = Width*0.62396; Y = Height*0.91667
+MoveTo  X = Width*0.62396; Y = Height*0.09333
+LineTo  X = Width*0.62396; Y = Height*0.08333
+MoveTo  X = Width*0.88333; Y = Height*0.20167
+LineTo  X = Width*0.88958; Y = Height*0.20167
+MoveTo  X = Width*0.88333; Y = Height*0.79833
+LineTo  X = Width*0.88958; Y = Height*0.79833
+MoveTo  X = Width*0.11667; Y = Height*0.20167
+LineTo  X = Width*0.11042; Y = Height*0.20167
+MoveTo  X = Width*0.11667; Y = Height*0.79833
+LineTo  X = Width*0.11042; Y = Height*0.79833
+
+# Netz und Pfosten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.13333
+LineTo  X = Width*0.5; Y = Height*0.86667
+Ellipse  X = Width*0.5; Y = Height*0.13333; A = Width*0.5+Width*0.00208; B = Height*0.13333; C = Width*0.5; D = Height*0.13333+Height*0.00333
+Ellipse  X = Width*0.5; Y = Height*0.86667; A = Width*0.5+Width*0.00208; B = Height*0.86667; C = Width*0.5; D = Height*0.86667+Height*0.00333

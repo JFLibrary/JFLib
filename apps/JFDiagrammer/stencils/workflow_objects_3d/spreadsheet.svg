@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Spreadsheet, 3-D: a sheet with a grid and a bar chart</title>
+  <polygon class="top" points="5,8 43,8 47,4 9,4" fill="#D8E1EA"/>
+  <polygon class="side" points="43,8 47,4 47,34 43,38" fill="#6C8EB1"/>
+  <rect class="screen" x="5" y="8" width="38" height="30" fill="#ECF0F5"/>
+  <rect class="side" x="5" y="8" width="38" height="5" fill="#6C8EB1" stroke="none"/>
+  <polyline class="ink" points="5,13 43,13" stroke-width="0.75"/>
+  <polyline class="ink" points="5,18 43,18" stroke-width="0.75"/>
+  <polyline class="ink" points="5,23 43,23" stroke-width="0.75"/>
+  <polyline class="ink" points="5,28 43,28" stroke-width="0.75"/>
+  <polyline class="ink" points="5,33 43,33" stroke-width="0.75"/>
+  <polyline class="ink" points="14,8 14,38" stroke-width="0.75"/>
+  <polyline class="ink" points="24,8 24,38" stroke-width="0.75"/>
+  <polyline class="ink" points="34,8 34,38" stroke-width="0.75"/>
+  <rect class="ink" x="5" y="8" width="38" height="30" fill="none"/>
+  <polygon class="top" points="31,32 38,32 42,28 35,28" fill="#D8E1EA"/>
+  <polygon class="side" points="38,32 42,28 42,40 38,44" fill="#6C8EB1"/>
+  <rect class="front" x="31" y="32" width="7" height="12" fill="#ACBFD3"/>
+  <polygon class="top" points="40,26 47,26 51,22 44,22" fill="#D8E1EA"/>
+  <polygon class="side" points="47,26 51,22 51,40 47,44" fill="#6C8EB1"/>
+  <rect class="front" x="40" y="26" width="7" height="18" fill="#ACBFD3"/>
+  <polygon class="top" points="49,19 56,19 60,15 53,15" fill="#D8E1EA"/>
+  <polygon class="side" points="56,19 60,15 60,40 56,44" fill="#6C8EB1"/>
+  <rect class="front" x="49" y="19" width="7" height="25" fill="#ACBFD3"/>
+</svg>

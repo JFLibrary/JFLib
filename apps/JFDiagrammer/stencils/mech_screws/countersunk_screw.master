@@ -1,0 +1,276 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Senkschraube (ISO 2009 / ISO 7046, Kopf nach ISO 7721, M3 bis M10): Kopf mit Rand dk (tatsächlich) und Kegel 90° bis
+# d bei der Kopfhöhe k; l ist die Gesamtlänge mit Kopf; Schlitz n x t oder Kreuzschlitz m als Kerbe; Gewinde bis zum
+# Kopf bis l = 40 mm (M3: 30 mm), sonst b = 38 mm (M3: 25 mm).  Visio: Senkschr. (Schlitz), Senkschr. (Kreuzschlitz).
+master: Countersunk screw
+name.de: Senkschraube
+name.en: Countersunk screw
+name.es: Tornillo de cabeza avellanada
+name.it: Vite a testa svasata
+name.fr: Vis à tête fraisée
+prompt.de: Senkschraube mit Schlitz (ISO 2009) oder Kreuzschlitz (ISO 7046) in Ansicht, maßstäblich aus Gewindegröße und Gesamtlänge.
+prompt.en: Countersunk screw with slot (ISO 2009) or cross recess (ISO 7046) in side view, to scale from the thread size and the overall length.
+prompt.es: Tornillo de cabeza avellanada con ranura (ISO 2009) o cruz (ISO 7046) en vista, a escala según métrica y longitud total.
+prompt.it: Vite a testa svasata con intaglio (ISO 2009) o croce (ISO 7046) in vista, in scala da filettatura e lunghezza totale.
+prompt.fr: Vis à tête fraisée fendue (ISO 2009) ou cruciforme (ISO 7046) en vue, à l'échelle selon filetage et longueur totale.
+keywords.de: Senkschraube, Schlitz, Kreuzschlitz, ISO 2009, ISO 7046, DIN 965, Senkschr. (Schlitz), Senkschr. (Kreuzschlitz)
+keywords.en: countersunk screw, flat head screw, slotted, cross recessed, ISO 2009, ISO 7046
+keywords.es: tornillo avellanado, cabeza plana, ranurado, cruz, ISO 2009, ISO 7046
+keywords.it: vite svasata, testa piana, intaglio, croce, ISO 2009, ISO 7046
+keywords.fr: vis à tête fraisée, fendue, cruciforme, ISO 2009, ISO 7046
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.L)
+Height = GUARD(User.DK)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Index der Gewindegröße in der eigenen Liste (M3, M4, M5, M6, M8, M10)
+I: Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+# Nenndurchmesser d
+D: Value = (IF(User.I=0,3,IF(User.I=1,4,IF(User.I=2,5,IF(User.I=3,6,IF(User.I=4,8,10))))))*1 mm
+# Steigung P (Regelgewinde)
+P: Value = (IF(User.I=0,0.5,IF(User.I=1,0.7,IF(User.I=2,0.8,IF(User.I=3,1,IF(User.I=4,1.25,1.5))))))*1 mm
+# Kerndurchmesser (ISO 724), die dünne Linie nach ISO 6410
+D3: Value = User.D-1.2269*User.P
+# Länge l
+L: Value = Prop.Length*1 mm
+# Antrieb: 0 Schlitz, 1 Kreuzschlitz (H), 2 Kreuzschlitz Z
+V: Value = MAX(0,LOOKUP(Prop.Drive,Prop.Drive.Format))
+# Fase am Gewindeende
+C: Value = (User.D-User.D3)*0.5
+# Kopfdurchmesser dk
+DK: Value = (IF(User.I=0,5.5,IF(User.I=1,8.4,IF(User.I=2,9.3,IF(User.I=3,11.3,IF(User.I=4,15.8,18.3))))))*1 mm
+# Kopfhöhe k
+K: Value = (IF(User.I=0,1.65,IF(User.I=1,2.7,IF(User.I=2,2.7,IF(User.I=3,3.3,IF(User.I=4,4.65,5))))))*1 mm
+# Schlitzbreite n
+N: Value = (IF(User.I=0,0.8,IF(User.I=1,1.2,IF(User.I=2,1.2,IF(User.I=3,1.6,IF(User.I=4,2,2.5))))))*1 mm
+# Schlitztiefe t
+T: Value = (IF(User.I=0,0.85,IF(User.I=1,1.3,IF(User.I=2,1.4,IF(User.I=3,1.6,IF(User.I=4,2.3,2.6))))))*1 mm
+# Durchmesser des Kreuzschlitzes m (Größe nach der Norm)
+M: Value = (IF(User.I=0,3.2,IF(User.I=1,4.6,IF(User.I=2,5.2,IF(User.I=3,6.8,IF(User.I=4,8.9,10))))))*1 mm
+# Tiefe der Kreuzschlitz-Kerbe (Deutung: 0,5 m)
+Q: Value = MIN(User.M*0.5,User.K*0.85)
+# Höhe des zylindrischen Rands
+XR: Value = MAX(0,User.K-(User.DK-User.D)*0.5)
+# Gewindelänge b
+B: Value = IF(User.L-User.K<=(IF(User.I=0,30,IF(User.I=1,40,IF(User.I=2,40,IF(User.I=3,40,IF(User.I=4,40,40))))))*1 mm,User.L-User.K,MIN(User.L-User.K,(IF(User.I=0,25,IF(User.I=1,38,IF(User.I=2,38,IF(User.I=3,38,IF(User.I=4,38,38))))))*1 mm))
+
+[Property]
+Size: Type = 1
+      Label.de = "Gewindegröße"
+      Label.en = "Thread size"
+      Label.es = "Métrica"
+      Label.it = "Filettatura"
+      Label.fr = "Filetage"
+      Prompt.de = "Nenndurchmesser des metrischen Gewindes (ISO 261); Maße des Teils nach der Norm"
+      Prompt.en = "Nominal diameter of the metric thread (ISO 261); the part's dimensions follow the standard"
+      Prompt.es = "Diámetro nominal de la rosca métrica (ISO 261); las medidas siguen la norma"
+      Prompt.it = "Diametro nominale della filettatura metrica (ISO 261); le misure seguono la norma"
+      Prompt.fr = "Diamètre nominal du filetage métrique (ISO 261) ; les cotes suivent la norme"
+      Format = "M3;M4;M5;M6;M8;M10"
+      Value = INDEX(3,Prop.Size.Format)
+Length: Type = 2
+        Label.de = "Länge l (mm)"
+        Label.en = "Length l (mm)"
+        Label.es = "Longitud l (mm)"
+        Label.it = "Lunghezza l (mm)"
+        Label.fr = "Longueur l (mm)"
+        Prompt.de = "Nennlänge in Millimetern"
+        Prompt.en = "Nominal length in millimetres"
+        Prompt.es = "Longitud nominal en milímetros"
+        Prompt.it = "Lunghezza nominale in millimetri"
+        Prompt.fr = "Longueur nominale en millimètres"
+        Value = 20
+Drive: Type = 1
+       Label.de = "Antrieb"
+       Label.en = "Drive"
+       Label.es = "Accionamiento"
+       Label.it = "Impronta"
+       Label.fr = "Empreinte"
+       Prompt.de = "Schlitz oder Kreuzschlitz (die Kopfmaße folgen der Norm des Antriebs)"
+       Prompt.en = "Slot or cross recess (the head dimensions follow the standard of the drive)"
+       Prompt.es = "Ranura o cruz (las medidas de la cabeza siguen la norma del accionamiento)"
+       Prompt.it = "Intaglio o croce (le misure della testa seguono la norma dell'impronta)"
+       Prompt.fr = "Fente ou empreinte cruciforme (les cotes de la tête suivent la norme de l'empreinte)"
+       Format.de = "Schlitz;Kreuzschlitz"
+       Format.en = "Slot;Cross recess"
+       Format.es = "Ranura;Cruz"
+       Format.it = "Intaglio;Croce"
+       Format.fr = "Fente;Cruciforme"
+       Value = INDEX(0,Prop.Drive.Format)
+
+[Actions]
+Size: Action = 0
+      Menu.de = "Gewindegröße"
+      Menu.en = "Thread size"
+      Menu.es = "Métrica"
+      Menu.it = "Filettatura"
+      Menu.fr = "Filetage"
+Size0: Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+       Checked = User.I=0; FlyoutChild = TRUE
+       Menu.de = "M3"
+       Menu.en = "M3"
+       Menu.es = "M3"
+       Menu.it = "M3"
+       Menu.fr = "M3"
+Size1: Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+       Checked = User.I=1; FlyoutChild = TRUE
+       Menu.de = "M4"
+       Menu.en = "M4"
+       Menu.es = "M4"
+       Menu.it = "M4"
+       Menu.fr = "M4"
+Size2: Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+       Checked = User.I=2; FlyoutChild = TRUE
+       Menu.de = "M5"
+       Menu.en = "M5"
+       Menu.es = "M5"
+       Menu.it = "M5"
+       Menu.fr = "M5"
+Size3: Action = SETF(GETREF(Prop.Size),"INDEX(3,Prop.Size.Format)")
+       Checked = User.I=3; FlyoutChild = TRUE
+       Menu.de = "M6"
+       Menu.en = "M6"
+       Menu.es = "M6"
+       Menu.it = "M6"
+       Menu.fr = "M6"
+Size4: Action = SETF(GETREF(Prop.Size),"INDEX(4,Prop.Size.Format)")
+       Checked = User.I=4; FlyoutChild = TRUE
+       Menu.de = "M8"
+       Menu.en = "M8"
+       Menu.es = "M8"
+       Menu.it = "M8"
+       Menu.fr = "M8"
+Size5: Action = SETF(GETREF(Prop.Size),"INDEX(5,Prop.Size.Format)")
+       Checked = User.I=5; FlyoutChild = TRUE
+       Menu.de = "M10"
+       Menu.en = "M10"
+       Menu.es = "M10"
+       Menu.it = "M10"
+       Menu.fr = "M10"
+Drive: Action = 0
+       Menu.de = "Antrieb"
+       Menu.en = "Drive"
+       Menu.es = "Accionamiento"
+       Menu.it = "Impronta"
+       Menu.fr = "Empreinte"
+Drive0: Action = SETF(GETREF(Prop.Drive),"INDEX(0,Prop.Drive.Format)")
+        Checked = User.V=0; FlyoutChild = TRUE
+        Menu.de = "Schlitz"
+        Menu.en = "Slot"
+        Menu.es = "Ranura"
+        Menu.it = "Intaglio"
+        Menu.fr = "Fente"
+Drive1: Action = SETF(GETREF(Prop.Drive),"INDEX(1,Prop.Drive.Format)")
+        Checked = User.V=1; FlyoutChild = TRUE
+        Menu.de = "Kreuzschlitz"
+        Menu.en = "Cross recess"
+        Menu.es = "Cruz"
+        Menu.it = "Croce"
+        Menu.fr = "Cruciforme"
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.V=0)
+MoveTo  X = User.K; Y = Height*0.5-User.D*0.5
+LineTo  X = User.XR; Y = Height*0.5-User.DK*0.5
+LineTo  X = 0 mm; Y = Height*0.5-User.DK*0.5
+LineTo  X = 0; Y = Height*0.5-User.N*0.5
+LineTo  X = User.T; Y = Height*0.5-User.N*0.5
+LineTo  X = User.T; Y = Height*0.5+User.N*0.5
+LineTo  X = 0; Y = Height*0.5+User.N*0.5
+LineTo  X = 0 mm; Y = Height*0.5+User.DK*0.5
+LineTo  X = User.XR; Y = Height*0.5+User.DK*0.5
+LineTo  X = User.K; Y = Height*0.5+User.D*0.5
+LineTo  X = User.K; Y = Height*0.5-User.D*0.5
+
+[Geometry]
+NoShow = NOT(User.V>0)
+MoveTo  X = User.K; Y = Height*0.5-User.D*0.5
+LineTo  X = User.XR; Y = Height*0.5-User.DK*0.5
+LineTo  X = 0 mm; Y = Height*0.5-User.DK*0.5
+LineTo  X = 0; Y = Height*0.5-User.M*0.5
+LineTo  X = User.Q; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.5+User.M*0.5
+LineTo  X = 0 mm; Y = Height*0.5+User.DK*0.5
+LineTo  X = User.XR; Y = Height*0.5+User.DK*0.5
+LineTo  X = User.K; Y = Height*0.5+User.D*0.5
+LineTo  X = User.K; Y = Height*0.5-User.D*0.5
+
+[Geometry]
+MoveTo  X = User.K; Y = Height*0.5-User.D*0.5
+LineTo  X = Width-User.C; Y = Height*0.5-User.D*0.5
+LineTo  X = Width; Y = Height*0.5-User.D3*0.5
+LineTo  X = Width; Y = Height*0.5+User.D3*0.5
+LineTo  X = Width-User.C; Y = Height*0.5+User.D*0.5
+LineTo  X = User.K; Y = Height*0.5+User.D*0.5
+LineTo  X = User.K; Y = Height*0.5-User.D*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.B; Y = Height*0.5-User.D*0.5
+LineTo  X = Width-User.B; Y = Height*0.5+User.D*0.5
+
+[Part Thin]
+# dünne Linien (ISO 128: Gewindegrund, ISO 6410) in halber Linienbreite
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!Width-Sheet.1!User.B; Y = Sheet.1!Height*0.5-Sheet.1!User.D3*0.5
+LineTo  X = Sheet.1!Width-Sheet.1!User.C; Y = Sheet.1!Height*0.5-Sheet.1!User.D3*0.5
+MoveTo  X = Sheet.1!Width-Sheet.1!User.B; Y = Sheet.1!Height*0.5+Sheet.1!User.D3*0.5
+LineTo  X = Sheet.1!Width-Sheet.1!User.C; Y = Sheet.1!Height*0.5+Sheet.1!User.D3*0.5
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

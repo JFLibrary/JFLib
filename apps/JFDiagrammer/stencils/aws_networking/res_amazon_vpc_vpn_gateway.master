@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon VPC VPN Gateway
+name.de: Amazon VPC VPN Gateway
+name.en: Amazon VPC VPN Gateway
+name.es: Amazon VPC VPN Gateway
+name.it: Amazon VPC VPN Gateway
+name.fr: Amazon VPC VPN Gateway
+prompt.de: Amazon VPC VPN Gateway: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon VPC VPN Gateway: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon VPC VPN Gateway: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon VPC VPN Gateway: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon VPC VPN Gateway : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon VPC VPN Gateway, AWS, Netzwerk und Auslieferung, VPC, VPN, Gateway
+keywords.en: Amazon VPC VPN Gateway, AWS, Networking & Content Delivery, VPC, VPN, Gateway
+keywords.es: Amazon VPC VPN Gateway, AWS, Redes y entrega de contenido, VPC, VPN, Gateway
+keywords.it: Amazon VPC VPN Gateway, AWS, Reti e distribuzione di contenuti, VPC, VPN, Gateway
+keywords.fr: Amazon VPC VPN Gateway, AWS, Réseau et diffusion de contenu, VPC, VPN, Gateway
+text.de: Amazon VPC VPN Gateway
+text.en: Amazon VPC VPN Gateway
+text.es: Amazon VPC VPN Gateway
+text.it: Amazon VPC VPN Gateway
+text.fr: Amazon VPC VPN Gateway
+line_style: Connector
+svg: Res_Amazon-VPC_VPN-Gateway_48.svg
+include: ../aws_common/icon.inc

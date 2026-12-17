@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# E/A-Modul (SH-186, Visio: Ein-/Ausgabemodul): Kasten 20 x 10 mm mit Text, Anschlüsse rundum.
+master: IO module
+name.de: E/A-Modul
+name.en: I/O module
+name.es: Módulo E/S
+name.it: Modulo I/O
+name.fr: Module E/S
+prompt.de: Ein-/Ausgabemodul der Gebäudeautomation: hier enden die Wirklinien der Fühler und Stellglieder.
+prompt.en: Input/output module of building automation: the signal lines of sensors and actuators end here.
+prompt.es: Módulo de entrada/salida de la automatización: aquí terminan las líneas de señal de sensores y actuadores.
+prompt.it: Modulo di ingresso/uscita dell'automazione: qui terminano le linee di segnale di sensori e attuatori.
+prompt.fr: Module d'entrées/sorties de la GTB : les lignes de signal des sondes et actionneurs y aboutissent.
+keywords.de: E/A-Modul, Ein-/Ausgabe, DDC, Automationsstation, Regler, GA
+keywords.en: I/O module, input, output, DDC, controller, BMS
+keywords.es: módulo E/S, controlador, DDC
+keywords.it: modulo I/O, regolatore, DDC
+keywords.fr: module E/S, automate, DDC
+text.de: E/A
+text.en: I/O
+text.es: E/S
+text.it: I/O
+text.fr: E/S
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "HVAC;Instrument"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.25; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

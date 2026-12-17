@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Ingress (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Ingress
+name.de: Ingress
+name.en: Ingress
+name.es: Ingress
+name.it: Ingress
+name.fr: Ingress
+prompt.de: Ingress: Kubernetes-Ressource. Leitet HTTP- und HTTPS-Zugriffe von außen zu Services. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Ingress: Kubernetes resource. Routes HTTP and HTTPS traffic from outside to services. Official Kubernetes icon (Apache-2.0).
+prompt.es: Ingress: Recurso de Kubernetes. Dirige el tráfico HTTP y HTTPS del exterior a los servicios. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Ingress: Risorsa Kubernetes. Instrada il traffico HTTP e HTTPS dall'esterno ai servizi. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Ingress: Ressource Kubernetes. Achemine le trafic HTTP et HTTPS de l'extérieur vers les services. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Ingress, Kubernetes, k8s, Eingang, HTTP, HTTPS, Routing, ing
+keywords.en: Ingress, Kubernetes, k8s, entry, HTTP, HTTPS, routing, ing
+keywords.es: Ingress, Kubernetes, k8s, entrada, HTTP, HTTPS, enrutamiento, ing
+keywords.it: Ingress, Kubernetes, k8s, ingresso, HTTP, HTTPS, instradamento, ing
+keywords.fr: Ingress, Kubernetes, k8s, entrée, HTTP, HTTPS, routage, ing
+text.de: Ingress
+text.en: Ingress
+text.es: Ingress
+text.it: Ingress
+text.fr: Ingress
+line_style: Connector
+svg: ing.svg
+include: ../k8s_common/icon.inc

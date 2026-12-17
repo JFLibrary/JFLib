@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Thinkbox Krakatoa
+name.de: AWS Thinkbox Krakatoa
+name.en: AWS Thinkbox Krakatoa
+name.es: AWS Thinkbox Krakatoa
+name.it: AWS Thinkbox Krakatoa
+name.fr: AWS Thinkbox Krakatoa
+prompt.de: AWS Thinkbox Krakatoa: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Thinkbox Krakatoa: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Thinkbox Krakatoa: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Thinkbox Krakatoa: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Thinkbox Krakatoa : Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Thinkbox Krakatoa, AWS, Mediendienste, Thinkbox, Krakatoa
+keywords.en: AWS Thinkbox Krakatoa, AWS, Media Services, Thinkbox, Krakatoa
+keywords.es: AWS Thinkbox Krakatoa, AWS, Servicios multimedia, Thinkbox, Krakatoa
+keywords.it: AWS Thinkbox Krakatoa, AWS, Servizi multimediali, Thinkbox, Krakatoa
+keywords.fr: AWS Thinkbox Krakatoa, AWS, Services multimédias, Thinkbox, Krakatoa
+text.de: AWS Thinkbox Krakatoa
+text.en: AWS Thinkbox Krakatoa
+text.es: AWS Thinkbox Krakatoa
+text.it: AWS Thinkbox Krakatoa
+text.fr: AWS Thinkbox Krakatoa
+line_style: Connector
+svg: Arch_AWS-Thinkbox-Krakatoa_48.svg
+include: ../aws_common/icon.inc

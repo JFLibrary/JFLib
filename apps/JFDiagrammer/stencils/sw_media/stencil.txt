@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# SH-260 Web- und Mediensymbole (Software)
+stencil: Software web and media icons
+file: sw_media
+name.de: Web- und Mediensymbole (Software)
+name.en: Web and media icons (software)
+name.es: Iconos web y multimedia (software)
+name.it: Icone web e multimediali (software)
+name.fr: Icônes web et multimédias (logiciel)
+category: sw
+masters: search, favorite, shopping_cart, rss, email, find, attachment, contact, chat, history, internet, link, refresh, script, user, power, play, pause, stop, rewind, fast_forward, previous, next, shuffle, volume_up, mute, cd, video, music, photos, crop, rotate_left, rotate_right, homepage, discussion, cancel

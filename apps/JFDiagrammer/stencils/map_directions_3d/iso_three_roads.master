@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Drei Straßen (SH-221, JD48): durchgehende Straße längs u, Abzweig nach links unten (+v); ein Umriss.
+master: 3-D three roads
+name.de: Drei Straßen
+name.en: Three roads
+name.es: Tres carreteras
+name.it: Tre strade
+name.fr: Trois routes
+prompt.de: Drei Straßen: Einmündung einer Straße (isometrisch).
+prompt.en: Three roads: a T-junction (isometric).
+prompt.es: Tres carreteras: una intersección en T (isométrico).
+prompt.it: Tre strade: un incrocio a T (isometrico).
+prompt.fr: Trois routes : un carrefour en T (isométrique).
+keywords.de: Einmündung, T-Kreuzung, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: T-junction, three roads, tile, 3-D, isometric, directions, map
+keywords.es: intersección en T, 3D, isométrico, indicaciones
+keywords.it: incrocio a T, 3D, isometrico, indicazioni
+keywords.fr: carrefour en T, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_three_roads.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.5
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

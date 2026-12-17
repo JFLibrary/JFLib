@@ -1,0 +1,94 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Runde Stütze (SH-212): geschnitten wie die Wände (gefüllt, schraffiert, Umriss), Achskreuz durch die
+# Mitte in Papiergröße über den Rand hinaus (Achse des Rasters).
+master: Round column
+name.de: Runde Stütze
+name.en: Round column
+name.es: Columna redonda
+name.it: Colonna rotonda
+name.fr: Poteau rond
+prompt.de: Runde Stütze im Grundriss, geschnitten und gefüllt wie die Wände (DIN 1356-1); Darstellung im Kontextmenü.
+prompt.en: Round column in the floor plan, cut and filled like the walls (DIN 1356-1); display in the context menu.
+prompt.es: Columna redonda en planta, cortada y rellena como los muros (DIN 1356-1).
+prompt.it: Colonna rotonda in pianta, sezionata e piena come i muri (DIN 1356-1).
+prompt.fr: Poteau rond en plan, coupé et plein comme les murs (DIN 1356-1).
+keywords.de: Stütze, Säule, Pfeiler, Tragwerk, Stahlbeton, Grundriss
+keywords.en: column, pillar, post, structure, reinforced concrete, floor plan
+keywords.es: columna, pilar, estructura, hormigón armado, plano
+keywords.it: colonna, pilastro, struttura, cemento armato, pianta
+keywords.fr: poteau, colonne, structure, béton armé, plan
+scale: 1:50
+
+[Shape]
+Width = 300 mm
+Width.us = 11.81102 in
+Height = 300 mm
+Height.us = 11.81102 in
+FillForegnd = THEMEGUARD(IF(User.Mode=2,THEMEVAL("Light"),THEMEVAL("Dark")))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = IF(User.Mode=1,2,1)
+ShdwPattern = 0
+
+[User]
+# 0 gefüllt, 1 schraffiert, 2 Umriss (Prop.Display, in der Sprache der Liste)
+Mode: Value = MAX(0,LOOKUP(Prop.Display,Prop.Display.Format))
+
+[Property]
+Display: Type = 1
+         Label.de = "Darstellung"
+         Label.en = "Display"
+         Label.es = "Representación"
+         Label.it = "Rappresentazione"
+         Label.fr = "Représentation"
+         Prompt.de = "Wie die Wand gezeichnet wird: gefüllt, schraffiert oder als Umriss"
+         Prompt.en = "How the wall is drawn: filled, hatched or as an outline"
+         Prompt.es = "Cómo se dibuja el muro: relleno, rayado o como contorno"
+         Prompt.it = "Come viene disegnato il muro: pieno, tratteggiato o come contorno"
+         Prompt.fr = "Comment le mur est dessiné : plein, hachuré ou en contour"
+         Format.de = "Gefüllt;Schraffiert;Umriss"
+         Format.en = "Filled;Hatched;Outline"
+         Format.es = "Relleno;Rayado;Contorno"
+         Format.it = "Pieno;Tratteggiato;Contorno"
+         Format.fr = "Plein;Hachuré;Contour"
+         Value = INDEX(0,Prop.Display.Format)
+
+[Actions]
+Display: Action = 0
+         Menu.de = "Darstellung"
+         Menu.en = "Display"
+         Menu.es = "Representación"
+         Menu.it = "Rappresentazione"
+         Menu.fr = "Représentation"
+Display0: Action = SETF(GETREF(Prop.Display),"INDEX(0,Prop.Display.Format)")
+          Checked = User.Mode=0; FlyoutChild = TRUE
+          Menu.de = "Gefüllt"
+          Menu.en = "Filled"
+          Menu.es = "Relleno"
+          Menu.it = "Pieno"
+          Menu.fr = "Plein"
+Display1: Action = SETF(GETREF(Prop.Display),"INDEX(1,Prop.Display.Format)")
+          Checked = User.Mode=1; FlyoutChild = TRUE
+          Menu.de = "Schraffiert"
+          Menu.en = "Hatched"
+          Menu.es = "Rayado"
+          Menu.it = "Tratteggiato"
+          Menu.fr = "Hachuré"
+Display2: Action = SETF(GETREF(Prop.Display),"INDEX(2,Prop.Display.Format)")
+          Checked = User.Mode=2; FlyoutChild = TRUE
+          Menu.de = "Umriss"
+          Menu.en = "Outline"
+          Menu.es = "Contorno"
+          Menu.it = "Contorno"
+          Menu.fr = "Contour"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+
+# Stütze
+[Geometry]
+NoLine = User.Mode=0
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

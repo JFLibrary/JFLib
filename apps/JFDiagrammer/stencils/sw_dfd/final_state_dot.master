@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Endzustand (Punkt): Kreis Ø 10 mm, darin ein Punkt Ø 6 mm in der Linienfarbe (Teil Dot; in Kontrast die Schrift).
+# Visio: „Endzustand 2“.
+master: DFD final state dot
+name.de: Endzustand (Punkt)
+name.en: Final state (dot)
+name.es: Estado final (punto)
+name.it: Stato finale (punto)
+name.fr: État final (point)
+prompt.de: Endzustand als Kreis mit Punkt: hier endet der Ablauf.
+prompt.en: Final state as a circle with a dot: the flow ends here.
+prompt.es: Estado final como círculo con punto: aquí termina el flujo.
+prompt.it: Stato finale come cerchio con punto: qui finisce il flusso.
+prompt.fr: État final en cercle avec point : le flux se termine ici.
+keywords.de: Zustand, Zustandsdiagramm, Steuerung, Echtzeit, Yourdon
+keywords.en: state, state transition diagram, control, real time, Yourdon
+keywords.es: estado, diagrama de transición de estados, control
+keywords.it: stato, diagramma di transizione di stato, controllo
+keywords.fr: état, diagramme de transition d'états, contrôle
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+DisplayMode = 1
+LockTextEdit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "DFD;State;Final"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+# der Punkt in der Linienfarbe des Kreises
+[Part Dot]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!Width*0.6)
+Height = GUARD(Sheet.1!Height*0.6)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = GUARD(IF(Sheet.1!LinePattern=0,Sheet.1!Char.Color,Sheet.1!LineColor))
+FillBkgnd = FillForegnd
+LinePattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

@@ -1,0 +1,53 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# HY-Naht (Nr. 5, HV-Naht mit Steg): Senkrechte, Schräge ab 1,8 mm Höhe.
+master: Single-bevel butt weld with broad root face
+name.de: HY-Naht
+name.en: Single-bevel butt weld with broad root face
+name.es: Soldadura en 1/2 Y
+name.it: Saldatura a 1/2 Y
+name.fr: Soudure en demi-Y
+prompt.de: Grundsymbol HY-Naht nach ISO 2553; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol single-bevel butt weld with broad root face to ISO 2553; put its lower edge on a reference line.
+prompt.es: Símbolo elemental soldadura en 1/2 Y según ISO 2553; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura a 1/2 Y secondo ISO 2553; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure en demi-Y selon l'ISO 2553 ; posez son bord inférieur sur une ligne de référence.
+keywords.de: HY-Naht, Stumpfnaht, Steg, Halb-Y, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: single-bevel butt weld with broad root face, butt weld, root face, bevel, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura en 1/2 Y, soldadura a tope, talón, bisel, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: saldatura a 1/2 Y, saldatura di testa, spalla, smusso, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: soudure en demi-Y, soudure bout à bout, talon, chanfrein, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 3*User.U; Y = 0
+LineTo  X = 3*User.U; Y = 4.4*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 3*User.U; Y = 1.8*User.U
+LineTo  X = 5.6*User.U; Y = 4.4*User.U

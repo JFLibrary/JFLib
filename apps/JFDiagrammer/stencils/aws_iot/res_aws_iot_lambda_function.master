@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Lambda Function
+name.de: AWS IoT Lambda Function
+name.en: AWS IoT Lambda Function
+name.es: AWS IoT Lambda Function
+name.it: AWS IoT Lambda Function
+name.fr: AWS IoT Lambda Function
+prompt.de: AWS IoT Lambda Function: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Lambda Function: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Lambda Function: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Lambda Function: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Lambda Function : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Lambda Function, AWS, Internet der Dinge, IoT, Lambda, Function
+keywords.en: AWS IoT Lambda Function, AWS, Internet of Things, IoT, Lambda, Function
+keywords.es: AWS IoT Lambda Function, AWS, Internet de las cosas, IoT, Lambda, Function
+keywords.it: AWS IoT Lambda Function, AWS, Internet delle cose, IoT, Lambda, Function
+keywords.fr: AWS IoT Lambda Function, AWS, Internet des objets, IoT, Lambda, Function
+text.de: AWS IoT Lambda Function
+text.en: AWS IoT Lambda Function
+text.es: AWS IoT Lambda Function
+text.it: AWS IoT Lambda Function
+text.fr: AWS IoT Lambda Function
+line_style: Connector
+svg: Res_AWS-IoT_Lambda_Function_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Funk-Repeater (SH-E05): Steckergerät mit Funkwellen nach beiden Seiten.
+# Rolle: Gateway, Netzwerk-Blau mit Funk-Petrol.
+master: Mesh repeater
+name.de: Funk-Repeater
+name.en: Mesh repeater
+name.es: Repetidor de malla
+name.it: Ripetitore mesh
+name.fr: Répéteur radio
+prompt.de: Funk-Repeater für die Steckdose: ein Router eines Zigbee- oder Thread-Netzes, der die Reichweite vergrößert.
+prompt.en: Plug-in mesh repeater: a router of a Zigbee or Thread mesh that extends its range.
+prompt.es: Repetidor de enchufe: un router de una malla Zigbee o Thread que amplía su alcance.
+prompt.it: Ripetitore a spina: un router di una rete mesh Zigbee o Thread che ne estende la portata.
+prompt.fr: Répéteur à brancher : un routeur d'un maillage Zigbee ou Thread qui en étend la portée.
+keywords.de: Funk-Repeater, Repeater, Router, Mesh, Zigbee, Thread, Reichweite
+keywords.en: mesh repeater, repeater, router, mesh, Zigbee, Thread, range
+keywords.es: repetidor, router, malla, Zigbee, Thread, alcance
+keywords.it: ripetitore, router, mesh, Zigbee, Thread, portata
+keywords.fr: répéteur, routeur, maillage, Zigbee, Thread, portée
+text.de: Funk-Repeater\n{fld 0}
+text.en: Mesh repeater\n{fld 0}
+text.es: Repetidor de malla\n{fld 0}
+text.it: Ripetitore mesh\n{fld 0}
+text.fr: Répéteur radio\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/mesh_repeater.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "Zigbee"
+        Value.en = "Zigbee"
+        Value.es = "Zigbee"
+        Value.it = "Zigbee"
+        Value.fr = "Zigbee"

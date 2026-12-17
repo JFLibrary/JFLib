@@ -1,0 +1,103 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Ventilkasten (SH-168): Kasten 15 x 10 mm auf dem Papier mit dem Deckel als Linie 1 mm innen; der Text ist das Feld
+# Prop.Number (Kennzeichnung, „V1“), Anschlüsse links und rechts für die Leitungen.  Deutung: ein Kasten je Ventil.
+master: Valve box
+name.de: Ventilkasten
+name.en: Valve box
+name.es: Arqueta de válvulas
+name.it: Pozzetto valvole
+name.fr: Regard de vannes
+prompt.de: Ventilkasten im Boden mit der Nummer seines Ventils (Shape-Daten) als Kennzeichnung; die Leitungen kleben links und rechts.
+prompt.en: Valve box in the ground with the number of its valve (shape data) as its label; the lines glue left and right.
+prompt.es: Arqueta de válvulas en el suelo con el número de su válvula (datos de forma); las tuberías se pegan a izquierda y derecha.
+prompt.it: Pozzetto valvole interrato con il numero della sua valvola (dati della forma); le tubazioni si incollano a sinistra e a destra.
+prompt.fr: Regard de vannes enterré avec le numéro de sa vanne (données de forme) ; les conduites se collent à gauche et à droite.
+keywords.de: Ventilkasten, Ventilbox, Ventilschacht, Magnetventil, Verteiler, Bewässerung, Beregnung, Garten, Rasen, Bewässerungsplan
+keywords.en: valve box, valve chamber, valve pit, solenoid valve, manifold, irrigation, sprinkler system, garden, lawn, irrigation plan
+keywords.es: arqueta, caja de válvulas, electroválvula, riego, aspersión, jardín, césped
+keywords.it: pozzetto, scatola valvole, elettrovalvola, irrigazione, impianto di irrigazione, giardino, prato
+keywords.fr: regard, boîte à vannes, électrovanne, arrosage, irrigation, jardin, pelouse
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 15 mm
+Width.us = 0.6 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Irrigation;Valve box"
+
+[Property]
+Number:  Type = 0
+        Label.de = "Kennzeichnung"
+        Label.en = "Label"
+        Label.es = "Identificación"
+        Label.it = "Contrassegno"
+        Label.fr = "Repère"
+        Prompt.de = "Nummer des Ventils (Kreises) im Kasten, wie der Kasten sie zeigt"
+        Prompt.en = "Number of the valve (zone) in the box, as the box shows it"
+        Prompt.es = "Número de la válvula (sector) en la arqueta, como la muestra"
+        Prompt.it = "Numero della valvola (settore) nel pozzetto, come lo mostra"
+        Prompt.fr = "Numéro de la vanne (secteur) dans le regard, tel qu'il l'affiche"
+        Value = "V1"
+
+[Field]
+Row  Value = Prop.Number; Type = 0; Format = "@"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(1/15); Y = Height*0.1
+LineTo  X = Width*(14/15); Y = Height*0.1
+LineTo  X = Width*(14/15); Y = Height*0.9
+LineTo  X = Width*(1/15); Y = Height*0.9

@@ -1,0 +1,198 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Hydrospeicher (ISO 1219-1): senkrechte Kapsel 12 x 26 mm, Anschluss unten; Bauart im Kontextmenü: Blase (Bogen),
+# Membran (Linie), Kolben (Doppellinie), je mit dem Gaszeichen (hohles Dreieck), Feder (Kolben mit Feder) oder
+# Gasflasche (nur Gaszeichen).  Visio: Druckbehäl… (Druckspeicher).
+master: Accumulator
+name.de: Hydrospeicher
+name.en: Accumulator
+name.es: Acumulador hidráulico
+name.it: Accumulatore idraulico
+name.fr: Accumulateur hydraulique
+prompt.de: Hydrospeicher (Druckspeicher) nach ISO 1219-1: Kapsel mit Trennelement und Gasvorspannung, der Anschluss unten. Varianten im Kontextmenü.
+prompt.en: Hydraulic accumulator to ISO 1219-1: a capsule with its separating element and gas preload, the port at the bottom. Variants in the context menu.
+prompt.es: Acumulador hidráulico según ISO 1219-1: cápsula con elemento separador y precarga de gas, la conexión abajo. Variantes en el menú contextual.
+prompt.it: Accumulatore idraulico secondo ISO 1219-1: capsula con elemento separatore e precarica di gas, la connessione in basso. Varianti nel menu contestuale.
+prompt.fr: Accumulateur hydraulique selon l'ISO 1219-1 : capsule avec élément séparateur et précharge de gaz, l'orifice en bas. Variantes dans le menu contextuel.
+keywords.de: Hydrospeicher, Druckspeicher, Druckbehälter, Blasenspeicher, Membranspeicher, Kolbenspeicher, ISO 1219
+keywords.en: accumulator, hydraulic accumulator, pressure vessel, bladder, diaphragm, piston accumulator, ISO 1219
+keywords.es: acumulador, acumulador hidráulico, recipiente a presión, vejiga, membrana, pistón, ISO 1219
+keywords.it: accumulatore, accumulatore idraulico, recipiente in pressione, sacca, membrana, pistone, ISO 1219
+keywords.fr: accumulateur, accumulateur hydraulique, réservoir sous pression, vessie, membrane, piston, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Tank"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Type"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Wie der Speicher Gas und Öl trennt oder vorspannt (ISO 1219-1)"
+        Prompt.en = "How the accumulator separates or preloads gas and oil (ISO 1219-1)"
+        Prompt.es = "Cómo el acumulador separa o precarga gas y aceite (ISO 1219-1)"
+        Prompt.it = "Come l'accumulatore separa o precarica gas e olio (ISO 1219-1)"
+        Prompt.fr = "Comment l'accumulateur sépare ou précharge gaz et huile (ISO 1219-1)"
+        Format.de = "Blasenspeicher;Membranspeicher;Kolbenspeicher;Federspeicher;Gasflasche"
+        Format.en = "Bladder;Diaphragm;Piston;Spring-loaded;Gas bottle"
+        Format.es = "De vejiga;De membrana;De pistón;De resorte;Botella de gas"
+        Format.it = "A sacca;A membrana;A pistone;A molla;Bombola di gas"
+        Format.fr = "À vessie;À membrane;À piston;À ressort;Bouteille de gaz"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Type"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Blasenspeicher"
+        Menu.en = "Bladder"
+        Menu.es = "De vejiga"
+        Menu.it = "A sacca"
+        Menu.fr = "À vessie"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Membranspeicher"
+        Menu.en = "Diaphragm"
+        Menu.es = "De membrana"
+        Menu.it = "A membrana"
+        Menu.fr = "À membrane"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Kolbenspeicher"
+        Menu.en = "Piston"
+        Menu.es = "De pistón"
+        Menu.it = "A pistone"
+        Menu.fr = "À piston"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Federspeicher"
+        Menu.en = "Spring-loaded"
+        Menu.es = "De resorte"
+        Menu.it = "A molla"
+        Menu.fr = "À ressort"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "Gasflasche"
+        Menu.en = "Gas bottle"
+        Menu.es = "Botella de gas"
+        Menu.it = "Bombola di gas"
+        Menu.fr = "Bouteille de gaz"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.3
+LineTo  X = Width*0.2; Y = Height*(23/30)
+EllipticalArcTo  X = Width*0.8; Y = Height*(23/30); A = Width*0.5; B = Height*(29/30); C = 0 deg; D = Width/Height*1.5
+LineTo  X = Width*0.8; Y = Height*0.3
+EllipticalArcTo  X = Width*0.2; Y = Height*0.3; A = Width*0.5; B = Height*0.1; C = 0 deg; D = Width/Height*1.5
+LineTo  X = Width*0.2; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.1
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*(17/30)
+EllipticalArcTo  X = Width*0.8; Y = Height*(17/30); A = Width*0.5; B = Height*(5/12); C = 0 deg; D = Width/Height*1.5
+MoveTo  X = Width*0.5; Y = Height*0.6467
+LineTo  X = Width*0.57; Y = Height*0.7267
+LineTo  X = Width*0.43; Y = Height*0.7267
+LineTo  X = Width*0.5; Y = Height*0.6467
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*(8/15)
+LineTo  X = Width*0.8; Y = Height*(8/15)
+MoveTo  X = Width*0.5; Y = Height*0.6467
+LineTo  X = Width*0.57; Y = Height*0.7267
+LineTo  X = Width*0.43; Y = Height*0.7267
+LineTo  X = Width*0.5; Y = Height*0.6467
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+MoveTo  X = Width*0.2; Y = Height*(17/30)
+LineTo  X = Width*0.8; Y = Height*(17/30)
+MoveTo  X = Width*0.5; Y = Height*(2/3)
+LineTo  X = Width*0.57; Y = Height*0.7467
+LineTo  X = Width*0.43; Y = Height*0.7467
+LineTo  X = Width*0.5; Y = Height*(2/3)
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*(13/30)
+LineTo  X = Width*0.8; Y = Height*(13/30)
+MoveTo  X = Width*0.5; Y = Height*(13/30)
+LineTo  X = Width*0.65; Y = Height*0.4722
+LineTo  X = Width*0.35; Y = Height*0.55
+LineTo  X = Width*0.65; Y = Height*0.6278
+LineTo  X = Width*0.35; Y = Height*0.7056
+LineTo  X = Width*0.65; Y = Height*(47/60)
+LineTo  X = Width*0.35; Y = Height*0.8611
+LineTo  X = Width*0.5; Y = Height*0.9
+
+[Geometry]
+NoShow = NOT(User.Kind=4)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.57; Y = Height*0.58
+LineTo  X = Width*0.43; Y = Height*0.58
+LineTo  X = Width*0.5; Y = Height*0.5

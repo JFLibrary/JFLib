@@ -1,0 +1,216 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Intelligente Straße 2 (SH-220, JD48): 1D-Gruppe, Wand der Straßen (JFD_DockKind 7); Achse und Band als Linienzug
+# über 2 gelbe Biegepunkte (proportional längs, Abstand von der Mitte quer), die Straßenart setzt Breite und
+# Markierung (Mittelstreifen, gestrichelte Mittellinie oder keine).
+master: Smart road 2
+name.de: Intelligente Straße 2
+name.en: Smart road 2
+name.es: Carretera inteligente 2
+name.it: Strada intelligente 2
+name.fr: Route intelligente 2
+prompt.de: Straße mit zwei Biegepunkten und Straßenart (Kontextmenü); die Enden fügen sich an Kreuzungen und andere Straßen.
+prompt.en: Road with two bend points and a road class (context menu); its ends join junctions and other roads.
+prompt.es: Carretera con dos puntos de curva y tipo de carretera (menú contextual); los extremos se unen a cruces y carreteras.
+prompt.it: Strada con due punti di curva e tipo di strada (menu contestuale); le estremità si uniscono a incroci e strade.
+prompt.fr: Route avec deux points de courbure et type de route (menu contextuel) ; les extrémités se joignent aux carrefours et routes.
+keywords.de: intelligente Straße, Straßenart, Biegung, Straße, Karte, Wegbeschreibung, Anfahrt
+keywords.en: smart road, road class, bend, road, street, map, directions
+keywords.es: carretera inteligente, tipo, curva, carretera, calle, mapa, indicaciones
+keywords.it: strada intelligente, tipo, curva, strada, via, mappa, indicazioni
+keywords.fr: route intelligente, type, courbe, route, rue, carte, itinéraire
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 10 mm
+BeginY.us = 0.4 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 10 mm
+EndY.us = 0.4 in
+Height = User.JFD_WallThickness
+SelectMode = 0
+DisplayMode = 2
+FillPattern = 0
+LinePattern = 0
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+TextBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+TextBkgndTrans = 0%
+TxtPinX = Controls.B1
+TxtPinY = Controls.B1.Y
+TxtWidth = Height*6
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[User]
+# die Straßenart 0 .. 4
+Class: Value = MAX(0,LOOKUP(Prop.Class,Prop.Class.Format))
+# die Breite nach der Straßenart (diagram_core::plan)
+JFD_WallThickness: Value = (IF(User.Class=0,8 mm,IF(User.Class=1,6.5 mm,IF(User.Class=2,5 mm,IF(User.Class=3,3.5 mm,2.5 mm)))))*User.S
+                   Value.us = (IF(User.Class=0,0.32 in,IF(User.Class=1,0.26 in,IF(User.Class=2,0.2 in,IF(User.Class=3,0.14 in,0.1 in)))))*User.S
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# 7 Straßen (JD48)
+JFD_DockKind: Value = 7
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# der Anteil des ersten Stücks, um den die Markierung am Anfang zurückbleibt
+K1: Value = MIN(Height*0.5/MAX(SQRT((Controls.B1)^2+(Controls.B1.Y-Height*0.5)^2),0.01 mm),0.5)
+# dasselbe am Ende
+Kn: Value = MIN(Height*0.5/MAX(SQRT((Width-Controls.B2)^2+(Controls.B2.Y-Height*0.5)^2),0.01 mm),0.5)
+
+[Property]
+Class: Type = 1
+       Label.de = "Straßenart"
+       Label.en = "Road class"
+       Label.es = "Tipo de carretera"
+       Label.it = "Tipo di strada"
+       Label.fr = "Type de route"
+       Prompt.de = "Art der Straße: bestimmt Breite und Markierung"
+       Prompt.en = "Kind of road: sets width and marks"
+       Prompt.es = "Tipo de carretera: fija anchura y marcas"
+       Prompt.it = "Tipo di strada: fissa larghezza e segnaletica"
+       Prompt.fr = "Type de route : fixe largeur et marquage"
+       Format.de = "Autobahn;Mehrspurige Straße;Landstraße;Verbindungsstraße;Nebenstraße"
+       Format.en = "Motorway;Dual carriageway;Main road;Secondary road;Minor road"
+       Format.es = "Autopista;Autovía;Carretera principal;Carretera secundaria;Camino local"
+       Format.it = "Autostrada;Superstrada;Strada principale;Strada secondaria;Strada locale"
+       Format.fr = "Autoroute;Voie express;Route principale;Route secondaire;Route locale"
+       Value = INDEX(2,Prop.Class.Format)
+
+[Actions]
+Class: Action = 0
+       Menu.de = "Straßenart"
+       Menu.en = "Road class"
+       Menu.es = "Tipo de carretera"
+       Menu.it = "Tipo di strada"
+       Menu.fr = "Type de route"
+ClassV0: Action = SETF(GETREF(Prop.Class),"INDEX(0,Prop.Class.Format)")
+         Checked = User.Class=0; FlyoutChild = TRUE
+         Menu.de = "Autobahn"
+         Menu.en = "Motorway"
+         Menu.es = "Autopista"
+         Menu.it = "Autostrada"
+         Menu.fr = "Autoroute"
+ClassV1: Action = SETF(GETREF(Prop.Class),"INDEX(1,Prop.Class.Format)")
+         Checked = User.Class=1; FlyoutChild = TRUE
+         Menu.de = "Mehrspurige Straße"
+         Menu.en = "Dual carriageway"
+         Menu.es = "Autovía"
+         Menu.it = "Superstrada"
+         Menu.fr = "Voie express"
+ClassV2: Action = SETF(GETREF(Prop.Class),"INDEX(2,Prop.Class.Format)")
+         Checked = User.Class=2; FlyoutChild = TRUE
+         Menu.de = "Landstraße"
+         Menu.en = "Main road"
+         Menu.es = "Carretera principal"
+         Menu.it = "Strada principale"
+         Menu.fr = "Route principale"
+ClassV3: Action = SETF(GETREF(Prop.Class),"INDEX(3,Prop.Class.Format)")
+         Checked = User.Class=3; FlyoutChild = TRUE
+         Menu.de = "Verbindungsstraße"
+         Menu.en = "Secondary road"
+         Menu.es = "Carretera secundaria"
+         Menu.it = "Strada secondaria"
+         Menu.fr = "Route secondaire"
+ClassV4: Action = SETF(GETREF(Prop.Class),"INDEX(4,Prop.Class.Format)")
+         Checked = User.Class=4; FlyoutChild = TRUE
+         Menu.de = "Nebenstraße"
+         Menu.en = "Minor road"
+         Menu.es = "Camino local"
+         Menu.it = "Strada locale"
+         Menu.fr = "Route locale"
+
+[Controls]
+B1: X = Width*0.333; Y = Height*0.5
+    XDyn = Controls.B1; YDyn = Controls.B1.Y
+    XCon = 0; YCon = 2; CanGlue = FALSE
+    Tip.de = "Straße biegen"
+    Tip.en = "Bend the road"
+    Tip.es = "Curvar la carretera"
+    Tip.it = "Curvare la strada"
+    Tip.fr = "Courber la route"
+B2: X = Width*0.667; Y = Height*0.5
+    XDyn = Controls.B2; YDyn = Controls.B2.Y
+    XCon = 0; YCon = 2; CanGlue = FALSE
+    Tip.de = "Straße biegen"
+    Tip.en = "Bend the road"
+    Tip.es = "Curvar la carretera"
+    Tip.it = "Curvare la strada"
+    Tip.fr = "Courber la route"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Achse: von Anfang über die Biegepunkte zum Ende
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Controls.B1; Y = Controls.B1.Y
+LineTo  X = Controls.B2; Y = Controls.B2.Y
+LineTo  X = Width; Y = Height*0.5
+
+[Part Band]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("VariantColor7"))
+LineWeight = Sheet.1!Height/Sheet.1!User.S
+LinePattern = 1
+LineCap = 0
+FillPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Sheet.1!Controls.B1; Y = Sheet.1!Controls.B1.Y
+LineTo  X = Sheet.1!Controls.B2; Y = Sheet.1!Controls.B2.Y
+LineTo  X = Width; Y = Height*0.5
+
+[Part Centre]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = 0.75 pt
+LinePattern = USE("Map centre line pattern")
+LineCap = 1
+FillPattern = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.Class=0,Sheet.1!User.Class>2)
+MoveTo  X = (Sheet.1!Controls.B1)*Sheet.1!User.K1; Y = Height*0.5+(Sheet.1!Controls.B1.Y-Height*0.5)*Sheet.1!User.K1
+LineTo  X = Sheet.1!Controls.B1; Y = Sheet.1!Controls.B1.Y
+LineTo  X = Sheet.1!Controls.B2; Y = Sheet.1!Controls.B2.Y
+LineTo  X = Width-(Width-(Sheet.1!Controls.B2))*Sheet.1!User.Kn; Y = Height*0.5+(Sheet.1!Controls.B2.Y-Height*0.5)*Sheet.1!User.Kn
+
+[Part Median]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = 0.75 pt
+LinePattern = 1
+LineCap = 1
+FillPattern = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Class<>0
+MoveTo  X = (Sheet.1!Controls.B1)*Sheet.1!User.K1; Y = Height*0.5+(Sheet.1!Controls.B1.Y-Height*0.5)*Sheet.1!User.K1
+LineTo  X = Sheet.1!Controls.B1; Y = Sheet.1!Controls.B1.Y
+LineTo  X = Sheet.1!Controls.B2; Y = Sheet.1!Controls.B2.Y
+LineTo  X = Width-(Width-(Sheet.1!Controls.B2))*Sheet.1!User.Kn; Y = Height*0.5+(Sheet.1!Controls.B2.Y-Height*0.5)*Sheet.1!User.Kn

@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Glockenförmige Erweiterung (ISO 10628-2; Deutung): die Leitung bis 4 mm, dann zwei Bögen r 6 mm, die
+# sich bis 9 mm auf 5,4 mm Öffnung weiten.  Ein Endstück, die Leitung von links.  Visio: Glocke.
+master: Bell mouth
+name.de: Glocke
+name.en: Bell mouth
+name.es: Boca acampanada
+name.it: Imbocco a campana
+name.fr: Pavillon
+prompt.de: Glockenförmige Erweiterung am Rohrende nach ISO 10628 (Einlaufglocke): das Rohr weitet sich trompetenförmig; die Leitung klebt links am Verbindungspunkt.
+prompt.en: Bell mouth at a pipe end to ISO 10628: the pipe widens like a trumpet; the pipe glues to the connection point on the left.
+prompt.es: Boca acampanada en el extremo de la tubería según ISO 10628: el tubo se ensancha como una trompeta; la tubería se pega al punto de conexión a la izquierda.
+prompt.it: Imbocco a campana all'estremità della tubazione secondo ISO 10628: il tubo si allarga a tromba; la tubazione si incolla al punto di connessione a sinistra.
+prompt.fr: Pavillon en bout de tuyauterie selon l'ISO 10628 : le tuyau s'évase en trompette ; la tuyauterie se colle au point de connexion à gauche.
+keywords.de: Glocke, Einlaufglocke, glockenförmige Erweiterung, Saugglocke, Rohrende, ISO 10628
+keywords.en: bell mouth, bellmouth, bell, flared inlet, suction bell, pipe end, ISO 10628
+keywords.es: boca acampanada, campana, entrada abocardada, campana de aspiración, ISO 10628
+keywords.it: imbocco a campana, campana, imbocco svasato, campana di aspirazione, ISO 10628
+keywords.fr: pavillon, entrée évasée, cloche, pavillon d'aspiration, extrémité, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Fitting"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.5
+MoveTo  X = Width*0.4; Y = Height*0.5
+EllipticalArcTo  X = Width*0.9; Y = Height*0.7683; A = Width*0.7; B = Height*0.5804; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.4; Y = Height*0.5
+EllipticalArcTo  X = Width*0.9; Y = Height*0.2317; A = Width*0.7; B = Height*0.4196; C = 0 deg; D = Width/Height

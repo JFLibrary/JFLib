@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: End User Computing (category)
+name.de: Endbenutzer-Computing
+name.en: End User Computing
+name.es: Informática para usuarios finales
+name.it: Elaborazione per utenti finali
+name.fr: Informatique pour utilisateurs finaux
+prompt.de: Endbenutzer-Computing: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: End User Computing: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Informática para usuarios finales: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Elaborazione per utenti finali: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Informatique pour utilisateurs finaux : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Endbenutzer-Computing, AWS, End, User, Computing
+keywords.en: End User Computing, AWS, End, User, Computing
+keywords.es: Informática para usuarios finales, AWS, End, User, Computing
+keywords.it: Elaborazione per utenti finali, AWS, End, User, Computing
+keywords.fr: Informatique pour utilisateurs finaux, AWS, End, User, Computing
+text.de: Endbenutzer-Computing
+text.en: End User Computing
+text.es: Informática para usuarios finales
+text.it: Elaborazione per utenti finali
+text.fr: Informatique pour utilisateurs finaux
+line_style: Connector
+svg: Arch-Category_End-User-Computing_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,61 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Gruppenrahmen; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Auto Scaling group
+name.de: Auto-Scaling-Gruppe
+name.en: Auto Scaling group
+name.es: Grupo de Auto Scaling
+name.it: Gruppo di Auto Scaling
+name.fr: Groupe Auto Scaling
+prompt.de: Gruppenrahmen der AWS-Architektur (Auto-Scaling-Gruppe): Legen Sie Shapes hinein, er wächst mit. Das Symbol oben links ist das offizielle AWS-Symbol.
+prompt.en: AWS architecture group frame (Auto Scaling group): drop shapes into it and it grows with them. The icon at the top left is the official AWS icon.
+prompt.es: Marco de grupo de la arquitectura de AWS (Grupo de Auto Scaling): coloque formas dentro y crecerá con ellas. El icono de arriba a la izquierda es el icono oficial de AWS.
+prompt.it: Cornice di gruppo dell'architettura AWS (Gruppo di Auto Scaling): rilascia le forme al suo interno e cresce con esse. L'icona in alto a sinistra è l'icona ufficiale AWS.
+prompt.fr: Cadre de groupe de l'architecture AWS (Groupe Auto Scaling) : déposez-y des formes, il s'agrandit avec elles. L'icône en haut à gauche est l'icône officielle AWS.
+keywords.de: Auto-Scaling-Gruppe, AWS, Gruppe, Rahmen, Container
+keywords.en: Auto Scaling group, AWS, group, frame, container
+keywords.es: Grupo de Auto Scaling, AWS, grupo, marco, contenedor
+keywords.it: Gruppo di Auto Scaling, AWS, gruppo, cornice, contenitore
+keywords.fr: Groupe Auto Scaling, AWS, groupe, cadre, conteneur
+text.de: Auto-Scaling-Gruppe
+text.en: Auto Scaling group
+text.es: Grupo de Auto Scaling
+text.it: Gruppo di Auto Scaling
+text.fr: Groupe Auto Scaling
+include: ../aws_common/frame.inc
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 80 mm
+Height.us = 3.25 in
+LineColor = #ED7100
+LinePattern = 2
+
+[User]
+Icon:                             Value = 8 mm
+                                  Value.us = 0.3 in
+
+[Character]
+Row  Color = #ED7100; Size = 9 pt
+
+# der Rahmen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Geometry1.X1; Y = Geometry1.Y1
+
+[Part Icon]
+svg: Auto-Scaling-group_32.svg
+
+[Shape]
+PinX = GUARD(Sheet.1!User.Icon*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Icon*0.5)
+Width = GUARD(Sheet.1!User.Icon)
+Height = GUARD(Sheet.1!User.Icon)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LockThemeEffects = 1
+ShdwPattern = 0

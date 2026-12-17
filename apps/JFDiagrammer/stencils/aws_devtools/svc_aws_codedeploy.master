@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS CodeDeploy
+name.de: AWS CodeDeploy
+name.en: AWS CodeDeploy
+name.es: AWS CodeDeploy
+name.it: AWS CodeDeploy
+name.fr: AWS CodeDeploy
+prompt.de: AWS CodeDeploy: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS CodeDeploy: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS CodeDeploy: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS CodeDeploy: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS CodeDeploy : Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS CodeDeploy, AWS, Entwicklerwerkzeuge, CodeDeploy
+keywords.en: AWS CodeDeploy, AWS, Developer Tools, CodeDeploy
+keywords.es: AWS CodeDeploy, AWS, Herramientas para desarrolladores, CodeDeploy
+keywords.it: AWS CodeDeploy, AWS, Strumenti per sviluppatori, CodeDeploy
+keywords.fr: AWS CodeDeploy, AWS, Outils pour développeurs, CodeDeploy
+text.de: AWS CodeDeploy
+text.en: AWS CodeDeploy
+text.es: AWS CodeDeploy
+text.it: AWS CodeDeploy
+text.fr: AWS CodeDeploy
+line_style: Connector
+svg: Arch_AWS-CodeDeploy_48.svg
+include: ../aws_common/icon.inc

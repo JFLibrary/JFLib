@@ -1,0 +1,48 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Task (SH-020, Z.100): ein Kasten.
+master: SDL task
+name.de: Task
+name.en: Task
+name.es: Tarea
+name.it: Compito
+name.fr: Tâche
+prompt.de: Eine Handlung im Übergang: Zuweisungen, Timer setzen und zurücksetzen, informeller Text.
+prompt.en: An action in the transition: assignments, setting and resetting timers, informal text.
+prompt.es: Una acción en la transición: asignaciones, poner y reiniciar temporizadores, texto informal.
+prompt.it: Un'azione nella transizione: assegnazioni, impostare e azzerare timer, testo informale.
+prompt.fr: Une action dans la transition : affectations, armer et désarmer des temporisateurs, texte informel.
+keywords.de: Task, Aufgabe, Zuweisung, Handlung, Timer, SDL, Z.100
+keywords.en: task, assignment, action, timer, SDL, Z.100
+keywords.es: tarea, asignación, acción, temporizador, SDL, Z.100
+keywords.it: compito, assegnazione, azione, timer, SDL, Z.100
+keywords.fr: tâche, affectation, action, temporisateur, SDL, Z.100
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.625 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "SDL;Flowchart;Task"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

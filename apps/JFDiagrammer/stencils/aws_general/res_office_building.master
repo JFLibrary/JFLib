@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Office building
+name.de: Bürogebäude
+name.en: Office building
+name.es: Edificio de oficinas
+name.it: Edificio per uffici
+name.fr: Immeuble de bureaux
+prompt.de: Bürogebäude: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Office building: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Edificio de oficinas: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Edificio per uffici: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Immeuble de bureaux : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Bürogebäude, AWS, Allgemein, Office, building
+keywords.en: Office building, AWS, General, Office, building
+keywords.es: Edificio de oficinas, AWS, General, Office, building
+keywords.it: Edificio per uffici, AWS, Generale, Office, building
+keywords.fr: Immeuble de bureaux, AWS, Général, Office, building
+text.de: Bürogebäude
+text.en: Office building
+text.es: Edificio de oficinas
+text.it: Edificio per uffici
+text.fr: Immeuble de bureaux
+line_style: Connector
+svg: Res_Office-building_48_Light.svg
+include: ../aws_common/icon.inc

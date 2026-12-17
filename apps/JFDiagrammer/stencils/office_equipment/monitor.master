@@ -1,0 +1,86 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Monitor (SH-169, Bildschirm): hinten das Gerät, davor Hals und Fuß, je eine Fuge.
+master: Flat-screen monitor
+name.de: Monitor
+name.en: Monitor
+name.es: Monitor
+name.it: Monitor
+name.fr: Moniteur
+prompt.de: Flachbildschirm auf Standfuß in Draufsicht, maßstäblich; der Bildschirm sieht nach vorn (unten).
+prompt.en: Flat-screen monitor on its stand in top view, to scale; the screen faces the front (down).
+prompt.es: Monitor plano sobre su pie en planta, a escala; la pantalla mira hacia delante (abajo).
+prompt.it: Monitor piatto sul suo piede in pianta, in scala; lo schermo guarda in avanti (in basso).
+prompt.fr: Moniteur plat sur son pied vu de dessus, à l'échelle ; l'écran regarde vers l'avant (en bas).
+keywords.de: Monitor, Bildschirm, Display, Flachbildschirm, Büro, Gerät
+keywords.en: monitor, screen, display, flat screen, office, device
+keywords.es: monitor, pantalla, pantalla plana, oficina, dispositivo
+keywords.it: monitor, schermo, display, ufficio, dispositivo
+keywords.fr: moniteur, écran, affichage, bureau, appareil
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 620 mm
+       Value.us = 24.40945 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 220 mm
+       Value.us = 8.66142 in
+
+# Gerät
+[Geometry]
+MoveTo  X = 0; Y = Height*0.77273+User.J*0.5
+LineTo  X = Width; Y = Height*0.77273+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.77273+User.J*0.5
+
+# Hals
+[Geometry]
+MoveTo  X = Width*0.45161; Y = Height*0.45455+User.J*0.5
+LineTo  X = Width*0.54839; Y = Height*0.45455+User.J*0.5
+LineTo  X = Width*0.54839; Y = Height*0.77273-User.J*0.5
+LineTo  X = Width*0.45161; Y = Height*0.77273-User.J*0.5
+LineTo  X = Width*0.45161; Y = Height*0.45455+User.J*0.5
+
+# Fuß
+[Geometry]
+MoveTo  X = Width*0.30645; Y = 0
+LineTo  X = Width*0.69355; Y = 0
+LineTo  X = Width*0.69355; Y = Height*0.45455-User.J*0.5
+LineTo  X = Width*0.30645; Y = Height*0.45455-User.J*0.5
+LineTo  X = Width*0.30645; Y = 0

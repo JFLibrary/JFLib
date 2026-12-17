@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Head of operations, 3-D: a person in suit with a gear</title>
+  <path class="side" d="M5.1 46V37.5A11.9 8.5 0 0 1 28.9 37.5V46Z" fill="#6C8EB1"/>
+  <path class="deep" d="M22.1 29.82A11.9 8.5 0 0 1 28.9 37.5V46H22.1Z" fill="#415D7A" stroke="none"/>
+  <path class="ink" d="M5.1 46V37.5A11.9 8.5 0 0 1 28.9 37.5V46Z"/>
+  <polygon class="screen" points="13.09,29.47 20.91,29.47 17,41.75" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="deep" points="17,41.75 17,46" stroke="#415D7A" stroke-width="0.75"/>
+  <polygon class="deep" points="15.89,29.43 18.11,29.43 17.51,31.04 18.27,37.5 17,39.88 15.72,37.5 16.49,31.04" fill="#415D7A" stroke="none"/>
+  <circle class="front" cx="17" cy="20.5" r="7.65" fill="#ACBFD3"/>
+  <path class="side" d="M19.12 13.15A7.65 7.65 0 0 1 19.12 27.85A10.2 10.2 0 0 0 19.12 13.15Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="17" cy="20.5" r="7.65" fill="none"/>
+  <path class="side" d="M54.6 26.88L57.46 28.03L56.87 30.91L53.8 30.84L51.87 33.71L53.08 36.53L50.63 38.16L48.5 35.94L45.12 36.6L43.97 39.46L41.09 38.87L41.16 35.8L38.29 33.87L35.47 35.08L33.84 32.63L36.06 30.5L35.4 27.12L32.54 25.97L33.13 23.09L36.2 23.16L38.13 20.29L36.92 17.47L39.37 15.84L41.5 18.06L44.88 17.4L46.03 14.54L48.91 15.13L48.84 18.2L51.71 20.13L54.53 18.92L56.16 21.37L53.94 23.5Z" fill="#6C8EB1" transform="translate(3 -3)"/>
+  <path class="front" d="M54.6 26.88L57.46 28.03L56.87 30.91L53.8 30.84L51.87 33.71L53.08 36.53L50.63 38.16L48.5 35.94L45.12 36.6L43.97 39.46L41.09 38.87L41.16 35.8L38.29 33.87L35.47 35.08L33.84 32.63L36.06 30.5L35.4 27.12L32.54 25.97L33.13 23.09L36.2 23.16L38.13 20.29L36.92 17.47L39.37 15.84L41.5 18.06L44.88 17.4L46.03 14.54L48.91 15.13L48.84 18.2L51.71 20.13L54.53 18.92L56.16 21.37L53.94 23.5Z" fill="#ACBFD3"/>
+  <circle class="top" cx="45" cy="27" r="5.3" fill="#D8E1EA" stroke-width="0.75"/>
+  <circle class="deep" cx="45" cy="27" r="2.3" fill="#415D7A"/>
+</svg>

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Compute Optimizer
+name.de: AWS Compute Optimizer
+name.en: AWS Compute Optimizer
+name.es: AWS Compute Optimizer
+name.it: AWS Compute Optimizer
+name.fr: AWS Compute Optimizer
+prompt.de: AWS Compute Optimizer: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Compute Optimizer: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Compute Optimizer: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Compute Optimizer: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Compute Optimizer : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Compute Optimizer, AWS, Verwaltung und Steuerung, Compute, Optimizer
+keywords.en: AWS Compute Optimizer, AWS, Management & Governance, Compute, Optimizer
+keywords.es: AWS Compute Optimizer, AWS, Administración y gobernanza, Compute, Optimizer
+keywords.it: AWS Compute Optimizer, AWS, Gestione e governance, Compute, Optimizer
+keywords.fr: AWS Compute Optimizer, AWS, Gestion et gouvernance, Compute, Optimizer
+text.de: AWS Compute Optimizer
+text.en: AWS Compute Optimizer
+text.es: AWS Compute Optimizer
+text.it: AWS Compute Optimizer
+text.fr: AWS Compute Optimizer
+line_style: Connector
+svg: Arch_AWS-Compute-Optimizer_48.svg
+include: ../aws_common/icon.inc

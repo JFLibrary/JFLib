@@ -1,0 +1,14 @@
+# AWS Mediendienste (SH-115, JD32): AWS-Original (CC BY-ND 2.0), geschrieben von make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31; nicht von Hand ändern.
+stencil: AWS Media Services
+file: awsmedia
+name.de: AWS Mediendienste
+name.en: AWS Media Services
+name.es: AWS Servicios multimedia
+name.it: AWS Servizi multimediali
+name.fr: AWS Services multimédias
+category: aws
+masters: svc_amazon_interactive_video_service, svc_amazon_kinesis_video_streams, svc_aws_deadline_cloud, svc_aws_elemental_appliances_software, svc_aws_elemental_conductor, svc_aws_elemental_delta, svc_aws_elemental_link, svc_aws_elemental_live, svc_aws_elemental_mediaconnect, svc_aws_elemental_mediaconvert, svc_aws_elemental_medialive, svc_aws_elemental_mediapackage, svc_aws_elemental_mediastore, svc_aws_elemental_mediatailor, svc_aws_elemental_server, svc_aws_thinkbox_deadline, svc_aws_thinkbox_frost, svc_aws_thinkbox_krakatoa, svc_aws_thinkbox_stoke, svc_aws_thinkbox_xmesh, res_aws_cloud_digital_interface, res_aws_elemental_mediaconnect_gateway, cat_media_services_category
+quick: 6
+language: en
+notice: AWS Architecture Icons (Icon package 2026-07-31) © Amazon Web Services, Inc. or its affiliates. Licensed under the Creative Commons Attribution-NoDerivs 2.0 Generic licence (CC BY-ND 2.0), https://creativecommons.org/licenses/by-nd/2.0/ . The icons are unchanged; JFDiagrammer only converts their SVG drawing into shape geometry. AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates.

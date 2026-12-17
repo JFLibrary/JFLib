@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Krankentrage (SH-E08): eigenes Piktogramm, Trage von der Seite (Liegefläche mit Griffen, zwei Füße), darauf
+# eine liegende eckige Figur, je mit Fuge; Grün nach ISO 3864-1.
+master: Stretcher
+name.de: Krankentrage
+name.en: Stretcher
+name.es: Camilla
+name.it: Barella
+name.fr: Civière
+prompt.de: Rettungszeichen: eine liegende Person auf einer Trage; Grün nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Safe condition sign: a person lying on a stretcher; green after ISO 3864-1, own pictogram.
+prompt.es: Señal de salvamento: una persona tumbada en una camilla; verde según ISO 3864-1, pictograma propio.
+prompt.it: Segnale di salvataggio: una persona sdraiata su una barella; verde secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de sauvetage: une personne allongée sur une civière; vert selon ISO 3864-1, pictogramme propre.
+keywords.de: Krankentrage, Trage, Rettungstrage, Krankentransport, Erste Hilfe, Rettungszeichen
+keywords.en: stretcher, litter, rescue stretcher, patient transport, first aid, safety sign
+keywords.es: camilla, camilla de rescate, transporte de heridos, primeros auxilios, señal
+keywords.it: barella, barella di soccorso, trasporto feriti, pronto soccorso, segnale
+keywords.fr: civière, brancard, transport de blessés, premiers secours, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Trage mit Griffen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.08; Y = Height*0.44
+LineTo  X = Width*0.16; Y = Height*0.44
+LineTo  X = Width*0.16; Y = Height*0.41
+LineTo  X = Width*0.84; Y = Height*0.41
+LineTo  X = Width*0.84; Y = Height*0.44
+LineTo  X = Width*0.92; Y = Height*0.44
+LineTo  X = Width*0.92; Y = Height*0.49
+LineTo  X = Width*0.84; Y = Height*0.49
+LineTo  X = Width*0.84; Y = Height*0.52
+LineTo  X = Width*0.16; Y = Height*0.52
+LineTo  X = Width*0.16; Y = Height*0.49
+LineTo  X = Width*0.08; Y = Height*0.49
+LineTo  X = Width*0.08; Y = Height*0.44
+
+# Füße
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.24; Y = Height*0.29
+LineTo  X = Width*0.3; Y = Height*0.29
+LineTo  X = Width*0.3; Y = Height*0.38
+LineTo  X = Width*0.24; Y = Height*0.38
+LineTo  X = Width*0.24; Y = Height*0.29
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.7; Y = Height*0.29
+LineTo  X = Width*0.76; Y = Height*0.29
+LineTo  X = Width*0.76; Y = Height*0.38
+LineTo  X = Width*0.7; Y = Height*0.38
+LineTo  X = Width*0.7; Y = Height*0.29
+
+# Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.24; Y = Height*0.62; A = Width*0.24+Width*0.055; B = Height*0.62; C = Width*0.24; D = Height*0.62+Width*0.055
+
+# Körper
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.33; Y = Height*0.56
+LineTo  X = Width*0.84; Y = Height*0.56
+LineTo  X = Width*0.84; Y = Height*0.63
+LineTo  X = Width*0.6; Y = Height*0.63
+LineTo  X = Width*0.56; Y = Height*0.67
+LineTo  X = Width*0.33; Y = Height*0.67
+LineTo  X = Width*0.33; Y = Height*0.56

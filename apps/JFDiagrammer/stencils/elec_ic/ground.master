@@ -1,0 +1,137 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Erde (IEC 60617 02-15-01): Anschluss oben, drei Striche 8, 5 und 2 mm, wie „Ground“ in elec_basic;
+# im Kontextmenü Masse, Gehäuse (IEC 60617-2, Rahmen/Gehäuse): ein Strich 6 mm mit drei Schrägstrichen
+# darunter.  Visios „Erde“ dieser Schablone.
+master: Ground
+name.de: Erde, Masse
+name.en: Earth, frame
+name.es: Tierra, masa
+name.it: Terra, massa
+name.fr: Terre, masse
+prompt.de: Erde nach IEC 60617 (drei kürzer werdende Striche) oder Masse, Gehäuse (Strich mit Schrägstrichen). Varianten im Kontextmenü.
+prompt.en: Earth to IEC 60617 (three bars getting shorter) or frame, chassis (a bar with oblique strokes). Variants in the context menu.
+prompt.es: Tierra según IEC 60617 (tres barras cada vez más cortas) o masa, chasis (una barra con trazos oblicuos). Variantes en el menú contextual.
+prompt.it: Terra secondo IEC 60617 (tre barre sempre più corte) o massa, telaio (una barra con tratti obliqui). Varianti nel menu contestuale.
+prompt.fr: Terre selon la CEI 60617 (trois barres de plus en plus courtes) ou masse, châssis (une barre avec des traits obliques). Variantes dans le menu contextuel.
+keywords.de: Erde, Erdung, Masse, Gehäuse, Bezugspotential, GND, IEC 60617
+keywords.en: earth, ground, frame, chassis, reference potential, GND, IEC 60617
+keywords.es: tierra, masa, chasis, potencial de referencia, GND, IEC 60617
+keywords.it: terra, massa, telaio, potenziale di riferimento, GND, IEC 60617
+keywords.fr: terre, masse, châssis, potentiel de référence, GND, CEI 60617
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Erde oder Masse (Gehäuse)"
+        Prompt.en = "Earth or frame (chassis)"
+        Prompt.es = "Tierra o masa (chasis)"
+        Prompt.it = "Terra o massa (telaio)"
+        Prompt.fr = "Terre ou masse (châssis)"
+        Format.de = "Erde;Masse, Gehäuse"
+        Format.en = "Earth;Frame, chassis"
+        Format.es = "Tierra;Masa, chasis"
+        Format.it = "Terra;Massa, telaio"
+        Format.fr = "Terre;Masse, châssis"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Erde"
+        Menu.en = "Earth"
+        Menu.es = "Tierra"
+        Menu.it = "Terra"
+        Menu.fr = "Terre"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Masse, Gehäuse"
+        Menu.en = "Frame, chassis"
+        Menu.es = "Masa, chasis"
+        Menu.it = "Massa, telaio"
+        Menu.fr = "Masse, châssis"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.9; Y = Height*0.5
+MoveTo  X = Width*0.25; Y = Height*0.35
+LineTo  X = Width*0.75; Y = Height*0.35
+MoveTo  X = Width*0.4; Y = Height*0.2
+LineTo  X = Width*0.6; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.05; Y = Height*0.25
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.25
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width*0.65; Y = Height*0.25

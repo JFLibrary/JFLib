@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Einschubtür (SH-212): 1D quer über die Öffnung; rechts davon eine Tasche in der Wand (hell, so lang wie die Öffnung),
+# darin das Türblatt halb eingeschoben (Deutung von DIN 1356-1).
+master: Pocket door
+name.de: Einschubtür
+name.en: Pocket door
+name.es: Puerta corredera empotrada
+name.it: Porta scorrevole a scomparsa
+name.fr: Porte à galandage
+prompt.de: Schiebetür, die in die Wand läuft (Tasche in der Wand); rastet in eine Wand ein.
+prompt.en: Sliding door that runs into the wall (a pocket in the wall); snaps into a wall.
+prompt.es: Puerta corredera que entra en el muro; encaja en un muro.
+prompt.it: Porta scorrevole che rientra nel muro; si inserisce in un muro.
+prompt.fr: Porte coulissante qui rentre dans le mur ; s'insère dans un mur.
+keywords.de: Einschubtür, Schiebetür, Tasche, in der Wand, Tür, Öffnung, Grundriss, Rohbau, DIN 1356
+keywords.en: pocket door, sliding door, in the wall, door, opening, floor plan, shell
+keywords.es: puerta empotrada, corredera, puerta, hueco, plano
+keywords.it: porta a scomparsa, scorrevole, porta, vano, pianta
+keywords.fr: porte à galandage, coulissante, porte, baie, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1005 mm
+EndX.us = 41 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Door"
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# Tasche in der Wand (hell)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width; Y = Height*0.35
+LineTo  X = Width*2; Y = Height*0.35
+LineTo  X = Width*2; Y = Height*0.65
+LineTo  X = Width; Y = Height*0.65
+LineTo  X = Width; Y = Height*0.35
+
+# Türblatt in der Tasche
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.9; Y = Height*0.45
+LineTo  X = Width*1.95; Y = Height*0.45
+LineTo  X = Width*1.95; Y = Height*0.55
+LineTo  X = Width*0.9; Y = Height*0.55
+LineTo  X = Width*0.9; Y = Height*0.45

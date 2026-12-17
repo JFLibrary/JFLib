@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Folders
+name.de: Ordner (mehrere)
+name.en: Folders
+name.es: Carpetas
+name.it: Cartelle
+name.fr: Dossiers
+prompt.de: Ordner (mehrere): AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Folders: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Carpetas: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Cartelle: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Dossiers : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Ordner (mehrere), AWS, Allgemein, Folders
+keywords.en: Folders, AWS, General
+keywords.es: Carpetas, AWS, General, Folders
+keywords.it: Cartelle, AWS, Generale, Folders
+keywords.fr: Dossiers, AWS, Général, Folders
+text.de: Ordner (mehrere)
+text.en: Folders
+text.es: Carpetas
+text.it: Cartelle
+text.fr: Dossiers
+line_style: Connector
+svg: Res_Folders_48_Light.svg
+include: ../aws_common/icon.inc

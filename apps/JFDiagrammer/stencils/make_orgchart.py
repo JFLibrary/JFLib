@@ -242,36 +242,9 @@ TT:  Value = IF(User.JFD_OrgStyle=2,User.B+User.Pad*0.5,User.Pad*0.5)
 PS:  Value = MAX(Height-User.TT-User.Pad*1.5,0.04 in)
 PL:  Value = IF(User.JFD_OrgStyle=2,0,User.S)+User.Pad
 TL:  Value = User.PL+IF(User.JFD_ShowPhoto,User.PS+User.Pad,0)
-
-[Property]
 """)
-    for row, label, pr in FIELDS:
-        out.append(f"{row}:  Type = 0\n")
-        out.append(cells5("Label", label))
-        out.append(cells5("Prompt", pr))
-        if row == "Name":
-            out.append(cells5("Value", k.get("person", NAME)))
-        elif row == "Title":
-            out.append(cells5("Value", k["title"]))
-        else:
-            out.append('        Value = ""\n')
-    out.append("\n[Field]\n")
-    for row in ("Title", "Name") if staff else ("Name", "Title"):
-        out.append(f'Row  Value = Prop.{row}; Type = 0; Format = "@"\n')
+    out.append(data_sections(k))
     out.append("""
-[Character]
-Row  Style = 1; Size = 9 pt
-Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
-
-[Paragraph]
-Row  HorzAlign = 0
-
-[Connection]
-Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
-Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
-Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
-Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
-
 # die Karte
 [Geometry]
 MoveTo  X = 0; Y = 0
@@ -300,7 +273,77 @@ LineTo  X = IF(Sheet.1!User.JFD_OrgStyle=2,Width,Sheet.1!User.S); Y = IF(Sheet.1
 LineTo  X = IF(Sheet.1!User.JFD_OrgStyle=2,Width,Sheet.1!User.S); Y = Height
 LineTo  X = 0; Y = Height
 LineTo  X = 0; Y = IF(Sheet.1!User.JFD_OrgStyle=2,Height-Sheet.1!User.B,0)
+""")
+    out.append(photo_part("Sheet.1!User.PL", "Sheet.1!User.Pad", "Sheet.1!User.PS"))
+    return "".join(out)
 
+
+# ------------------------------------------------------------------------------- shared by every card style
+# (JD49: make_orgstyles.py builds the ten other styles of Geschäft › Organigramm from these, so the
+# cards of every style have the same shape data, text fields, text rows and connection points)
+
+def data_sections(k):
+    """[Property] ... [Connection]: the shape data, the text fields, the character and paragraph
+    rows and the four connection points of a card of kind k, whatever it looks like"""
+    staff = k.get("staff", False)
+    out = ["\n[Property]\n"]
+    for row, label, pr in FIELDS:
+        out.append(f"{row}:  Type = 0\n")
+        out.append(cells5("Label", label))
+        out.append(cells5("Prompt", pr))
+        if row == "Name":
+            out.append(cells5("Value", k.get("person", NAME)))
+        elif row == "Title":
+            out.append(cells5("Value", k["title"]))
+        else:
+            out.append('        Value = ""\n')
+    out.append("\n[Field]\n")
+    for row in ("Title", "Name") if staff else ("Name", "Title"):
+        out.append(f'Row  Value = Prop.{row}; Type = 0; Format = "@"\n')
+    out.append("""
+[Character]
+Row  Style = 1; Size = 9 pt
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+""")
+    return "".join(out)
+
+
+def placeholder(pl, pb, ps):
+    """the placeholder of a photo in the square slot (left pl, bottom pb, side ps: formulas of the
+    part): head and shoulders, hidden without the slot and behind a photo"""
+    no = "NoShow = OR(NOT(Sheet.1!User.JFD_ShowPhoto),Sheet.1!User.JFD_OrgHasPhoto)\n"
+    return f"""
+# der Platzhalter: Kopf (nicht hinter einem Foto)
+[Geometry]
+{no}NoLine = TRUE
+Ellipse  X = {pl}+{ps}*0.5; Y = {pb}+{ps}*0.62
+        A = {pl}+{ps}*0.68; B = {pb}+{ps}*0.62
+        C = {pl}+{ps}*0.5; D = {pb}+{ps}*0.8
+
+# der Platzhalter: Schultern (ein Trapez; nicht hinter einem Foto)
+[Geometry]
+{no}NoLine = TRUE
+MoveTo  X = {pl}+{ps}*0.16; Y = {pb}+{ps}*0.08
+LineTo  X = {pl}+{ps}*0.84; Y = {pb}+{ps}*0.08
+LineTo  X = {pl}+{ps}*0.72; Y = {pb}+{ps}*0.4
+LineTo  X = {pl}+{ps}*0.28; Y = {pb}+{ps}*0.4
+LineTo  X = {pl}+{ps}*0.16; Y = {pb}+{ps}*0.08
+"""
+
+
+def photo_part(pl, pb, ps):
+    """the part Photo: the frame of the slot (left pl, bottom pb, side ps) and the placeholder in
+    the card's text colour"""
+    return f"""
 [Part Photo]
 
 [Shape]
@@ -317,31 +360,12 @@ FillForegndTrans = 70%
 [Geometry]
 NoShow = NOT(Sheet.1!User.JFD_ShowPhoto)
 NoFill = TRUE
-MoveTo  X = Sheet.1!User.PL; Y = Sheet.1!User.Pad
-LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS; Y = Sheet.1!User.Pad
-LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS; Y = Sheet.1!User.Pad+Sheet.1!User.PS
-LineTo  X = Sheet.1!User.PL; Y = Sheet.1!User.Pad+Sheet.1!User.PS
-LineTo  X = Sheet.1!User.PL; Y = Sheet.1!User.Pad
-
-# der Platzhalter: Kopf (nicht hinter einem Foto)
-[Geometry]
-NoShow = OR(NOT(Sheet.1!User.JFD_ShowPhoto),Sheet.1!User.JFD_OrgHasPhoto)
-NoLine = TRUE
-Ellipse  X = Sheet.1!User.PL+Sheet.1!User.PS*0.5; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.62
-        A = Sheet.1!User.PL+Sheet.1!User.PS*0.68; B = Sheet.1!User.Pad+Sheet.1!User.PS*0.62
-        C = Sheet.1!User.PL+Sheet.1!User.PS*0.5; D = Sheet.1!User.Pad+Sheet.1!User.PS*0.8
-
-# der Platzhalter: Schultern (ein Trapez; nicht hinter einem Foto)
-[Geometry]
-NoShow = OR(NOT(Sheet.1!User.JFD_ShowPhoto),Sheet.1!User.JFD_OrgHasPhoto)
-NoLine = TRUE
-MoveTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.16; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.08
-LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.84; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.08
-LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.72; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.4
-LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.28; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.4
-LineTo  X = Sheet.1!User.PL+Sheet.1!User.PS*0.16; Y = Sheet.1!User.Pad+Sheet.1!User.PS*0.08
-""")
-    return "".join(out)
+MoveTo  X = {pl}; Y = {pb}
+LineTo  X = {pl}+{ps}; Y = {pb}
+LineTo  X = {pl}+{ps}; Y = {pb}+{ps}
+LineTo  X = {pl}; Y = {pb}+{ps}
+LineTo  X = {pl}; Y = {pb}
+""" + placeholder(pl, pb, ps)
 
 
 # ------------------------------------------------------------------------------- the lines
@@ -634,17 +658,35 @@ TITLES = [
 TITLE_TEXT = T("Titel", "Title", "Título", "Titolo", "Titre")
 
 
-def title(k):
+TITLE_USER = """
+[User]
+# Breite der Leiste, Abstand des Texts zu ihr, der linke Rand des Texts
+S:  Value = 3 mm
+    Value.us = 0.12 in
+Pad:  Value = 3 mm
+      Value.us = 0.12 in
+TL:  Value = User.S+User.Pad
+"""
+
+
+def title_text(date):
+    """the text of a title (Title/Date: the date field in its second line)"""
+    return {l: TITLE_TEXT[l] + ("\\n{cp 1}{fld 0}" if date else "") for l in LANGS}
+
+
+def title(k, what=None, master=None, user=TITLE_USER, mark=None):
+    """a title; (JD49) make_orgstyles gives a style's: what (the head comment from "die Überschrift"
+    on), master (its head lines), user (its User rows, TL the text's left edge), mark (its parts)"""
     date = k["date"]
-    out = [GEN, f"# {k['name']['de']} (SH-045, JD28): die Überschrift eines Organigramms, Text ohne Rahmen (Text Only)\n"
-                "# mit der Leiste der Karten (Teil Accent, Variantenfarbe 1) links."]
+    what = what or (f"# {k['name']['de']} (SH-045, JD28): die Überschrift eines Organigramms, Text ohne Rahmen (Text Only)\n"
+                    "# mit der Leiste der Karten (Teil Accent, Variantenfarbe 1) links.")
+    out = [GEN, what]
     if date:
         out.append("  Darunter ein Datumsfeld: NOW() im\n# allgemeinen Datumsformat der Sprache (beim Bauen steht dort der Bau-Tag 1.1.2026,\n"
                    "# beim Ablegen das heutige Datum).\n")
     else:
         out.append("\n")
-    text = {l: TITLE_TEXT[l] + ("\\n{cp 1}{fld 0}" if date else "") for l in LANGS}
-    out.append(head(k["nameu"], k["name"], k["prompt"], k["keywords"], text, "Text Only"))
+    out.append(master or head(k["nameu"], k["name"], k["prompt"], k["keywords"], title_text(date), "Text Only"))
     h_mm, h_in = ("20 mm", "0.8 in") if date else ("12 mm", "0.5 in")
     out.append(f"""
 [Shape]
@@ -660,15 +702,8 @@ TxtPinY = Height*0.5
 TxtLocPinX = TxtWidth*0.5
 TxtLocPinY = TxtHeight*0.5
 VerticalAlign = 1
-
-[User]
-# Breite der Leiste, Abstand des Texts zu ihr, der linke Rand des Texts
-S:  Value = 3 mm
-    Value.us = 0.12 in
-Pad:  Value = 3 mm
-      Value.us = 0.12 in
-TL:  Value = User.S+User.Pad
 """)
+    out.append(user)
     if date:
         out.append("""
 [Field]
@@ -687,6 +722,9 @@ Row  HorzAlign = 0
 # der Kasten: ohne Linie und Fläche, ein Ziel für den Klick
 """)
     out.append(rect("0", "0", "Width", "Height", "NoFill = TRUE\nNoLine = TRUE\n"))
+    if mark:
+        out.append("\n" + mark)
+        return "".join(out).rstrip("\n") + "\n"
     out.append("\n# die Leiste links\n")
     out.append(edge_part("Accent", 100))
     out.append(rect("0", "0", "Sheet.1!User.S", "Height", "NoLine = TRUE\n"))
@@ -721,6 +759,38 @@ MARKERS = [
 ]
 
 
+# Drei Positionen: the cards (left, bottom, right, top as parts of the box), the manager first
+THREE_CARDS = [(0.3, 0.72, 0.7, 1.0)] + [(x, 0.0, x + 0.3, 0.28) for x in (0.0, 0.35, 0.7)]
+
+
+def three_lines():
+    """Drei Positionen: the part with the reporting lines between the cards"""
+    return (lines_part("Lines")
+            + "# der Stamm von der Leitung zur mittleren Position\n[Geometry]\nNoFill = TRUE\n"
+            f"MoveTo  X = {w(0.5)}; Y = {h(0.72)}\nLineTo  X = {w(0.5)}; Y = {h(0.28)}\n\n"
+            + "# der Querbalken zu den äußeren Positionen\n[Geometry]\nNoFill = TRUE\n"
+            f"MoveTo  X = {w(0.15)}; Y = {h(0.28)}\nLineTo  X = {w(0.15)}; Y = {h(0.5)}\n"
+            f"LineTo  X = {w(0.85)}; Y = {h(0.5)}\nLineTo  X = {w(0.85)}; Y = {h(0.28)}\n\n")
+
+
+def marker_shape(k):
+    """a marker's shape cells and its JFD_OrgExpand"""
+    three = k["expand"] == "Three"
+    w_mm, h_mm, w_in, h_in = ("60 mm", "36 mm", "2.4 in", "1.4 in") if three else ("50 mm", "30 mm", "2 in", "1.2 in")
+    return f"""
+[Shape]
+Width = {w_mm}
+Width.us = {w_in}
+Height = {h_mm}
+Height.us = {h_in}
+SelectMode = 0
+
+[User]
+JFD_OrgExpand:  Value = "{k['expand']}"
+
+"""
+
+
 def marker(k):
     three = k["expand"] == "Three"
     out = [GEN, f"# {k['name']['de']} (SH-045, JD28): eine Marke, die die App beim Ablegen ersetzt "
@@ -733,28 +803,10 @@ def marker(k):
                    "# die hinteren sind nur ihr sichtbarer Rand, mit einer Fuge zur vorderen (Kontrast: keine Linien).\n")
     out.append("# Keine Karte (kein JFD_OrgKind); ein Klick nimmt das ganze Shape (SelectMode 0).\n")
     out.append(head(k["nameu"], k["name"], k["prompt"], k["keywords"]))
-    w_mm, h_mm, w_in, h_in = ("60 mm", "36 mm", "2.4 in", "1.4 in") if three else ("50 mm", "30 mm", "2 in", "1.2 in")
-    out.append(f"""
-[Shape]
-Width = {w_mm}
-Width.us = {w_in}
-Height = {h_mm}
-Height.us = {h_in}
-SelectMode = 0
-
-[User]
-JFD_OrgExpand:  Value = "{k['expand']}"
-
-""")
+    out.append(marker_shape(k))
     if three:
-        # cards: the manager over the middle, three positions in a row; the lines between
-        cards = [(0.3, 0.72, 0.7, 1.0)] + [(x, 0.0, x + 0.3, 0.28) for x in (0.0, 0.35, 0.7)]
-        out.append(lines_part("Lines"))
-        out.append("# der Stamm von der Leitung zur mittleren Position\n[Geometry]\nNoFill = TRUE\n"
-                   f"MoveTo  X = {w(0.5)}; Y = {h(0.72)}\nLineTo  X = {w(0.5)}; Y = {h(0.28)}\n\n")
-        out.append("# der Querbalken zu den äußeren Positionen\n[Geometry]\nNoFill = TRUE\n"
-                   f"MoveTo  X = {w(0.15)}; Y = {h(0.28)}\nLineTo  X = {w(0.15)}; Y = {h(0.5)}\n"
-                   f"LineTo  X = {w(0.85)}; Y = {h(0.5)}\nLineTo  X = {w(0.85)}; Y = {h(0.28)}\n\n")
+        cards = THREE_CARDS
+        out.append(three_lines())
         out.append(body_part("Cards"))
         for x0, y0, x1, y1 in cards:
             out.append(rect(w(x0), h(y0), w(x1), h(y1)) + "\n")
@@ -765,32 +817,38 @@ JFD_OrgExpand:  Value = "{k['expand']}"
         for x0, y0, x1, y1 in cards[1:]:
             out.append(rect(w(x0), h(y0), w(x0 + 0.025), h(y1), "NoLine = TRUE\n") + "\n")
     else:
-        # three cards 0.8 x 0.6 of the box, each 0.1 / 0.2 further up and right; the hidden part
-        # of a card behind the one in front is left out, with a gap (gx, gy)
-        gx, gy = 0.02, 0.035
-        front = (0.0, 0.0, 0.8, 0.6)
-        mid = (0.1, 0.2, 0.9, 0.8)
-        back = (0.2, 0.4, 1.0, 1.0)
-
-        def ell(c, f):
-            return [(w(c[0]), h(f[3] + gy)), (w(f[2] + gx), h(f[3] + gy)), (w(f[2] + gx), h(c[1])),
-                    (w(c[2]), h(c[1])), (w(c[2]), h(c[3])), (w(c[0]), h(c[3]))]
-        out.append(body_part("Cards"))
-        out.append("# die hinterste und die mittlere Karte: was die vordere übrig lässt\n")
-        out.append(poly(ell(back, mid)) + "\n")
-        out.append(poly(ell(mid, front)) + "\n")
-        out.append("# die vordere Karte\n")
-        out.append(rect(w(front[0]), h(front[1]), w(front[2]), h(front[3])) + "\n")
-        out.append(edge_part("Edges", 105))
-        out.append(rect(w(back[0]), h(mid[3] + gy), w(back[0] + 0.04), h(back[3]), "NoLine = TRUE\n") + "\n")
-        out.append(rect(w(mid[0]), h(front[3] + gy), w(mid[0] + 0.04), h(mid[3]), "NoLine = TRUE\n") + "\n")
-        out.append(rect(w(front[0]), h(front[1]), w(front[0] + 0.04), h(front[3]), "NoLine = TRUE\n") + "\n")
+        stack(out)
     return "".join(out).rstrip("\n") + "\n"
+
+
+def stack(out):
+    """Mehrere Shapes (Karten): three cards 0.8 x 0.6 of the box, each 0.1 / 0.2 further up and
+    right; the hidden part of a card behind the one in front is left out, with a gap (gx, gy)"""
+    gx, gy = 0.02, 0.035
+    front = (0.0, 0.0, 0.8, 0.6)
+    mid = (0.1, 0.2, 0.9, 0.8)
+    back = (0.2, 0.4, 1.0, 1.0)
+
+    def ell(c, f):
+        return [(w(c[0]), h(f[3] + gy)), (w(f[2] + gx), h(f[3] + gy)), (w(f[2] + gx), h(c[1])),
+                (w(c[2]), h(c[1])), (w(c[2]), h(c[3])), (w(c[0]), h(c[3]))]
+    out.append(body_part("Cards"))
+    out.append("# die hinterste und die mittlere Karte: was die vordere übrig lässt\n")
+    out.append(poly(ell(back, mid)) + "\n")
+    out.append(poly(ell(mid, front)) + "\n")
+    out.append("# die vordere Karte\n")
+    out.append(rect(w(front[0]), h(front[1]), w(front[2]), h(front[3])) + "\n")
+    out.append(edge_part("Edges", 105))
+    out.append(rect(w(back[0]), h(mid[3] + gy), w(back[0] + 0.04), h(back[3]), "NoLine = TRUE\n") + "\n")
+    out.append(rect(w(mid[0]), h(front[3] + gy), w(mid[0] + 0.04), h(mid[3]), "NoLine = TRUE\n") + "\n")
+    out.append(rect(w(front[0]), h(front[1]), w(front[0] + 0.04), h(front[3]), "NoLine = TRUE\n") + "\n")
 
 
 # ------------------------------------------------------------------------------- the stencil
 
 STENCIL = T("Organigramm-Shapes", "Organization Chart Shapes", "Formas de organigrama", "Forme per organigrammi", "Formes d'organigramme")
+# (JD49) the style's name before it, as the ten other styles (make_orgstyles.py) have it
+CARDS = T("Karten", "Cards", "Tarjetas", "Schede", "Cartes")
 
 
 def main():
@@ -820,8 +878,9 @@ def main():
                 "# einer Karte ordnet unter (App, diagram_core::orgchart).  Schnell-Shapes: die ersten sechs Karten.\n")
         f.write("stencil: Organization Chart Shapes\n")
         f.write(f"file: {FOLDER}\n")
-        f.write(tr(STENCIL, "name"))
-        f.write("category: business\n")
+        f.write(tr({l: f"{CARDS[l]} – {STENCIL[l]}" for l in LANGS}, "name"))
+        # (JD49) with the ten other styles in the submenu Geschäft › Organigramm
+        f.write("category: orgstyles\n")
         f.write("masters: " + ", ".join(files) + "\n")
         f.write("quick: 6\n")
 

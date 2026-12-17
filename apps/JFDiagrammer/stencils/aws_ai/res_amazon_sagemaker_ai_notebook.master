@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon SageMaker AI Notebook
+name.de: Amazon SageMaker AI Notebook
+name.en: Amazon SageMaker AI Notebook
+name.es: Amazon SageMaker AI Notebook
+name.it: Amazon SageMaker AI Notebook
+name.fr: Amazon SageMaker AI Notebook
+prompt.de: Amazon SageMaker AI Notebook: AWS-Ressource (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon SageMaker AI Notebook: AWS resource (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon SageMaker AI Notebook: Recurso de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon SageMaker AI Notebook: Risorsa AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon SageMaker AI Notebook : Ressource AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon SageMaker AI Notebook, AWS, Künstliche Intelligenz, SageMaker, Notebook
+keywords.en: Amazon SageMaker AI Notebook, AWS, Artificial Intelligence, SageMaker, Notebook
+keywords.es: Amazon SageMaker AI Notebook, AWS, Inteligencia artificial, SageMaker, Notebook
+keywords.it: Amazon SageMaker AI Notebook, AWS, Intelligenza artificiale, SageMaker, Notebook
+keywords.fr: Amazon SageMaker AI Notebook, AWS, Intelligence artificielle, SageMaker, Notebook
+text.de: Amazon SageMaker AI Notebook
+text.en: Amazon SageMaker AI Notebook
+text.es: Amazon SageMaker AI Notebook
+text.it: Amazon SageMaker AI Notebook
+text.fr: Amazon SageMaker AI Notebook
+line_style: Connector
+svg: Res_Amazon-SageMaker-AI_Notebook_48.svg
+include: ../aws_common/icon.inc

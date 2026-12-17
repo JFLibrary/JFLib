@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Firewall Manager
+name.de: AWS Firewall Manager
+name.en: AWS Firewall Manager
+name.es: AWS Firewall Manager
+name.it: AWS Firewall Manager
+name.fr: AWS Firewall Manager
+prompt.de: AWS Firewall Manager: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Firewall Manager: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Firewall Manager: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Firewall Manager: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Firewall Manager : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Firewall Manager, AWS, Sicherheit und Identität, Firewall, Manager
+keywords.en: AWS Firewall Manager, AWS, Security, Identity & Compliance, Firewall, Manager
+keywords.es: AWS Firewall Manager, AWS, Seguridad e identidad, Firewall, Manager
+keywords.it: AWS Firewall Manager, AWS, Sicurezza e identità, Firewall, Manager
+keywords.fr: AWS Firewall Manager, AWS, Sécurité et identité, Firewall, Manager
+text.de: AWS Firewall Manager
+text.en: AWS Firewall Manager
+text.es: AWS Firewall Manager
+text.it: AWS Firewall Manager
+text.fr: AWS Firewall Manager
+line_style: Connector
+svg: Arch_AWS-Firewall-Manager_48.svg
+include: ../aws_common/icon.inc

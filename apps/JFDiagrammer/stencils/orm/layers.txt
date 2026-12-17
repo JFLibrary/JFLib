@@ -1,0 +1,6 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Software
+
+[role_link, mandatory_role_link, subtype_link, constraint_link, subset_link]
+layer: Connector

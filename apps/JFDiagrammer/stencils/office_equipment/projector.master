@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Projektor (SH-169, Beamer): Gehäuse mit rundem Loch, darin das Objektiv als Scheibe, eine Fuge.
+master: Video projector
+name.de: Projektor
+name.en: Projector
+name.es: Proyector
+name.it: Proiettore
+name.fr: Vidéoprojecteur
+prompt.de: Beamer in Draufsicht, maßstäblich: Gehäuse, vorn links das runde Objektiv; die Größe steht in den Shape-Daten.
+prompt.en: Video projector in top view, to scale: housing, the round lens at the front left; the size is in the shape data.
+prompt.es: Proyector de vídeo en planta, a escala: carcasa, delante a la izquierda el objetivo redondo; el tamaño está en los datos de la forma.
+prompt.it: Videoproiettore in pianta, in scala: corpo, davanti a sinistra l'obiettivo rotondo; le dimensioni sono nei dati della forma.
+prompt.fr: Vidéoprojecteur vu de dessus, à l'échelle : boîtier, l'objectif rond à l'avant gauche ; la taille est dans les données de la forme.
+keywords.de: Projektor, Beamer, Videoprojektor, Präsentation, Besprechung, Gerät
+keywords.en: projector, video projector, beamer, presentation, meeting, device
+keywords.es: proyector, proyector de vídeo, videoproyector, presentación, reunión
+keywords.it: proiettore, videoproiettore, presentazione, riunione, dispositivo
+keywords.fr: vidéoprojecteur, projecteur, présentation, réunion, appareil
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 300 mm
+       Value.us = 11.81102 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 250 mm
+       Value.us = 9.84252 in
+
+# Gehäuse
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+Ellipse  X = Width*0.3; Y = Height*0.34; A = Width*0.3+Width*0.14+User.J; B = Height*0.34; C = Width*0.3; D = Height*0.34+Height*0.168+User.J
+
+# Objektiv
+[Geometry]
+Ellipse  X = Width*0.3; Y = Height*0.34; A = Width*0.3+Width*0.14; B = Height*0.34; C = Width*0.3; D = Height*0.34+Height*0.168

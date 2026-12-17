@@ -1,0 +1,246 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Objektivierter Faktentyp (SH-281, ORM 2): die Rollenkästen in einem Kasten mit runden Ecken (ohne
+# Fläche), darüber der Name in Anführungszeichen (Teil Name, zweiter Klick zum Ändern), darunter die
+# Lesart; Rollen 1-8 in den Shape-Daten.  Verbindungspunkte: die vier Seiten des Kastens (der Faktentyp als
+# Objekttyp), dann je Rolle oben und unten.
+master: Objectified fact type
+name.de: Objektivierter Faktentyp
+name.en: Objectified fact type
+name.es: Tipo de hecho objetivado
+name.it: Tipo di fatto oggettivato
+name.fr: Type de fait objectivé
+prompt.de: Ein Faktentyp, der selbst Objekttyp ist und Rollen spielt; der Name steht in Anführungszeichen darüber.
+prompt.en: A fact type that is itself an object type and plays roles; its name stands in quotes above it.
+prompt.es: Un tipo de hecho que es a su vez tipo de objeto y desempeña roles; su nombre va entre comillas encima.
+prompt.it: Un tipo di fatto che è esso stesso un tipo di oggetto e svolge ruoli; il nome sta tra virgolette sopra.
+prompt.fr: Un type de fait qui est lui-même un type d'objet et joue des rôles ; son nom figure entre guillemets au-dessus.
+keywords.de: objektiviert, verschachtelt, Faktentyp, Objekttyp, Nominalisierung, ORM
+keywords.en: objectified, nested, fact type, object type, nominalization, ORM
+keywords.es: objetivado, anidado, tipo de hecho, tipo de objeto, ORM
+keywords.it: oggettivato, annidato, tipo di fatto, tipo di oggetto, ORM
+keywords.fr: objectivé, imbriqué, type de fait, type d'objet, ORM
+text.de: … belegt …
+text.en: … enrolled in …
+text.es: … se matriculó en …
+text.it: … si è iscritto a …
+text.fr: … s'est inscrit à …
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+size: 18 mm x 10 mm
+size.us: 0.72 in x 0.4 in
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = User.RW*User.N+User.M*2
+Height = User.RH+User.M*2
+ObjType = 1
+DisplayMode = 1
+TxtWidth = MAX(50 mm,Width+10 mm)
+TxtWidth.us = MAX(2 in,Width+0.4 in)
+TxtHeight = 6 mm
+TxtHeight.us = 0.25 in
+TxtPinX = Width*0.5
+TxtPinY = -1 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;FactType;ObjectType"
+# die lange Seite eines Rollenkastens
+RW: Value = 6 mm
+    Value.us = 0.24 in
+# die kurze Seite eines Rollenkastens
+RH: Value = 4 mm
+    Value.us = 0.16 in
+# der Abstand der Rollen vom runden Kasten
+M: Value = 3 mm
+   Value.us = 0.12 in
+# der Halbmesser der Ecken
+R: Value = MIN(Height*0.3,2.5 mm)
+   Value.us = MIN(Height*0.3,0.1 in)
+# die Zahl der Rollen
+N: Value = MIN(MAX(INT(Prop.Roles),1),8)
+
+[Property]
+Roles: Type = 2
+       Label.de = "Rollen"
+       Label.en = "Roles"
+       Label.es = "Roles"
+       Label.it = "Ruoli"
+       Label.fr = "Rôles"
+       Prompt.de = "Die Zahl der Rollen (1 bis 8)"
+       Prompt.en = "The number of roles (1 to 8)"
+       Prompt.es = "El número de roles (1 a 8)"
+       Prompt.it = "Il numero di ruoli (da 1 a 8)"
+       Prompt.fr = "Le nombre de rôles (1 à 8)"
+       Value = 2
+
+[Actions]
+Roles: Action = 0
+       Menu.de = "Rollen"
+       Menu.en = "Roles"
+       Menu.es = "Roles"
+       Menu.it = "Ruoli"
+       Menu.fr = "Rôles"
+Roles1: Action = SETF(GETREF(Prop.Roles),1)
+        Checked = User.N=1; FlyoutChild = TRUE
+        Menu.de = "1"
+        Menu.en = "1"
+        Menu.es = "1"
+        Menu.it = "1"
+        Menu.fr = "1"
+Roles2: Action = SETF(GETREF(Prop.Roles),2)
+        Checked = User.N=2; FlyoutChild = TRUE
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Roles3: Action = SETF(GETREF(Prop.Roles),3)
+        Checked = User.N=3; FlyoutChild = TRUE
+        Menu.de = "3"
+        Menu.en = "3"
+        Menu.es = "3"
+        Menu.it = "3"
+        Menu.fr = "3"
+Roles4: Action = SETF(GETREF(Prop.Roles),4)
+        Checked = User.N=4; FlyoutChild = TRUE
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = User.M+(Width-User.M*2)*(MIN(1,User.N)-0.5)/User.N; Y = User.M; DirX = 0; DirY = 1
+Row  X = User.M+(Width-User.M*2)*(MIN(1,User.N)-0.5)/User.N; Y = Height-User.M; DirX = 0; DirY = -1
+Row  X = User.M+(Width-User.M*2)*(MIN(2,User.N)-0.5)/User.N; Y = User.M; DirX = 0; DirY = 1
+Row  X = User.M+(Width-User.M*2)*(MIN(2,User.N)-0.5)/User.N; Y = Height-User.M; DirX = 0; DirY = -1
+Row  X = User.M+(Width-User.M*2)*(MIN(3,User.N)-0.5)/User.N; Y = User.M; DirX = 0; DirY = 1
+Row  X = User.M+(Width-User.M*2)*(MIN(3,User.N)-0.5)/User.N; Y = Height-User.M; DirX = 0; DirY = -1
+Row  X = User.M+(Width-User.M*2)*(MIN(4,User.N)-0.5)/User.N; Y = User.M; DirX = 0; DirY = 1
+Row  X = User.M+(Width-User.M*2)*(MIN(4,User.N)-0.5)/User.N; Y = Height-User.M; DirX = 0; DirY = -1
+Row  X = User.M+(Width-User.M*2)*(MIN(5,User.N)-0.5)/User.N; Y = User.M; DirX = 0; DirY = 1
+Row  X = User.M+(Width-User.M*2)*(MIN(5,User.N)-0.5)/User.N; Y = Height-User.M; DirX = 0; DirY = -1
+Row  X = User.M+(Width-User.M*2)*(MIN(6,User.N)-0.5)/User.N; Y = User.M; DirX = 0; DirY = 1
+Row  X = User.M+(Width-User.M*2)*(MIN(6,User.N)-0.5)/User.N; Y = Height-User.M; DirX = 0; DirY = -1
+Row  X = User.M+(Width-User.M*2)*(MIN(7,User.N)-0.5)/User.N; Y = User.M; DirX = 0; DirY = 1
+Row  X = User.M+(Width-User.M*2)*(MIN(7,User.N)-0.5)/User.N; Y = Height-User.M; DirX = 0; DirY = -1
+Row  X = User.M+(Width-User.M*2)*(MIN(8,User.N)-0.5)/User.N; Y = User.M; DirX = 0; DirY = 1
+Row  X = User.M+(Width-User.M*2)*(MIN(8,User.N)-0.5)/User.N; Y = Height-User.M; DirX = 0; DirY = -1
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# der runde Kasten des objektivierten Faktentyps
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.R; Y = 0
+LineTo  X = Width-User.R; Y = 0
+ArcTo  X = Width; Y = User.R; A = User.R*0.2929
+LineTo  X = Width; Y = Height-User.R
+ArcTo  X = Width-User.R; Y = Height; A = User.R*0.2929
+LineTo  X = User.R; Y = Height
+ArcTo  X = 0; Y = Height-User.R; A = User.R*0.2929
+LineTo  X = 0; Y = User.R
+ArcTo  X = User.R; Y = 0; A = User.R*0.2929
+
+# die Rollenkästen
+[Geometry]
+MoveTo  X = User.M; Y = User.M
+LineTo  X = Width-User.M; Y = User.M
+LineTo  X = Width-User.M; Y = Height-User.M
+LineTo  X = User.M; Y = Height-User.M
+LineTo  X = User.M; Y = User.M
+
+# die Trennlinien der Rollen, je ein Abschnitt (ab N verborgen)
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<=1
+MoveTo  X = User.M+(Width-User.M*2)*1/User.N; Y = User.M
+LineTo  X = User.M+(Width-User.M*2)*1/User.N; Y = Height-User.M
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<=2
+MoveTo  X = User.M+(Width-User.M*2)*2/User.N; Y = User.M
+LineTo  X = User.M+(Width-User.M*2)*2/User.N; Y = Height-User.M
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<=3
+MoveTo  X = User.M+(Width-User.M*2)*3/User.N; Y = User.M
+LineTo  X = User.M+(Width-User.M*2)*3/User.N; Y = Height-User.M
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<=4
+MoveTo  X = User.M+(Width-User.M*2)*4/User.N; Y = User.M
+LineTo  X = User.M+(Width-User.M*2)*4/User.N; Y = Height-User.M
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<=5
+MoveTo  X = User.M+(Width-User.M*2)*5/User.N; Y = User.M
+LineTo  X = User.M+(Width-User.M*2)*5/User.N; Y = Height-User.M
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<=6
+MoveTo  X = User.M+(Width-User.M*2)*6/User.N; Y = User.M
+LineTo  X = User.M+(Width-User.M*2)*6/User.N; Y = Height-User.M
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.N<=7
+MoveTo  X = User.M+(Width-User.M*2)*7/User.N; Y = User.M
+LineTo  X = User.M+(Width-User.M*2)*7/User.N; Y = Height-User.M
+
+[Part Name]
+text.de: "Belegung"
+text.en: "Enrollment"
+text.es: "Matrícula"
+text.it: "Iscrizione"
+text.fr: "Inscription"
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleFontMatrix = 1
+TxtPinX = Width*0.5
+TxtPinY = Height+3 mm
+TxtWidth = MAX(40 mm,Width)
+TxtHeight = 6 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 2
+TopMargin = 0 mm
+BottomMargin = 0.5 mm
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height+6 mm
+LineTo  X = 0; Y = Height+6 mm
+LineTo  X = 0; Y = Height

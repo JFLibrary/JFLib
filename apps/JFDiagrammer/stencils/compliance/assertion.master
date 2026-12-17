@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Aussage (SH-039, JD36): eigene Grafik im Stil des Symbolsatzes (assertion.svg)
+master: Assertion
+name.de: Aussage
+name.en: Assertion
+name.es: Aserción
+name.it: Asserzione
+name.fr: Assertion
+prompt.de: Eine Prüfaussage, die Verantwortliche bestätigen, etwa Vollständigkeit oder Richtigkeit.
+prompt.en: An assertion that those responsible confirm, such as completeness or accuracy.
+prompt.es: Una aserción que confirman los responsables, como integridad o exactitud.
+prompt.it: Un'asserzione confermata dai responsabili, come completezza o accuratezza.
+prompt.fr: Une assertion que confirment les responsables, comme l'exhaustivité ou l'exactitude.
+keywords.de: Aussage, Prüfaussage, Bestätigung, Vollständigkeit, Richtigkeit, Compliance
+keywords.en: assertion, confirmation, completeness, accuracy, compliance
+keywords.es: aserción, confirmación, integridad, exactitud
+keywords.it: asserzione, conferma, completezza, accuratezza
+keywords.fr: assertion, confirmation, exhaustivité, exactitude
+text.de: Aussage
+text.en: Assertion
+text.es: Aserción
+text.it: Asserzione
+text.fr: Assertion
+line_style: Connector
+svg: assertion.svg
+include: ../workflow_common/icon.inc

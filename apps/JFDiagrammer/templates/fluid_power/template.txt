@@ -1,0 +1,20 @@
+# Erzeugt von templates/make_mech_templates.py (JD41) -- nicht von Hand ändern.
+# Fluidtechnik (VL-41, JD41): Schaltpläne nach ISO 1219-1/-2 mit den drei Fluidtechnik-Schablonen, A4 bzw.
+# Letter quer; ein Startdiagramm mit einer pneumatischen Zylindersteuerung.
+template: Fluid Power
+file: fluid_power
+name.de: Fluidtechnik
+name.en: Fluid Power
+name.es: Neumática e hidráulica
+name.it: Oleodinamica e pneumatica
+name.fr: Hydraulique et pneumatique
+description.de: Schaltpläne der Pneumatik und Hydraulik nach ISO 1219: Wegeventile, Sperr-, Druck- und Stromventile, Zylinder, Pumpen, Aufbereitung und Leitungen.
+description.en: Pneumatic and hydraulic circuit diagrams to ISO 1219: directional, non-return, pressure and flow control valves, cylinders, pumps, conditioning and lines.
+description.es: Esquemas neumáticos e hidráulicos según ISO 1219: válvulas distribuidoras, antirretorno, de presión y de caudal, cilindros, bombas, tratamiento y líneas.
+description.it: Schemi pneumatici e oleodinamici secondo ISO 1219: valvole distributrici, di non ritorno, di pressione e di portata, cilindri, pompe, trattamento e linee.
+description.fr: Schémas pneumatiques et hydrauliques selon l'ISO 1219 : distributeurs, clapets, valves de pression et de débit, vérins, pompes, conditionnement et conduites.
+category: engineering
+order: 113
+stencils: fluid_valves, fluid_equipment, fluid_valve_kit
+active: fluid_valves
+starters: sample

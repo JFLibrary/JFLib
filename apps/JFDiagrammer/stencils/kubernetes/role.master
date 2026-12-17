@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Role (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Role
+name.de: Role
+name.en: Role
+name.es: Role
+name.it: Role
+name.fr: Role
+prompt.de: Role: Kubernetes-Ressource. Rechte in einem Namespace. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Role: Kubernetes resource. Permissions in a namespace. Official Kubernetes icon (Apache-2.0).
+prompt.es: Role: Recurso de Kubernetes. Permisos en un namespace. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Role: Risorsa Kubernetes. Permessi in un namespace. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Role: Ressource Kubernetes. Droits dans un namespace. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Role, Kubernetes, k8s, Rolle, Rechte, RBAC
+keywords.en: Role, Kubernetes, k8s, role, permissions, RBAC
+keywords.es: Role, Kubernetes, k8s, rol, permisos, RBAC
+keywords.it: Role, Kubernetes, k8s, ruolo, permessi, RBAC
+keywords.fr: Role, Kubernetes, k8s, rôle, droits, RBAC
+text.de: Role
+text.en: Role
+text.es: Role
+text.it: Role
+text.fr: Role
+line_style: Connector
+svg: role.svg
+include: ../k8s_common/icon.inc

@@ -1,0 +1,110 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Startseite 150 x 100 px: Webseite mit Haus im Kopfband, Name fett.  Visio: „Start“, „Homepage“ (SH-261) in einem Master.
+master: Home page
+name.de: Startseite
+name.en: Home page
+name.es: Página de inicio
+name.it: Home page
+name.fr: Page d'accueil
+prompt.de: Die Startseite der geplanten Website.
+prompt.en: The home page of the planned web site.
+prompt.es: La página de inicio del sitio previsto.
+prompt.it: La home page del sito previsto.
+prompt.fr: La page d'accueil du site prévu.
+keywords.de: Startseite, Homepage, Einstieg, Haus, Website
+keywords.en: home page, home, start, house, web site
+keywords.es: página de inicio, inicio, casa
+keywords.it: home page, pagina iniziale, casa
+keywords.fr: page d'accueil, accueil, maison
+text.de: Startseite
+text.en: Home page
+text.es: Inicio
+text.it: Home page
+text.fr: Accueil
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+ObjType = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5-User.P*9
+TxtWidth = Width
+TxtHeight = Height-User.P*18
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Website;Page"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+# das Kopfband
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.P*18
+ArcTo  X = Width; Y = Height-User.P*18; A = MIN(User.P*0.8,SQRT((Width)^2+(Height-User.P*18-(Height-User.P*18))^2)*0.02)
+
+# das Haus
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*6; Y = Height-User.P*9-User.P*0.5
+LineTo  X = User.P*13; Y = Height-User.P*9+User.P*5.5
+LineTo  X = User.P*20; Y = Height-User.P*9-User.P*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*8.5; Y = Height-User.P*9-User.P*1.5
+LineTo  X = User.P*8.5; Y = Height-User.P*9-User.P*6
+LineTo  X = User.P*17.5; Y = Height-User.P*9-User.P*6
+LineTo  X = User.P*17.5; Y = Height-User.P*9-User.P*1.5

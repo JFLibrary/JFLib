@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Route 53 Routing Controls
+name.de: Amazon Route 53 Routing Controls
+name.en: Amazon Route 53 Routing Controls
+name.es: Amazon Route 53 Routing Controls
+name.it: Amazon Route 53 Routing Controls
+name.fr: Amazon Route 53 Routing Controls
+prompt.de: Amazon Route 53 Routing Controls: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Route 53 Routing Controls: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Route 53 Routing Controls: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Route 53 Routing Controls: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Route 53 Routing Controls : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Route 53 Routing Controls, AWS, Netzwerk und Auslieferung, Route, Routing, Controls
+keywords.en: Amazon Route 53 Routing Controls, AWS, Networking & Content Delivery, Route, Routing, Controls
+keywords.es: Amazon Route 53 Routing Controls, AWS, Redes y entrega de contenido, Route, Routing, Controls
+keywords.it: Amazon Route 53 Routing Controls, AWS, Reti e distribuzione di contenuti, Route, Routing, Controls
+keywords.fr: Amazon Route 53 Routing Controls, AWS, Réseau et diffusion de contenu, Route, Routing, Controls
+text.de: Amazon Route 53 Routing Controls
+text.en: Amazon Route 53 Routing Controls
+text.es: Amazon Route 53 Routing Controls
+text.it: Amazon Route 53 Routing Controls
+text.fr: Amazon Route 53 Routing Controls
+line_style: Connector
+svg: Res_Amazon-Route-53_Routing-Controls_48.svg
+include: ../aws_common/icon.inc

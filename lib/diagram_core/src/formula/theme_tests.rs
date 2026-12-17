@@ -280,7 +280,8 @@ fn theme_tests_shadow_values() {
     const CELLS: [&str; 8] = ["ShdwPattern", "ShapeShdwType", "ShapeShdwOffsetX", "ShapeShdwOffsetY", "ShapeShdwScaleFactor", "ShapeShdwBlur", "ShapeShdwObliqueAngle", "ShdwForegndTrans"];
     let shdw = |a: &str, alpha: &str| format!("<a:effectStyle><a:effectLst><a:outerShdw blurRad=\"0\" dist=\"76200\" dir=\"2700000\" {a}><a:srgbClr val=\"FF00FF\">{alpha}</a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle>");
     let none = String::from("<a:effectStyle><a:effectLst/></a:effectStyle>");
-    let styles = [none, shdw("", ""), shdw("sx=\"150000\" sy=\"150000\"", ""), shdw("sx=\"150000\"", ""), shdw("sy=\"150000\"", ""), shdw("kx=\"1200000\"", "<a:alpha val=\"50000\"/>")];
+    let inner = String::from("<a:effectStyle><a:effectLst><a:innerShdw blurRad=\"63500\" dist=\"50800\" dir=\"2700000\"><a:srgbClr val=\"FF00FF\"/></a:innerShdw></a:effectLst></a:effectStyle>");
+    let styles = [none, shdw("", ""), shdw("sx=\"150000\" sy=\"150000\"", ""), shdw("sx=\"150000\"", ""), shdw("sy=\"150000\"", ""), shdw("kx=\"1200000\"", "<a:alpha val=\"50000\"/>"), inner];
     let xml = with_list(&netlab(), "effectStyleLst", &styles.concat());
     let (mut doc, sh) = themed(xml, catalog::NETLAB);
     for (n, v) in [("QuickStyleEffectsMatrix", 1), ("QuickStyleShadowColor", 100)] {
@@ -296,8 +297,10 @@ fn theme_tests_shadow_values() {
         (4, [1.0, 2.0, d, -d, 1.0, 0.0, 0.0, 0.0]),
         (5, [1.0, 2.0, d, -d, 1.5, 0.0, 0.0, 0.0]),
         (6, [1.0, 2.0, d, -d, 1.05917, 0.0, -0.33584, f]),
+        // an inner shadow (Visio's type 3)
+        (7, [1.0, 3.0, 0.03928, -0.03928, 1.0, 0.06944, 0.0, 0.0]),
         // past the list: as a style without a shadow
-        (7, zero),
+        (8, zero),
     ] {
         set(&mut doc, sh, &[("QuickStyleEffectsMatrix", m)]);
         for (n, w) in CELLS.iter().zip(want) {

@@ -11,9 +11,10 @@ expect button:"Raute" exists
 expect button:"Rechteck" missing
 key esc
 # a German keyword of the ellipse, a stencil that is not open (JD26: "kreis" finds a dozen
-# business shapes too, "oval" the ellipse only)
+# business shapes too, "oval" the ellipse only; JD43: the miscellaneous flowchart shapes have an
+# Ellipse of their own, so "rund" names the standard one)
 focus #24577
-type "oval"
+type "oval rund"
 expect button:"Ellipse" exists
 key esc
 # an English keyword without its accent, Spanish "rectángulo" without the accent (JD26: the
@@ -36,7 +37,7 @@ type "geschlossenen"
 expect button:"Balken offen/geschlossen" exists
 key esc
 # every word must match by default; with Optionen › Erweitert › "Shape-Suche: ein Wort genügt"
-# one is enough
+# one is enough ("carreau": the Raute of Standard-Shapes alone, JD43)
 focus #24577
 type "zzzz oval"
 expect text:"Keine Shapes gefunden" exists
@@ -48,8 +49,8 @@ expect switch:"Shape-Suche: ein Wort genügt" unchecked
 click switch:"Shape-Suche: ein Wort genügt"
 click button:"Zurück"
 focus #24577
-type "zzzz oval"
-expect button:"Ellipse" exists
+type "zzzz carreau"
+expect button:"Raute" exists
 key esc
 # "Shape-Suche anzeigen" off: no search box
 click tab:"Datei"

@@ -1,0 +1,101 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# FIFO-Strecke (SH-044): zwei Schienen (Verbinder-Liste) mit FIFO dazwischen; die Höchstmenge darunter im Teil Max
+# (Feld aus Prop.MaxQuantity).  Ein Klick nimmt das ganze Shape.
+master: FIFO lane
+name.de: FIFO-Strecke
+name.en: FIFO lane
+name.es: Carril FIFO
+name.it: Corsia FIFO
+name.fr: Couloir FIFO
+prompt.de: Eine Strecke, auf der Teile in der Reihenfolge laufen, in der sie kommen (zuerst rein, zuerst raus); darunter die Höchstmenge.
+prompt.en: A lane on which parts run in the order they come (first in, first out); below it the maximum quantity.
+prompt.es: Un carril en el que las piezas avanzan en el orden de llegada (primero en entrar, primero en salir); debajo la cantidad máxima.
+prompt.it: Una corsia in cui i pezzi scorrono nell'ordine di arrivo (primo dentro, primo fuori); sotto la quantità massima.
+prompt.fr: Un couloir où les pièces avancent dans leur ordre d'arrivée (premier entré, premier sorti) ; en dessous la quantité maximale.
+keywords.de: FIFO, Strecke, Reihenfolge, Puffer, Wertstrom
+keywords.en: FIFO, lane, sequence, buffer, value stream
+keywords.es: FIFO, carril, secuencia
+keywords.it: FIFO, corsia, sequenza
+keywords.fr: FIFO, couloir, séquence
+text.de: FIFO
+text.en: FIFO
+text.es: FIFO
+text.it: FIFO
+text.fr: FIFO
+line_style: Connector
+
+[Shape]
+Width = 36 mm
+Width.us = 1.4 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+SelectMode = 0
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "ValueStream;FIFO"
+
+[Property]
+MaxQuantity: Type = 2
+             Label.de = "Höchstmenge"
+             Label.en = "Maximum quantity"
+             Label.es = "Cantidad máxima"
+             Label.it = "Quantità massima"
+             Label.fr = "Quantité maximale"
+             Prompt.de = "Höchstens so viele Teile auf der Strecke"
+             Prompt.en = "At most this many parts in the lane"
+             Prompt.es = "Como máximo tantas piezas"
+             Prompt.it = "Al massimo tanti pezzi"
+             Prompt.fr = "Au plus autant de pièces"
+             Format = "0"
+             Value = 20
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Part Max]
+text.de: max. {fld 0}
+text.en: max. {fld 0}
+text.es: máx. {fld 0}
+text.it: max. {fld 0}
+text.fr: max. {fld 0}
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = Width
+TxtHeight = 6 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.MaxQuantity; Format = "0"; Type = 2

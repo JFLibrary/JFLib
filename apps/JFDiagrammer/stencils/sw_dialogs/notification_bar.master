@@ -1,0 +1,257 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Benachrichtigungsleiste 400 x 32 px: Fläche hell getönt (MSOTINT 85 %) und Rand in der Farbe der Art, links ein
+# Symbol 16 px (Teile Icon und Mark, wie die Meldungssymbole), der Text ist die Meldung, rechts ein Schließen-Kreuz
+# (Teil Close).  Art über Shape-Daten und Kontextmenü (Prop.Kind): Information in der Akzentfarbe, Warnung und
+# Fehler fest wie die Meldungssymbole (#E3A21A, #B03A2E).  Visio: „Benachrichtigungsleiste“.
+master: Notification bar
+name.de: Benachrichtigungsleiste
+name.en: Notification bar
+name.es: Barra de notificación
+name.it: Barra di notifica
+name.fr: Barre de notification
+prompt.de: Eine Leiste über die Breite eines Fensters mit Symbol, Meldung und Schließen-Kreuz; Information, Warnung oder Fehler wählen Sie im Kontextmenü.
+prompt.en: A bar across a window with an icon, a message and a close cross; choose information, warning or error from the shortcut menu.
+prompt.es: Una barra a lo ancho de una ventana con icono, mensaje y aspa de cierre; elija información, advertencia o error en el menú contextual.
+prompt.it: Una barra lungo la finestra con icona, messaggio e croce di chiusura; scegli informazione, avviso o errore dal menu di scelta rapida.
+prompt.fr: Une barre sur la largeur d'une fenêtre avec icône, message et croix de fermeture ; choisissez information, avertissement ou erreur dans le menu contextuel.
+keywords.de: Benachrichtigungsleiste, Infoleiste, Hinweis, Warnung, Fehler, Meldung, Windows
+keywords.en: notification bar, info bar, message bar, warning, error, Windows
+keywords.es: barra de notificación, aviso, advertencia, error, Windows
+keywords.it: barra di notifica, avviso, errore, messaggio, Windows
+keywords.fr: barre de notification, avertissement, erreur, message, Windows
+text.de: Eine neuere Version ist verfügbar.
+text.en: A newer version is available.
+text.es: Hay una versión más reciente.
+text.it: È disponibile una versione più recente.
+text.fr: Une version plus récente est disponible.
+
+[Shape]
+Width = 80 mm
+Width.us = 3.2 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LineWeight = 0.75 pt
+LinePattern = 1
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(User.K=0,MSOTINT(THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),85),IF(User.K=1,MSOTINT(RGB(227,162,26),80),MSOTINT(RGB(176,58,46),85)))
+FillBkgnd = FillForegnd
+LineColor = IF(User.K=0,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),IF(User.K=1,RGB(227,162,26),RGB(176,58,46)))
+QuickStyleFillColor = 100
+DisplayMode = 1
+TxtPinX = User.P*34
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*66
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# 0 Information, 1 Warnung, 2 Fehler
+K:                  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+msvShapeCategories: Value = "Software;Bar"
+
+[Property]
+Kind:  Type = 1
+      Label.de = "Art"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Information, Warnung oder Fehler"
+      Prompt.en = "Information, warning or error"
+      Prompt.es = "Información, advertencia o error"
+      Prompt.it = "Informazione, avviso o errore"
+      Prompt.fr = "Information, avertissement ou erreur"
+      Format.de = "Information;Warnung;Fehler"
+      Format.en = "Information;Warning;Error"
+      Format.es = "Información;Advertencia;Error"
+      Format.it = "Informazione;Avviso;Errore"
+      Format.fr = "Information;Avertissement;Erreur"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+       Menu.de = "Art"
+       Menu.en = "Kind"
+       Menu.es = "Tipo"
+       Menu.it = "Tipo"
+       Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.K=0; FlyoutChild = TRUE
+        Menu.de = "Information"
+        Menu.en = "Information"
+        Menu.es = "Información"
+        Menu.it = "Informazione"
+        Menu.fr = "Information"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.K=1; FlyoutChild = TRUE
+        Menu.de = "Warnung"
+        Menu.en = "Warning"
+        Menu.es = "Advertencia"
+        Menu.it = "Avviso"
+        Menu.fr = "Avertissement"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.K=2; FlyoutChild = TRUE
+        Menu.de = "Fehler"
+        Menu.en = "Error"
+        Menu.es = "Error"
+        Menu.it = "Errore"
+        Menu.fr = "Erreur"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Symbol: Kreis (Information, Fehler) oder Dreieck (Warnung)
+[Part Icon]
+
+[Shape]
+LineWeight = 0.75 pt
+LinePattern = 1
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.K=0,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),IF(Sheet.1!User.K=1,RGB(227,162,26),RGB(176,58,46)))
+FillBkgnd = FillForegnd
+LineColor = FillForegnd
+QuickStyleFillColor = 100
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# der Kreis
+[Geometry]
+NoShow = Sheet.1!User.K=1
+Ellipse  X = User.P*18; Y = Height*0.5; A = User.P*18+User.P*8; B = Height*0.5; C = User.P*18; D = Height*0.5+User.P*8
+
+# das Dreieck
+[Geometry]
+NoShow = Sheet.1!User.K<>1
+MoveTo  X = User.P*18; Y = Height*0.5+User.P*7.5
+LineTo  X = User.P*26; Y = Height*0.5-User.P*6.4
+LineTo  X = User.P*10; Y = Height*0.5-User.P*6.4
+LineTo  X = User.P*18; Y = Height*0.5+User.P*7.5
+
+# das Zeichen: weiß, auf der Warnung dunkel
+[Part Mark]
+
+[Shape]
+LineWeight = 1.5 pt
+LinePattern = 1
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Sheet.1!User.K=1,RGB(64,64,64),RGB(255,255,255))
+FillBkgnd = FillForegnd
+LineColor = IF(Sheet.1!User.K=1,RGB(64,64,64),RGB(255,255,255))
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# Information: der Strich
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.K<>0
+MoveTo  X = User.P*18; Y = Height*0.5-User.P*4.5
+LineTo  X = User.P*18; Y = Height*0.5+User.P
+
+# Information: der Punkt
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.K<>0
+Ellipse  X = User.P*18; Y = Height*0.5+User.P*3.8; A = User.P*18+User.P; B = Height*0.5+User.P*3.8; C = User.P*18; D = Height*0.5+User.P*3.8+User.P
+
+# Warnung: der Strich
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.K<>1
+MoveTo  X = User.P*18; Y = Height*0.5+User.P*1.5
+LineTo  X = User.P*18; Y = Height*0.5-User.P*2
+
+# Warnung: der Punkt
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.K<>1
+Ellipse  X = User.P*18; Y = Height*0.5-User.P*4.3; A = User.P*18+User.P*0.9; B = Height*0.5-User.P*4.3; C = User.P*18; D = Height*0.5-User.P*4.3+User.P*0.9
+
+# Fehler: das Kreuz
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.K<>2
+MoveTo  X = User.P*15; Y = Height*0.5-User.P*3
+LineTo  X = User.P*21; Y = Height*0.5+User.P*3
+MoveTo  X = User.P*15; Y = Height*0.5+User.P*3
+LineTo  X = User.P*21; Y = Height*0.5-User.P*3
+
+# das Schließen-Kreuz rechts (dunkel)
+[Part Close]
+
+[Shape]
+LineColor = #404040
+LineWeight = 1 pt
+LinePattern = 1
+FillForegnd = #F0F0F0
+FillBkgnd = #F0F0F0
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*4
+LineTo  X = Width-User.P*12; Y = Height*0.5+User.P*4
+MoveTo  X = Width-User.P*20; Y = Height*0.5+User.P*4
+LineTo  X = Width-User.P*12; Y = Height*0.5-User.P*4

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Destination, 3-D landmark</title>
+  <polygon class="top" points="20,38 36,38 40,34 24,34" fill="#D8E1EA"/>
+  <polygon class="side" points="36,38 40,34 40,38 36,42" fill="#6C8EB1"/>
+  <rect class="front" x="20" y="38" width="16" height="4" fill="#ACBFD3"/>
+  <rect class="deep" x="23" y="8" width="2.5" height="30" fill="#415D7A"/>
+  <rect class="screen" x="25.5" y="8" width="5" height="5" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="25.5" y="13" width="5" height="5" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="25.5" y="18" width="5" height="5" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="30.5" y="8" width="5" height="5" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="30.5" y="13" width="5" height="5" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="30.5" y="18" width="5" height="5" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="35.5" y="8" width="5" height="5" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="35.5" y="13" width="5" height="5" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="35.5" y="18" width="5" height="5" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="40.5" y="8" width="5" height="5" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="40.5" y="13" width="5" height="5" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="40.5" y="18" width="5" height="5" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="45.5" y="8" width="5" height="5" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="45.5" y="13" width="5" height="5" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="45.5" y="18" width="5" height="5" fill="#ECF0F5" stroke="none"/>
+  <rect class="top" x="25.5" y="8" width="25" height="15" fill="none"/>
+</svg>

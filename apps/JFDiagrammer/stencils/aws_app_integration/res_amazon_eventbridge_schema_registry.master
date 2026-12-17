@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EventBridge Schema Registry
+name.de: Amazon EventBridge Schema Registry
+name.en: Amazon EventBridge Schema Registry
+name.es: Amazon EventBridge Schema Registry
+name.it: Amazon EventBridge Schema Registry
+name.fr: Amazon EventBridge Schema Registry
+prompt.de: Amazon EventBridge Schema Registry: AWS-Ressource (Anwendungsintegration). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EventBridge Schema Registry: AWS resource (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EventBridge Schema Registry: Recurso de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EventBridge Schema Registry: Risorsa AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EventBridge Schema Registry : Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EventBridge Schema Registry, AWS, Anwendungsintegration, EventBridge, Schema, Registry
+keywords.en: Amazon EventBridge Schema Registry, AWS, Application Integration, EventBridge, Schema, Registry
+keywords.es: Amazon EventBridge Schema Registry, AWS, Integración de aplicaciones, EventBridge, Schema, Registry
+keywords.it: Amazon EventBridge Schema Registry, AWS, Integrazione delle applicazioni, EventBridge, Schema, Registry
+keywords.fr: Amazon EventBridge Schema Registry, AWS, Intégration d'applications, EventBridge, Schema, Registry
+text.de: Amazon EventBridge Schema Registry
+text.en: Amazon EventBridge Schema Registry
+text.es: Amazon EventBridge Schema Registry
+text.it: Amazon EventBridge Schema Registry
+text.fr: Amazon EventBridge Schema Registry
+line_style: Connector
+svg: Res_Amazon-EventBridge_Schema-Registry_48.svg
+include: ../aws_common/icon.inc

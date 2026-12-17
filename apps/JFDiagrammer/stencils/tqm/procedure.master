@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Prozedur (SH-043): ein Rechteck 36 x 24 mm mit einem Streifen an jeder Seite wie der vordefinierte Prozess nach
+# ISO 5807; Streifen und Mitte sind drei Flächen mit Fugen (1 mm), damit die Streifen auch in Designs ohne
+# Shape-Linien zu sehen sind.
+master: Procedure
+name.de: Prozedur
+name.en: Procedure
+name.es: Procedimiento
+name.it: Procedura
+name.fr: Procédure
+prompt.de: Ein festgelegter Ablauf, der an anderer Stelle beschrieben ist (Rechteck mit Seitenstreifen).
+prompt.en: A defined procedure described elsewhere (rectangle with side stripes).
+prompt.es: Un procedimiento definido descrito en otro lugar (rectángulo con franjas laterales).
+prompt.it: Una procedura definita descritta altrove (rettangolo con fasce laterali).
+prompt.fr: Une procédure définie décrite ailleurs (rectangle avec bandes latérales).
+keywords.de: Prozedur, Verfahren, Unterprozess, vordefiniert, Anweisung, Flussdiagramm
+keywords.en: procedure, predefined process, subprocess, instruction, routine, flowchart
+keywords.es: procedimiento, proceso predefinido, subproceso, instrucción, diagrama de flujo
+keywords.it: procedura, processo predefinito, sottoprocesso, istruzione, diagramma di flusso
+keywords.fr: procédure, processus prédéfini, sous-processus, instruction, logigramme
+text.de: Prozedur
+text.en: Procedure
+text.es: Procedimiento
+text.it: Procedura
+text.fr: Procédure
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.76
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# die Breite der Seitenstreifen und die Fuge davor
+S: Value = Width*0.1
+G: Value = 1 mm
+   Value.us = 0.04 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = User.S-User.G*0.5; Y = 0
+LineTo  X = User.S-User.G*0.5; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = User.S+User.G*0.5; Y = 0
+LineTo  X = Width-User.S-User.G*0.5; Y = 0
+LineTo  X = Width-User.S-User.G*0.5; Y = Height
+LineTo  X = User.S+User.G*0.5; Y = Height
+LineTo  X = User.S+User.G*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width-User.S+User.G*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width-User.S+User.G*0.5; Y = Height
+LineTo  X = Width-User.S+User.G*0.5; Y = 0

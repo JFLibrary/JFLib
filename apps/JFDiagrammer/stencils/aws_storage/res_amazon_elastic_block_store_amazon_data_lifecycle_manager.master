@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+name.de: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+name.en: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+name.es: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+name.it: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+name.fr: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+prompt.de: Amazon Elastic Block Store Amazon Data Lifecycle Manager: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Elastic Block Store Amazon Data Lifecycle Manager: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Elastic Block Store Amazon Data Lifecycle Manager: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Elastic Block Store Amazon Data Lifecycle Manager: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Elastic Block Store Amazon Data Lifecycle Manager : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Elastic Block Store Amazon Data Lifecycle Manager, AWS, Speicher, Elastic, Block, Store, Data
+keywords.en: Amazon Elastic Block Store Amazon Data Lifecycle Manager, AWS, Storage, Elastic, Block, Store, Data
+keywords.es: Amazon Elastic Block Store Amazon Data Lifecycle Manager, AWS, Almacenamiento, Elastic, Block, Store, Data
+keywords.it: Amazon Elastic Block Store Amazon Data Lifecycle Manager, AWS, Archiviazione, Elastic, Block, Store, Data
+keywords.fr: Amazon Elastic Block Store Amazon Data Lifecycle Manager, AWS, Stockage, Elastic, Block, Store, Data
+text.de: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+text.en: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+text.es: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+text.it: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+text.fr: Amazon Elastic Block Store Amazon Data Lifecycle Manager
+line_style: Connector
+svg: Res_Amazon-Elastic-Block-Store_Amazon-Data-Lifecycle-Manager_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,125 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Gleichrichter (IEC 60617-6, Umrichter): Quadrat 16 x 16 mm mit der Diagonale von links unten nach rechts
+# oben, ~ (Wechselstrom) im oberen linken, = (Gleichstrom) im unteren rechten Dreieck; Eingang links, Ausgang
+# rechts.  Gesteuert (Kontextmenü): ein Steueranschluss unten in der Mitte (ohne liegt sein Punkt auf dem
+# Eingang).  Visios „Gleichrichter“ und „Gesteuerter Gleichrichter“.  Unsicher: die Darstellung des
+# gesteuerten Gleichrichters (IEC 60617-6 hat dafür kein eigenes Zeichen; hier mit Steueranschluss).
+master: Rectifier
+name.de: Gleichrichter
+name.en: Rectifier
+name.es: Rectificador
+name.it: Raddrizzatore
+name.fr: Redresseur
+prompt.de: Gleichrichter nach IEC 60617-6: der Umrichterkasten mit Diagonale, ~ am Eingang und = am Ausgang; auch gesteuert mit Steueranschluss. Varianten im Kontextmenü.
+prompt.en: Rectifier to IEC 60617-6: the converter box with its diagonal, ~ at the input and = at the output; also controlled, with a control terminal. Variants in the context menu.
+prompt.es: Rectificador según IEC 60617-6: el cuadro del convertidor con su diagonal, ~ a la entrada y = a la salida; también controlado, con borne de control. Variantes en el menú contextual.
+prompt.it: Raddrizzatore secondo IEC 60617-6: il quadrato del convertitore con la diagonale, ~ all'ingresso e = all'uscita; anche controllato, con morsetto di comando. Varianti nel menu contestuale.
+prompt.fr: Redresseur selon la CEI 60617-6 : le carré du convertisseur avec sa diagonale, ~ à l'entrée et = à la sortie ; aussi commandé, avec une borne de commande. Variantes dans le menu contextuel.
+keywords.de: Gleichrichter, Stromrichter, gesteuerter Gleichrichter, Netzgerät, AC/DC, Umrichter, IEC 60617-6
+keywords.en: rectifier, AC/DC converter, controlled rectifier, thyristor rectifier, power converter, power supply, IEC 60617-6
+keywords.es: rectificador, convertidor CA/CC, rectificador controlado, convertidor de potencia, fuente de alimentación, IEC 60617-6
+keywords.it: raddrizzatore, convertitore CA/CC, raddrizzatore controllato, convertitore di potenza, alimentatore, IEC 60617-6
+keywords.fr: redresseur, convertisseur alternatif-continu, redresseur commandé, convertisseur de puissance, alimentation, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Assembly"
+Controlled:  Value = IF(Prop.Controlled,1,0)
+
+[Property]
+Controlled:  Type = 3
+        Label.de = "Gesteuert"
+        Label.en = "Controlled"
+        Label.es = "Controlado"
+        Label.it = "Controllato"
+        Label.fr = "Commandé"
+        Prompt.de = "Gesteuerter Gleichrichter mit Steueranschluss unten"
+        Prompt.en = "Controlled rectifier with a control terminal at the bottom"
+        Prompt.es = "Rectificador controlado con borne de control abajo"
+        Prompt.it = "Raddrizzatore controllato con morsetto di comando in basso"
+        Prompt.fr = "Redresseur commandé avec borne de commande en bas"
+        Value = FALSE
+
+[Actions]
+Controlled:  Action = SETF(GETREF(Prop.Controlled),NOT(Prop.Controlled))
+        Checked = User.Controlled=1
+        Menu.de = "Gesteuert"
+        Menu.en = "Controlled"
+        Menu.es = "Controlado"
+        Menu.it = "Controllato"
+        Menu.fr = "Commandé"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = IF(User.Controlled=1,Width*0.5,0); Y = IF(User.Controlled=1,0,Height*0.5); DirX = IF(User.Controlled=1,0,1); DirY = IF(User.Controlled=1,1,0)
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.9
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.1; Y = Height*0.5
+MoveTo  X = Width*0.9; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.205; Y = Height*0.67
+EllipticalArcTo  X = Width*0.325; Y = Height*0.67; A = Width*0.265; B = Height*0.735; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.445; Y = Height*0.67; A = Width*0.385; B = Height*0.605; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.56; Y = Height*0.37
+LineTo  X = Width*0.79; Y = Height*0.37
+MoveTo  X = Width*0.56; Y = Height*0.29
+LineTo  X = Width*0.79; Y = Height*0.29
+
+[Geometry]
+NoShow = NOT(User.Controlled=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.1

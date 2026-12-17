@@ -1,0 +1,74 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Mittelgroßer Zweitürer (SH-164; Visio: „Mittelgroßer Zweitürer…“): Coupé 4,40 x 1,80 m; lange Haube, die
+# Frontscheibe weit hinten, kurzes Dach, die flache Heckscheibe lang.
+master: Two-door car
+name.de: Mittelgroßer Zweitürer
+name.en: Two-door car
+name.es: Cupé de dos puertas
+name.it: Coupé a due porte
+name.fr: Coupé deux portes
+prompt.de: Coupé mit zwei Türen, langer Haube und flachem Heck. Von oben, maßstäblich (4,4 x 1,8 m), die Fahrtrichtung nach rechts.
+prompt.en: Two-door coupé with a long bonnet and a sloping rear. Top view, to scale (4.4 x 1.8 m), driving to the right.
+prompt.es: Cupé de dos puertas con capó largo y zaga inclinada. Vista superior, a escala (4,4 x 1,8 m), hacia la derecha.
+prompt.it: Coupé a due porte con cofano lungo e coda spiovente. Vista dall'alto, in scala (4,4 x 1,8 m), verso destra.
+prompt.fr: Coupé deux portes au long capot et à l'arrière fuyant. Vue de dessus, à l'échelle (4,4 x 1,8 m), vers la droite.
+keywords.de: Pkw, Coupé, Zweitürer, Sportwagen, Unfallskizze, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: car, coupé, two-door, sports car, accident sketch, vehicle, top view, traffic, site plan, to scale
+keywords.es: turismo, cupé, dos puertas, croquis de accidente, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: auto, coupé, due porte, schizzo dell'incidente, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: voiture, coupé, deux portes, croquis d'accident, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 4400 mm
+Width.us = 173.22835 in
+Height = 2020 mm
+Height.us = 79.52756 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Karosserie
+[Geometry]
+MoveTo  X = Width*0.05455; Y = Height*0.05446
+LineTo  X = Width*0.90909; Y = Height*0.05446
+LineTo  X = Width; Y = Height*0.25248
+LineTo  X = Width; Y = Height*0.74752
+LineTo  X = Width*0.90909; Y = Height*0.94554
+LineTo  X = Width*0.05455; Y = Height*0.94554
+LineTo  X = 0; Y = Height*0.82673
+LineTo  X = 0; Y = Height*0.17327
+LineTo  X = Width*0.05455; Y = Height*0.05446
+
+# Windschutzscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.56; Y = Height*0.18812
+LineTo  X = Width*0.67; Y = Height*0.12574
+LineTo  X = Width*0.67; Y = Height*0.87426
+LineTo  X = Width*0.56; Y = Height*0.81188
+LineTo  X = Width*0.56; Y = Height*0.18812
+
+# Heckscheibe (Loch)
+[Geometry]
+MoveTo  X = Width*0.17; Y = Height*0.15248
+LineTo  X = Width*0.34; Y = Height*0.18812
+LineTo  X = Width*0.34; Y = Height*0.81188
+LineTo  X = Width*0.17; Y = Height*0.84752
+LineTo  X = Width*0.17; Y = Height*0.15248
+
+# Spiegel
+[Geometry]
+MoveTo  X = Width*0.6; Y = 0
+LineTo  X = Width*0.62727; Y = 0
+LineTo  X = Width*0.62727; Y = Height*0.05446-User.J
+LineTo  X = Width*0.6; Y = Height*0.05446-User.J
+LineTo  X = Width*0.6; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.6; Y = Height*0.94554+User.J
+LineTo  X = Width*0.62727; Y = Height*0.94554+User.J
+LineTo  X = Width*0.62727; Y = Height
+LineTo  X = Width*0.6; Y = Height
+LineTo  X = Width*0.6; Y = Height*0.94554+User.J

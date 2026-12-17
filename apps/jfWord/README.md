@@ -382,7 +382,10 @@ Textabschnitt behält sein Format auch beim anschließenden Schreiben. Die vier
 Absatzvorlagen liefern die Grundwerte, Zeichenformate überschreiben sie ausdrücklich.
 Der Standardeditor verwendet `Ui::textbox_surface` über den Fragmenten von `doc_layout`.
 Cursor, Mausauswahl, Zwischenablage und vertikale Navigation folgen denselben gesetzten Zeilen
-wie die Ausgabe. Der Haupttext beziehungsweise jede einzelne Note hat auch bei Schriftwechseln,
+wie die Ausgabe. Leerzeichen am Zeilen- oder Absatzende verschieben den ausgerichteten Text wie in
+Word nicht; der Cursor geht mit jedem von ihnen mit, bei rechtsbündigem Text in den Seitenrand
+hinein, in einer Tabellenzelle bis an ihren Rand.
+Der Haupttext beziehungsweise jede einzelne Note hat auch bei Schriftwechseln,
 Blocksatz, Tabulatoren und mehreren Seiten nur eine durchgängige Auswahl. Umschalt+Pfeile,
 Mausauswahl und Strg+A umfassen mehrere Absätze; Strg+Pos1/Ende springen im aktuellen Bereich.
 Schriftfarbe und Durchstreichen sind auf der Seite sichtbar.

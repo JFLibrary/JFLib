@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Polizeiwagen von der Seite (SH-164 „Polizeiwagen“): 4,70 x 1,60 m mit Lichtbalken; Karosserie mit zwei Radläufen
+# (Bögen), zwei Seitenfenster als Löcher, Räder Ø 66 cm mit Felge als Loch, der Lichtbalken mit Fuge auf dem Dach.
+master: Police car side view
+name.de: Polizeiwagen
+name.en: Police car
+name.es: Coche de policía
+name.it: Auto della polizia
+name.fr: Voiture de police
+prompt.de: Streifenwagen von der Seite (4,70 m lang), die Fahrtrichtung nach rechts.
+prompt.en: Patrol car from the side (4.70 m long), driving to the right.
+prompt.es: Coche patrulla de lado (4,70 m de largo), hacia la derecha.
+prompt.it: Auto di pattuglia di lato (4,70 m), verso destra.
+prompt.fr: Voiture de patrouille de profil (4,70 m), vers la droite.
+keywords.de: Polizei, Streifenwagen, Seitenansicht, Unfallskizze, Fahrzeug, Draufsicht, Verkehr, Lageplan, maßstäblich
+keywords.en: police, patrol car, side view, accident sketch, vehicle, top view, traffic, site plan, to scale
+keywords.es: policía, coche patrulla, vista lateral, vehículo, vista superior, tráfico, plano de situación, a escala
+keywords.it: polizia, auto di pattuglia, vista laterale, veicolo, vista dall'alto, traffico, planimetria, in scala
+keywords.fr: police, voiture de patrouille, vue de côté, véhicule, vue de dessus, circulation, plan de masse, à l'échelle
+scale: 1:100
+
+[Shape]
+Width = 4700 mm
+Width.us = 185.03937 in
+Height = 1600 mm
+Height.us = 62.99213 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Karosserie mit Radläufen
+[Geometry]
+MoveTo  X = Width*0.00851; Y = Height*0.175
+LineTo  X = Width*0.10213; Y = Height*0.175
+ArcTo  X = Width*0.28085; Y = Height*0.175; A = -Width*0.08936
+LineTo  X = Width*0.71915; Y = Height*0.175
+ArcTo  X = Width*0.89787; Y = Height*0.175; A = -Width*0.08936
+LineTo  X = Width*0.99149; Y = Height*0.175
+LineTo  X = Width; Y = Height*0.2625
+LineTo  X = Width; Y = Height*0.475
+LineTo  X = Width*0.84043; Y = Height*0.5625
+LineTo  X = Width*0.70213; Y = Height*0.8625
+LineTo  X = Width*0.28723; Y = Height*0.8625
+LineTo  X = Width*0.14894; Y = Height*0.625
+LineTo  X = 0; Y = Height*0.6
+LineTo  X = 0; Y = Height*0.2625
+LineTo  X = Width*0.00851; Y = Height*0.175
+
+# Seitenfenster hinten (Loch)
+[Geometry]
+MoveTo  X = Width*0.30851; Y = Height*0.6125
+LineTo  X = Width*0.48936; Y = Height*0.6125
+LineTo  X = Width*0.48936; Y = Height*0.8125
+LineTo  X = Width*0.31915; Y = Height*0.8125
+LineTo  X = Width*0.30851; Y = Height*0.6125
+
+# Seitenfenster vorn (Loch)
+[Geometry]
+MoveTo  X = Width*0.50638; Y = Height*0.6125
+LineTo  X = Width*0.75532; Y = Height*0.6125
+LineTo  X = Width*0.68085; Y = Height*0.8125
+LineTo  X = Width*0.50638; Y = Height*0.8125
+LineTo  X = Width*0.50638; Y = Height*0.6125
+
+# Lichtbalken
+[Geometry]
+MoveTo  X = Width*0.40426; Y = Height*0.8625+User.J
+LineTo  X = Width*0.57447; Y = Height*0.8625+User.J
+LineTo  X = Width*0.57447; Y = Height
+LineTo  X = Width*0.40426; Y = Height
+LineTo  X = Width*0.40426; Y = Height*0.8625+User.J
+
+# Rad
+[Geometry]
+Ellipse  X = Width*0.19149; Y = Height*0.20625; A = Width*0.19149+Width*0.07021; B = Height*0.20625; C = Width*0.19149; D = Height*0.20625+Height*0.20625
+
+# Felge (Loch)
+[Geometry]
+Ellipse  X = Width*0.19149; Y = Height*0.20625; A = Width*0.19149+Width*0.0316; B = Height*0.20625; C = Width*0.19149; D = Height*0.20625+Height*0.09281
+
+# Rad
+[Geometry]
+Ellipse  X = Width*0.80851; Y = Height*0.20625; A = Width*0.80851+Width*0.07021; B = Height*0.20625; C = Width*0.80851; D = Height*0.20625+Height*0.20625
+
+# Felge (Loch)
+[Geometry]
+Ellipse  X = Width*0.80851; Y = Height*0.20625; A = Width*0.80851+Width*0.0316; B = Height*0.20625; C = Width*0.80851; D = Height*0.20625+Height*0.09281

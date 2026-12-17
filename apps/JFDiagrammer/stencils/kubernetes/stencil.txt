@@ -1,0 +1,15 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Kubernetes (SH-E01, JD34): die offiziellen Kubernetes-Symbole (Apache-2.0, k8s_common/README.md),
+# Rahmen für Cluster, Namespace und Knoten als Container, ein eigenes Helm-Chart.  Schnell-Shapes: die
+# ersten sechs Symbole.
+stencil: Kubernetes
+file: kubernetes
+name.de: Kubernetes
+name.en: Kubernetes
+name.es: Kubernetes
+name.it: Kubernetes
+name.fr: Kubernetes
+category: software
+masters: pod, deployment, service, ingress, configmap, secret, cluster_frame, namespace_frame, node_frame, replicaset, statefulset, daemonset, job, cronjob, hpa, vpa, volume, persistentvolume, persistentvolumeclaim, storageclass, namespace, endpoints, networkpolicy, serviceaccount, role, clusterrole, rolebinding, clusterrolebinding, user, group, resourcequota, limitrange, crd, node, control_plane_node, etcd, kube_apiserver, kube_scheduler, kube_controller_manager, cloud_controller_manager, kubelet, kube_proxy, helm_chart
+quick: 6
+notice: Kubernetes icons © The Kubernetes Authors, licensed under Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0), from github.com/kubernetes/community, icons/ at commit a620d469b204a55912856084eae1f92a299b4852 (2026-11-18). The six component icons are shown without their short label; the Helm chart is an own drawing on the heptagon of the pod icon. Kubernetes and Helm are trademarks of The Linux Foundation.

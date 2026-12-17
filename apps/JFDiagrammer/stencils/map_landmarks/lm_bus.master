@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Bus (SH-217, JD48): Linienbus mit Fensterband, Tür, Klimagerät auf dem Dach und Frontscheibe auf der
+# rechten Seite (eigene Zeichnung).
+master: Map bus
+name.de: Bus
+name.en: Bus
+name.es: Autobús
+name.it: Autobus
+name.fr: Bus
+prompt.de: Bus: Linienbus mit Fensterband, Tür und Frontscheibe; der gelbe Punkt verschiebt den Namen.
+prompt.en: Bus: a city bus with its windows, door and windscreen; the yellow handle moves the name.
+prompt.es: Autobús: autobús urbano con ventanas, puerta y parabrisas; el punto amarillo mueve el nombre.
+prompt.it: Autobus: autobus urbano con finestrini, porta e parabrezza; il punto giallo sposta il nome.
+prompt.fr: Bus : autobus urbain avec vitres, porte et pare-brise ; la poignée jaune déplace le nom.
+keywords.de: Bus, Omnibus, Haltestelle, Nahverkehr, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: bus, coach, bus stop, public transport, directions, map, building, landmark
+keywords.es: autobús, parada, transporte público, indicaciones, mapa, edificio
+keywords.it: autobus, fermata, trasporto pubblico, indicazioni, mappa, edificio
+keywords.fr: bus, autobus, arrêt, transports en commun, itinéraire, carte, bâtiment, repère
+text.de: Bus
+text.en: Bus
+text.es: Autobús
+text.it: Autobus
+text.fr: Bus
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_bus.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 102
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

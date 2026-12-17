@@ -290,6 +290,58 @@ pub(crate) fn check(h: &mut H) {
     let as1 = before(&back, s1);
     h.check("structures: the step moved with its lane", as1[1] < bs1[1] - 0.1 && structure::containers_of(&back, s1).contains(&lane), format!("{bs1:?} -> {as1:?}"));
     h.check("structures: Funktion still its lane's", func(&back, s1) == "Vertrieb", func(&back, s1));
+    cff_register(h, &b);
+}
+
+// (JD52, RK-03) the register's Richtung, Ausrichtung of a flowchart that is there, Einfügen › Seite
+fn cff_register(h: &mut H, b: &Built) {
+    let Ok(src) = build_stencil(CFF) else { return };
+    let text = |d: &Document, s: ShapeRef| d.shape(s).and_then(|x| x.text()).map(|t| t.chars()).unwrap_or_default();
+    let mut doc = b.doc.clone();
+    let page = doc.pages().next().expect("a page");
+    let mut eng = Engine::new();
+    let Some(f) = cff::of_pool(&doc, b.pool) else { return };
+    let names: Vec<String> = cff::lanes(&doc, &f).iter().map(|&l| text(&doc, l)).collect();
+    // right to left
+    let mut tx = doc.transaction("Richtung");
+    let r = cff::set_direction(&mut tx, &mut eng, &f, true);
+    let _ = tx.commit();
+    let pb = cff::phases(&doc, &f).iter().map(|&p| structure::shape_box(&doc, p)).collect::<Vec<_>>();
+    h.check("structures/cff/direction", r.is_ok() && cff::rtl(&doc, &f) && pb.windows(2).all(|w| w[1][2] <= w[0][0] + 1e-6), format!("{r:?} phases {pb:?}"));
+    // the lanes onto a new page (with a look of its own: a User row the new pool lacks)
+    let mut tx = doc.transaction("Seite");
+    let r = (|| {
+        tx.set_user(SheetRef::Shape(f.pool), "JFD_CffStyle", Value::Num(4.0), None)?;
+        let p2 = tx.add_page_like(page, "Seite-2", "Page-2", false, None)?;
+        cff::copy_to(&mut tx, &mut eng, &src, &f, p2, [0.5, 7.0], 0)
+    })();
+    let _ = tx.commit();
+    let copied = r.as_ref().ok().map(|c| (cff::lanes(&doc, c).iter().map(|&l| text(&doc, l)).collect::<Vec<_>>(), cff::phases(&doc, c).len(), c.horizontal, cff::rtl(&doc, c)));
+    h.check(
+        "structures/cff/copy",
+        copied.as_ref().is_some_and(|(n, p, hz, rtl)| *n == names && *p == cff::phases(&doc, &f).len() && *hz && *rtl),
+        format!("{:?} {copied:?}", r.as_ref().err()),
+    );
+    // turned: vertical, the steps in their lanes and phases
+    let before: Vec<(String, Vec<String>)> = b.steps.iter().map(|&s| (text(&doc, s), structure::containers_of(&doc, s).iter().map(|&c| text(&doc, c)).collect())).collect();
+    let mut tx = doc.transaction("Ausrichtung");
+    let r = cff::reorient(&mut tx, &mut eng, &src, &f, 0);
+    let _ = tx.commit();
+    let after: Vec<(String, Vec<String>)> = b.steps.iter().map(|&s| (text(&doc, s), structure::containers_of(&doc, s).iter().map(|&c| text(&doc, c)).collect())).collect();
+    let nf = r.as_ref().ok().map(|x| x.0);
+    let turned = nf.is_some_and(|n| !n.horizontal && cff::rtl(&doc, &n) && cff::lanes(&doc, &n).iter().map(|&l| text(&doc, l)).collect::<Vec<_>>() == names);
+    let same_places = before.iter().zip(&after).all(|(a, b)| a.0 == b.0 && a.1.iter().all(|c| b.1.contains(c)));
+    h.check("structures/cff/reorient", turned && same_places && doc.shape(b.pool).is_none(), format!("{:?} before {before:?} after {after:?}", r.as_ref().err()));
+    // the turned one onto another page as well
+    let Some(nf) = nf else { return };
+    let mut tx = doc.transaction("Seite");
+    let r = (|| {
+        let p3 = tx.add_page_like(page, "Seite-3", "Page-3", false, None)?;
+        cff::copy_to(&mut tx, &mut eng, &src, &nf, p3, [0.5, 7.0], 0)
+    })();
+    let _ = tx.commit();
+    let ok = r.as_ref().is_ok_and(|c| !c.horizontal && cff::rtl(&doc, c) && cff::lanes(&doc, c).iter().map(|&l| text(&doc, l)).collect::<Vec<_>>() == names);
+    h.check("structures/cff/copy-turned", ok, format!("{:?}", r.as_ref().err()));
 }
 
 pub(crate) fn write(dir: &str) -> i32 {

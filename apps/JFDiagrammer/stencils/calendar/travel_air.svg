@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Travel by air: an airplane seen from above, heading to the upper right</title>
+  <path class="tint" d="M24 4C25.7 4 26.6 6 26.6 8.5V18.5L42.5 27.5V31L26.6 26V35.5L32 39.5V42.5L24 40.5L16 42.5V39.5L21.4 35.5V26L5.5 31V27.5L21.4 18.5V8.5C21.4 6 22.3 4 24 4Z" fill="#4F7396" stroke="none" transform="rotate(45 24 24)"/>
+  <path class="ink" d="M24 4C25.7 4 26.6 6 26.6 8.5V18.5L42.5 27.5V31L26.6 26V35.5L32 39.5V42.5L24 40.5L16 42.5V39.5L21.4 35.5V26L5.5 31V27.5L21.4 18.5V8.5C21.4 6 22.3 4 24 4Z" transform="rotate(45 24 24)"/>
+</svg>

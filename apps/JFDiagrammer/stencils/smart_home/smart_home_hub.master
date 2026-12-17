@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Smart-Home-Zentrale (SH-E05): Gerät mit einem Haus als Zeichen, Funkwellen darüber.
+# Rolle: Gateway, Netzwerk-Blau mit Funk-Petrol.
+master: Smart home hub
+name.de: Smart-Home-Zentrale
+name.en: Smart home hub
+name.es: Centralita domótica
+name.it: Centrale domotica
+name.fr: Box domotique
+prompt.de: Smart-Home-Zentrale: verbindet die Geräte der Funk- und Bussysteme und führt Automationen und die App aus.
+prompt.en: Smart home hub: joins the devices of the radio and bus systems and runs automations and the app.
+prompt.es: Centralita domótica: une los dispositivos de radio y de bus y ejecuta automatizaciones y la app.
+prompt.it: Centrale domotica: collega i dispositivi radio e bus ed esegue automazioni e l'app.
+prompt.fr: Box domotique : relie les appareils radio et bus et exécute les automatisations et l'appli.
+keywords.de: Smart-Home-Zentrale, Hub, Zentrale, Gateway, Automation, Smart Home
+keywords.en: smart home hub, hub, controller, gateway, automation, smart home
+keywords.es: centralita domótica, hub, controlador, pasarela, automatización
+keywords.it: centrale domotica, hub, controllore, gateway, automazione
+keywords.fr: box domotique, hub, contrôleur, passerelle, automatisation
+text.de: Smart-Home-Zentrale\n{fld 0}
+text.en: Smart home hub\n{fld 0}
+text.es: Centralita domótica\n{fld 0}
+text.it: Centrale domotica\n{fld 0}
+text.fr: Box domotique\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/smart_home_hub.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "Ethernet"
+        Value.en = "Ethernet"
+        Value.es = "Ethernet"
+        Value.it = "Ethernet"
+        Value.fr = "Ethernet"

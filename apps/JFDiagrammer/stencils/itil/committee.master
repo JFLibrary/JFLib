@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Gremium (SH-038, JD36): eigene Grafik im Stil des Symbolsatzes (committee.svg)
+master: Committee
+name.de: Gremium
+name.en: Committee
+name.es: Comité
+name.it: Comitato
+name.fr: Comité
+prompt.de: Ein Gremium, etwa der Änderungsbeirat (CAB), das über Änderungen entscheidet.
+prompt.en: A committee, such as the change advisory board (CAB), that decides on changes.
+prompt.es: Un comité, como el de cambios (CAB), que decide sobre los cambios.
+prompt.it: Un comitato, come il CAB, che decide sulle modifiche.
+prompt.fr: Un comité, par exemple le CAB, qui décide des changements.
+keywords.de: Gremium, Änderungsbeirat, CAB, Ausschuss, Entscheidung, ITIL
+keywords.en: committee, change advisory board, CAB, board, decision, ITIL
+keywords.es: comité, CAB, decisión, ITIL
+keywords.it: comitato, CAB, decisione, ITIL
+keywords.fr: comité, CAB, décision, ITIL
+text.de: Gremium
+text.en: Committee
+text.es: Comité
+text.it: Comitato
+text.fr: Comité
+line_style: Connector
+svg: committee.svg
+include: ../workflow_common/icon.inc

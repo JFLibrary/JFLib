@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS AppConfig
+name.de: AWS AppConfig
+name.en: AWS AppConfig
+name.es: AWS AppConfig
+name.it: AWS AppConfig
+name.fr: AWS AppConfig
+prompt.de: AWS AppConfig: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS AppConfig: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS AppConfig: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS AppConfig: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS AppConfig : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS AppConfig, AWS, Verwaltung und Steuerung, AppConfig
+keywords.en: AWS AppConfig, AWS, Management & Governance, AppConfig
+keywords.es: AWS AppConfig, AWS, Administración y gobernanza, AppConfig
+keywords.it: AWS AppConfig, AWS, Gestione e governance, AppConfig
+keywords.fr: AWS AppConfig, AWS, Gestion et gouvernance, AppConfig
+text.de: AWS AppConfig
+text.en: AWS AppConfig
+text.es: AWS AppConfig
+text.it: AWS AppConfig
+text.fr: AWS AppConfig
+line_style: Connector
+svg: Arch_AWS-AppConfig_48.svg
+include: ../aws_common/icon.inc

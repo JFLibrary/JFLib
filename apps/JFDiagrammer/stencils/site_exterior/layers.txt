@@ -1,0 +1,50 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+shape_categories: Site
+
+[aligned]
+layer: Dimensions
+shape_categories: Dimension
+
+[broadleaf_hedge, deciduous_shrub_a, potted_plant_1]
+layer: Plant, New Plants
+shape_categories: Site
+
+[cactus]
+layer: Furniture, Movable Furnishings
+shape_categories: Furniture
+
+[callout_straight]
+layer: Annotations
+shape_categories: -
+
+[chain_link_fence, wooden_fence]
+layer: Site Improvements, Fence
+shape_categories: Site
+
+[compact_pickup, midsize_car, small_van]
+layer: Vehicles
+shape_categories: Site
+
+[compass, reference_point]
+layer: -
+shape_categories: Evidence
+
+[drawing_scale, scale_bar, text_8pt]
+layer: Annotations
+shape_categories: Annotation
+
+[junction_area, straight_road]
+layer: Civil Site Work, Parking
+shape_categories: Site
+
+[street_light]
+layer: Site Equipment, Electrical Fixture
+shape_categories: Site
+
+[title_block_small]
+layer: -
+shape_categories: TitleBlock
+
+[lane_marking, lane_divider]
+layer: Civil Site Work, Parking

@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Inklusives Oder (SH-281, ORM 2, disjunktive Pflichtrolle; Visio: Ext. Erforderlichkeitseinschränkung): ein
+# Kreis mit gefülltem Punkt in der Mitte (Teil Dot in der Linienfarbe).
+master: Inclusive-or constraint
+name.de: Inklusives Oder
+name.en: Inclusive-or
+name.es: O inclusivo
+name.it: O inclusivo
+name.fr: Ou inclusif
+prompt.de: Jede Instanz spielt mindestens eine der verbundenen Rollen (Kreis mit Punkt).
+prompt.en: Every instance plays at least one of the connected roles (circle with a dot).
+prompt.es: Toda instancia desempeña al menos uno de los roles conectados (círculo con punto).
+prompt.it: Ogni istanza svolge almeno uno dei ruoli collegati (cerchio con punto).
+prompt.fr: Chaque instance joue au moins un des rôles reliés (cercle avec un point).
+keywords.de: inklusives Oder, disjunktive Pflicht, extern, Pflicht, Kreis, Punkt, ORM
+keywords.en: inclusive-or, disjunctive mandatory, external, mandatory, circle, dot, ORM
+keywords.es: o inclusivo, obligatorio disyuntivo, círculo, punto, ORM
+keywords.it: o inclusivo, obbligatorio disgiuntivo, cerchio, punto, ORM
+keywords.fr: ou inclusif, obligatoire disjonctif, cercle, point, ORM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+ObjType = 1
+HideText = TRUE
+DisplayMode = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Constraint"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Dot]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+FillForegnd = LineColor
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.15; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.15

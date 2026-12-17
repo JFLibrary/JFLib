@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Cloudy: two clouds, one behind the other</title>
+  <path class="shade" d="M25 25.5A4.5 4.5 0 1 1 25.52 16.53A6.5 6.5 0 1 1 38.48 15.53A5 5 0 1 1 39 25.5Z" fill="#DCDFE3" stroke="none"/>
+  <path class="ink" d="M25 25.5A4.5 4.5 0 1 1 25.52 16.53A6.5 6.5 0 1 1 38.48 15.53A5 5 0 1 1 39 25.5Z"/>
+  <path class="body" d="M12 40A6 6 0 1 1 13.02 28.09A9 9 0 0 1 30.92 26.32A7 7 0 1 1 33 40Z" fill="#F7F8FA" stroke="none"/>
+  <path class="ink" d="M12 40A6 6 0 1 1 13.02 28.09A9 9 0 0 1 30.92 26.32A7 7 0 1 1 33 40Z"/>
+</svg>

@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Messfühler (Deutung): Kreis Ø 6 mm auf einem Stiel, unten an die Messstelle, oben die Wirkungslinie.
+# Visio: Dampfsensor (Fehlübersetzung von „Sensor“).
+master: Sensor
+name.de: Messfühler
+name.en: Sensor
+name.es: Sensor
+name.it: Sensore
+name.fr: Capteur
+prompt.de: Messfühler (Primärelement): der Fühler an der Messstelle; der Verbindungspunkt unten klebt an Leitung oder Behälter, oben die Wirkungslinie.
+prompt.en: Sensor (primary element): the sensing element at the point of measurement; the point below glues to a pipe or vessel, the signal line on top.
+prompt.es: Sensor (elemento primario): el elemento sensor en el punto de medida; el punto inferior se pega a la tubería, la línea de señal arriba.
+prompt.it: Sensore (elemento primario): l'elemento sensibile nel punto di misura; il punto in basso si incolla alla tubazione, la linea di segnale in alto.
+prompt.fr: Capteur (élément primaire) : l'élément sensible au point de mesure ; le point du bas se colle à la tuyauterie, la ligne de signal en haut.
+keywords.de: Messfühler, Sensor, Primärelement, Fühler, Dampfsensor, Messwertaufnehmer, ISA 5.1
+keywords.en: sensor, primary element, sensing element, probe, transducer, ISA 5.1
+keywords.es: sensor, elemento primario, sonda, ISA 5.1
+keywords.it: sensore, elemento primario, sonda, ISA 5.1
+keywords.fr: capteur, élément primaire, sonde, ISA 5.1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.7; A = Width*0.8; B = Height*0.7; C = Width*0.5; D = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.4

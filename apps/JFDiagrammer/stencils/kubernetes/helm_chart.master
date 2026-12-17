@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Helm-Chart (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Helm chart
+name.de: Helm-Chart
+name.en: Helm chart
+name.es: Chart de Helm
+name.it: Chart Helm
+name.fr: Chart Helm
+prompt.de: Helm-Chart: Helm. Ein Paket aus Vorlagen und Werten, mit dem Helm eine Anwendung im Cluster installiert. Eigene Zeichnung im Stil der Kubernetes-Symbole, nicht das Helm-Logo.
+prompt.en: Helm chart: Helm. A package of templates and values with which Helm installs an application in the cluster. An own drawing in the style of the Kubernetes icons, not the Helm logo.
+prompt.es: Chart de Helm: Helm. Un paquete de plantillas y valores con el que Helm instala una aplicación en el clúster. Dibujo propio al estilo de los iconos de Kubernetes, no el logotipo de Helm.
+prompt.it: Chart Helm: Helm. Un pacchetto di modelli e valori con cui Helm installa un'applicazione nel cluster. Disegno proprio nello stile delle icone di Kubernetes, non il logo di Helm.
+prompt.fr: Chart Helm: Helm. Un paquet de modèles et de valeurs avec lequel Helm installe une application dans le cluster. Dessin propre dans le style des icônes Kubernetes, pas le logo de Helm.
+keywords.de: Helm-Chart, Kubernetes, k8s, Helm, Chart, Paket, Vorlage, Installation
+keywords.en: Helm chart, Kubernetes, k8s, Helm, chart, package, template, installation
+keywords.es: Chart de Helm, Kubernetes, k8s, Helm, chart, paquete, plantilla, instalación
+keywords.it: Chart Helm, Kubernetes, k8s, Helm, chart, pacchetto, modello, installazione
+keywords.fr: Chart Helm, Kubernetes, k8s, Helm, chart, paquet, modèle, installation
+text.de: Helm-Chart
+text.en: Helm chart
+text.es: Chart de Helm
+text.it: Chart Helm
+text.fr: Chart Helm
+line_style: Connector
+svg: helm-chart.svg
+include: ../k8s_common/icon.inc

@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Wechselventil (ISO 1219-1, ODER): zwei Sitze, die Kugel am linken; Anschlüsse 1 links und rechts, 2 oben.
+# Visio: Wechselven…
+master: Shuttle valve
+name.de: Wechselventil
+name.en: Shuttle valve
+name.es: Válvula selectora
+name.it: Valvola selettrice
+name.fr: Sélecteur de circuit
+prompt.de: Wechselventil (ODER) nach ISO 1219-1: zwei Eingänge links und rechts, der Ausgang oben führt den höheren Druck.
+prompt.en: Shuttle valve (OR) to ISO 1219-1: two inlets left and right, the outlet at the top carries the higher pressure.
+prompt.es: Válvula selectora (O) según ISO 1219-1: dos entradas a izquierda y derecha, la salida superior lleva la presión mayor.
+prompt.it: Valvola selettrice (OR) secondo ISO 1219-1: due ingressi a sinistra e a destra, l'uscita in alto porta la pressione maggiore.
+prompt.fr: Sélecteur de circuit (OU) selon l'ISO 1219-1 : deux entrées à gauche et à droite, la sortie en haut porte la pression la plus haute.
+keywords.de: Wechselventil, ODER-Ventil, Oder, Logikventil, Pneumatik, ISO 1219
+keywords.en: shuttle valve, OR valve, OR, logic valve, pneumatics, ISO 1219
+keywords.es: válvula selectora, válvula O, lógica, neumática, ISO 1219
+keywords.it: valvola selettrice, valvola OR, logica, pneumatica, ISO 1219
+keywords.fr: sélecteur de circuit, cellule OU, logique, pneumatique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+
+[Controls]
+Row_1:  X = -1 mm-0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.4; Y = Height*0.65
+LineTo  X = Width*0.3; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.35
+MoveTo  X = Width*0.6; Y = Height*0.65
+LineTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width*0.6; Y = Height*0.35
+Ellipse  X = Width*0.4033; Y = Height*0.5; A = Width*0.4767; B = Height*0.5; C = Width*0.4033; D = Height*0.61
+MoveTo  X = Width*0.5; Y = Height*0.625
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width*0.4767; Y = Height*0.5
+LineTo  X = Width*0.6; Y = Height*0.5

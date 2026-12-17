@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# HorizontalPodAutoscaler (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: HorizontalPodAutoscaler
+name.de: HorizontalPodAutoscaler
+name.en: HorizontalPodAutoscaler
+name.es: HorizontalPodAutoscaler
+name.it: HorizontalPodAutoscaler
+name.fr: HorizontalPodAutoscaler
+prompt.de: HorizontalPodAutoscaler: Kubernetes-Ressource. Passt die Zahl der Pods der Last an. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: HorizontalPodAutoscaler: Kubernetes resource. Adjusts the number of pods to the load. Official Kubernetes icon (Apache-2.0).
+prompt.es: HorizontalPodAutoscaler: Recurso de Kubernetes. Ajusta el número de pods a la carga. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: HorizontalPodAutoscaler: Risorsa Kubernetes. Adatta il numero di pod al carico. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: HorizontalPodAutoscaler: Ressource Kubernetes. Adapte le nombre de pods à la charge. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: HorizontalPodAutoscaler, Kubernetes, k8s, Skalierung, automatisch, hpa
+keywords.en: HorizontalPodAutoscaler, Kubernetes, k8s, scaling, autoscaling, hpa
+keywords.es: HorizontalPodAutoscaler, Kubernetes, k8s, escalado, automático, hpa
+keywords.it: HorizontalPodAutoscaler, Kubernetes, k8s, scalabilità, automatico, hpa
+keywords.fr: HorizontalPodAutoscaler, Kubernetes, k8s, mise à l'échelle, automatique, hpa
+text.de: HorizontalPodAutoscaler
+text.en: HorizontalPodAutoscaler
+text.es: HorizontalPodAutoscaler
+text.it: HorizontalPodAutoscaler
+text.fr: HorizontalPodAutoscaler
+line_style: Connector
+svg: hpa.svg
+include: ../k8s_common/icon.inc

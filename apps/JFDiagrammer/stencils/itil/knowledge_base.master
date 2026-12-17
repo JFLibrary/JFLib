@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Wissensdatenbank (SH-038, JD36): eigene Grafik im Stil des Symbolsatzes (knowledge_base.svg)
+master: Knowledge base
+name.de: Wissensdatenbank
+name.en: Knowledge base
+name.es: Base de conocimientos
+name.it: Knowledge base
+name.fr: Base de connaissances
+prompt.de: Gesammeltes Wissen: Lösungen, bekannte Fehler und Anleitungen.
+prompt.en: Collected knowledge: solutions, known errors and instructions.
+prompt.es: Conocimiento reunido: soluciones, errores conocidos e instrucciones.
+prompt.it: Conoscenza raccolta: soluzioni, errori noti e istruzioni.
+prompt.fr: Savoir rassemblé : solutions, erreurs connues et instructions.
+keywords.de: Wissen, Wissensdatenbank, bekannte Fehler, Lösung, ITIL
+keywords.en: knowledge, knowledge base, known error, solution, ITIL
+keywords.es: conocimiento, base, error conocido, solución, ITIL
+keywords.it: conoscenza, errore noto, soluzione, ITIL
+keywords.fr: connaissances, erreur connue, solution, ITIL
+text.de: Wissensdatenbank
+text.en: Knowledge base
+text.es: Base de conocimientos
+text.it: Knowledge base
+text.fr: Base de connaissances
+line_style: Connector
+svg: knowledge_base.svg
+include: ../workflow_common/icon.inc

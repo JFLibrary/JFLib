@@ -1,0 +1,119 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Druck-Zug-Knopf (ISO 1219-1): Stößel mit Knopf als Halbkreis; Druck-Zug-Knopf mit geschlossener Knopfplatte
+# (Deutung), Druckknopf ohne (Kontextmenü).  Visio: Druck-/Zug…
+master: Push-pull button
+name.de: Druck-Zug-Knopf
+name.en: Push-pull button
+name.es: Pulsador de tirar y empujar
+name.it: Pulsante a tirare e spingere
+name.fr: Bouton pousser-tirer
+prompt.de: Druck-Zug-Knopf (Betätigung) nach ISO 1219-1: ein Knopf, der gedrückt oder gezogen wird; legen Sie sie mit der rechten Kante an das Ende eines Ventilkörpers. Varianten im Kontextmenü.
+prompt.en: Push-pull button (actuator) to ISO 1219-1: a button that is pushed or pulled; put it with its right edge at the end of a valve body. Variants in the context menu.
+prompt.es: Pulsador de tirar y empujar (accionamiento) según ISO 1219-1: un botón que se empuja o se tira; colóquelo con su borde derecho en el extremo de un cuerpo. Variantes en el menú contextual.
+prompt.it: Pulsante a tirare e spingere (comando) secondo ISO 1219-1: un pulsante che si spinge o si tira; mettilo con il bordo destro all'estremità di un corpo valvola. Varianti nel menu contestuale.
+prompt.fr: Bouton pousser-tirer (commande) selon l'ISO 1219-1 : un bouton que l'on pousse ou que l'on tire ; placez-la, bord droit contre l'extrémité d'un corps. Variantes dans le menu contextuel.
+keywords.de: Druckknopf, Zugknopf, Taster, manuell, Betätigung, Baukasten, Wegeventil, ISO 1219
+keywords.en: push button, pull button, button, manual, actuator, kit, directional valve, ISO 1219
+keywords.es: pulsador, botón, manual, accionamiento, kit, válvula distribuidora, ISO 1219
+keywords.it: pulsante, bottone, manuale, comando, kit, valvola distributrice, ISO 1219
+keywords.fr: bouton-poussoir, bouton, manuel, commande, kit, distributeur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Druckknopf oder Druck-Zug-Knopf (ISO 1219-1)"
+        Prompt.en = "Push button or push-pull button (ISO 1219-1)"
+        Prompt.es = "Pulsador o pulsador de tirar y empujar (ISO 1219-1)"
+        Prompt.it = "Pulsante o pulsante a tirare e spingere (ISO 1219-1)"
+        Prompt.fr = "Bouton-poussoir ou bouton pousser-tirer (ISO 1219-1)"
+        Format.de = "Druckknopf;Druck-Zug-Knopf"
+        Format.en = "Push button;Push-pull button"
+        Format.es = "Pulsador;Pulsador de tirar y empujar"
+        Format.it = "Pulsante;Pulsante a tirare e spingere"
+        Format.fr = "Bouton-poussoir;Bouton pousser-tirer"
+        Value = INDEX(1,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Druckknopf"
+        Menu.en = "Push button"
+        Menu.es = "Pulsador"
+        Menu.it = "Pulsante"
+        Menu.fr = "Bouton-poussoir"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Druck-Zug-Knopf"
+        Menu.en = "Push-pull button"
+        Menu.es = "Pulsador de tirar y empujar"
+        Menu.it = "Pulsante a tirare e spingere"
+        Menu.fr = "Bouton pousser-tirer"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.325
+EllipticalArcTo  X = Width*0.5; Y = Height*0.675; A = Width*0.15; B = Height*0.5; C = 0 deg; D = Width/Height*2
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.325
+LineTo  X = Width*0.5; Y = Height*0.675

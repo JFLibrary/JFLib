@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 16" width="128" height="64"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Car 2, isometric</title>
+  <polygon class="front" points="10.08,8.4 13.92,10.32 13.92,7.76 10.08,5.84" fill="#ACBFD3"/>
+  <polygon class="side" points="21.92,6.32 13.92,10.32 13.92,7.76 21.92,3.76" fill="#6C8EB1"/>
+  <polygon class="top" points="18.08,1.84 21.92,3.76 13.92,7.76 10.08,5.84" fill="#D8E1EA"/>
+  <polygon class="screen" points="11.84,5.28 15.04,6.88 15.04,4.96 11.84,3.36" fill="#ECF0F5"/>
+  <polygon class="screen" points="19.52,4.64 15.04,6.88 15.04,4.96 19.52,2.72" fill="#ECF0F5"/>
+  <polygon class="top" points="16.32,1.12 19.52,2.72 15.04,4.96 11.84,3.36" fill="#D8E1EA"/>
+</svg>

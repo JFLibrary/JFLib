@@ -1,0 +1,212 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Schräger Abzweig (SH-185, Visio: Abgeschrägte Verbindung): Durchgang Prop.Length x Prop.Width, der Abzweig
+# Prop.BranchWidth breit unter Prop.Angle (Vorgabe 45°, 90° = T-Stück) zur Strömungsrichtung, Prop.BranchLength von der
+# Kanalwand bis zur Mitte des Austritts; der Abzweig steht mittig über dem Durchgang.  Punkte: Eintritt, Durchgang,
+# Abzweig.
+master: Angled branch
+name.de: Schräger Abzweig
+name.en: Angled branch
+name.es: Derivación oblicua
+name.it: Derivazione obliqua
+name.fr: Dérivation oblique
+prompt.de: Abzweig unter einem Winkel (45°) in echter Größe: Durchgang mit schräg abgehendem Abzweig; Breiten, Längen und Winkel in den Shape-Daten.
+prompt.en: Branch at an angle (45°) in real size: a straight run with a branch leaving at a slant; widths, lengths and angle in the shape data.
+prompt.es: Derivación en ángulo (45°) a tamaño real: paso recto con una derivación oblicua; anchos, longitudes y ángulo en los datos de forma.
+prompt.it: Derivazione ad angolo (45°) in grandezza reale: passaggio diritto con una derivazione obliqua; larghezze, lunghezze e angolo nei dati della forma.
+prompt.fr: Dérivation en biais (45°) en taille réelle : passage droit avec une dérivation oblique ; largeurs, longueurs et angle dans les données de forme.
+keywords.de: schräger Abzweig, Abzweig 45°, abgeschrägte Verbindung, Schrägabzweig, Hosenabzweig, Formstück, Luftkanal, Lüftung, HLK
+keywords.en: angled branch, 45° branch, lateral, angled connection, fitting, duct, ventilation, HVAC
+keywords.es: derivación oblicua, derivación a 45°, conexión inclinada, accesorio, conducto, climatización
+keywords.it: derivazione obliqua, derivazione a 45°, stacco inclinato, raccordo, canale, ventilazione
+keywords.fr: dérivation oblique, piquage à 45°, raccord en biais, raccord, gaine, ventilation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = GUARD(MAX(User.L,User.Ox+User.B*0.5*SIN(User.a)))
+Height = GUARD(User.Oy+User.B*0.5*COS(User.a))
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(IF(User.Air=1,RGB(214,236,206),IF(User.Air=2,RGB(207,225,246),IF(User.Air=3,RGB(250,237,178),IF(User.Air=4,RGB(228,212,195),IF(User.Air=5,RGB(252,221,190),MSOTINT(THEMEVAL(QuickStyleFillColor),85)))))))
+FillBkgnd = FillForegnd
+
+[User]
+W: Value = Prop.Width
+L: Value = Prop.Length
+B: Value = Prop.BranchWidth
+LB: Value = Prop.BranchLength
+a: Value = MIN(90 deg,MAX(15 deg,Prop.Angle))
+# halber Fuß des Abzweigs auf der Kanalwand, seine Mitte, die Mitte des Austritts
+F: Value = User.B*0.5/SIN(User.a)
+Xc: Value = MAX(User.F,(User.L-User.LB*COS(User.a))*0.5)
+Ox: Value = User.Xc+User.LB*COS(User.a)
+Oy: Value = User.W+User.LB*SIN(User.a)
+Air: Value = MAX(0,LOOKUP(Prop.Air,Prop.Air.Format))
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Ancho"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Kanals (beim runden Kanal der Durchmesser)"
+       Prompt.en = "Width of the duct (the diameter of a round duct)"
+       Prompt.es = "Ancho del conducto (el diámetro de un conducto circular)"
+       Prompt.it = "Larghezza del canale (il diametro di un canale circolare)"
+       Prompt.fr = "Largeur de la gaine (le diamètre d'une gaine circulaire)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 400 mm
+       Value.us = 16 in
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge des Durchgangs"
+        Prompt.en = "Length of the straight run"
+        Prompt.es = "Longitud del paso recto"
+        Prompt.it = "Lunghezza del passaggio diritto"
+        Prompt.fr = "Longueur du passage droit"
+        Format = "0 u"
+        Format.us = "0.## u"
+        Value = 800 mm
+        Value.us = 32 in
+BranchWidth: Type = 2
+             Label.de = "Breite Abzweig"
+             Label.en = "Branch width"
+             Label.es = "Ancho de la derivación"
+             Label.it = "Larghezza derivazione"
+             Label.fr = "Largeur de la dérivation"
+             Prompt.de = "Breite des Abzweigs"
+             Prompt.en = "Width of the branch"
+             Prompt.es = "Ancho de la derivación"
+             Prompt.it = "Larghezza della derivazione"
+             Prompt.fr = "Largeur de la dérivation"
+             Format = "0 u"
+             Format.us = "0.## u"
+             Value = 250 mm
+             Value.us = 10 in
+BranchLength: Type = 2
+              Label.de = "Länge Abzweig"
+              Label.en = "Branch length"
+              Label.es = "Longitud de la derivación"
+              Label.it = "Lunghezza derivazione"
+              Label.fr = "Longueur de la dérivation"
+              Prompt.de = "Länge des Abzweigs von der Kanalwand bis zum Austritt"
+              Prompt.en = "Length of the branch from the duct wall to its outlet"
+              Prompt.es = "Longitud de la derivación desde la pared hasta la salida"
+              Prompt.it = "Lunghezza della derivazione dalla parete all'uscita"
+              Prompt.fr = "Longueur de la dérivation depuis la paroi jusqu'à la sortie"
+              Format = "0 u"
+              Format.us = "0.## u"
+              Value = 300 mm
+              Value.us = 12 in
+Angle: Type = 2
+       Label.de = "Winkel"
+       Label.en = "Angle"
+       Label.es = "Ángulo"
+       Label.it = "Angolo"
+       Label.fr = "Angle"
+       Prompt.de = "Winkel des Abzweigs zum Durchgang (15° bis 90°)"
+       Prompt.en = "Angle of the branch to the run (15° to 90°)"
+       Prompt.es = "Ángulo de la derivación respecto al paso (15° a 90°)"
+       Prompt.it = "Angolo della derivazione rispetto al passaggio (da 15° a 90°)"
+       Prompt.fr = "Angle de la dérivation par rapport au passage (15° à 90°)"
+       Format = "0°"
+       Value = 45 deg
+Air: Type = 1
+     Label.de = "Luftart"
+     Label.en = "Kind of air"
+     Label.es = "Tipo de aire"
+     Label.it = "Tipo di aria"
+     Label.fr = "Type d'air"
+     Prompt.de = "Luftart nach DIN EN 16798-3: färbt das Shape (Außenluft grün, Zuluft blau, Abluft gelb, Fortluft braun, Umluft orange) und stellt das Kürzel vor die Größe"
+     Prompt.en = "Kind of air to EN 16798-3: tints the shape (outdoor air green, supply blue, extract yellow, exhaust brown, recirculation orange) and puts its code before the size"
+     Prompt.es = "Tipo de aire según EN 16798-3: colorea la forma (exterior verde, impulsión azul, extracción amarillo, expulsión marrón, recirculado naranja) y antepone su código al tamaño"
+     Prompt.it = "Tipo di aria secondo EN 16798-3: colora la forma (esterna verde, mandata blu, ripresa giallo, espulsa marrone, ricircolo arancione) e premette il codice alla dimensione"
+     Prompt.fr = "Type d'air selon l'EN 16798-3 : colore la forme (air neuf vert, soufflé bleu, repris jaune, rejeté brun, recyclé orange) et place son code devant la taille"
+     Format.de = "Keine;Außenluft;Zuluft;Abluft;Fortluft;Umluft"
+     Format.en = "None;Outdoor air;Supply air;Extract air;Exhaust air;Recirculation air"
+     Format.es = "Ninguno;Aire exterior;Aire de impulsión;Aire de extracción;Aire de expulsión;Aire recirculado"
+     Format.it = "Nessuno;Aria esterna;Aria di mandata;Aria di ripresa;Aria espulsa;Aria di ricircolo"
+     Format.fr = "Aucun;Air neuf;Air soufflé;Air repris;Air rejeté;Air recyclé"
+     Value = INDEX(0,Prop.Air.Format)
+
+[Actions]
+Air: Action = 0
+     Menu.de = "Luftart"
+     Menu.en = "Kind of air"
+     Menu.es = "Tipo de aire"
+     Menu.it = "Tipo di aria"
+     Menu.fr = "Type d'air"
+Air0: Action = SETF(GETREF(Prop.Air),"INDEX(0,Prop.Air.Format)")
+      Checked = User.Air=0; FlyoutChild = TRUE
+      Menu.de = "Keine"
+      Menu.en = "None"
+      Menu.es = "Ninguno"
+      Menu.it = "Nessuno"
+      Menu.fr = "Aucun"
+Air1: Action = SETF(GETREF(Prop.Air),"INDEX(1,Prop.Air.Format)")
+      Checked = User.Air=1; FlyoutChild = TRUE
+      Menu.de = "Außenluft"
+      Menu.en = "Outdoor air"
+      Menu.es = "Aire exterior"
+      Menu.it = "Aria esterna"
+      Menu.fr = "Air neuf"
+Air2: Action = SETF(GETREF(Prop.Air),"INDEX(2,Prop.Air.Format)")
+      Checked = User.Air=2; FlyoutChild = TRUE
+      Menu.de = "Zuluft"
+      Menu.en = "Supply air"
+      Menu.es = "Aire de impulsión"
+      Menu.it = "Aria di mandata"
+      Menu.fr = "Air soufflé"
+Air3: Action = SETF(GETREF(Prop.Air),"INDEX(3,Prop.Air.Format)")
+      Checked = User.Air=3; FlyoutChild = TRUE
+      Menu.de = "Abluft"
+      Menu.en = "Extract air"
+      Menu.es = "Aire de extracción"
+      Menu.it = "Aria di ripresa"
+      Menu.fr = "Air repris"
+Air4: Action = SETF(GETREF(Prop.Air),"INDEX(4,Prop.Air.Format)")
+      Checked = User.Air=4; FlyoutChild = TRUE
+      Menu.de = "Fortluft"
+      Menu.en = "Exhaust air"
+      Menu.es = "Aire de expulsión"
+      Menu.it = "Aria espulsa"
+      Menu.fr = "Air rejeté"
+Air5: Action = SETF(GETREF(Prop.Air),"INDEX(5,Prop.Air.Format)")
+      Checked = User.Air=5; FlyoutChild = TRUE
+      Menu.de = "Umluft"
+      Menu.en = "Recirculation air"
+      Menu.es = "Aire recirculado"
+      Menu.it = "Aria di ricircolo"
+      Menu.fr = "Air recyclé"
+
+[Connection]
+Row  X = 0; Y = User.W*0.5; DirX = 1; DirY = 0
+Row  X = User.L; Y = User.W*0.5; DirX = -1; DirY = 0
+Row  X = User.Ox; Y = User.Oy; DirX = -COS(User.a); DirY = -SIN(User.a)
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = User.L; Y = 0
+LineTo  X = User.L; Y = User.W
+LineTo  X = User.Xc+User.F; Y = User.W
+LineTo  X = User.Ox+User.B*0.5*SIN(User.a); Y = User.Oy-User.B*0.5*COS(User.a)
+LineTo  X = User.Ox-User.B*0.5*SIN(User.a); Y = User.Oy+User.B*0.5*COS(User.a)
+LineTo  X = User.Xc-User.F; Y = User.W
+LineTo  X = 0; Y = User.W
+LineTo  X = 0; Y = 0

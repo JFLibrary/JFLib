@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 28" width="128" height="112"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Elevated road 1, isometric</title>
+  <polygon class="front" points="12.48,20.48 15.04,21.76 15.04,13.76 12.48,12.48" fill="#ACBFD3"/>
+  <polygon class="side" points="19.52,19.52 15.04,21.76 15.04,13.76 19.52,11.52" fill="#6C8EB1"/>
+  <polygon class="top" points="16.96,10.24 19.52,11.52 15.04,13.76 12.48,12.48" fill="#D8E1EA"/>
+  <polygon class="front" points="0,12 16,20 16,18.4 0,10.4" fill="#ACBFD3" stroke="none"/>
+  <polyline class="ink" points="0,12 16,20"/>
+  <polygon class="top" points="16,2.4 32,10.4 28.48,12.16 12.48,4.16" fill="#D8E1EA" stroke="none"/>
+  <polygon class="top" points="3.52,8.64 19.52,16.64 16,18.4 0,10.4" fill="#D8E1EA" stroke="none"/>
+  <polygon class="side" points="12.48,4.16 28.48,12.16 19.52,16.64 3.52,8.64" fill="#6C8EB1" stroke="none"/>
+  <polygon class="screen" points="9.92,7.04 14.72,9.44 14.08,9.76 9.28,7.36" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="17.92,11.04 22.72,13.44 22.08,13.76 17.28,11.36" fill="#ECF0F5" stroke="none"/>
+  <polyline class="ink" points="0,10.4 16,18.4"/>
+  <polyline class="ink" points="15.52,1.36 31.52,9.36" stroke-width="0.4"/>
+  <polyline class="ink" points="19.52,4.64 19.52,3.36" stroke-width="0.4"/>
+  <polyline class="ink" points="27.52,8.64 27.52,7.36" stroke-width="0.4"/>
+  <polyline class="ink" points="0.48,8.88 16.48,16.88" stroke-width="0.4"/>
+  <polyline class="ink" points="4.48,12.16 4.48,10.88" stroke-width="0.4"/>
+  <polyline class="ink" points="12.48,16.16 12.48,14.88" stroke-width="0.4"/>
+</svg>

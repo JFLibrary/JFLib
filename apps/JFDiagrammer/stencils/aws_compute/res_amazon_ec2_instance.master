@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EC2 Instance
+name.de: Amazon EC2 Instance
+name.en: Amazon EC2 Instance
+name.es: Amazon EC2 Instance
+name.it: Amazon EC2 Instance
+name.fr: Amazon EC2 Instance
+prompt.de: Amazon EC2 Instance: AWS-Ressource (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EC2 Instance: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EC2 Instance: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EC2 Instance: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EC2 Instance : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EC2 Instance, AWS, Rechenleistung, EC2, Instance
+keywords.en: Amazon EC2 Instance, AWS, Compute, EC2, Instance
+keywords.es: Amazon EC2 Instance, AWS, Computación, EC2, Instance
+keywords.it: Amazon EC2 Instance, AWS, Calcolo, EC2, Instance
+keywords.fr: Amazon EC2 Instance, AWS, Calcul, EC2, Instance
+text.de: Amazon EC2 Instance
+text.en: Amazon EC2 Instance
+text.es: Amazon EC2 Instance
+text.it: Amazon EC2 Instance
+text.fr: Amazon EC2 Instance
+line_style: Connector
+svg: Res_Amazon-EC2_Instance_48.svg
+include: ../aws_common/icon.inc

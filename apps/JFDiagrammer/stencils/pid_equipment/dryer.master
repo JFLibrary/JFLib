@@ -1,0 +1,275 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Trockner (ISO 10628-2): Kasten 40 x 20 mm; Gut links oben ein und rechts unten aus, Trocknungsgas unten
+# ein und oben aus.  Bauart im Kontextmenü (Deutung): allgemein (Gutschicht gestrichelt, aufsteigende
+# Brüden als Wellenpfeile), Trommeltrockner (geneigte Trommel mit zwei Laufringen, die Gasstutzen als
+# kurze Rohre zum Kasten), Bandtrockner (Band durch das Gehäuse, Brüden darüber).  Die Beschriftung oben
+# rechts neben dem Gasaustritt.  Visio: Trockner.
+master: Dryer
+name.de: Trockner
+name.en: Dryer
+name.es: Secador
+name.it: Essiccatore
+name.fr: Sécheur
+prompt.de: Trockner nach ISO 10628: Gut links ein und rechts aus, Trocknungsgas unten ein und oben aus; Bauart (allgemein, Trommel-, Bandtrockner) im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Dryer to ISO 10628: material in on the left and out on the right, drying gas in at the bottom and out at the top; kind (general, rotary, belt dryer) in the context menu. Variants in the context menu.
+prompt.es: Secador según ISO 10628: producto entra por la izquierda y sale por la derecha, gas de secado entra abajo y sale arriba; tipo (general, rotatorio, de banda) en el menú contextual. Variantes en el menú contextual.
+prompt.it: Essiccatore secondo ISO 10628: prodotto in ingresso a sinistra e in uscita a destra, gas di essiccazione in basso in ingresso e in alto in uscita; tipo (generico, rotativo, a nastro) nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Sécheur selon l'ISO 10628 : produit entrant à gauche et sortant à droite, gaz de séchage entrant en bas et sortant en haut ; type (général, rotatif, à bande) dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Trockner, Trommeltrockner, Drehrohrtrockner, Bandtrockner, Trocknung, Brüden, ISO 10628
+keywords.en: dryer, rotary dryer, drum dryer, belt dryer, drying, vapour, ISO 10628
+keywords.es: secador, secador rotatorio, secador de tambor, secador de banda, secado, ISO 10628
+keywords.it: essiccatore, essiccatore rotativo, essiccatore a tamburo, essiccatore a nastro, essiccazione, ISO 10628
+keywords.fr: sécheur, séchoir, sécheur rotatif, sécheur à bande, séchage, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart des Trockners"
+        Prompt.en = "The kind of dryer"
+        Prompt.es = "El tipo de secador"
+        Prompt.it = "Il tipo di essiccatore"
+        Prompt.fr = "Le type de sécheur"
+        Format.de = "Trockner allgemein;Trommeltrockner;Bandtrockner"
+        Format.en = "Dryer, general;Rotary dryer;Belt dryer"
+        Format.es = "Secador general;Secador rotatorio;Secador de banda"
+        Format.it = "Essiccatore generico;Essiccatore rotativo;Essiccatore a nastro"
+        Format.fr = "Sécheur général;Sécheur rotatif;Sécheur à bande"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Trockner allgemein"
+        Menu.en = "Dryer, general"
+        Menu.es = "Secador general"
+        Menu.it = "Essiccatore generico"
+        Menu.fr = "Sécheur général"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Trommeltrockner"
+        Menu.en = "Rotary dryer"
+        Menu.es = "Secador rotatorio"
+        Menu.it = "Essiccatore rotativo"
+        Menu.fr = "Sécheur rotatif"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Bandtrockner"
+        Menu.en = "Belt dryer"
+        Menu.es = "Secador de banda"
+        Menu.it = "Essiccatore a nastro"
+        Menu.fr = "Sécheur à bande"
+
+[Controls]
+Row_1:  X = Width*0.7; Y = Height*1.2
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Kind<>1)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+MoveTo  X = 0; Y = Height*0.95
+LineTo  X = Width; Y = Height*0.55
+LineTo  X = Width; Y = Height*0.05
+LineTo  X = 0; Y = Height*0.45
+LineTo  X = 0; Y = Height*0.95
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.05; Y = Height*0.35
+LineTo  X = Width*0.0875; Y = Height*0.35
+MoveTo  X = Width*0.1163; Y = Height*0.35
+LineTo  X = Width*0.1538; Y = Height*0.35
+MoveTo  X = Width*0.1827; Y = Height*0.35
+LineTo  X = Width*0.2202; Y = Height*0.35
+MoveTo  X = Width*0.249; Y = Height*0.35
+LineTo  X = Width*0.2865; Y = Height*0.35
+MoveTo  X = Width*0.3154; Y = Height*0.35
+LineTo  X = Width*0.3529; Y = Height*0.35
+MoveTo  X = Width*0.3817; Y = Height*0.35
+LineTo  X = Width*0.4192; Y = Height*0.35
+MoveTo  X = Width*0.4481; Y = Height*0.35
+LineTo  X = Width*0.4856; Y = Height*0.35
+MoveTo  X = Width*0.5144; Y = Height*0.35
+LineTo  X = Width*0.5519; Y = Height*0.35
+MoveTo  X = Width*0.5808; Y = Height*0.35
+LineTo  X = Width*0.6183; Y = Height*0.35
+MoveTo  X = Width*0.6471; Y = Height*0.35
+LineTo  X = Width*0.6846; Y = Height*0.35
+MoveTo  X = Width*0.7135; Y = Height*0.35
+LineTo  X = Width*0.751; Y = Height*0.35
+MoveTo  X = Width*0.7798; Y = Height*0.35
+LineTo  X = Width*0.8173; Y = Height*0.35
+MoveTo  X = Width*0.8462; Y = Height*0.35
+LineTo  X = Width*0.8837; Y = Height*0.35
+MoveTo  X = Width*0.9125; Y = Height*0.35
+LineTo  X = Width*0.95; Y = Height*0.35
+MoveTo  X = Width*0.35; Y = Height*0.45
+EllipticalArcTo  X = Width*0.35; Y = Height*0.5875; A = Width*0.37; B = Height*0.5188; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.35; Y = Height*0.735; A = Width*0.33; B = Height*0.6613; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.45
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5875; A = Width*0.52; B = Height*0.5188; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.735; A = Width*0.48; B = Height*0.6613; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.65; Y = Height*0.45
+EllipticalArcTo  X = Width*0.65; Y = Height*0.5875; A = Width*0.67; B = Height*0.5188; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.65; Y = Height*0.735; A = Width*0.63; B = Height*0.6613; C = 0 deg; D = Width/Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2755; Y = Height*0.2788
+LineTo  X = Width*0.3147; Y = Height*0.2631
+LineTo  X = Width*0.3745; Y = Height*0.8612
+LineTo  X = Width*0.3353; Y = Height*0.8769
+LineTo  X = Width*0.2755; Y = Height*0.2788
+MoveTo  X = Width*0.6255; Y = Height*0.1388
+LineTo  X = Width*0.6647; Y = Height*0.1231
+LineTo  X = Width*0.7245; Y = Height*0.7212
+LineTo  X = Width*0.6853; Y = Height*0.7369
+LineTo  X = Width*0.6255; Y = Height*0.1388
+MoveTo  X = Width*0.25; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height
+MoveTo  X = Width*0.75; Y = Height*0.15
+LineTo  X = Width*0.75; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+Ellipse  X = Width*0.125; Y = Height*0.25; A = Width*0.1875; B = Height*0.25; C = Width*0.125; D = Height*0.375
+Ellipse  X = Width*0.875; Y = Height*0.25; A = Width*0.9375; B = Height*0.25; C = Width*0.875; D = Height*0.375
+MoveTo  X = Width*0.125; Y = Height*0.375
+LineTo  X = Width*0.875; Y = Height*0.375
+MoveTo  X = Width*0.125; Y = Height*0.125
+LineTo  X = Width*0.875; Y = Height*0.125
+MoveTo  X = Width*0.35; Y = Height*0.475
+EllipticalArcTo  X = Width*0.35; Y = Height*0.6; A = Width*0.37; B = Height*0.5375; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.35; Y = Height*0.735; A = Width*0.33; B = Height*0.6675; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.475
+EllipticalArcTo  X = Width*0.5; Y = Height*0.6; A = Width*0.52; B = Height*0.5375; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.735; A = Width*0.48; B = Height*0.6675; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.65; Y = Height*0.475
+EllipticalArcTo  X = Width*0.65; Y = Height*0.6; A = Width*0.67; B = Height*0.5375; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.65; Y = Height*0.735; A = Width*0.63; B = Height*0.6675; C = 0 deg; D = Width/Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.35; Y = Height*0.825
+LineTo  X = Width*0.3325; Y = Height*0.735
+LineTo  X = Width*0.3675; Y = Height*0.735
+LineTo  X = Width*0.35; Y = Height*0.825
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.5; Y = Height*0.825
+LineTo  X = Width*0.4825; Y = Height*0.735
+LineTo  X = Width*0.5175; Y = Height*0.735
+LineTo  X = Width*0.5; Y = Height*0.825
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=0)
+MoveTo  X = Width*0.65; Y = Height*0.825
+LineTo  X = Width*0.6325; Y = Height*0.735
+LineTo  X = Width*0.6675; Y = Height*0.735
+LineTo  X = Width*0.65; Y = Height*0.825
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+MoveTo  X = Width*0.35; Y = Height*0.825
+LineTo  X = Width*0.3325; Y = Height*0.735
+LineTo  X = Width*0.3675; Y = Height*0.735
+LineTo  X = Width*0.35; Y = Height*0.825
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+MoveTo  X = Width*0.5; Y = Height*0.825
+LineTo  X = Width*0.4825; Y = Height*0.735
+LineTo  X = Width*0.5175; Y = Height*0.735
+LineTo  X = Width*0.5; Y = Height*0.825
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=2)
+MoveTo  X = Width*0.65; Y = Height*0.825
+LineTo  X = Width*0.6325; Y = Height*0.735
+LineTo  X = Width*0.6675; Y = Height*0.735
+LineTo  X = Width*0.65; Y = Height*0.825

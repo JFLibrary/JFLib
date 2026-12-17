@@ -1,0 +1,40 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD46: the furnishing stencils -- Weitere Shapes › Pläne und Grundrisse › Einrichtung lists
+# the seven stencils (read when one is opened, not at start-up); on a floor plan of 1:50 Schränke opens and
+# a base cabinet is dropped in its real size; its width in the shape data shows as 600 mm, set to 450 mm
+# it makes the cabinet narrower, a plain 500 is 500 mm
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Pläne und Grundrisse"
+click button:"Grundriss"
+click button:"Erstellen"
+click button:"Weitere Shapes"
+click "Pläne und Grundrisse"
+click "Einrichtung"
+expect menuitem:"Innen" exists
+expect menuitem:"Haushaltsgeräte" exists
+expect menuitem:"Bad- und Küchenplan" exists
+click "Schränke"
+expect tab:"Schränke" selected
+expect button:"Unterschrank 1" exists
+drag button:"Unterschrank 1" 560,300
+wait 600
+expect listitem:"Unterschrank 1" exists
+shot build/JFDiagrammer-furnishing-drop.png
+cmd 5139
+expect tab:"Shape-Daten" selected
+expect text:"Breite" exists
+expect #20784 text "600 mm"
+click #20784
+key ctrl+a
+type "450 mm"
+key enter
+expect #20784 text "450 mm"
+expect listitem:"Unterschrank 1" exists
+shot build/JFDiagrammer-furnishing-width.png
+# a plain number is in the field's unit
+click #20784
+key ctrl+a
+type "500"
+key enter
+expect #20784 text "500 mm"

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Comprehend
+name.de: Amazon Comprehend
+name.en: Amazon Comprehend
+name.es: Amazon Comprehend
+name.it: Amazon Comprehend
+name.fr: Amazon Comprehend
+prompt.de: Amazon Comprehend: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Comprehend: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Comprehend: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Comprehend: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Comprehend : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Comprehend, AWS, Künstliche Intelligenz, Comprehend
+keywords.en: Amazon Comprehend, AWS, Artificial Intelligence, Comprehend
+keywords.es: Amazon Comprehend, AWS, Inteligencia artificial, Comprehend
+keywords.it: Amazon Comprehend, AWS, Intelligenza artificiale, Comprehend
+keywords.fr: Amazon Comprehend, AWS, Intelligence artificielle, Comprehend
+text.de: Amazon Comprehend
+text.en: Amazon Comprehend
+text.es: Amazon Comprehend
+text.it: Amazon Comprehend
+text.fr: Amazon Comprehend
+line_style: Connector
+svg: Arch_Amazon-Comprehend_48.svg
+include: ../aws_common/icon.inc

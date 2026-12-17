@@ -1,0 +1,153 @@
+# 3D-Symbole (JD37), Tabelle für make_3d.py: Netzwerk und Peripheriegeräte 3D (SH-152), Reihenfolge der
+# 2D-Schablone net_peripherals; Farbe nach dem Farbton des 2D-Symbols (Netzwerk 100, Funk/WAN 101,
+# Sicherheit 103, Server 104, Endgeräte 106); Ethernet, Ring, Einwahl und Legende als Kopie.
+
+[server] Server 3-D
+from: net_peripherals/server
+svg: server
+color: 104
+
+[router] Router 3-D
+from: net_peripherals/router
+svg: router
+color: 100
+
+[switch] Switch 3-D
+from: net_peripherals/switch
+svg: switch
+color: 100
+
+[firewall] Firewall 3-D
+from: net_peripherals/firewall
+svg: firewall
+color: 103
+
+[wireless_ap] Wireless access point 3-D
+from: net_peripherals/wireless_ap
+svg: wireless_ap
+color: 101
+
+[printer] Printer 3-D
+from: net_peripherals/printer
+svg: printer
+color: 106
+
+[ethernet] Ethernet
+copy: net_peripherals/ethernet
+
+[ring_network] Ring network
+copy: net_peripherals/ring_network
+
+[dialup] Dial-up connection
+copy: net_peripherals/dialup
+
+[server_virtual] Virtual server 3-D
+from: net_peripherals/server_virtual
+svg: server_virtual
+color: 104
+
+[mainframe] Mainframe 3-D
+from: net_peripherals/mainframe
+svg: mainframe
+color: 104
+
+[supercomputer] Supercomputer 3-D
+from: net_peripherals/supercomputer
+svg: supercomputer
+color: 104
+
+[bridge] Bridge 3-D
+from: net_peripherals/bridge
+svg: bridge
+color: 100
+
+[hub] Hub 3-D
+from: net_peripherals/hub
+svg: hub
+color: 100
+
+[modem] Modem 3-D
+from: net_peripherals/modem
+svg: modem
+color: 101
+
+[plotter] Plotter 3-D
+from: net_peripherals/plotter
+svg: plotter
+color: 106
+
+[scanner] Scanner 3-D
+from: net_peripherals/scanner
+svg: scanner
+color: 106
+
+[copier] Copier 3-D
+from: net_peripherals/copier
+svg: copier
+color: 106
+
+[fax] Fax 3-D
+from: net_peripherals/fax
+svg: fax
+color: 106
+
+[mfp] Multifunction device 3-D
+from: net_peripherals/mfp
+svg: mfp
+color: 106
+
+[projector] Projector 3-D
+from: net_peripherals/projector
+svg: projector
+color: 106
+
+[projection_screen] Projection screen 3-D
+from: net_peripherals/projection_screen
+svg: projection_screen
+color: 106
+
+[phone] Telephone 3-D
+from: net_peripherals/phone
+svg: phone
+color: 106
+
+[mobile_phone] Mobile phone 3-D
+from: net_peripherals/mobile_phone
+svg: mobile_phone
+color: 106
+
+[smartphone] Smartphone 3-D
+from: net_peripherals/smartphone
+svg: smartphone
+color: 106
+
+[video_phone] Video phone 3-D
+from: net_peripherals/video_phone
+svg: video_phone
+color: 106
+
+[camera] Digital camera 3-D
+from: net_peripherals/camera
+svg: camera
+color: 106
+
+[video_camera] Video camera 3-D
+from: net_peripherals/video_camera
+svg: video_camera
+color: 106
+
+[external_drive] External media drive 3-D
+from: net_peripherals/external_drive
+svg: external_drive
+color: 106
+
+[user] User 3-D
+from: net_peripherals/user
+svg: user
+color: 106
+
+# Keine Kopie der Legende: die Legende aus „Netzwerk und Peripheriegeräte“ zählt die 3D-Geräte mit (dieselbe
+# Kennung User.visLegendShape), und zwei gleichnamige Legenden machten die Suche nach „Legende“ mehrdeutig.
+
+[dynamic_connector] Dynamic connector
+copy: blocks/dynamic_connector

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Floppy disk, 3-D: a disk with shutter and label</title>
+  <polygon class="top" points="13,10 43,10 47,14 51,10 47,6 17,6" fill="#D8E1EA"/>
+  <polygon class="side" points="47,14 51,10 51,40 47,44" fill="#6C8EB1"/>
+  <polygon class="front" points="13,10 43,10 47,14 47,44 13,44" fill="#ACBFD3"/>
+  <polyline class="ink" points="43,10 47,6" stroke-width="0.75"/>
+  <rect class="screen" x="20" y="10" width="20" height="12.5" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="deep" x="32" y="12" width="4.5" height="8.5" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="17" y="27" width="26" height="14" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="deep" points="20,31 40,31" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="20,34.5 40,34.5" stroke="#415D7A" stroke-width="0.9"/>
+  <rect class="deep" x="14.6" y="41" width="1.8" height="1.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43.6" y="41" width="1.8" height="1.8" fill="#415D7A" stroke="none"/>
+</svg>

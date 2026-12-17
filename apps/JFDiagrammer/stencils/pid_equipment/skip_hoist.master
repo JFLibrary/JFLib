@@ -1,0 +1,128 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Kippkübelaufzug (eigene Darstellung im Stil von ISO 10628-2): schräge Bahn auf zwei Stützen und dem Turm,
+# darüber die Seilscheibe, der Kübel (nach oben offen, Fläche) in Ladestellung am Fuß der Bahn, das Seil
+# parallel zur Bahn; Aufgabe links über die Schurre in den Kübel, oben kippt er in die Abwurfschurre nach
+# rechts.  Kasten 40 x 40 mm.  Visio: Kippkübelaufzug.
+master: Skip hoist
+name.de: Kippkübelaufzug
+name.en: Skip hoist
+name.es: Montacargas de cubeta basculante
+name.it: Montacarichi a benna ribaltabile
+name.fr: Monte-charge à benne basculante
+prompt.de: Kippkübelaufzug (Schrägaufzug) als Fließbildsymbol im Stil von ISO 10628: der Kübel fährt die schräge Bahn hinauf und kippt oben in die Schurre; Aufgabe unten links, Abwurf oben rechts.
+prompt.en: Skip hoist (inclined hoist) as a flow diagram symbol in the style of ISO 10628: the skip runs up the inclined track and tips into the chute at the top; loading bottom left, discharge top right.
+prompt.es: Montacargas de cubeta basculante como símbolo de diagrama en el estilo de ISO 10628: la cubeta sube por la vía inclinada y vuelca arriba en el canal; carga abajo a la izquierda, descarga arriba a la derecha.
+prompt.it: Montacarichi a benna ribaltabile come simbolo di schema nello stile della ISO 10628: la benna sale lungo la via inclinata e si ribalta in alto nello scivolo; carico in basso a sinistra, scarico in alto a destra.
+prompt.fr: Monte-charge à benne basculante comme symbole de schéma dans le style de l'ISO 10628 : la benne monte la voie inclinée et bascule en haut dans la goulotte ; chargement en bas à gauche, déchargement en haut à droite.
+keywords.de: Kippkübelaufzug, Schrägaufzug, Kübelaufzug, Skip, Begichtung, Hebezeug, ISO 10628
+keywords.en: skip hoist, inclined hoist, skip car, skip, charging, hoist, ISO 10628
+keywords.es: montacargas, cubeta basculante, skip, elevador inclinado, ISO 10628
+keywords.it: montacarichi, benna ribaltabile, skip, elevatore inclinato, ISO 10628
+keywords.fr: monte-charge, benne basculante, skip, monte-charge incliné, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 40 mm
+Height.us = 1.6 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.625; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.0282; Y = Height*0.261
+LineTo  X = Width*0.1606; Y = Height*0.2178
+LineTo  X = Width*0.2552; Y = Height*0.3343
+LineTo  X = Width*0.2016; Y = Height*0.4744
+LineTo  X = Width*0.0282; Y = Height*0.261
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5225
+LineTo  X = Width*0.0875; Y = Height*0.4525
+LineTo  X = Width*0.0875; Y = Height*0.4075
+LineTo  X = 0; Y = Height*0.4775
+LineTo  X = 0; Y = Height*0.5225
+
+[Geometry]
+MoveTo  X = Width*0.7375; Y = Height*0.815
+LineTo  X = Width; Y = Height*0.6525
+LineTo  X = Width; Y = Height*0.5975
+LineTo  X = Width*0.7375; Y = Height*0.76
+LineTo  X = Width*0.7375; Y = Height*0.815
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.05; Y = Height*0.05
+LineTo  X = Width*0.7; Y = Height*0.85
+MoveTo  X = Width*0.7; Y = Height*0.85
+LineTo  X = Width*0.7; Y = 0
+MoveTo  X = Width*0.325; Y = Height*0.3885
+LineTo  X = Width*0.325; Y = 0
+MoveTo  X = Width*0.525; Y = Height*0.6345
+LineTo  X = Width*0.525; Y = 0
+Ellipse  X = Width*0.6808; Y = Height*0.8978; A = Width*0.7208; B = Height*0.8978; C = Width*0.6808; D = Height*0.9378
+MoveTo  X = Width*0.23; Y = Height*0.4063
+LineTo  X = Width*0.6498; Y = Height*0.923
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.191; Y = Height*0.2414; A = Width*0.2023; B = Height*0.2414; C = Width*0.191; D = Height*0.2527
+
+[Geometry]
+Ellipse  X = Width*0.2383; Y = Height*0.2996; A = Width*0.2496; B = Height*0.2996; C = Width*0.2383; D = Height*0.3109

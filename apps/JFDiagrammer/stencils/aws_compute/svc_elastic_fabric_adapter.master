@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Elastic Fabric Adapter
+name.de: Elastic Fabric Adapter
+name.en: Elastic Fabric Adapter
+name.es: Elastic Fabric Adapter
+name.it: Elastic Fabric Adapter
+name.fr: Elastic Fabric Adapter
+prompt.de: Elastic Fabric Adapter: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Elastic Fabric Adapter: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Elastic Fabric Adapter: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Elastic Fabric Adapter: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Elastic Fabric Adapter : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Elastic Fabric Adapter, AWS, Rechenleistung, Elastic, Fabric, Adapter
+keywords.en: Elastic Fabric Adapter, AWS, Compute, Elastic, Fabric, Adapter
+keywords.es: Elastic Fabric Adapter, AWS, Computación, Elastic, Fabric, Adapter
+keywords.it: Elastic Fabric Adapter, AWS, Calcolo, Elastic, Fabric, Adapter
+keywords.fr: Elastic Fabric Adapter, AWS, Calcul, Elastic, Fabric, Adapter
+text.de: Elastic Fabric Adapter
+text.en: Elastic Fabric Adapter
+text.es: Elastic Fabric Adapter
+text.it: Elastic Fabric Adapter
+text.fr: Elastic Fabric Adapter
+line_style: Connector
+svg: Arch_Elastic-Fabric-Adapter_48.svg
+include: ../aws_common/icon.inc

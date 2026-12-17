@@ -1,0 +1,93 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Fundament (SH-201, Visio: Fundament; Deutung): Kasten 20 x 10 mm, der Block 12 x 8 mm getönt, zur Hälfte im Boden;
+# die Bodenlinie links und rechts schraffiert.  Punkt oben in der Mitte für das Gerät.
+master: Building foundation
+name.de: Fundament
+name.en: Foundation
+name.es: Cimentación
+name.it: Fondazione
+name.fr: Fondation
+prompt.de: Fundament unter einem Gerät: der getönte Block im Boden, der Boden schraffiert; das Gerät klebt oben am Verbindungspunkt.
+prompt.en: Foundation under a machine: the tinted block in the ground, the ground hatched; the machine glues to the connection point at the top.
+prompt.es: Cimentación bajo una máquina: el bloque tintado en el suelo, el suelo rayado; la máquina se pega arriba.
+prompt.it: Fondazione sotto una macchina: il blocco colorato nel terreno, il terreno tratteggiato; la macchina si incolla in alto.
+prompt.fr: Fondation sous une machine : le bloc teinté dans le sol, le sol hachuré ; la machine se colle en haut.
+keywords.de: Fundament, Sockel, Maschinenfundament, Betonsockel
+keywords.en: foundation, base, plinth, machine foundation
+keywords.es: cimentación, base, zócalo
+keywords.it: fondazione, basamento, zoccolo
+keywords.fr: fondation, socle, massif
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height
+LineTo  X = Width*0.2; Y = Height
+LineTo  X = Width*0.2; Y = Height*0.2
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.025; Y = Height*0.5
+LineTo  X = Width*-0.025; Y = Height*0.4
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.05; Y = Height*0.4
+MoveTo  X = Width*0.175; Y = Height*0.5
+LineTo  X = Width*0.125; Y = Height*0.4
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.825; Y = Height*0.5
+LineTo  X = Width*0.775; Y = Height*0.4
+MoveTo  X = Width*0.9; Y = Height*0.5
+LineTo  X = Width*0.85; Y = Height*0.4
+MoveTo  X = Width*0.975; Y = Height*0.5
+LineTo  X = Width*0.925; Y = Height*0.4

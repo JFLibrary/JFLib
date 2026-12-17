@@ -1,0 +1,411 @@
+# Erzeugt von stencils/make_schedule.py (JD40) -- nicht von Hand ändern.
+# Gantt-Diagramm (SH-263, JD40): der Rahmen mit Kopf und Skala; Vorgänge, Verknüpfungen und Teilstriche legt die App als Untershapes hinein.
+master: Gantt chart
+name.de: Gantt-Diagramm
+name.en: Gantt chart
+name.es: Diagrama de Gantt
+name.it: Diagramma di Gantt
+name.fr: Diagramme de Gantt
+prompt.de: Ein Gantt-Diagramm: links die Vorgänge als Tabelle (Nummer, Name, Anfang, Ende, Dauer), rechts ihre Balken auf einer Zeitskala. Abgelegt fragt es nach Zeitraum und Vorgängen (Gantt-Optionen).
+prompt.en: A Gantt chart: the tasks as a table on the left (number, name, start, finish, duration), their bars on a time scale on the right. Dropped, it asks for the time span and the tasks (Gantt options).
+prompt.es: Un diagrama de Gantt: a la izquierda las tareas en una tabla (número, nombre, inicio, fin, duración), a la derecha sus barras sobre una escala de tiempo. Al colocarlo pide el periodo y las tareas (opciones de Gantt).
+prompt.it: Un diagramma di Gantt: a sinistra le attività in una tabella (numero, nome, inizio, fine, durata), a destra le loro barre su una scala temporale. Rilasciato chiede il periodo e le attività (opzioni Gantt).
+prompt.fr: Un diagramme de Gantt : à gauche les tâches dans un tableau (numéro, nom, début, fin, durée), à droite leurs barres sur une échelle de temps. Déposé, il demande la période et les tâches (options Gantt).
+keywords.de: Gantt, Balkenplan, Terminplan, Projektplan, Vorgänge, Zeitplan
+keywords.en: Gantt, bar chart, schedule, project plan, tasks, timeline
+keywords.es: Gantt, diagrama de barras, cronograma, plan de proyecto, tareas, calendario
+keywords.it: Gantt, diagramma a barre, cronoprogramma, piano di progetto, attività, pianificazione
+keywords.fr: Gantt, diagramme à barres, planning, plan de projet, tâches, échéancier
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.JFD_GX8+(User.JFD_GEnd-User.JFD_GStart)*User.JFD_GDayW)
+Height = GUARD(User.JFD_GHeadH+MAX(User.JFD_GRows,1)*User.JFD_GRowH)
+LocPinX = 0 mm
+LocPinY = Height
+PinX = 0 mm
+PinX.us = 0 in
+PinY = 19 mm
+PinY.us = 0.76 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+HideText = TRUE
+
+[User]
+U:  Value = 1 mm
+    Value.us = 0.04 in
+JFD_GChart:  Value = 1
+JFD_GStart:  Value = 46023
+JFD_GEnd:  Value = 46082
+JFD_GDayW:  Value = 2 mm
+    Value.us = 0.08 in
+JFD_GWFirst:  Value = 1
+JFD_GWDays:  Value = 5
+JFD_GE:  Value = User.JFD_GWFirst+1
+JFD_GK:  Value = MAX(1,MIN(7,User.JFD_GWDays))
+# die Einheiten der beiden Bänder der Skala (diagram_core::timeline::Scale: 3 Tage, 4 Wochen, 5 Monate, 6 Quartale, 7 Jahre)
+JFD_GMajor:  Value = 5
+JFD_GMinor:  Value = 4
+JFD_GRowH:  Value = 7 mm
+    Value.us = 0.28 in
+JFD_GHeadH:  Value = 12 mm
+    Value.us = 0.48 in
+JFD_GRows:  Value = 0
+JFD_GW1:  Value = 8 mm
+    Value.us = 0.32 in
+JFD_GW2:  Value = 45 mm
+    Value.us = 1.8 in
+JFD_GW3:  Value = 17 mm
+    Value.us = 0.68 in
+JFD_GW4:  Value = 17 mm
+    Value.us = 0.68 in
+JFD_GW5:  Value = 15 mm
+    Value.us = 0.6 in
+JFD_GW6:  Value = 0 mm
+    Value.us = 0 in
+JFD_GW7:  Value = 0 mm
+    Value.us = 0 in
+JFD_GX1:  Value = 0 mm
+    Value.us = 0 in
+JFD_GX2:  Value = User.JFD_GX1+User.JFD_GW1
+JFD_GX3:  Value = User.JFD_GX2+User.JFD_GW2
+JFD_GX4:  Value = User.JFD_GX3+User.JFD_GW3
+JFD_GX5:  Value = User.JFD_GX4+User.JFD_GW4
+JFD_GX6:  Value = User.JFD_GX5+User.JFD_GW5
+JFD_GX7:  Value = User.JFD_GX6+User.JFD_GW6
+JFD_GX8:  Value = User.JFD_GX7+User.JFD_GW7
+JFD_GDateMask:  Value.de = "dd.MM.yy"
+        Value.en = "M/d/yy"
+        Value.es = "dd/MM/yy"
+        Value.it = "dd/MM/yy"
+        Value.fr = "dd/MM/yy"
+JFD_GShortMask:  Value.de = "d.M."
+        Value.en = "M/d"
+        Value.es = "d/M"
+        Value.it = "d/M"
+        Value.fr = "d/M"
+JFD_GDay1:  Value.de = "Tag"
+        Value.en = "day"
+        Value.es = "día"
+        Value.it = "giorno"
+        Value.fr = "jour"
+JFD_GDays:  Value.de = "Tage"
+        Value.en = "days"
+        Value.es = "días"
+        Value.it = "giorni"
+        Value.fr = "jours"
+JFD_GWeek:  Value.de = "KW"
+        Value.en = "W"
+        Value.es = "S"
+        Value.it = "S"
+        Value.fr = "S"
+JFD_GTaskMaster:  Value = USE("Gantt task")
+JFD_GLinkMaster:  Value = USE("Gantt link")
+JFD_GTickMaster:  Value = USE("Gantt tick")
+JFD_GMilestoneMaster:  Value = USE("Gantt milestone")
+JFD_GSummaryMaster:  Value = USE("Gantt summary")
+
+# das Band des Kopfs
+[Part Band]
+
+[Shape]
+FillForegnd = THEMEGUARD(TINT(THEMEVAL("VariantColor1"),125))
+FillBkgnd = FillForegnd
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.JFD_GHeadH
+LineTo  X = Width; Y = Height-Sheet.1!User.JFD_GHeadH
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-Sheet.1!User.JFD_GHeadH
+
+# die Linien: Umriss, unter dem Kopf, zwischen den Bändern, Tabelle | Skala, Spalten im Kopf
+[Part Lines]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-Sheet.1!User.JFD_GHeadH
+LineTo  X = Width; Y = Height-Sheet.1!User.JFD_GHeadH
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.JFD_GX8; Y = 0
+LineTo  X = Sheet.1!User.JFD_GX8; Y = Height
+
+[Part Rules]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+BeginArrow = 0
+EndArrow = 0
+LineWeight = 0.5 pt
+LineColor = THEMEGUARD(TINT(THEMEVAL("VariantColor7"),110))
+LinePattern = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.JFD_GX8; Y = Height-Sheet.1!User.JFD_GHeadH*0.5
+LineTo  X = Width; Y = Height-Sheet.1!User.JFD_GHeadH*0.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW2<=0
+MoveTo  X = Sheet.1!User.JFD_GX2; Y = Height-Sheet.1!User.JFD_GHeadH
+LineTo  X = Sheet.1!User.JFD_GX2; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW3<=0
+MoveTo  X = Sheet.1!User.JFD_GX3; Y = Height-Sheet.1!User.JFD_GHeadH
+LineTo  X = Sheet.1!User.JFD_GX3; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW4<=0
+MoveTo  X = Sheet.1!User.JFD_GX4; Y = Height-Sheet.1!User.JFD_GHeadH
+LineTo  X = Sheet.1!User.JFD_GX4; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW5<=0
+MoveTo  X = Sheet.1!User.JFD_GX5; Y = Height-Sheet.1!User.JFD_GHeadH
+LineTo  X = Sheet.1!User.JFD_GX5; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW6<=0
+MoveTo  X = Sheet.1!User.JFD_GX6; Y = Height-Sheet.1!User.JFD_GHeadH
+LineTo  X = Sheet.1!User.JFD_GX6; Y = Height
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.JFD_GW7<=0
+MoveTo  X = Sheet.1!User.JFD_GX7; Y = Height-Sheet.1!User.JFD_GHeadH
+LineTo  X = Sheet.1!User.JFD_GX7; Y = Height
+
+[Part Title1]
+text.de: Nr.
+text.en: No.
+text.es: N.º
+text.it: N.
+text.fr: N°
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX1+Sheet.1!User.JFD_GW1*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_GHeadH*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW1,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!User.JFD_GHeadH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW1<=0
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Title2]
+text.de: Vorgang
+text.en: Task
+text.es: Tarea
+text.it: Attività
+text.fr: Tâche
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX2+Sheet.1!User.JFD_GW2*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_GHeadH*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW2,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!User.JFD_GHeadH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW2<=0
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Title3]
+text.de: Anfang
+text.en: Start
+text.es: Inicio
+text.it: Inizio
+text.fr: Début
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX3+Sheet.1!User.JFD_GW3*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_GHeadH*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW3,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!User.JFD_GHeadH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW3<=0
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Title4]
+text.de: Ende
+text.en: Finish
+text.es: Fin
+text.it: Fine
+text.fr: Fin
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX4+Sheet.1!User.JFD_GW4*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_GHeadH*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW4,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!User.JFD_GHeadH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW4<=0
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Title5]
+text.de: Dauer
+text.en: Duration
+text.es: Duración
+text.it: Durata
+text.fr: Durée
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX5+Sheet.1!User.JFD_GW5*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_GHeadH*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW5,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!User.JFD_GHeadH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW5<=0
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Title6]
+text.de: Fortschritt
+text.en: Complete
+text.es: Progreso
+text.it: Avanzamento
+text.fr: Avancement
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX6+Sheet.1!User.JFD_GW6*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_GHeadH*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW6,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!User.JFD_GHeadH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW6<=0
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Part Title7]
+text.de: Ressourcen
+text.en: Resources
+text.es: Recursos
+text.it: Risorse
+text.fr: Ressources
+style: Text Only
+
+[Shape]
+PinX = GUARD(Sheet.1!User.JFD_GX7+Sheet.1!User.JFD_GW7*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_GHeadH*0.5)
+Width = GUARD(MAX(Sheet.1!User.JFD_GW7,Sheet.1!User.U*0.1))
+Height = GUARD(Sheet.1!User.JFD_GHeadH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+Angle = GUARD(0 deg)
+HideText = Sheet.1!User.JFD_GW7<=0
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0 mm
+BottomMargin = 0 mm
+
+[Character]
+Row  Style = 1; Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+

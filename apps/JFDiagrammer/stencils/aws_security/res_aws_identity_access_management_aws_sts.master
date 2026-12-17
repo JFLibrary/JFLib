@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Identity Access Management AWS STS
+name.de: AWS Identity Access Management AWS STS
+name.en: AWS Identity Access Management AWS STS
+name.es: AWS Identity Access Management AWS STS
+name.it: AWS Identity Access Management AWS STS
+name.fr: AWS Identity Access Management AWS STS
+prompt.de: AWS Identity Access Management AWS STS: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Identity Access Management AWS STS: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Identity Access Management AWS STS: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Identity Access Management AWS STS: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management AWS STS : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Identity Access Management AWS STS, AWS, Sicherheit und Identität, Identity, Access, Management, STS
+keywords.en: AWS Identity Access Management AWS STS, AWS, Security, Identity & Compliance, Identity, Access, Management, STS
+keywords.es: AWS Identity Access Management AWS STS, AWS, Seguridad e identidad, Identity, Access, Management, STS
+keywords.it: AWS Identity Access Management AWS STS, AWS, Sicurezza e identità, Identity, Access, Management, STS
+keywords.fr: AWS Identity Access Management AWS STS, AWS, Sécurité et identité, Identity, Access, Management, STS
+text.de: AWS Identity Access Management AWS STS
+text.en: AWS Identity Access Management AWS STS
+text.es: AWS Identity Access Management AWS STS
+text.it: AWS Identity Access Management AWS STS
+text.fr: AWS Identity Access Management AWS STS
+line_style: Connector
+svg: Res_AWS-Identity-Access-Management_AWS-STS_48.svg
+include: ../aws_common/icon.inc

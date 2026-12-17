@@ -1,0 +1,11 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# SH-233 Mobile Steuerelemente
+stencil: Wireframe mobile controls
+file: wf_mobile_controls
+name.de: Mobile Steuerelemente
+name.en: Mobile controls
+name.es: Controles móviles
+name.it: Controlli mobili
+name.fr: Contrôles mobiles
+category: wireframe
+masters: button, checkbox, radio_group, toggle, slider, combo_box, search_bar, color_picker, range_slider, range_slider_numbers, captcha, date_picker, time_picker, checkbox_group, radio, number_input, progress, hamburger, hamburger_menu, keyboard

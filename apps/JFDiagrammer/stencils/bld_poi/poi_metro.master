@@ -1,0 +1,163 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# U-Bahn (SH-189): Triebwagen von vorn (Scheibe und Lampen als Löcher) in einem Tunnelbogen, mit Fuge.
+master: Metro pin
+name.de: U-Bahn
+name.en: Metro
+name.es: Metro
+name.it: Metropolitana
+name.fr: Métro
+prompt.de: U-Bahn: eine U-Bahn-Station; die Spitze zeigt den Ort.
+prompt.en: Metro: a metro (underground) station; the tip marks the place.
+prompt.es: Metro: una estación de metro; la punta marca el lugar.
+prompt.it: Metropolitana: una stazione della metropolitana; la punta indica il luogo.
+prompt.fr: Métro : une station de métro ; la pointe marque le lieu.
+keywords.de: U-Bahn, Untergrundbahn, Metro, U-Bahnhof, Nahverkehr, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: metro, underground, subway, tube, station, point of interest, POI, pin, map marker, site plan
+keywords.es: metro, metropolitano, subterráneo, estación, punto de interés, pin, marcador, plano
+keywords.it: metropolitana, metro, sotterranea, stazione, punto di interesse, pin, segnaposto, mappa
+keywords.fr: métro, métropolitain, station, souterrain, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Tunnelbogen
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.13; Y = Height*0.15
+LineTo  X = Width*0.19; Y = Height*0.15
+LineTo  X = Width*0.19; Y = Height*0.47
+LineTo  X = Width*0.1947; Y = Height*0.5238
+LineTo  X = Width*0.2087; Y = Height*0.576
+LineTo  X = Width*0.2315; Y = Height*0.625
+LineTo  X = Width*0.2625; Y = Height*0.6693
+LineTo  X = Width*0.3007; Y = Height*0.7075
+LineTo  X = Width*0.345; Y = Height*0.7385
+LineTo  X = Width*0.394; Y = Height*0.7613
+LineTo  X = Width*0.4462; Y = Height*0.7753
+LineTo  X = Width*0.5; Y = Height*0.78
+LineTo  X = Width*0.5538; Y = Height*0.7753
+LineTo  X = Width*0.606; Y = Height*0.7613
+LineTo  X = Width*0.655; Y = Height*0.7385
+LineTo  X = Width*0.6993; Y = Height*0.7075
+LineTo  X = Width*0.7375; Y = Height*0.6693
+LineTo  X = Width*0.7685; Y = Height*0.625
+LineTo  X = Width*0.7913; Y = Height*0.576
+LineTo  X = Width*0.8053; Y = Height*0.5238
+LineTo  X = Width*0.81; Y = Height*0.47
+LineTo  X = Width*0.81; Y = Height*0.15
+LineTo  X = Width*0.87; Y = Height*0.15
+LineTo  X = Width*0.87; Y = Height*0.47
+LineTo  X = Width*0.8644; Y = Height*0.5342
+LineTo  X = Width*0.8477; Y = Height*0.5965
+LineTo  X = Width*0.8204; Y = Height*0.655
+LineTo  X = Width*0.7834; Y = Height*0.7078
+LineTo  X = Width*0.7378; Y = Height*0.7534
+LineTo  X = Width*0.685; Y = Height*0.7904
+LineTo  X = Width*0.6265; Y = Height*0.8177
+LineTo  X = Width*0.5642; Y = Height*0.8344
+LineTo  X = Width*0.5; Y = Height*0.84
+LineTo  X = Width*0.4358; Y = Height*0.8344
+LineTo  X = Width*0.3735; Y = Height*0.8177
+LineTo  X = Width*0.315; Y = Height*0.7904
+LineTo  X = Width*0.2622; Y = Height*0.7534
+LineTo  X = Width*0.2166; Y = Height*0.7078
+LineTo  X = Width*0.1796; Y = Height*0.655
+LineTo  X = Width*0.1523; Y = Height*0.5965
+LineTo  X = Width*0.1356; Y = Height*0.5342
+LineTo  X = Width*0.13; Y = Height*0.47
+LineTo  X = Width*0.13; Y = Height*0.15
+
+# Triebwagen von vorn
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.22
+LineTo  X = Width*0.7; Y = Height*0.22
+LineTo  X = Width*0.7; Y = Height*0.62
+LineTo  X = Width*0.64; Y = Height*0.7
+LineTo  X = Width*0.36; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.62
+LineTo  X = Width*0.3; Y = Height*0.22
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.47
+LineTo  X = Width*0.65; Y = Height*0.47
+LineTo  X = Width*0.65; Y = Height*0.6
+LineTo  X = Width*0.61; Y = Height*0.65
+LineTo  X = Width*0.39; Y = Height*0.65
+LineTo  X = Width*0.35; Y = Height*0.6
+LineTo  X = Width*0.35; Y = Height*0.47
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.29
+LineTo  X = Width*0.42; Y = Height*0.29
+LineTo  X = Width*0.42; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.35
+LineTo  X = Width*0.35; Y = Height*0.29
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.58; Y = Height*0.29
+LineTo  X = Width*0.65; Y = Height*0.29
+LineTo  X = Width*0.65; Y = Height*0.35
+LineTo  X = Width*0.58; Y = Height*0.35
+LineTo  X = Width*0.58; Y = Height*0.29

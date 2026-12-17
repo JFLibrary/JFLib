@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Sprung: gerade 1D-Linie 20 mm, Pfeil 13 am Ende, nicht verlegt, damit die Spitze im Inneren des Ziels liegen kann
+# (Yourdon/Constantine: eine pathologische Verbindung endet im Kasten, nicht an seinem Rand).  Deutung von Visios
+# „Aufruf mit Sprung“ (FEATURES: Aufruf mit Rücksprung): ein gewöhnlicher Aufruf kehrt immer zurück (Aufruf), als
+# Besonderheit kennt die Norm nur den Sprung in ein Modul hinein.  Visio: „Aufruf mit Sprung“.
+master: Structure chart jump
+name.de: Sprung in ein Modul
+name.en: Jump into a module
+name.es: Salto a un módulo
+name.it: Salto in un modulo
+name.fr: Saut dans un module
+prompt.de: Sprung: eine Verbindung mitten in ein anderes Modul statt an seinen Eingang (pathologische Verbindung). Ziehen Sie die Spitze in den Kasten des Ziels.
+prompt.en: Jump: a connection into the middle of another module instead of to its entry (pathological connection). Drag the tip into the target's box.
+prompt.es: Salto: una conexión al interior de otro módulo en lugar de a su entrada (conexión patológica). Arrastre la punta dentro del cuadro del destino.
+prompt.it: Salto: un collegamento all'interno di un altro modulo invece che al suo ingresso (connessione patologica). Trascina la punta nel riquadro della destinazione.
+prompt.fr: Saut : une connexion vers l'intérieur d'un autre module au lieu de son entrée (connexion pathologique). Faites glisser la pointe dans le cadre de la cible.
+keywords.de: Sprung, pathologische Verbindung, GOTO, Aufruf, Strukturdiagramm
+keywords.en: jump, pathological connection, goto, call, structure chart
+keywords.es: salto, conexión patológica, goto, llamada
+keywords.it: salto, connessione patologica, goto, chiamata
+keywords.fr: saut, connexion pathologique, goto, appel
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 2.5 mm
+BeginY.us = 0.1 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 2.5 mm
+EndY.us = 0.1 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 13
+LinePattern = 1
+TxtWidth = 25 mm
+TxtWidth.us = 1 in
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5+3 mm
+TxtPinY.us = Height*0.5+0.12 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "StructureChart;Jump"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

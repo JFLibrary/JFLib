@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Kanbanpost (SH-044): ein Kasten mit Einwurfschlitz (Loch) auf einem Pfosten, Text darunter (eigene Darstellung).
+master: Kanban post
+name.de: Kanbanpost
+name.en: Kanban post
+name.es: Buzón kanban
+name.it: Cassetta kanban
+name.fr: Boîte aux lettres kanban
+prompt.de: Die Sammelstelle, an der Kanbankarten abgegeben und abgeholt werden.
+prompt.en: The place where kanban cards are dropped and collected.
+prompt.es: El lugar donde se dejan y recogen las tarjetas kanban.
+prompt.it: Il punto in cui le schede kanban vengono depositate e ritirate.
+prompt.fr: L'endroit où les cartes kanban sont déposées et relevées.
+keywords.de: Kanbanpost, Sammelstelle, Briefkasten, Karten, Wertstrom
+keywords.en: kanban post, collection point, mailbox, cards, value stream
+keywords.es: buzón, kanban, tarjetas
+keywords.it: cassetta, kanban, schede
+keywords.fr: boîte, kanban, cartes
+text.de: Kanbanpost
+text.en: Kanban post
+text.es: Buzón kanban
+text.it: Cassetta kanban
+text.fr: Boîte kanban
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 16 mm
+Height.us = 0.64 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ValueStream;Kanban"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.42; Y = 0
+LineTo  X = Width*0.58; Y = 0
+LineTo  X = Width*0.58; Y = Height*0.45
+LineTo  X = Width; Y = Height*0.45
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.45
+LineTo  X = Width*0.42; Y = Height*0.45
+LineTo  X = Width*0.42; Y = 0
+
+# der Schlitz (Loch)
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.72
+LineTo  X = Width*0.8; Y = Height*0.72
+LineTo  X = Width*0.8; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.72

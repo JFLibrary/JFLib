@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Übergangspunkt (SH-282, ROOM, wie eTrice): ein gefüllter Kreis (Linienfarbe) auf dem Rahmen des
+# Zustandsgraphen; Handler-Übergangspunkt (Schalter): hohl (Tönung wie die übrigen Punkte).
+master: Transition point
+name.de: Übergangspunkt
+name.en: Transition point
+name.es: Punto de transición
+name.it: Punto di transizione
+name.fr: Point de transition
+prompt.de: Ein Punkt auf dem Rahmen des Zustandsgraphen, von dem Gruppenübergänge ausgehen; Handler (hohl) im Kontextmenü.
+prompt.en: A point on the frame of the state graph where group transitions start; handler (hollow) in the context menu.
+prompt.es: Un punto en el marco del grafo de estados del que parten las transiciones de grupo; handler (hueco) en el menú contextual.
+prompt.it: Un punto sulla cornice del grafo di stati da cui partono le transizioni di gruppo; handler (vuoto) nel menu contestuale.
+prompt.fr: Un point sur le cadre du graphe d'états d'où partent les transitions de groupe ; handler (creux) dans le menu contextuel.
+keywords.de: Übergangspunkt, Gruppenübergang, Handler, Rahmen, ROOM
+keywords.en: transition point, group transition, handler, frame, ROOM
+keywords.es: punto de transición, transición de grupo, handler, ROOM
+keywords.it: punto di transizione, transizione di gruppo, handler, ROOM
+keywords.fr: point de transition, transition de groupe, handler, ROOM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 4 mm
+Width.us = 0.16 in
+Height = 4 mm
+Height.us = 0.16 in
+ObjType = 4
+HideText = TRUE
+FillForegnd = IF(Prop.Handler,THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85)),LineColor)
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ROOM;Point"
+
+[Property]
+Handler: Type = 3
+         Label.de = "Handler"
+         Label.en = "Handler"
+         Label.es = "Handler"
+         Label.it = "Handler"
+         Label.fr = "Handler"
+         Prompt.de = "Handler-Übergangspunkt: hohl; seine Übergänge verlassen den Zustand nicht"
+         Prompt.en = "Handler transition point: hollow; its transitions do not leave the state"
+         Prompt.es = "Punto de transición handler: hueco; sus transiciones no abandonan el estado"
+         Prompt.it = "Punto di transizione handler: vuoto; le sue transizioni non lasciano lo stato"
+         Prompt.fr = "Point de transition handler : creux ; ses transitions ne quittent pas l'état"
+         Value = FALSE
+
+[Actions]
+Handler: Action = SETF(GETREF(Prop.Handler),NOT(Prop.Handler))
+         Checked = Prop.Handler
+         Menu.de = "Handler"
+         Menu.en = "Handler"
+         Menu.es = "Handler"
+         Menu.it = "Handler"
+         Menu.fr = "Handler"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

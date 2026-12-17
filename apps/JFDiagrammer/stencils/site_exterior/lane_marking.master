@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Fahrstreifenbegrenzung (SH-164; Visio: „Trennzeich…“): Deutung: durchgezogene Linie (Zeichen 295 StVO),
+# Schmalstrich 0,12 m (Prop.Width), 1D auf der Achse wie die Gerade Straße, 10 m lang voreingestellt.
+# Weiß (die helle Farbe des Designs) mit einem dünnen Umriss in der Asphaltfarbe (Variantenfarbe 7): sichtbar
+# auf weißem Papier und auf der Fahrbahn; begründete Linienstärke: 12 % der Strichbreite auf dem Papier, höchstens
+# 1 pt, damit der Strich auch bei 1:200 weiß bleibt.  Art KIND_MARK (5): Markierungen verbinden sich Ende an Ende,
+# nichts dockt in sie ein, keine Verbindung mit Straßen.
+master: Lane edge line
+name.de: Fahrstreifenbegrenzung
+name.en: Solid lane line
+name.es: Línea continua
+name.it: Linea continua
+name.fr: Ligne continue
+prompt.de: Durchgezogene Linie (Fahrstreifenbegrenzung) auf ihrer Achse: ziehen Sie die Enden, die Strichbreite steht in den Shape-Daten.
+prompt.en: Solid lane line on its axis: drag its ends, the line width is in the shape data.
+prompt.es: Línea continua sobre su eje: arrastre los extremos, la anchura está en los datos de forma.
+prompt.it: Linea continua sul suo asse: trascinarne le estremità, la larghezza è nei dati della forma.
+prompt.fr: Ligne continue sur son axe : faites glisser ses extrémités, la largeur est dans les données de forme.
+keywords.de: Fahrstreifenbegrenzung, durchgezogene Linie, Sperrlinie, Trennzeichen, Fahrbahnmarkierung, Markierung, Straße, Unfallskizze
+keywords.en: solid line, continuous line, no overtaking, road marking, lane line, road, accident sketch
+keywords.es: línea continua, línea de carril, marca vial, calzada, croquis de accidente
+keywords.it: linea continua, linea di corsia, segnaletica orizzontale, carreggiata, schizzo dell'incidente
+keywords.fr: ligne continue, ligne de voie, marquage au sol, chaussée, croquis d'accident
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 90 mm
+BeginX.us = 3.54331 in
+BeginY = 150 mm
+BeginY.us = 5.90551 in
+EndX = 10090 mm
+EndX.us = 397.24409 in
+EndY = 150 mm
+EndY.us = 5.90551 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 106
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 106
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineWeight = MIN(1 pt,Height/User.S*0.12)
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# Art (2 Zäune und Mauern, 3 Wege und Straßen, 4 Hecken): gleiche Arten verbinden sich
+JFD_DockKind: Value = 5
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Width: Type = 2
+       Label.de = "Strichbreite"
+       Label.en = "Line width"
+       Label.es = "Anchura de la línea"
+       Label.it = "Larghezza della linea"
+       Label.fr = "Largeur de la ligne"
+       Prompt.de = "Breite des Strichs (Schmalstrich 0,12 m, Breitstrich 0,25 m)"
+       Prompt.en = "Width of the line (narrow 0.12 m, wide 0.25 m)"
+       Prompt.es = "Anchura de la línea (estrecha 0,12 m, ancha 0,25 m)"
+       Prompt.it = "Larghezza della linea (stretta 0,12 m, larga 0,25 m)"
+       Prompt.fr = "Largeur de la ligne (étroite 0,12 m, large 0,25 m)"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 0.12 m
+       Value.us = 0.4 ft
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# der Strich
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

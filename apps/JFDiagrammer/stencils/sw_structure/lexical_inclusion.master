@@ -1,0 +1,126 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Eingebettetes Modul: Modulkasten 30 x 15 mm (Gruppe, oben) und das eingeschlossene Modul 22,5 x 10 mm (Teil Included,
+# Text „Inline“), das mittig auf seiner Unterkante sitzt, halb innen; sein Rand aus der Verbinder-Liste, weiß in Kontrast, wo
+# er es von der Fläche des äußeren trennt; zusammen 30 x 20 mm, alles in Anteilen der Größe.  Die Gruppe liegt hinter
+# dem Teil (DisplayMode 1), ihr Text in der freien oberen Hälfte.  Deutung: das lexikalisch eingeschlossene Modul auf dem
+# Rand des einschließenden (Yourdon/Constantine); ein Aufrufpfeil entfällt.  Verbindungspunkte unten (am eingeschlossenen
+# Modul), rechts, oben, links und auf der Unterkante des äußeren links und rechts vom inneren.
+# Visio: „Lexikalische Inklusion“.
+master: Lexically included module
+name.de: Eingebettetes Modul
+name.en: Lexically included module
+name.es: Módulo incluido
+name.it: Modulo incluso
+name.fr: Module inclus
+prompt.de: Eingebettetes Modul: ein Modul, dessen Code im aufrufenden Modul steht (lexikalische Inklusion); es sitzt auf dessen Unterkante. Den Namen des inneren Moduls ändern Sie per zweitem Klick.
+prompt.en: Lexically included module: a module whose code lies inside the calling module (lexical inclusion); it sits on that module's bottom edge. Change the inner module's name with a second click.
+prompt.es: Módulo incluido: un módulo cuyo código está dentro del módulo que lo llama (inclusión léxica); se asienta en su borde inferior. Cambie el nombre del módulo interior con un segundo clic.
+prompt.it: Modulo incluso: un modulo il cui codice si trova nel modulo chiamante (inclusione lessicale); siede sul suo bordo inferiore. Cambia il nome del modulo interno con un secondo clic.
+prompt.fr: Module inclus : un module dont le code se trouve dans le module appelant (inclusion lexicale) ; il est posé sur son bord inférieur. Modifiez le nom du module intérieur par un second clic.
+keywords.de: eingebettet, lexikalische Inklusion, inline, Makro, Modul, Strukturdiagramm
+keywords.en: lexical inclusion, included module, inline, macro, module, structure chart
+keywords.es: inclusión léxica, módulo incluido, en línea, macro
+keywords.it: inclusione lessicale, modulo incluso, inline, macro
+keywords.fr: inclusion lexicale, module inclus, en ligne, macro
+text.de: Modul
+text.en: Module
+text.es: Módulo
+text.it: Modulo
+text.fr: Module
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 20 mm
+Height.us = 0.75 in
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.75
+TxtWidth = Width
+TxtHeight = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "StructureChart;Module"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.625; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.625; DirX = 1; DirY = 0
+Row  X = Width*0.0625; Y = Height*0.25; DirX = 0; DirY = 1
+Row  X = Width*0.9375; Y = Height*0.25; DirX = 0; DirY = 1
+
+# das einschließende Modul
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.25
+
+# das eingeschlossene Modul
+[Part Included]
+text.de: Inline
+text.en: Inline
+text.es: En línea
+text.it: Inline
+text.fr: En ligne
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.25)
+Width = GUARD(Sheet.1!Width*0.75)
+Height = GUARD(Sheet.1!Height*0.5)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# sein Rand noch einmal aus der Verbinder-Liste: in Kontrast weiß, dort trennt er es von der Fläche des
+# äußeren Moduls
+[Part Edge]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = 0
+LineTo  X = Width*0.875; Y = 0
+LineTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.125; Y = 0

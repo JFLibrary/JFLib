@@ -1,0 +1,47 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Stopp (SH-020, Z.100): ein Schrägkreuz am Ende der Flusslinie, reine Linien aus der Verbinder-Liste
+# in der Farbe der Flusslinien (sichtbar in jedem Design).
+master: Stop
+name.de: Stopp
+name.en: Stop
+name.es: Parada
+name.it: Arresto
+name.fr: Arrêt
+prompt.de: Der Prozess endet hier.
+prompt.en: The process ends here.
+prompt.es: El proceso termina aquí.
+prompt.it: Il processo termina qui.
+prompt.fr: Le processus s'arrête ici.
+keywords.de: Stopp, Ende, beenden, Kreuz, SDL, Z.100
+keywords.en: stop, end, terminate, cross, SDL, Z.100
+keywords.es: parada, fin, terminar, aspa, SDL, Z.100
+keywords.it: arresto, fine, terminare, croce, SDL, Z.100
+keywords.fr: arrêt, fin, terminer, croix, SDL, Z.100
+style: Connector
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "SDL;Flowchart;Terminator"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = 0

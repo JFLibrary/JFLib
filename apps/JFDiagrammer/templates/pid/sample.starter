@@ -1,0 +1,150 @@
+# Erzeugt von templates/make_pid_templates.py (JD38) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: R&I-Fließbild“ (VL-42): der Behälter B 101 läuft über die Pumpe P 101, den
+# Schieber V 101 und das Stellventil LV 101 durch den Wärmeübertrager W 101 in den Tank T 101; LIC 101
+# regelt den Füllstand über das Stellventil, TI 102 zeigt die Temperatur im Tank.  Die Leitungen kleben
+# an den Stutzen, die Armaturen sitzen zwischen zwei Leitungen.
+starter: sample
+name.de: Beispiel: R&I-Fließbild
+name.en: Sample: P&ID
+name.es: Ejemplo: diagrama P&ID
+name.it: Esempio: schema P&ID
+name.fr: Exemple : schéma TI
+description.de: Ein Behälter, eine Pumpe, Armaturen, ein Wärmeübertrager und ein Tank mit Füllstandsregelung; zum Abwandeln.
+description.en: A vessel, a pump, valves, a heat exchanger and a tank with a level control loop; to adapt.
+description.es: Un recipiente, una bomba, válvulas, un intercambiador y un tanque con control de nivel; para adaptar.
+description.it: Un recipiente, una pompa, valvole, uno scambiatore e un serbatoio con regolazione di livello; da adattare.
+description.fr: Un réservoir, une pompe, des robinets, un échangeur et un bac avec régulation de niveau ; à adapter.
+
+[Shapes]
+title: Stencil = "standard"; Master = "Text box"
+       PinX = 140 mm; PinX.us = 5.6 in; PinY = 192 mm; PinY.us = 7.68 in
+       Width = 250 mm; Width.us = 10 in; Height = 10 mm; Height.us = 0.4 in
+       Text.de = "R&I-Fließbild"
+       Text.en = "P&ID"
+       Text.es = "Diagrama P&ID"
+       Text.it = "Schema P&ID"
+       Text.fr = "Schéma TI"
+in: Stencil = "pid_annotations"; Master = "Interface"
+    PinX = 35 mm; PinX.us = 1.4 in; PinY = 160 mm; PinY.us = 6.4 in
+    Text.de = "von Anlage 100"
+    Text.en = "from unit 100"
+    Text.es = "de la unidad 100"
+    Text.it = "dall'unità 100"
+    Text.fr = "de l'unité 100"
+b1: Stencil = "pid_vessels"; Master = "Vessel"
+    PinX = 70 mm; PinX.us = 2.8 in; PinY = 120 mm; PinY.us = 4.8 in
+    Text.de = "B 101"
+    Text.en = "B 101"
+    Text.es = "B 101"
+    Text.it = "B 101"
+    Text.fr = "B 101"
+p1: Stencil = "pid_pumps"; Master = "Pump"
+    PinX = 100 mm; PinX.us = 4 in; PinY = 70 mm; PinY.us = 2.8 in
+    Text.de = "P 101"
+    Text.en = "P 101"
+    Text.es = "P 101"
+    Text.it = "P 101"
+    Text.fr = "P 101"
+v1: Stencil = "pid_valves"; Master = "Gate valve"
+    PinX = 130 mm; PinX.us = 5.2 in; PinY = 70 mm; PinY.us = 2.8 in
+    Text.de = "V 101"
+    Text.en = "V 101"
+    Text.es = "V 101"
+    Text.it = "V 101"
+    Text.fr = "V 101"
+lv: Stencil = "pid_valves"; Master = "Control valve"
+    PinX = 160 mm; PinX.us = 6.4 in; PinY = 75 mm; PinY.us = 3 in
+    Text.de = "LV 101"
+    Text.en = "LV 101"
+    Text.es = "LV 101"
+    Text.it = "LV 101"
+    Text.fr = "LV 101"
+w1: Stencil = "pid_heat"; Master = "Heat exchanger"
+    PinX = 200 mm; PinX.us = 8 in; PinY = 70 mm; PinY.us = 2.8 in
+    Text.de = "W 101"
+    Text.en = "W 101"
+    Text.es = "W 101"
+    Text.it = "W 101"
+    Text.fr = "W 101"
+t1: Stencil = "pid_vessels"; Master = "Tank"
+    PinX = 245 mm; PinX.us = 9.8 in; PinY = 110 mm; PinY.us = 4.4 in
+    Text.de = "T 101"
+    Text.en = "T 101"
+    Text.es = "T 101"
+    Text.it = "T 101"
+    Text.fr = "T 101"
+steam: Stencil = "pid_annotations"; Master = "Interface"
+       PinX = 165 mm; PinX.us = 6.6 in; PinY = 105 mm; PinY.us = 4.2 in
+       Text.de = "Dampf"
+       Text.en = "Steam"
+       Text.es = "Vapor"
+       Text.it = "Vapore"
+       Text.fr = "Vapeur"
+cond: Stencil = "pid_annotations"; Master = "Interface"
+      PinX = 240 mm; PinX.us = 9.6 in; PinY = 40 mm; PinY.us = 1.6 in
+      Text.de = "Kondensat"
+      Text.en = "Condensate"
+      Text.es = "Condensado"
+      Text.it = "Condensa"
+      Text.fr = "Condensat"
+lic: Stencil = "pid_instruments"; Master = "Instrument"
+     PinX = 110 mm; PinX.us = 4.4 in; PinY = 135 mm; PinY.us = 5.4 in
+     Actions = "Kind1;Place1"
+     Prop.Letters = "LIC"; Prop.Number = "101"
+ti: Stencil = "pid_instruments"; Master = "Instrument"
+    PinX = 265 mm; PinX.us = 10.6 in; PinY = 150 mm; PinY.us = 6 in
+    Prop.Letters = "TI"; Prop.Number = "102"
+l1: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 50 mm; BeginX.us = 2 in; BeginY = 160 mm; BeginY.us = 6.4 in
+    EndX = 70 mm; EndX.us = 2.8 in; EndY = 140 mm; EndY.us = 5.6 in
+    BeginOn = "in"; BeginPoint = 2; EndOn = "b1"; EndPoint = 1
+l2: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 70 mm; BeginX.us = 2.8 in; BeginY = 100 mm; BeginY.us = 4 in
+    EndX = 90 mm; EndX.us = 3.6 in; EndY = 70 mm; EndY.us = 2.8 in
+    BeginOn = "b1"; BeginPoint = 2; EndOn = "p1"; EndPoint = 1
+l3: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 110 mm; BeginX.us = 4.4 in; BeginY = 70 mm; BeginY.us = 2.8 in
+    EndX = 125 mm; EndX.us = 5 in; EndY = 70 mm; EndY.us = 2.8 in
+    BeginOn = "p1"; BeginPoint = 2; EndOn = "v1"; EndPoint = 1
+    Actions = "Flow0"
+l4: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 135 mm; BeginX.us = 5.4 in; BeginY = 70 mm; BeginY.us = 2.8 in
+    EndX = 155 mm; EndX.us = 6.2 in; EndY = 70 mm; EndY.us = 2.8 in
+    BeginOn = "v1"; BeginPoint = 2; EndOn = "lv"; EndPoint = 1
+    Actions = "Flow0"
+l5: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 165 mm; BeginX.us = 6.6 in; BeginY = 70 mm; BeginY.us = 2.8 in
+    EndX = 190 mm; EndX.us = 7.6 in; EndY = 70 mm; EndY.us = 2.8 in
+    BeginOn = "lv"; BeginPoint = 2; EndOn = "w1"; EndPoint = 1
+l6: Stencil = "pid_pipes"; Master = "Major pipeline"
+    BeginX = 210 mm; BeginX.us = 8.4 in; BeginY = 70 mm; BeginY.us = 2.8 in
+    EndX = 225 mm; EndX.us = 9 in; EndY = 105 mm; EndY.us = 4.2 in
+    BeginOn = "w1"; BeginPoint = 2; EndOn = "t1"; EndPoint = 3
+l7: Stencil = "pid_pipes"; Master = "Minor pipeline"
+    BeginX = 180 mm; BeginX.us = 7.2 in; BeginY = 105 mm; BeginY.us = 4.2 in
+    EndX = 200 mm; EndX.us = 8 in; EndY = 80 mm; EndY.us = 3.2 in
+    BeginOn = "steam"; BeginPoint = 2; EndOn = "w1"; EndPoint = 3
+l8: Stencil = "pid_pipes"; Master = "Minor pipeline"
+    BeginX = 200 mm; BeginX.us = 8 in; BeginY = 60 mm; BeginY.us = 2.4 in
+    EndX = 225 mm; EndX.us = 9 in; EndY = 40 mm; EndY.us = 1.6 in
+    BeginOn = "w1"; BeginPoint = 4; EndOn = "cond"; EndPoint = 1
+s1: Stencil = "pid_instruments"; Master = "Signal line"
+    BeginX = 80 mm; BeginX.us = 3.2 in; BeginY = 130 mm; BeginY.us = 5.2 in
+    EndX = 105 mm; EndX.us = 4.2 in; EndY = 135 mm; EndY.us = 5.4 in
+    BeginOn = "b1"; BeginPoint = 8; EndOn = "lic"; EndPoint = 4
+s2: Stencil = "pid_instruments"; Master = "Electric signal"
+    BeginX = 115 mm; BeginX.us = 4.6 in; BeginY = 135 mm; BeginY.us = 5.4 in
+    EndX = 160 mm; EndX.us = 6.4 in; EndY = 85 mm; EndY.us = 3.4 in
+    BeginOn = "lic"; BeginPoint = 2; EndOn = "lv"; EndPoint = 3
+s3: Stencil = "pid_instruments"; Master = "Signal line"
+    BeginX = 265 mm; BeginX.us = 10.6 in; BeginY = 115 mm; BeginY.us = 4.6 in
+    EndX = 265 mm; EndX.us = 10.6 in; EndY = 145 mm; EndY.us = 5.8 in
+    BeginOn = "t1"; BeginPoint = 6; EndOn = "ti"; EndPoint = 1
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 60 mm; PinX.us = 2.4 in; PinY = 30 mm; PinY.us = 1.2 in
+     Width = 100 mm; Width.us = 4 in; Height = 30 mm; Height.us = 1.2 in
+     Text.de = "Tipp: Ziehen Sie Armaturen auf eine Leitung, sie setzen sich hinein. Kennbuchstaben und Nummer einer Messstelle stehen in den Shape-Daten. Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: Drag valves onto a pipe and they sit in it. An instrument's letters and number are in its shape data. You can delete this note."
+     Text.es = "Consejo: arrastre válvulas sobre una tubería y se insertan en ella. Las letras y el número de un instrumento están en sus datos de forma. Puede borrar esta nota."
+     Text.it = "Suggerimento: trascinate le valvole su una tubazione e vi si inseriscono. Lettere e numero di uno strumento sono nei suoi dati della forma. Potete eliminare questa nota."
+     Text.fr = "Astuce : faites glisser des robinets sur une tuyauterie, ils s'y insèrent. Les lettres et le numéro d'un instrument sont dans ses données de forme. Vous pouvez supprimer cette note."

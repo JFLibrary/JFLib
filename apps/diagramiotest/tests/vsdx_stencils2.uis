@@ -1,0 +1,3 @@
+#!args --check --only stencils/mech,stencils/sw,stencils/electrical,stencils/3d,stencils/wireframe
+# diagramiotest --check, the largest stencil groups, part 2 (tests/vsdx.uis says how the groups are
+# split; vsdx_stencils3.uis leaves these out)

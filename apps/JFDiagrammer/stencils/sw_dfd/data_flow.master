@@ -1,0 +1,35 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Datenfluss nach Yourdon: dynamischer Verbinder, gebogen (ConLineRouteExt 2), Pfeil 13 am Ende.
+# Visio: „Mitte an Mitte 1“.
+master: DFD data flow
+name.de: Datenfluss
+name.en: Data flow
+name.es: Flujo de datos
+name.it: Flusso di dati
+name.fr: Flux de données
+prompt.de: Datenfluss (Yourdon): ein gebogener Pfeil; der Text ist der Name der Daten. Kleben Sie die Enden an Prozesse und Speicher.
+prompt.en: Data flow (Yourdon): a curved arrow; the text is the name of the data. Glue the ends to processes and stores.
+prompt.es: Flujo de datos (Yourdon): una flecha curva; el texto es el nombre de los datos. Pegue los extremos a procesos y almacenes.
+prompt.it: Flusso di dati (Yourdon): una freccia curva; il testo è il nome dei dati. Incolla le estremità a processi e archivi.
+prompt.fr: Flux de données (Yourdon) : une flèche courbe ; le texte est le nom des données. Collez les extrémités aux processus et stockages.
+keywords.de: Datenfluss, Fluss, Pfeil, Verbinder, DFD
+keywords.en: data flow, flow, arrow, connector, DFD
+keywords.es: flujo de datos, flecha, conector, DFD
+keywords.it: flusso di dati, freccia, connettore, DFD
+keywords.fr: flux de données, flèche, connecteur, DFD
+text.de: Daten
+text.en: Data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 13
+LinePattern = 1
+ConLineRouteExt = 2
+
+[User]
+msvShapeCategories: Value = "DFD;Flow"

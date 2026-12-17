@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Auslandsvertrieb (SH-034, JD36): eigene Grafik im Stil des Symbolsatzes (intl_sales.svg)
+master: International sales
+name.de: Auslandsvertrieb
+name.en: International sales
+name.es: Ventas internacionales
+name.it: Vendite internazionali
+name.fr: Ventes internationales
+prompt.de: Der Verkauf an Kunden im Ausland, etwa Export und Auslandsniederlassungen.
+prompt.en: Sales to customers abroad, such as export and foreign branches.
+prompt.es: Las ventas a clientes en el extranjero, como la exportación y las filiales.
+prompt.it: Le vendite a clienti all'estero, come l'esportazione e le filiali.
+prompt.fr: Les ventes aux clients à l'étranger, comme l'exportation et les filiales.
+keywords.de: Auslandsvertrieb, Vertrieb, Verkauf, Export, international, Ausland
+keywords.en: international sales, sales, selling, export, global, abroad
+keywords.es: ventas internacionales, ventas, exportación, global, extranjero
+keywords.it: vendite internazionali, vendite, esportazione, globale, estero
+keywords.fr: ventes internationales, ventes, exportation, mondial, étranger
+text.de: Auslandsvertrieb
+text.en: International sales
+text.es: Ventas internacionales
+text.it: Vendite internazionali
+text.fr: Ventes internationales
+line_style: Connector
+svg: intl_sales.svg
+include: ../workflow_common/icon.inc

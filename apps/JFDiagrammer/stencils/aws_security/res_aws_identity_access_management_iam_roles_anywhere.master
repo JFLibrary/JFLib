@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Identity Access Management IAM Roles Anywhere
+name.de: AWS Identity Access Management IAM Roles Anywhere
+name.en: AWS Identity Access Management IAM Roles Anywhere
+name.es: AWS Identity Access Management IAM Roles Anywhere
+name.it: AWS Identity Access Management IAM Roles Anywhere
+name.fr: AWS Identity Access Management IAM Roles Anywhere
+prompt.de: AWS Identity Access Management IAM Roles Anywhere: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Identity Access Management IAM Roles Anywhere: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Identity Access Management IAM Roles Anywhere: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Identity Access Management IAM Roles Anywhere: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management IAM Roles Anywhere : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Identity Access Management IAM Roles Anywhere, AWS, Sicherheit und Identität, Identity, Access, Management, IAM
+keywords.en: AWS Identity Access Management IAM Roles Anywhere, AWS, Security, Identity & Compliance, Identity, Access, Management, IAM
+keywords.es: AWS Identity Access Management IAM Roles Anywhere, AWS, Seguridad e identidad, Identity, Access, Management, IAM
+keywords.it: AWS Identity Access Management IAM Roles Anywhere, AWS, Sicurezza e identità, Identity, Access, Management, IAM
+keywords.fr: AWS Identity Access Management IAM Roles Anywhere, AWS, Sécurité et identité, Identity, Access, Management, IAM
+text.de: AWS Identity Access Management IAM Roles Anywhere
+text.en: AWS Identity Access Management IAM Roles Anywhere
+text.es: AWS Identity Access Management IAM Roles Anywhere
+text.it: AWS Identity Access Management IAM Roles Anywhere
+text.fr: AWS Identity Access Management IAM Roles Anywhere
+line_style: Connector
+svg: Res_AWS-Identity-Access-Management_IAM-Roles-Anywhere_48.svg
+include: ../aws_common/icon.inc

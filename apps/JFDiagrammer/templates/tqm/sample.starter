@@ -1,0 +1,78 @@
+# Erzeugt von templates/make_bp_templates.py (JD36) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Wareneingang“ (VL-36, TQM): eine Kette der ASME-Arbeitsablaufsymbole von links nach rechts.
+starter: sample
+name.de: Beispiel: Wareneingang
+name.en: Sample: Goods receipt
+name.es: Ejemplo: recepción de mercancías
+name.it: Esempio: ricevimento merci
+name.fr: Exemple : réception des marchandises
+description.de: Ein Arbeitsablauf mit den ASME-Symbolen: Lager, Transport, Prüfung, Vorgang und Verzögerung.
+description.en: A work flow with the ASME symbols: storage, transport, inspection, operation and delay.
+description.es: Un flujo de trabajo con los símbolos ASME: almacén, transporte, inspección, operación y demora.
+description.it: Un flusso di lavoro con i simboli ASME: magazzino, trasporto, ispezione, operazione e attesa.
+description.fr: Un flux de travail avec les symboles ASME : stockage, transport, contrôle, opération et attente.
+
+[Shapes]
+s0: Stencil = "tqm"; Master = "Storage"
+    PinX = 30 mm; PinX.us = 1.063 in; PinY = 120 mm; PinY.us = 4.252 in
+    Text.de = "Rampe"
+    Text.en = "Dock"
+    Text.es = "Muelle"
+    Text.it = "Banchina"
+    Text.fr = "Quai"
+s1: Stencil = "tqm"; Master = "Transport"
+    PinX = 68 mm; PinX.us = 2.409 in; PinY = 120 mm; PinY.us = 4.252 in
+    Text.de = "zum Prüfplatz"
+    Text.en = "to inspection"
+    Text.es = "a inspección"
+    Text.it = "al controllo"
+    Text.fr = "vers le contrôle"
+s2: Stencil = "tqm"; Master = "Inspection"
+    PinX = 106 mm; PinX.us = 3.756 in; PinY = 120 mm; PinY.us = 4.252 in
+    Text.de = "Menge prüfen"
+    Text.en = "Check quantity"
+    Text.es = "Comprobar cantidad"
+    Text.it = "Controllare quantità"
+    Text.fr = "Contrôler quantité"
+s3: Stencil = "tqm"; Master = "Operation"
+    PinX = 144 mm; PinX.us = 5.102 in; PinY = 120 mm; PinY.us = 4.252 in
+    Text.de = "Etikettieren"
+    Text.en = "Label"
+    Text.es = "Etiquetar"
+    Text.it = "Etichettare"
+    Text.fr = "Étiqueter"
+s4: Stencil = "tqm"; Master = "Delay"
+    PinX = 182 mm; PinX.us = 6.449 in; PinY = 120 mm; PinY.us = 4.252 in
+    Text.de = "Freigabe abwarten"
+    Text.en = "Await release"
+    Text.es = "Esperar liberación"
+    Text.it = "Attendere rilascio"
+    Text.fr = "Attendre libération"
+s5: Stencil = "tqm"; Master = "Operation/inspection"
+    PinX = 220 mm; PinX.us = 7.795 in; PinY = 120 mm; PinY.us = 4.252 in
+    Text.de = "Einlagern und buchen"
+    Text.en = "Store and book"
+    Text.es = "Almacenar y registrar"
+    Text.it = "Immagazzinare e registrare"
+    Text.fr = "Stocker et enregistrer"
+s6: Stencil = "tqm"; Master = "Storage"
+    PinX = 258 mm; PinX.us = 9.142 in; PinY = 120 mm; PinY.us = 4.252 in
+    Text.de = "Lager"
+    Text.en = "Store"
+    Text.es = "Almacén"
+    Text.it = "Magazzino"
+    Text.fr = "Magasin"
+c0: From = "s0"; To = "s1"
+c1: From = "s1"; To = "s2"
+c2: From = "s2"; To = "s3"
+c3: From = "s3"; To = "s4"
+c4: From = "s4"; To = "s5"
+c5: From = "s5"; To = "s6"
+tip: Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+     PinX = 150 mm; PinX.us = 5.315 in; PinY = 70 mm; PinY.us = 2.48 in
+     Width = 100 mm; Width.us = 3.543 in; Height = 18 mm; Height.us = 0.638 in
+     Text.de = "Tipp: Kreis Vorgang, Quadrat Prüfung, Pfeil Transport, D Verzögerung, Dreieck Lager (ASME). Diesen Hinweis können Sie löschen."
+     Text.en = "Tip: circle operation, square inspection, arrow transport, D delay, triangle storage (ASME). You can delete this note."
+     Text.es = "Consejo: círculo operación, cuadrado inspección, flecha transporte, D demora, triángulo almacén (ASME). Puede borrar esta nota."
+     Text.it = "Suggerimento: cerchio operazione, quadrato ispezione, freccia trasporto, D attesa, triangolo magazzino (ASME). Puoi eliminare questa nota."
+     Text.fr = "Astuce : cercle opération, carré contrôle, flèche transport, D attente, triangle stockage (ASME). Vous pouvez supprimer cette note."

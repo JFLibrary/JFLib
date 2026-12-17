@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Leuchtstofflampe (SH-E03): waagerechter Strich mit Endstrichen, 16 x 4 mm.
+# Visio (SH-175, Elektrik und Telekommunikation): Leuchtstofflampe.
 master: Fluorescent luminaire
 name.de: Leuchtstofflampe
 name.en: Fluorescent luminaire
@@ -11,8 +12,8 @@ prompt.en: Luminaire for fluorescent lamps (batten) after DIN EN 60617-11.
 prompt.es: Luminaria para lámparas fluorescentes según DIN EN 60617-11.
 prompt.it: Apparecchio per lampade fluorescenti secondo DIN EN 60617-11.
 prompt.fr: Luminaire pour tubes fluorescents selon DIN EN 60617-11.
-keywords.de: Leuchtstofflampe, Leuchtstoffröhre, Langfeldleuchte, Röhre, Leuchte, Licht, Elektro, Installation
-keywords.en: fluorescent lamp, tube, batten, luminaire, light, electrical, installation
+keywords.de: Leuchtstofflampe, Leuchtstoffröhre, Langfeldleuchte, Röhre, Leuchte, Licht, Elektro, Installation, Leuchtstoffleuchte
+keywords.en: fluorescent lamp, tube, batten, luminaire, light, electrical, installation, fluorescent fixture
 keywords.es: fluorescente, tubo, luminaria, luz, instalación
 keywords.it: fluorescente, tubo, plafoniera, lampada, luce, impianto
 keywords.fr: fluorescent, tube, réglette, luminaire, lumière, installation

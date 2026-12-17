@@ -1,0 +1,92 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Zapfstelle (SH-168; NameU „Garden tap“, „Tap“ ist vergeben): Deutung des Auslaufventils:
+# die Armatur in Durchgangsform (ISO 10628-2) mit Griff oben und dem Auslauf rechts nach unten; ein Endstück, die
+# Leitung klebt links (10 x 10 mm auf dem Papier).
+master: Garden tap
+name.de: Zapfstelle
+name.en: Garden tap
+name.es: Grifo de jardín
+name.it: Rubinetto da giardino
+name.fr: Robinet de jardin
+prompt.de: Zapfstelle (Wasserhahn) im Garten am Ende einer Leitung: Ventil mit Griff und Auslauf; die Leitung klebt links.
+prompt.en: Garden tap (outdoor faucet) at the end of a line: a valve with its handle and spout; the line glues on the left.
+prompt.es: Grifo de jardín al final de una tubería: válvula con maneta y caño; la tubería se pega a la izquierda.
+prompt.it: Rubinetto da giardino alla fine di una tubazione: valvola con maniglia e bocca; la tubazione si incolla a sinistra.
+prompt.fr: Robinet de jardin au bout d'une conduite : vanne avec poignée et bec ; la conduite se colle à gauche.
+keywords.de: Zapfstelle, Wasserhahn, Gartenwasserhahn, Auslaufventil, Außenzapfstelle, Schlauchanschluss, Bewässerung, Beregnung, Garten, Rasen, Bewässerungsplan
+keywords.en: garden tap, outdoor faucet, hose bib, sillcock, spigot, hose connection, irrigation, sprinkler system, garden, lawn, irrigation plan
+keywords.es: grifo, grifo de jardín, toma de agua, riego, aspersión, jardín, césped
+keywords.it: rubinetto, rubinetto da giardino, presa d'acqua, irrigazione, impianto di irrigazione, giardino, prato
+keywords.fr: robinet, robinet extérieur, puisage, arrosage, irrigation, jardin, pelouse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Irrigation;Tap"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.35
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.65
+LineTo  X = Width*0.2; Y = Height*0.35
+
+[Geometry]
+MoveTo  X = Width*0.8; Y = Height*0.35
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.65
+LineTo  X = Width*0.8; Y = Height*0.35
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width*0.95; Y = Height*0.5
+LineTo  X = Width*0.95; Y = Height*0.2
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.85
+MoveTo  X = Width*0.35; Y = Height*0.85
+LineTo  X = Width*0.65; Y = Height*0.85

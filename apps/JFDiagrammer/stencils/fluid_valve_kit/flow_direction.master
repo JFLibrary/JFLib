@@ -1,0 +1,151 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Strömungsrichtung (ISO 1219-1): Dreieck 6 x 5,4 mm in der Leitung, Spitze in Fließrichtung (rechts); hohl =
+# pneumatisch, voll = hydraulisch.  Visio: Pneu./Hyd. Fluss.
+master: Flow direction
+name.de: Strömungsrichtung
+name.en: Flow direction
+name.es: Sentido del flujo
+name.it: Direzione del flusso
+name.fr: Sens d'écoulement
+prompt.de: Strömungsrichtung in einer Leitung nach ISO 1219-1: ein Dreieck in Fließrichtung; setzt sich in die Leitung, auf die es fällt. Varianten im Kontextmenü.
+prompt.en: Flow direction in a line to ISO 1219-1: a triangle pointing downstream; sits in the line it is dropped on. Variants in the context menu.
+prompt.es: Sentido del flujo en una línea según ISO 1219-1: un triángulo en el sentido del flujo; se inserta en la línea sobre la que cae. Variantes en el menú contextual.
+prompt.it: Direzione del flusso in una linea secondo ISO 1219-1: un triangolo nel senso del flusso; si inserisce nella linea su cui cade. Varianti nel menu contestuale.
+prompt.fr: Sens d'écoulement dans une conduite selon l'ISO 1219-1 : un triangle dans le sens du flux ; s'insère dans la ligne où il est déposé. Variantes dans le menu contextuel.
+keywords.de: Strömungsrichtung, Fließrichtung, Durchflussrichtung, Dreieck, pneumatisch, hydraulisch, ISO 1219
+keywords.en: flow direction, direction of flow, triangle, pneumatic, hydraulic, ISO 1219
+keywords.es: sentido del flujo, dirección del caudal, triángulo, neumático, hidráulico, ISO 1219
+keywords.it: direzione del flusso, senso del flusso, triangolo, pneumatico, idraulico, ISO 1219
+keywords.fr: sens d'écoulement, sens du débit, triangle, pneumatique, hydraulique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+JFD_InLine:  Value = TRUE
+Medium:  Value = MAX(0,LOOKUP(Prop.Medium,Prop.Medium.Format))
+
+[Property]
+Medium:  Type = 1
+        Label.de = "Medium"
+        Label.en = "Medium"
+        Label.es = "Fluido"
+        Label.it = "Fluido"
+        Label.fr = "Fluide"
+        Prompt.de = "Hydraulisch (volles Dreieck) oder pneumatisch (hohles Dreieck), ISO 1219-1"
+        Prompt.en = "Hydraulic (solid triangle) or pneumatic (hollow triangle), ISO 1219-1"
+        Prompt.es = "Hidráulico (triángulo lleno) o neumático (triángulo hueco), ISO 1219-1"
+        Prompt.it = "Idraulico (triangolo pieno) o pneumatico (triangolo vuoto), ISO 1219-1"
+        Prompt.fr = "Hydraulique (triangle plein) ou pneumatique (triangle creux), ISO 1219-1"
+        Format.de = "Pneumatisch;Hydraulisch"
+        Format.en = "Pneumatic;Hydraulic"
+        Format.es = "Neumático;Hidráulico"
+        Format.it = "Pneumatico;Idraulico"
+        Format.fr = "Pneumatique;Hydraulique"
+        Value = INDEX(0,Prop.Medium.Format)
+
+[Actions]
+Medium:  Action = 0
+        Menu.de = "Medium"
+        Menu.en = "Medium"
+        Menu.es = "Fluido"
+        Menu.it = "Fluido"
+        Menu.fr = "Fluide"
+Medium0:  Action = SETF(GETREF(Prop.Medium),"INDEX(0,Prop.Medium.Format)")
+        Checked = User.Medium=0; FlyoutChild = TRUE
+        Menu.de = "Pneumatisch"
+        Menu.en = "Pneumatic"
+        Menu.es = "Neumático"
+        Menu.it = "Pneumatico"
+        Menu.fr = "Pneumatique"
+Medium1:  Action = SETF(GETREF(Prop.Medium),"INDEX(1,Prop.Medium.Format)")
+        Checked = User.Medium=1; FlyoutChild = TRUE
+        Menu.de = "Hydraulisch"
+        Menu.en = "Hydraulic"
+        Menu.es = "Hidráulico"
+        Menu.it = "Idraulico"
+        Menu.fr = "Hydraulique"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Medium=0)
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.77
+LineTo  X = Width*0.35; Y = Height*0.23
+LineTo  X = Width*0.65; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Medium=1)
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.77
+LineTo  X = Width*0.35; Y = Height*0.23
+LineTo  X = Width*0.65; Y = Height*0.5

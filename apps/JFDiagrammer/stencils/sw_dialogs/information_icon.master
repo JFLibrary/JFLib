@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Informationssymbol: 32 x 32 px, in der Akzentfarbe, Zeichen weiß bzw. dunkel (Teil Mark).
+# Visio: „Informationssymbol“.
+master: Information icon
+name.de: Informationssymbol
+name.en: Information icon
+name.es: Icono de información
+name.it: Icona di informazione
+name.fr: Icône d'information
+prompt.de: „Informationssymbol“ für Meldungen in Dialogentwürfen.
+prompt.en: “Information icon” for messages in dialog mock-ups.
+prompt.es: «Icono de información» para mensajes en maquetas de diálogos.
+prompt.it: «Icona di informazione» per i messaggi nelle bozze di finestre di dialogo.
+prompt.fr: « Icône d'information » pour les messages dans les maquettes de boîtes de dialogue.
+keywords.de: Information, Info, Hinweis, Meldung, i
+keywords.en: information, info, note, message, i
+keywords.es: información, info, aviso, mensaje
+keywords.it: informazione, info, nota, messaggio
+keywords.fr: information, info, note, message
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor,RGB(31,95,168)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = FillForegnd
+LinePattern = 1
+LineWeight = 0.75 pt
+ShdwPattern = 0
+Rounding = 0
+LockAspect = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Software;Icon"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #FFFFFF; Size = 8 pt; Style = 1
+
+# der Kreis
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Part Mark]
+
+[Shape]
+LineColor = #FFFFFF
+LineWeight = 2.25 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+LineCap = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# der Strich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*16; Y = User.P*8
+LineTo  X = User.P*16; Y = User.P*18
+
+# der Punkt
+[Geometry]
+NoLine = TRUE
+Ellipse  X = User.P*16; Y = User.P*23.5; A = User.P*16+User.P*1.6; B = User.P*23.5; C = User.P*16; D = User.P*23.5+User.P*1.6

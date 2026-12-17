@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Motion detector: a wall unit with a faceted lens, its detection fan spreading into the room</title>
+  <path class="tint" d="M31.3 16.9L55.7 8M31.8 23.1L59.4 28M29.2 28.7L46 42.9" stroke="#3E8A86" stroke-width="1.5"/>
+  <rect class="shade" x="5" y="5" width="5" height="38" rx="1" fill="#DCDFE3"/>
+  <path class="body" d="M10 11H20A10 10 0 0 1 20 31H10Z" fill="#F7F8FA"/>
+  <path class="shade" d="M21 14.5A6.5 6.5 0 0 1 21 27.5Z" fill="#DCDFE3" stroke-width="1"/>
+  <path class="ink" d="M21 18.5H26.5M21 23.5H26.5" stroke-width="0.9"/>
+  <circle class="ok" cx="14.5" cy="15" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Tower-PC (SH-169): schmales Gehäuse mit rundem Loch für den Lüfter, darin das Lüfterrad; vorn die Blende,
+# je eine Fuge.
+master: Tower PC
+name.de: Tower-PC
+name.en: Tower PC
+name.es: PC de torre
+name.it: PC tower
+name.fr: PC tour
+prompt.de: Rechner im Tower-Gehäuse in Draufsicht, maßstäblich: vorn die Blende, oben der Lüfter; die Größe steht in den Shape-Daten.
+prompt.en: Tower computer in top view, to scale: the front bezel, the fan on top; the size is in the shape data.
+prompt.es: Ordenador de torre en planta, a escala: delante el frontal, arriba el ventilador; el tamaño está en los datos de la forma.
+prompt.it: Computer tower in pianta, in scala: davanti il frontale, sopra la ventola; le dimensioni sono nei dati della forma.
+prompt.fr: Ordinateur tour vu de dessus, à l'échelle : la façade devant, le ventilateur sur le dessus ; la taille est dans les données de la forme.
+keywords.de: Tower-PC, Tower, Rechner, Computer, PC, Büro
+keywords.en: tower PC, tower, computer, PC, desktop, office
+keywords.es: PC de torre, torre, ordenador, computadora, oficina
+keywords.it: PC tower, tower, computer, PC, ufficio
+keywords.fr: PC tour, tour, ordinateur, unité centrale, bureau
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 200 mm
+       Value.us = 7.87402 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 450 mm
+       Value.us = 17.71654 in
+
+# Gehäuse mit Loch für den Lüfter
+[Geometry]
+MoveTo  X = 0; Y = Height*0.1+User.J*0.5
+LineTo  X = Width; Y = Height*0.1+User.J*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.1+User.J*0.5
+Ellipse  X = Width*0.5; Y = Height*0.66667; A = Width*0.5+Width*0.31+User.J; B = Height*0.66667; C = Width*0.5; D = Height*0.66667+Height*0.13778+User.J
+
+# Lüfterrad
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.66667; A = Width*0.5+Width*0.31; B = Height*0.66667; C = Width*0.5; D = Height*0.66667+Height*0.13778
+
+# Blende
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.1-User.J*0.5
+LineTo  X = 0; Y = Height*0.1-User.J*0.5
+LineTo  X = 0; Y = 0

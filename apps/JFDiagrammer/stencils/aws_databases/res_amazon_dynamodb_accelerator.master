@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DynamoDB Accelerator
+name.de: Amazon DynamoDB Accelerator
+name.en: Amazon DynamoDB Accelerator
+name.es: Amazon DynamoDB Accelerator
+name.it: Amazon DynamoDB Accelerator
+name.fr: Amazon DynamoDB Accelerator
+prompt.de: Amazon DynamoDB Accelerator: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DynamoDB Accelerator: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DynamoDB Accelerator: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DynamoDB Accelerator: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DynamoDB Accelerator : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DynamoDB Accelerator, AWS, Datenbanken, DynamoDB, Accelerator
+keywords.en: Amazon DynamoDB Accelerator, AWS, Databases, DynamoDB, Accelerator
+keywords.es: Amazon DynamoDB Accelerator, AWS, Bases de datos, DynamoDB, Accelerator
+keywords.it: Amazon DynamoDB Accelerator, AWS, Database, DynamoDB, Accelerator
+keywords.fr: Amazon DynamoDB Accelerator, AWS, Bases de données, DynamoDB, Accelerator
+text.de: Amazon DynamoDB Accelerator
+text.en: Amazon DynamoDB Accelerator
+text.es: Amazon DynamoDB Accelerator
+text.it: Amazon DynamoDB Accelerator
+text.fr: Amazon DynamoDB Accelerator
+line_style: Connector
+svg: Res_Amazon-DynamoDB_Amazon-DynamoDB-Accelerator_48.svg
+include: ../aws_common/icon.inc

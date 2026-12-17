@@ -23,6 +23,8 @@ text.it: {fld 0} × {fld 1}{fld 2}
 text.fr: {fld 0} × {fld 1}{fld 2}
 style: Connector
 scale: 1:50
+layer: Dimensions
+shape_categories: Dimension
 
 [Shape]
 Width = 4000 mm

@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Trennzeichen 320 x 20 px: zwei Linien, dazwischen 48 px für den Text.  Visio: „Trennzeichen“ (SH-234, SH-240).
+master: Separator with text
+name.de: Trennzeichen
+name.en: Separator with text
+name.es: Separador con texto
+name.it: Separatore con testo
+name.fr: Séparateur avec texte
+prompt.de: Eine Linie mit einem kurzen Text in der Mitte, etwa „oder“ zwischen zwei Anmeldewegen.
+prompt.en: A line with a short text in its middle, such as “or” between two ways to sign in.
+prompt.es: Una línea con un texto breve en el centro, como «o» entre dos formas de iniciar sesión.
+prompt.it: Una linea con un breve testo al centro, ad esempio «oppure» tra due modi di accedere.
+prompt.fr: Une ligne avec un court texte au milieu, par exemple « ou » entre deux façons de se connecter.
+keywords.de: Trennzeichen, Trenner, oder, Linie, Abschnitt
+keywords.en: separator, divider, or, line, section
+keywords.es: separador, o, línea
+keywords.it: separatore, oppure, linea
+keywords.fr: séparateur, ou, ligne
+text.de: oder
+text.en: or
+text.es: o
+text.it: oppure
+text.fr: ou
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = 4 mm
+Height.us = 0.16 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = User.P*56
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Text"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Character]
+Row  Color = #A6A6A6; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+ArcTo  X = Width*0.5-User.P*28; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((Width*0.5-User.P*28)^2+(Height*0.5-Height*0.5)^2)*0.02)
+MoveTo  X = Width*0.5+User.P*28; Y = Height*0.5
+ArcTo  X = Width; Y = Height*0.5; A = -MIN(User.P*0.6,SQRT((Width-(Width*0.5+User.P*28))^2+(Height*0.5-Height*0.5)^2)*0.02)

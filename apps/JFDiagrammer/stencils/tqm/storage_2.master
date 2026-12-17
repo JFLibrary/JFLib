@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Zwischenlager (SH-043, in Visio „Speicher.29“): ein Dreieck mit der Spitze nach oben, Text darunter.  Eigene
+# Darstellung neben dem Lager nach ASME (Spitze unten).
+master: Storage 2
+name.de: Zwischenlager
+name.en: Storage 2
+name.es: Almacén intermedio
+name.it: Deposito intermedio
+name.fr: Stock intermédiaire
+prompt.de: Ein Zwischenlager oder Puffer im Ablauf, als Dreieck mit der Spitze nach oben.
+prompt.en: An intermediate store or buffer in the flow, as a triangle pointing up.
+prompt.es: Un almacén intermedio o búfer en el flujo, como triángulo hacia arriba.
+prompt.it: Un deposito intermedio o buffer nel flusso, come triangolo verso l'alto.
+prompt.fr: Un stock intermédiaire ou tampon dans le flux, en triangle pointe en haut.
+keywords.de: Zwischenlager, Puffer, Lager, Dreieck, Speicher, TQM
+keywords.en: storage, intermediate store, buffer, triangle, stock, TQM
+keywords.es: almacén intermedio, búfer, almacén, triángulo, TQM
+keywords.it: deposito intermedio, buffer, magazzino, triangolo, TQM
+keywords.fr: stock intermédiaire, tampon, stockage, triangle, TQM
+text.de: Zwischenlager
+text.en: Storage
+text.es: Almacén
+text.it: Deposito
+text.fr: Stock
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 14 mm
+Height.us = 0.56 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "TQM"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.25; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = 0

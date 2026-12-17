@@ -36,8 +36,10 @@ for page in &layout.pages {
 A `Layout` holds the page settings and the pages. Each `Line` names its paragraph and the UTF-8
 range of the paragraph's text it shows, and each `Fragment` on it carries its text, its resolved
 format and its place, so a renderer draws it and an editor maps a click back to a caret in the
-model. Table cells come as `CellBox` rectangles with their fills and resolved borders, and pages
-with footnotes have the rule above them. In a JFLib app,
+model. Spaces at the end of a line hang past its aligned text: they are no fragments, but
+`Line::trailing` has the caret's place behind each of them. Table cells come as `CellBox`
+rectangles with their fills and resolved borders, and pages with footnotes have the rule above
+them. In a JFLib app,
 [`jflib-doc-view`](https://crates.io/crates/jflib-doc-view) does the measuring with real fonts
 and draws the pages.
 

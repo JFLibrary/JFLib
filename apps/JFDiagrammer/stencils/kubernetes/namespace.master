@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Namespace (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Namespace
+name.de: Namespace
+name.en: Namespace
+name.es: Namespace
+name.it: Namespace
+name.fr: Namespace
+prompt.de: Namespace: Kubernetes-Ressource. Ein abgegrenzter Bereich im Cluster für Namen, Rechte und Kontingente. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Namespace: Kubernetes resource. A separate area in the cluster for names, permissions and quotas. Official Kubernetes icon (Apache-2.0).
+prompt.es: Namespace: Recurso de Kubernetes. Un área separada del clúster para nombres, permisos y cuotas. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Namespace: Risorsa Kubernetes. Un'area separata nel cluster per nomi, permessi e quote. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Namespace: Ressource Kubernetes. Un espace séparé du cluster pour les noms, les droits et les quotas. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Namespace, Kubernetes, k8s, Namensraum, Bereich, ns
+keywords.en: Namespace, Kubernetes, k8s, namespace, area, ns
+keywords.es: Namespace, Kubernetes, k8s, espacio de nombres, área, ns
+keywords.it: Namespace, Kubernetes, k8s, spazio dei nomi, area, ns
+keywords.fr: Namespace, Kubernetes, k8s, espace de noms, zone, ns
+text.de: Namespace
+text.en: Namespace
+text.es: Namespace
+text.it: Namespace
+text.fr: Namespace
+line_style: Connector
+svg: ns.svg
+include: ../k8s_common/icon.inc

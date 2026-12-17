@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Steuerfluss (Ward/Mellor): gebogen, gestrichelt (LinePattern 2), Pfeil 13.
+master: DFD control flow
+name.de: Steuerfluss
+name.en: Control flow
+name.es: Flujo de control
+name.it: Flusso di controllo
+name.fr: Flux de contrôle
+prompt.de: Steuerfluss (Ward/Mellor): ein gestrichelter, gebogener Pfeil für Signale und Ereignisse.
+prompt.en: Control flow (Ward/Mellor): a dashed curved arrow for signals and events.
+prompt.es: Flujo de control (Ward/Mellor): una flecha curva discontinua para señales y eventos.
+prompt.it: Flusso di controllo (Ward/Mellor): una freccia curva tratteggiata per segnali ed eventi.
+prompt.fr: Flux de contrôle (Ward/Mellor) : une flèche courbe en tirets pour les signaux et événements.
+keywords.de: Steuerfluss, Signal, Ereignis, gestrichelt, Echtzeit, DFD
+keywords.en: control flow, signal, event, dashed, real time, DFD
+keywords.es: flujo de control, señal, evento, DFD
+keywords.it: flusso di controllo, segnale, evento, DFD
+keywords.fr: flux de contrôle, signal, événement, DFD
+text.de: Signal
+text.en: Signal
+text.es: Señal
+text.it: Segnale
+text.fr: Signal
+style: Connector
+include: ../sw_common/flow.inc
+
+[Shape]
+BeginArrow = 0
+EndArrow = 13
+LinePattern = 2
+ConLineRouteExt = 2
+
+[User]
+msvShapeCategories: Value = "DFD;Control"

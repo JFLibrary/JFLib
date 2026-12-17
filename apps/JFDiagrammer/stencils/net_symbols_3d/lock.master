@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Schloss 3D (SH-157, JD37): Daten und Texte wie net_symbols/lock, Grafik ../../symbols/network3d/lock.svg
+master: Lock 3-D
+name.de: Schloss
+name.en: Lock
+name.es: Candado
+name.it: Lucchetto
+name.fr: Cadenas
+prompt.de: Schloss: gesicherter Zugang.
+prompt.en: Lock: secured access.
+prompt.es: Candado: acceso protegido.
+prompt.it: Lucchetto: accesso protetto.
+prompt.fr: Cadenas : accès sécurisé.
+keywords.de: Schloss, Sicherheit
+keywords.en: Lock, security
+keywords.es: Candado, seguridad
+keywords.it: Lucchetto, sicurezza
+keywords.fr: Cadenas, sécurité
+line_style: Connector
+svg: ../../symbols/network3d/lock.svg
+include: ../net_common/symbol.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 103
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Sicherheit
+    Value.en = Security
+    Value.es = Seguridad
+    Value.it = Sicurezza
+    Value.fr = Sécurité
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = Schloss
+    Value.en = Lock
+    Value.es = Candado
+    Value.it = Lucchetto
+    Value.fr = Cadenas

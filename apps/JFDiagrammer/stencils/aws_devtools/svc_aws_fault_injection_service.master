@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Fault Injection Service
+name.de: AWS Fault Injection Service
+name.en: AWS Fault Injection Service
+name.es: AWS Fault Injection Service
+name.it: AWS Fault Injection Service
+name.fr: AWS Fault Injection Service
+prompt.de: AWS Fault Injection Service: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Fault Injection Service: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Fault Injection Service: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Fault Injection Service: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Fault Injection Service : Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Fault Injection Service, AWS, Entwicklerwerkzeuge, Fault, Injection, Service
+keywords.en: AWS Fault Injection Service, AWS, Developer Tools, Fault, Injection, Service
+keywords.es: AWS Fault Injection Service, AWS, Herramientas para desarrolladores, Fault, Injection, Service
+keywords.it: AWS Fault Injection Service, AWS, Strumenti per sviluppatori, Fault, Injection, Service
+keywords.fr: AWS Fault Injection Service, AWS, Outils pour développeurs, Fault, Injection, Service
+text.de: AWS Fault Injection Service
+text.en: AWS Fault Injection Service
+text.es: AWS Fault Injection Service
+text.it: AWS Fault Injection Service
+text.fr: AWS Fault Injection Service
+line_style: Connector
+svg: Arch_AWS-Fault-Injection-Service_48.svg
+include: ../aws_common/icon.inc

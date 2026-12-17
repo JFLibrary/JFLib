@@ -1,0 +1,41 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Brücke (SH-221, JD48; Visio: Brücke): Straße längs u über den Fluss der Flusskachel (Wasser und Ufermauer in
+# Tönen der Naturfarbe, [SvgColors]); über dem Wasser eine schmalere Platte mit Geländern (eigene Zeichnung).
+master: 3-D bridge
+name.de: Brücke
+name.en: Bridge
+name.es: Puente
+name.it: Ponte
+name.fr: Pont
+prompt.de: Brücke: Straße nach rechts unten auf einer Brücke über den Fluss, passt an die Flusskachel; gespiegelt: nach links unten (isometrisch).
+prompt.en: Bridge: a road to the lower right on a bridge over the river, fits the river tile; flipped: to the lower left (isometric).
+prompt.es: Puente: carretera hacia abajo a la derecha sobre un puente que cruza el río, encaja con la baldosa de río; reflejada: hacia abajo a la izquierda (isométrico).
+prompt.it: Ponte: strada verso il basso a destra su un ponte sul fiume, combacia con la tessera del fiume; riflessa: verso il basso a sinistra (isometrico).
+prompt.fr: Pont : route vers le bas à droite sur un pont au-dessus de la rivière, s'accorde avec la dalle de rivière ; retournée : vers le bas à gauche (isométrique).
+keywords.de: Brücke, Fluss, Überführung, Straße, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: bridge, river, crossing, road, tile, 3-D, isometric, directions, map
+keywords.es: puente, río, carretera, 3D, isométrico, indicaciones
+keywords.it: ponte, fiume, strada, 3D, isometrico, indicazioni
+keywords.fr: pont, rivière, route, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_bridge.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.5
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0
+
+[SvgColors]
+# Wasser und Ufermauer in Tönen der Naturfarbe (Schnellformat-Variantenfarbe 101) wie die Flusskachel,
+# gleich welche Farbe der Master selbst hat
+Row  Color = #E3EFEE; Value = GUARD(HSL(HUE(THEMEVAL(101,RGB(62,138,134))),MIN(SAT(THEMEVAL(101,RGB(62,138,134))),80),226))
+Row  Color = #A3C5C2; Value = GUARD(HSL(HUE(THEMEVAL(101,RGB(62,138,134))),MIN(SAT(THEMEVAL(101,RGB(62,138,134))),80),180))
+Row  Color = #63928E; Value = GUARD(HSL(HUE(THEMEVAL(101,RGB(62,138,134))),MIN(SAT(THEMEVAL(101,RGB(62,138,134))),80),134))

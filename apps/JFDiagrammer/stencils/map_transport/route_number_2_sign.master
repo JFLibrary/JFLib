@@ -1,0 +1,85 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Straßennummer 2 (SH-220, JD48): Autobahnnummer (StVO Zeichen 405): blaues langes Sechseck mit weißem Rand, die
+# Nummer als Text (fett, weiß).
+master: Route number sign 2
+name.de: Straßennummer 2
+name.en: Route number 2
+name.es: Número de carretera 2
+name.it: Numero di strada 2
+name.fr: Numéro de route 2
+prompt.de: Nummer einer Autobahn: blaues langes Sechseck mit weißem Rand und weißer Zahl (StVO Zeichen 405); Text = Nummer.
+prompt.en: Number of a motorway: blue long hexagon with a white border and number; the text is the number.
+prompt.es: Número de autopista: hexágono alargado azul con borde y número blancos; el texto es el número.
+prompt.it: Numero di autostrada: esagono allungato blu con bordo e numero bianchi; il testo è il numero.
+prompt.fr: Numéro d'autoroute : hexagone allongé bleu à bord et chiffres blancs ; le texte est le numéro.
+keywords.de: Autobahnnummer, Straßennummer, Autobahn, Nummer, Verkehrszeichen, Schild, Straßenverkehr
+keywords.en: motorway number, route number, motorway, traffic sign, road sign, sign
+keywords.es: número de autopista, señal de tráfico, señal
+keywords.it: numero di autostrada, segnale stradale, cartello
+keywords.fr: numéro d'autoroute, panneau de signalisation, panneau
+text.de: 7
+text.en: 7
+text.es: 7
+text.it: 7
+text.fr: 7
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 5 mm
+Height.us = 0.2 in
+LinePattern = 0
+FillPattern = 0
+ShdwPattern = 0
+SelectMode = 0
+LockAspect = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = #FFFFFF
+
+[Part Border]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.12; Y = Height
+LineTo  X = Width*0.88; Y = Height
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.88; Y = 0
+LineTo  X = Width*0.12; Y = 0
+LineTo  X = 0; Y = Height*0.5
+
+[Part Face]
+
+[Shape]
+FillForegnd = #005387
+FillBkgnd = #005387
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.0378; Y = Height*0.5
+LineTo  X = Width*0.1425; Y = Height*0.91
+LineTo  X = Width*0.8575; Y = Height*0.91
+LineTo  X = Width*0.9622; Y = Height*0.5
+LineTo  X = Width*0.8575; Y = Height*0.09
+LineTo  X = Width*0.1425; Y = Height*0.09
+LineTo  X = Width*0.0378; Y = Height*0.5

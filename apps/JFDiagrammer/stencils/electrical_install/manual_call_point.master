@@ -1,0 +1,52 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Brandmeldetaster (SH-175, Visio: Feueralarm): Quadrat mit vollem Kreis (Druckknopf) -- Deutung.
+master: Manual call point
+name.de: Brandmeldetaster
+name.en: Manual call point
+name.es: Pulsador de alarma
+name.it: Pulsante di allarme
+name.fr: Déclencheur manuel
+prompt.de: Handfeuermelder (Druckknopfmelder): Quadrat mit Druckknopf, nach DIN EN 60617-11 und DIN 14034-6.
+prompt.en: Manual call point: square with push button, after DIN EN 60617-11 and DIN 14034-6.
+prompt.es: Pulsador de alarma de incendio: cuadrado con pulsador, según DIN EN 60617-11 y DIN 14034-6.
+prompt.it: Pulsante manuale d'allarme incendio: quadrato con pulsante, secondo DIN EN 60617-11 e DIN 14034-6.
+prompt.fr: Déclencheur manuel d'alarme incendie : carré avec bouton, selon DIN EN 60617-11 et DIN 14034-6.
+keywords.de: Brandmelder, Handfeuermelder, Druckknopfmelder, Feueralarm, Brandschutz, Elektro, Installation, Installationsplan, DIN EN 60617-11
+keywords.en: manual call point, fire alarm, break glass, electrical, installation, installation plan
+keywords.es: pulsador, alarma de incendio, eléctrico, instalación, plano de instalación
+keywords.it: pulsante, allarme incendio, elettrico, impianto, schema di installazione
+keywords.fr: déclencheur manuel, alarme incendie, électrique, installation, plan d'installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Quadrat
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Druckknopf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.2; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.2

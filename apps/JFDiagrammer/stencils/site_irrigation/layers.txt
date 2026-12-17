@@ -1,0 +1,17 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Irrigation System
+shape_categories: Site
+
+[pattern_drip]
+layer: -
+shape_categories: -
+
+[lateral_line, main_line, drip_line]
+layer: Irrigation System, Flow Segment
+
+[rotary_sprinkler, square_sprinkler, spray_head, irrigation_valve, irrigation_controller, backflow_preventer, water_tap, valve_box]
+layer: Irrigation System, Flow Controller
+
+[water_meter]
+layer: Irrigation System, Flow Fitting

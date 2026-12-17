@@ -1,0 +1,202 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Motorschlitten (SH-216, JD48; Visio: Snowmobile): Fahrer auf dem Motorschlitten von der Seite, die Raupe mit
+# Rollen als Löchern, vorn die Kufe mit Strebe, je mit Fuge (eigenes Zeichen).
+master: Map snowmobile
+name.de: Motorschlitten
+name.en: Snowmobile
+name.es: Moto de nieve
+name.it: Motoslitta
+name.fr: Motoneige
+prompt.de: Motorschlitten: Strecke für Motorschlitten; Piktogramm auf quadratischem Feld, Farben aus dem Design.
+prompt.en: Snowmobile: a snowmobile trail; pictogram on a square field, colours from the design.
+prompt.es: Moto de nieve: pista para motos de nieve; pictograma sobre un campo cuadrado, colores del tema.
+prompt.it: Motoslitta: pista per motoslitte; pittogramma su un campo quadrato, colori del tema.
+prompt.fr: Motoneige : piste de motoneige ; pictogramme sur un champ carré, couleurs du thème.
+keywords.de: Motorschlitten, Schneemobil, Skidoo, Schnee, Freizeit, Piktogramm, Karte
+keywords.en: snowmobile, snow scooter, skidoo, snow, recreation, pictogram, map
+keywords.es: moto de nieve, motonieve, nieve, ocio, pictograma, mapa
+keywords.it: motoslitta, slitta a motore, neve, tempo libero, pittogramma, mappa
+keywords.fr: motoneige, scooter des neiges, neige, loisirs, pictogramme, carte
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# das Feld in der Variantenfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Raupe, Rollen als Löcher
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.56; Y = Height*0.18
+LineTo  X = Width*0.5868; Y = Height*0.1853
+LineTo  X = Width*0.6095; Y = Height*0.2005
+LineTo  X = Width*0.6247; Y = Height*0.2232
+LineTo  X = Width*0.63; Y = Height*0.25
+LineTo  X = Width*0.6247; Y = Height*0.2768
+LineTo  X = Width*0.6095; Y = Height*0.2995
+LineTo  X = Width*0.5868; Y = Height*0.3147
+LineTo  X = Width*0.56; Y = Height*0.32
+LineTo  X = Width*0.24; Y = Height*0.32
+LineTo  X = Width*0.2132; Y = Height*0.3147
+LineTo  X = Width*0.1905; Y = Height*0.2995
+LineTo  X = Width*0.1753; Y = Height*0.2768
+LineTo  X = Width*0.17; Y = Height*0.25
+LineTo  X = Width*0.1753; Y = Height*0.2232
+LineTo  X = Width*0.1905; Y = Height*0.2005
+LineTo  X = Width*0.2132; Y = Height*0.1853
+LineTo  X = Width*0.24; Y = Height*0.18
+LineTo  X = Width*0.56; Y = Height*0.18
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.268; Y = Height*0.25
+LineTo  X = Width*0.2659; Y = Height*0.2607
+LineTo  X = Width*0.2598; Y = Height*0.2698
+LineTo  X = Width*0.2507; Y = Height*0.2759
+LineTo  X = Width*0.24; Y = Height*0.278
+LineTo  X = Width*0.2293; Y = Height*0.2759
+LineTo  X = Width*0.2202; Y = Height*0.2698
+LineTo  X = Width*0.2141; Y = Height*0.2607
+LineTo  X = Width*0.212; Y = Height*0.25
+LineTo  X = Width*0.2141; Y = Height*0.2393
+LineTo  X = Width*0.2202; Y = Height*0.2302
+LineTo  X = Width*0.2293; Y = Height*0.2241
+LineTo  X = Width*0.24; Y = Height*0.222
+LineTo  X = Width*0.2507; Y = Height*0.2241
+LineTo  X = Width*0.2598; Y = Height*0.2302
+LineTo  X = Width*0.2659; Y = Height*0.2393
+LineTo  X = Width*0.268; Y = Height*0.25
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.428; Y = Height*0.25
+LineTo  X = Width*0.4259; Y = Height*0.2607
+LineTo  X = Width*0.4198; Y = Height*0.2698
+LineTo  X = Width*0.4107; Y = Height*0.2759
+LineTo  X = Width*0.4; Y = Height*0.278
+LineTo  X = Width*0.3893; Y = Height*0.2759
+LineTo  X = Width*0.3802; Y = Height*0.2698
+LineTo  X = Width*0.3741; Y = Height*0.2607
+LineTo  X = Width*0.372; Y = Height*0.25
+LineTo  X = Width*0.3741; Y = Height*0.2393
+LineTo  X = Width*0.3802; Y = Height*0.2302
+LineTo  X = Width*0.3893; Y = Height*0.2241
+LineTo  X = Width*0.4; Y = Height*0.222
+LineTo  X = Width*0.4107; Y = Height*0.2241
+LineTo  X = Width*0.4198; Y = Height*0.2302
+LineTo  X = Width*0.4259; Y = Height*0.2393
+LineTo  X = Width*0.428; Y = Height*0.25
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.588; Y = Height*0.25
+LineTo  X = Width*0.5859; Y = Height*0.2607
+LineTo  X = Width*0.5798; Y = Height*0.2698
+LineTo  X = Width*0.5707; Y = Height*0.2759
+LineTo  X = Width*0.56; Y = Height*0.278
+LineTo  X = Width*0.5493; Y = Height*0.2759
+LineTo  X = Width*0.5402; Y = Height*0.2698
+LineTo  X = Width*0.5341; Y = Height*0.2607
+LineTo  X = Width*0.532; Y = Height*0.25
+LineTo  X = Width*0.5341; Y = Height*0.2393
+LineTo  X = Width*0.5402; Y = Height*0.2302
+LineTo  X = Width*0.5493; Y = Height*0.2241
+LineTo  X = Width*0.56; Y = Height*0.222
+LineTo  X = Width*0.5707; Y = Height*0.2241
+LineTo  X = Width*0.5798; Y = Height*0.2302
+LineTo  X = Width*0.5859; Y = Height*0.2393
+LineTo  X = Width*0.588; Y = Height*0.25
+
+# Aufbau mit Sitz
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.18; Y = Height*0.35
+LineTo  X = Width*0.72; Y = Height*0.35
+LineTo  X = Width*0.86; Y = Height*0.43
+LineTo  X = Width*0.86; Y = Height*0.47
+LineTo  X = Width*0.64; Y = Height*0.5
+LineTo  X = Width*0.18; Y = Height*0.46
+LineTo  X = Width*0.18; Y = Height*0.35
+
+# Kufe mit Strebe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.64; Y = Height*0.14
+LineTo  X = Width*0.84; Y = Height*0.14
+LineTo  X = Width*0.89; Y = Height*0.19
+LineTo  X = Width*0.86; Y = Height*0.21
+LineTo  X = Width*0.82; Y = Height*0.18
+LineTo  X = Width*0.75; Y = Height*0.18
+LineTo  X = Width*0.75; Y = Height*0.32
+LineTo  X = Width*0.71; Y = Height*0.32
+LineTo  X = Width*0.71; Y = Height*0.18
+LineTo  X = Width*0.64; Y = Height*0.18
+LineTo  X = Width*0.64; Y = Height*0.14
+
+# Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.4691; Y = Height*0.8083; A = Width*0.4691+Width*0.07; B = Height*0.8083; C = Width*0.4691; D = Height*0.8083+Width*0.07
+
+# Rumpf
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3609; Y = Height*0.5404
+LineTo  X = Width*0.3909; Y = Height*0.7104
+LineTo  X = Width*0.5091; Y = Height*0.6896
+LineTo  X = Width*0.4791; Y = Height*0.5196
+LineTo  X = Width*0.3609; Y = Height*0.5404
+
+# Arme
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.534; Y = Height*0.658
+LineTo  X = Width*0.6349; Y = Height*0.5931
+LineTo  X = Width*0.6051; Y = Height*0.5469
+LineTo  X = Width*0.5236; Y = Height*0.5993
+LineTo  X = Width*0.534; Y = Height*0.658

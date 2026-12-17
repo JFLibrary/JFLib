@@ -1,0 +1,143 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kühlraumtür (SH-191; Visio: „Isoliertür“): 1D quer über die Öffnung (1,20 m); Blockzarge an beiden Laibungen und der
+# gedämmte Flügel (12 cm dick) als Umrisse, der Flügel senkrecht zur Wand mit Viertelkreis (DIN 1356-1); Anschlag und
+# Aufschlagseite im Kontextmenü wie bei der Tür aus make_walls.py.
+master: Cold room door
+name.de: Kühlraumtür
+name.en: Cold room door
+name.es: Puerta de cámara frigorífica
+name.it: Porta per cella frigorifera
+name.fr: Porte de chambre froide
+prompt.de: Kühlraumtür (Isoliertür) mit dickem gedämmtem Flügel und Blockzarge; rastet in eine Wand ein. Anschlag und Aufschlagseite im Kontextmenü.
+prompt.en: Cold room door (insulated door) with a thick insulated leaf and block frame; snaps into a wall. Hinges and swing side in the context menu.
+prompt.es: Puerta de cámara frigorífica (aislante) con hoja gruesa y marco de bloque; encaja en un muro. Bisagras y lado en el menú contextual.
+prompt.it: Porta per cella frigorifera (isolata) con anta spessa e telaio a blocco; si inserisce in un muro. Cerniere e lato nel menu contestuale.
+prompt.fr: Porte de chambre froide (isotherme) avec vantail épais et huisserie bloc ; s'insère dans un mur. Charnières et côté dans le menu contextuel.
+keywords.de: Kühlraumtür, Isoliertür, Kühlzelle, Tiefkühlraum, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: cold room door, insulated door, cold store, freezer, warehouse, logistics, shipping, receiving, hall
+keywords.es: puerta frigorífica, puerta aislante, almacén, logística, expedición, recepción
+keywords.it: porta frigorifera, porta isolata, magazzino, logistica, spedizione, ricevimento
+keywords.fr: porte isotherme, chambre froide, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1320 mm
+EndX.us = 53 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# Türenplan
+msvShapeCategories: Value = "Door"
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Bänder am Ende (rechts) oder am Anfang
+Hx: Value = IF(Prop.HingeRight,Width,0)
+Sx: Value = IF(Prop.HingeRight,-1,1)
+# die Wandfläche, zu der die Tür aufschlägt, und die Richtung dorthin
+F: Value = IF(Prop.OtherSide,0,Height)
+D: Value = IF(Prop.OtherSide,-1,1)
+# Dicke des gedämmten Flügels und der Zarge
+L: Value = 120 mm
+   Value.us = 5 in
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+[Property]
+HingeRight: Type = 3
+            Label.de = "Anschlag rechts"
+            Label.en = "Hinges on the right"
+            Label.es = "Bisagras a la derecha"
+            Label.it = "Cerniere a destra"
+            Label.fr = "Charnières à droite"
+            Prompt.de = "Ja: die Bänder sitzen am Ende der Öffnung, sonst am Anfang"
+            Prompt.en = "Yes: the hinges sit at the end of the opening, else at its start"
+            Prompt.es = "Sí: las bisagras están al final de la abertura, si no al principio"
+            Prompt.it = "Sì: le cerniere sono alla fine dell'apertura, altrimenti all'inizio"
+            Prompt.fr = "Oui : les charnières sont à la fin de l'ouverture, sinon au début"
+            Value = FALSE
+OtherSide: Type = 3
+           Label.de = "Aufschlag gegenüber"
+           Label.en = "Opens to the other side"
+           Label.es = "Abre al otro lado"
+           Label.it = "Apre dall'altro lato"
+           Label.fr = "Ouvre de l'autre côté"
+           Prompt.de = "Ja: die Tür schlägt zur anderen Seite der Wand auf"
+           Prompt.en = "Yes: the door swings to the other side of the wall"
+           Prompt.es = "Sí: la puerta abre hacia el otro lado del muro"
+           Prompt.it = "Sì: la porta si apre verso l'altro lato del muro"
+           Prompt.fr = "Oui : la porte s'ouvre vers l'autre côté du mur"
+           Value = FALSE
+
+[Actions]
+HingeRight: Action = SETF(GETREF(Prop.HingeRight),NOT(Prop.HingeRight))
+            Checked = Prop.HingeRight
+            Menu.de = "Anschlag wechseln"
+            Menu.en = "Flip hinges"
+            Menu.es = "Cambiar bisagras"
+            Menu.it = "Inverti cerniere"
+            Menu.fr = "Inverser les charnières"
+OtherSide: Action = SETF(GETREF(Prop.OtherSide),NOT(Prop.OtherSide))
+           Checked = Prop.OtherSide
+           Menu.de = "Aufschlagseite wechseln"
+           Menu.en = "Swing to the other side"
+           Menu.es = "Abrir hacia el otro lado"
+           Menu.it = "Apri dall'altro lato"
+           Menu.fr = "Ouvrir de l'autre côté"
+
+# Blockzarge
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = User.L; Y = 0
+LineTo  X = User.L; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width-User.L; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width-User.L; Y = Height
+LineTo  X = Width-User.L; Y = 0
+
+# gedämmter Flügel (Umriss)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.Hx; Y = User.F
+LineTo  X = User.Hx+User.Sx*User.L; Y = User.F
+LineTo  X = User.Hx+User.Sx*User.L; Y = User.F+User.D*Width
+LineTo  X = User.Hx; Y = User.F+User.D*Width
+LineTo  X = User.Hx; Y = User.F
+
+# Aufschlag (Viertelkreis)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.Hx; Y = User.F+User.D*Width
+EllipticalArcTo  X = Width-User.Hx; Y = User.F; A = User.Hx+User.Sx*Width*0.70711; B = User.F+User.D*Width*0.70711; C = 0 deg; D = 1

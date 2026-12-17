@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Muffe (SH-202, Visio: Muffe): die Leitung, rechts in einer offenen Klammer (Muffe nach DIN 2429-2, Deutung).
+master: Socket
+name.de: Muffe
+name.en: Socket
+name.es: Manguito
+name.it: Manicotto
+name.fr: Manchon
+prompt.de: Muffenverbindung nach DIN 2429-2: die Leitung steckt in der Muffe; setzt sich in die Leitung, auf die sie fällt.
+prompt.en: Socket joint to DIN 2429-2: the pipe sits in the socket; sits in the pipe it is dropped on.
+prompt.es: Unión de manguito según DIN 2429-2: el tubo entra en el manguito; se inserta en la tubería sobre la que cae.
+prompt.it: Giunto a manicotto secondo DIN 2429-2: il tubo entra nel manicotto; si inserisce nella tubazione su cui cade.
+prompt.fr: Raccord à manchon selon DIN 2429-2 : le tuyau entre dans le manchon ; s'insère dans la tuyauterie sur laquelle il tombe.
+keywords.de: Muffe, Muffenverbindung, Steckmuffe, Rohrverbindung, DIN 2429
+keywords.en: socket, socket joint, spigot and socket, pipe joint
+keywords.es: manguito, unión de enchufe
+keywords.it: manicotto, giunto a bicchiere
+keywords.fr: manchon, emboîtement
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Fitting"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.6; Y = Height*0.2
+LineTo  X = Width*0.4; Y = Height*0.2
+LineTo  X = Width*0.4; Y = Height*0.8
+LineTo  X = Width*0.6; Y = Height*0.8

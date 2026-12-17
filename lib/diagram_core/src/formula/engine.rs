@@ -528,7 +528,13 @@ fn write_one(tx: &mut Transaction, sheet: SheetRef, addr: &CellAddr, v: &Val) ->
     if !r.exists() {
         return Ok(false);
     }
-    let (st, unit) = store_result(doc, addr, v, r.unit());
+    let (st, mut unit) = store_result(doc, addr, v, r.unit());
+    // (JD40) the value of a date field of the shape data (Prop Type 5) is a date: U='DATE', as
+    // Visio stores it; unmarked, Visio shows the stored day number (46335) until it computes the
+    // cell itself (visio_check 2026-12-05, the Gantt rows' Prop.Start)
+    if unit.is_none() && matches!(st, Stored::Num(_)) && is_date_prop(doc, sheet, addr) {
+        unit = Some(Unit::Date);
+    }
     let stale = r.cached.is_some_and(|c| c.stale);
     let same = st.matches(r.value(), r.error().map(|e| doc.str(e)), doc.strings(), 0.0) && r.cached.is_some();
     if same && !stale && unit == r.unit() {
@@ -544,6 +550,15 @@ fn write_one(tx: &mut Transaction, sheet: SheetRef, addr: &CellAddr, v: &Val) ->
         Err(EditError::Invalid | EditError::Deleted) => Ok(false),
         Err(e) => Err(e),
     }
+}
+
+// whether `addr` is the Value of a shape data row of type 5 (a date)
+fn is_date_prop(doc: &Document, sheet: SheetRef, addr: &CellAddr) -> bool {
+    let (Some(sk), Some(rk)) = (addr.section, addr.row) else { return false };
+    if sk.name != crate::names::PROPERTY || addr.cell != crate::names::VALUE {
+        return false;
+    }
+    doc.resolve(sheet, &CellAddr::row(sk, rk, crate::names::TYPE)).num() == Some(5.0)
 }
 
 /// what V and U hold for a result in the cell at `addr`, which shows the unit `now` so far.  A text in

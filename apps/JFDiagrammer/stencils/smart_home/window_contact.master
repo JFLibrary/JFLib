@@ -1,0 +1,39 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Fensterkontakt (SH-E05): Fenster mit Rahmen, Flügel, Glas und Bank; der Magnet am Flügel über dem Griff,
+# der Kontakt daneben am Rahmen.
+# Rolle: Sensor, Petrol.
+master: Window contact
+name.de: Fensterkontakt
+name.en: Window contact
+name.es: Contacto de ventana
+name.it: Contatto finestra
+name.fr: Contact de fenêtre
+prompt.de: Magnetkontakt am Fensterrahmen: meldet, ob das Fenster offen oder geschlossen ist.
+prompt.en: Magnetic contact on the window frame: reports whether the window is open or closed.
+prompt.es: Contacto magnético en el marco de la ventana: indica si la ventana está abierta o cerrada.
+prompt.it: Contatto magnetico sul telaio della finestra: segnala se la finestra è aperta o chiusa.
+prompt.fr: Contact magnétique sur le cadre de la fenêtre : signale si la fenêtre est ouverte ou fermée.
+keywords.de: Fensterkontakt, Magnetkontakt, Reedkontakt, Fenster, Öffnungsmelder, Sensor
+keywords.en: window contact, magnetic contact, reed contact, window, opening sensor, sensor
+keywords.es: contacto de ventana, contacto magnético, reed, ventana, sensor
+keywords.it: contatto finestra, contatto magnetico, reed, finestra, sensore
+keywords.fr: contact de fenêtre, contact magnétique, reed, fenêtre, capteur
+text.de: Fensterkontakt\n{fld 0}
+text.en: Window contact\n{fld 0}
+text.es: Contacto de ventana\n{fld 0}
+text.it: Contatto finestra\n{fld 0}
+text.fr: Contact de fenêtre\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/window_contact.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "Zigbee"
+        Value.en = "Zigbee"
+        Value.es = "Zigbee"
+        Value.it = "Zigbee"
+        Value.fr = "Zigbee"

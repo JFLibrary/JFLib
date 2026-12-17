@@ -50,16 +50,25 @@ fn rnd(x: f64) -> f64 {
     if x >= 0.0 { (x + 0.5) as i64 as f64 } else { (x - 0.5) as i64 as f64 }
 }
 
-/// the stencils of JD30 (folder names)
-pub(crate) const FOLDERS: [&str; 2] = ["elec_basic", "elec_semi"];
+/// the stencils of JD30 and (JD35) the P3 electrical stencils (folder names); a folder without a
+/// stencil.txt yet is left out (present)
+pub(crate) const FOLDERS: [&str; 15] = [
+    "elec_basic", "elec_semi", "elec_logic", "elec_assemblies", "elec_qualifying", "elec_ic", "elec_maps", "elec_rotating",
+    "elec_switches", "elec_connectors", "elec_telecom", "elec_transformers", "elec_rf", "elec_maintenance", "elec_paths",
+];
+
+/// (JD35) the folders of FOLDERS that have a stencil
+pub(crate) fn present() -> Vec<&'static str> {
+    FOLDERS.iter().copied().filter(|f| files_of("stencils", f)("stencil.txt").is_some()).collect()
+}
 
 fn built(folder: &'static str) -> Result<Document, String> {
     stencil::build(&files_of("stencils", folder), Measure::Metric).map(|b| b.doc).map_err(|e| format!("stencils/{folder}/{e}"))
 }
 
-fn all_built() -> Vec<(&'static str, Document)> {
+pub(crate) fn all_built() -> Vec<(&'static str, Document)> {
     let mut v = Vec::new();
-    for f in FOLDERS {
+    for f in present() {
         match built(f) {
             Ok(d) => v.push((f, d)),
             Err(e) => out(&format!("error: {e}\n")),
@@ -68,11 +77,11 @@ fn all_built() -> Vec<(&'static str, Document)> {
     v
 }
 
-fn find<'d>(docs: &'d [(&str, Document)], f: &str) -> Option<&'d Document> {
+pub(crate) fn find<'d>(docs: &'d [(&str, Document)], f: &str) -> Option<&'d Document> {
     docs.iter().find(|(n, _)| *n == f).map(|(_, d)| d)
 }
 
-fn recalc_shape(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
+pub(crate) fn recalc_shape(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef) {
     let mut sheets = Vec::new();
     let mut stack = alloc::vec![s];
     while let Some(c) = stack.pop() {
@@ -98,7 +107,7 @@ fn kids(doc: &Document, s: ShapeRef) -> Vec<ShapeRef> {
     out
 }
 
-fn num(doc: &Document, s: ShapeRef, n: &str) -> f64 {
+pub(crate) fn num(doc: &Document, s: ShapeRef, n: &str) -> f64 {
     crate::stencils::cell(doc, SheetRef::Shape(s), None, None, n).and_then(|c| c.value.num()).unwrap_or(f64::NAN)
 }
 
@@ -119,7 +128,7 @@ fn action_rows(doc: &Document, s: ShapeRef) -> Vec<String> {
 }
 
 // a drawing with an instance of folder/nu at (100, 100) mm, computed
-fn one(docs: &[(&str, Document)], folder: &str, nu: &str) -> Option<(Document, PageRef, ShapeRef)> {
+pub(crate) fn one(docs: &[(&str, Document)], folder: &str, nu: &str) -> Option<(Document, PageRef, ShapeRef)> {
     let src = find(docs, folder)?;
     let m = src.masters().find(|&m| MasterTexts::of(src, m).name_u == nu)?;
     let (mut doc, page) = sheet_doc(300.0, 200.0)?;
@@ -135,7 +144,7 @@ fn one(docs: &[(&str, Document)], folder: &str, nu: &str) -> Option<(Document, P
     Some((doc, page, s))
 }
 
-fn run_action(doc: &mut Document, s: ShapeRef, row: &str) -> bool {
+pub(crate) fn run_action(doc: &mut Document, s: ShapeRef, row: &str) -> bool {
     let mut tx = doc.transaction("action");
     let a = CellAddr::row(SecKey::one(tx.intern("Actions")), RowKey::Named(tx.intern(row)), tx.intern("Action"));
     let mut eng = Engine::new();
@@ -160,7 +169,8 @@ fn master_shape(doc: &Document, m: MasterRef) -> Option<ShapeRef> {
 /// the group "stencils/electrical"
 pub fn run(h: &mut H) {
     let mut docs: Vec<(&'static str, Document)> = Vec::new();
-    for folder in FOLDERS {
+    let folders = present();
+    for &folder in &folders {
         for m in [Measure::Metric, Measure::Us] {
             let tag = format!("stencils/electrical/{folder}/{}", if m == Measure::Us { "us" } else { "metric" });
             let bytes = match stencil::build_vssx(&files_of("stencils", folder), m) {
@@ -177,7 +187,7 @@ pub fn run(h: &mut H) {
                 t.names.iter().chain(t.prompts.iter()).all(|x| !x.is_empty())
             });
             let st = diagram_core::instance::StencilTexts::of(&doc);
-            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == "engineering" && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
+            h.check(&format!("{tag}/masters"), n > 0 && five && st.category == "electrical" && st.names.iter().all(|x| !x.is_empty()), format!("{n} masters, five languages {five}, category {}", st.category));
             let (cells, written, bad) = crate::stencil_shapes::engine_state(&doc);
             h.check(&format!("{tag}/engine"), bad.is_empty() && written == 0, format!("{cells} formula cells, {written} changed, kept {bad:?}"));
             grid(h, &doc, &format!("{tag}/grid"), if m == Measure::Us { 0.2 } else { 5.0 * MM });
@@ -186,7 +196,7 @@ pub fn run(h: &mut H) {
             }
         }
     }
-    if docs.len() != FOLDERS.len() {
+    if docs.len() != folders.len() {
         return;
     }
     drop_all(h, &docs);
@@ -194,6 +204,8 @@ pub fn run(h: &mut H) {
     pins(h, &docs);
     upright(h, &docs);
     wire(h, &docs);
+    // (JD35) the P3 stencils: growing symbols, straight lines, the forms of VL-40
+    crate::stencil_electrical2::run(h, &docs);
 }
 
 // every symbol's box a multiple of two grid steps, every connection point on the grid of the box
@@ -353,13 +365,13 @@ const PW: f64 = 420.0;
 const PH: f64 = 297.0;
 
 // a User cell or a shape data value of an instance by running its menu row (as a click does)
-fn act(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str) {
+pub(crate) fn act(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, row: &str) {
     let a = CellAddr::row(SecKey::one(tx.intern("Actions")), RowKey::Named(tx.intern(row)), tx.intern("Action"));
     let _ = eng.run_action(tx, SheetRef::Shape(s), &a);
     recalc_shape(tx, eng, s);
 }
 
-fn turn(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, deg: f64) {
+pub(crate) fn turn(tx: &mut Transaction, eng: &mut Engine, s: ShapeRef, deg: f64) {
     set_single(tx, SheetRef::Shape(s), "Angle", deg.to_radians(), Some(Unit::Degrees));
     recalc_shape(tx, eng, s);
 }
@@ -471,7 +483,7 @@ fn probe_doc() -> Option<(Document, PageRef, Vec<ShapeRef>)> {
 }
 
 // the page as PNG at `dpi`, computed with the fonts' metrics
-fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool {
+pub(crate) fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool {
     {
         let mut tx = doc.transaction("recalc");
         let sheets: Vec<SheetRef> = tx.doc().all_shapes(Owner::Page(page)).map(SheetRef::Shape).collect();
@@ -481,7 +493,7 @@ fn render_page(doc: &mut Document, page: PageRef, path: &str, dpi: f64) -> bool 
     render_region(doc, page, path, dpi, None)
 }
 
-fn render_region(doc: &mut Document, page: PageRef, path: &str, dpi: f64, r: Option<[f64; 4]>) -> bool {
+pub(crate) fn render_region(doc: &mut Document, page: PageRef, path: &str, dpi: f64, r: Option<[f64; 4]>) -> bool {
     let mut fonts = crate::render::fonts();
     let mut v = PageView::new(doc, page, &mut fonts, &Options::default());
     let ro = raster::RasterOptions { dpi, region: r.map(|r| r.map(|x| x * MM)), ..Default::default() };
@@ -540,9 +552,15 @@ pub fn previews(dir: &str) -> i32 {
 /// from the starter with a PNG, JD30-Probeblatt.vsdx, JD30-Alle-Shapes.vsdx (every master, a page per stencil) and the same
 /// in the design Kontrast, each page also as PNG
 pub fn gegenprobe(dir: &str) -> i32 {
+    gegenprobe_with(dir, "JD30", &["electrical"])
+}
+
+/// (JD35) the counter-check files of the electrical stencils with the given templates; drawings and
+/// the all-shapes files named <tag>-…
+pub(crate) fn gegenprobe_with(dir: &str, tag: &str, templates: &[&str]) -> i32 {
     let mut ok = true;
     let _ = plat::fs::mkdir_private(&format!("{dir}/schablonen"));
-    for folder in FOLDERS {
+    for folder in present() {
         for m in [Measure::Metric, Measure::Us] {
             match stencil::build_vssx(&files_of("stencils", folder), m) {
                 Ok((b, bytes)) => ok &= plat::write_file(&format!("{dir}/schablonen/{}", b.vssx_name()), &bytes),
@@ -562,11 +580,11 @@ pub fn gegenprobe(dir: &str) -> i32 {
             return 1;
         };
         for (folder, r) in crate::templates::build_all(m, &st) {
-            if folder != "electrical" {
+            if !templates.contains(&folder) {
                 continue;
             }
             let Ok(forms) = r else {
-                out("error: templates/electrical\n");
+                out(&format!("error: templates/{folder}\n"));
                 ok = false;
                 continue;
             };
@@ -580,7 +598,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
                 let mut doc = l.doc;
                 diagram_io::template::to_drawing(&mut doc, 0);
                 let Some(page) = doc.pages().next() else { continue };
-                let name = format!("JD30-{folder}-{starter}");
+                let name = format!("{tag}-{folder}-{starter}");
                 ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));
                 ok &= render_page(&mut doc, page, &format!("{dir}/{name}.png"), 110.0);
             }
@@ -591,7 +609,7 @@ pub fn gegenprobe(dir: &str) -> i32 {
         None => ok = false,
     }
     let docs = all_built();
-    for (design, name) in [(None, "JD30-Alle-Shapes"), (Some(catalog::CONTRAST), "JD30-Alle-Shapes-Kontrast")] {
+    for (design, name) in [(None, format!("{tag}-Alle-Shapes")), (Some(catalog::CONTRAST), format!("{tag}-Alle-Shapes-Kontrast"))] {
         let Some((mut doc, good)) = all_shapes_doc(&docs, design) else { return 1 };
         ok &= good;
         ok &= crate::stencil_business::save(&doc, &format!("{dir}/{name}.vsdx"));

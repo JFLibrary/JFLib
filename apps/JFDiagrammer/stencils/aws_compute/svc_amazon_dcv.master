@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DCV
+name.de: Amazon DCV
+name.en: Amazon DCV
+name.es: Amazon DCV
+name.it: Amazon DCV
+name.fr: Amazon DCV
+prompt.de: Amazon DCV: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DCV: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DCV: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DCV: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DCV : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DCV, AWS, Rechenleistung, DCV
+keywords.en: Amazon DCV, AWS, Compute, DCV
+keywords.es: Amazon DCV, AWS, Computación, DCV
+keywords.it: Amazon DCV, AWS, Calcolo, DCV
+keywords.fr: Amazon DCV, AWS, Calcul, DCV
+text.de: Amazon DCV
+text.en: Amazon DCV
+text.es: Amazon DCV
+text.it: Amazon DCV
+text.fr: Amazon DCV
+line_style: Connector
+svg: Arch_Amazon-DCV_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Poolbillardtisch (SH-173): Bande als Rahmen mit Loch und sechs Taschen (Löcher), darin das Tuch, eine Fuge.
+master: Pool table
+name.de: Poolbillardtisch
+name.en: Pool table
+name.es: Mesa de billar americano
+name.it: Tavolo da biliardo americano
+name.fr: Table de billard américain
+prompt.de: Poolbillardtisch (8 ft) in Draufsicht, maßstäblich: Bande mit sechs Taschen, das Tuch.
+prompt.en: Pool table (8 ft) in top view, to scale: cushion rail with six pockets, the cloth.
+prompt.es: Mesa de billar americano (8 pies) en planta, a escala: banda con seis troneras, el paño.
+prompt.it: Tavolo da biliardo americano (8 piedi) in pianta, in scala: sponda con sei buche, il panno.
+prompt.fr: Table de billard américain (8 pieds) vue de dessus, à l'échelle : bande avec six poches, le tapis.
+keywords.de: Poolbillardtisch, Billard, Billardtisch, Freizeit, Spiel
+keywords.en: pool table, billiards, billiard table, leisure, game
+keywords.es: billar, mesa de billar, billar americano, ocio, juego
+keywords.it: biliardo, tavolo da biliardo, biliardo americano, tempo libero, gioco
+keywords.fr: billard, table de billard, billard américain, loisirs, jeu
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 2540 mm
+       Value.us = 100 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1420 mm
+       Value.us = 55.90551 in
+
+# Bande mit Taschen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.05906; Y = Height*0.10563
+LineTo  X = Width*0.94094; Y = Height*0.10563
+LineTo  X = Width*0.94094; Y = Height*0.89437
+LineTo  X = Width*0.05906; Y = Height*0.89437
+LineTo  X = Width*0.05906; Y = Height*0.10563
+Ellipse  X = Width*0.03543; Y = Height*0.06338; A = Width*0.03543+Width*0.01969; B = Height*0.06338; C = Width*0.03543; D = Height*0.06338+Height*0.03521
+Ellipse  X = Width*0.5; Y = Height*0.05282; A = Width*0.5+Width*0.01969; B = Height*0.05282; C = Width*0.5; D = Height*0.05282+Height*0.03521
+Ellipse  X = Width*0.96457; Y = Height*0.06338; A = Width*0.96457+Width*0.01969; B = Height*0.06338; C = Width*0.96457; D = Height*0.06338+Height*0.03521
+Ellipse  X = Width*0.03543; Y = Height*0.93662; A = Width*0.03543+Width*0.01969; B = Height*0.93662; C = Width*0.03543; D = Height*0.93662+Height*0.03521
+Ellipse  X = Width*0.5; Y = Height*0.94718; A = Width*0.5+Width*0.01969; B = Height*0.94718; C = Width*0.5; D = Height*0.94718+Height*0.03521
+Ellipse  X = Width*0.96457; Y = Height*0.93662; A = Width*0.96457+Width*0.01969; B = Height*0.93662; C = Width*0.96457; D = Height*0.93662+Height*0.03521
+
+# Tuch
+[Geometry]
+MoveTo  X = Width*0.05906+User.J; Y = Height*0.10563+User.J
+LineTo  X = Width*0.94094-User.J; Y = Height*0.10563+User.J
+LineTo  X = Width*0.94094-User.J; Y = Height*0.89437-User.J
+LineTo  X = Width*0.05906+User.J; Y = Height*0.89437-User.J
+LineTo  X = Width*0.05906+User.J; Y = Height*0.10563+User.J
