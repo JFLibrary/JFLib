@@ -366,7 +366,10 @@ impl Gelaende {
         }
         hd *= 1.0 - sa;
         sa *= 1.0 - er;
+        // (no large surface of one kind: bare spots, moss, stray tufts in it)
+        let (f1, f2) = (stufe(0.50, 0.80, 0.6 * rausch(x, z, 24.0, 37) + 0.4 * korn), stufe(0.55, 0.85, rausch(x, z, 47.0, 38)));
         let gr = (1.0 - hd - sa - er).max(0.0);
+        let (er, sa, hd, gr) = (er + 0.45 * f1 * gr + 0.14 * f1 * hd, sa + 0.40 * f2 * gr, hd * (1.0 - 0.14 * f1) + 0.22 * (1.0 - f2) * f1 * gr, gr * (1.0 - 0.45 * f1 - 0.40 * f2).max(0.1) + 0.10 * sa);
         let s = hd + gr + sa + er;
         let b8 = |v: f64| (v / s * 255.0 + 0.5) as u8;
         self.h.push(y as f32);

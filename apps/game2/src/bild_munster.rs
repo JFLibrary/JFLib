@@ -79,7 +79,10 @@ type Netz = Vec<(MeshId, MaterialId)>;
 const FLECK: f64 = 2.5;
 const WEITE: i64 = 46;
 /// (a patch is drawn down to this share of the view's height; a tree's far picture takes its place below that)
-const FLECK_WEG: f32 = 0.012;
+const FLECK_WEG: f32 = 0.026;
+const FLECK_GROB: f32 = 0.20;
+/// the dry grass a little warmer and greener than it was made
+const STROH: [f32; 3] = [0.94, 0.93, 0.80];
 const BAUM_FERN: f32 = 0.16;
 
 struct Fleck {
@@ -165,6 +168,11 @@ struct Holer<'a> {
 
 impl Holer<'_> {
     fn gruppen(&mut self, name: &str, gruppen: &'static [&'static str]) -> Result<Option<Vec<Netz>>, String> {
+        self.gruppen_getoent(name, gruppen, &|_| [1.0; 3])
+    }
+
+    /// the same with a colour on each material (by its name)
+    fn gruppen_getoent(&mut self, name: &str, gruppen: &'static [&'static str], ton: &dyn Fn(&str) -> [f32; 3]) -> Result<Option<Vec<Netz>>, String> {
         let voll = format!("munster_{name}");
         if !self.welt.hat_modell(&voll) {
             return Ok(None);
@@ -178,7 +186,7 @@ impl Holer<'_> {
             let mut n = Netz::new();
             for x in m.gruppen.iter().filter(|x| x.name == *g) {
                 for &(mesh, k) in &x.teile {
-                    n.push((mesh, self.v.stoff(self.r, &f.doc.materials[k], [1.0; 3]).map_err(fehler)?));
+                    n.push((mesh, self.v.stoff(self.r, &f.doc.materials[k], ton(&f.doc.materials[k].name)).map_err(fehler)?));
                 }
             }
             out.push(n);
@@ -195,15 +203,15 @@ impl Holer<'_> {
     }
 
     /// name, name1, name2 ...: the variants there are (none: the plain shape)
-    fn varianten(&mut self, name: &str) -> Result<Vec<Netz>, String> {
+    fn varianten(&mut self, name: &str, ton: [f32; 3]) -> Result<Vec<Netz>, String> {
         let mut v = Vec::new();
         for k in 0..6 {
             let n = if k == 0 { String::from(name) } else { format!("{name}{k}") };
-            if self.welt.hat_modell(&format!("munster_{n}")) {
-                v.push(self.ganz(&n)?);
+            if let Some(mut g) = self.gruppen_getoent(&n, &[], &|_| ton)? {
+                v.push(g.remove(0));
             }
         }
-        if v.is_empty() {
+        if v.is_empty() && !name.ends_with("_fern") {
             v.push(ersatz(self.r, name).map_err(fehler)?);
         }
         Ok(v)
@@ -220,7 +228,13 @@ impl Holer<'_> {
             let netz = self.ganz(n.trim_start_matches("munster_"))?;
             let pfad = format!("{}/model.glb", self.welt.modell_ordner(&n));
             let doc = plat::read_file(&pfad).and_then(|b| gltf::load(&b, &mut |_| None, &gltf::Limits::DEFAULT).ok());
-            if let Some(imp) = doc.as_ref().and_then(fernbild) {
+            // (the far picture has no shade of its own in it: darker by what the crown shades itself near by)
+            let dunkel = match name {
+                "kiefer" => [0.34, 0.40, 0.36],
+                "birke" => [0.50, 0.55, 0.50],
+                _ => [0.55; 3],
+            };
+            if let Some(imp) = doc.as_ref().and_then(|d| fernbild(d, dunkel)) {
                 let imp = self.r.add_impostor(&imp).map_err(fehler)?;
                 self.fern(&netz, imp)?;
             }
@@ -261,7 +275,7 @@ impl Holer<'_> {
 }
 
 /// the far pictures of a model
-fn fernbild(doc: &gltf::Document) -> Option<render3d::impostor::ImpostorBake> {
+fn fernbild(doc: &gltf::Document, dunkel: [f32; 3]) -> Option<render3d::impostor::ImpostorBake> {
     let mut parts: Vec<ImpostorPart> = Vec::new();
     for p in doc.meshes.iter().flat_map(|m| &m.primitives) {
         let mat = p.material.and_then(|k| doc.materials.get(k));
@@ -271,7 +285,7 @@ fn fernbild(doc: &gltf::Document) -> Option<render3d::impostor::ImpostorBake> {
             normals: &p.normals,
             uvs: &p.uvs,
             indices: &p.indices,
-            base_color: mat.map_or([1.0; 4], |x| x.base_color_factor),
+            base_color: mat.map_or([1.0; 4], |x| { let c = x.base_color_factor; [c[0] * dunkel[0], c[1] * dunkel[1], c[2] * dunkel[2], c[3]] }),
             texture: tex.filter(|i| !i.rgba.is_empty()).map(|i| TextureData { width: i.width, height: i.height, rgba: &i.rgba, srgb: true, nearest: true }),
             alpha_cutoff: mat.filter(|x| x.alpha_mode == gltf::AlphaMode::Mask).map(|x| x.alpha_cutoff),
         });
@@ -313,7 +327,7 @@ fn himmel(r: &mut Renderer, s: &mut Scene) -> gpu::Result<Vec<InstanceId>> {
     }
     let tex = r.add_texture(&TextureData { width: W as u32, height: H as u32, rgba: &px, srgb: true, nearest: false })?;
     let mut m = Material::color(0.0, 0.0, 0.0);
-    (m.emissive, m.roughness) = ([0.95; 3], 1.0);
+    (m.emissive, m.roughness) = ([1.05; 3], 1.0);
     m.emissive_texture = Some(TextureRef { texture: tex, sampling: render3d::Sampling::LINEAR });
     let mut d = MaterialDesc::new(m);
     d.double_sided = true;
@@ -477,7 +491,15 @@ impl Teile {
         v.mindestens = 1024;
         let mut h = Holer { welt, v, r };
         // ---- the ground
-        let schichten = h.gruppen("boden", &["boden heide", "boden gras", "boden sand", "boden erde", "boden beton"])?;
+        // (lighter than they are: from afar the ground alone stands for what grows on it)
+        let ton = |n: &str| match n {
+            "boden_heide" => [2.5, 2.3, 2.5],
+            "boden_gras" => [1.75, 2.05, 2.5],
+            "boden_sand" => [1.45; 3],
+            "boden_erde" => [0.85, 1.05, 0.95],
+            _ => [1.0; 3],
+        };
+        let schichten = h.gruppen_getoent("boden", &["boden heide", "boden gras", "boden sand", "boden erde", "boden beton"], &ton)?;
         h.v.mindestens = 512;
         let stoffe: Vec<MaterialId> = match schichten.filter(|g| g.iter().all(|n| !n.is_empty())) {
             Some(g) => g.iter().map(|n| n[0].1).collect(),
@@ -489,13 +511,13 @@ impl Teile {
                 v
             }
         };
-        let mut d = TerrainDesc::new(TerrainLayer::new(stoffe[0], 6.0));
+        let mut d = TerrainDesc::new(TerrainLayer::new(stoffe[0], 11.0));
         d.spacing = RASTER;
         d.levels = 6;
         for k in 1..4 {
-            d.layers[k] = Some(TerrainLayer::new(stoffe[k], 4.0));
+            d.layers[k] = Some(TerrainLayer::new(stoffe[k], [0.0, 9.0, 7.0, 8.0][k]));
         }
-        (d.sharpness, d.normals, d.triplanar) = (0.35, true, false);
+        (d.sharpness, d.normals, d.triplanar) = (0.16, true, false);
         s.set_terrain(Some(&d.for_class(q.class))).map_err(fehler)?;
         // ---- the concrete, the pads
         let pad = h.gruppen("hpad", &[])?;
@@ -589,11 +611,20 @@ impl Teile {
             scheiben.push(x);
         }
         // ---- the heather and the grass near by
-        let arten = [h.varianten("heide")?, h.varianten("gras")?];
-        for n in arten.iter().flatten().flatten() {
-            let mut l: Vec<Lod> = h.r.lods(n.0).iter().filter(|l| l.mesh.is_some() && l.below > FLECK_WEG * 1.1).cloned().collect();
-            l.push(Lod { mesh: None, below: FLECK_WEG });
-            h.r.set_lods(n.0, &l).map_err(fehler)?;
+        let arten = [h.varianten("heide", [1.0; 3])?, h.varianten("gras", STROH)?];
+        let fern = [h.varianten("heide_fern", [1.0; 3])?, h.varianten("gras_fern", STROH)?];
+        for (arten, fern) in arten.iter().zip(&fern) {
+            for (k, n) in arten.iter().enumerate() {
+                for (i, &(mesh, stoff)) in n.iter().enumerate() {
+                    // (the coarse patch of the same material takes the fine one's place; of the farthest only the cushions are left)
+                    let mut l: Vec<Lod> = Vec::new();
+                    if let Some(f) = fern.get(k).and_then(|f| f.iter().find(|f| f.1 == stoff)) {
+                        l.push(Lod { mesh: Some(f.0), below: FLECK_GROB });
+                    }
+                    l.push(Lod { mesh: None, below: if i == 0 { FLECK_WEG } else { 2.2 * FLECK_WEG } });
+                    h.r.set_lods(mesh, &l).map_err(fehler)?;
+                }
+            }
         }
         let zahl = ((2 * WEITE + 1) * (2 * WEITE + 1)) as usize;
         let flecken = (0..zahl).map(|_| Fleck { inst: Vec::new(), ort: None }).collect();

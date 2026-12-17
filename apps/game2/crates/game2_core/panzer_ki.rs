@@ -454,8 +454,8 @@ impl Ki {
             };
         }
         a.nebel = nebel;
-        // ---- the way
-        if p.faehrt() {
+        // ---- the way (who works rather than fights stays where he is)
+        if p.faehrt() && !p.bau.art.dienst() {
             self.fahren(b, p, &l, &mut a);
         } else {
             (a.bremse, self.klemmt) = (true, 0.0);

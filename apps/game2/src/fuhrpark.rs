@@ -143,6 +143,8 @@ impl Vorrat {
         mat.normal_texture = tex[1];
         mat.metallic_roughness_texture = tex[2];
         mat.occlusion_texture = tex[3];
+        // (experiment: leaves and blossom cut out of cards)
+        mat.alpha_cutoff = (m.alpha_mode == gltf::AlphaMode::Mask).then_some(m.alpha_cutoff);
         let mut d = MaterialDesc::new(mat);
         d.double_sided = m.double_sided;
         d.blend = m.alpha_mode == gltf::AlphaMode::Blend;
@@ -357,8 +359,10 @@ impl Modell {
                     indices: z.ix.clone(),
                 };
                 let mut vor = dreiecke;
+                // (experiment: cards of leaves are not joined into fewer: their far picture comes early)
+                let karten = doc.materials.get(z.stoff).is_some_and(|m| ["kiefer_", "birke_", "wacholder_", "heide_", "gras_"].iter().any(|p| m.name.starts_with(p)));
                 for (anteil, fehler, unter) in STUFEN {
-                    if dreiecke < 150 {
+                    if dreiecke < 150 || karten {
                         break;
                     }
                     let mut o = geom::simplify::Options::new((dreiecke as f64 * anteil) as usize);

@@ -111,12 +111,12 @@ fn boden(c: &mut Ctx, g: &Gelaende, s: &Spiel) -> Result<(), String> {
 fn aufstellung(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
     lauf(s, 90, &Eingabe::default());
     let g = s.gefecht.as_ref().ok_or("aufstellung")?;
-    c.check(g.panzer.len() == Art::ALLE.len(), || format!("es stehen {} von {} da", g.panzer.len(), Art::ALLE.len()));
+    c.check(g.panzer.len() >= Art::ALLE.len(), || format!("es stehen {} von {} da", g.panzer.len(), Art::ALLE.len()));
     for (i, p) in g.panzer.iter().enumerate() {
         let l = p.lage(&s.sim);
         let n = p.bau.art.name();
         let soll = g.aufstellung[i].1 .0;
-        let ab = (l.pos - Vec3::new(soll.x, LAGER_Y, soll.z)).length();
+        let ab = (l.pos - Vec3::new(soll.x, if soll.z > 0.0 { LAGER_Y } else { l.pos.y }, soll.z)).length();
         c.check(ab < 0.25, || format!("{n} steht {ab:.2} m neben seinem Platz"));
         for q in &g.panzer[..i] {
             let d = (q.lage(&s.sim).pos - l.pos).length();
@@ -419,7 +419,7 @@ pub fn schlacht() -> i32 {
         s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
         let t0 = plat::time_us();
         let mut t = 0.0;
-        let mut tot = alloc::vec![false; Art::ALLE.len()];
+        let mut tot = alloc::vec![false; s.gefecht.as_ref().map_or(0, |g| g.panzer.len())];
         while t < dauer && s.gefecht.as_ref().is_some_and(|g| g.sieger.is_none()) {
             s.tick(&Eingabe::default());
             t += DT;

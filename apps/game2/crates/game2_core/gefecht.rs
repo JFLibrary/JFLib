@@ -233,6 +233,13 @@ impl Gefecht {
         self.faellt.push(0.0);
     }
 
+    /// the last one put up fights for this side
+    pub fn partei(&mut self, seite: u8) {
+        if let Some(p) = self.panzer.last_mut() {
+            p.seite = seite;
+        }
+    }
+
     fn stellen(&mut self, sim: &mut Simulation, dinge: &mut World, kampf: bool, ausser: Option<usize>) {
         for i in 0..self.panzer.len() {
             if Some(i) == ausser {
@@ -250,7 +257,9 @@ impl Gefecht {
             if luft {
                 ort.y += 38.0;
             }
+            let seite = self.panzer[i].seite;
             self.panzer[i] = Panzer::neu(sim, dinge, &self.bau[art.nr()], i, ort, gier);
+            self.panzer[i].seite = seite;
             if let Some(f) = self.panzer[i].flug.as_mut().filter(|_| luft) {
                 f.in_der_luft();
             }

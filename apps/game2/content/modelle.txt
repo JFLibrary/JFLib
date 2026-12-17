@@ -38,6 +38,26 @@ gtk_boxer_wrack2 fahrzeuge/gtk_boxer.jfs teile=1 zustand=ausgebrannt
 ka_52 fahrzeuge/ka_52.jfs teile=1
 ka_52_wrack1 fahrzeuge/ka_52.jfs teile=1 zustand=beschaedigt
 ka_52_wrack2 fahrzeuge/ka_52.jfs teile=1 zustand=ausgebrannt
+# (Experiment) der Übungsplatz in der Heide (src/bild_munster.rs)
+munster_boden munster/boden.jfs
+munster_kiefer1 munster/kiefer.jfs variante=1
+munster_kiefer2 munster/kiefer.jfs variante=2
+munster_kiefer3 munster/kiefer.jfs variante=3
+munster_birke1 munster/birke.jfs variante=1
+munster_birke2 munster/birke.jfs variante=2
+munster_wacholder1 munster/wacholder.jfs variante=1
+munster_wacholder2 munster/wacholder.jfs variante=2
+munster_heide1 munster/heide.jfs variante=1
+munster_heide2 munster/heide.jfs variante=2
+munster_heide3 munster/heide.jfs variante=3
+munster_heide_fern1 munster/heide.jfs variante=1 stufe=1
+munster_heide_fern2 munster/heide.jfs variante=2 stufe=1
+munster_heide_fern3 munster/heide.jfs variante=3 stufe=1
+munster_gras1 munster/gras.jfs variante=1
+munster_gras2 munster/gras.jfs variante=2
+munster_gras_fern1 munster/gras.jfs variante=1 stufe=1
+munster_gras_fern2 munster/gras.jfs variante=2 stufe=1
+munster_findling munster/findling.jfs
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger

@@ -317,6 +317,11 @@ impl Art {
         TAFEL[self.nr()].seite
     }
 
+    /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
+    pub fn dienst(self) -> bool {
+        matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "bergepanzer_bueffel" | "brueckenleger_leguan")
+    }
+
     /// a helicopter
     pub fn fliegt(self) -> bool {
         TAFEL[self.nr()].fliegt

@@ -212,15 +212,20 @@ pub fn panzer_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     }
 }
 
-/// everything there is on the training area: what rolls in two rows on the vehicle park, its fronts to the gate, the helicopters on their pads;
-/// in a fight the one side comes from the south and the west, the other from the north and the village
+/// everything there is on the training area: what rolls in two rows on the vehicle park, its fronts to the gate, the helicopters on their pads.
+/// In a fight the red side (what comes from the east, some kinds more than once: those wait in the north from the start) comes from the north,
+/// the blue one, all the others, from the south; who works rather than fights stays on the park
 pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     use game2_core::munster::{HOF, LAGER_Y, PADS};
     if s.gefecht.is_some() {
         return;
     }
+    const ROT: [(&str, usize); 6] = [("t_90m", 3), ("t_64bv", 3), ("bmp_3", 3), ("ka_52", 1), ("mi_28n", 1), ("mi_24", 1)];
     let y = LAGER_Y + 0.02;
     let (mut am_boden, mut luft, mut blau, mut rot) = (0usize, 0usize, 0usize, 0usize);
+    let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
+    let mut mehr: Vec<(Art, usize)> = Vec::new();
+    let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
     for art in Art::ALLE.into_iter().filter(|a| hat(*a)) {
         let fliegt = art.fliegt();
         let steht = if fliegt {
@@ -228,18 +233,40 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             luft += 1;
             (Vec3::new(p[0], y, p[1]), 0.0)
         } else {
-            let (reihe, k) = (am_boden / 11, am_boden % 11);
+            let (reihe, k) = (am_boden / 10, am_boden % 10);
             am_boden += 1;
-            (Vec3::new(HOF[0] + 24.0 + 36.0 * k as f64, y, 766.0 + 50.0 * reihe as f64), 0.0)
+            (Vec3::new(HOF[0] + 30.0 + 40.0 * k as f64, y, 766.0 + 50.0 * reihe as f64), 0.0)
         };
-        // (the fight's places: a line of each side, 55 m apart; the helicopters behind it)
-        let (n, x0, z, gier) = if art.seite() == 0 { (&mut blau, -330.0, 560.0, 0.0) } else { (&mut rot, -420.0, -980.0, core::f64::consts::PI) };
-        let k = *n as f64;
-        *n += 1;
-        let tief = if fliegt { if art.seite() == 0 { 90.0 } else { -90.0 } } else { 0.0 };
-        let [fx, fz] = s.karte.as_ref().map_or([x0 + 62.0 * k, z + tief], |m| m.gelaende.freier_platz(x0 + 62.0 * k, z + tief));
-        let kaempft = (Vec3::new(fx, 40.0, fz), gier);
+        let gegner = ROT.iter().find(|r| r.0 == art.datei());
+        let (x, z, gier) = match gegner {
+            Some(&(_, n)) => {
+                mehr.push((art, n - 1));
+                rot += 1;
+                nord(rot - 1, fliegt)
+            }
+            None => {
+                blau += 1;
+                (-420.0 + 52.0 * (blau - 1) as f64, if fliegt { 640.0 } else { 560.0 }, 0.0)
+            }
+        };
+        let kaempft = if art.dienst() { steht } else { let [x, z] = frei(s, x, z); (Vec3::new(x, 40.0, z), gier) };
         s.panzer_dazu(art, steht, kaempft);
+        if let Some(g) = s.gefecht.as_mut() {
+            g.partei(u8::from(gegner.is_some()));
+        }
+    }
+    // ---- the rest of the red side
+    for (art, n) in mehr {
+        for _ in 0..n {
+            let (x, z, gier) = nord(rot, art.fliegt());
+            rot += 1;
+            let [x, z] = frei(s, x, z);
+            let h = s.karte.as_ref().map_or(y, |m| m.gelaende.hoehe(x, z) + 0.05);
+            s.panzer_dazu(art, (Vec3::new(x, h, z), gier), (Vec3::new(x, 40.0, z), gier));
+            if let Some(g) = s.gefecht.as_mut() {
+                g.partei(1);
+            }
+        }
     }
 }
 
