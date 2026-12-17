@@ -3392,4 +3392,6 @@ build/release/win/game2.exe --klasse niedrig                            # gezeic
 
 Das Bild ist beim Gehen so ruhig wie vorher (`--ruhe`, fünf Orte: im Mittel 0,497 statt 0,492 Stufen Flimmern).
 
-**Geprüft**: PRUEFUNG
+**Geprüft**: `game2 --sums` unverändert (`welt=c403816dac1bf0a1`, `nachbau`, `leute`, `werkbank`); die Skripte von `game2` (10) und `render3dtest` (63) unter Windows, `render3dtest --test air,look,shaders` unter Linux (lavapipe, dieselben Zahlen), 0 Fehler der Validierung; das Bild `air` der Galerie in Chrome; `tests/munster/wetter.uis` (das Pausenmenü). Die 16 Orte der Stadt und der Übungsplatz zu allen Tageszeiten und Wettern angesehen.
+
+**Offen**: Das Wasser des Flusses ist grau wie vorher und spiegelt den Himmel nicht; von weit oben endet die Stadt an einem Streifen blasser Fläche (der Boden der gebackenen Welt), dahinter zeigt der Himmel dunstiges Land. Eine Nacht gibt es nicht.

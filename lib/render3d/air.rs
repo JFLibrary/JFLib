@@ -6,7 +6,7 @@
 //   Air            what a scene chooses (Scene::set_air): the sun above the atmosphere, the haze, Fog, Clouds, what it may cost
 //   AirModel       the air's own tables on the CPU in f64: how much light comes through to the atmosphere's edge (by height and
 //                  direction) and the light scattered more than once (by height and the sun's height).  They know neither the sun's
-//                  place nor the camera's, so they are worked out once for an air (some 20 ms); the sky's radiance in any direction
+//                  place nor the camera's, so they are worked out once for an air (some 60 ms); the sky's radiance in any direction
 //   AirLight       what follows for a place of the sun: the sun's light on the ground, the sky light (SkyLight), an exposure
 //
 // The GPU gets the two tables as textures and works out a third itself (fs_sky: the sky around the camera by height and azimuth, the
@@ -352,7 +352,9 @@ fn to_ground(h: f64, mu: f64) -> Option<f64> {
 }
 
 /// (engine wave 1) the air's tables (see the head of this file) and what is read from them: made by Scene::set_air, or alone for tools,
-/// tests and lights worked out ahead.  In f64 from this crate's own functions: the same numbers everywhere
+/// tests and lights worked out ahead.  In f64 from this crate's own functions: the same numbers everywhere.  The haze's scattering is
+/// taken in two parts: the share g^2 that goes almost straight on counts as not scattered for the light's way through the air (so
+/// Air::haze is what takes away the view), while the sun's disc and the glow around it lose by all of it
 #[derive(Clone, Debug)]
 pub struct AirModel {
     air: Air,
@@ -362,7 +364,7 @@ pub struct AirModel {
 }
 
 impl AirModel {
-    /// the tables of an air (some 20 ms); Invalid for values out of range
+    /// the tables of an air (some 60 ms); Invalid for values out of range
     pub fn new(air: &Air) -> Result<AirModel> {
         air.check()?;
         let m = Medium::of(air);
@@ -578,7 +580,7 @@ impl AirModel {
         mul3(self.disc_at(height / 1000.0, math::norm(sun)[1]), self.air.sun.map(|v| v as f64))
     }
 
-    /// what follows from this air for a sun towards `sun` (any length), at the ground: 0.1 ms, so for a sun that moves when it has
+    /// what follows from this air for a sun towards `sun` (any length), at the ground: 0.2 ms, so for a sun that moves when it has
     /// moved by a hundredth of a degree or so, not in every frame
     pub fn light(&self, sun: [f64; 3]) -> AirLight {
         let s = math::norm(sun);
@@ -1119,7 +1121,7 @@ impl SceneAir {
         put(&mut w, FWD, c.forward, if c.ortho.is_some() { 1e-4 } else { 2.0 / (fy * ph) });
         let b = c.view_block(f.origin, if f.viewmodel { (0.5, 0.0) } else { (1.0, 0.0) });
         put(&mut w, LENS, [b[46] as f64, b[47] as f64, f.shift[0]], f.shift[1]);
-        // ---- the sun, the light in the air: far up (where the haze has thinned to a twentieth) and at the ground
+        // ---- the sun, its light over the height, the light scattered more than once
         let r = 0.5 * a.disc as f64;
         put(&mut w, SUN, s, r);
         let [lit, by_ray, by_haze] = m.over_height(s[1]);
@@ -1281,7 +1283,7 @@ impl SceneAir {
 impl Scene {
     /// (engine wave 1) the air over the scene (Air): the sky behind everything that is drawn (the clear colour is not seen), haze, fog
     /// and clouds, for the sun towards Sun::direction; None (at first): none.  The first time, and when the molecules, the haze or the
-    /// ozone change, it works out its tables (some 20 ms); the sun, the fog and the clouds may change every frame.  It drifts with
+    /// ozone change, it works out its tables (some 60 ms); the sun, the fog and the clouds may change every frame.  It drifts with
     /// Scene::wind over Scene::set_time.  The scene is then drawn in linear light (as with AO or bloom); its depth attachment must be
     /// sampled.  The light on the land does not follow by itself: Scene::air_light says what it is.  Invalid for values out of range
     pub fn set_air(&mut self, air: Option<&Air>) -> Result<()> {
