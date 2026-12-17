@@ -86,6 +86,11 @@ fn ganz(v: f64) -> i64 {
     if (i as f64) > v { i - 1 } else { i }
 }
 
+/// a number 0 .. 1 of its own for every square (no neighbour knows the other)
+pub fn wurf(x: i64, z: i64, samen: u64) -> f64 {
+    wuerfel(x, z, samen)
+}
+
 /// smooth noise, 0 .. 1, its humps about `weit` metres apart
 pub fn rausch(x: f64, z: f64, weit: f64, samen: u64) -> f64 {
     let (u, v) = (x / weit, z / weit);

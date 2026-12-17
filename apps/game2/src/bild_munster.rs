@@ -798,8 +798,8 @@ impl Teile {
     /// what grows on a square: heather where it is purple, dry grass elsewhere, nothing on sand, concrete and under the dense wood
     fn pflanzen(&self, s: &mut Scene, x: i64, z: i64) -> gpu::Result<Vec<InstanceId>> {
         let g = &self.quelle.0;
-        let w = |n: u64| munster::rausch(x as f64 + 0.5, z as f64 + 0.5, 1.0, 900 + n);
-        let (px, pz) = ((x as f64 + 0.3 + 0.4 * w(1)) * FLECK, (z as f64 + 0.3 + 0.4 * w(2)) * FLECK);
+        let w = |n: u64| munster::wurf(x, z, 900 + n);
+        let (px, pz) = ((x as f64 + 0.2 + 0.6 * w(1)) * FLECK, (z as f64 + 0.2 + 0.6 * w(2)) * FLECK);
         let [hd, gr, sa, er] = g.boden(px, pz).map(|v| v as f64 / 255.0);
         if g.beton_da(px, pz) || sa > 0.55 || munster::wald(px, pz) > 0.8 && w(3) > 0.25 {
             return Ok(Vec::new());
@@ -815,7 +815,7 @@ impl Teile {
         // (laid on the slope)
         let (dx, dz) = ((g.hoehe(px + d, pz) - g.hoehe(px - d, pz)) / (2.0 * d), (g.hoehe(px, pz + d) - g.hoehe(px, pz - d)) / (2.0 * d));
         let up = Vec3::new(-dx, 1.0, -dz).normalize_or_zero();
-        let rot = Quat::from_rotation_arc(Vec3::Y, up).mul(Quat::from_axis_angle(Vec3::Y, (w(6) * 4.0) as i64 as f64 * core::f64::consts::FRAC_PI_2));
+        let rot = Quat::from_rotation_arc(Vec3::Y, up).mul(Quat::from_axis_angle(Vec3::Y, if art == 0 { (w(6) * 4.0) as i64 as f64 * core::f64::consts::FRAC_PI_2 } else { w(6) * core::f64::consts::TAU }));
         let gross = (0.85 + 0.35 * w(7)) as f32;
         let t = transform(&Iso::new(g.ort(px, pz), rot), [gross, gross * (0.8 + 0.4 * w(8)) as f32, gross]);
         n.iter().map(|&(mesh, material)| s.add(Instance { mesh, material, transform: t })).collect()

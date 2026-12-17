@@ -609,6 +609,34 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         foto(&mut st, &format!("{name}_seite"), a(12.5 * d, 3.0, 5.0), a(0.0, 1.8 * d * d, 3.0), 50.0)?;
     }
     foto(&mut st, "15_strasse", auf(-150.0, 540.0, 2.4), auf(-330.0, 460.0, 0.5), 55.0)?;
+    // ---- in the middle of a fight: over the shoulder of one who has somebody before him, beside a helicopter
+    if will("schlacht") {
+        st.s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
+        for k in 0..6 {
+            lauf(&mut st.s, if k == 0 { 60 * 72 } else { 60 * 14 }, &Eingabe::default());
+            let Some(q) = st.s.gefecht.as_ref() else { break };
+            let da: Vec<(Iso, u8, bool, Vec3)> = q.panzer.iter().filter(|p| !p.zerstoert()).map(|p| (p.lage(&st.s.sim), p.seite, p.flug.is_some(), p.bau.halb)).collect();
+            let mut best: Option<(f64, usize, usize)> = None;
+            for (i, a) in da.iter().enumerate().filter(|(_, a)| !a.2 && a.1 == (k % 2) as u8) {
+                for (j, b) in da.iter().enumerate().filter(|(_, b)| !b.2 && b.1 != a.1) {
+                    let d = (a.0.pos - b.0.pos).length();
+                    if d > 40.0 && best.is_none_or(|x| d < x.0) {
+                        best = Some((d, i, j));
+                    }
+                }
+            }
+            if let Some((_, i, j)) = best {
+                let (o, z) = (da[i].0.pos, da[j].0.pos);
+                let hin = (z - o).normalize_or_zero();
+                let quer = Vec3::new(hin.z, 0.0, -hin.x);
+                foto(&mut st, &format!("schlacht_{k}"), o - hin * (9.0 + da[i].3.z) + quer * 4.5 + Vec3::new(0.0, 4.6, 0.0), o + hin * 30.0 + Vec3::new(0.0, 1.4, 0.0), 52.0)?;
+            }
+            if let Some(h) = da.iter().find(|a| a.2 && k > 1) {
+                let o = h.0.pos;
+                foto(&mut st, &format!("schlacht_luft_{k}"), o + h.0.rot.rotate(Vec3::new(9.0, 3.0, -15.0)), o + h.0.rot.rotate(Vec3::new(0.0, 0.0, 8.0)), 55.0)?;
+            }
+        }
+    }
     if will("kosten") {
         // what a frame costs: the heath from the ground, the park, from the air
         for (n, a, z) in [("Heide", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)), ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)), ("Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0))] {
