@@ -684,7 +684,8 @@ fn groups(p: &mut Plants, r: &mut Renderer, terrain: &Terrain, f: &Frame) -> Res
     for view in core::iter::once(f.view).chain(f.cascade_ubos[..shadows].iter().copied()) {
         render.push(dev.create_bind_group(&BindGroupDesc {
             layout: &pl.draw_layout,
-            entries: &[whole(0, view), whole(2, f.lights), whole(3, &r.material_buf), whole(5, &r.vertices.buf), crate::scene::look_entry(f.lights), whole(16, &g.ubo), whole(23, &g.plants)],
+            entries: &[whole(0, view), whole(2, f.lights), whole(3, &r.material_buf), whole(5, &r.vertices.buf), crate::scene::look_entry(f.lights), whole(16, &g.ubo), tex(21, mask.view()),
+                       BindEntry { binding: 22, resource: Resource::Sampler(&g.smp) }, whole(23, &g.plants)],
         })?);
     }
     g.sun = Some(dev.create_bind_group(&BindGroupDesc { layout: &pl.sun_layout, entries: &[tex(0, r.shadow.array_view()), BindEntry { binding: 1, resource: Resource::Sampler(&g.smp_cmp) }] })?);
@@ -770,6 +771,8 @@ impl Pipelines {
             b(5, BindingKind::StorageBufferRead, v),
             b(8, BindingKind::UniformBuffer, v | f),
             b(16, BindingKind::UniformBuffer, v | f),
+            b(21, BindingKind::Texture, v),
+            b(22, BindingKind::Sampler, v),
             b(23, BindingKind::StorageBufferRead, v),
         ])?;
         let sun_layout = dev.create_bind_group_layout(&[b(0, BindingKind::Texture, v), b(1, BindingKind::Sampler, v)])?;

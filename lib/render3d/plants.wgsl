@@ -95,7 +95,7 @@ struct Plant {
     tint: u32,
     // the ground's colour under it (its root), its share
     ground: u32,
-    // x: trodden flat, y: the sun's far light
+    // x: how much of it, or of the land about it, is trodden flat (0: the mask need not be asked again), y: the sun's far light
     state: u32,
     reserved: u32,
 }
@@ -370,6 +370,15 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     if d >= gone {
         return;
     }
+    // (a track goes through a cushion: near by each corner of it asks the mask for itself, if there is anything to find)
+    var about = trodden;
+    if pf.mask.z > 0.0 && d < 90.0 {
+        let r = 0.7 * kind.patches.z * kind.size.y;
+        for (var k = 0u; k < 4u; k++) {
+            let o = select(vec2f(r, 0.0), vec2f(0.0, r), k > 1u) * select(1.0, -1.0, (k & 1u) == 1u);
+            about = max(about, textureSampleLevel(plant_mask, plant_smp, (xz + o - pf.mask.xy) * pf.mask.zw, 0.0).y);
+        }
+    }
     let seen = clamp((gone - d) / (0.25 * gone), 0.0, 1.0);
     let out_there = clamp((d - kind.place.y) / max(kind.place.z - kind.place.y, 1e-3), 0.0, 1.0);
     // (at the edge of what it likes it stays smaller, down to nothing: the land under it moves a little as the camera comes near)
@@ -403,7 +412,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     // (colours above 1 fit too: an eighth of them, their roots in 8 bits)
     out.ground = pack4x8unorm(vec4f(sqrt(clamp(plant_ground_color(ground.weights), vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.1, 1.0, out_there)));
     // ((far_shadow.rs) how much of the sun the hills and woods beyond the cascades leave it, once for all of it)
-    out.state = pack2x16unorm(vec2f(trodden, 1.0 - clamp(far_dark(pos, normalize(vec3f(-ground.slope.x, 1.0, -ground.slope.y))), 0.0, 1.0)));
+    out.state = pack2x16unorm(vec2f(about, 1.0 - clamp(far_dark(pos, normalize(vec3f(-ground.slope.x, 1.0, -ground.slope.y))), 0.0, 1.0)));
     out.reserved = 0u;
     // its level, two of them in a band of 12 percent before one ends (each plant at a distance of its own)
     var level = 0u;
@@ -464,26 +473,31 @@ struct PlantOut {
     @location(5) before: vec4f,
     // the material, the kind, the cross-fade's byte
     @location(6) @interpolate(flat) ids: vec3u,
-    // how far the wind moved it on the screen since the last frame (pixels)
-    @location(7) own: f32,
+    // how far the wind moved it on the screen since the last frame (pixels), how flat it is trodden
+    @location(7) own: vec2f,
 }
 
 struct PlantPoint {
     world: vec3f,
     before: vec3f,
     normal: vec3f,
-    // the height: 0 .. 1
+    // the height: 0 .. 1, how flat it is trodden
     high: f32,
+    trodden: f32,
 }
 
 // a corner of a plant: its size and turn, trodden flat, bent by the wind (longer at the top; what goes sideways comes down)
 fn plant_point(i: Plant, kind: PlantKind, v: Vertex) -> PlantPoint {
     let top = max(kind.size.w, 1e-3);
     let high = clamp(v.position_u.y / top, 0.0, 1.2);
-    let s = unpack2x16unorm(i.state);
     let r = unpack2x16snorm(i.turn);
-    let down = 1.0 - kind.foot.y * s.x;
-    let wide = 1.0 + 0.3 * s.x * high;
+    var flat = 0.0;
+    if (i.state & 0xffffu) != 0u {
+        let at = i.pos.xz + vec2f(v.position_u.x * r.x - v.position_u.z * r.y, v.position_u.x * r.y + v.position_u.z * r.x) * i.scale;
+        flat = textureSampleLevel(plant_mask, plant_smp, (at - pf.mask.xy) * pf.mask.zw, 0.0).y;
+    }
+    let down = 1.0 - kind.foot.y * flat;
+    let wide = 1.0 + 0.15 * flat * high;
     let l = vec3f(v.position_u.x * wide, v.position_u.y * down, v.position_u.z * wide) * i.scale;
     let p = vec3f(l.x * r.x - l.z * r.y, l.y, l.x * r.y + l.z * r.x);
     let n0 = vec3f(v.normal_v.x, v.normal_v.y / down, v.normal_v.z);
@@ -497,7 +511,7 @@ fn plant_point(i: Plant, kind: PlantKind, v: Vertex) -> PlantPoint {
     // the wind, and a small flutter of each part of it
     let b0 = unpack2x16float(i.bend);
     let b1 = unpack2x16float(i.bend_before);
-    let hh = high * high;
+    let hh = high * high * (1.0 - flat);
     let phase = dot(i.pos.xz + p.xz, vec2f(2.3, 1.7)) + 5.0 * v.position_u.w;
     let f0 = b0 * (hh * (1.0 + 0.22 * sin(pf.time.x + phase)));
     let f1 = b1 * (hh * (1.0 + 0.22 * sin(pf.time.y + phase)));
@@ -506,7 +520,8 @@ fn plant_point(i: Plant, kind: PlantKind, v: Vertex) -> PlantPoint {
     out.world = i.pos + foot + vec3f(f0.x, -0.5 * dot(f0, f0) / len, f0.y);
     out.before = i.pos + foot + vec3f(f1.x, -0.5 * dot(f1, f1) / len, f1.y);
     out.normal = tx * n.x + up * n.y + tz * n.z;
-    out.high = clamp(high, 0.0, 1.0);
+    out.high = clamp(high * (1.0 - 0.6 * flat), 0.0, 1.0);
+    out.trodden = flat;
     return out;
 }
 
@@ -539,12 +554,12 @@ fn vs_plant(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) ->
     out.position = view.view_proj * vec4f(p.world, 1.0);
     out.before = pf.before * vec4f(p.before, 1.0);
     let here = pf.before * vec4f(p.world, 1.0);
-    out.own = length(out.before.xy / max(out.before.w, 1e-3) - here.xy / max(here.w, 1e-3)) * 0.5 * pf.size.y;
+    out.own = vec2f(length(out.before.xy / max(out.before.w, 1e-3) - here.xy / max(here.w, 1e-3)) * 0.5 * pf.size.y, p.trodden);
     out.normal = p.normal;
     out.world = p.world;
     out.uv = vec4f(v.position_u.w, v.normal_v.w, p.high, plant_sun(p.world, s.y));
     let t = unpack4x8unorm(i.tint & 0xffffffu);
-    out.tint = vec4f(t.xyz * t.xyz * 4.0, s.x);
+    out.tint = vec4f(t.xyz * t.xyz * 4.0, 0.0);
     let g = unpack4x8unorm(i.ground);
     out.ground = vec4f(g.xyz * g.xyz, g.w);
     out.ids = vec3u(d.y, d.z, i.tint >> 24u);
@@ -567,7 +582,9 @@ fn plant_light(f: PlantOut, front: bool) -> LookLight {
     // (the normals of a meadow: between its leaves' and the ground's)
     n = normalize(mix(n, vec3f(0.0, 1.0, 0.0), max(kind.patches.w, share)) + vec3f(0.0, 1e-3, 0.0));
     let foot = mix(1.0 - kind.foot.x, 1.0, f.uv.z);
-    let c = mix(c0.xyz * f.tint.xyz * mix(1.0, 0.8, f.tint.w), f.ground.xyz, share);
+    // (crushed: its stalks and the earth between them)
+    let crushed = mix(vec3f(1.0), vec3f(0.58, 0.55, 0.46), f.own.y);
+    let c = mix(c0.xyz * f.tint.xyz * crushed, f.ground.xyz, share);
     let shade = mix(foot, 1.0, share);
     let nl = dot(n, lights.sun_dir.xyz);
     let through = kind.tint1.w * (1.0 - share);
@@ -588,7 +605,7 @@ fn plant_light(f: PlantOut, front: bool) -> LookLight {
 // where the point was in the last frame minus where it is (uv), as temporal.wgsl's fs_motion gives it; what the wind hardly moves
 // goes with the camera like the rest of the picture (temporal.wgsl STILL): the far fields come as much to rest as the land
 fn plant_motion(f: PlantOut) -> vec4f {
-    if f.own < 0.12 {
+    if f.own.x < 0.12 {
         return vec4f(64.0, 64.0, 0.0, 1.0);
     }
     let was = vec2f(f.before.x, -f.before.y) / f.before.w * 0.5 + 0.5;

@@ -696,6 +696,24 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         }
         sitze += u32::from(!img.is_some_and(|i| speichern(dir, n, &i, w, h)));
     }
+    // ---- what a tank leaves behind it in the heather
+    if will("17_spuren") {
+        if let Some(koerper) = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().find(|p| p.bau.art.datei() == "leopard").map(|p| p.koerper)) {
+            let alt = st.s.sim.iso(koerper);
+            for k in 0..40 {
+                let o = auf(hx - 14.0 + 0.5 * k as f64, hz + 12.0 - 0.8 * k as f64, 1.0);
+                if let Some(a) = alt {
+                    st.s.sim.set_iso(koerper, Iso::new(o, Quat::from_axis_angle(Vec3::Y, -0.559).mul(a.rot)));
+                }
+                st.bild(m);
+                st.off.frame(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
+            }
+            foto(&mut st, "17_spuren", auf(hx - 16.0, hz + 19.0, 4.2), auf(hx - 2.0, hz - 6.0, 0.0), 55.0)?;
+            if let Some(a) = alt {
+                st.s.sim.set_iso(koerper, a);
+            }
+        }
+    }
     // ---- a bridge over the ditch, stage by stage
     if will("bruecke") {
         if let Some((nr, koerper, mitte)) = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().find(|p| p.bau.bruecke.is_some()).map(|p| (p.nr, p.koerper, p.bau.mitte))) {

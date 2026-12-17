@@ -431,6 +431,15 @@ fn places(t: &mut T, dev: &Device, level: &str) -> Option<()> {
         compare(t, &format!("{level}, with a mask"), &w, &clip, cam, origin, &got);
         let bare = |g: &Got| (0..2).all(|k| { let v = g.f(2 * k) + origin[2 * k] - min[k]; v > 0.0 && v < 7.0 * 1.5 });
         t.ok(!got.iter().any(bare), &format!("{level}: nothing grows where the mask says 0"));
+        // (trodden flat from its sample 31 on; a cushion asks around it too)
+        let flat = |p: &Got| (p.words[10] & 0xffff, p.f(0) + origin[0] - min[0] - 30.5 * 1.5, p.f(2) + origin[2] - min[1]);
+        let (mut lies, mut stands, mut other) = (0, 0, 0);
+        for (f, x, _) in got.iter().map(flat).filter(|q| q.2 > 0.0 && q.2 < 60.0 && q.1 < 14.0) {
+            lies += u32::from(x > 1.0 && f == 0xffff);
+            stands += u32::from(x < -3.0 && f == 0);
+            other += u32::from((x > 1.0 && f != 0xffff) || (x < -3.0 && f != 0));
+        }
+        t.ok(lies > 20 && stands > 20 && other == 0, &format!("{level}: {lies} plants lie flat where the mask says so, {stands} stand, {other} do neither"));
         // a rectangle of it changes
         t.res(g.s.update_plant_mask([14, 5], [12, 9], &[[0u8, 0u8]; 12 * 9]), "update_plant_mask")?;
         let got = g.placed(t, dev)?;

@@ -96,6 +96,10 @@ pub struct Teile {
     himmel: Vec<InstanceId>,
     /// where heather and grass grow (render3d's plants)
     maske: Maske,
+    /// per kind of vehicle how far its tracks lie from its middle and their half width (0: none), per vehicle where it last pressed them
+    /// into the grass
+    spur: Vec<[f64; 2]>,
+    gewesen: Vec<Option<Vec3>>,
 }
 
 const UNTEN: Transform = Transform { pos: [0.0, -900.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
@@ -677,6 +681,7 @@ impl Teile {
         zeit("Bauten");
         // ---- heather, grass and flowers as fields, as dense as the GPU can
         let maske = Maske::neu(g);
+        let spur = game2_core::bauart::Bauart::alle()?.iter().map(|b| [b.spur, 0.5 * b.breite]).collect();
         if q.plants > 0.0 {
             let arten = kraut_arten(&mut h)?;
             s.set_plants(&arten).map_err(fehler)?;
@@ -686,12 +691,46 @@ impl Teile {
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, maske })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, maske, spur, gewesen: Vec::new() })
     }
 
     /// after the camera is set, before the scene is prepared
     pub fn boden(&mut self, s: &mut Scene) -> gpu::Result<()> {
         s.update_terrain(&self.quelle).map(|_| ())
+    }
+
+    /// heather and grass lie flat where the vehicles drove (and stay so)
+    pub fn spuren(&mut self, s: &mut Scene, g: &crate::bild_panzer::Gefechtsbild) -> gpu::Result<()> {
+        if s.plants().is_empty() {
+            return Ok(());
+        }
+        self.gewesen.resize(g.panzer.len(), None);
+        for (p, gewesen) in g.panzer.iter().zip(&mut self.gewesen) {
+            let [aussen, halb] = self.spur.get(p.art).copied().unwrap_or_default();
+            let hier = p.lage.transform_point(Vec3::ZERO);
+            if aussen <= 0.0 || p.luft {
+                *gewesen = None;
+                continue;
+            }
+            let alt = gewesen.unwrap_or(hier);
+            let weit = (hier - alt).length();
+            if gewesen.is_some() && weit < 0.5 {
+                continue;
+            }
+            *gewesen = Some(hier);
+            // (a jump is another place, not a way)
+            let n = if weit < 12.0 { (weit / 0.5) as usize } else { 0 };
+            let quer = p.lage.rot.rotate(Vec3::X);
+            for k in 0..=n {
+                let o = hier.lerp(alt, k as f64 / (n + 1) as f64);
+                for seite in [-aussen, aussen] {
+                    // (the mask has a sample a metre: at least the one that is nearest)
+                    self.maske.setzen(o.x + seite * quer.x, o.z + seite * quer.z, (halb + 0.35).max(0.71), |q| q[1] = q[1].max(235));
+                }
+            }
+            self.maske.nachsenden(s)?;
+        }
+        Ok(())
     }
 
     pub fn setzen(&mut self, s: &mut Scene, st: &Stand, auge: Vec3) -> gpu::Result<()> {

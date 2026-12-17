@@ -281,6 +281,10 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     let mut a = AutoExposure::new(l.schluessel);
     a.min = 0.7;
     a.max = 2.2;
+    // ((engine wave 1) `--belichtung X`: this one, for comparing pictures: the first picture's depends on how much of the world was there)
+    if let Some(x) = crate::arg("--belichtung").and_then(|x| x.parse::<f32>().ok()).filter(|x| *x > 0.0) {
+        (a.min, a.max) = (x, x);
+    }
     // (Munster: the Tiger's particles need the scene's clock, which nobody set before; the exposure stays at the first picture's as then)
     (a.speed_up, a.speed_down) = (0.0, 0.0);
     s.set_auto_exposure(Some(&a))?;
@@ -1406,6 +1410,7 @@ impl Szene {
         }
         if let Some(m) = g.munster.as_mut() {
             m.setzen(&mut g.s, &leben.munster, self.bild.ansicht.eye)?;
+            m.spuren(&mut g.s, &leben.gefecht)?;
         }
         if let Some(b) = g.bank.as_mut() {
             b.setzen(&mut g.r, &mut g.s, &leben.bank)?;
